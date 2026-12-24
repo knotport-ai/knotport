@@ -181,7 +181,7 @@ function PhoneRailScene(): React.JSX.Element {
       className="flex bg-background"
       style={{ height: `min(${RAIL_HEIGHT_PX}px, calc(100dvh - 32px))` }}
     >
-      <div className="flex w-10 shrink-0 flex-col">
+      <div className="flex w-14 shrink-0 flex-col">
         <AppRail listVisible />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-end bg-worktree-sidebar">

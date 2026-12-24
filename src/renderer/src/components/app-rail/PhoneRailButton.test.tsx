@@ -168,14 +168,13 @@ it('puts Phone in the bottom cluster right above the account button, never in th
   expect(ids.slice(-2)).toEqual(['phone', 'account'])
   const phone = screen.getByRole('button', { name: 'Pair phone' })
   // Keep the standard hit box and hover wash with the custom artwork.
-  expect(phone.classList.contains('size-7')).toBe(true)
+  expect(phone.classList.contains('size-10')).toBe(true)
   expect(phone.classList.contains('hover:bg-worktree-sidebar-foreground/6')).toBe(true)
   expect([...phone.classList].some((token) => token.startsWith('bg-'))).toBe(false)
   const icon = phone.querySelector('[data-phone-pairing-icon]')
-  expect(icon?.getAttribute('width')).toBe('24')
-  expect(icon?.getAttribute('height')).toBe('24')
-  expect(icon?.getAttribute('fill')).toBe('none')
-  expect(icon?.getAttribute('aria-hidden')).toBe('true')
+  const drawing = icon?.querySelector('svg.kubai-icon-smartphone')
+  expect(drawing?.getAttribute('width')).toBe('20')
+  expect(drawing?.getAttribute('aria-hidden')).toBe('true')
   expect(phone.getAttribute('aria-expanded')).toBe('false')
 })
 
@@ -187,20 +186,16 @@ it('leaves Phone to the status strip while the status bar is on', () => {
   expect(railItemIds()).not.toContain('phone')
 })
 
-it('keeps the place Phone left open, so the board button above it stays where it was', () => {
+it('leaves only the account button at the bottom while the status strip carries Phone', () => {
   useAppStore.setState({
     statusBarVisible: true,
     settings: { ...getDefaultSettings('/fixture-home'), workspaceBoardAvailable: true }
   })
   renderRail()
-  const slot = document.querySelector('[data-app-rail-phone-slot]')!
-  // The same 28px box as a rail button, right above the account button.
-  expect(slot.classList.contains('size-7')).toBe(true)
-  expect(slot.getAttribute('aria-hidden')).toBe('true')
-  expect(slot.nextElementSibling?.getAttribute('data-app-rail-item')).toBe('account')
+  const account = document.querySelector('[data-app-rail-item="account"]')!
+  expect(account.parentElement?.children).toHaveLength(1)
 
   act(() => useAppStore.setState({ statusBarVisible: false }))
-  expect(document.querySelector('[data-app-rail-phone-slot]')).toBeNull()
   expect(railItemIds().slice(-2)).toEqual(['phone', 'account'])
 })
 
@@ -214,9 +209,7 @@ it('shows the paired indicator only while a saved phone is present', () => {
       { deviceId: 'saved-phone', name: 'Saved phone', pairedAt: 1, lastSeenAt: 0 }
     ])
   )
-  expect(phone.querySelector('[data-phone-paired-indicator]')?.getAttribute('fill')).toBe(
-    'var(--status-success)'
-  )
+  expect(phone.querySelector('[data-phone-paired-indicator]')).not.toBeNull()
 
   act(() => replacePairedMobileDevices([]))
   expect(phone.querySelector('[data-phone-paired-indicator]')).toBeNull()

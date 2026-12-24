@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 export const APP_RAIL_ITEM_ATTRIBUTE = 'data-app-rail-item'
 
-export const APP_RAIL_ICON_SIZE = 15
+export const APP_RAIL_ICON_SIZE = 20
 export const APP_RAIL_ICON_STROKE_WIDTH = 1.75
 
 const APP_RAIL_ITEM_IDS = [
@@ -51,6 +51,8 @@ export function AppRailButton({
   ...props
 }: AppRailButtonProps): React.JSX.Element {
   const active = activePage || pressed === true
+  // The current page's tile is the sliding highlight in the top group; the account button sits outside it.
+  const ownsActiveFill = pressed === true || itemId === 'account'
   return (
     <button
       type="button"
@@ -61,16 +63,15 @@ export function AppRailButton({
       aria-current={activePage ? 'page' : undefined}
       aria-pressed={pressed}
       className={cn(
-        'flex size-7 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar [&>svg]:transition-opacity',
-        // Why svg opacity, not an alpha color: per-stroke alpha brightens where strokes overlap.
+        'group/rail-item relative flex size-10 shrink-0 items-center justify-center rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar',
         active
           ? activePage
             ? 'text-theme-accent-ink'
             : 'text-foreground'
-          : 'text-muted-foreground data-[state=open]:text-foreground [&>svg]:opacity-80 hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 forced-colors:[&>svg]:opacity-100',
+          : 'text-muted-foreground hover:text-foreground data-[state=open]:text-foreground',
         tile &&
           (active
-            ? 'bg-worktree-sidebar-foreground/10'
+            ? ownsActiveFill && 'bg-worktree-sidebar-foreground/10'
             : 'hover:bg-worktree-sidebar-foreground/6 data-[state=open]:bg-worktree-sidebar-foreground/10'),
         className
       )}

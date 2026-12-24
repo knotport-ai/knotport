@@ -59,21 +59,57 @@ async function settle(): Promise<void> {
   })
 }
 
-it('keeps focus on the rail when leaving Workspaces turns More back into Customize', async () => {
-  // Measure how many slots the rail needs off Workspaces, then give it exactly that many.
-  act(() => useAppStore.setState({ activeView: 'tasks' }))
+it('keeps focus on the rail when turning the board off turns More back into Customize', async () => {
+  const setBoard = (workspaceBoardAvailable: boolean): void =>
+    useAppStore.setState((state) => ({
+      settings: state.settings ? { ...state.settings, workspaceBoardAvailable } : null
+    }))
+  // Measure how many slots the rail needs without the board, then give it exactly that many.
+  act(() => setBoard(false))
   renderRail()
   expect(item('customize')).not.toBeNull()
   rail.capacity = railItemCount()
-  act(() => useAppStore.setState({ activeView: 'terminal' }))
-  // On Workspaces, the board takes a slot, so a page folds into More.
+  act(() => setBoard(true))
+  // The board takes a slot, so a page folds into More.
   expect(item('more')).not.toBeNull()
   act(() => item('more')?.focus())
 
-  act(() => useAppStore.setState({ activeView: 'tasks' }))
+  act(() => setBoard(false))
   await settle()
   expect(item('more')).toBeNull()
   expect(document.activeElement).toBe(item('customize'))
+})
+
+it('keeps the board above "…" in the top group, with every button in place on every page', () => {
+  renderRail()
+  const ids = (): string[] =>
+    Array.from(document.querySelectorAll<HTMLElement>('[data-app-rail-item]')).map(
+      (button) => button.dataset.appRailItem ?? ''
+    )
+  const onWorkspaces = ids()
+  expect(onWorkspaces.slice(-3)).toEqual(['workspaceBoard', 'customize', 'account'])
+  expect(item('workspaceBoard')?.parentElement).toBe(item('workspaces')?.parentElement)
+  for (const activeView of ['group-chat', 'tasks', 'automations', 'settings'] as const) {
+    act(() => useAppStore.setState({ activeView }))
+    expect(ids()).toEqual(onWorkspaces)
+  }
+})
+
+it('slides the highlight to the current page and drops it where no top button is current', () => {
+  renderRail()
+  const highlight = (): string | undefined =>
+    document.querySelector<HTMLElement>('[data-app-rail-highlight]')?.dataset.appRailHighlight
+  const indexOf = (id: string): string =>
+    String(
+      Array.from(document.querySelectorAll<HTMLElement>('[data-app-rail-item]'), (button) =>
+        button.getAttribute('data-app-rail-item')
+      ).indexOf(id)
+    )
+  expect(highlight()).toBe('0')
+  act(() => useAppStore.setState({ activeView: 'automations' }))
+  expect(highlight()).toBe(indexOf('automations'))
+  act(() => useAppStore.setState({ activeView: 'settings' }))
+  expect(highlight()).toBeUndefined()
 })
 
 it('does not keep a focus sample from a list-state change that moved nothing on the rail', async () => {
@@ -107,29 +143,6 @@ it('does not keep a focus sample from a list-state change that moved nothing on 
   await settle()
   expect(item('more')).not.toBeNull()
   expect(document.activeElement).toBe(document.body)
-})
-
-it('keeps focus on the rail when closing the list turns More back into Customize', async () => {
-  // Measure the slots the rail needs with the list closed, then give it exactly that many.
-  const railWithList = (listVisible: boolean): React.JSX.Element => (
-    <TooltipProvider>
-      <AppRail listVisible={listVisible} />
-    </TooltipProvider>
-  )
-  const { rerender } = render(railWithList(false))
-  expect(item('customize')).not.toBeNull()
-  rail.capacity = railItemCount()
-  rerender(railWithList(true))
-  // With the list open, the board takes a slot, so a page folds into More.
-  expect(item('more')).not.toBeNull()
-  act(() => item('more')?.focus())
-
-  // Mod+B: the store closes the list, then the shell re-renders the rail with the list hidden.
-  act(() => useAppStore.setState({ sidebarOpen: false }))
-  rerender(railWithList(false))
-  await settle()
-  expect(item('more')).toBeNull()
-  expect(document.activeElement).toBe(item('customize'))
 })
 
 it('does not keep a focus sample from a list toggle off Workspaces', async () => {

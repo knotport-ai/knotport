@@ -1,22 +1,18 @@
 import React from 'react'
 import { Kanban } from '@/components/icons/motion-line-icons'
 import { useTranslate } from '@/i18n/use-translate'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '@/components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
 import { useWorkspaceBoardOpenState } from '@/components/sidebar/workspace-board/surface/workspace-board-open-state'
-import {
-  APP_RAIL_ICON_SIZE,
-  APP_RAIL_ICON_STROKE_WIDTH,
-  APP_RAIL_ITEM_ATTRIBUTE,
-  AppRailButton,
-  RailItem
-} from './AppRailButton'
+import { APP_RAIL_ITEM_ATTRIBUTE, AppRailButton, RailItem } from './AppRailButton'
+import { AppRailIcon } from './AppRailIcon'
+import { navigateFromRail } from './app-rail-navigation'
+import { toggleWorkspaceBoardFromRail } from './toggle-workspace-board'
 
-/** The list footer's Workspace board toggle, on the rail while the Workspaces list is in front. */
+/** The Workspace board toggle, below the pages. It stays on every page so the buttons under it never move. */
 export function WorkspaceBoardRailButton({ tabStop }: { tabStop: boolean }): React.JSX.Element {
   const t = useTranslate()
   const open = useWorkspaceBoardOpenState()
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
-  // Hiding the list can remove the focused board toggle.
+  // Turning the board off in Settings can remove the focused toggle.
   React.useLayoutEffect(() => {
     const button = buttonRef.current
     return () => {
@@ -41,14 +37,11 @@ export function WorkspaceBoardRailButton({ tabStop }: { tabStop: boolean }): Rea
       <AppRailButton
         ref={buttonRef}
         itemId="workspaceBoard"
-        icon={
-          <Kanban size={APP_RAIL_ICON_SIZE} strokeWidth={APP_RAIL_ICON_STROKE_WIDTH} aria-hidden />
-        }
+        icon={<AppRailIcon icon={Kanban} selected={open} />}
         label={label}
         pressed={open}
         tabStop={tabStop}
-        // The sidebar owns the board panel; the same event the app command and shortcut use toggles it.
-        onClick={() => window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))}
+        onClick={() => navigateFromRail(toggleWorkspaceBoardFromRail)}
       />
     </RailItem>
   )

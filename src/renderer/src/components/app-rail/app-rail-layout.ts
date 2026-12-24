@@ -1,7 +1,7 @@
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
-/** Matches the right sidebar's side activity bar. */
-export const APP_RAIL_WIDTH = 40
+/** Room for a 40px button with 8px on each side. */
+export const APP_RAIL_WIDTH = 56
 
 /** The workspace list column; rail items that fill it point here with aria-controls. */
 export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'

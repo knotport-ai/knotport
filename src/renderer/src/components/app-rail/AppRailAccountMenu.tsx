@@ -15,7 +15,8 @@ import type {
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
-import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
+import { AppRailButton } from './AppRailButton'
+import { AppRailIcon } from './AppRailIcon'
 import { AppRailAccountMenuContent } from './AppRailAccountMenuContent'
 
 const LazyKnotportProfileSignOutConfirmDialog = lazyWithRetry(
@@ -138,13 +139,13 @@ export function AppRailAccountMenu({
       fallbackSeed={cloud?.userId}
       name={account.name}
       className={cn(
-        'size-5 text-[10px] transition-[box-shadow]',
+        'size-6 text-[11px] transition-[box-shadow]',
         'group-hover:ring-1 group-hover:ring-foreground/30 group-aria-expanded:ring-1 group-aria-expanded:ring-foreground/50 group-aria-[current=page]:ring-1 group-aria-[current=page]:ring-foreground/50',
         'forced-colors:border forced-colors:border-[CanvasText] forced-colors:group-aria-expanded:border-2 forced-colors:group-aria-expanded:border-[Highlight] forced-colors:group-aria-[current=page]:border-2 forced-colors:group-aria-[current=page]:border-[Highlight]'
       )}
     />
   ) : (
-    <Settings size={APP_RAIL_ICON_SIZE} strokeWidth={APP_RAIL_ICON_STROKE_WIDTH} aria-hidden />
+    <AppRailIcon icon={Settings} selected={settingsActive} />
   )
 
   return (

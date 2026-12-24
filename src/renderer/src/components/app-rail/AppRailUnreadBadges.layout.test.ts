@@ -44,7 +44,11 @@ for (const theme of ['light', 'dark'] as const) {
         const chatBadge = chat.locator('[data-unread-message-pill]')
         const bellBadge = bell.locator('[data-unread-message-pill]')
         const positions = () =>
-          Promise.all([chat, bell].map((button) => button.locator(':scope > svg').boundingBox()))
+          Promise.all(
+            [chat, bell].map((button) =>
+              button.locator(':scope > [data-app-rail-icon]').boundingBox()
+            )
+          )
         const before = await positions()
         expect(before.every((box) => box && box.width > 0 && box.height > 0)).toBe(true)
         expect(await chatBadge.count()).toBe(0)

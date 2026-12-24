@@ -1,10 +1,12 @@
 import type React from 'react'
+import type { LineIconVariant } from './motion-line-icons'
 
 export type KnotportSkillsIconProps = Omit<React.SVGProps<SVGSVGElement>, 'strokeWidth'> & {
   size?: number | string
   strokeWidth?: number | string
   /** Accepted for LucideProps compatibility; omitted from the rendered <svg>. */
   absoluteStrokeWidth?: boolean
+  variant?: LineIconVariant
 }
 
 /** Multi-shape capabilities mark for Skills (K5; 24x24, 1.75 stroke). */
@@ -12,6 +14,7 @@ export function KnotportSkillsIcon({
   size,
   strokeWidth = 1.75,
   absoluteStrokeWidth: _absoluteStrokeWidth,
+  variant = 'outline',
   className,
   width,
   height,
@@ -22,7 +25,8 @@ export function KnotportSkillsIcon({
       viewBox="0 0 24 24"
       width={width ?? size}
       height={height ?? size}
-      fill="none"
+      fill={variant === 'solid-tint' ? 'currentColor' : 'none'}
+      fillOpacity={variant === 'solid-tint' ? 0.2 : undefined}
       stroke="currentColor"
       strokeWidth={strokeWidth}
       strokeLinecap="round"

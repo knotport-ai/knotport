@@ -392,7 +392,7 @@
   --split-tab-strip-height: 36px;
   --strip-unfocused-actions-opacity: 0.6;
   --pane-card-header-height: 24px;
-  /* Motion: six curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
+  /* Motion: seven curves and four durations. `ease-in`, `ease-out` and `ease-in-out` utilities read these. */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --ease-out-strong: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.42, 0, 1, 1);
@@ -419,6 +419,29 @@
     1.01,
     1.0047,
     1.0011,
+    1
+  );
+  /* A spring that lands with almost no overshoot, for things that travel a distance. */
+  --ease-spring-settle: linear(
+    0,
+    0.0614,
+    0.196,
+    0.3526,
+    0.5031,
+    0.6339,
+    0.7404,
+    0.8227,
+    0.8839,
+    0.9276,
+    0.9576,
+    0.9775,
+    0.99,
+    0.9974,
+    1.0014,
+    1.0033,
+    1.0039,
+    1.0033,
+    1.0021,
     1
   );
   --dur-press: 120ms;

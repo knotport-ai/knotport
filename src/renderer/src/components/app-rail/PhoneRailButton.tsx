@@ -40,13 +40,12 @@ export function PhoneRailButton({ tabStop }: { tabStop: boolean }): React.JSX.El
             <AppRailButton
               ref={buttonRef}
               itemId="phone"
-              icon={<PhonePairingIcon paired={hasPairedDevice} size={24} />}
+              icon={<PhonePairingIcon paired={hasPairedDevice} size={20} />}
               label={label}
               pressed={open}
               aria-expanded={open}
               aria-controls={open ? PHONE_PAIRING_POPOVER_ID : undefined}
               tabStop={tabStop}
-              className="group/phone-pairing motion-safe:[&>svg]:transition-[opacity,translate,scale]"
             />
           </PopoverTrigger>
         </TooltipTrigger>
