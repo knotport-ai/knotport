@@ -8,6 +8,9 @@ import type {
 import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
 import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
+import { NativeChatGoalConfirmCard } from './NativeChatGoalConfirmCard'
+import { NativeChatGoalDigestCard, NativeChatGoalUrgentCard } from './NativeChatGoalDigestCard'
+import { NativeChatGoalSuggestedCard } from './NativeChatGoalSuggestedCard'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
@@ -54,7 +57,11 @@ const DESKTOP_BOT_CARDS: {
   composioSetup: (card, { fallback }) => <ComposioSetupChatCard card={card} fallback={fallback} />,
   createOffer: (offer, { messageId, fallback }) => (
     <NativeChatBotCreateOfferCard offer={offer} messageId={messageId} fallback={fallback} />
-  )
+  ),
+  goalConfirm: (card, context) => <NativeChatGoalConfirmCard card={card} {...context} />,
+  goalSuggested: (card, context) => <NativeChatGoalSuggestedCard card={card} {...context} />,
+  goalDigest: (card, context) => <NativeChatGoalDigestCard card={card} {...context} />,
+  goalUrgent: (card, context) => <NativeChatGoalUrgentCard card={card} {...context} />
 }
 
 function drawCard<K extends NativeChatBlockBotCardKind>(

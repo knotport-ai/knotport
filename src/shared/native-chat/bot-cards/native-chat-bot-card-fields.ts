@@ -1,3 +1,9 @@
+import type {
+  GoalConfirmCard,
+  GoalDigestCard,
+  GoalSuggestedCard,
+  GoalUrgentCard
+} from '../../bots/bot-goal-cards'
 import type { BotMemoryUpdatedNote } from '../../bot-memory/views'
 import type { ConnectorOffer } from '../../bots/bot-connector-offer'
 import type { BotCreateOffer } from '../../bots/bot-proposal'
@@ -26,6 +32,11 @@ export type NativeChatBotCardFieldValues = {
   composioSetup: ComposioSetupCardRef
   /** A bot's proposal for a new bot; read with `botCreateOfferOf`. */
   botCreateOffer: BotCreateOffer
+  /** The goal cards a bot's Home Chat carries; read with `goalCardsOf`. */
+  goalConfirm: GoalConfirmCard
+  goalSuggested: GoalSuggestedCard
+  goalDigest: GoalDigestCard
+  goalUrgent: GoalUrgentCard
 }
 
 /** Clients read these only through `nativeChatBotCardOf`, so a new field needs a kind (and a phone

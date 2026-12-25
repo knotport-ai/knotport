@@ -17,6 +17,7 @@ import { lookAroundOffNoteOf, tidyUpOffNoteOf } from '../../bots/bot-look-around
 import { connectorOfferOf } from '../../bots/bot-connector-offer'
 import { botCreateOfferOf } from '../../bots/bot-proposal'
 import { botImportDoneOf, botImportPlanOf } from '../../bots/bot-import-cards'
+import { goalCardsOf } from '../../bots/bot-goal-cards'
 import { botRequestCardOf } from '../../bots/bot-request-card'
 import { googleSetupCardOf } from '../../google/google-setup-card'
 import { composioSetupCardOf } from '../../composio/composio-setup-card'
@@ -96,6 +97,7 @@ export function structuredAgentSessionStatusBlock(
     ...(sentSessionRequest?.success ? { sentSessionRequest: sentSessionRequest.data } : {}),
     ...(googleSetup ? { googleSetup } : {}),
     ...(composioSetup ? { composioSetup } : {}),
+    ...goalCardsOf(body),
     ...(body.forkedFrom
       ? {
           forkedFrom: {

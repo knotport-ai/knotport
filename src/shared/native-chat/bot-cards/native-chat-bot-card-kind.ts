@@ -61,7 +61,15 @@ const STATUS_LINE_CARDS = {
   botCreateOffer: (block: NativeChatBotCardBlock) => {
     const value = readCreateOffer(block)
     return value ? ({ kind: 'createOffer', value } as const) : null
-  }
+  },
+  goalConfirm: (block: NativeChatBotCardFields) =>
+    block.goalConfirm ? ({ kind: 'goalConfirm', value: block.goalConfirm } as const) : null,
+  goalSuggested: (block: NativeChatBotCardFields) =>
+    block.goalSuggested ? ({ kind: 'goalSuggested', value: block.goalSuggested } as const) : null,
+  goalDigest: (block: NativeChatBotCardFields) =>
+    block.goalDigest ? ({ kind: 'goalDigest', value: block.goalDigest } as const) : null,
+  goalUrgent: (block: NativeChatBotCardFields) =>
+    block.goalUrgent ? ({ kind: 'goalUrgent', value: block.goalUrgent } as const) : null
 } satisfies {
   [F in CardField]: (block: NativeChatBotCardFields) => {
     kind: string
