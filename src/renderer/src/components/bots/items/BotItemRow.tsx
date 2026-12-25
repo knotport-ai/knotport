@@ -29,7 +29,11 @@ import {
 import { BotItemProgressPeek, BotItemTitleTip } from './BotItemHoverPreview'
 import { BotItemRowFace } from './BotItemRowFace'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
-import { BOT_ITEM_ROW_ACTION_OVERLAY } from './bot-item-row-hover-actions'
+import {
+  BOT_ITEM_ROW_ACTION_OVERLAY,
+  BOT_ITEM_ROW_HOVER_ACTIONS
+} from './bot-item-row-hover-actions'
+import { BotItemOngoingGoalRowAction, canMakeOngoingGoal } from './BotItemOngoingGoal'
 import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { BotItemDiffChip } from './BotItemDiffChip'
@@ -118,6 +122,7 @@ function BotItemRowView({
   const snoozeLabel = t('bots.items.snooze.menu', 'Snooze')
   const itemBot = bot ?? face
   const dismissable = item.status === 'needs_you' && itemBot !== null && botTakesDismiss(itemBot)
+  const goalBot = itemBot && canMakeOngoingGoal(itemBot, item) ? itemBot : null
   const endLabel = dismissable
     ? t('bots.items.dismiss.action', 'Dismiss')
     : t('bots.items.row.cancel', 'Cancel')
@@ -212,12 +217,12 @@ function BotItemRowView({
                     ) : null}
                     {item.title}
                   </span>
-                  {/* Only open rows have hover actions, so only they give the age up to them.
+                  {/* Only rows with hover actions give the age up to them.
                       The person leads, so every dot sits on one axis against the age column. */}
                   <span
                     className={cn(
                       'flex shrink-0 items-center gap-2',
-                      !closed &&
+                      (!closed || goalBot) &&
                         'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
                     )}
                   >
@@ -261,6 +266,14 @@ function BotItemRowView({
             </span>
           </button>
         </BotRowHoverCard>
+        {goalBot ? (
+          <span
+            data-exit-snapshot="skip"
+            className={cn(BOT_ITEM_ROW_HOVER_ACTIONS, 'right-0 top-0')}
+          >
+            <BotItemOngoingGoalRowAction bot={goalBot} item={item} tabbable={tabbable} />
+          </span>
+        ) : null}
         {closed ? null : (
           // Keep actions in the tab order so focus can move from the title to an action.
           <span

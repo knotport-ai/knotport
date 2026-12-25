@@ -1,13 +1,30 @@
 // A bot's page opens with its panel showing until the owner closes it there; Knotport then remembers, per bot.
 // Leaving bots puts back how the panel was before, so other workspaces keep their own choice.
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { selectFocusedChatTab } from '@/lib/focused-chat-workers'
 import { useListening } from '../listening/listening-store'
 import { usePublishedBotsNeedsYou } from './bot-needs-you-published'
 import { useBotForWorkspace } from './bot-workspace'
-
+import { createBotStoredRecord } from './bot-stored-record'
 import { useResetOtherBotConnectorPage } from './bot-connector-page'
+
+export type BotPanelView = 'items' | 'goals'
+
+const panelViews = createBotStoredRecord<BotPanelView>(
+  'knotport.bots.panelView',
+  (value): value is BotPanelView => value === 'items' || value === 'goals'
+)
+
+/** Which of the panel's two lists this bot was left on; Items until its owner picks Goals. */
+export function useBotPanelView(botId: string): [BotPanelView, (view: BotPanelView) => void] {
+  const view = panelViews.useValue(botId) ?? 'items'
+  return [view, useCallback((next) => panelViews.write(botId, next), [botId])]
+}
+
+export function showBotPanelView(botId: string, view: BotPanelView): void {
+  panelViews.write(botId, view)
+}
 
 const CLOSED_KEY = 'knotport.bots.panelClosed'
 

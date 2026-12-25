@@ -57,10 +57,13 @@ const sheetContentVariants = cva(
         top: 'inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
           'inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom'
-      }
+      },
+      // `none` leaves the edge to the glass surface and its shadow.
+      edge: { line: '', none: 'border-0' }
     },
     defaultVariants: {
-      side: 'right'
+      side: 'right',
+      edge: 'line'
     }
   }
 )
@@ -69,6 +72,7 @@ function SheetContent({
   className,
   children,
   side = 'right',
+  edge = 'line',
   showCloseButton = true,
   overlayClassName,
   overlayStyle,
@@ -88,7 +92,7 @@ function SheetContent({
       <OverlayFocusScope value={scope}>
         <SheetPrimitive.Content
           data-slot="sheet-content"
-          className={cn(sheetContentVariants({ side }), className)}
+          className={cn(sheetContentVariants({ side, edge }), className)}
           // Disable native dragging where portaled sheet headers overlap the titlebar.
           style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           {...props}

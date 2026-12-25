@@ -19,6 +19,8 @@ const ToggleGroupContext = React.createContext<
   ToggleGroupVariantProps & {
     spacing?: number
     density?: 'default' | 'compact'
+    /** `soft` lifts a pill's chosen segment by tone and shadow alone, with no ring round it. */
+    thumb?: 'outlined' | 'soft'
   }
 >({
   size: 'default',
@@ -32,16 +34,18 @@ function ToggleGroup({
   size,
   spacing = 0,
   density = 'default',
+  thumb = 'outlined',
   children,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   ToggleGroupVariantProps & {
     spacing?: number
     density?: 'default' | 'compact'
+    thumb?: 'outlined' | 'soft'
   }) {
   const contextValue = React.useMemo(
-    () => ({ variant, size, spacing, density }),
-    [variant, size, spacing, density]
+    () => ({ variant, size, spacing, density, thumb }),
+    [variant, size, spacing, density, thumb]
   )
 
   return (
@@ -100,7 +104,11 @@ function ToggleGroupItem({
           'h-7 rounded-sm border-0 bg-transparent text-muted-foreground shadow-none hover:bg-card/70 hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:shadow-xs data-[state=on]:inset-ring-1 data-[state=on]:inset-ring-foreground/12',
         // Compact pill for a block header: 20px segments, the same foreground-derived thumb.
         selectedVariant === 'segmented-pill' &&
+          context.thumb !== 'soft' &&
           'h-5 rounded-sm border-0 bg-transparent px-2 text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:inset-ring-1 data-[state=on]:inset-ring-foreground/12',
+        selectedVariant === 'segmented-pill' &&
+          context.thumb === 'soft' &&
+          'h-5 gap-1.5 rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:shadow-xs',
         selectedVariant === 'underline' && RAIL_UNDERLINE_ITEM_CLASS,
         className
       )}

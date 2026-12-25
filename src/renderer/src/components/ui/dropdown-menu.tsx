@@ -88,8 +88,8 @@ function DropdownMenuContent({
   portalContainer?: HTMLElement | null
   /** Row density for every row in this menu; a row's own `density` overrides it. */
   density?: MenuDensity
-  /** `picker`: flush content whose own rows run edge to edge. */
-  variant?: 'default' | 'picker'
+  /** `picker`: flush content whose own rows run edge to edge. `borderless`: tone and shadow only. */
+  variant?: 'default' | 'picker' | 'borderless'
   /** Choose the security, tonal settings or status bar surface for this portal. */
   surface?: 'security' | 'tonal' | 'status'
   // Radix consumes this at its opening focus scope but omits it from the public Menu props.

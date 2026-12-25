@@ -1912,6 +1912,16 @@
         "repoCount_other": "{{count}} repos"
       }
     },
+    "goals": {
+      "calibrating_one": "First week, only watching · {{count}} day left",
+      "calibrating_other": "First week, only watching · {{count}} days left",
+      "evidence_one": "Why? · {{count}} linked signal",
+      "evidence_other": "Why? · {{count}} linked signals",
+      "proposalCount_one": "{{count}} proposal",
+      "proposalCount_other": "{{count}} proposals",
+      "waitingCount_one": "{{count}} proposal waiting",
+      "waitingCount_other": "{{count}} proposals waiting"
+    },
     "google": {
       "account": "Google · {{email}}",
       "bot": {

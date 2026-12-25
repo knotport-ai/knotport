@@ -1,0 +1,81 @@
+// The panel's Goals list: what the bot keeps watching, what it proposes, and what it could take on.
+import { useTranslate } from '@/i18n/use-translate'
+import type { Bot } from '../../../../../shared/bot-types'
+import type { BotGoalsSummary } from '../../../../../shared/bots/bot-goal-views'
+import type { BotUpNext } from '../../../../../shared/bots/bot-look-around'
+import { BotItemsReadFailed } from '../items/BotItemsReadFailed'
+import { BotUpNextSection } from '../BotUpNextSection'
+import { BotGoalCard } from './BotGoalCard'
+import { BotGoalSuggestionShelf } from './BotGoalSuggestionShelf'
+import { goalTime } from './bot-goal-copy'
+import { useBotGoals, useMarkProposalsSeen, useSuggestionsMovedHint } from './use-bot-goals'
+
+export function BotGoalsView({
+  bot,
+  summary,
+  upNext,
+  now,
+  offline
+}: {
+  bot: Bot
+  summary: BotGoalsSummary | undefined
+  upNext: BotUpNext | undefined
+  now: number
+  offline: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { goals: read, failed, retry } = useBotGoals(bot)
+  useMarkProposalsSeen(bot.id, summary)
+  const moved = useSuggestionsMovedHint(bot.id, upNext !== undefined)
+  const goals = read?.goals ?? []
+  const hasDefault = goals.some(({ kind }) => kind === 'default')
+  const waiting = goals.reduce((sum, goal) => sum + goal.presentedProposals, 0)
+  const line = [
+    waiting > 0
+      ? t('bots.goals.waitingCount', '{{count}} proposals waiting', {
+          count: waiting,
+          defaultValue_one: '{{count}} proposal waiting'
+        })
+      : t('bots.goals.nothingWaiting', 'Nothing waiting'),
+    read?.nextDigestAt
+      ? t('bots.goals.nextDigest', 'next digest {{time}}', {
+          time: goalTime(read.nextDigestAt, now)
+        })
+      : null
+  ].filter(Boolean)
+  return (
+    <div className="flex min-w-0 flex-col gap-3" data-bot-goals="">
+      {read && goals.length > 0 ? (
+        <p className="px-2 text-xs text-muted-foreground tabular-nums">{line.join(' · ')}</p>
+      ) : null}
+      {moved ? (
+        <p className="px-2 text-xs leading-[18px] text-muted-foreground">
+          {t('bots.goals.movedHint', 'Suggestions live here now, under Look around.')}
+        </p>
+      ) : null}
+      {failed ? <BotItemsReadFailed stale={read !== null} onRetry={retry} /> : null}
+      <div className="flex min-w-0 flex-col gap-1">
+        {goals.map((goal) => (
+          <BotGoalCard
+            key={goal.id}
+            bot={bot}
+            goal={goal}
+            {...(goal.kind === 'default' && upNext ? { upNext } : {})}
+            now={now}
+            offline={offline}
+          />
+        ))}
+      </div>
+      {/* Until the host has made the default goal, the bot's suggestions stand by themselves. */}
+      {upNext && !hasDefault ? <BotUpNextSection bot={bot} upNext={upNext} /> : null}
+      {read ? (
+        <BotGoalSuggestionShelf
+          bot={bot}
+          suggestions={read.suggestions}
+          hasGoals={goals.some(({ kind }) => kind === 'custom')}
+          offline={offline}
+        />
+      ) : null}
+    </div>
+  )
+}
