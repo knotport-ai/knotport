@@ -43,6 +43,6 @@ export function printKpUiTick(value: number, unit: string | null): string {
   const grouped = Number.isInteger(value)
     ? whole.replace(/\B(?=(?:\d{3})+$)/g, ',')
     : Math.abs(value).toFixed(digits.length)
-  const joined = unit === null ? '' : /^[%°‰]/.test(unit) ? unit : ` ${unit}`
+  const joined = unit === null ? '' : /^[%\u00B0\u2030]/.test(unit) ? unit : ` ${unit}`
   return `${value < 0 ? '-' : ''}${grouped}${joined}`
 }
