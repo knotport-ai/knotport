@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels its older run. On main, the running one finishes and only the newest waits behind it.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   static-checks:
