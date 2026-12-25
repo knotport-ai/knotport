@@ -148,7 +148,7 @@ export function AgentDashboardToolbar({
                 <Filter className="size-3" />
                 {t('dashboardPopout.filters.label', 'Filter')}
                 {activeCount > 0 ? (
-                  <span className="rounded-full bg-foreground px-1.5 py-px text-[10px] leading-none text-background">
+                  <span className="rounded-full bg-foreground px-1.5 py-px text-[10px] leading-none text-background tabular-nums">
                     {activeCount}
                   </span>
                 ) : null}

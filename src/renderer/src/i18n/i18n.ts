@@ -108,6 +108,16 @@ i18n.store.on('removed', onBundleChange)
 // The language is part of the scope itself, so re-selecting the same one changes nothing.
 i18n.on('languageChanged', notifyTranslationScope)
 
+// Chromium picks CJK glyph variants, hyphenation and quotes from the document language.
+function syncDocumentLanguage(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = getIntlLocale()
+  }
+}
+// Init already emitted its languageChanged before these listeners were attached.
+syncDocumentLanguage()
+i18n.on('languageChanged', syncDocumentLanguage)
+
 /** Changes exactly when translate() results can change: init, active language or its resources. */
 export function getTranslationScope(): string {
   return `${i18n.isInitialized}\0${i18n.language}\0${activeResourceVersion}`

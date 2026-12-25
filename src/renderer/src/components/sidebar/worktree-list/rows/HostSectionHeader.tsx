@@ -25,7 +25,7 @@ function SectionMetricsBadge({ count }: { count: number }): React.JSX.Element {
     >
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex h-full min-w-4 items-center justify-center px-1.5">
+          <span className="inline-flex h-full min-w-4 items-center justify-center px-1.5 tabular-nums">
             {count}
           </span>
         </TooltipTrigger>
