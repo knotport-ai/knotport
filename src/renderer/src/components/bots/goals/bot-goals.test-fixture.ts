@@ -203,6 +203,18 @@ export const sampleFindings: GoalFinding[] = [
     source: 'slack',
     url: null,
     occurredAt: goalsNow - 300 * MINUTE
+  }),
+  sampleFinding({
+    id: 'f3',
+    summary: 'ENG-212 is In Progress: Relay drops on reconnect',
+    source: 'linear',
+    url: 'https://linear.app/acme/issue/ENG-212',
+    occurredAt: goalsNow - 420 * MINUTE
+  }),
+  sampleFinding({
+    id: 'f4',
+    summary: 'CI failed on #418: relay reconnect timed out',
+    occurredAt: goalsNow - 26 * 60 * MINUTE
   })
 ]
 

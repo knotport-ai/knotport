@@ -77,6 +77,23 @@ export const goals = defineFixture({
   render: () => <BotPanelFrame />
 })
 
+/** What a goal may do, chosen in place. */
+export const autonomy = defineFixture({
+  width: 340,
+  store: botPanelPage(true, null),
+  setup: panel('goals', sampleGoalResults),
+  interact: async (frame) => {
+    await open(frame, '[data-bot-goal="g-ci"] [aria-expanded="false"]')
+    const trigger = frame.querySelector<HTMLElement>(
+      '[data-bot-goal="g-ci"] [aria-haspopup="menu"][aria-label^="What this goal may do"]'
+    )
+    trigger?.focus()
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await new Promise((done) => setTimeout(done, 250))
+  },
+  render: () => <BotPanelFrame />
+})
+
 /** Items is on, with a proposal its owner has not seen. */
 export const items = defineFixture({
   width: 340,
