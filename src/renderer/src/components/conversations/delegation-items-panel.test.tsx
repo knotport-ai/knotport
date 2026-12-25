@@ -184,11 +184,12 @@ it('numbers each row by when it was made and shows who it is between', async () 
   const view = show([talk, request('requested')])
   await waitFor(() => expect(view.row(talk.id)?.textContent).toContain('#2'))
   expect(view.row(request('requested').id)?.textContent).toContain('#1')
-  // Both take part as one square, in the place of a bot item's one face.
+  // Both take part as one square split between them, in the place of a bot item's one face.
   const faces = view.row(talk.id)!.querySelector<HTMLElement>('[data-delegation-item-faces]')!
   expect(faces.title).toBe('Finance and Marketing')
   expect(faces.querySelectorAll('[data-avatar-mosaic]')).toHaveLength(1)
   expect(faces.querySelector('[data-avatar-mosaic]')!.className).toContain('size-4')
+  expect(faces.querySelector('[data-avatar-mosaic]')!.getAttribute('data-mosaic-grid')).toBe('2x1')
   const tiles = [...faces.querySelectorAll<HTMLElement>('[data-mosaic-tile]')]
   expect(tiles.map((tile) => tile.dataset.mosaicMember)).toEqual([ALICE_BOT, BOB_BOT])
   expect(new Set(tiles.map((tile) => tile.querySelector('img')?.src)).size).toBe(2)

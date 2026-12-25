@@ -39,7 +39,20 @@ it('keeps one participant as its own face', () => {
   expect(faces.title).toBe('Scout')
 })
 
-it('stitches several into one square the size of one face, in the order given', () => {
+it('splits two between the halves of one square the size of one face', () => {
+  const faces = facesOf([ADA, SCOUT])
+  const square = faces.querySelector<HTMLElement>('[data-avatar-mosaic]')!
+  expect(square.className).toContain('size-4')
+  expect(square.getAttribute('data-mosaic-grid')).toBe('2x1')
+  const halves = [...faces.querySelectorAll<HTMLElement>('[data-mosaic-tile]')]
+  expect(halves.map((half) => half.dataset.mosaicMember)).toEqual([ADA.id, SCOUT.id])
+  for (const half of halves) {
+    expect(half.querySelector('img')).not.toBeNull()
+  }
+  expect(faces.title).toBe('Ada and Scout')
+})
+
+it('stitches three or more into a grid in one square the size of one face, in the order given', () => {
   const faces = facesOf([ADA, SCOUT, PIXEL])
   const mosaics = faces.querySelectorAll<HTMLElement>('[data-avatar-mosaic]')
   expect(mosaics).toHaveLength(1)

@@ -130,8 +130,15 @@ export function groupMosaicPeople(
     }))
 }
 
-/** The class every mosaic tile's face takes, with that picture's `cell` corners, to fill its tile. */
-export const AVATAR_MOSAIC_CELL_CLASS = 'aspect-square size-full rounded-[12%] text-[9px]'
+/** The class every mosaic tile's face takes, with that picture's `cell` corners, to fill its tile.
+ *  No border: the square draws no outlines, even around a face that shows only an initial. */
+export const AVATAR_MOSAIC_CELL_CLASS = 'aspect-square size-full rounded-[12%] border-0 text-[9px]'
+
+/** A face of a pair is the size of the whole square, centred in its half, which shows the face's
+ *  middle; its initial scales with the square. The Chief of Staff's drawn face sits left of centre,
+ *  so it moves right to keep both eyes in its half. */
+const PAIR_FACE_CLASS =
+  '@container h-full w-[calc(200%+1px)] shrink-0 [&>*]:text-[length:40cqw] [&>*]:leading-none [&>[data-tomorrow-avatar]]:translate-x-[12.5%]'
 
 /** One face of an `AvatarMosaic`, drawn with `AVATAR_MOSAIC_CELL_CLASS`. */
 export type AvatarMosaicTile = {
@@ -141,10 +148,11 @@ export type AvatarMosaicTile = {
   face: React.ReactNode
 }
 
-/** Several avatars as one picture: Kordi's WeChat-style square tile grid inside a single
- *  rounded-square container — 1 face in 1×1, 2–4 faces in 2×2, 5–9 faces in 3×3 — with every tile
- *  strictly 1:1 square and intact, or a single full rounded-square custom image when `imageUrl`
- *  loads. A group's picture, and an item's when several take part in it. */
+/** Several avatars as one picture, in a single rounded square: 1 face whole; 2 faces as the square
+ *  split down the middle, each half filled by one face (the one pair style, which a discussion's
+ *  two bots use too); 3–4 faces in Kordi's WeChat-style 2×2 grid and 5–9 in 3×3, every tile 1:1
+ *  and intact. A single full rounded-square custom image replaces it when `imageUrl` loads. A
+ *  group's picture, and an item's when several take part in it. */
 export function AvatarMosaic({
   tiles,
   imageUrl = null,
@@ -167,8 +175,9 @@ export function AvatarMosaic({
 
   const visible = tiles.slice(0, MOSAIC_MEMBERS)
   const count = visible.length
+  const pair = count === 2
   const columns = count <= 1 ? 1 : count <= 4 ? 2 : 3
-  const rows = columns
+  const rows = pair ? 1 : columns
 
   return (
     <span
@@ -177,8 +186,11 @@ export function AvatarMosaic({
       data-avatar-mosaic=""
       data-mosaic-grid={count === 0 ? 'empty' : `${columns}x${rows}`}
       className={cn(
-        'relative grid size-9 shrink-0 gap-px overflow-hidden rounded-[17%] bg-muted p-[2px]',
-        className
+        'relative grid size-9 shrink-0 gap-px overflow-hidden rounded-[17%]',
+        !pair && 'bg-muted p-[2px]',
+        className,
+        // A pair fills the square edge to edge: a grid's padding does not apply to it.
+        pair && 'p-0'
       )}
       style={
         count > 0
@@ -190,16 +202,27 @@ export function AvatarMosaic({
       }
     >
       {count > 0 ? (
-        visible.map((tile) => (
-          <span
-            key={tile.key}
-            data-mosaic-tile=""
-            data-mosaic-member={tile.member}
-            className="min-h-0 min-w-0 aspect-square size-full overflow-hidden rounded-[12%]"
-          >
-            {tile.face}
-          </span>
-        ))
+        visible.map((tile) =>
+          pair ? (
+            <span
+              key={tile.key}
+              data-mosaic-tile=""
+              data-mosaic-member={tile.member}
+              className="flex min-h-0 min-w-0 justify-center overflow-hidden"
+            >
+              <span className={PAIR_FACE_CLASS}>{tile.face}</span>
+            </span>
+          ) : (
+            <span
+              key={tile.key}
+              data-mosaic-tile=""
+              data-mosaic-member={tile.member}
+              className="min-h-0 min-w-0 aspect-square size-full overflow-hidden rounded-[12%]"
+            >
+              {tile.face}
+            </span>
+          )
+        )
       ) : (
         <Users className="m-auto size-1/2 text-muted-foreground" />
       )}

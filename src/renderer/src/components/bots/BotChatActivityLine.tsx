@@ -44,7 +44,8 @@ export function ChatActivityDot({
   )
 }
 
-/** A tile of a counterparts' square is about 5px, so an initial shrinks to fit it. */
+/** A tile of a 2×2 counterparts' square is about 5px, so an initial shrinks to fit it; a pair's
+ *  halves scale theirs with the square. */
 const CELL_FACE = cn(AVATAR_MOSAIC_CELL_CLASS, 'text-[5px] leading-none')
 
 /** A counterpart's small face: a worker's agent, a bot's picture, a person's initials. */
