@@ -377,7 +377,7 @@ function ReferencePeek({
             <ReferenceGlyph item={front} details={details} />
           </span>
           <span
-            className="workspace-reference-stack-count text-3xs leading-none font-medium text-muted-foreground"
+            className="workspace-reference-stack-count text-3xs leading-none font-medium text-muted-foreground tabular-nums"
             data-reference-count=""
             aria-hidden
           >

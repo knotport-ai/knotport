@@ -84,7 +84,7 @@ export function WorktreeLinkedItemRow({
                   )}
                 >
                   <Terminal className="size-3" />
-                  <span>{observedCount}</span>
+                  <span className="tabular-nums">{observedCount}</span>
                 </Button>
               </CollapsibleTrigger>
             </TooltipTrigger>

@@ -60,7 +60,7 @@ export function NativeChatMediaNotesPanel({
         <h2 className="text-sm font-semibold">
           {t('components.native-chat.notes.title', 'Notes')}
         </h2>
-        <span className="text-sm text-media-paper-muted">{notes.length}</span>
+        <span className="text-sm text-media-paper-muted tabular-nums">{notes.length}</span>
         <span className="flex-1" />
         {notes.length > 1 ? (
           <Button type="button" variant="media-paper-ghost" size="xs" onClick={editor.clear}>

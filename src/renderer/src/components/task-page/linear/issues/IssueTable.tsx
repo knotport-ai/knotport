@@ -62,7 +62,9 @@ export function TaskPageLinearIssueTable({
               <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
                 {row.label}
               </span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">{row.count}</span>
+              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                {row.count}
+              </span>
               <ChevronDown
                 className={cn(
                   'size-3 shrink-0 text-muted-foreground transition-transform',

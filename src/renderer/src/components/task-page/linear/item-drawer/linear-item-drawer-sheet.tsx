@@ -204,7 +204,9 @@ export function renderLinearItemDrawerSheet(
                       {t('auto.components.LinearItemDrawer.fde849b2b6', 'Comments')}
                     </span>
                     {comments.length > 0 && (
-                      <span className="text-[12px] text-muted-foreground">{comments.length}</span>
+                      <span className="text-[12px] text-muted-foreground tabular-nums">
+                        {comments.length}
+                      </span>
                     )}
                   </div>
                   {commentsLoading && comments.length === 0 ? (

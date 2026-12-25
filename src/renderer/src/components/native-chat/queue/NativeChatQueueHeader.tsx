@@ -71,7 +71,7 @@ export function NativeChatQueueHeader({
         >
           <span className="min-w-0 truncate">
             {pause ? <span>{state} · </span> : null}
-            <span className="font-medium text-foreground group-hover/queue-header:text-accent-foreground">
+            <span className="font-medium text-foreground tabular-nums group-hover/queue-header:text-accent-foreground">
               {hiddenCount}
             </span>
           </span>
