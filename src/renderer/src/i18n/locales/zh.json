@@ -24555,6 +24555,15 @@
     "mute": {
       "mute": "静音",
       "unmute": "取消静音"
+    },
+    "star": {
+      "dragCancel": "已取消移动 {{name}}",
+      "dragEnd": "已将 {{name}} 放在第 {{position}} 个，共 {{total}} 个",
+      "dragOver": "{{name}} 位于第 {{position}} 个，共 {{total}} 个",
+      "dragStart": "已拿起 {{name}}",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "moved": "已将 {{name}} 移到第 {{position}} 个，共 {{total}} 个"
     }
   },
   "editor": {

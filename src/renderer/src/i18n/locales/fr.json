@@ -24573,6 +24573,15 @@
     "mute": {
       "mute": "Mettre en sourdine",
       "unmute": "Réactiver"
+    },
+    "star": {
+      "dragCancel": "Déplacement de {{name}} annulé",
+      "dragEnd": "{{name}} déposé en position {{position}} sur {{total}}",
+      "dragOver": "{{name}} en position {{position}} sur {{total}}",
+      "dragStart": "{{name}} saisi",
+      "moveLeft": "Déplacer vers la gauche",
+      "moveRight": "Déplacer vers la droite",
+      "moved": "{{name}} déplacé en position {{position}} sur {{total}}"
     }
   },
   "editor": {

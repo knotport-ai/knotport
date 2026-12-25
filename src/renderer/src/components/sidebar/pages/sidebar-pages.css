@@ -87,11 +87,30 @@
   border-radius: 10px;
   color: var(--shell-muted-foreground);
   outline: none;
+  /* A touch drags the tile rather than scrolling the sidebar. */
+  touch-action: none;
   transition: color 160ms var(--ease-out);
 }
 
-.sidebar-favorite:is(:hover, [aria-current='page'], [data-state='open']) {
+.sidebar-favorite:is(:hover, [aria-current='page'], [data-state='open'], [data-dragging]) {
   color: var(--sidebar-ink);
+}
+
+/* The dragged tile passes over the others on the highlight's glass, which frosts the names it crosses. */
+.sidebar-favorite[data-dragging] {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+.sidebar-favorite[data-dragging]::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 2px;
+  border-radius: 10px;
+  background: var(--sidebar-capsule);
+  box-shadow: var(--sidebar-capsule-edge);
+  backdrop-filter: blur(8px);
+  content: '';
 }
 
 .sidebar-favorite:focus-visible::after {

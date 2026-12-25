@@ -495,6 +495,15 @@
     "mute": {
       "mute": "Без звука",
       "unmute": "Включить уведомления"
+    },
+    "star": {
+      "dragCancel": "Перемещение отменено: {{name}}",
+      "dragEnd": "Отпущено: {{name}}, позиция {{position}} из {{total}}",
+      "dragOver": "{{name}}: позиция {{position}} из {{total}}",
+      "dragStart": "Выбрано для перемещения: {{name}}",
+      "moveLeft": "Переместить влево",
+      "moveRight": "Переместить вправо",
+      "moved": "Перемещено: {{name}}, позиция {{position}} из {{total}}"
     }
   },
   "app": {

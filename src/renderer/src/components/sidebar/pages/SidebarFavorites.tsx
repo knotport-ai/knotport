@@ -1,6 +1,16 @@
-import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { closestCenter, DndContext, useSensor, useSensors } from '@dnd-kit/core'
+import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { openBotRowMenuFromKeyboard } from '@/components/bots/BotChatRowMenu'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   AvatarUnreadBadge,
@@ -11,7 +21,10 @@ import { useMessageCounts } from '@/attention/unread/message-counts'
 import { QuietActivityDot } from '@/attention/unread/QuietActivityDot'
 import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
 import { useConversationMute } from '@/components/people/use-conversation-mute'
-import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import {
+  readPrefersReducedMotion,
+  usePrefersReducedMotion
+} from '@/hooks/theme/usePrefersReducedMotion'
 import { useAppStore } from '@/store'
 import { SIDEBAR_STARS_MAX } from '../../../../../shared/sidebar-list/sidebar-pages'
 import {
@@ -21,12 +34,22 @@ import {
   type SidebarDirectoryEntry
 } from './sidebar-directory'
 import { FavoritesHighlight } from './favorites-highlight'
+import {
+  FAVORITE_DRAG_DISTANCE,
+  FavoritePointerSensor,
+  favoriteMovedAnnouncement,
+  favoritesDragAnnouncements,
+  keepInGrid
+} from './favorites-sorting'
 import { useSidebarBotSignals } from './sidebar-bot-signals'
 import { SidebarEntryPicture } from './SidebarEntryPicture'
 import { SidebarStarPicker } from './SidebarStarPicker'
 import { StarMenuItem } from './StarMenuItem'
 
-/** Up to twelve starred conversations, four to a row, above every page. Opening one leaves the page alone. */
+/**
+ * Up to twelve starred conversations, four to a row, above every page. Opening one leaves the page alone. A tile
+ * drags into any place, and its menu moves it one place left or right.
+ */
 export function SidebarFavorites(): React.JSX.Element {
   const t = useTranslate()
   const directory = useSidebarDirectory()
@@ -35,11 +58,12 @@ export function SidebarFavorites(): React.JSX.Element {
     const byStar = new Map(directory.map((entry) => [entry.star, entry]))
     return stars.flatMap((star) => byStar.get(star) ?? []).slice(0, SIDEBAR_STARS_MAX)
   }, [directory, stars])
+  const keys = useMemo(() => favorites.map((entry) => entry.star), [favorites])
   useEffect(() => {
-    useAppStore.getState().setResolvedSidebarStars(favorites.map((entry) => entry.star))
-  }, [favorites])
-  const active = useAppStore((s) =>
-    favorites.findIndex((entry) => selectSidebarEntryActive(s, entry))
+    useAppStore.getState().setResolvedSidebarStars(keys)
+  }, [keys])
+  const active = useAppStore(
+    (s) => favorites.find((entry) => selectSidebarEntryActive(s, entry))?.star ?? null
   )
   const gridRef = useRef<HTMLDivElement>(null)
   const highlightRef = useRef<HTMLSpanElement>(null)
@@ -62,38 +86,141 @@ export function SidebarFavorites(): React.JSX.Element {
     }
   }, [])
   useLayoutEffect(() => highlight.current?.show(active), [active, favorites])
+  const sensors = useSensors(
+    useSensor(FavoritePointerSensor, { activationConstraint: { distance: FAVORITE_DRAG_DISTANCE } })
+  )
+  const [announcement, setAnnouncement] = useState('')
+  const move = (entry: SidebarDirectoryEntry, by: -1 | 1): void => {
+    const to = keys.indexOf(entry.star) + by
+    if (keys[to] && useAppStore.getState().moveSidebarStar(entry.star, keys[to])) {
+      setAnnouncement(favoriteMovedAnnouncement(entry.name, to, keys.length, t))
+    }
+  }
   return (
-    <div
-      ref={gridRef}
-      role="group"
-      aria-label={t('sidebar.star.title', 'Favorites')}
-      data-sidebar-favorites=""
-      className="sidebar-favorites"
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[keepInGrid]}
+      accessibility={{ announcements: favoritesDragAnnouncements(favorites, t) }}
+      onDragStart={() => highlight.current?.follow(true)}
+      onDragCancel={() => highlight.current?.follow(false)}
+      onDragEnd={({ active: dragged, over }) => {
+        highlight.current?.follow(false)
+        const key = keys.find((star) => star === dragged.id)
+        const target = keys.find((star) => star === over?.id)
+        if (key && target) {
+          useAppStore.getState().moveSidebarStar(key, target)
+        }
+      }}
     >
-      <span ref={highlightRef} aria-hidden className="sidebar-favorites-highlight" />
-      {favorites.map((entry, index) => (
-        <FavoriteTile key={entry.star} entry={entry} active={index === active} />
-      ))}
-      {favorites.length < SIDEBAR_STARS_MAX ? (
-        <SidebarStarPicker
-          entries={directory}
-          hint={
-            favorites.length === 0
-              ? t('sidebar.star.hint', 'Star the bots, people and groups you open most.')
-              : null
-          }
-        />
-      ) : null}
-    </div>
+      <div
+        ref={gridRef}
+        role="group"
+        aria-label={t('sidebar.star.title', 'Favorites')}
+        data-sidebar-favorites=""
+        className="sidebar-favorites"
+      >
+        <span ref={highlightRef} aria-hidden className="sidebar-favorites-highlight" />
+        <SortableContext items={keys} strategy={rectSortingStrategy}>
+          {favorites.map((entry, index) => (
+            <FavoriteTile
+              key={entry.star}
+              entry={entry}
+              active={entry.star === active}
+              canMoveLeft={index > 0}
+              canMoveRight={index < favorites.length - 1}
+              onMove={move}
+            />
+          ))}
+        </SortableContext>
+        {favorites.length < SIDEBAR_STARS_MAX ? (
+          <SidebarStarPicker
+            entries={directory}
+            hint={
+              favorites.length === 0
+                ? t('sidebar.star.hint', 'Star the bots, people and groups you open most.')
+                : null
+            }
+          />
+        ) : null}
+        <span
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-sidebar-favorites-status=""
+          className="sr-only"
+        >
+          {announcement}
+        </span>
+      </div>
+    </DndContext>
   )
 }
 
-const FavoriteTile = memo(function FavoriteTile({
+/** A tile follows the pointer once dragged; the others slide aside, and under reduced motion jump. */
+function FavoriteTile({
   entry,
-  active
+  active,
+  canMoveLeft,
+  canMoveRight,
+  onMove
 }: {
   entry: SidebarDirectoryEntry
   active: boolean
+  canMoveLeft: boolean
+  canMoveRight: boolean
+  onMove: (entry: SidebarDirectoryEntry, by: -1 | 1) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const reduced = usePrefersReducedMotion()
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
+    id: entry.star,
+    ...(reduced ? { transition: null } : {})
+  })
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <button
+          // Only the pointer drags: the sortable's own attributes would take Enter and Space, which open the tile.
+          {...listeners}
+          ref={setNodeRef}
+          type="button"
+          title={entry.name}
+          aria-current={active ? 'page' : undefined}
+          aria-keyshortcuts="Shift+F10"
+          data-sidebar-favorite={entry.star}
+          data-dragging={isDragging || undefined}
+          className="sidebar-favorite"
+          style={{ transform: CSS.Translate.toString(transform), transition }}
+          onClick={() => openSidebarDirectoryEntry(entry)}
+          onKeyDown={openBotRowMenuFromKeyboard}
+        >
+          <FavoriteFace entry={entry} />
+        </button>
+      </ContextMenuTrigger>
+      <ContextMenuContent density="sidebar" className="min-w-[140px]">
+        {canMoveLeft || canMoveRight ? (
+          <>
+            <ContextMenuItem disabled={!canMoveLeft} onSelect={() => onMove(entry, -1)}>
+              {t('sidebar.star.moveLeft', 'Move left')}
+            </ContextMenuItem>
+            <ContextMenuItem disabled={!canMoveRight} onSelect={() => onMove(entry, 1)}>
+              {t('sidebar.star.moveRight', 'Move right')}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+          </>
+        ) : null}
+        <StarMenuItem star={entry.star} />
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
+/** The picture, marks and name: unchanged while a drag moves the tile around them. */
+const FavoriteFace = memo(function FavoriteFace({
+  entry
+}: {
+  entry: SidebarDirectoryEntry
 }): React.JSX.Element {
   const t = useTranslate()
   const botKey =
@@ -122,47 +249,33 @@ const FavoriteTile = memo(function FavoriteTile({
       ? t('sidebar.cardSlot.working', 'Working')
       : null
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <button
-          type="button"
-          title={entry.name}
-          aria-current={active ? 'page' : undefined}
-          data-sidebar-favorite={entry.star}
-          className="sidebar-favorite"
-          onClick={() => openSidebarDirectoryEntry(entry)}
+    <>
+      <span className="relative block size-7">
+        <span
+          className="block size-7"
+          style={combineCutouts(
+            needsYou || working ? MARK_CUTOUT[needsYou ? 'needsYou' : 'working'] : undefined,
+            quiet ? MARK_CUTOUT.quiet : undefined,
+            avatarUnreadBadgeCutout(unread, 28)
+          )}
         >
-          <span className="relative block size-7">
-            <span
-              className="block size-7"
-              style={combineCutouts(
-                needsYou || working ? MARK_CUTOUT[needsYou ? 'needsYou' : 'working'] : undefined,
-                quiet ? MARK_CUTOUT.quiet : undefined,
-                avatarUnreadBadgeCutout(unread, 28)
-              )}
-            >
-              <SidebarEntryPicture entry={entry} className="size-7 rounded-lg text-xs" />
-            </span>
-            {needsYou ? <span aria-hidden className="sidebar-favorite-needs-you" /> : null}
-            {working ? (
-              <span
-                aria-hidden
-                className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center"
-              >
-                <AgentWorkingSpinner quiet />
-              </span>
-            ) : null}
-            {quiet ? <QuietActivityDot className="absolute -top-0.5 -right-0.5" /> : null}
-            <AvatarUnreadBadge count={unread} />
+          <SidebarEntryPicture entry={entry} className="size-7 rounded-lg text-xs" />
+        </span>
+        {needsYou ? <span aria-hidden className="sidebar-favorite-needs-you" /> : null}
+        {working ? (
+          <span
+            aria-hidden
+            className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center"
+          >
+            <AgentWorkingSpinner quiet />
           </span>
-          <span className="sidebar-favorite-name">{entry.name}</span>
-          {state ? <span className="sr-only">{state}</span> : null}
-        </button>
-      </ContextMenuTrigger>
-      <ContextMenuContent density="sidebar" className="min-w-[140px]">
-        <StarMenuItem star={entry.star} />
-      </ContextMenuContent>
-    </ContextMenu>
+        ) : null}
+        {quiet ? <QuietActivityDot className="absolute -top-0.5 -right-0.5" /> : null}
+        <AvatarUnreadBadge count={unread} />
+      </span>
+      <span className="sidebar-favorite-name">{entry.name}</span>
+      {state ? <span className="sr-only">{state}</span> : null}
+    </>
   )
 })
 

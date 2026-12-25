@@ -866,6 +866,15 @@
     "mute": {
       "mute": "Silenciar",
       "unmute": "Reativar notificações"
+    },
+    "star": {
+      "dragCancel": "Movimentação de {{name}} cancelada",
+      "dragEnd": "{{name}} solto na posição {{position}} de {{total}}",
+      "dragOver": "{{name}} na posição {{position}} de {{total}}",
+      "dragStart": "{{name}} selecionado",
+      "moveLeft": "Mover para a esquerda",
+      "moveRight": "Mover para a direita",
+      "moved": "{{name}} movido para a posição {{position}} de {{total}}"
     }
   },
   "tray": {
