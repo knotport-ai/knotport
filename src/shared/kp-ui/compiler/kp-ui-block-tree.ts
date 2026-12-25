@@ -12,6 +12,7 @@ import type {
 } from '../document/kp-ui-document'
 import { isKpUiTag, kpUiTagSpec } from '../document/kp-ui-catalog'
 import { parseKpUiGridData } from '../document/kp-ui-grid-data'
+import { parseKpUiRichCell } from './kp-ui-rich-cells'
 
 type TextDraft = {
   readonly kind: 'text'
@@ -75,7 +76,8 @@ function toElementNode(draft: ElementDraft, degraded?: KpUiDegradedReason): KpUi
   const grid = holdsGrid
     ? parseKpUiGridData(
         children.map((child) => (child.kind === 'text' ? child.text : '')).join(''),
-        open
+        open,
+        type === 'Table' ? parseKpUiRichCell : undefined
       )
     : null
   const shown = holdsGrid

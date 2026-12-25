@@ -99,7 +99,7 @@ function ChoiceFace({
 }
 
 /** A cell that holds a number or a yes keeps holding one, so what reads it still works. */
-function sameKind(next: string, current: KpUiValue): KpUiValue {
+export function keepKpUiCellKind(next: string, current: KpUiValue): KpUiValue {
   if (typeof current === 'number' && Number.isFinite(Number(next))) {
     return Number(next)
   }
@@ -175,7 +175,7 @@ export function KpUiChoiceGroup({ node }: { node: KpUiElementNode }): React.JSX.
           aria-labelledby={labelledBy}
           value={picked[0] ?? ''}
           disabled={disabled}
-          onValueChange={(next) => setValue(sameKind(next, value))}
+          onValueChange={(next) => setValue(keepKpUiCellKind(next, value))}
         >
           <div className={GROUPS[variant]}>
             {choices.map((choice) => (

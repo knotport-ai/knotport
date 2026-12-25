@@ -6,7 +6,12 @@ import {
   printKpUiValue,
   type KpUiValueWords
 } from '../expression/kp-ui-text-parts'
-import type { KpUiCell, KpUiCellAlign, KpUiElementNode } from './kp-ui-document'
+import {
+  isKpUiCellElement,
+  type KpUiCell,
+  type KpUiCellAlign,
+  type KpUiElementNode
+} from './kp-ui-document'
 import { readKpUiProp, readKpUiText } from './kp-ui-props'
 
 type Column = { readonly title: KpUiCell; readonly align: KpUiCellAlign }
@@ -17,10 +22,18 @@ export type KpUiTableRows = {
   readonly rows: readonly (readonly KpUiCell[])[]
 }
 
+/** A cell's words, with a Badge's own words among them; a Meter has none. */
 export function printKpUiCell(cell: KpUiCell, scope: KpUiScope, words?: KpUiValueWords): string {
-  return typeof cell === 'string'
-    ? cell
-    : cell.map((part) => printKpUiTextPart(part, scope, words)).join('')
+  if (typeof cell === 'string') {
+    return cell
+  }
+  return cell
+    .map((part) =>
+      isKpUiCellElement(part)
+        ? (part.s ?? []).map((inner) => printKpUiTextPart(inner, scope, words)).join('')
+        : printKpUiTextPart(part, scope, words)
+    )
+    .join('')
 }
 
 function dataRows(data: readonly KpUiValue[], titles: string[], words?: KpUiValueWords) {

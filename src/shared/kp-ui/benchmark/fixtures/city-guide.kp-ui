@@ -1,0 +1,12 @@
+<State kind="all" spot="louvre" />
+<Let spots={[{ id: 'louvre', name: 'Louvre', lat: 48.8606, lng: 2.3376, category: 'museum', rating: 4.7 }, { id: 'orsay', name: 'Orsay Museum', lat: 48.86, lng: 2.3266, category: 'museum', rating: 4.8 }, { id: 'tuileries', name: 'Tuileries Garden', lat: 48.8635, lng: 2.3275, category: 'park', rating: 4.6 }, { id: 'luxembourg', name: 'Luxembourg Gardens', lat: 48.8462, lng: 2.3372, category: 'park', rating: 4.7 }, { id: 'flore', name: 'Cafe de Flore', lat: 48.8541, lng: 2.3326, category: 'cafe', rating: 4.2 }, { id: 'pompidou', name: 'Centre Pompidou', lat: 48.8606, lng: 2.3522, category: 'museum', rating: 4.5 }]} kinds={unique(col(spots, 'category'))} shown={kind == 'all' ? spots : filter(spots, s => s.category == kind)} best={top(shown, 1, 'rating')[0]} counts={groupBy(spots, 'category')} />
+<Row justify="between" align="center">
+  <Heading level={2}>{plural(len(shown), 'place')} in central Paris</Heading>
+  <Pills bind="kind" options={[{ value: 'all', label: 'All' }, { value: 'museum', label: 'Museums' }, { value: 'park', label: 'Parks' }, { value: 'cafe', label: 'Cafes' }]} />
+</Row>
+<Map markers={shown} bind="spot" height={260} label="Places in central Paris" />
+<Carousel of={shown} as="s" bind="spot" size="md" label="Places">
+  <SearchImage query={s.name + ' Paris'} aspect="landscape" alt={s.name} />
+  <Row justify="between" align="center"><Text weight="semibold">{s.name}</Text><Badge>{fixed(s.rating, 1)}</Badge></Row>
+</Carousel>
+<Text tone="muted" size="sm">Top rated here: {best.name}. {join(map(counts, g => plural(g.count, g.key)), ', ')}: {len(kinds)} kinds in all.</Text>

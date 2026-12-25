@@ -45,8 +45,15 @@ function alignOf(divider: string): KpUiCellAlign {
   return divider.startsWith(':') ? 'center' : 'right'
 }
 
-/** The Markdown table in `source`, or null when there is none. A line still arriving is left out. */
-export function parseKpUiGridData(source: string, open: boolean): KpUiGridData | null {
+/**
+ * The Markdown table in `source`, or null when there is none. A line still arriving is left out.
+ * `readCell` reads the body's cells, which a Table lets hold a Badge or a Meter.
+ */
+export function parseKpUiGridData(
+  source: string,
+  open: boolean,
+  readCell: (source: string) => KpUiCell = toCell
+): KpUiGridData | null {
   const lines = source.split('\n')
   if (open) {
     lines.pop()
@@ -62,6 +69,6 @@ export function parseKpUiGridData(source: string, open: boolean): KpUiGridData |
     rows: body
       .slice(divided ? 1 : 0)
       .slice(0, KP_UI_LIMITS.tableRows)
-      .map((line) => splitCells(line).map(toCell))
+      .map((line) => splitCells(line).map(readCell))
   }
 }

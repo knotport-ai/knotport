@@ -1,0 +1,19 @@
+<State principal={320000} rate={6.1} years={30} />
+<Let months={years * 12} monthly={payment(principal, rate / 100, months)} paid={monthly * months} interest={paid - principal} r={rate / 1200} balance={(m) => principal * pow(1 + r, m) - monthly * (pow(1 + r, m) - 1) / r} doubling={log(2) / log(1 + rate / 100)} />
+<Row justify="between" align="center">
+  <Heading level={1}>{fmt(monthly, 'usd2')} a month</Heading>
+  <Badge tone={interest > principal ? 'warning' : 'success'}>{interest > principal ? 'Interest exceeds the loan' : 'Interest below the loan'}</Badge>
+</Row>
+<Grid cols={3}>
+  <Metric label="Total paid" value={fmt(paid, 'compact')} />
+  <Metric label="Interest" value={fmt(interest, 'compact')} tone="warning" />
+  <Metric label="Money doubles in" value={fixed(doubling, 1)} unit="years" hint="at this yearly rate" />
+</Grid>
+<Plot x={[0, years]} y={[0, principal]} height={220} xunit="yr" series={[{ id: 'b', label: 'Balance', tone: 'accent', area: true, points: map(range(0, years), y => [y, max(0, balance(y * 12))]) }]} />
+<Formula>M = P · r / (1 − (1 + r)^−n) = **{fmt(monthly, 'usd2')}**</Formula>
+<Grid cols={2}>
+  <Input type="number" label="Loan" bind="principal" min={1000} step={1000} unit="$" />
+  <Select label="Term" bind="years" options={[{ value: 15, label: '15 years' }, { value: 20, label: '20 years' }, { value: 30, label: '30 years' }]} />
+</Grid>
+<Slider label="Rate" bind="rate" min={2} max={10} step={0.05} show={fixed(rate, 2) + '%'} />
+<Text tone="muted" size="sm">Compounded continuously, {fixed(rate, 2)}% a year is {fixed((exp(rate / 100) - 1) * 100, 2)}% effective, and {fixed(ln(1 + rate / 100) * 100, 2)}% matches it compounded once.</Text>

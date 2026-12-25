@@ -10,6 +10,7 @@ import {
 } from '../expression/kp-ui-text-parts'
 import { KP_UI_HEADING_LEVEL } from './kp-ui-catalog'
 import { pickedKpUiChoices, readKpUiChoices } from './kp-ui-choices'
+import { kpUiCellToMarkdownParts, kpUiControlToMarkdown } from './kp-ui-control-markdown'
 import { printKpUiCell, readKpUiRows, readKpUiSeries } from './kp-ui-data-series'
 import { readKpUiRepeats } from './kp-ui-each'
 import { kpUiFigureToMarkdown } from './kp-ui-figure-markdown'
@@ -143,6 +144,27 @@ class MarkdownPrinter {
       case 'Matrix':
       case 'Timeline':
         return kpUiFigureToMarkdown(node, this.scope) ?? ''
+      case 'Checkbox':
+      case 'Input':
+      case 'Select':
+      case 'Timer':
+      case 'SearchImage':
+      case 'Map':
+      case 'MapMarker':
+        return (
+          kpUiControlToMarkdown(node, {
+            scope: this.scope,
+            words: this.words,
+            prop: (of, name) => this.prop(of, name)
+          }) ?? ''
+        )
+      case 'Carousel':
+        return node.p?.of === undefined
+          ? this.children(node)
+          : readKpUiRepeats(node, this.scope)
+              .map(({ scope }) => new MarkdownPrinter(scope, this.words).children(node))
+              .filter(Boolean)
+              .join('\n\n')
       case 'Icon':
       case 'Line':
       case 'Arrow':
@@ -215,7 +237,9 @@ class MarkdownPrinter {
     const row = (cells: readonly string[]): string =>
       `| ${cells.map((cell) => cell.replaceAll('|', '\\|')).join(' | ')} |`
     const text = (cell: (typeof rows)[number][number]): string =>
-      typeof cell === 'string' ? cell : markdownText(cell, this.scope, this.words)
+      typeof cell === 'string'
+        ? cell
+        : markdownText(kpUiCellToMarkdownParts(cell, this.scope), this.scope, this.words)
     return [
       row(columns.map(({ title }) => text(title))),
       row(columns.map(({ align }) => (align === 'right' ? '--:' : '---'))),

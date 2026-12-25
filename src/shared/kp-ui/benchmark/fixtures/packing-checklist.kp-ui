@@ -1,0 +1,14 @@
+<State packed={['passport']} />
+<Let items={[{ id: 'passport', label: 'Passport', group: 'Documents' }, { id: 'charger', label: 'Phone charger', group: 'Tech' }, { id: 'adapter', label: 'Plug adapter', group: 'Tech' }, { id: 'jacket', label: 'Rain jacket', group: 'Clothes' }, { id: 'shoes', label: 'Walking shoes', group: 'Clothes' }, { id: 'meds', label: 'Medicine', group: 'Health' }]} left={filter(items, it => !has(packed, it.id))} done={count(items, it => has(packed, it.id))} />
+<Row justify="between" align="center">
+  <Heading level={1}>{done} of {len(items)} packed</Heading>
+  <Badge tone={len(left) == 0 ? 'success' : 'warning'}>{if(len(left) == 0, 'Ready to go', plural(len(left), 'item') + ' left')}</Badge>
+</Row>
+<Meter value={done} max={len(items)} tone="accent" />
+<Each of={items} as="it"><Checkbox bind="packed" value={it.id} label={it.label} hint={it.group} /></Each>
+<Disclose open={len(left) > 0}><Text tone="muted">Still to pack: {join(map(left, it => it.label), ', ')}</Text></Disclose>
+<Row gap="sm">
+  <Button set={{ packed: map(items, it => it.id) }}>Pack everything</Button>
+  <Button tone="quiet" set={{ packed: toggle(packed, 'meds') }}>Toggle medicine</Button>
+  <Button tone="quiet" set={{ packed: [] }}>Unpack</Button>
+</Row>

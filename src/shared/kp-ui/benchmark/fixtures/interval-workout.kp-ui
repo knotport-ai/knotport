@@ -1,0 +1,15 @@
+<State work={40} rest={20} sets={6} status="idle" warm={true} />
+<Let total={sets * (work + rest) + (warm ? 300 : 0)} plan={flatMap(range(1, sets), n => [{ id: 'w' + n, label: 'Work ' + n, s: work }, { id: 'r' + n, label: 'Rest', s: rest }])} />
+<Row justify="between" align="center">
+  <Heading level={2}>{duration(total)} workout</Heading>
+  <Badge tone={status == 'running' ? 'accent' : 'neutral'}>{status == 'running' ? 'Go' : status == 'done' ? 'Finished' : 'Ready'}</Badge>
+</Row>
+<Timer seconds={total} bind="status" label="Whole session" />
+<Grid cols={3}>
+  <Slider label="Work" bind="work" min={10} max={90} step={5} show={work + ' s'} />
+  <Slider label="Rest" bind="rest" min={5} max={60} step={5} show={rest + ' s'} />
+  <Slider label="Sets" bind="sets" min={1} max={12} />
+</Grid>
+<Toggle label="Five minute warm-up" bind="warm" />
+<Text tone="muted" size="sm">{join(map(slice(plan, 0, 4), p => p.label + ' ' + duration(p.s, 'clock')), ' · ')} and so on.</Text>
+<Timer label="Lap stopwatch" />

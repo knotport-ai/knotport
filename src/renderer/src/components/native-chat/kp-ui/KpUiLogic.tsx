@@ -19,7 +19,8 @@ export function KpUiIf({ node, children }: Props): React.JSX.Element | null {
   return readKpUiProp(node, 'test', scope) ? <>{children}</> : null
 }
 
-function KpUiRepeatScope({
+/** Draws its children with one item's names in scope, under a path no other item shares. */
+export function KpUiRepeatScope({
   name,
   scope,
   children

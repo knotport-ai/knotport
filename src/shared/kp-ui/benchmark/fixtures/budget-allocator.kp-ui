@@ -1,0 +1,13 @@
+<State income={4200} needs={50} wants={30} part="needs" />
+<Let save={max(0, 100 - needs - wants)} split={allocate(income, [needs, wants, save])} parts={[{ id: 'needs', label: 'Needs', value: split[0] }, { id: 'wants', label: 'Wants', value: split[1] }, { id: 'save', label: 'Savings', value: split[2] }]} now={find(parts, p => p.id == part)} />
+<Row justify="between" align="center">
+  <Heading level={1}>{fmt(now.value, 'usd')} for {lower(now.label)}</Heading>
+  <Badge tone={save >= 20 ? 'success' : 'warning'}>{save}% saved</Badge>
+</Row>
+<Donut parts={parts} bind="part" center={fmt(now.value / income, 'pct')} sub={now.label} />
+<Input type="number" label="Monthly income" bind="income" min={0} step={50} unit="$" />
+<Grid cols={2}>
+  <Slider label="Needs" bind="needs" min={0} max={80} show={needs + '%'} />
+  <Slider label="Wants" bind="wants" min={0} max={60} show={wants + '%'} />
+</Grid>
+<Text tone="muted" size="sm">The three amounts add up to exactly {fmt(sum(split), 'usd')}.</Text>

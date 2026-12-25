@@ -1,24 +1,13 @@
 import { KP_UI_LIMITS } from '../kp-ui-limits'
+import { KP_UI_ANALYTICS_FUNCTIONS } from './kp-ui-analytics-functions'
+import { KP_UI_COLLECTION_FUNCTIONS } from './kp-ui-collection-functions'
 import { formatKpUiDate } from './kp-ui-date-format'
+import { isKpUiList, isKpUiRecord, type KpUiValue } from './kp-ui-expression'
+import { KP_UI_FINANCE_FUNCTIONS } from './kp-ui-finance-functions'
+import { isKpUiNumber, readKpUiKey, type KpUiFunction } from './kp-ui-function-values'
 import { formatKpUiNumber, KP_UI_NOTHING, printKpUiFixed } from './kp-ui-number-format'
-import {
-  isKpUiList,
-  isKpUiRecord,
-  isKpUiSafeKey,
-  type KpUiRecord,
-  type KpUiValue
-} from './kp-ui-expression'
 
-type KpUiFunction = (args: readonly KpUiValue[]) => KpUiValue
-
-export function isKpUiNumber(value: KpUiValue | undefined): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
-/** An own, readable entry; everything inherited is null. */
-export function readKpUiKey(record: KpUiRecord, key: string): KpUiValue {
-  return isKpUiSafeKey(key) && Object.hasOwn(record, key) ? (record[key] ?? null) : null
-}
+export { isKpUiNumber, readKpUiKey }
 
 function numbers(args: readonly KpUiValue[]): number[] {
   const [first = null] = args
@@ -187,5 +176,8 @@ export const KP_UI_FUNCTIONS: ReadonlyMap<string, KpUiFunction> = new Map<string
       isKpUiRecord(record) && typeof key === 'string'
         ? (readKpUiKey(record, key) ?? fallback)
         : fallback
-  ]
+  ],
+  ...KP_UI_COLLECTION_FUNCTIONS,
+  ...KP_UI_ANALYTICS_FUNCTIONS,
+  ...KP_UI_FINANCE_FUNCTIONS
 ])

@@ -24,8 +24,19 @@ export type KpUiTextNode = {
   readonly s?: readonly KpUiTextPart[]
 }
 
-/** A cell is its text, or its parts when it holds an expression. */
-export type KpUiCell = string | readonly KpUiTextPart[]
+/** A Badge or a Meter written inside a table cell. Its text is `s`, as a text node's is. */
+export type KpUiCellElement = {
+  readonly el: 'Badge' | 'Meter'
+  readonly p?: Readonly<Record<string, KpUiProp>>
+  readonly s?: readonly KpUiTextPart[]
+}
+export type KpUiCellPart = KpUiTextPart | KpUiCellElement
+/** A cell is its text, or its parts when it holds an expression, a Badge or a Meter. */
+export type KpUiCell = string | readonly KpUiCellPart[]
+
+export function isKpUiCellElement(part: KpUiCellPart): part is KpUiCellElement {
+  return typeof part === 'object' && 'el' in part
+}
 export type KpUiCellAlign = 'left' | 'center' | 'right'
 
 /** The Markdown table written inside a Table or a Chart. */

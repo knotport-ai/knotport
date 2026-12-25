@@ -1,0 +1,16 @@
+<State kind="length" amount={10} a="km" b="mi" />
+<Let units={{ length: ['m', 'km', 'mi', 'ft', 'in'], mass: ['g', 'kg', 'lb', 'oz'], temperature: ['c', 'f', 'k'], speed: ['kmh', 'mph', 'm/s', 'kn'] }} list={units[kind]} from={has(list, a) ? a : list[0]} to={has(list, b) ? b : list[1]} names={{ c: '°C', f: '°F', k: 'K', kmh: 'km/h' }} unit={u => pick(names, u, u)} choices={map(list, u => ({ value: u, label: unit(u) }))} result={convert(amount, from, to)} celsius={kind == 'temperature' ? convert(amount, from, 'c') : 0} />
+<Segmented bind="kind" options={[{ value: 'length', label: 'Length' }, { value: 'mass', label: 'Mass' }, { value: 'temperature', label: 'Temperature' }, { value: 'speed', label: 'Speed' }]} />
+<Row justify="between" align="center">
+  <Heading level={1}>{num(result, 4)} {unit(to)}</Heading>
+  <Button copy={result}>Copy</Button>
+</Row>
+<Grid cols={3}>
+  <Input type="number" label="Amount" bind="amount" step={0.1} />
+  <Select label="From" bind="a" options={choices} />
+  <Select label="To" bind="b" options={choices} />
+</Grid>
+<If test={kind == 'temperature'}>
+  <Callout tone={sign(celsius) < 0 ? 'info' : 'warning'}>{celsius == 0 ? 'Right at freezing' : fixed(abs(celsius), 1) + ' °C ' + (celsius < 0 ? 'below' : 'above') + ' freezing'}</Callout>
+</If>
+<Text tone="muted" size="sm">One {unit(from)} is {num(convert(1, from, to), 4)} {unit(to)}.{to == 'ft' ? ' That is ' + trunc(result) + ' ft ' + round((result - trunc(result)) * 12) + ' in.' : ''}</Text>

@@ -1,0 +1,13 @@
+<State node="build" view="flow" />
+<Let steps={[{ id: 'push', lane: 'dev', title: 'Push', sub: 'main', icon: 'git' }, { id: 'build', lane: 'ci', title: 'Build', sub: '4 min', icon: 'terminal' }, { id: 'test', lane: 'ci', title: 'Test', sub: '212 tests', icon: 'flask' }, { id: 'stage', lane: 'cloud', title: 'Staging', sub: 'canary 5%', icon: 'cloud' }, { id: 'prod', lane: 'cloud', title: 'Production', sub: 'all users', icon: 'server' }]} at={findIndex(steps, s => s.id == node)} picked={steps[at]} />
+<Tabs bind="view">
+  <Tab label="Pipeline" value="flow">
+    <Flow lanes={[{ id: 'dev', label: 'Developer' }, { id: 'ci', label: 'CI' }, { id: 'cloud', label: 'Cloud' }]} nodes={steps} edges={map(slice(steps, 1), (s, k) => ({ from: steps[k].id, to: s.id }))} active={at > 0 ? [steps[at - 1].id + '-' + node] : []} bind="node" />
+  </Tab>
+  <Tab label="Checklist" value="list">
+    <Each of={steps} as="s">
+      <Row gap="sm"><Icon name={s.icon} tone={s.id == node ? 'accent' : 'muted'} /><Text weight={s.id == node ? 'semibold' : 'regular'}>{s.title}</Text><Text tone="muted">{s.sub}</Text></Row>
+    </Each>
+  </Tab>
+</Tabs>
+<Callout tone="info" title={picked.title}>Step {at + 1} of {len(steps)}: {picked.sub}.</Callout>

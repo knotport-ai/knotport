@@ -1,0 +1,10 @@
+<State focus={25} status="idle" rounds={4} />
+<Let seconds={focus * 60} rest={focus >= 45 ? 15 : 5} />
+<Row justify="between" align="center">
+  <Heading level={2}>Focus for {plural(focus, 'minute')}</Heading>
+  <Badge tone={status == 'running' ? 'accent' : status == 'done' ? 'success' : 'neutral'}>{status == 'running' ? 'In focus' : status == 'done' ? 'Take a break' : status == 'paused' ? 'Paused' : 'Ready'}</Badge>
+</Row>
+<Timer seconds={seconds} bind="status" label="Focus block" />
+<Segmented bind="focus" options={[{ value: 15, label: '15 min' }, { value: 25, label: '25 min' }, { value: 50, label: '50 min' }]} />
+<Slider label="Rounds" bind="rounds" min={1} max={8} />
+<Text tone="muted">After it ends, rest {duration(rest * 60)}. {plural(rounds, 'round')} take {duration(rounds * (seconds + rest * 60))} in all.</Text>

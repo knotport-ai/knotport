@@ -54,13 +54,13 @@ export class KpUiDeclaredCells {
     ]
   }
 
-  /** Reads a State tag's attributes as cells, and answers how many could not be one. */
-  declareState(attributes: Attributes): number {
-    let dropped = 0
+  /** Reads a State tag's attributes as cells, and answers the names that could not be one. */
+  declareState(attributes: Attributes): string[] {
+    const dropped: string[] = []
     for (const [name, prop] of namedCell(attributes) ?? attributes) {
       const full = !this.declared.has(name) && this.declared.size >= KP_UI_LIMITS.stateCells
       if (prop === undefined || full || !isKpUiCellName(name)) {
-        dropped += 1
+        dropped.push(name)
         continue
       }
       this.declared.set(name, isKpUiLiteral(prop) ? [name, 'in', prop] : [name, 'fx', prop.$])
@@ -76,13 +76,19 @@ export class KpUiDeclaredCells {
   ): void {
     const { bind, value, min } = props
     const written = value !== undefined && isKpUiLiteral(value) ? value : null
+    const lowest = typeof min === 'number' ? min : 0
     if (tag === 'Slider') {
-      const lowest = typeof min === 'number' ? min : 0
       this.setDefault(bind, typeof written === 'number' ? written : lowest)
-    } else if (tag === 'Toggle') {
+    } else if (tag === 'Toggle' || (tag === 'Checkbox' && value === undefined)) {
       this.setDefault(bind, written === true)
-    } else if (tag === 'TextInput') {
+    } else if (tag === 'TextInput' || (tag === 'Input' && props.type !== 'number')) {
       this.setDefault(bind, written === null ? '' : String(written))
+    } else if (tag === 'Input') {
+      this.setDefault(bind, typeof written === 'number' ? written : lowest)
+    } else if (tag === 'Timer') {
+      this.setDefault(bind, 'idle')
+    } else if (tag === 'Select') {
+      this.setDefault(bind, written ?? firstOption(props.options))
     } else if (tag === 'Tabs' || tag === 'ChoiceGroup') {
       const row = props.variant === 'segmented' || props.variant === 'pills'
       this.setDefault(bind, written ?? (row ? firstOption(props.options) : null))

@@ -1,0 +1,13 @@
+<State bill={86.4} tip={18} people={3} />
+<Let total={round(bill * (1 + tip / 100), 2)} shares={allocate(total, map(range(1, people), p => 1))} each={shares[0]} />
+<Row justify="between" align="center">
+  <Heading level={1}>{fmt(each, 'usd2')} each</Heading>
+  <Metric label="Total with tip" value={fmt(total, 'usd2')} tone="accent" />
+</Row>
+<Grid cols={2}>
+  <Input type="number" label="Bill" bind="bill" min={0} step={0.01} unit="$" />
+  <Input type="number" label="People" bind="people" min={1} max={20} step={1} />
+</Grid>
+<Slider label="Tip" bind="tip" min={0} max={30} show={tip + '%'} />
+<Text tone="muted">The shares add up to the cent: {join(map(shares, s => fmt(s, 'usd2')), ' + ')}. Round up to {fmt(ceil(each), 'usd')} or down to {fmt(floor(each), 'usd')}.</Text>
+<Button copy={join(map(shares, (s, k) => 'Person ' + (k + 1) + ': ' + fmt(s, 'usd2')), ', ')}>Copy the split</Button>

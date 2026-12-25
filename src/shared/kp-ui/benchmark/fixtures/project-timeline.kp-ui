@@ -1,0 +1,16 @@
+<State track="api" />
+<Let tracks={[{ id: 'design', label: 'Design', owner: 'Ana', from: 0, to: 14, done: 1, items: [{ status: 'ok', text: 'Flows', when: '3/6' }, { status: 'ok', text: 'Visuals', when: '3/13' }] }, { id: 'api', label: 'API', owner: 'Ken', from: 7, to: 28, done: 0.55, items: [{ status: 'ok', text: 'Schema', when: '3/12' }, { status: 'run', text: 'Endpoints', when: '3/24' }, { status: 'wait', text: 'Load test', when: '3/29' }] }, { id: 'app', label: 'App', owner: 'Lea', from: 14, to: 35, done: 0.2, items: [{ status: 'run', text: 'Screens', when: '3/27' }, { status: 'wait', text: 'Beta', when: '4/6' }] }]} picked={find(tracks, t => t.id == track)} behind={filter(tracks, t => t.done < clamp((20 - t.from) / (t.to - t.from), 0, 1))} />
+<Row justify="between" align="center">
+  <Heading level={2}>{picked.label}: {fmt(picked.done, 'pct')} done</Heading>
+  <Badge tone={len(behind) > 0 ? 'warning' : 'success'}>{len(behind) > 0 ? plural(len(behind), 'track') + ' behind' : 'On track'}</Badge>
+</Row>
+<Timeline start="2026-03-02" today={20} tracks={tracks} milestones={[{ at: 14, label: 'Design freeze' }, { at: 35, label: 'Launch' }]} bind="track" format="M/D" />
+<Grid cols={3}>
+  <Each of={tracks} as="t">
+    <Stack gap="sm">
+      <Text weight="medium">{t.label}</Text>
+      <Meter value={t.done * 100} max={100} tone={t.id == track ? 'accent' : 'neutral'} />
+      <Text tone="muted" size="sm">{t.owner} · ends {date('2026-03-02', t.to, 'M/D')}</Text>
+    </Stack>
+  </Each>
+</Grid>

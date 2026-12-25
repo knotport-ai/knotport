@@ -1,5 +1,6 @@
-import { isKpUiNumber } from './kp-ui-expression-functions'
+import { groupKpUiItems, uniqueKpUiItems } from './kp-ui-collection-functions'
 import { isKpUiList, type KpUiValue } from './kp-ui-expression'
+import { isKpUiNumber } from './kp-ui-function-values'
 
 type Apply = (item: KpUiValue, index: number) => KpUiValue
 type ListFunction = (list: readonly KpUiValue[], apply: Apply) => KpUiValue
@@ -54,8 +55,13 @@ const LIST_FUNCTIONS: ReadonlyMap<string, ListFunction> = new Map<string, ListFu
   ['avg', (list, apply) => (list.length > 0 ? sum(list, apply) / list.length : null)],
   ['min', best((value, than) => value < than)],
   ['max', best((value, than) => value > than)],
-  ['sort', sorted]
+  ['sort', sorted],
+  ['groupBy', groupKpUiItems],
+  ['unique', uniqueKpUiItems]
 ])
+
+/** Every function that takes an `x => …` after its list. */
+export const KP_UI_LIST_FUNCTION_NAMES: readonly string[] = [...LIST_FUNCTIONS.keys()]
 
 export function isKpUiListFunction(name: string): boolean {
   return LIST_FUNCTIONS.has(name)

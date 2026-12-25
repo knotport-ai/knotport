@@ -14,6 +14,7 @@ import type {
   PeopleSnapshot,
   SentContactRequest
 } from '../../shared/conversations/people'
+import type { KpUiImageQuery } from '../../shared/kp-ui/kp-ui-image-search'
 import { settleWithinMs } from '../startup/quit/quit-teardown-deadline'
 import {
   applyRunContactNoteWrite,
@@ -117,6 +118,9 @@ export class PeopleService {
     this.read((auth) => this.ports.client.requestDeviceConfirmationCode(auth))
   confirmDeviceWithProof = (proof: DeviceConfirmationProof) =>
     this.read((auth) => this.ports.client.confirmDeviceWithProof(auth, proof))
+  /** A photo for a chat's SearchImage; off while signed out, like every account read. */
+  searchImage = (query: KpUiImageQuery) =>
+    this.read((auth) => this.ports.client.visuals.searchImage(auth, query))
 
   private withRun<T>(fn: (run: Run) => Promise<PeopleResult<T>>): Promise<PeopleResult<T>> {
     return this.run ? fn(this.run) : Promise.resolve(OFF)

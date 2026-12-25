@@ -45,5 +45,6 @@ export const peopleApi = {
   revokeAccountSession: (args) => ipcRenderer.invoke('people:revokeAccountSession', args),
   confirmAccountDevice: (args) => ipcRenderer.invoke('people:confirmAccountDevice', args),
   requestDeviceConfirmationCode: () => ipcRenderer.invoke('people:requestDeviceConfirmationCode'),
-  confirmDeviceWithProof: (args) => ipcRenderer.invoke('people:confirmDeviceWithProof', args)
+  confirmDeviceWithProof: (args) => ipcRenderer.invoke('people:confirmDeviceWithProof', args),
+  searchImage: (args) => ipcRenderer.invoke('people:searchImage', args)
 } satisfies PreloadApi['people']

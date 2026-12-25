@@ -1,0 +1,23 @@
+<State stop="ferry" />
+<Let stops={[{ id: 'ferry', day: 1, name: 'Ferry Building', lat: 37.7955, lng: -122.3937, category: 'food', minutes: 60 }, { id: 'coit', day: 1, name: 'Coit Tower', lat: 37.8024, lng: -122.4058, category: 'sight', minutes: 45 }, { id: 'lombard', day: 1, name: 'Lombard Street', lat: 37.8021, lng: -122.4187, category: 'sight', minutes: 30 }, { id: 'bridge', day: 2, name: 'Golden Gate Bridge', lat: 37.8078, lng: -122.475, category: 'sight', minutes: 90 }, { id: 'park', day: 2, name: 'Golden Gate Park', lat: 37.7694, lng: -122.4862, category: 'nature', minutes: 120 }, { id: 'mission', day: 2, name: 'Mission Dolores', lat: 37.7644, lng: -122.4269, category: 'museum', minutes: 40 }]} here={find(stops, s => s.id == stop)} days={groupBy(stops, 'day')} />
+<Row justify="between" align="center">
+  <Heading level={2}>{here.name}</Heading>
+  <Badge tone="info">Day {here.day} · {duration(here.minutes * 60)}</Badge>
+</Row>
+<Map bind="stop" route height={300} label="Two days in San Francisco">
+  <Each of={stops} as="s"><MapMarker id={s.id} lat={s.lat} lng={s.lng} label={s.name} category={s.category} /></Each>
+</Map>
+<Carousel of={stops} as="s" bind="stop" size="sm" label="Stops in order">
+  <SearchImage query={s.name + ' San Francisco'} aspect="landscape" alt={s.name} />
+  <Text weight="semibold">{s.name}</Text>
+  <Text tone="muted" size="sm">Day {s.day} · {duration(s.minutes * 60)}</Text>
+</Carousel>
+<Grid cols={2}>
+  <Each of={days} as="g">
+    <Press set={{ stop: g.items[0].id }} on={here.day == g.key}>
+      <Text weight="medium">Day {g.key}</Text>
+      <Text tone="muted" size="sm">{plural(g.count, 'stop')}, {duration(sum(map(g.items, s => s.minutes)) * 60)} on foot and inside</Text>
+    </Press>
+  </Each>
+</Grid>
+<Button copy={join(map(stops, (s, k) => (k + 1) + '. ' + s.name), ', ')}>Copy the route</Button>

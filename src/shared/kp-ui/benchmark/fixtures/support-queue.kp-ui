@@ -1,0 +1,15 @@
+<State status="open" />
+<Let tickets={[{ id: 101, title: 'Login loop on Android', status: 'open', pri: 1, age: 30, owner: 'Ana' }, { id: 102, title: 'Invoice shows old address', status: 'open', pri: 2, age: 18 }, { id: 103, title: 'Export times out', status: 'open', pri: 1, age: 9, owner: 'Ken' }, { id: 104, title: 'Dark mode contrast', status: 'open', pri: 3, age: 4 }, { id: 105, title: 'Refund not received', status: 'pending', pri: 1, age: 40, owner: 'Lea' }, { id: 106, title: 'Seat count wrong', status: 'pending', pri: 2, age: 12, owner: 'Ana' }, { id: 107, title: 'SSO setup help', status: 'pending', pri: 3, age: 6 }, { id: 108, title: 'Password reset email', status: 'solved', pri: 2, age: 2, owner: 'Ken' }, { id: 109, title: 'Typo on pricing page', status: 'solved', pri: 3, age: 1, owner: 'Lea' }, { id: 110, title: 'Webhook retries', status: 'solved', pri: 2, age: 5, owner: 'Ken' }]} groups={groupBy(tickets, 'status')} shown={where(tickets, 'status', status)} oldest={sort(shown, 'age', 'desc')} />
+<Row justify="between" align="center">
+  <Heading level={2}>{plural(len(shown), 'ticket')} {status}</Heading>
+  <Pills bind="status" options={map(groups, g => ({ value: g.key, label: g.key, hint: g.count }))} />
+</Row>
+<Donut parts={map(groups, g => ({ id: g.key, label: g.key, value: g.count }))} bind="status" center={len(tickets)} sub="tickets" />
+<Table>
+| Ticket | Priority | Waiting | Of a 24 h target |
+| --- | --- | ---: | --- |
+| {oldest[0].title} | <Badge tone={oldest[0].pri == 1 ? 'danger' : 'neutral'}>P{oldest[0].pri}</Badge> | {oldest[0].age} h | <Meter value={min(oldest[0].age, 24)} max={24} tone={oldest[0].age > 24 ? 'danger' : 'accent'} /> |
+| {oldest[1].title} | <Badge tone={oldest[1].pri == 1 ? 'danger' : 'neutral'}>P{oldest[1].pri}</Badge> | {oldest[1].age} h | <Meter value={min(oldest[1].age, 24)} max={24} tone={oldest[1].age > 24 ? 'danger' : 'accent'} /> |
+| {oldest[2].title} | <Badge tone={oldest[2].pri == 1 ? 'danger' : 'neutral'}>P{oldest[2].pri}</Badge> | {oldest[2].age} h | <Meter value={min(oldest[2].age, 24)} max={24} tone={oldest[2].age > 24 ? 'danger' : 'accent'} /> |
+</Table>
+<Text tone="muted" size="sm">Longest wait is with {pick(oldest[0], 'owner', 'nobody yet')}. Owners on this view: {join(unique(filter(col(shown, 'owner'), o => o != null)), ', ')}.</Text>

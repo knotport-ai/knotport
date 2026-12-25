@@ -11,19 +11,26 @@ import { useKpUiBlockScope } from './kp-ui-block-context'
 import { KpUiAccordion, KpUiSection } from './KpUiAccordion'
 import { KpUiButton } from './KpUiButton'
 import { KpUiCanvas } from './KpUiCanvas'
+import { KpUiCarousel } from './KpUiCarousel'
 import { KpUiChart } from './KpUiChart'
+import { KpUiCheckbox } from './KpUiCheckbox'
 import { KpUiChoiceGroup } from './KpUiChoiceGroup'
 import { KpUiDiff } from './KpUiDiff'
 import { KpUiDonut } from './KpUiDonut'
 import { KpUiFlow } from './KpUiFlow'
 import { KpUiFormula } from './KpUiFormula'
 import { KpUiIcon } from './KpUiIcon'
+import { KpUiInput } from './KpUiInput'
 import { KpUiDisclose, KpUiEach, KpUiIf, KpUiPress } from './KpUiLogic'
+import { KpUiMap } from './KpUiMap'
 import { KpUiMatrix } from './KpUiMatrix'
 import { KpUiMeter } from './KpUiMeter'
 import { KpUiPlot } from './KpUiPlot'
+import { KpUiSearchImage } from './KpUiSearchImage'
+import { KpUiSelect } from './KpUiSelect'
 import { KpUiShapes } from './KpUiShapes'
 import { KpUiTimeline } from './KpUiTimeline'
+import { KpUiTimer } from './KpUiTimer'
 import { KpUiGrid, KpUiRow, KpUiStack } from './KpUiLayout'
 import { KpUiSlider } from './KpUiSlider'
 import { KpUiTable } from './KpUiTable'
@@ -122,7 +129,7 @@ const PHRASES: Partial<Record<KpUiElementType, NodeView<{ children: ReactNode }>
   Badge: KpUiBadge,
   Button: KpUiButton
 }
-/** What draws itself. A shape is drawn by its Canvas, and a Choice by its group. */
+/** What draws itself. A shape is drawn by its Canvas, a Choice by its group, a MapMarker by its Map. */
 const LEAVES: Partial<Record<KpUiElementType, NodeView>> = {
   Metric: KpUiMetric,
   Table: KpUiTable,
@@ -139,7 +146,13 @@ const LEAVES: Partial<Record<KpUiElementType, NodeView>> = {
   Donut: KpUiDonut,
   Flow: KpUiFlow,
   Matrix: KpUiMatrix,
-  Timeline: KpUiTimeline
+  Timeline: KpUiTimeline,
+  Checkbox: KpUiCheckbox,
+  Input: KpUiInput,
+  Select: KpUiSelect,
+  Timer: KpUiTimer,
+  SearchImage: KpUiSearchImage,
+  Map: KpUiMap
 }
 
 function KpUiElement({ node }: { node: KpUiNode }): React.JSX.Element | null {
@@ -158,6 +171,20 @@ function KpUiElement({ node }: { node: KpUiNode }): React.JSX.Element | null {
       <KpUiCanvas node={node}>
         <KpUiShapes node={node} />
       </KpUiCanvas>
+    )
+  }
+  if (node.t === 'Carousel') {
+    // Written out one by one, each card is its own slide; with `of`, the children are one card.
+    const slides =
+      node.p?.of === undefined
+        ? kpUiChildren(node)
+            .filter(isKpUiElement)
+            .map((child) => <KpUiElement key={child.id} node={child} />)
+        : []
+    return (
+      <KpUiCarousel node={node} slides={slides}>
+        <KpUiChildren node={node} />
+      </KpUiCarousel>
     )
   }
   const Container = CONTAINERS[node.t]

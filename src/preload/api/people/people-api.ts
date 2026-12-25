@@ -17,6 +17,7 @@ import type {
   SentContactRequest
 } from '../../../shared/conversations/people'
 import type { NearbyPeopleApi } from '../../../shared/conversations/nearby-people'
+import type { KpUiImageQuery, KpUiImageResult } from '../../../shared/kp-ui/kp-ui-image-search'
 
 /** The sync service's people as this desktop's Knotport account sees them. */
 export type PeopleApi = {
@@ -63,4 +64,6 @@ export type PeopleApi = {
   confirmDeviceWithProof: (
     args: DeviceConfirmationProof
   ) => Promise<PeopleResult<DeviceProofConfirmationResult>>
+  /** A real photo for a chat's SearchImage, found by the account service from a few words. */
+  searchImage?: (args: KpUiImageQuery) => Promise<PeopleResult<KpUiImageResult>>
 }

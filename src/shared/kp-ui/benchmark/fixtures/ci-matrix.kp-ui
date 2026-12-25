@@ -1,0 +1,12 @@
+<State focus="all" col="win" />
+<Let platforms={[{ id: 'mac', label: 'macOS' }, { id: 'win', label: 'Windows' }, { id: 'linux', label: 'Linux' }]} checks={[{ label: 'Build', cells: ['ok', 'ok', 'ok'] }, { label: 'Unit tests', cells: ['ok', 'bad', 'ok'] }, { label: 'End to end', cells: ['run', 'wait', 'ok'] }, { label: 'Package', cells: ['wait', 'wait', 'na'] }]} column={findIndex(platforms, p => p.id == col)} cellsOf={(k) => map(checks, c => c.cells[k])} passed={(k) => count(cellsOf(k), s => s == 'ok')} failing={flatMap(checks, c => filter(c.cells, s => s == 'bad'))} />
+<Row justify="between" align="center">
+  <Heading level={2}>{len(failing) == 0 ? 'All green' : plural(len(failing), 'failure')}</Heading>
+  <Pills bind="focus" options={[{ value: 'all', label: 'All' }, { value: 'bad', label: 'Failures' }, { value: 'run', label: 'Running' }]} />
+</Row>
+<Matrix cols={map(platforms, (p, k) => ({ id: p.id, label: p.label, sub: passed(k) + '/' + len(checks) }))} rows={checks} bind="col" focus={focus == 'all' ? null : focus} />
+<Row gap="sm">
+  <Icon name={every(cellsOf(column), s => s == 'ok' || s == 'na') ? 'check' : 'alert'} tone={every(cellsOf(column), s => s == 'ok' || s == 'na') ? 'success' : 'warning'} />
+  <Text>{platforms[column].label}: {passed(column)} of {len(checks)} checks passed</Text>
+</Row>
+<Text tone="muted" size="sm">{all(checks, c => c.cells[2] != 'bad') ? 'Linux has no failures.' : 'Linux is failing.'}</Text>
