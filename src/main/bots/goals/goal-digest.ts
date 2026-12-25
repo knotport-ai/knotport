@@ -101,13 +101,15 @@ export class GoalPresenter {
         await store.proposalToDigest(proposal.id)
       } else if (review.verdict === 'present') {
         const slot = await store.claimDigest(bot.id, `urgent:${proposal.id}`, now)
-        await this.present(bot, slot.id, [proposal], proposal.id)
+        const alerting = await this.present(bot, slot.id, [proposal], proposal.id)
         await store.digestDelivered(slot.id, this.deps.now())
         this.deps.note(
           bot,
           goalUrgentBody({ botId: bot.id, proposal: { id: proposal.id, title: proposal.title } })
         )
-        await this.deps.alert(bot, proposal)
+        if (alerting) {
+          await this.deps.alert(bot, alerting)
+        }
         presented += 1
       }
     }
@@ -132,11 +134,11 @@ export class GoalPresenter {
     }
     // Read before the digest counts as sent, which is what the next one counts from.
     const handled = await store.autoHandled(bot.id)
-    const alerting = chosen.find((proposal) => {
+    const top = chosen.find((proposal) => {
       const goal = goals.find(({ id }) => id === proposal.goalId)
       return goal && goal.cadence.digestAlert && !goalCalibrating(goal, now)
     })
-    await this.present(bot, digest.id, chosen, alerting?.id ?? null)
+    const alerting = await this.present(bot, digest.id, chosen, top?.id ?? null)
     this.deps.note(
       bot,
       goalDigestBody({
@@ -154,13 +156,14 @@ export class GoalPresenter {
     return chosen.length
   }
 
+  /** Returns the one that alerts as it is now held, with the item its alert opens. */
   private async present(
     bot: Bot,
     digestId: string,
     proposals: readonly StoredGoalProposal[],
     /** The one that may alert, stored before any item exists: a phone sees the item first. */
     alertingId: string | null
-  ): Promise<void> {
+  ): Promise<StoredGoalProposal | undefined> {
     const store = this.deps.store()
     // Every item is reserved before the first is made, so a restart knows the whole digest.
     const reserved: StoredGoalProposal[] = []
@@ -174,5 +177,6 @@ export class GoalPresenter {
       await this.deps.carry(bot, proposal)
       await store.proposalPresented(proposal.id, this.deps.now())
     }
+    return reserved.find(({ id }) => id === alertingId)
   }
 }

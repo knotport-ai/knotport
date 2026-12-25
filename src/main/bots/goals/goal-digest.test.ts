@@ -80,7 +80,11 @@ describe('a digest', () => {
         proposals: [{ title: 'Number 5' }, { title: 'Number 4' }, { title: 'Number 3' }]
       }
     })
-    expect(shown.alert).toHaveBeenCalledOnce()
+    // The alert opens its item, so it goes out with the one it was given.
+    expect(shown.alert).toHaveBeenCalledExactlyOnceWith(
+      goalBot(),
+      expect.objectContaining({ title: 'Number 5', itemUid: shown.carried[0] })
+    )
     expect(alerting()).toEqual(['Number 5'])
     now = WEDNESDAY + 4 * 60 * 60 * 1000
     expect(await shown.presenter.digest(goalBot())).toBe(2)
