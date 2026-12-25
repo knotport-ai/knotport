@@ -4,7 +4,7 @@ import {
   type Goal,
   type GoalProposal
 } from '../../../../shared/bots/bot-goals'
-import { type GoalProbe } from '../../../../shared/bots/bot-goal-probes'
+import type { GoalProbe } from '../../../../shared/bots/bot-goal-probes'
 import type { StoredGoalProbe } from '../../../bots/goals/goal-store-rows'
 import type { StoredGoalProposal } from '../../../bots/goals/goal-proposal-row'
 

@@ -1,0 +1,323 @@
+import { afterEach, beforeEach, expect, describe, it, vi } from 'vitest'
+import { BOT_ITEM_STATUSES, type BotItemStatus } from '../../../../shared/bots/bot-items'
+import { makeTestBot } from '../../../bots/bot.test-fixture'
+import type { BotLookState } from '../../../bots/bot-look-around-state'
+import { EMPTY_BOT_LOOK } from '../../../bots/bot-look-around-state'
+import type { BotItemRecord } from '../../../bots/bot-items-schema'
+import { BotItemsStore } from '../../../bots/bot-items-store'
+import type { GoalPresenter } from '../../../bots/goals/goal-digest'
+import { GoalPresenter as Presenter } from '../../../bots/goals/goal-digest'
+import { settleProposalsOfItems } from '../../../bots/goals/goal-item-settlement'
+import { GOAL_ANSWERS, carryProposal } from '../../../bots/goals/goal-proposal-item'
+import type { GoalStore } from '../../../bots/goals/goal-store'
+import {
+  foundIn,
+  madeGoal,
+  openGoalStore,
+  proposalInput,
+  remoteOf,
+  WEDNESDAY
+} from '../../../bots/goals/goal-store.test-fixture'
+import type { KnotportRuntimeService } from '../../knotport-runtime'
+import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
+import type { RpcContext } from '../core'
+import { BOT_GOAL_METHODS } from './bots-goals'
+
+vi.mock('../../../bots/bot-mail-chat', () => ({ botHomeMailSession: async () => 'home-chat' }))
+vi.mock('../../../bots/bot-group-runtime', async (original) => ({
+  ...(await original<object>()),
+  isPeopleBotSession: (_runtime: unknown, sessionId: string) => sessionId === 'people-chat'
+}))
+vi.mock('../../../bots/bot-session-tabs', async (original) => ({
+  ...(await original<object>()),
+  botOfSession: (bots: { list: () => { id: string }[] }, sessionId: string) =>
+    sessionId === 'chat-1' || sessionId === 'people-chat' ? bots.list()[0] : null
+}))
+
+const BOT = makeTestBot({ id: 'bot-1' })
+const LOOK = 'bot-look-around-1'
+
+let goals: GoalStore
+let items: BotItemsStore
+beforeEach(() => {
+  goals = openGoalStore()
+  items = BotItemsStore.open(':memory:')
+})
+afterEach(() => {
+  goals.dispose()
+  items.dispose()
+})
+
+function rig() {
+  let look: BotLookState = EMPTY_BOT_LOOK
+  const sendOwedMail = vi.fn(async () => undefined)
+  const update = vi.fn(async (_id: string, _patch: () => unknown) => BOT)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: goals over RPC read only these parts of the runtime
+  const runtime = {
+    goals: remoteOf(goals),
+    bots: { assertEnabled: () => {}, enabled: () => true, list: () => [BOT], update },
+    lookAround: {
+      botOfLook: (sessionId: string) => (sessionId === LOOK ? BOT.id : null),
+      get: () => look,
+      update: (
+        _id: string,
+        change: (state: BotLookState) => { state: BotLookState; result: unknown }
+      ) => {
+        const next = change(look)
+        look = next.state
+        return next.result
+      }
+    },
+    botItems: {
+      store: () => items,
+      changed: vi.fn(),
+      sendOwedMail,
+      chatRootOf: (id: string) => id,
+      numbers: { saw: () => {} },
+      ownerWatch: { onChanged: () => () => {} },
+      existingStore: async () => items,
+      views: async (records: readonly BotItemRecord[]) => records
+    },
+    getOrchestrationDb: () => ({
+      listBotConversationActsFor: () => new Map(),
+      getBotConversationActsFor: () => undefined,
+      getActiveDispatchForIdentity: () => undefined
+    }),
+    getConnectorCloud: () => null,
+    listRepos: () => [],
+    notifyBotsChanged: vi.fn(),
+    dismissMobileNotification: vi.fn()
+  } as unknown as KnotportRuntimeService
+  const call = async (
+    name: string,
+    input: Record<string, unknown>,
+    caller: RpcCallerIdentity = { kind: 'desktop' },
+    over: Partial<RpcContext> = {}
+  ): Promise<Record<string, unknown>> => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each method parses its own params below
+    const method = BOT_GOAL_METHODS.find((entry) => entry.name === name) as unknown as {
+      params: { parse: (value: unknown) => unknown }
+      handler: (params: unknown, context: RpcContext) => Promise<Record<string, unknown>>
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these context parts
+    const context = { runtime, caller, ...over } as unknown as RpcContext
+    return await method.handler(method.params.parse(input), context)
+  }
+  const bot = (name: string, input: Record<string, unknown>, sessionId = 'chat-1') =>
+    call(name, { callerSessionId: sessionId, ...input }, { kind: 'local-cli' })
+  const presenter: GoalPresenter = new Presenter({
+    store: () => runtime.goals,
+    carry: (owner, proposal) => carryProposal(runtime, owner, proposal),
+    note: () => {},
+    alert: async () => {},
+    now: () => WEDNESDAY
+  })
+  return { runtime, call, bot, presenter, sendOwedMail, update }
+}
+
+const goal = {
+  title: 'Watch my items',
+  intent: 'Say when one is stuck.',
+  probes: [{ adapter: 'items', target: {} }]
+}
+const suggestionId = (value: Record<string, unknown>): string =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: propose and suggest answer with the suggestion
+  (value.suggestion as { id: string }).id
+
+const listed = (statuses: readonly BotItemStatus[] = BOT_ITEM_STATUSES) =>
+  items.list({ botId: BOT.id, statuses: [...statuses], actsForAccounts: null, limit: 50 }).items
+const needsYou = (): number => listed(['needs_you']).length
+
+describe('asking for a goal', () => {
+  it('starts nothing until the owner confirms it', async () => {
+    const { call, bot } = rig()
+    const proposed = await bot('bots.goals.propose', { goal })
+    expect(goals.goals('bot-1')).toEqual([])
+    const confirm = { botId: 'bot-1', suggestionId: suggestionId(proposed) }
+    await expect(call('bots.goals.confirm', confirm, { kind: 'local-cli' })).rejects.toThrow()
+    const { goal: made } = await call('bots.goals.confirm', {
+      ...confirm,
+      edits: { autonomy: 'prep' }
+    })
+    expect(made).toMatchObject({
+      autonomy: 'prep',
+      now: { effective: 'observe', calibrating: true }
+    })
+    await expect(call('bots.goals.confirm', confirm)).rejects.toThrow()
+    expect(goals.goals('bot-1')).toHaveLength(1)
+  })
+
+  it('refuses a group’s goal when it is asked for', async () => {
+    const { bot } = rig()
+    await expect(
+      bot('bots.goals.propose', { goal: { ...goal, groupConversationId: 'g1' } })
+    ).rejects.toThrow('not available')
+  })
+
+  it('refuses a source the host does not know', async () => {
+    const { bot } = rig()
+    await expect(
+      bot('bots.goals.propose', { goal: { ...goal, probes: [{ adapter: 'web' }] } })
+    ).rejects.toThrow()
+  })
+
+  it('leaves a bot’s own change waiting, and applies its owner’s', async () => {
+    const { call, bot } = rig()
+    const { id } = madeGoal(goals)
+    const patch = { autonomy: 'auto_safe' }
+    const asked = await bot('bots.goals.update', { goalId: id, patch })
+    expect(goals.goal(id)?.autonomy).toBe('observe')
+    await call('bots.goals.confirm', { botId: 'bot-1', suggestionId: suggestionId(asked) })
+    expect(goals.goal(id)?.autonomy).toBe('auto_safe')
+    await call('bots.goals.archive', { botId: 'bot-1', goalId: id })
+    expect(goals.goal(id)?.status).toBe('archived')
+  })
+
+  it('writes the default goal’s part to the bot’s Look around', async () => {
+    const { call, update } = rig()
+    const { id } = madeGoal(goals, { kind: 'default' })
+    await call('bots.goals.update', { botId: 'bot-1', goalId: id, patch: { status: 'paused' } })
+    expect(update.mock.calls[0]?.[1]()).toEqual({ lookAround: { on: false } })
+  })
+})
+
+describe('who may call', () => {
+  it('lets a read-only run read, record and propose, and nothing else', async () => {
+    const { bot } = rig()
+    const { id } = madeGoal(goals)
+    expect(await bot('bots.goals.list', {}, LOOK)).toMatchObject({ goals: [{ id }] })
+    const { findingId } = await bot(
+      'bots.findings.record',
+      { source: 'github', key: 'acme/api#1', summary: 'A review is waiting', goalIds: [id] },
+      LOOK
+    )
+    const draft = {
+      goalId: id,
+      title: 'Review it',
+      why: 'It waits.',
+      ask: 'Review it.',
+      actionKind: 'suggest',
+      evidence: [findingId]
+    }
+    const { proposal } = await bot('bots.proposals.draft', draft, LOOK)
+    expect(proposal).not.toHaveProperty('worktreeId')
+    for (const [name, input] of [
+      ['bots.goals.propose', { goal }],
+      ['bots.goals.update', { goalId: id, patch: { status: 'paused' } }],
+      ['bots.goals.archive', { goalId: id }]
+    ] as const) {
+      await expect(bot(name, input, LOOK), name).rejects.toThrow('only reads')
+    }
+  })
+
+  it('shows a chat with other people nothing', async () => {
+    const { bot } = rig()
+    const { id } = madeGoal(goals)
+    for (const [name, input] of [
+      ['bots.goals.list', {}],
+      ['bots.goals.show', { goalId: id }],
+      ['bots.findings.list', { botId: 'bot-1' }],
+      ['bots.goals.propose', { goal }]
+    ] as const) {
+      await expect(bot(name, input, 'people-chat'), name).rejects.toThrow('your owner')
+    }
+  })
+
+  it('refuses a caller that is no bot, and answers from an agent', async () => {
+    const { bot, call } = rig()
+    await expect(bot('bots.goals.propose', { goal }, 'someone-else')).rejects.toThrow('chat')
+    for (const name of ['bots.proposals.respond', 'bots.goals.dismissSuggestion']) {
+      await expect(
+        call(
+          name,
+          { botId: 'bot-1', proposalId: 'p', suggestionId: 's', response: 'accept' },
+          { kind: 'local-cli' }
+        ),
+        name
+      ).rejects.toThrow('Only your owner')
+    }
+  })
+})
+
+describe('a proposal on its item', () => {
+  async function presented() {
+    const at = rig()
+    const made = madeGoal(goals)
+    const evidence = [foundIn(goals, made, { weight: 3 })]
+    const drafted = goals.draftProposal('bot-1', proposalInput(made.id, evidence), {}, WEDNESDAY)
+    if (!drafted.ok) {
+      throw new Error(drafted.refusal)
+    }
+    // Findings and drafts reach nobody; only presenting one asks the owner.
+    expect([needsYou(), listed()]).toEqual([0, []])
+    await at.presenter.digest(BOT)
+    expect(needsYou()).toBe(1)
+    const proposal = goals.proposal(drafted.proposal.id)!
+    return {
+      ...at,
+      proposal,
+      uid: proposal.itemUid!,
+      respond: { botId: 'bot-1', proposalId: proposal.id }
+    }
+  }
+
+  it('asks once however often it is presented again', async () => {
+    const { presenter, runtime, proposal } = await presented()
+    await presenter.recover(BOT)
+    await carryProposal(runtime, BOT, proposal)
+    expect(listed()).toHaveLength(1)
+    expect(items.owedMail(0).mails).toEqual([])
+  })
+
+  it('hands a go-ahead to the bot once', async () => {
+    const { call, respond, sendOwedMail, uid } = await presented()
+    expect(await call('bots.proposals.respond', { ...respond, response: 'accept' })).toMatchObject({
+      handled: false,
+      proposal: { state: 'accepted' }
+    })
+    expect(
+      await call(
+        'bots.proposals.respond',
+        { ...respond, response: 'not_now' },
+        { kind: 'paired-device', deviceId: 'phone' },
+        { pairedDeviceId: 'phone' }
+      )
+    ).toMatchObject({ handled: true })
+    expect(sendOwedMail).toHaveBeenCalledOnce()
+    expect(items.owedMail(0).mails).toHaveLength(1)
+    expect(needsYou()).toBe(0)
+    expect(items.get(uid)?.status).not.toBe('canceled')
+  })
+
+  it.each(['not_now', 'less_like_this'])(
+    'closes the item on %s and wakes nobody',
+    async (response) => {
+      const { call, respond, sendOwedMail, uid } = await presented()
+      await call('bots.proposals.respond', { ...respond, response })
+      expect(items.get(uid)?.status).toBe('canceled')
+      expect(sendOwedMail).not.toHaveBeenCalled()
+      expect(items.owedMail(0).mails).toEqual([])
+    }
+  )
+
+  it.each([
+    [GOAL_ANSWERS.accept, 'accepted'],
+    [GOAL_ANSWERS.not_now, 'declined'],
+    ['Yes, but only on staging', 'accepted']
+  ])('learns "%s" from the item itself', async (text, state) => {
+    const { runtime, proposal, uid } = await presented()
+    items.ownerComment(uid, text, { kind: 'owner' })
+    expect([...(await settleProposalsOfItems(runtime, [uid]))]).toEqual(['bot-1'])
+    expect(goals.proposal(proposal.id)?.state).toBe(state)
+    expect((await settleProposalsOfItems(runtime, [uid])).size).toBe(0)
+  })
+
+  it('takes back one that no longer applies', async () => {
+    const { bot, proposal, uid } = await presented()
+    const withdraw = { proposalId: proposal.id, reason: 'It was merged.' }
+    await bot('bots.proposals.withdraw', withdraw)
+    expect(items.get(uid)?.status).toBe('canceled')
+    expect(needsYou()).toBe(0)
+    await expect(bot('bots.proposals.withdraw', withdraw)).rejects.toThrow()
+  })
+})

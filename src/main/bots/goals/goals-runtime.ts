@@ -33,11 +33,7 @@ import { closeAbandonedGoalRuns, goalRunPower, runGoalSession } from './goal-run
 import type { GoalStoreRemote } from './goal-store-ops'
 import { settleProposalsOfItems } from './goal-item-settlement'
 import { admitGoalTriage, goalBudgetDayStart } from './goal-triage-admission'
-import {
-  GoalTriageRunner,
-  type GoalHostReading,
-  type GoalTriageOutcome
-} from './goal-triage-runner'
+import { GoalTriageRunner, type GoalTriageOutcome } from './goal-triage-runner'
 
 const TRIAGE_LIMIT_MS = 10 * 60 * 1000
 const PREP_LIMIT_MS = 45 * 60 * 1000

@@ -78,7 +78,7 @@ function findingLines(pack: GoalTriagePack, refs: GoalTriageRefs): string {
         goals: (pack.goalIdsOf[finding.id] ?? []).flatMap((id) => goals.get(id) ?? []),
         source: finding.source,
         at: new Date(finding.occurredAt).toISOString(),
-        seen: finding.reinforcements,
+        seen: finding.reinforcements + 1,
         ...(finding.clusterId ? { group: finding.clusterId.slice(-6) } : {}),
         ...(finding.urgentCandidate ? { may_be_urgent: true } : {}),
         text: inlineUntrusted(finding.summary, GOAL_LIMITS.summary),

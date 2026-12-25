@@ -17,17 +17,17 @@ export function responseOnItem(
   if (item.status === 'needs_you') {
     return null
   }
-  const last = events.findLast(
-    (event) =>
-      event.actor.kind === 'owner' && (event.kind === 'commented' || event.kind === 'status')
-  )
-  if (!last) {
-    return null
+  const byOwner = events.filter((event) => event.actor.kind === 'owner')
+  const moved = byOwner.findLast((event) => event.kind === 'status')
+  if (moved && (moved.data.cause === 'dismissed' || moved.data.to === 'canceled')) {
+    return 'not_now'
   }
-  if (last.kind === 'commented') {
-    return goalResponseOfReply(typeof last.data.text === 'string' ? last.data.text : '')
+  // An answer is written first and then moves the item on, so the move alone says less than it did.
+  const said = byOwner.findLast((event) => event.kind === 'commented')
+  if (said) {
+    return goalResponseOfReply(typeof said.data.text === 'string' ? said.data.text : '')
   }
-  return last.data.cause === 'dismissed' || last.data.to === 'canceled' ? 'not_now' : 'accept'
+  return moved ? 'accept' : null
 }
 
 /** Returns the bots whose proposals it settled. */
