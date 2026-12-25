@@ -17,15 +17,11 @@ import { setWindowMaterialSuppressed } from '../window/presentation/window-mater
 import { isTrustedUIRenderer } from './ui'
 import { handleAppQuitRequest } from './renderer-requests/app-quit-request'
 import { quitProcess } from '../startup/quit/process-quit-request'
-import { restartFromUserCommand } from '../startup/quit/user-restart'
+import { relaunchFromRendererRequest, restartFromUserCommand } from '../startup/quit/user-restart'
 import type { Store } from '../persistence/loading-store/store'
 import { getDesktopInstanceIdentity } from '../startup/profile-startup/dev-instance-identity'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
-import {
-  destroySystemTray,
-  inspectSystemTrayForQA,
-  rebuildSystemTrayMenu
-} from '../tray/system-tray'
+import { inspectSystemTrayForQA, rebuildSystemTrayMenu } from '../tray/system-tray'
 import { registerMacSymbolicHotkeysProbeHandler } from './keyboard/macos-symbolic-hotkeys-probe'
 import { registerRendererShutdownCheckpointHandler } from './renderer-shutdown-checkpoint'
 import type { RendererShutdownCheckpointService } from '../core-desktop/renderer-shutdown-checkpoint-service'
@@ -36,7 +32,7 @@ import { readCommandStdout } from './keyboard/macos-keyboard-input-source'
 type RegisterAppHandlersOptions = {
   rendererCheckpoint: RendererShutdownCheckpointService
   onBeforeRelaunch?: () => void | Promise<void>
-  /** Only for app:relaunch, whose app.exit(0) is committed and skips will-quit. */
+  /** Only for app:relaunch's plain relaunch, whose app.exit(0) is committed and skips will-quit. */
   onBeforeRelaunchExit?: () => void | Promise<void>
   /** Ordinary user quit, the same path as the app menu and tray Quit. */
   onQuit?: () => void
@@ -254,18 +250,12 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     }
   })
 
-  ipcMain.handle('app:relaunch', async () => {
-    // Delay teardown so the renderer can paint Restarting after cleanup.
-    await runBeforeRelaunchCleanup(options.onBeforeRelaunch)
-    await announceRuntimeRelaunch()
-    await runBeforeRelaunchCleanup(options.onBeforeRelaunchExit)
-    setTimeout(() => {
-      // app.exit skips before-quit; remove the Windows tray to avoid a stale icon.
-      destroySystemTray()
-      relaunchApp('renderer-request')
-      app.exit(0)
-    }, 150)
-  })
+  ipcMain.handle('app:relaunch', () =>
+    relaunchFromRendererRequest({
+      onBeforeRelaunch: options.onBeforeRelaunch,
+      onBeforeRelaunchExit: options.onBeforeRelaunchExit
+    })
+  )
 
   ipcMain.handle('app:quit', (event) => handleAppQuitRequest(event, () => options.onQuit?.()))
 

@@ -79,6 +79,7 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         left.releaseUrl === right.releaseUrl &&
         left.automaticInstallHeld === right.automaticInstallHeld &&
         left.restartWhenIdle === right.restartWhenIdle &&
+        left.exitInstall === right.exitInstall &&
         left.teamRestart?.phase === right.teamRestart?.phase &&
         left.teamRestart?.deadlineAt === right.teamRestart?.deadlineAt &&
         (left.teamRestart?.phase !== 'countdown' ||

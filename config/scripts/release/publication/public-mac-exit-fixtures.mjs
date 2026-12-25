@@ -8,7 +8,8 @@ export function registerExitInstallTests({
   browser,
   electron,
   electronUpdater,
-  nativeUpdater
+  nativeUpdater,
+  quitTeardownStartGate
 }) {
   const { app, powerMonitor } = electron
 
@@ -89,7 +90,7 @@ export function registerExitInstallTests({
       if (failure === 'the native updater fails') {
         nativeUpdater.emit('error', new Error('signature does not match'))
       }
-      await tick(t, failure === 'staging stalls' ? 45_000 : 0)
+      await tick(t, failure === 'staging stalls' ? 120_000 : 0)
       await tick(t, 0)
       assert.equal(count('install'), 0)
       assert.equal(count('exit'), 1)
@@ -98,21 +99,89 @@ export function registerExitInstallTests({
     })
   }
 
-  test('quitting never installs an unrequested update or delays a system shutdown', async (t) => {
-    for (const scenario of ['cancelled', 'shutdown']) {
-      await t.test(scenario, async (sub) => {
+  test('quitting never delays a system shutdown, even with a downloaded update', async (t) => {
+    for (const cancelled of [false, true]) {
+      await t.test(cancelled ? 'after Cancel restart' : 'while waiting to restart', async (sub) => {
         const updater = await downloaded(sub)
-        if (scenario === 'cancelled') {
+        if (cancelled) {
           updater.cancelPublicUpdateRestart()
-        } else {
-          powerMonitor.emit('shutdown')
         }
+        powerMonitor.emit('shutdown')
         app.quit()
         await tick(sub, 200)
         assert.equal(count('exit'), 1)
         assert.equal(count('stage'), 0)
+        assert.equal(count('install'), 0)
       })
     }
+  })
+
+  test('a quit already tearing down is never held for an update', async (t) => {
+    await downloaded(t)
+    quitTeardownStartGate.tryStart({ preventDefault: () => {} })
+    t.after(() => quitTeardownStartGate.resetForTests())
+    app.quit()
+    await tick(t, 200)
+    assert.equal(count('exit'), 1)
+    assert.equal(count('stage'), 0)
+  })
+
+  test('Cancel restart then Quit installs the update and does not reopen', async (t) => {
+    const updater = await downloaded(t)
+    updater.cancelPublicUpdateRestart()
+    assert.equal(updater.getUpdateStatus().restartWhenIdle, undefined)
+    app.quit()
+    assert.equal(browser.events.at(-1), 'quit-held')
+    assert.equal(updater.getUpdateStatus().exitInstall, 'quit')
+    await tick(t, 100)
+    assert.deepEqual(browser.events.slice(-3), ['store-checkpoint', 'renderer-checkpoint', 'stage'])
+    nativeUpdater.emit('update-downloaded')
+    await tick(t, 0)
+    assert.equal(count('install'), 1)
+    assert.equal(count('install-reopen'), 0)
+    assert.equal(count('exit'), 1)
+  })
+
+  test('Cancel restart then Restart Knotport installs the update and reopens it', async (t) => {
+    const updater = await downloaded(t)
+    updater.cancelPublicUpdateRestart()
+    let restarts = 0
+    assert.equal(
+      updater.installPublicUpdateOnRestart(() => restarts++),
+      true
+    )
+    assert.equal(updater.getUpdateStatus().exitInstall, 'restart')
+    await tick(t, 100)
+    assert.equal(count('stage'), 1)
+    nativeUpdater.emit('update-downloaded')
+    await tick(t, 0)
+    assert.equal(count('install-reopen'), 1)
+    assert.equal(restarts, 0)
+  })
+
+  test('a quit that outlasts staging leaves, and a later quit installs once Squirrel is ready', async (t) => {
+    const updater = await downloaded(t)
+    app.quit()
+    await tick(t, 100)
+    await tick(t, 120_000)
+    await tick(t, 0)
+    assert.equal(count('exit'), 1)
+    assert.equal(count('install'), 0)
+    assert.equal(updater.getUpdateStatus().installing, undefined)
+    assert.equal(electronUpdater.autoRunAppAfterInstall, true)
+    // The quit was cancelled, say by a window. Quitting while Squirrel still stages does not wait.
+    app.quit()
+    assert.equal(count('quit-held'), 1)
+    assert.equal(count('exit'), 2)
+    nativeUpdater.emit('update-downloaded')
+    await tick(t, 0)
+    app.quit()
+    assert.equal(count('quit-held'), 2)
+    await tick(t, 100)
+    assert.equal(count('stage'), 1)
+    assert.equal(count('install'), 1)
+    assert.equal(count('install-reopen'), 0)
+    assert.equal(count('exit'), 3)
   })
 
   test('Restart Knotport installs a requested update and falls back to a plain restart', async (t) => {
