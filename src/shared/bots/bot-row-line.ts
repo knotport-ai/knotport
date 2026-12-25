@@ -77,8 +77,6 @@ export type BotRowLineInput<R> = {
   needsYou?: number
   /** Without `needsYou`: the bot's Needs you items its host's list counted, added to its own rows'. */
   itemsNeedingYou?: number
-  /** Pane keys of pinned side chats; prioritized in idle activity preview so pinned chats stay visible. */
-  pinnedPaneKeys?: ReadonlySet<string>
   now: number
 }
 
@@ -176,14 +174,7 @@ export function selectBotRowLine<R>(
     const rawStatus = read.status(row, input.now)
     return Boolean(rawStatus && formatPlainTextPreview(rawStatus))
   }
-  if (input.pinnedPaneKeys?.size) {
-    const pinnedSaid = newestOf(
-      (row) => input.pinnedPaneKeys!.has(read.paneKey(row)) && hasStatus(row)
-    )
-    if (pinnedSaid) {
-      return say(pinnedSaid)
-    }
-  }
+  // The newest chat that said something, pinned or not: a pin orders a list, never this line.
   const said = newestOf(hasStatus)
   if (said) {
     return say(said)

@@ -16,8 +16,6 @@ import {
   OLDER_BOT_CHAT_AGE_MS,
   splitOlderBotSidebarChats
 } from '../../../../../shared/bots/bot-sidebar-older-chats'
-import { selectBotRowLine } from '../../../../../shared/bots/bot-row-line'
-import { chatPaneKey } from '../../../../../shared/agent-session/view/chat-pane-address'
 import {
   sortBotChatsWithPins,
   sortContactsWithPins,
@@ -171,7 +169,7 @@ describe('sidebar pins persistence, hydration, and sorting', () => {
     ])
   })
 
-  it('keeps Home first, puts pinned Bot chats directly below Home, never folds them under older chats, and prioritizes them in idle preview', () => {
+  it('keeps Home first, puts pinned Bot chats directly below Home, and never folds them under older chats', () => {
     const now = 10_000_000_000
     const oldTs = now - OLDER_BOT_CHAT_AGE_MS * 3
     const chats: BotChatTreeChat[] = [
@@ -240,61 +238,6 @@ describe('sidebar pins persistence, hydration, and sorting', () => {
       'old-1',
       'old-2'
     ])
-
-    // Collapsed bot row activity line prioritizes pinned chat when idle, without hiding live work.
-    type Row = {
-      paneKey: string
-      updatedAt: number
-      status: string
-      live: boolean
-      needsYou: boolean
-    }
-    const reader = {
-      paneKey: (row: Row) => row.paneKey,
-      subagent: () => false,
-      live: (row: Row) => row.live,
-      needsYou: (row: Row) => row.needsYou,
-      updatedAt: (row: Row) => row.updatedAt,
-      status: (row: Row) => row.status,
-      at: (row: Row) => row.updatedAt
-    }
-    const idleLine = selectBotRowLine(
-      {
-        paused: false,
-        rows: [
-          {
-            paneKey: chatPaneKey('newest'),
-            updatedAt: now - 10,
-            status: 'Unpinned newer reply',
-            live: false,
-            needsYou: false
-          },
-          {
-            paneKey: chatPaneKey('dev'),
-            updatedAt: oldTs,
-            status: 'Pinned dev status',
-            live: false,
-            needsYou: false
-          }
-        ],
-        chatSessionId: 'home',
-        links: [],
-        chats: [
-          { paneKey: chatPaneKey('newest'), title: 'Newest' },
-          { paneKey: chatPaneKey('dev'), title: 'dev' }
-        ],
-        waits: [],
-        pinnedPaneKeys: new Set([chatPaneKey('dev')]),
-        now
-      },
-      reader
-    )
-    expect(idleLine).toEqual({
-      kind: 'activity',
-      place: { source: null, label: 'dev' },
-      text: 'Pinned dev status',
-      at: oldTs
-    })
   })
 
   it('sorts pinned People contacts first while preserving remark-edit order freeze', () => {
