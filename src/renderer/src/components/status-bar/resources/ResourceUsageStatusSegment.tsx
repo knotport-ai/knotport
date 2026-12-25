@@ -14,7 +14,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverLayer } from '@/components/ui/popover'
 import { DaemonActionDialog } from '../../shared/useDaemonActions'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { useResourceUsageStatusController } from './use-resource-usage-status-controller'
@@ -290,92 +290,94 @@ export function ResourceUsageStatusSegment(): React.JSX.Element {
           </div>
         </Tabs>
       </PopoverContent>
-      {/* Why: hoisted to a sibling of PopoverContent — nested, the Dialog unmounts with the popover mid-interaction and the kill-confirm flow disappears. */}
-      {renderResourceUsageKillDialog(
-        {
-          killConfirm,
-          setKillConfirm,
-          killing,
-          runKillConfirmed
-        },
-        t
-      )}
-      <Dialog
-        open={endAllConfirmation !== null}
-        onOpenChange={(next) => {
-          if (!next) {
-            setEndAllConfirmation(null)
-          }
-        }}
-      >
-        <DialogContent
-          size="confirm"
-          initialFocus="cancel"
-          className="z-[80]"
-          overlayClassName="z-[80]"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            popoverRef.current
-              ?.querySelector<HTMLElement>('[data-resource-pty-body]')
-              ?.focus({ preventScroll: true })
+      {/* Why: hoisted to a sibling of PopoverContent — nested, the Dialog unmounts with the popover mid-interaction and the kill-confirm flow disappears. PopoverLayer still stacks them above the popover, which stays open beneath. */}
+      <PopoverLayer>
+        {renderResourceUsageKillDialog(
+          {
+            killConfirm,
+            setKillConfirm,
+            killing,
+            runKillConfirmed
+          },
+          t
+        )}
+        <Dialog
+          open={endAllConfirmation !== null}
+          onOpenChange={(next) => {
+            if (!next) {
+              setEndAllConfirmation(null)
+            }
           }}
         >
-          <DialogHeader>
-            <DialogTitle>
-              {t('resourceManager.pty.endAllConfirmTitle', 'End all terminals?')}
-            </DialogTitle>
-            <DialogDescription>
-              {!!endAllConfirmation?.runningCount && (
-                <>
-                  {t(
-                    'resourceManager.pty.endAllRunningCount',
-                    '{{count}} sessions are running agents or other programs.',
-                    {
-                      count: endAllConfirmation.runningCount,
-                      defaultValue_one: '{{count}} session is running an agent or another program.'
-                    }
-                  )}{' '}
-                </>
-              )}
-              {!!endAllConfirmation?.unverifiableCount && (
-                <>
-                  {t(
-                    'resourceManager.pty.endAllUnverifiableCount',
-                    "Couldn't check for running work in {{count}} terminals.",
-                    {
-                      count: endAllConfirmation.unverifiableCount,
-                      defaultValue_one: "Couldn't check for running work in {{count}} terminal."
-                    }
-                  )}{' '}
-                </>
-              )}
-              {t(
-                'resourceManager.pty.endAllConfirmWarning',
-                'Ending these terminals stops their processes and can lose unsaved work.'
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogCancel />
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={
-                controller.localPtyInventory.sessionsError || controller.localPtyInventory.rereading
-              }
-              onClick={() => {
-                if (endAllConfirmation) {
-                  setEndAllConfirmation(null)
-                  endAllConfirmation.confirm()
+          <DialogContent
+            size="confirm"
+            initialFocus="cancel"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              popoverRef.current
+                ?.querySelector<HTMLElement>('[data-resource-pty-body]')
+                ?.focus({ preventScroll: true })
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {t('resourceManager.pty.endAllConfirmTitle', 'End all terminals?')}
+              </DialogTitle>
+              <DialogDescription>
+                {!!endAllConfirmation?.runningCount && (
+                  <>
+                    {t(
+                      'resourceManager.pty.endAllRunningCount',
+                      '{{count}} sessions are running agents or other programs.',
+                      {
+                        count: endAllConfirmation.runningCount,
+                        defaultValue_one:
+                          '{{count}} session is running an agent or another program.'
+                      }
+                    )}{' '}
+                  </>
+                )}
+                {!!endAllConfirmation?.unverifiableCount && (
+                  <>
+                    {t(
+                      'resourceManager.pty.endAllUnverifiableCount',
+                      "Couldn't check for running work in {{count}} terminals.",
+                      {
+                        count: endAllConfirmation.unverifiableCount,
+                        defaultValue_one: "Couldn't check for running work in {{count}} terminal."
+                      }
+                    )}{' '}
+                  </>
+                )}
+                {t(
+                  'resourceManager.pty.endAllConfirmWarning',
+                  'Ending these terminals stops their processes and can lose unsaved work.'
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogCancel />
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={
+                  controller.localPtyInventory.sessionsError ||
+                  controller.localPtyInventory.rereading
                 }
-              }}
-            >
-              {t('resourceManager.pty.endAll', 'End all')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <DaemonActionDialog api={daemonActions} />
+                onClick={() => {
+                  if (endAllConfirmation) {
+                    setEndAllConfirmation(null)
+                    endAllConfirmation.confirm()
+                  }
+                }}
+              >
+                {t('resourceManager.pty.endAll', 'End all')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <DaemonActionDialog api={daemonActions} />
+      </PopoverLayer>
     </Popover>
   )
 }

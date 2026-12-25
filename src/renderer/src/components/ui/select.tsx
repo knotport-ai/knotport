@@ -6,6 +6,7 @@ import * as SelectPrimitive from 'radix-ui/select'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { usePortalContainer } from './portal-container-context'
+import { OVERLAY_TIER, OverlayLayerContext, useOverlayLayerZ } from './overlay-layer-context'
 import { POP_OVERLAY_MOTION_CLASS } from './overlay-motion'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
@@ -85,11 +86,13 @@ function SelectContent({
   position = 'item-aligned',
   align = 'center',
   portalContainer,
+  style,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   portalContainer?: HTMLElement | null
 }) {
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(props.ref)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.menu, className, style)
   return (
     <SelectPrimitive.Portal container={usePortalContainer(portalContainer) ?? undefined}>
       <OverlayFocusScope value={scope}>
@@ -105,6 +108,7 @@ function SelectContent({
           )}
           position={position}
           align={align}
+          style={layer.style}
           {...props}
           ref={focusScopeRef}
           onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)}
@@ -117,7 +121,7 @@ function SelectContent({
                 'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1'
             )}
           >
-            {children}
+            <OverlayLayerContext value={layer.z}>{children}</OverlayLayerContext>
           </SelectPrimitive.Viewport>
           <SelectScrollDownButton />
         </SelectPrimitive.Content>

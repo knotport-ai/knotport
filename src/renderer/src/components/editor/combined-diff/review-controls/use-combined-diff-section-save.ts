@@ -1,4 +1,4 @@
-import { useCallback, useContext, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import type React from 'react'
 import type { editor as monacoEditor } from 'monaco-editor'
 import { useAppStore } from '@/store'
@@ -15,7 +15,7 @@ import { getDiskBaselineSignature } from '../../../../../../shared/file-write/di
 import { writeEditorSave } from '../../save/queue/editor-save-disk-precondition'
 import { withEditorFileWriteLock } from '../../save/queue/editor-file-write-lock'
 import { editorPathHoldKey } from '../../autosave/editor-autosave-holds'
-import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useOptionalConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { confirmEditorUtf8Conversion } from '../../save/commands/editor-file-save-attempt'
 
 export function useCombinedDiffSectionSave({
@@ -163,7 +163,7 @@ export function useCombinedDiffSectionSave({
     [file.filePath, sectionsRef, setSections]
   )
 
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   // Build each precondition after that section’s prior save settles.
   const sectionSaveChainsRef = useRef(new Map<string, Promise<void>>())
   const handleSectionSave = useCallback(

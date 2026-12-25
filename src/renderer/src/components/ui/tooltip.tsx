@@ -5,6 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/class-names'
 import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality'
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
+import { OVERLAY_TIER, OverlayLayerContext, useOverlayLayerZ } from './overlay-layer-context'
 
 function TooltipProvider({
   delayDuration = 400,
@@ -102,6 +103,7 @@ function TooltipContent({
   variant,
   wrap,
   children,
+  style,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content> &
   VariantProps<typeof tooltipContentVariants> & {
@@ -110,6 +112,7 @@ function TooltipContent({
     portalContainer?: HTMLElement | null
   }) {
   const container = usePortalContainer(portalContainer)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.tooltip, className, style)
   return (
     <PortalContainerContext value={container}>
       <TooltipPrimitive.Portal container={container ?? undefined}>
@@ -119,9 +122,10 @@ function TooltipContent({
           collisionPadding={collisionPadding}
           // Tooltip portals must layer above the menus/popovers that trigger them.
           className={cn(tooltipContentVariants({ variant, wrap }), className)}
+          style={layer.style}
           {...props}
         >
-          {children}
+          <OverlayLayerContext value={layer.z}>{children}</OverlayLayerContext>
           {showArrow ? (
             <TooltipPrimitive.Arrow
               className={tooltipArrowVariants({ variant: variant ?? 'default' })}

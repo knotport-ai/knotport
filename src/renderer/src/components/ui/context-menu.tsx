@@ -4,6 +4,7 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import * as ContextMenuPrimitive from 'radix-ui/context-menu'
 
 import { usePortalContainer } from './portal-container-context'
+import { noDragStyle, OVERLAY_TIER, useOverlayLayerZ } from './overlay-layer-context'
 import { POP_OVERLAY_MOTION_CLASS } from './overlay-motion'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
@@ -18,7 +19,7 @@ import {
   MENU_SHORTCUT_CLASS,
   MENU_SUB_TRIGGER_CHEVRON_CLASS,
   MENU_SWATCH_ITEM_CLASS,
-  MenuDensityProvider,
+  MenuSurfaceProvider,
   menuIndicatorItemVariants,
   menuItemVariants,
   menuSeparatorVariants,
@@ -108,10 +109,11 @@ function ContextMenuSubContent({
   const pointerHighlight = useMenuPointerHighlight(props)
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
   const subDensity = useMenuDensity(density)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.menu, className, style)
   return (
     <ContextMenuPrimitive.Portal container={usePortalContainer() ?? undefined}>
       <OverlayFocusScope value={scope}>
-        <MenuDensityProvider value={subDensity}>
+        <MenuSurfaceProvider density={subDensity} layer={layer.z}>
           <ContextMenuPrimitive.SubContent
             data-slot="context-menu-sub-content"
             // Level the first submenu row with its trigger (border + padding).
@@ -124,13 +126,13 @@ function ContextMenuSubContent({
               className
             )}
             // Portal submenus outside the scrollable parent to prevent overflow clipping.
-            style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            style={noDragStyle(layer.style)}
             {...props}
             {...pointerHighlight}
             ref={focusScopeRef}
             onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
           />
-        </MenuDensityProvider>
+        </MenuSurfaceProvider>
       </OverlayFocusScope>
     </ContextMenuPrimitive.Portal>
   )
@@ -149,10 +151,11 @@ function ContextMenuContent({
   }) {
   const pointerHighlight = useMenuPointerHighlight(props)
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.menu, className, style)
   return (
     <ContextMenuPrimitive.Portal container={usePortalContainer() ?? undefined}>
       <OverlayFocusScope value={scope}>
-        <MenuDensityProvider value={density}>
+        <MenuSurfaceProvider density={density} layer={layer.z}>
           <ContextMenuPrimitive.Content
             data-slot="context-menu-content"
             className={cn(
@@ -163,14 +166,14 @@ function ContextMenuContent({
               className
             )}
             // Disable native dragging so overlapping titlebar regions cannot intercept menu clicks.
-            style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            style={noDragStyle(layer.style)}
             {...props}
             onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)}
             {...pointerHighlight}
             ref={focusScopeRef}
             onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
           />
-        </MenuDensityProvider>
+        </MenuSurfaceProvider>
       </OverlayFocusScope>
     </ContextMenuPrimitive.Portal>
   )

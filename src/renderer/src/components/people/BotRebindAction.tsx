@@ -1,6 +1,6 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
-import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useOptionalConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotDirectoryNoticeStatus } from './BotDirectoryNotice'
@@ -39,7 +39,7 @@ export function useBotRebind({
   const t = useTranslate()
   const keyLabel = useRebindKeyLabel()
   const reclaimLabel = useReclaimLabel()
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
   let action: BotRebind['action'] = null
@@ -68,8 +68,7 @@ export function useBotRebind({
             'people.chat.rebindOfflineBotsDescription',
             'The other computer may only be asleep. Rebinding moves its bots here and stops any unfinished runs. They stay in their groups and chats.'
           ),
-      confirmLabel: replaceKey ? keyLabel : reclaimLabel,
-      aboveMenus: true
+      confirmLabel: replaceKey ? keyLabel : reclaimLabel
     })
     if (!confirmed) {
       return

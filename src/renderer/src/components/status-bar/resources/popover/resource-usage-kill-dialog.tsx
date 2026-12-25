@@ -41,8 +41,7 @@ export function renderResourceUsageKillDialog(
       }}
     >
       <DialogContent
-        className="z-[80] max-w-md"
-        overlayClassName="z-[80]"
+        className="max-w-md"
         showCloseButton={!killing}
         onPointerDownOutside={(e) => {
           if (killing) {

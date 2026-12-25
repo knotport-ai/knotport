@@ -28,3 +28,15 @@ it('recedes the window only for a centered dialog, and only until it starts clos
   dialog.dataset.state = 'closed'
   await vi.waitFor(() => expect(document.body.hasAttribute('data-modal-recede')).toBe(false))
 })
+
+it('mirrors the topmost open modal layer, so raised toasts can stack over it', async () => {
+  dispose = installBodyOverlayAttributes()
+  const resting = addOverlay({})
+  await vi.waitFor(() => expect(document.body.getAttribute('data-modal-overlay-layer')).toBe('50'))
+  const viewer = addOverlay({ overlayLayer: '62' })
+  await vi.waitFor(() => expect(document.body.getAttribute('data-modal-overlay-layer')).toBe('62'))
+  viewer.dataset.state = 'closed'
+  await vi.waitFor(() => expect(document.body.getAttribute('data-modal-overlay-layer')).toBe('50'))
+  resting.dataset.state = 'closed'
+  await vi.waitFor(() => expect(document.body.hasAttribute('data-modal-overlay-layer')).toBe(false))
+})

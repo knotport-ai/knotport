@@ -12,6 +12,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
+import { OverlayLayerContext } from '@/components/ui/overlay-layer-context'
 import type { ConfirmationDialogOptions } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -143,13 +144,11 @@ export function ConfirmationDialogSurface({
     setFieldValues({})
   }
 
-  return (
+  const dialog = (
     <Dialog open={activeRequest !== null} onOpenChange={(open) => !open && settle(false)}>
       <DialogContent
         size="confirm"
         surface={options?.surface}
-        className={options?.aboveMenus ? 'z-[80]' : undefined}
-        overlayClassName={options?.aboveMenus ? 'z-[80]' : undefined}
         initialFocus={initialFocus === 'cancel' ? 'cancel' : undefined}
         onInteractOutside={(event) => {
           if (openingGesture === true) {
@@ -252,4 +251,6 @@ export function ConfirmationDialogSurface({
       </DialogContent>
     </Dialog>
   )
+  // Rendered at the app root, it stacks above the layer it was asked from.
+  return <OverlayLayerContext value={options?.layer ?? 0}>{dialog}</OverlayLayerContext>
 }

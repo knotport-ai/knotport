@@ -4,24 +4,31 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type RefObject,
   type SyntheticEvent
 } from 'react'
 import { useSonner } from 'sonner'
 import { track } from '@/diagnostics/telemetry/telemetry'
+import { MODAL_OVERLAY_LAYER_ATTRIBUTE } from '@/lib/overlay-interaction/body-overlay-attributes'
 
 // Mirrored by installBodyOverlayAttributes; only Dialog/Sheet overlays set it, not menus.
 const MODAL_OPEN_ATTRIBUTE = 'data-modal-overlay-open'
 const MODAL_OVERLAY_SELECTOR = "[data-slot='dialog-overlay'], [data-slot='sheet-overlay']"
-// Raised toasts sit at this tier (main.css); overlays at or above it would still cover them.
+// Raised toasts sit at least at this tier (main.css), and above the topmost modal's layer.
 const RAISED_TOASTER_Z_INDEX = 60
+// A modal on a dialog's resting tier leaves the toaster at main.css's own tiers (49 and 60).
+const RESTING_MODAL_LAYER = 50
 const STATIC_TOAST_ID = /^[a-z][a-z-]{0,63}$/
 
 type RaisedBy = 'click' | 'new_toast'
 
 function subscribeModalOpen(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange)
-  observer.observe(document.body, { attributes: true, attributeFilter: [MODAL_OPEN_ATTRIBUTE] })
+  observer.observe(document.body, {
+    attributes: true,
+    attributeFilter: [MODAL_OPEN_ATTRIBUTE, MODAL_OVERLAY_LAYER_ATTRIBUTE]
+  })
   return () => observer.disconnect()
 }
 
@@ -31,6 +38,23 @@ function isModalOpen(): boolean {
 
 function isServerModalOpen(): boolean {
   return false
+}
+
+function readModalLayer(): number {
+  return Number(document.body.getAttribute(MODAL_OVERLAY_LAYER_ATTRIBUTE)) || 0
+}
+
+function readServerModalLayer(): number {
+  return 0
+}
+
+/** The toaster's tiers while a modal is open: dimmed just under the topmost modal's backdrop, raised
+ *  just over it. A modal opened from a popover stacks above the popover, so these follow it. */
+export function toasterModalLayerZ(modalLayer: number): { dimmed: number; raised: number } {
+  return {
+    dimmed: Math.max(modalLayer, RESTING_MODAL_LAYER) - 1,
+    raised: Math.max(RAISED_TOASTER_Z_INDEX, modalLayer + 1)
+  }
 }
 
 function liveToastAt(wrapper: HTMLElement, x: number, y: number): boolean {
@@ -52,9 +76,13 @@ function liveToastAt(wrapper: HTMLElement, x: number, y: number): boolean {
  */
 export function useToasterModalLayer(wrapperRef: RefObject<HTMLDivElement | null>): {
   raised: boolean
+  /** Custom properties main.css reads for the toaster's tiers; none while those stay at rest. */
+  layerStyle: CSSProperties | undefined
   trackActionOverModal: (event: SyntheticEvent) => void
 } {
   const modalOpen = useSyncExternalStore(subscribeModalOpen, isModalOpen, isServerModalOpen)
+  const modalLayer = useSyncExternalStore(subscribeModalOpen, readModalLayer, readServerModalLayer)
+  const tiers = toasterModalLayerZ(modalLayer)
   const [raisedBy, setRaisedBy] = useState<RaisedBy | null>(null)
   const [layerModalOpen, setLayerModalOpen] = useState(modalOpen)
   if (layerModalOpen !== modalOpen) {
@@ -96,7 +124,7 @@ export function useToasterModalLayer(wrapperRef: RefObject<HTMLDivElement | null
         !wrapper ||
         !(target instanceof Element) ||
         !target.matches(MODAL_OVERLAY_SELECTOR) ||
-        Number(getComputedStyle(target).zIndex) >= RAISED_TOASTER_Z_INDEX ||
+        Number(getComputedStyle(target).zIndex) >= tiers.raised ||
         !liveToastAt(wrapper, event.clientX, event.clientY)
       ) {
         return
@@ -107,7 +135,7 @@ export function useToasterModalLayer(wrapperRef: RefObject<HTMLDivElement | null
     }
     window.addEventListener('pointerdown', onPointerDown, { capture: true })
     return () => window.removeEventListener('pointerdown', onPointerDown, { capture: true })
-  }, [modalOpen, raisedBy, wrapperRef])
+  }, [modalOpen, raisedBy, wrapperRef, tiers.raised])
 
   const trackActionOverModal = (event: SyntheticEvent): void => {
     const target = event.target
@@ -134,5 +162,19 @@ export function useToasterModalLayer(wrapperRef: RefObject<HTMLDivElement | null
     })
   }
 
-  return { raised: modalOpen && raisedBy !== null, trackActionOverModal }
+  return {
+    raised: modalOpen && raisedBy !== null,
+    layerStyle: modalOpen && modalLayer > RESTING_MODAL_LAYER ? toasterTierStyle(tiers) : undefined,
+    trackActionOverModal
+  }
+}
+
+/** The wrapper's CSS variables that main.css reads for the dimmed and raised toaster z-index. */
+function toasterTierStyle(tiers: { dimmed: number; raised: number }): CSSProperties {
+  const style: CSSProperties &
+    Record<'--toaster-dimmed-z-index' | '--toaster-raised-z-index', number> = {
+    '--toaster-dimmed-z-index': tiers.dimmed,
+    '--toaster-raised-z-index': tiers.raised
+  }
+  return style
 }

@@ -1,4 +1,5 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { useOverlayLayer } from '@/components/ui/overlay-layer-context'
 
 // Keep the context component-free so Fast Refresh preserves its identity.
 
@@ -26,8 +27,9 @@ export type ConfirmationDialogOptions = {
   cancelLabel?: string
   confirmVariant?: 'default' | 'destructive'
   surface?: 'security'
-  /** Asked while a menu stays open under it, e.g. a picker that commits on a tab, so it sits above menus. */
-  aboveMenus?: boolean
+  /** The floating layer it was asked from, so it stacks above it although it renders at the app root.
+   *  `useConfirmationDialog` fills it in. */
+  layer?: number
   /** A notice, not a question: only the confirm button shows, and it settles true. */
   acknowledgeOnly?: boolean
   /** Focus starts on Cancel (or the first field); `confirm` starts on the verb instead. */
@@ -55,9 +57,20 @@ export type ConfirmationDialogContextValue = (
 export const ConfirmationDialogContext = createContext<ConfirmationDialogContextValue | null>(null)
 
 export function useConfirmationDialog(): ConfirmationDialogContextValue {
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   if (!confirm) {
     throw new Error('useConfirmationDialog must be used inside ConfirmationDialogProvider')
   }
   return confirm
+}
+
+/** `useConfirmationDialog` for code that also renders without the provider (then null). A prompt
+ *  asked from inside a popover, menu or dialog stacks above that layer. */
+export function useOptionalConfirmationDialog(): ConfirmationDialogContextValue | null {
+  const confirm = useContext(ConfirmationDialogContext)
+  const layer = useOverlayLayer()
+  return useMemo<ConfirmationDialogContextValue | null>(
+    () => (confirm && layer > 0 ? (options) => confirm({ layer, ...options }) : confirm),
+    [confirm, layer]
+  )
 }

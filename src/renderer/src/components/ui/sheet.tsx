@@ -6,6 +6,12 @@ import * as SheetPrimitive from 'radix-ui/dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { usePortalContainer } from './portal-container-context'
+import {
+  noDragStyle,
+  OVERLAY_TIER,
+  OverlayLayerContext,
+  useOverlayLayerZ
+} from './overlay-layer-context'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
@@ -31,15 +37,18 @@ function SheetOverlay({
   style,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+  const layer = useOverlayLayerZ(OVERLAY_TIER.sheet, className, style)
   return (
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
+      // The toaster stacks over the topmost modal by this (body-overlay-attributes.ts).
+      data-overlay-layer={layer.z}
       className={cn(
         'fixed inset-0 z-50 bg-black/55 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
         className
       )}
       // Disable native dragging: the titlebar hit-test ignores z-index and would drag the window instead of activating sheet controls.
-      style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+      style={noDragStyle(layer.style)}
       {...props}
     />
   )
@@ -82,6 +91,7 @@ function SheetContent({
   }) {
   const t = useTranslate()
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(props.ref)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.sheet, className, style)
   return (
     <SheetPortal>
       <SheetOverlay className={overlayClassName} style={overlayStyle} />
@@ -90,13 +100,13 @@ function SheetContent({
           data-slot="sheet-content"
           className={cn(sheetContentVariants({ side }), className)}
           // Disable native dragging where portaled sheet headers overlap the titlebar.
-          style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+          style={noDragStyle(layer.style)}
           {...props}
           ref={focusScopeRef}
           onCloseAutoFocus={(event) => handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)}
           onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
         >
-          {children}
+          <OverlayLayerContext value={layer.z}>{children}</OverlayLayerContext>
           {showCloseButton && (
             <SheetPrimitive.Close
               data-slot="sheet-close"

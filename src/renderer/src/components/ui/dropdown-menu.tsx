@@ -22,7 +22,7 @@ import {
   STATUS_MENU_TWO_LINE_ROW,
   statusTwoLineClasses,
   type StatusMenuItemVariant,
-  MenuDensityProvider,
+  MenuSurfaceProvider,
   menuIndicatorItemVariants,
   menuItemVariants,
   menuSeparatorVariants,
@@ -31,6 +31,7 @@ import {
   type MenuDensity
 } from './menu-item'
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
+import { noDragStyle, OVERLAY_TIER, useOverlayLayerZ } from './overlay-layer-context'
 
 const DropdownMenuCloseContext = React.createContext<() => void>(() => {})
 
@@ -98,11 +99,12 @@ function DropdownMenuContent({
   const container = usePortalContainer(portalContainer)
   const pointerHighlight = useMenuPointerHighlight(props)
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.menu, className, style)
   return (
     <PortalContainerContext value={container}>
       <DropdownMenuPrimitive.Portal container={container ?? undefined}>
         <OverlayFocusScope value={scope}>
-          <MenuDensityProvider value={density}>
+          <MenuSurfaceProvider density={density} layer={layer.z}>
             <DropdownMenuPrimitive.Content
               data-slot="dropdown-menu-content"
               sideOffset={sideOffset}
@@ -117,7 +119,7 @@ function DropdownMenuContent({
                 className
               )}
               // Disable native dragging: titlebar drag regions intercept menu clicks regardless of z-index.
-              style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+              style={noDragStyle(layer.style)}
               {...props}
               onCloseAutoFocus={(event) =>
                 handleOverlayCloseAutoFocus(event, props.onCloseAutoFocus)
@@ -126,7 +128,7 @@ function DropdownMenuContent({
               ref={focusScopeRef}
               onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
             />
-          </MenuDensityProvider>
+          </MenuSurfaceProvider>
         </OverlayFocusScope>
       </DropdownMenuPrimitive.Portal>
     </PortalContainerContext>
@@ -379,11 +381,12 @@ function DropdownMenuSubContent({
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
   const subDensity = useMenuDensity(density)
   const resolvedAlignOffset = alignOffset ?? (subDensity === 'comfortable' ? -9 : -5)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.menu, className, style)
   return (
     <PortalContainerContext value={container}>
       <DropdownMenuPrimitive.Portal container={container ?? undefined}>
         <OverlayFocusScope value={scope}>
-          <MenuDensityProvider value={subDensity}>
+          <MenuSurfaceProvider density={subDensity} layer={layer.z}>
             <DropdownMenuPrimitive.SubContent
               data-slot="dropdown-menu-sub-content"
               data-variant={variant}
@@ -400,13 +403,13 @@ function DropdownMenuSubContent({
                 className
               )}
               // Disable native dragging where submenu content overlaps the titlebar.
-              style={{ ...style, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+              style={noDragStyle(layer.style)}
               {...props}
               {...pointerHighlight}
               ref={focusScopeRef}
               onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
             />
-          </MenuDensityProvider>
+          </MenuSurfaceProvider>
         </OverlayFocusScope>
       </DropdownMenuPrimitive.Portal>
     </PortalContainerContext>
