@@ -15,7 +15,9 @@ export const GOAL_DIGEST_HOURS: Record<GoalDigestSlot, number> = {
   afternoon: AFTERNOON_HOUR
 }
 
-const ClockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM on a 24-hour clock')
+const ClockTime = lazyZodSchema(() =>
+  z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM on a 24-hour clock')
+)
 
 export const GoalCadenceSchema = lazyZodSchema(() =>
   z

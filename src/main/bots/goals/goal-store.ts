@@ -11,12 +11,9 @@ import type { StoredGoalProposal } from './goal-proposal-row'
 import { GoalRuns } from './goal-runs'
 import { migrateGoals } from './goal-store-schema'
 import type { GoalCreateInput, GoalOutcome } from './goal-store-types'
-import {
-  GOAL_SUGGESTION_REFUSALS,
-  GoalSuggestions,
-  type GoalSuggestionInput
-} from './goal-suggestions'
+import { GoalSuggestions, type GoalSuggestionInput } from './goal-suggestions'
 import { GoalWorkStore } from './goal-work-store'
+import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
 
 export class GoalStore extends GoalWorkStore {
   private readonly suggestions: GoalSuggestions

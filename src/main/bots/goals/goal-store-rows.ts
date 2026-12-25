@@ -37,8 +37,8 @@ export const jsonColumn = <S extends z.ZodType>(schema: S) =>
       return z.NEVER
     }
   })
-export const nullableNumber = z.number().nullable()
-export const nullableText = z.string().nullable()
+export const nullableNumber = lazyZodSchema(() => z.number().nullable())
+export const nullableText = lazyZodSchema(() => z.string().nullable())
 
 const OriginSchema = lazyZodSchema(() =>
   z.object({

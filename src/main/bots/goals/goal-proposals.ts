@@ -19,6 +19,7 @@ import { goalBlastRadius } from './goal-blast-radius'
 import { goalAudience, type GoalFindings, type GoalRefusal } from './goal-findings'
 import { GoalProposalLifecycle, SELECT_PROPOSALS } from './goal-proposal-lifecycle'
 import { proposalOf, type StoredGoalProposal } from './goal-proposal-row'
+import { GOAL_PROPOSAL_REFUSALS } from './goal-store-types'
 
 export type GoalProposalInput = {
   goalId: string
@@ -37,19 +38,6 @@ export type GoalProposalInput = {
 export type GoalProposalOutcome =
   | { ok: true; proposal: StoredGoalProposal; created: boolean }
   | GoalRefusal
-
-export const GOAL_PROPOSAL_REFUSALS = {
-  goal: 'That goal is not one of yours, or it is not active.',
-  evidence: 'Cite at least one finding of this goal with --evidence.',
-  unknownEvidence:
-    'A cited finding does not exist, or came from other sources than this goal reads.',
-  secret: 'The proposal looks like it contains a credential. Leave secrets out.',
-  declined: 'Your owner passed on this recently. Do not propose it again, in any wording.',
-  handled: 'Your owner already took this one up.',
-  full: `You already proposed ${GOAL_LIMITS.proposalsPerRun} this time. Stop here.`,
-  autoAction: 'Your owner has not allowed that action to run without asking.',
-  gone: 'No such open proposal.'
-} as const
 
 export function goalProposalKey(
   goalId: string,

@@ -13,6 +13,7 @@ import {
 } from '../../../shared/bots/bot-goals'
 import type { GoalRefusal } from './goal-findings'
 import { suggestionOf } from './goal-store-rows'
+import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
 
 export type GoalSuggestionInput = {
   title: string
@@ -21,15 +22,6 @@ export type GoalSuggestionInput = {
   draft: GoalSuggestionDraft
   origin: GoalSuggestionOrigin
 }
-
-export const GOAL_SUGGESTION_REFUSALS = {
-  dismissed: 'Your owner dismissed this suggestion. Do not offer it again.',
-  exists: 'Your owner already turned this into a goal.',
-  shelfFull: `You already have ${GOAL_LIMITS.shelfSuggestions} suggestions waiting. Stop here.`,
-  tooSoon: 'You offered a goal like this within the last week. Wait before offering another.',
-  secret: 'The suggestion looks like it contains a credential. Leave secrets out.',
-  gone: 'No such open suggestion.'
-} as const
 
 /** The same title over the same sources is the same suggestion; a change is one per goal and patch. */
 export function goalSuggestionKey(input: Pick<GoalSuggestionInput, 'title' | 'draft'>): string {

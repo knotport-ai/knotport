@@ -6,13 +6,9 @@ import { GoalCatalogStore } from './goal-catalog-store'
 import { GoalFeedback, type GoalFeedbackActor } from './goal-feedback'
 import { decayGoalFindings } from './goal-finding-decay'
 import type { GoalFindingInput, GoalFindingQuery } from './goal-findings'
-import {
-  GOAL_PROPOSAL_REFUSALS,
-  GoalProposals,
-  type GoalProposalInput,
-  type GoalProposalOutcome
-} from './goal-proposals'
+import { GoalProposals, type GoalProposalInput, type GoalProposalOutcome } from './goal-proposals'
 import type { GoalResponseOutcome } from './goal-store-types'
+import { GOAL_PROPOSAL_REFUSALS } from './goal-store-types'
 
 export class GoalWorkStore extends GoalCatalogStore {
   protected readonly proposals: GoalProposals

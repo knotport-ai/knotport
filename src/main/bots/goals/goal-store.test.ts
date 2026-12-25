@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GOAL_LIMITS, GOAL_TIMES, effectiveGoalAutonomy } from '../../../shared/bots/bot-goals'
 import { GOAL_FINDING_REFUSALS } from './goal-findings'
-import { GOAL_PROPOSAL_REFUSALS } from './goal-proposals'
 import type { GoalStore } from './goal-store'
 import {
   DAY,
@@ -13,8 +12,7 @@ import {
   proposalInput,
   WEDNESDAY
 } from './goal-store.test-fixture'
-import { GOAL_REFUSALS } from './goal-store-types'
-import { GOAL_SUGGESTION_REFUSALS } from './goal-suggestions'
+import { GOAL_REFUSALS, GOAL_PROPOSAL_REFUSALS, GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
 
 let store: GoalStore
 beforeEach(() => {

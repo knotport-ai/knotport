@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { LOOK_AROUND_DEFAULTS } from '../../../shared/bots/bot-look-around'
 import { EMPTY_BOT_LOOK, type BotLookState } from '../bot-look-around-state'
 import { syncDefaultGoal } from './goal-look-around-migration'
-import { GOAL_PROPOSAL_REFUSALS } from './goal-proposals'
 import type { GoalStore } from './goal-store'
 import { DAY, goalBot, openGoalStore, remoteOf, WEDNESDAY } from './goal-store.test-fixture'
+import { GOAL_PROPOSAL_REFUSALS } from './goal-store-types'
 
 let store: GoalStore
 beforeEach(() => {

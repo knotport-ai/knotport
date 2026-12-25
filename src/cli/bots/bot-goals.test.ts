@@ -82,20 +82,17 @@ describe('the goal commands', () => {
     vi.spyOn(console, 'log').mockImplementation((line: unknown) => {
       printed.push(String(line))
     })
+    const call = async (method: string, params: unknown) => {
+      sent.push({ method, params })
+      return {
+        result:
+          method === 'bots.list' ? { bots: [makeTestBot({ id: 'bot-1', name: 'Ada' })] } : result
+      }
+    }
     await BOT_GOAL_HANDLERS[command]!({
       flags: new Map(entries),
-      client: {
-        call: async (method: string, params: unknown) => {
-          sent.push({ method, params })
-          return {
-            result:
-              method === 'bots.list'
-                ? { bots: [makeTestBot({ id: 'bot-1', name: 'Ada' })] }
-                : result
-          }
-        }
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the goal commands use only client.call.
-      } as never,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the goal commands use only client.call.
+      client: { call } as never,
       cwd: '/',
       json: false,
       rawArgs: []

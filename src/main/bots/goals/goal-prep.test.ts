@@ -201,7 +201,9 @@ describe('preparing drafts', () => {
     calibrates = false
   ) {
     const { draft } = goalInput()
-    const goal = madeGoal(store, { calibrates, draft: { ...draft, ...patch } as typeof draft })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these patches never clear a field.
+    const changed = { ...draft, ...patch } as typeof draft
+    const goal = madeGoal(store, { calibrates, draft: changed })
     const outcome = store.draftProposal(
       'bot-1',
       proposalInput(goal.id, [foundIn(store, goal)], over),
@@ -292,14 +294,11 @@ describe('preparing drafts', () => {
   it('runs one at a time per bot', async () => {
     queued({ autonomy: 'prep' })
     let finish = (): void => undefined
-    const { prep, deps } = dispatcher({
-      run: vi.fn(
-        () =>
-          new Promise((resolve) => {
-            finish = () => resolve({ ok: true, message: 'Done.' })
-          })
-      ) as GoalPrepDeps['run']
-    })
+    const run: GoalPrepDeps['run'] = () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, message: 'Done.' })
+      })
+    const { prep, deps } = dispatcher({ run: vi.fn(run) })
     const first = prep.next(goalBot())
     await vi.waitFor(() => expect(deps.run).toHaveBeenCalled())
     expect(await prep.next(goalBot())).toBe(false)

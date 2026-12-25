@@ -5,8 +5,11 @@ import type { Goal, GoalDraft, GoalPatch, GoalSuggestion } from '../../../../sha
 import { noteInChat } from '../../../bots/bot-chat-status-line'
 import { githubNameOf } from '../../../bots/goals/goal-host-prep'
 import { goalScopeOf } from '../../../bots/goals/goal-scope'
-import { GOAL_REFUSALS, type GoalOutcome } from '../../../bots/goals/goal-store-types'
-import { GOAL_SUGGESTION_REFUSALS } from '../../../bots/goals/goal-suggestions'
+import {
+  GOAL_REFUSALS,
+  type GoalOutcome,
+  GOAL_SUGGESTION_REFUSALS
+} from '../../../bots/goals/goal-store-types'
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { InvalidArgumentError, type RpcContext } from '../core'
 import { goalChanger, goalOwner } from './bots-goals-caller'

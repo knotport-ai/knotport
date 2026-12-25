@@ -41,3 +41,25 @@ export const GOAL_REFUSALS = {
   watermark: 'A source could not say what is newest, so the goal was not made.',
   defaultGoal: 'The default goal can be paused, not archived.'
 } as const
+
+export const GOAL_PROPOSAL_REFUSALS = {
+  goal: 'That goal is not one of yours, or it is not active.',
+  evidence: 'Cite at least one finding of this goal with --evidence.',
+  unknownEvidence:
+    'A cited finding does not exist, or came from other sources than this goal reads.',
+  secret: 'The proposal looks like it contains a credential. Leave secrets out.',
+  declined: 'Your owner passed on this recently. Do not propose it again, in any wording.',
+  handled: 'Your owner already took this one up.',
+  full: `You already proposed ${GOAL_LIMITS.proposalsPerRun} this time. Stop here.`,
+  autoAction: 'Your owner has not allowed that action to run without asking.',
+  gone: 'No such open proposal.'
+} as const
+
+export const GOAL_SUGGESTION_REFUSALS = {
+  dismissed: 'Your owner dismissed this suggestion. Do not offer it again.',
+  exists: 'Your owner already turned this into a goal.',
+  shelfFull: `You already have ${GOAL_LIMITS.shelfSuggestions} suggestions waiting. Stop here.`,
+  tooSoon: 'You offered a goal like this within the last week. Wait before offering another.',
+  secret: 'The suggestion looks like it contains a credential. Leave secrets out.',
+  gone: 'No such open suggestion.'
+} as const

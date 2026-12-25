@@ -16,12 +16,14 @@ export const GOAL_PROBE_ADAPTERS = [
 ] as const
 export type GoalProbeAdapterId = (typeof GOAL_PROBE_ADAPTERS)[number]
 
-export const GitHubRepoName = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9._-]+\/[a-z0-9._-]+$/, 'Name the repository as owner/repo')
-export const GoalPlaceId = z.string().trim().min(1).max(200)
+export const GitHubRepoName = lazyZodSchema(() =>
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9._-]+\/[a-z0-9._-]+$/, 'Name the repository as owner/repo')
+)
+export const GoalPlaceId = lazyZodSchema(() => z.string().trim().min(1).max(200))
 
 /** What each probe reads. Strict, so a target can't smuggle in a field its adapter ignores. */
 export const GoalProbeTargetSchemas = {
@@ -71,7 +73,7 @@ export type GoalProbeTarget<K extends GoalProbeAdapterId> = z.infer<
   (typeof GoalProbeTargetSchemas)[K]
 >
 
-const FactValue = z.union([z.string().max(200), z.number(), z.boolean()])
+const FactValue = lazyZodSchema(() => z.union([z.string().max(200), z.number(), z.boolean()]))
 
 /** One urgent candidate: an event kind, and typed fields that must equal these values. */
 export const GoalUrgentPredicateSchema = lazyZodSchema(() =>

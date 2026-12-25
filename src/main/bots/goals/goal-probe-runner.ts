@@ -1,9 +1,9 @@
 // Runs the probes of every goal that is on: each no sooner than its source allows, backing off when
 // it fails, one after another. No model runs here.
-import type { GoalProbeInput } from '../../../shared/bots/bot-goal-probes'
 import {
   GoalProbeTargetSchemas,
-  type GoalProbeAdapterId
+  type GoalProbeAdapterId,
+  type GoalProbeInput
 } from '../../../shared/bots/bot-goal-probes'
 import { GOAL_REFUSALS, type GoalProbeStart } from './goal-store-types'
 import type { GoalStoreRemote } from './goal-store-ops'

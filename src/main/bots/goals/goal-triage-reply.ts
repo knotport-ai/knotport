@@ -13,7 +13,7 @@ import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
 const MAX_REPLY = 60_000
 const text = (max: number) => z.string().trim().min(1).max(max)
-const Refs = z.array(z.string().max(12)).max(GOAL_LIMITS.triageFindings)
+const Refs = lazyZodSchema(() => z.array(z.string().max(12)).max(GOAL_LIMITS.triageFindings))
 
 const Group = lazyZodSchema(() =>
   z.object({ findings: Refs.min(1), title: text(GOAL_LIMITS.clusterTitle).optional() })

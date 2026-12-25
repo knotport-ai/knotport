@@ -9,13 +9,13 @@ import {
   type BotProposalRespondParams
 } from '../../../../shared/rpc-contract/bots-goals-params'
 import { answerProposalItem, closeProposalItem } from '../../../bots/goals/goal-proposal-item'
-import { GOAL_PROPOSAL_REFUSALS } from '../../../bots/goals/goal-proposals'
 import { settleSuggestionOfProposal } from '../../../bots/goals/goal-suggestion-mirror'
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
 import { goalView, proposalView } from './bots-goals-views'
 import { ownerActor } from './bots-items-owner-person'
+import { GOAL_PROPOSAL_REFUSALS } from '../../../bots/goals/goal-store-types'
 
 /** What a bot says of its own finding's strength: an ordinary one, whatever it thinks of it. */
 const BOT_FINDING_WEIGHT = 1
