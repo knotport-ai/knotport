@@ -31,12 +31,12 @@ function withoutTitle(line: string, title: string): string {
     if (!rest.trim()) {
       return ''
     }
-    const joint = /^\s*[:\uFF1A·|\u2013\u2014-]+\s*/.exec(rest)
+    const joint = /^\s*[:\uFF1A\u00B7|\u2013\u2014-]+\s*/.exec(rest)
     return joint ? rest.slice(joint[0].length).trim() : line
   }
   if (lower.endsWith(named)) {
     const rest = words.slice(0, -named.length)
-    const joint = /\s*[:\uFF1A·|\u2013\u2014-]+\s*$/.exec(rest)
+    const joint = /\s*[:\uFF1A\u00B7|\u2013\u2014-]+\s*$/.exec(rest)
     return joint ? rest.slice(0, joint.index).trim() : line
   }
   return line

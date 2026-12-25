@@ -4,7 +4,7 @@ export type KpUiMathPiece = {
 }
 
 const PIECES =
-  /([_^])(?:\{([^{}]{1,40})\}|\(([^()]{1,40})\)|([A-Za-zα-ωΑ-Ω\d+−-]{1,12}|\p{Script=Han}{1,4}))|[A-Za-zα-ωΑ-Ω]+/gu
+  /([_^])(?:\{([^{}]{1,40})\}|\(([^()]{1,40})\)|([A-Za-z\u03B1-\u03C9\u0391-\u03A9\d+\u2212-]{1,12}|\p{Script=Han}{1,4}))|[A-Za-z\u03B1-\u03C9\u0391-\u03A9]+/gu
 /** `sin`, `ln` and `max` are names, and stay upright. */
 const UPRIGHT = new Set(['ln', 'lg', 'if', 'or'])
 

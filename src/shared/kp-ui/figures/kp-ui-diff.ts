@@ -7,7 +7,7 @@ export type KpUiDiffLine =
 
 const HUNK = /^@@ .*?\+(\d+).*?@@\s?(.*)$/
 const HEADER = /^(?:diff --git |index [\da-f]+\.\.|--- |\+\+\+ )/
-const NOTE = /^\s*>>\s?(?:([^:：]{1,40})[:：]\s*)?(.*)$/
+const NOTE = /^\s*>>\s?(?:([^:\uFF1A]{1,40})[:\uFF1A]\s*)?(.*)$/
 
 /** A diff written with the indentation of its tag gets it taken off again. */
 function withoutIndent(lines: readonly string[]): readonly string[] {
