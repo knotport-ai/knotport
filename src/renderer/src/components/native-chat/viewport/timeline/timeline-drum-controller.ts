@@ -11,6 +11,8 @@ import { critical, TimelineSpring, type SpringMotion } from './timeline-spring'
 import { TimelineTranscriptMotion } from './timeline-transcript-motion'
 
 const ROLL_IN_MESSAGES = 7
+/** Critically damped, it is all but there in about 200ms. */
+const WAKE_STIFFNESS = 900
 /** A mouse wheel's notch eases; a trackpad's small steps are already smooth. */
 const WHEEL_NOTCH_PX = 40
 
@@ -120,7 +122,6 @@ export class TimelineDrumController {
     }
     this.pointer = { x, y }
     this.mode = 'hover'
-    this.wakeTo(1, now)
     this.preview.open(now, this.view.at(now), this.items.length)
     this.aim(Math.round(drumIndexAtY(y, this.items.length, this.radius)), now, critical(1100))
   }
@@ -132,7 +133,6 @@ export class TimelineDrumController {
     const now = performance.now()
     this.mode = 'rest'
     this.pointer = null
-    this.wakeTo(0, now)
     this.preview.close(now)
     // Back to where the reader is.
     this.view.go(this.reading, now, this.position(critical(150)))
@@ -143,7 +143,6 @@ export class TimelineDrumController {
     const now = performance.now()
     this.motion.stop()
     this.drag = new TimelineDrag(y, this.shape)
-    this.wakeTo(1, now)
     this.preview.open(now, this.view.at(now), this.items.length)
     this.aim(Math.round(this.drag.place), now, critical(1400))
   }
@@ -170,7 +169,6 @@ export class TimelineDrumController {
     this.jumpTo(Math.round(drag.place))
     if (!inside) {
       this.pointer = null
-      this.wakeTo(0, performance.now())
     }
   }
 
@@ -262,6 +260,16 @@ export class TimelineDrumController {
     }
   }
 
+  /** Rolls the full drum out of its quiet resting strip, or back; at once under reduced motion. */
+  wakeTo(wake: 0 | 1): void {
+    if (this.host.reducedMotion()) {
+      this.wake.set(wake)
+    } else {
+      this.wake.go(wake, performance.now(), critical(WAKE_STIFFNESS))
+    }
+    this.requestFrame()
+  }
+
   dismissPreview(): void {
     this.preview.close(performance.now())
     this.requestFrame()
@@ -330,11 +338,6 @@ export class TimelineDrumController {
     this.view.go(index, now, this.position(motion))
     this.preview.follow(index, this.items.length, now)
     this.requestFrame()
-  }
-
-  private wakeTo(wake: 0 | 1, now: number): void {
-    const motion = wake === 1 ? critical(500) : critical(260)
-    this.wake.go(wake, now, this.host.reducedMotion() ? { fadeMs: 130 } : motion)
   }
 
   private holdLanding(now: number): void {

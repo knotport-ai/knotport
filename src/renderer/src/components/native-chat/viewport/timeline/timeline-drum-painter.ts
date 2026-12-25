@@ -5,6 +5,7 @@ import {
   drumBar,
   drumCenter,
   drumTick,
+  drumUnderBar,
   drumVisibleRange,
   type DrumTickTone
 } from './timeline-drum-geometry'
@@ -19,6 +20,7 @@ export type TimelineDrumElements = {
 
 export type TimelineDrumFrame = {
   view: number
+  /** 0 is the quiet resting strip, 1 the full drum. */
   wake: number
   radius: number
   items: readonly TimelineItem[]
@@ -48,7 +50,8 @@ export class TimelineDrumPainter {
     for (let index = first; index <= last; index += 1) {
       const slot = index % DRUM_POOL_SIZE
       used.add(slot)
-      this.paintTick(slot, index, center, wake, radius, items[index]!, toneOf(index, hits))
+      const shown = drumUnderBar(index, view, wake)
+      this.paintTick(slot, index, center, wake, radius, items[index]!, toneOf(index, hits), shown)
     }
     for (const [slot, drawn] of this.drawn.entries()) {
       if (drawn !== null && !used.has(slot)) {
@@ -56,8 +59,9 @@ export class TimelineDrumPainter {
         this.elements.ticks[slot]!.style.opacity = '0'
       }
     }
-    const bar = drumBar(view, count, radius)
-    this.elements.bar.style.transform = `translate3d(0,${px(bar.y)},0) scale(${bar.scaleX.toFixed(4)},1)`
+    const bar = drumBar(view, count, radius, wake)
+    this.elements.bar.style.transform = `translate3d(0,${px(bar.y)},0) scale(${bar.scaleX.toFixed(4)},${bar.scaleY.toFixed(3)})`
+    this.elements.bar.style.opacity = bar.opacity.toFixed(3)
     const position = String(clamp(Math.round(view), 0, count - 1) + 1)
     if (position !== this.positionText) {
       this.positionText = position
@@ -76,7 +80,8 @@ export class TimelineDrumPainter {
     wake: number,
     radius: number,
     item: TimelineItem,
-    tone: DrumTickTone
+    tone: DrumTickTone,
+    shown: number
   ): void {
     const node = this.elements.ticks[slot]!
     const look = tone === 'hit' && item.decision ? 'decision' : tone
@@ -86,6 +91,6 @@ export class TimelineDrumPainter {
     }
     const tick = drumTick(index, center, radius, wake, tone)
     node.style.transform = `translate3d(0,${px(tick.y)},0) scale(${tick.scaleX.toFixed(4)},${tick.scaleY.toFixed(3)})`
-    node.style.opacity = tick.opacity.toFixed(3)
+    node.style.opacity = (tick.opacity * shown).toFixed(3)
   }
 }

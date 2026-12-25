@@ -30,7 +30,39 @@
 
 [data-timeline-bar] {
   background-color: var(--drum-ink);
-  will-change: transform;
+  will-change: transform, opacity;
+}
+
+/* At rest the drum is only its quiet strip of ticks. Its search button and counts fade in while the
+   reader is at it, with nothing moving around them; Find in chat still opens from its shortcut. */
+[data-timeline-search],
+[data-timeline-position],
+[data-timeline-total] {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-strong);
+}
+
+[data-timeline-search] {
+  transition-property: opacity, color, background-color;
+  transition-duration: 200ms, 150ms, 150ms;
+}
+
+[data-timeline-drum]:not([data-awake]) [data-timeline-search] {
+  pointer-events: none;
+}
+
+[data-timeline-drum][data-awake] [data-timeline-search],
+[data-timeline-drum][data-awake] [data-timeline-position],
+[data-timeline-drum][data-awake] [data-timeline-total] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-timeline-search],
+  [data-timeline-position],
+  [data-timeline-total] {
+    transition: none;
+  }
 }
 
 [data-timeline-preview] mark {

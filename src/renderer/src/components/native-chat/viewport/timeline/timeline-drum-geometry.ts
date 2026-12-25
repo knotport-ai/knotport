@@ -14,6 +14,14 @@ export const DRUM_TICK_WIDTH_PX = 15
 export const DRUM_TICK_HEIGHT_PX = 2.5
 export const DRUM_BAR_WIDTH_PX = 24
 export const DRUM_BAR_HEIGHT_PX = 3
+/** At rest the drum is a quiet strip: short even dashes, the reader's own a little wider and
+ *  brighter. Waking it rolls out the full foreshortened drum. */
+export const DRUM_REST_TICK_WIDTH_PX = 9
+export const DRUM_REST_TICK_HEIGHT_PX = 2
+export const DRUM_REST_TICK_OPACITY = 0.34
+export const DRUM_REST_BAR_WIDTH_PX = 12.5
+export const DRUM_REST_BAR_HEIGHT_PX = 2.5
+export const DRUM_REST_BAR_OPACITY = 0.3
 /** One node per tick that can be in view at once, however long the chat is. */
 export const DRUM_POOL_SIZE = 33
 
@@ -31,6 +39,8 @@ const DRUM_MIN_RADIUS_PX = 60
 
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
+
+const mix = (rest: number, full: number, wake: number): number => rest + (full - rest) * wake
 
 const smoothstep = (value: number): number => {
   const x = clamp(value, 0, 1)
@@ -95,7 +105,7 @@ export function drumVisibleRange(center: number, count: number): [number, number
 export type DrumTickTone = 'plain' | 'hit' | 'miss'
 export type DrumTickPaint = { y: number; scaleX: number; scaleY: number; opacity: number }
 
-/** `wake` 0..1 brightens the drum a little under the pointer. */
+/** `wake` 0..1 runs from the quiet resting strip to the full drum the reader is using. */
 export function drumTick(
   index: number,
   center: number,
@@ -106,24 +116,32 @@ export function drumTick(
   const theta = (index - center) * DRUM_STEP_DEG
   const cos = Math.cos(theta * DEG)
   const fade = smoothstep((DRUM_EDGE_DEG - Math.abs(theta)) / DRUM_FADE_DEG)
-  const lift = 1 + 0.2 * wake
-  const shade = tone === 'hit' ? 0.94 * cos ** 0.9 : (tone === 'miss' ? 0.3 : 1) * cos ** 1.7 * lift
+  const toneShade = tone === 'miss' ? 0.3 : 1
+  const full = tone === 'hit' ? 0.94 * cos ** 0.9 : toneShade * 1.2 * cos ** 1.7
+  const rest = DRUM_REST_TICK_OPACITY * (tone === 'hit' ? 1.8 : toneShade) * (0.55 + 0.45 * cos)
   const width = DRUM_TICK_WIDTH_PX * (0.14 + 0.86 * cos) + (tone === 'hit' ? 1.5 * cos : 0)
   return {
     y: radius * Math.sin(theta * DEG),
-    scaleX: width / DRUM_TICK_WIDTH_PX,
-    scaleY: 0.82 + 0.18 * cos,
-    opacity: clamp(shade * fade, 0, 1)
+    scaleX: mix(DRUM_REST_TICK_WIDTH_PX, width, wake) / DRUM_TICK_WIDTH_PX,
+    scaleY: mix(DRUM_REST_TICK_HEIGHT_PX / DRUM_TICK_HEIGHT_PX, 0.82 + 0.18 * cos, wake),
+    opacity: clamp(mix(rest, full, wake) * fade, 0, 1)
   }
 }
 
-export function drumBar(
-  view: number,
-  count: number,
-  radius: number
-): { y: number; scaleX: number } {
-  const theta = drumBarTheta(view, count)
-  return { y: radius * Math.sin(theta * DEG), scaleX: 0.7 + 0.3 * Math.cos(theta * DEG) }
+/** How much of a tick shows past the bar. At rest the bar is a soft tick of its own, so the tick it
+ *  covers gives way to it instead of showing through; awake, the solid bar hides it anyway. */
+export function drumUnderBar(index: number, view: number, wake: number): number {
+  return 1 - (1 - wake) * clamp(1 - Math.abs(index - view), 0, 1)
+}
+
+export function drumBar(view: number, count: number, radius: number, wake: number): DrumTickPaint {
+  const theta = drumBarTheta(view, count) * DEG
+  return {
+    y: radius * Math.sin(theta),
+    scaleX: mix(DRUM_REST_BAR_WIDTH_PX / DRUM_BAR_WIDTH_PX, 0.7 + 0.3 * Math.cos(theta), wake),
+    scaleY: mix(DRUM_REST_BAR_HEIGHT_PX / DRUM_BAR_HEIGHT_PX, 1, wake),
+    opacity: mix(DRUM_REST_BAR_OPACITY, 1, wake)
+  }
 }
 
 export type DrumShape = { count: number; radius: number }

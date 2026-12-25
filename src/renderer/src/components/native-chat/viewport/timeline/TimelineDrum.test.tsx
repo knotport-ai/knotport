@@ -1,13 +1,22 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { DRUM_POOL_SIZE } from './timeline-drum-geometry'
+import {
+  DRUM_POOL_SIZE,
+  DRUM_RADIUS_PX,
+  DRUM_REST_BAR_OPACITY,
+  DRUM_REST_BAR_WIDTH_PX,
+  drumBar
+} from './timeline-drum-geometry'
 import type { TimelineTranscript } from './timeline-drum-host'
 import { fakeTimelineFrames, type TimelineFrames } from './timeline-frames.test-fixture'
 import type { TimelineItem } from './timeline-item'
 import { TimelineDrum } from './TimelineDrum'
+import { TIMELINE_DRUM_REST_DELAY_MS } from './timeline-drum-wake'
 import { TimelineLink, TimelineLinkContext } from './timeline-link'
 
 const PANE = 600
@@ -276,5 +285,197 @@ describe('TimelineDrum', () => {
     expect(hits).toHaveLength(1)
     expect(document.querySelectorAll('[data-timeline-tick][data-tone="miss"]')).toHaveLength(19)
     expect(link.read().drum?.items).toBe(items)
+  })
+})
+
+const DRUM_CSS = readFileSync(join(import.meta.dirname, 'timeline-drum.css'), 'utf8')
+const drum = (): HTMLElement => document.querySelector<HTMLElement>('[data-timeline-drum]')!
+const rail = (): HTMLElement => document.querySelector<HTMLElement>('[data-timeline-rail]')!
+const cap = (): HTMLElement => screen.getByRole('button', { name: 'Search and filter' })
+const counts = (): HTMLElement[] =>
+  ['[data-timeline-position]', '[data-timeline-total]'].map((selector) =>
+    document.querySelector<HTMLElement>(selector)!
+  )
+const awake = (): boolean => drum().hasAttribute('data-awake')
+/** The reader's own tick: its width in px and its opacity. */
+const barLook = (): { width: number; opacity: number } => {
+  const bar = document.querySelector<HTMLElement>('[data-timeline-bar]')!
+  const scaleX = Number(/scale\(([\d.]+),/.exec(bar.style.transform)?.[1])
+  return { width: Math.round(scaleX * 24 * 10) / 10, opacity: Number(bar.style.opacity) }
+}
+const widestTick = (): number =>
+  Math.max(
+    ...drawnTicks().map((tick) => Number(/scale\(([\d.]+),/.exec(tick.style.transform)?.[1]) * 15)
+  )
+/** What the stylesheet shows of the search button and the counts. */
+const chrome = (): string[] =>
+  [cap(), ...counts()].map((node) => {
+    const style = getComputedStyle(node)
+    return `${style.opacity}/${style.pointerEvents === 'none' ? 'inert' : 'live'}`
+  })
+const RESTING_BAR = { width: DRUM_REST_BAR_WIDTH_PX, opacity: DRUM_REST_BAR_OPACITY }
+/** The full bar where the reader is, at the end of the chat. */
+const AWAKE_BAR = {
+  width: Math.round(drumBar(199, 200, DRUM_RADIUS_PX, 1).scaleX * 24 * 10) / 10,
+  opacity: 1
+}
+
+function mountInChat(count: number, searchOpen = false) {
+  const chat = fakeTranscript(count)
+  const onRender = vi.fn()
+  const ui = (open: boolean) => (
+    <TooltipProvider>
+      <TimelineLinkContext
+        value={{
+          link: new TimelineLink(),
+          chatKey: null,
+          searchOpen: open,
+          openSearch: vi.fn(),
+          closeSearch: vi.fn()
+        }}
+      >
+        <Profiler id="drum" onRender={onRender}>
+          <TimelineDrum items={itemsOf(count)} transcript={chat.transcript} avatars={NO_AVATARS} />
+        </Profiler>
+      </TimelineLinkContext>
+    </TooltipProvider>
+  )
+  const view = render(ui(searchOpen))
+  return { ...chat, onRender, setSearchOpen: (open: boolean) => view.rerender(ui(open)) }
+}
+
+describe('TimelineDrum at rest and awake', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const style = document.createElement('style')
+    style.dataset.drumTest = ''
+    style.textContent = DRUM_CSS
+    document.head.append(style)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    document.head.querySelector('style[data-drum-test]')?.remove()
+  })
+
+  const rest = (): void => {
+    act(() => vi.advanceTimersByTime(TIMELINE_DRUM_REST_DELAY_MS))
+    frames.settle()
+  }
+
+  it('rests as a quiet strip of short ticks, with no search button or counts', () => {
+    mountInChat(200)
+    frames.settle()
+    expect(awake()).toBe(false)
+    expect(chrome()).toEqual(['0/inert', '0/live', '0/live'])
+    expect(widestTick()).toBeCloseTo(9, 1)
+    expect(barLook()).toEqual(RESTING_BAR)
+    // Hidden, never gone: Find in chat still hangs from the button.
+    expect(cap().hidden).toBe(false)
+    expect(frames.pending()).toBe(0)
+  })
+
+  it('wakes the full drum from anywhere on the rail, then rests a moment after it leaves', () => {
+    const { onRender } = mountInChat(200)
+    frames.settle()
+    onRender.mockClear()
+    fireEvent.pointerEnter(rail())
+    expect(awake()).toBe(true)
+    expect(chrome()).toEqual(['1/live', '1/live', '1/live'])
+    const ran = frames.settle()
+    expect(ran).toBeGreaterThan(6)
+    expect(ran).toBeLessThanOrEqual(24)
+    expect(widestTick()).toBeCloseTo(15, 0)
+    expect(barLook()).toEqual(AWAKE_BAR)
+
+    // Slipping off and straight back does not flicker it.
+    fireEvent.pointerLeave(rail())
+    act(() => vi.advanceTimersByTime(TIMELINE_DRUM_REST_DELAY_MS - 40))
+    expect(awake()).toBe(true)
+    fireEvent.pointerEnter(rail())
+    act(() => vi.advanceTimersByTime(TIMELINE_DRUM_REST_DELAY_MS * 4))
+    expect(awake()).toBe(true)
+    expect(frames.pending()).toBe(0)
+
+    fireEvent.pointerLeave(rail())
+    act(() => vi.advanceTimersByTime(TIMELINE_DRUM_REST_DELAY_MS - 1))
+    expect(awake()).toBe(true)
+    // Waiting to rest asks for no frames.
+    expect(frames.pending()).toBe(0)
+    rest()
+    expect(awake()).toBe(false)
+    expect(barLook()).toEqual(RESTING_BAR)
+    expect(frames.pending()).toBe(0)
+    expect(onRender).not.toHaveBeenCalled()
+  })
+
+  it('stays awake through a drag that strays off the rail', () => {
+    HTMLElement.prototype.setPointerCapture = function capture(this: HTMLElement) {
+      this.dispatchEvent(new PointerEvent('gotpointercapture', { bubbles: true }))
+    }
+    mountInChat(200)
+    frames.settle()
+    fireEvent.pointerEnter(rail())
+    pointer('Down', 40)
+    fireEvent.pointerLeave(rail())
+    pointer('Move', -40)
+    act(() => vi.advanceTimersByTime(1000))
+    expect(awake()).toBe(true)
+    pointer('Up', -40)
+    fireEvent.lostPointerCapture(slider())
+    rest()
+    expect(awake()).toBe(false)
+  })
+
+  it('wakes for keyboard focus inside it', () => {
+    mountInChat(200)
+    frames.settle()
+    act(() => slider().focus())
+    expect(awake()).toBe(true)
+    act(() => cap().focus())
+    rest()
+    expect(awake()).toBe(true)
+    act(() => cap().blur())
+    rest()
+    expect(awake()).toBe(false)
+  })
+
+  it('opens Find in chat on a drum that is awake, and rests once it closes', () => {
+    const { setSearchOpen } = mountInChat(200)
+    frames.settle()
+    setSearchOpen(true)
+    expect(awake()).toBe(true)
+    expect(chrome()[0]).toBe('1/live')
+    setSearchOpen(false)
+    rest()
+    expect(awake()).toBe(false)
+    cleanup()
+    mountInChat(200, true)
+    expect(awake()).toBe(true)
+  })
+
+  it('moves nothing around it between rest and awake', () => {
+    mountInChat(200)
+    frames.settle()
+    const boxes = (): (string | null)[] =>
+      [drum(), rail(), slider(), cap(), ...counts()].map((node) => node.getAttribute('style'))
+    const resting = boxes()
+    fireEvent.pointerEnter(rail())
+    frames.settle()
+    expect(boxes()).toEqual(resting)
+    expect(rail().style.width).toBe('40px')
+  })
+
+  it('swaps at once under reduced motion', () => {
+    reducedMotion = true
+    mountInChat(200)
+    frames.settle()
+    fireEvent.pointerEnter(rail())
+    expect(frames.settle()).toBe(1)
+    expect(barLook()).toEqual(AWAKE_BAR)
+    fireEvent.pointerLeave(rail())
+    act(() => vi.advanceTimersByTime(TIMELINE_DRUM_REST_DELAY_MS))
+    expect(frames.settle()).toBe(1)
+    expect(barLook()).toEqual(RESTING_BAR)
   })
 })
