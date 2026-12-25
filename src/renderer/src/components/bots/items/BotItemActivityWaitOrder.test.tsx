@@ -127,3 +127,48 @@ it('puts the card by when the wait was set while its move is on a page not loade
 
   expect(shownOrder()).toEqual(['wait', 'e7', 'e4'])
 })
+
+it('shows the item In progress after the owner’s comment, then the bot’s fresh wait below it', () => {
+  const movedOn: BotItemEvent = {
+    id: 'e5',
+    kind: 'status',
+    actor: { kind: 'owner' },
+    data: { from: 'waiting', to: 'working' },
+    at: at(8, 46)
+  }
+  const view = (item: typeof waiting, events: readonly BotItemEvent[]) => (
+    <TooltipProvider>
+      <BotItemActivityList bot={fixtureCos} item={item} events={events} />
+    </TooltipProvider>
+  )
+  const working = makeTestBotItem(389, { status: 'working', wait: null })
+  const { rerender } = render(view(working, [approved, linked, movedToWait, asked, movedOn]))
+  expect(document.querySelector(WAIT_CARD)).toBeNull()
+  expect(shownOrder()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5'])
+  const moved = document.querySelector(`[${BOT_ITEM_ACTIVITY_SLOT_ATTRIBUTE}="e5"]`)
+  expect(moved?.textContent).toContain('In progress')
+
+  const FRESH = 'Last two CI checks on #389, about ten minutes.'
+  const answered: BotItemEvent = {
+    id: 'e6',
+    kind: 'commented',
+    actor: botActor,
+    data: { text: 'Two checks left; about ten minutes.' },
+    at: at(8, 47)
+  }
+  const waitsAgain: BotItemEvent = {
+    id: 'e7',
+    kind: 'status',
+    actor: botActor,
+    data: { from: 'working', to: 'waiting', note: FRESH },
+    at: at(8, 47)
+  }
+  const again = makeTestBotItem(389, {
+    status: 'waiting',
+    wait: { text: FRESH, at: waitsAgain.at }
+  })
+  rerender(view(again, [approved, linked, movedToWait, asked, movedOn, answered, waitsAgain]))
+  expect(shownOrder()).toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'wait'])
+  expect(document.querySelectorAll(WAIT_CARD)).toHaveLength(1)
+  expect(document.querySelector(WAIT_CARD)?.textContent).toContain(FRESH)
+})

@@ -70,7 +70,12 @@ function schemaValue(db: SyncDatabase, key: string): unknown {
 }
 
 export function isPrivateBotItemsFile(path: string): boolean {
-  return path === ':memory:' || /^bot-items-people-[a-f0-9]{64}\.sqlite$/.test(basename(path))
+  return path === ':memory:' || isPeopleBotItemsFile(path)
+}
+
+/** A shared conversation's items: its runs set their status, and no item mail wakes a bot for them. */
+export function isPeopleBotItemsFile(path: string): boolean {
+  return /^bot-items-people-[a-f0-9]{64}\.sqlite$/.test(basename(path))
 }
 
 export function hasCompatibleBotItemsGuard(db: SyncDatabase): boolean {

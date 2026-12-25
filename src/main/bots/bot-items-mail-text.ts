@@ -18,6 +18,7 @@ import {
 } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { acceptanceNextLines, autoCloseGrant } from './bot-items-mail-acceptance'
 import { BOT_ITEM_CHECK_BACK, BOT_ITEM_PR_WATCH } from './bot-item-check-back'
+import { isAnswer, ownerCommentMoves } from './bot-items-mail-owner-moves'
 import { statusOf } from './bot-items-rows'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
@@ -92,26 +93,10 @@ export function botItemChangeMail(
     imagesBefore += event.kind === 'commented' ? botItemCommentImages(event.data).length : 0
     return `- ${itemName(item)}: ${what} (event ${botItemEventId(event.id)})${said}`
   })
-  const commentedOn = (answers: boolean) =>
-    new Set(
-      lines.flatMap(({ event, item }) =>
-        event.kind === 'commented' && isAnswer(event) === answers ? [item.uid] : []
-      )
-    )
-  const repliedOn = commentedOn(false)
-  const answeredOn = commentedOn(true)
-  // The owner's answer or other comment on a Needs you item moves it to In progress with it.
-  const movedWith = (on: Set<string>, event: BotItemEventRecord, item: BotItemRecord) =>
-    event.actor.kind === 'owner' &&
-    on.has(item.uid) &&
-    event.kind === 'status' &&
-    statusOf(event.data.from) === 'needs_you' &&
-    statusOf(event.data.to) === 'working'
-  const movedByReply = (event: BotItemEventRecord, item: BotItemRecord) =>
-    movedWith(repliedOn, event, item) || movedWith(answeredOn, event, item)
-  const replied = lines.some(({ event, item }) => movedWith(repliedOn, event, item))
-  const tos = lines.flatMap(({ event, item }) =>
-    event.kind === 'status' && !movedByReply(event, item) ? [statusOf(event.data.to)] : []
+  // The owner's answer or other comment on a Needs you or Waiting item moves it to In progress with it.
+  const { movedByReply, replied, woke } = ownerCommentMoves(lines)
+  const tos = lines.flatMap((line) =>
+    line.event.kind === 'status' && !movedByReply(line) ? [statusOf(line.event.data.to)] : []
   )
   const answered = lines.some(({ event }) => isAnswer(event))
   const acceptance = acceptanceNextLines(lines, who)
@@ -130,6 +115,9 @@ export function botItemChangeMail(
       : null,
     replied
       ? `${who} replied on the item, so it moved to In progress. A new set of questions replaces any earlier ones still unanswered, so include an earlier question again only if it still matters.`
+      : null,
+    woke
+      ? `${who} commented while it was Waiting, so it is In progress while you answer. Before your turn ends, leave it in the state that is true then: Waiting again with a fresh note on what it waits on and what wakes you, In progress only while work runs for it, Needs you, or delivered.`
       : null,
     tos.some(isClosed)
       ? 'If something linked to a closed item is still running, stop or redirect it.'
@@ -313,11 +301,6 @@ export function botItemRequestMail(item: {
     subject: inlineUntrusted(item.title),
     body: `An item was added for you: "${inlineUntrusted(item.title)}".${doneMeans}\nRead it with \`knotport bot item show ${item.uid}\`, then do it and keep the item current. If show says it was never made, add it yourself if it is still wanted.`
   }
-}
-
-/** The owner's comment naming the question it replies to: written while the bot asked. */
-function isAnswer(event: BotItemEventRecord): boolean {
-  return event.kind === 'commented' && typeof event.data.answers === 'string'
 }
 
 function str(value: unknown): string | null {
