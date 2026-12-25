@@ -207,8 +207,7 @@ export async function installDesktopPeople({
       client: chatClient,
       profileDirectory,
       listBots: listLocalBots,
-      readAvatarDrawing: async (botId) =>
-        (await getRuntime()?.bots.readAvatarDrawing(botId)) ?? null,
+      pictureBots: () => getRuntime()?.bots,
       withAuth,
       getAccountId: people.currentAccount,
       canonicalBotHost,

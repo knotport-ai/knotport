@@ -16,11 +16,9 @@ import {
 } from './bot-directory-status'
 import { isUnreadableSigningKeyError } from '../../security/owner-command-signer-storage'
 import { AccountIdSchema } from '../../../shared/conversations/people'
-import {
-  buildRegisterBotsRequest,
-  type BotDirectoryRegistration
-} from './bot-directory-register-payload'
-import { readSharedPictures } from '../bot-shared-picture'
+import type { BotDirectoryRegistration } from './bot-directory-register-payload'
+import { directoryRequest } from './bot-directory-request'
+import { BotPictureShare, type PicturePass } from './bot-picture-share'
 import { registerDirectoryPass } from './bot-directory-pass'
 import type { BotDirectorySyncDeps } from './bot-directory-sync-deps'
 
@@ -57,6 +55,7 @@ export abstract class BotDirectoryRegistrationState {
   protected accountGeneration = 0
   protected skipUnownedBots = false
   protected disposed = false
+  protected readonly pictureShare = new BotPictureShare()
 
   constructor(protected readonly deps: BotDirectorySyncDeps) {
     if (deps.off) {
@@ -103,20 +102,15 @@ export abstract class BotDirectoryRegistrationState {
       }
       this.clearKeepalive()
       let ownershipRefused = false
+      let pictures: PicturePass | null = null
       try {
         this.syncingAccount = this.deps.getAccountId?.() ?? null
-        const bots = this.deps.listBots()
-        const pictures = await readSharedPictures(this.deps.sharedPictures, bots)
+        const pass = await directoryRequest(this.deps, this.pictureShare, this.knownBotIds)
         if (!isCurrent()) {
           return
         }
-        const { request, currentBotIds } = buildRegisterBotsRequest({
-          bots,
-          pictures,
-          previousBotIds: this.knownBotIds,
-          deviceId: this.deps.getDeviceId?.() ?? null,
-          replaceHostBindings: true
-        })
+        const { request, currentBotIds } = pass
+        pictures = pass.pictures
         this.localCount = request.bots.length
         if (!request.bots.length && !request.removed_bot_ids?.length && !this.deps.preview) {
           this.failures = 0
@@ -158,6 +152,7 @@ export abstract class BotDirectoryRegistrationState {
         if (ownershipRefused) {
           this.skipUnownedBots = true
         }
+        pictures.settle(result.value.pictures)
         this.knownBotIds.clear()
         for (const id of currentBotIds) {
           this.knownBotIds.add(id)
@@ -188,6 +183,7 @@ export abstract class BotDirectoryRegistrationState {
         if (!isCurrent()) {
           return
         }
+        pictures?.failed(error)
         this.failures += 1
         const failure = directoryFailure(error)
         const refusal = ownershipRefused ? 'account' : blockForFailure(failure)
@@ -286,7 +282,7 @@ export abstract class BotDirectoryRegistrationState {
 
   private nextDelayMs(): number {
     if (this.state !== 'failed') {
-      return this.deps.keepaliveMs ?? DIRECTORY_KEEPALIVE_MS
+      return this.pictureShare.nextPassMs() ?? this.deps.keepaliveMs ?? DIRECTORY_KEEPALIVE_MS
     }
     return directoryRetryDelayMs({
       failure: this.failure,

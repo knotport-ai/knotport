@@ -24,7 +24,7 @@ export function BotTurnAvatar({
   ) : (
     <BotAvatarTile
       src={drawn ?? bot.src}
-      fallbackSrc={bot.src}
+      fallbackSrc={drawn ? bot.src : bot.fallbackSrc}
       fallback={bot.fallback}
       className={className}
     />

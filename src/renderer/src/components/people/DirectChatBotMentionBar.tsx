@@ -26,16 +26,16 @@ function DirectMentionAvatar({
     return <BotAvatar bot={candidate.localBot} className="size-5 shrink-0" />
   }
   const desc = candidate.remoteBot?.avatarDescriptor
+  const face = botFaceSrc(desc?.seed?.trim() || candidate.botId)
   const src =
     remoteBotDrawingSrc(desc) ??
     (desc?.source === 'uploaded' && desc.uploadedAsset?.toLowerCase().startsWith('data:image/')
       ? desc.uploadedAsset
-      : desc?.seed?.trim()
-        ? botFaceSrc(desc.seed.trim())
-        : botFaceSrc(candidate.botId))
+      : face)
   return (
     <BotAvatarTile
       src={src}
+      fallbackSrc={face}
       fallback={botInitial(candidate.name)}
       className="size-5 shrink-0 text-3xs"
     />

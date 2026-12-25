@@ -81,6 +81,7 @@ export class BotDirectorySync extends BotDirectoryRegistrationState {
     this.canActivateHost = true
     this.clearTimers()
     this.knownBotIds.clear()
+    this.pictureShare.reset()
     this.inFlight = null
     this.queued = null
     this.syncingAccount = null

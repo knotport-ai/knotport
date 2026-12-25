@@ -40,12 +40,32 @@ it('names a shipped drawing and keeps the face seed for apps that cannot draw it
   expect(avatar_descriptor.uploaded_asset).not.toMatch(/^(?:file:|\/|~|[a-z]:[\\/])|\.\.[\\/]/i)
 })
 
-it('registers an uploaded picture that is not a shipped drawing as the face', () => {
+it('registers an uploaded picture with no copy to send as the face', () => {
   const photo = makeTestBot({ id: 'photo-bot', avatar: uploadAvatar('fedcba9876543210') })
   expect(buildPublicBotRegisterPayload(photo).avatar_descriptor).toEqual({
     ...face,
     seed: 'photo-bot'
   })
+})
+
+it('sends an uploaded picture as its copy, then as a reference to the copy the server keeps', () => {
+  const photo = makeTestBot({ id: 'photo-bot', avatar: uploadAvatar('fedcba9876543210') })
+  const dataUrl = 'data:image/png;base64,iVBORw0KGgo='
+  const digest = 'ab'.repeat(32)
+  expect(
+    buildPublicBotRegisterPayload(photo, false, { kind: 'picture', dataUrl, digest })
+      .avatar_descriptor
+  ).toEqual({ ...face, source: 'uploaded', seed: 'photo-bot', uploaded_asset: dataUrl })
+
+  const kept = buildPublicBotRegisterPayload(photo, false, { kind: 'keep', digest })
+  expect(kept.avatar_descriptor).toEqual({
+    ...face,
+    source: 'uploaded',
+    seed: 'photo-bot',
+    uploaded_asset: `knotport-picture:${digest}`
+  })
+  // A reference fits today's 512-character rule, so even a server without pictures takes it.
+  expect(kept.avatar_descriptor.uploaded_asset).toHaveLength(81)
 })
 
 it('gives each bot in a batch its own picture', () => {

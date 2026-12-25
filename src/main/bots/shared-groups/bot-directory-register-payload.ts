@@ -5,29 +5,32 @@ import { botFaceSeed } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
 import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view'
 import { BOT_DISCUSSION_PROTOCOL_VERSION } from '../../../shared/conversations/discussion'
-import type {
-  BotAccessScope,
-  BotAvatarDescriptor,
-  RegisteredBotSnapshot
-} from '../../../shared/conversations/chat-wire'
+import type { BotAccessScope, BotAvatarDescriptor } from '../../../shared/conversations/chat-wire'
+import type { RegisterBotsResponse } from '../../../shared/conversations/group-wire'
 import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type {
   RegisterBotPayload,
   RegisterBotsRequest
 } from '../../people/chat/chat-sync-agent-run-routes'
-import type { SharedBotPicture } from '../bot-shared-picture'
+import {
+  keepReference,
+  type DirectoryPictureAnswer,
+  type SharedPictureSend
+} from './bot-picture-share'
 
 export type BotDirectoryRegisterFn = (
   auth: SyncAuth,
   body: RegisterBotsRequest
-) => Promise<RegisteredBotSnapshot[]>
+) => Promise<Pick<RegisterBotsResponse, 'bots' | 'bot_pictures'>>
 
 export type BotDirectoryRegistration = {
   ids: readonly BotId[]
   blockedBy: BotDirectoryBlock | null
   /** Only the signed host protocol says which bots it refused. */
   refused?: { ids: readonly BotId[]; bots?: readonly RefusedBot[] }
+  /** What the answer says about the bots' own pictures. */
+  pictures?: DirectoryPictureAnswer
 }
 
 const MAX_DISPLAY_NAME_LENGTH = 120
@@ -56,11 +59,12 @@ function sanitizeSeed(bot: Pick<Bot, 'id' | 'avatar'>): string {
   return cleaned || 'bot-seed'
 }
 
-/** The face every app can draw, plus the picture the owner shares, which apps that know it draw
- *  instead. The seed stays, so an app that can't draw the picture shows the face it showed before. */
+/** The face every app can draw, plus the picture the owner shares, which apps that can draw it show
+ *  instead: a shipped drawing by name, a picture's small copy, or the server's own copy by its digest.
+ *  The seed stays, so an app that can't draw the picture shows the face it showed before. */
 function avatarDescriptor(
   bot: Pick<Bot, 'id' | 'avatar'>,
-  picture: SharedBotPicture | null
+  picture: SharedPictureSend | null
 ): BotAvatarDescriptor {
   const face: BotAvatarDescriptor = {
     source: 'generated',
@@ -70,16 +74,23 @@ function avatarDescriptor(
     uploaded_asset: null,
     version: 1
   }
-  return picture
-    ? { ...face, source: 'uploaded', uploaded_asset: avatarPresetReference(picture.name) }
-    : face
+  if (!picture) {
+    return face
+  }
+  const uploaded =
+    picture.kind === 'drawing'
+      ? avatarPresetReference(picture.name)
+      : picture.kind === 'picture'
+        ? picture.dataUrl
+        : keepReference(picture.digest)
+  return { ...face, source: 'uploaded', uploaded_asset: uploaded }
 }
 
 /** Projects a local Bot record into the strict public registration payload. */
 export function buildPublicBotRegisterPayload(
   bot: Pick<Bot, 'id' | 'name' | 'avatar' | 'agent' | 'paused' | 'fallbacks'>,
   isDefaultAgent = false,
-  picture: SharedBotPicture | null = null
+  picture: SharedPictureSend | null = null
 ): RegisterBotPayload {
   const botId = BotIdSchema.parse(bot.id)
   const accessScope: BotAccessScope = bot.paused ? 'private' : 'participant_conversations'
@@ -101,8 +112,8 @@ export function buildPublicBotRegisterPayload(
 /** Builds the batch registration request for all local Bots plus any removed IDs. */
 export function buildRegisterBotsRequest(args: {
   bots: readonly Bot[]
-  /** What each bot shares of its picture, by bot id; the rest show their generated face. */
-  pictures?: ReadonlyMap<string, SharedBotPicture>
+  /** What each bot sends of its picture, by bot id; the rest show their generated face. */
+  pictures?: ReadonlyMap<string, SharedPictureSend>
   previousBotIds: ReadonlySet<BotId>
   deviceId?: string | null
   replaceHostBindings?: boolean

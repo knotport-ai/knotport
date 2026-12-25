@@ -21,7 +21,7 @@ import {
   renderDirectBotAvatar,
   resolveDirectBotBadge,
   resolveDirectBotMessageMeta,
-  resolveRemoteBotAvatarSrc
+  resolveRemoteBotAvatar
 } from './ContactChatSystemNotice'
 import type { ContactView } from './people-view-model'
 
@@ -100,7 +100,7 @@ function ContactChatActiveRunRow({
   )
   const avatar = renderDirectBotAvatar(
     localBot,
-    resolveRemoteBotAvatarSrc(botMember, localBot, run.botId),
+    resolveRemoteBotAvatar(botMember, localBot, run.botId),
     botName,
     run.state === 'working' ? 'working' : 'idle'
   )

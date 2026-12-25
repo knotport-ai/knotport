@@ -14,14 +14,25 @@ const account = AccountIdSchema.parse('acct_testdirectory')
 const bot = makeTestBot({ id: 'sample-local-bot', name: 'Private display name' })
 
 const instances: BotDirectorySync[] = []
-function setup(overrides: Partial<BotDirectorySyncDeps> = {}) {
-  const registerBots = vi.fn<BotDirectorySyncDeps['registerBots']>(async (_, request) =>
-    request.bots.map((entry) => ({
+
+/** The server's answer to a registration: every requested bot, as stored. */
+function answerOf(
+  request: Parameters<BotDirectorySyncDeps['registerBots']>[1],
+  extra: Partial<Awaited<ReturnType<BotDirectorySyncDeps['registerBots']>>> = {}
+): Awaited<ReturnType<BotDirectorySyncDeps['registerBots']>> {
+  return {
+    bots: request.bots.map((entry) => ({
       ...entry,
       owner_account_id: account,
       host_online: true,
       updated_at: '2026-01-01T00:00:00Z'
-    }))
+    })),
+    ...extra
+  }
+}
+function setup(overrides: Partial<BotDirectorySyncDeps> = {}) {
+  const registerBots = vi.fn<BotDirectorySyncDeps['registerBots']>(async (_, request) =>
+    answerOf(request)
   )
   const states: string[] = []
   const directory: BotDirectorySync = new BotDirectorySync({
@@ -213,7 +224,7 @@ it('never publishes a registration completed after sign-out', async () => {
   const { directory, registerBots } = setup()
   registerBots.mockImplementationOnce(async () => {
     directory.onSignedOut()
-    return []
+    return { bots: [] }
   })
   await directory.onSignedIn()
   expect(directory.snapshot()).toMatchObject({ syncState: 'idle', registeredLocalIds: [] })
@@ -270,7 +281,7 @@ it('records only safe categories and counts for a failed registration', async ()
 
 it('exposes an incomplete registration and recovers on retry', async () => {
   const { directory, registerBots } = setup()
-  registerBots.mockResolvedValueOnce([])
+  registerBots.mockResolvedValueOnce({ bots: [] })
   await directory.onSignedIn()
   expect(directory.snapshot()).toMatchObject({
     syncState: 'failed',
@@ -492,15 +503,7 @@ it('joins repeated sign-ins and coalesces requests made during an in-flight pass
   registerBots.mockImplementationOnce(
     (_, request) =>
       new Promise((resolve) => {
-        release = () =>
-          resolve(
-            request.bots.map((entry) => ({
-              ...entry,
-              owner_account_id: account,
-              host_online: true,
-              updated_at: '2026-01-01T00:00:00Z'
-            }))
-          )
+        release = () => resolve(answerOf(request))
       })
   )
   const first = directory.onSignedIn()

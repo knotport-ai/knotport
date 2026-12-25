@@ -47,7 +47,12 @@ function senderFace(key: string, name: string, bot: BotChatIdentity | null, agen
   return bot.dawnPuff ? (
     <TomorrowAvatar state="idle" className={FACE_CLASS} />
   ) : (
-    <BotAvatarTile src={bot.src} fallback={bot.fallback} className={FACE_CLASS} />
+    <BotAvatarTile
+      src={bot.src}
+      fallbackSrc={bot.fallbackSrc}
+      fallback={bot.fallback}
+      className={FACE_CLASS}
+    />
   )
 }
 

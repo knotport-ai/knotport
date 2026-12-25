@@ -5,6 +5,7 @@ import type {
   BotDirectoryRegisterFn,
   BotDirectoryRegistration
 } from './bot-directory-register-payload'
+import { directoryPictureAnswer } from './bot-picture-share'
 
 export async function registerLegacyDirectory(
   register: BotDirectoryRegisterFn,
@@ -15,8 +16,12 @@ export async function registerLegacyDirectory(
 ): Promise<BotDirectoryRegistration> {
   if (!skipUnowned) {
     try {
-      const bots = await register(auth, request)
-      return { ids: bots.map((bot) => bot.bot_id), blockedBy: null }
+      const { bots, bot_pictures } = await register(auth, request)
+      return {
+        ids: bots.map((bot) => bot.bot_id),
+        blockedBy: null,
+        pictures: directoryPictureAnswer(bots, bot_pictures)
+      }
     } catch (error) {
       if (
         !(error instanceof ChatRequestError) ||
@@ -27,9 +32,10 @@ export async function registerLegacyDirectory(
       }
     }
   }
-  const bots = await register(auth, { ...request, skip_unowned_bots: true })
+  const { bots, bot_pictures } = await register(auth, { ...request, skip_unowned_bots: true })
   return {
     ids: bots.map((bot) => bot.bot_id),
-    blockedBy: bots.length < request.bots.length ? 'account' : null
+    blockedBy: bots.length < request.bots.length ? 'account' : null,
+    pictures: directoryPictureAnswer(bots, bot_pictures)
   }
 }

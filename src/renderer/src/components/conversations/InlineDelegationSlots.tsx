@@ -74,14 +74,13 @@ function botIdentityOf(
   dawnPuff?: boolean,
   reactiveState?: ChiefOfStaffAvatarState
 ) {
-  const src =
-    participant.avatarUrl ??
-    generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
+  const face = generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
   return {
     name: participant.ownerName
       ? `${participant.ownerName}'s ${participant.name}`
       : participant.name,
-    src,
+    src: participant.avatarUrl ?? face,
+    fallbackSrc: face,
     fallback: botInitial(participant.name),
     showName: true,
     ...(dawnPuff ? { dawnPuff: true } : {}),
