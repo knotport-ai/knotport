@@ -10,6 +10,7 @@ import { fetchChangelog } from './releases/updater-changelog'
 import { getUnsupportedSystemUpdate } from './releases/updater-system-requirement'
 import type { UpdaterHandlerContext } from './updater-handler-context'
 import { recordUpdaterLifecycle } from './updater-lifecycle-diagnostics'
+import { downloadProgress } from './updater-download-progress'
 import {
   getRetainedLinuxPackageManualInstallStatus,
   resolveLinuxPackageDownloadedStatus,
@@ -244,11 +245,7 @@ export function registerAutoUpdaterHandlers({
     clearBackgroundCheckLaunchPending()
     const version = getPendingInstallVersion()
     linuxPackageRecovery.clearTrackedLinuxPackageArtifactForOtherVersion(version)
-    sendStatus({
-      state: 'downloading',
-      percent: Math.round(progress.percent),
-      version
-    })
+    sendStatus({ state: 'downloading', version, ...downloadProgress(progress) })
   })
 
   autoUpdater.on('update-downloaded', (info) => {

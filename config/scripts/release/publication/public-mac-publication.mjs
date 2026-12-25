@@ -5,6 +5,7 @@ import { createReadStream, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { gt, valid } from 'semver'
+import { blockmapName } from './public-mac-blockmap.mjs'
 
 const repo = 'knotport-ai/knotport'
 const releases = `repos/${repo}/releases`
@@ -34,7 +35,8 @@ export async function checkPreviousRelease(version, protocol, publishing, reques
 }
 
 export function assetNames(version) {
-  return [`Knotport-${version}-arm64.dmg`, `Knotport-${version}-arm64-mac.zip`, 'latest-mac.yml']
+  const zip = `Knotport-${version}-arm64-mac.zip`
+  return [`Knotport-${version}-arm64.dmg`, zip, blockmapName(zip), 'latest-mac.yml']
 }
 
 async function digest(stream) {
@@ -64,7 +66,7 @@ export function validateDraft(release, id, tag, assets) {
   assert.equal(release.tag_name, tag)
   assert.equal(release.draft, true)
   assert.equal(release.prerelease, false)
-  assert.equal(release.assets.length, 3)
+  assert.equal(release.assets.length, assets.length)
   for (const local of assets) {
     const remote = release.assets.find((item) => item.name === local.name)
     assert.ok(remote && remote.state === 'uploaded', `Missing draft asset ${local.name}`)

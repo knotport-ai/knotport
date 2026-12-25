@@ -15,13 +15,13 @@ import {
   MAC_DEFERRED_STAGING_TIMEOUT_MS,
   QUIT_AND_INSTALL_DELAY_MS
 } from './updater-state'
-import { PublicExitInstall } from './public-exit-install'
+import { PublicDownloadOrigin } from './public-download-origin'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
 
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
-export abstract class UpdaterDownloadInstall extends PublicExitInstall {
+export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
 
   protected quitAndInstall(
@@ -284,20 +284,18 @@ export abstract class UpdaterDownloadInstall extends PublicExitInstall {
         this.downloadInFlight = false
         return
       }
-      this.getAutoUpdater()
-        .downloadUpdate()
-        .catch((err) => {
-          this.downloadInFlight = false
-          const message = String(err?.message ?? err)
-          if (localBuildDownload) {
-            this.sendLocalBuildErrorAndRestore(message)
-          } else {
-            this.sendErrorStatus(message)
-            if (this.isRequiredTeamUpdate(version)) {
-              this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
-            }
+      this.runUpdateDownload(version, (err) => {
+        this.downloadInFlight = false
+        const message = err instanceof Error ? err.message : String(err)
+        if (localBuildDownload) {
+          this.sendLocalBuildErrorAndRestore(message)
+        } else {
+          this.sendErrorStatus(message)
+          if (this.isRequiredTeamUpdate(version)) {
+            this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
           }
-        })
+        }
+      })
     }
     // MacUpdater can start serving Squirrel as soon as the ZIP download completes.
     const preparingStaging = prepareThisProcessShipItStaging()

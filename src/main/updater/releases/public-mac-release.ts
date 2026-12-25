@@ -10,16 +10,19 @@ const STABLE_TAG = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
 
 export type PublicMacRelease = {
   version: string
+  /** Where electron-updater downloads from; absent means GitHub Releases. */
+  origin?: 'cdn' | 'github'
   releaseUrl: string
   installerUrl: string
   feedUrl: string
   releasedAt: number
   summary?: string
   missingAsset?: 'zip' | 'manifest'
-  zip: { name: string; size: number } | null
+  /** `sha512` is known when the release came from a manifest rather than the GitHub API. */
+  zip: { name: string; size: number; sha512?: string } | null
 }
 
-type PublicReleaseResult =
+export type PublicReleaseResult =
   | { kind: 'current' }
   | { kind: 'available'; release: PublicMacRelease }
   | {
@@ -42,7 +45,7 @@ function record(value: unknown): Record<string, unknown> {
 
 // Render a short plain-text excerpt only. Release notes cannot supply links or media
 // to the updater. The full notes are always opened at the verified release URL.
-function releaseSummary(body: unknown): string | undefined {
+export function releaseSummary(body: unknown): string | undefined {
   if (typeof body !== 'string') {
     return undefined
   }
@@ -202,9 +205,23 @@ export function publicMacManifestProblem(
   if (
     typeof file.sha512 !== 'string' ||
     !/^[A-Za-z0-9+/]{85}[AQgw]==$/.test(file.sha512) ||
-    (sha512 !== undefined && sha512 !== file.sha512)
+    (sha512 !== undefined && sha512 !== file.sha512) ||
+    (zip.sha512 !== undefined && zip.sha512 !== file.sha512)
   ) {
     return 'archive-sha512'
   }
   return null
+}
+
+/** The same release on GitHub, which must hold the identical archive the CDN described. */
+export function githubCopyOfPublicRelease(release: PublicMacRelease): PublicMacRelease {
+  const tag = `v${release.version}`
+  const feedUrl = `${RELEASES}/download/${tag}`
+  return {
+    ...release,
+    origin: 'github',
+    releaseUrl: `${RELEASES}/tag/${tag}`,
+    installerUrl: `${feedUrl}/Knotport-${release.version}-arm64.dmg`,
+    feedUrl
+  }
 }

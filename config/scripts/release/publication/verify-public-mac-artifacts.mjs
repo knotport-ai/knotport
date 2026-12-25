@@ -11,6 +11,7 @@ import { finalizePublicRelease, publicRecipe, verifyPublicRelease } from './buil
 import { createUpdateManifestReleaseInfo } from './update-manifest-release-info.cjs'
 import signPublicMac from './sign-public-mac.mjs'
 import { verifyMountedDmg, verifyPublicMacDmg } from './public-mac-dmg.mjs'
+import { installedBlockmapBuilder } from './public-mac-blockmap.mjs'
 
 if (process.argv.length > 2) {
   const [flag, file, ...rest] = process.argv.slice(2)
@@ -50,6 +51,11 @@ test('the release gate checks both downloads, the daemon protocol and the actual
   writeFileSync(join(dir, zip), bytes)
   await assert.rejects(verifyPublicRelease(dir, version), /ENOENT/)
   writeFileSync(dmg, 'synthetic')
+  await assert.rejects(verifyPublicRelease(dir, version, t.mock.fn()), /ENOENT.*blockmap/)
+  const blockmap = join(dir, `${zip}.blockmap`)
+  writeFileSync(blockmap, 'not a blockmap')
+  await assert.rejects(verifyPublicRelease(dir, version, t.mock.fn()), /gzip JSON blockmap/)
+  await installedBlockmapBuilder()(join(dir, zip), 'gzip', blockmap)
   const verifyInstaller = t.mock.fn()
   for (const floor of [undefined, '13.5.0', '22.6', '99.0.0', null]) {
     await t.test(
@@ -89,6 +95,15 @@ test('the release gate checks both downloads, the daemon protocol and the actual
   write(manifest)
   writeFileSync(join(dir, zip), 'tampered!')
   await assert.rejects(verifyPublicRelease(dir, version), /digest/)
+  // A blockmap left from another build of the same size cannot pass for this archive.
+  writeFileSync(join(dir, zip), bytes)
+  const other = join(dir, 'other.zip')
+  writeFileSync(other, 'Synthetic')
+  await installedBlockmapBuilder()(other, 'gzip', blockmap)
+  await assert.rejects(
+    verifyPublicRelease(dir, version, t.mock.fn()),
+    /blockmap does not match the update archive/
+  )
 })
 
 test('the installed builder accepts the release config and writes a matching ZIP feed', async (t) => {
@@ -107,6 +122,8 @@ test('the installed builder accepts the release config and writes a matching ZIP
   const file = join(outDir, 'Knotport-0.1.1-arm64-mac.zip')
   writeFileSync(file, 'synthetic archive')
   writeFileSync(join(outDir, 'Knotport-0.1.1-arm64.dmg'), 'synthetic disk image')
+  // The mac ZIP target writes this file next to the archive while packaging.
+  await installedBlockmapBuilder()(file, 'gzip', `${file}.blockmap`)
   const packager = {
     platform: Platform.MAC,
     appInfo: { version },
@@ -130,6 +147,8 @@ test('the installed builder accepts the release config and writes a matching ZIP
   const manifest = parse(readFileSync(join(outDir, 'latest-mac.yml'), 'utf8'))
   assert.equal(manifest.minimumSystemVersion, '22.6.0')
   assert.equal(manifest.files.length, 1)
+  // electron-updater reads the external blockmap by URL; only embedded blockmaps carry a size.
+  assert.equal(manifest.files[0].blockMapSize, undefined)
 })
 
 test('a mounted installer needs both Finder files, a Retina image and exact placement', async (t) => {
