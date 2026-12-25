@@ -5,21 +5,25 @@ import { structuredAgentSessionTabId } from '../../../shared/agent-session/view/
 
 type LiveWork = {
   ptyIds: string[]
+  idlePtyIds: string[]
   sshTargets: string[]
   closingSsh: boolean
   stoppedChats: string[]
   startingChats: string[]
+  registeredBotRuns: string[]
 }
 const live = vi.hoisted((): LiveWork => ({
   ptyIds: [],
+  idlePtyIds: [],
   sshTargets: [],
   closingSsh: false,
   stoppedChats: [],
-  startingChats: []
+  startingChats: [],
+  registeredBotRuns: []
 }))
 vi.mock('../../ipc/pty/provider/kill-all', () => ({
   hasInProcessTerminalSessions: () => live.ptyIds.length > 0,
-  inProcessTerminalPtyIds: () => live.ptyIds
+  busyInProcessTerminalPtyIds: () => live.ptyIds.filter((id) => !live.idlePtyIds.includes(id))
 }))
 vi.mock('../../ssh/plain-ssh-terminal/plain-ssh-terminal-sessions', () => ({
   hasPlainSshTerminalSessions: () => live.closingSsh || live.sshTargets.length > 0,
@@ -27,6 +31,9 @@ vi.mock('../../ssh/plain-ssh-terminal/plain-ssh-terminal-sessions', () => ({
 }))
 vi.mock('../../native-chat/agent-session-wire/host/structured-agent-session-registry', () => ({
   getStructuredAgentSessionHost: () => ({
+    deps: {
+      isInternalBotSession: (sessionId: string) => live.registeredBotRuns.includes(sessionId)
+    },
     reads: {
       agentsStoppedByQuit: () => live.stoppedChats.map((sessionId) => ({ sessionId })),
       agentStarting: (sessionId: string) => live.startingChats.includes(sessionId)
@@ -60,10 +67,12 @@ describe('readPublicRestartBlockers', () => {
   beforeEach(() => {
     Object.assign(live, {
       ptyIds: [],
+      idlePtyIds: [],
       sshTargets: [],
       closingSsh: false,
       stoppedChats: [],
-      startingChats: []
+      startingChats: [],
+      registeredBotRuns: []
     })
   })
 
@@ -83,6 +92,14 @@ describe('readPublicRestartBlockers', () => {
     live.sshTargets = []
     live.closingSsh = true
     expect(readPublicRestartBlockers([], NOW).sshTerminals).toBe(1)
+  })
+
+  it('counts only terminals running a command, not shells idle at their prompt', () => {
+    live.ptyIds = ['idle-shell', 'running-build', 'opening']
+    live.idlePtyIds = ['idle-shell']
+    expect(readPublicRestartBlockers([], NOW).inProcessTerminals).toBe(2)
+    live.idlePtyIds = [...live.ptyIds]
+    expect(readPublicRestartBlockers([], NOW)).toEqual(NOTHING)
   })
 
   it.each([
@@ -121,5 +138,24 @@ describe('readPublicRestartBlockers', () => {
     live.startingChats = ['reopening']
     const finished = chatStatus('reopening', { state: 'done' })
     expect(readPublicRestartBlockers([finished], NOW).workingChats).toBe(2)
+  })
+
+  it("never waits on a bot's background runs, which publish no status", () => {
+    live.stoppedChats = [
+      'quadrant-scan-1',
+      'bot-look-around-2',
+      'bot-dream-3',
+      'tidy-up-4',
+      'user-chat'
+    ]
+    live.registeredBotRuns = ['tidy-up-4']
+    live.startingChats = ['bot-look-around-2']
+    expect(readPublicRestartBlockers([], NOW).workingChats).toBe(1)
+  })
+
+  it('still weighs a status row a bot run does publish', () => {
+    live.stoppedChats = ['bot-look-around-2']
+    const row = chatStatus('bot-look-around-2', {})
+    expect(readPublicRestartBlockers([row], NOW).workingChats).toBe(1)
   })
 })

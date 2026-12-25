@@ -19,14 +19,14 @@ export function registerRecoveryTests({
     ['0.1.5', '0.1.7'],
     ['0.1.5', '0.2.0']
   ]) {
-    test(`offers the full ZIP for ${from} to ${target}`, async (t) => {
+    test(`offers the ZIP for ${from} to ${target} with differential download on`, async (t) => {
       const updater = setup(t, { target })
       browser.version = from
       updater.checkForUpdatesFromMenu()
       await flush()
       assert.equal(updater.getUpdateStatus().version, target)
       assert.equal(updater.getUpdateStatus().publicRelease.canInstall, true)
-      assert.equal(electronUpdater.disableDifferentialDownload, true)
+      assert.equal(electronUpdater.disableDifferentialDownload, false)
       assert.deepEqual(browser.events, ['lookup', 'manifest'])
     })
   }

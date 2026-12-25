@@ -130,6 +130,8 @@ export type UpdateStatus = (
       activeNudgeId?: string
       /** Install preparation is in progress; older clients can still render downloaded. */
       installing?: boolean
+      /** A quit or restart waits for this install to finish; older clients render plain installing. */
+      exitInstall?: 'quit' | 'restart'
       /** Automatic install waited because restarting would end live sessions; older clients render plain downloaded. */
       automaticInstallHeld?: true
       /** User requested install and relaunch once active work stops. */

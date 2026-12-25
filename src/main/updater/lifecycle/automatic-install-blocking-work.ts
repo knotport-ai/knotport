@@ -1,9 +1,10 @@
 import { isAgentStatusFresh } from '../../../shared/agent-status/contracts/agent-status-freshness'
 import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { structuredAgentSessionIdFromTabId } from '../../../shared/agent-session/view/structured-agent-session-tab-id'
+import { isInternalBotSessionId } from '../../../shared/bots/bot-internal-session'
 import {
-  hasInProcessTerminalSessions,
-  inProcessTerminalPtyIds
+  busyInProcessTerminalPtyIds,
+  hasInProcessTerminalSessions
 } from '../../ipc/pty/provider/kill-all'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
@@ -27,12 +28,14 @@ export type PublicRestartBlockers = {
   workingChats: number
 }
 
-/** Work a public update restart would cut off. Agents the terminal daemon keeps are not listed. */
+/** Work a public update restart would cut off. Agents the terminal daemon keeps and shells idle at
+ *  their prompt are not listed. */
 export function readPublicRestartBlockers(
   agentStatuses: readonly AgentStatusIpcPayload[],
   now = Date.now()
 ): PublicRestartBlockers {
-  const reads = getStructuredAgentSessionHost()?.reads
+  const host = getStructuredAgentSessionHost()
+  const reads = host?.reads
   const stoppedChats = reads?.agentsStoppedByQuit() ?? []
   const statusByChat = new Map<string, AgentStatusIpcPayload>()
   if (stoppedChats.length > 0) {
@@ -45,16 +48,20 @@ export function readPublicRestartBlockers(
     }
   }
   return {
-    inProcessTerminals: inProcessTerminalPtyIds().length,
+    inProcessTerminals: busyInProcessTerminalPtyIds().length,
     // A closing terminal has left the target list but still ends with this process.
     sshTerminals: Math.max(
       plainSshTerminalTargetIds().length,
       hasPlainSshTerminalSessions() ? 1 : 0
     ),
-    workingChats: stoppedChats.filter(
-      ({ sessionId }) =>
-        reads?.agentStarting(sessionId) || isChatWorking(statusByChat.get(sessionId), now)
-    ).length
+    workingChats: stoppedChats.filter(({ sessionId }) => {
+      const row = statusByChat.get(sessionId)
+      // A bot's own background runs (scans, look-arounds, dreams) publish no status row, so none is no evidence.
+      if (!row && isInternalBotSessionId(sessionId, host?.deps?.isInternalBotSession)) {
+        return false
+      }
+      return reads?.agentStarting(sessionId) || isChatWorking(row, now)
+    }).length
   }
 }
 

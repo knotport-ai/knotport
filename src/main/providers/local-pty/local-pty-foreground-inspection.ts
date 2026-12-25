@@ -71,14 +71,29 @@ export async function inspectLocalPtyChildProcesses(
           )
         : 'unverifiable'
     }
-    const foreground = proc.process
-    const shell = getPtyShellName(id)
-    if (!shell) {
-      return 'children'
-    }
-    return foreground === shell ? 'no-children' : 'children'
+    return inspectLocalPtyForegroundNow(id)
   } catch {
     // An unreadable PTY is not evidence that its children exited.
+    return 'unverifiable'
+  }
+}
+
+/** Synchronous, for checks that cannot wait for a process scan. Node-pty names the leader of the
+ *  terminal's foreground group, so only the shell itself there proves the terminal idle. */
+export function inspectLocalPtyForegroundNow(id: string): PtyChildProcessVerdict {
+  const proc = ptyProcesses.get(id)
+  if (!proc) {
+    return 'no-children'
+  }
+  // Windows and spawn-file handles name their root process, and a retired master only its spawn name.
+  if (process.platform === 'win32' || ptyProcessNameIsSpawnFile(proc) || isRetiredPtyMaster(proc)) {
+    return 'unverifiable'
+  }
+  try {
+    const foreground = proc.process
+    const shell = getPtyShellName(id)
+    return shell && foreground === shell ? 'no-children' : 'children'
+  } catch {
     return 'unverifiable'
   }
 }

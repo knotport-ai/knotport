@@ -5,9 +5,22 @@ import { useAppStore } from '../../../store/index'
 
 const AUTOMATIC_UPDATE_TOAST_ID = 'automatic-desktop-update'
 
+/** An install the user did not watch start: an automatic one, or one a quit or restart waits for. */
+function unattendedInstall(status: UpdateStatus): { version: string; reopens: boolean } | null {
+  if (status.state !== 'downloaded' || !status.installing) {
+    return null
+  }
+  if (status.exitInstall) {
+    // A quit installs without reopening Knotport.
+    return { version: status.version, reopens: status.exitInstall === 'restart' }
+  }
+  return status.automaticDownload ? { version: status.version, reopens: true } : null
+}
+
 function applyUpdaterStatus(status: UpdateStatus): void {
   const { updateStatus: previous, setUpdateStatus } = useAppStore.getState()
   setUpdateStatus(status)
+  const installing = unattendedInstall(status)
   if (status.automaticDownload && status.state === 'downloading') {
     if (!previous.automaticDownload || previous.state !== 'downloading') {
       toast.info(
@@ -17,22 +30,26 @@ function applyUpdaterStatus(status: UpdateStatus): void {
         { id: AUTOMATIC_UPDATE_TOAST_ID }
       )
     }
-  } else if (status.automaticDownload && status.state === 'downloaded' && status.installing) {
-    if (!previous.automaticDownload || previous.state !== 'downloaded' || !previous.installing) {
+  } else if (installing) {
+    if (!unattendedInstall(previous)) {
       toast.loading(
         translate('updates.automatic.installing', 'Installing Knotport {{version}}…', {
-          version: status.version
+          version: installing.version
         }),
         {
           id: AUTOMATIC_UPDATE_TOAST_ID,
-          description: translate(
-            'updates.automatic.restarting',
-            'Knotport will restart automatically.'
-          )
+          ...(installing.reopens
+            ? {
+                description: translate(
+                  'updates.automatic.restarting',
+                  'Knotport will restart automatically.'
+                )
+              }
+            : {})
         }
       )
     }
-  } else if (previous.automaticDownload) {
+  } else if (previous.automaticDownload || unattendedInstall(previous)) {
     toast.dismiss(AUTOMATIC_UPDATE_TOAST_ID)
   }
 }

@@ -179,6 +179,9 @@ const { installNativeUnloadCoordinator } = await import(
 const { preserveStateBeforeUpdateRestart } = await import(
   new URL('main/core-desktop/update-restart-preservation.ts', src)
 )
+const { quitTeardownStartGate } = await import(
+  new URL('main/startup/quit/quit-teardown-start-gate.ts', src)
+)
 await import(new URL('preload/renderer/renderer-runtime.ts', src))
 
 const startVersion = '0.1.9'
@@ -216,6 +219,16 @@ function setup(
     Object.defineProperty(process, key, { value, configurable: true })
     t.after(() => Object.defineProperty(process, key, descriptor))
   }
+  // Every scenario here reads the GitHub feed; the CDN path has its own tests.
+  const cdnFeed = process.env.KNOTPORT_UPDATE_CDN_URL
+  process.env.KNOTPORT_UPDATE_CDN_URL = 'off'
+  t.after(() => {
+    if (cdnFeed === undefined) {
+      delete process.env.KNOTPORT_UPDATE_CDN_URL
+    } else {
+      process.env.KNOTPORT_UPDATE_CDN_URL = cdnFeed
+    }
+  })
   for (const emitter of [
     app,
     fakes.electron.powerMonitor,
@@ -571,7 +584,8 @@ registerExitInstallTests({
   browser,
   electron: fakes.electron,
   electronUpdater,
-  nativeUpdater
+  nativeUpdater,
+  quitTeardownStartGate
 })
 registerRecoveryTests({
   setup,
