@@ -4,6 +4,15 @@ import {
 } from '../../shared/agent-accounts/antigravity/antigravity-sign-in-sentences'
 
 export const SIGN_IN_FAILED = 'Google sign-in for Antigravity failed. Start sign-in again.'
+/** agy holds a login a new session still couldn't run on. */
+export const SIGNED_IN_BUT_OFFLINE =
+  "Antigravity is already signed in but couldn't reach Google. Check your network."
+
+/** agy 1.6 refuses `--login` while its Google login is active: `Error: unified Google session is
+ *  active; run 'agy login' to sign in again`. */
+export function agyLoginAlreadySignedIn(output: string): boolean {
+  return /unified Google session is active/i.test(output)
+}
 
 /** What a failed `agy acp --login` says, from its output. */
 export function agyLoginFailure(output: string): string {

@@ -3,6 +3,7 @@ import '../../../native-chat/agent-session-wire/providers/structured-agent-sessi
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type { StructuredAgentSessionAdapter } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionProviderOpenInput } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
+import { AgentSessionStartFailure } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
 import { acpAgentName } from '../acp-structured-agent-definitions'
 import { acpStartupFailure } from '../children/acp-structured-child'
 import type { AcpStructuredChildren } from '../children/acp-structured-child-lifecycle'
@@ -28,10 +29,14 @@ export async function openAcpStart(
         new Error('ACP child changed before it opened')
       )
     }
-    return await child.open(input.signal).catch((error: unknown) => {
-      const failure = acpStartupFailure(child, error)
+    return await child.open(input.signal).catch(async (error: unknown) => {
+      const failure = await acpStartupFailure(child, error)
       if (!failure) {
         throw error
+      }
+      // A refusal a passing outage caused is no sign-out: the start may run again.
+      if (failure.kind !== 'notSignedIn') {
+        throw new AgentSessionStartFailure(error, 'safe', failure)
       }
       const refusal = new AgentSessionAcquisitionRefusal(
         `${acpAgentName(child.spec.agent)} requires sign-in`,

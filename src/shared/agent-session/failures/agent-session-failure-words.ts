@@ -203,7 +203,12 @@ const FAILURE_SENTENCES = {
   claudeEffortInvalid: (_context, _fact, _surface, say) => say('claudeEffortInvalid'),
   modelUnavailable: modelUnavailableSentence,
   modelNotSelected: (context, _fact, _surface, say) => say('modelNotSelected', agent(say, context)),
-  providerUnavailable: namingAgent('providerUnavailable'),
+  // A dialect's own sentence for a person (a sign-in the network kept from refreshing) says more
+  // than the busy-service guess.
+  providerUnavailable: (context, fact, surface, say) =>
+    fact.detail?.audience === 'person'
+      ? fact.detail.text
+      : namingAgent('providerUnavailable')(context, fact, surface, say),
   providerSafetyStopped: namingAgent('providerSafetyStopped'),
   providerResponseFailed: quotingForAgent('providerResponseFailed', 'providerResponseFailedQuoted'),
   contextFull: quotingForAgent('providerResponseFailed', 'providerResponseFailedQuoted'),

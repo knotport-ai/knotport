@@ -5,7 +5,6 @@ import { withBotFailoverReservation } from './bot-failover-reservation'
 import type { Bot, BotAgent } from '../../../shared/bot-types'
 import { isAutoSwitchProviderOnLimitEnabled } from '../../../shared/settings/auto-switch-provider-on-limit'
 import {
-  botProviderDisplayName,
   formatProviderFailoverNotice,
   type BotTurnFailureVerdict,
   type ProviderFailoverCause
@@ -17,10 +16,11 @@ import { readReadyBotAgents } from '../../bots/bot-provider-failover'
 import { chooseFailoverSetup } from './failover-setup-choice'
 import {
   classifyBotTurnFailureEvidence,
-  TRANSIENT_RETRIES_BEFORE_SWITCH,
-  TRANSIENT_RETRY_DELAY_MS
+  TRANSIENT_RETRIES_BEFORE_SWITCH
 } from './bot-turn-failure-classification'
-import { throttleBackoffMs, THROTTLE_RETRIES_BEFORE_SWITCH } from './provider-limit-classification'
+import { offlineRetry, throttleRetry, transientRetry, type RetryPlan } from './failover-retry-plans'
+import { hostIsOffline } from './host-offline-retry'
+import { THROTTLE_RETRIES_BEFORE_SWITCH } from './provider-limit-classification'
 import { providerLimitLedger } from './provider-limit-ledger'
 import {
   continueSession,
@@ -65,10 +65,12 @@ type SessionState = {
   tried: Set<string>
   throttleAttempts: number
   transientAttempts: number
+  offlineWaits: number
   /** The agent failover last moved this chat to: its failed start moves the chat on again. */
   movedTo?: string
   outcomes: Map<string, Promise<SessionFailoverOutcome>>
-  retry?: ReturnType<typeof setTimeout>
+  /** Cancels the pending retry on this chat's own agent. */
+  retry?: () => void
 }
 
 const sessions = new Map<string, SessionState>()
@@ -81,6 +83,7 @@ function stateOf(sessionId: string, now: number): SessionState {
       tried: new Set(),
       throttleAttempts: 0,
       transientAttempts: 0,
+      offlineWaits: 0,
       outcomes: new Map()
     }
     sessions.set(sessionId, state)
@@ -92,7 +95,7 @@ function stateOf(sessionId: string, now: number): SessionState {
 export function noteSessionTurnSucceeded(sessionId: string, agent?: string): void {
   const state = sessions.get(sessionId)
   if (state) {
-    clearTimeout(state.retry)
+    state.retry?.()
     sessions.delete(sessionId)
   }
   if (agent) {
@@ -191,6 +194,11 @@ async function decide(
     }
   }
   if (verdict.kind === 'transient') {
+    // With the whole host offline every agent would fail alike, and the outage is no agent's limit.
+    if (await hostIsOffline()) {
+      state.offlineWaits += 1
+      return retryLater(host, state, input, agent, offlineRetry(agent, state.offlineWaits))
+    }
     state.transientAttempts += 1
     if (state.transientAttempts <= TRANSIENT_RETRIES_BEFORE_SWITCH) {
       return retryLater(host, state, input, agent, transientRetry(agent, state.transientAttempts))
@@ -261,27 +269,6 @@ async function decide(
   return { kind: 'switched', from: agent, to: target, cause, notice }
 }
 
-type RetryPlan = { delayMs: number; attempt: number; notice: string }
-
-function throttleRetry(agent: string, attempt: number): RetryPlan {
-  const delayMs = throttleBackoffMs(attempt)
-  const name = botProviderDisplayName(agent)
-  return {
-    delayMs,
-    attempt,
-    notice: `${name} is rate limiting requests. Knotport tries again in ${Math.round(delayMs / 1000)} s, and moves this chat to another agent if it keeps happening.`
-  }
-}
-
-function transientRetry(agent: string, attempt: number): RetryPlan {
-  const name = botProviderDisplayName(agent)
-  return {
-    delayMs: TRANSIENT_RETRY_DELAY_MS,
-    attempt,
-    notice: `${name} was unavailable. Knotport tries again in ${Math.round(TRANSIENT_RETRY_DELAY_MS / 1000)} s, and moves this chat to another agent if it keeps happening.`
-  }
-}
-
 function retryLater(
   host: FailoverHost,
   state: SessionState,
@@ -291,8 +278,8 @@ function retryLater(
 ): Promise<SessionFailoverOutcome> {
   const { delayMs, attempt, notice } = plan
   const retryAt = Date.now() + delayMs
-  clearTimeout(state.retry)
-  state.retry = setTimeout(() => {
+  state.retry?.()
+  state.retry = plan.wait(() => {
     state.retry = undefined
     const record = host.deps.store.getRecord(input.sessionId)
     // A newer turn ran or runs meanwhile, or a person moved the chat: that turn's outcome decides.
@@ -307,8 +294,7 @@ function retryLater(
     void continueSession(host, input.sessionId, continuationText(input)).catch((error: unknown) =>
       console.warn('[provider-failover] throttled retry failed', input.sessionId, error)
     )
-  }, delayMs)
-  state.retry.unref?.()
+  })
   return writeFailoverNote(
     host,
     input.sessionId,

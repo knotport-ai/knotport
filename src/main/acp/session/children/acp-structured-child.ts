@@ -1,4 +1,9 @@
-import type { SubmissionRejectionFact } from '../../../../shared/agent-session/failures/agent-session-failure'
+import {
+  agentSessionFailureFact,
+  providerDiagnostic,
+  type SubmissionRejectionFact
+} from '../../../../shared/agent-session/failures/agent-session-failure'
+import type { AcpStartupAuthChild } from '../../acp-dialects/acp-dialect'
 import type { StructuredAgentSessionProviderOpenResult } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
 import type { StructuredAgentSessionSetOptionInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AcpAgentError } from '../../transport/acp-errors'
@@ -43,6 +48,8 @@ export type AcpStructuredChild = Pick<
   loginInvalidated?: boolean
   closing?: Promise<boolean>
   releaseSpawnWindow?: () => void
+  /** What the dialect reads when the agent refuses to start for sign-in. */
+  startupAuth?: AcpStartupAuthChild
   dispose: () => void
 }
 
@@ -68,15 +75,35 @@ export function canSetAcpOptionWhileIdle(
   )
 }
 
+// The acquisition and the open both read a refused start; its evidence is read once.
+const startupFailures = new WeakMap<AcpAgentError, Promise<SubmissionRejectionFact>>()
+
+/** A start the agent refused for sign-in: signed out, or, when the dialect reads the refusal as a
+ *  passing outage, unavailable for now. Undefined for any other failure. */
 export function acpStartupFailure(
   session: AcpStructuredChild,
   error: unknown
-): SubmissionRejectionFact | undefined {
-  if (error instanceof AcpAgentError && acpAuthenticationRequired(session.spec.dialect, error)) {
-    // Use the agent's sign-in answer, excluding preceding diagnostic output.
-    return acpSignInRequiredFailure(session.spec.dialect, error)
+): Promise<SubmissionRejectionFact | undefined> {
+  const { dialect } = session.spec
+  if (!(error instanceof AcpAgentError) || !acpAuthenticationRequired(dialect, error)) {
+    return Promise.resolve(undefined)
   }
-  return undefined
+  let failure = startupFailures.get(error)
+  if (!failure) {
+    const transient = dialect.startupAuthIsTransient
+      ? dialect.startupAuthIsTransient(error, session.startupAuth ?? { env: {} }).catch(() => false)
+      : Promise.resolve(false)
+    failure = transient.then((outage) => {
+      if (!outage) {
+        // The agent's sign-in answer, excluding preceding diagnostic output.
+        return acpSignInRequiredFailure(dialect, error)
+      }
+      const detail = providerDiagnostic(dialect.startupAuthTransientDetail ?? '', 'person')
+      return agentSessionFailureFact('providerUnavailable', detail ? { detail } : {})
+    })
+    startupFailures.set(error, failure)
+  }
+  return failure
 }
 
 export function assertAcpStartingSession(

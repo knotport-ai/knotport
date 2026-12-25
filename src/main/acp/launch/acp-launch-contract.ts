@@ -120,6 +120,8 @@ export type AcpStoreContext = Pick<
 export type AcpSessionStore = {
   recordChild?(pid: number): Promise<void>
   loginInvalidated?: () => boolean
+  /** Where the agent writes its own per-process logs for this chat. */
+  logDirectory?: string
   args: string[]
   writableRoot: string
   commitMigration: () => Promise<void>

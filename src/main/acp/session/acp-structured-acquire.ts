@@ -221,6 +221,11 @@ export async function acquireAcpStructuredSession(input: {
     ended: false,
     exitObservedAt: null,
     releaseSpawnWindow,
+    startupAuth: {
+      pid,
+      env: launch.env,
+      ...(store?.logDirectory ? { logDirectory: store.logDirectory } : {})
+    },
     ...(sharedTools ? { ensureSharedToolsPublished: () => sharedTools.ensurePublished() } : {}),
     open: (signal) =>
       initializeAcpStructuredSession({
@@ -245,8 +250,8 @@ export async function acquireAcpStructuredSession(input: {
         poisoned: input.poisoned,
         onCancelTimeout: (reason) => input.recycleAfterCancelTimeout(sessionId, reason)
       })
-        .catch((error: unknown) => {
-          if (childState.acpStartupFailure(child, error)) {
+        .catch(async (error: unknown) => {
+          if ((await childState.acpStartupFailure(child, error))?.kind === 'notSignedIn') {
             spec.onAuthObserved?.(false, launch)
           }
           throw error
