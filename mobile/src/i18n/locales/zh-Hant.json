@@ -6398,7 +6398,8 @@
       "focusPlaceholder": "等我處理的 PR、#eng 中的問題、本週到期的議題",
       "focusDetail": "選填。留空則會檢視所有等你處理的事項。",
       "backToLookAround": "返回四處看看",
-      "footer": "唯讀。每次四處檢視都會消耗你的代理程式方案額度。"
+      "footer": "唯讀。每次四處檢視都會消耗你的代理程式方案額度。",
+      "goalsFooter": "它的目標、摘要時間和勿擾時段在電腦上設定。"
     },
     "connectorOffer": {
       "connected": "已連線",

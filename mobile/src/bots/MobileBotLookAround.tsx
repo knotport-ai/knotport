@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BOTS_GOALS_RUNTIME_CAPABILITY } from '../../../src/shared/bot-runtime-capabilities'
 import {
   botLookAround,
   LOOK_AROUND_EVERY_CHOICES,
@@ -17,6 +18,7 @@ import {
 } from '../host-screen/workspace-options/workspace-option-rows'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { useOptionalRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { useBackClaim } from '../navigation/use-back-claim'
 import type { SheetBot } from './bot-sheet-operations'
 import { lookedWhen } from './bot-up-next-copy'
@@ -38,13 +40,24 @@ export function MobileLookAroundSection(props: {
 }) {
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
+  const hasGoals = useOptionalRouteCapability(BOTS_GOALS_RUNTIME_CAPABILITY)
   const setting = botLookAround(props.bot)
   const state = props.upNext?.state
   const lastLookedAt = state?.lastLookedAt
   return (
     <SettingsSection
       first
-      footer={t('bots.lookAround.footer', 'Read-only. Each look uses your agent plan.')}
+      footer={[
+        t('bots.lookAround.footer', 'Read-only. Each look uses your agent plan.'),
+        hasGoals
+          ? t(
+              'bots.lookAround.goalsFooter',
+              'Its goals, digest times and quiet hours are set on your computer.'
+            )
+          : null
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       <SwitchRow
         label={t('bots.lookAround.on', 'Suggest next steps')}

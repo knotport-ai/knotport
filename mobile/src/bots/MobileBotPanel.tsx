@@ -32,6 +32,7 @@ import { MobileBotUpNext } from './MobileBotUpNext'
 import { botAgentLabel } from './mobile-bot-sheet-copy'
 import type { BotChatTreeActions } from './MobileBotChatTree'
 import { useBotAccessRequests } from './use-bot-access-requests'
+import { upNextWithoutAsked } from './bot-up-next-without-asked'
 import { useBotUpNext } from './use-bot-up-next'
 import type { RouteBot } from './use-route-bot'
 import { usePhoneBotChatTree } from './use-phone-bot-chat-tree'
@@ -214,15 +215,12 @@ export function MobileBotPanel(props: {
     setSelected(new Set())
     setTab(next)
   }
+  const suggestions = upNextWithoutAsked(props.routeBot.activity?.upNext, items.read?.items)
   const after = (
     <>
       {automations.tab}
-      {props.routeBot.activity?.upNext ? (
-        <MobileBotUpNext
-          botName={bot.name}
-          upNext={props.routeBot.activity.upNext}
-          actions={upNext}
-        />
+      {suggestions ? (
+        <MobileBotUpNext botName={bot.name} upNext={suggestions} actions={upNext} />
       ) : null}
     </>
   )
