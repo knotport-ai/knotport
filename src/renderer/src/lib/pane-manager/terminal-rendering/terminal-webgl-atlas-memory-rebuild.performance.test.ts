@@ -305,7 +305,7 @@ describe('terminal WebGL atlas-memory rebuild', () => {
   it('parks while focus is inside an embedded browser page, and goes ahead once focus is back on the host page', async () => {
     const focusin = new Set<() => void>()
     const activeElement = { tagName: 'WEBVIEW' }
-    vi.stubGlobal('document', { hasFocus: () => true, activeElement })
+    vi.stubGlobal('document', { hasFocus: () => true, activeElement, documentElement: {} })
     vi.stubGlobal('window', {
       addEventListener: (type: string, listener: () => void) => {
         if (type === 'focusin') {
