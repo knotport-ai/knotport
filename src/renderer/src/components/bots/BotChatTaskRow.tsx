@@ -22,7 +22,7 @@ import {
   type ChatTaskRun
 } from '../../../../shared/bots/bot-chat-task-run'
 import { chatTaskStateText, type ChatTask } from '../../../../shared/bots/bot-chat-tasks'
-import { ChatCounterpartFace, counterpartKey } from './BotChatActivityLine'
+import { ChatCounterpartFaces } from './BotChatActivityLine'
 import { CHAT_TASK_ROW_CLASS } from './bot-chat-task-row'
 import { BotTaskDestinationButton } from './BotTaskDestinationButton'
 import { BotSidebarTaskActions } from './BotSidebarTaskActions'
@@ -176,13 +176,7 @@ export function BotChatTaskRow({
       <BotChatTaskRunMark run={run} />
       {faces.length > 0 ? (
         <span aria-hidden className="flex shrink-0 items-center gap-0.5">
-          {faces.map((counterpart) => (
-            <ChatCounterpartFace
-              key={counterpartKey(counterpart)}
-              counterpart={counterpart}
-              hostId={bot.hostId}
-            />
-          ))}
+          <ChatCounterpartFaces counterparts={faces} hostId={bot.hostId} />
           {everyone.length > faces.length ? (
             <span className="text-3xs tabular-nums in-data-home-chat-tasks:text-2xs/3.5">
               +{everyone.length - faces.length}
