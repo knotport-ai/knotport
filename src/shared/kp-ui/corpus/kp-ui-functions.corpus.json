@@ -1,0 +1,1260 @@
+{
+  "format": "kp-ui-corpus/functions@1",
+  "about": "Expressions and the values every kp-ui evaluator must return for them. Desktop, iOS and Android each run every case through their own parser and evaluator and compare with JSON equality. `cells` are the state cells the expression reads; `refused` means the parser rejects the source, so the result is null.",
+  "rules": [
+    "Numbers are IEEE 754 doubles. Sums run left to right in list order. A result that is not finite is null, at any depth.",
+    "Values order as null < false < true < numbers < text < lists = records. Text compares by UTF-16 code units. Sorting is stable, also with \"desc\".",
+    "Records compare and deduplicate by their canonical JSON: keys sorted by code units, no spaces.",
+    "remove and update find items by their id field, else by equality, and only when nothing matches by a whole, non-negative position.",
+    "Percentiles interpolate between the two nearest ranks: rank = p * (n - 1).",
+    "Rounding to d decimals is half away from zero: floor(|x| * 10^d + 0.5 + |x| * 10^d * 4 * 2^-52) / 10^d, signed.",
+    "allocate works in whole minor units with the largest remainder method; leftover units go to larger remainders first, the earlier position on a tie.",
+    "convert multiplies by the source factor, divides by the target factor (temperatures go through kelvin), then keeps 12 significant digits. Currencies convert only at a written rate.",
+    "Dates are calendar days in UTC. Weeks start on Monday; bucket fills every empty bucket between the first and the last."
+  ],
+  "cases": [
+    {
+      "id": "sum/list",
+      "expression": "sum([1, 2, 3.5])",
+      "expected": 6.5
+    },
+    {
+      "id": "sum/arguments",
+      "expression": "sum(1, 2, 'x', 4)",
+      "expected": 7
+    },
+    {
+      "id": "avg/empty",
+      "expression": "avg([])",
+      "expected": null
+    },
+    {
+      "id": "min/mixed",
+      "expression": "min([4, 'a', -2])",
+      "expected": -2
+    },
+    {
+      "id": "round/digits",
+      "expression": "round(2.345, 2)",
+      "expected": 2.35
+    },
+    {
+      "id": "clamp/high",
+      "expression": "clamp(12, 0, 10)",
+      "expected": 10
+    },
+    {
+      "id": "range/step",
+      "expression": "range(0, 1, 0.25)",
+      "expected": [0, 0.25, 0.5, 0.75, 1]
+    },
+    {
+      "id": "range/down",
+      "expression": "range(3, 1)",
+      "expected": [3, 2, 1]
+    },
+    {
+      "id": "fixed/two",
+      "expression": "fixed(3.14159, 2)",
+      "expected": "3.14"
+    },
+    {
+      "id": "num/groups",
+      "expression": "num(1234567.8)",
+      "expected": "1,234,568"
+    },
+    {
+      "id": "fmt/usd",
+      "expression": "fmt(1234.5, 'usd')",
+      "expected": "$1,235"
+    },
+    {
+      "id": "fmt/pct",
+      "expression": "fmt(0.256, 'pct1')",
+      "expected": "25.6%"
+    },
+    {
+      "id": "fmt/compact",
+      "expression": "fmt(1250000, 'compact')",
+      "expected": "1.3M"
+    },
+    {
+      "id": "date/pattern",
+      "expression": "date('2026-02-27', 2, 'M/D')",
+      "expected": "3/1"
+    },
+    {
+      "id": "toggle/off",
+      "expression": "toggle(['a', 'b'], 'a')",
+      "expected": ["b"]
+    },
+    {
+      "id": "toggle/on",
+      "expression": "toggle(['a'], 'b')",
+      "expected": ["a", "b"]
+    },
+    {
+      "id": "join/default",
+      "expression": "join([1, 'b', null])",
+      "expected": "1, b"
+    },
+    {
+      "id": "col/name",
+      "expression": "col([{p: 1}, {p: 2}], 'p')",
+      "expected": [1, 2]
+    },
+    {
+      "id": "where/equal",
+      "expression": "where([[1, 'x'], [2, 'y']], 1, 'y')",
+      "expected": [[2, "y"]]
+    },
+    {
+      "id": "pick/fallback",
+      "expression": "pick({a: 1}, 'b', 0)",
+      "expected": 0
+    },
+    {
+      "id": "division/zero",
+      "expression": "1 / 0",
+      "expected": null
+    },
+    {
+      "id": "map/index",
+      "expression": "map(['a', 'b'], (x, i) => i)",
+      "expected": [0, 1]
+    },
+    {
+      "id": "sort/lambda",
+      "expression": "map(sort([{n: 'b', p: 2}, {n: 'a', p: 1}], r => r.p), r => r.n)",
+      "expected": ["a", "b"]
+    },
+    {
+      "id": "abs/negative",
+      "expression": "abs(-3)",
+      "expected": 3
+    },
+    {
+      "id": "floor/down",
+      "expression": "floor(2.7)",
+      "expected": 2
+    },
+    {
+      "id": "ceil/up",
+      "expression": "ceil(2.1)",
+      "expected": 3
+    },
+    {
+      "id": "trunc/toward-zero",
+      "expression": "trunc(-2.7)",
+      "expected": -2
+    },
+    {
+      "id": "sign/negative",
+      "expression": "sign(-5)",
+      "expected": -1
+    },
+    {
+      "id": "max/list",
+      "expression": "max([1, 5, 3])",
+      "expected": 5
+    },
+    {
+      "id": "count/list",
+      "expression": "count([1, 2, 3])",
+      "expected": 3
+    },
+    {
+      "id": "count/arguments",
+      "expression": "count(4, 5)",
+      "expected": 2
+    },
+    {
+      "id": "len/text",
+      "expression": "len('abc')",
+      "expected": 3
+    },
+    {
+      "id": "has/list",
+      "expression": "has(['a'], 'a')",
+      "expected": true
+    },
+    {
+      "id": "lower/text",
+      "expression": "lower('AbC')",
+      "expected": "abc"
+    },
+    {
+      "id": "upper/text",
+      "expression": "upper('abc')",
+      "expected": "ABC"
+    },
+    {
+      "id": "contains/any-case",
+      "expression": "contains('Hello', 'ELL')",
+      "expected": true
+    },
+    {
+      "id": "exp/zero",
+      "expression": "exp(0)",
+      "expected": 1
+    },
+    {
+      "id": "ln/one",
+      "expression": "ln(1)",
+      "expected": 0
+    },
+    {
+      "id": "log/one",
+      "expression": "log(1)",
+      "expected": 0
+    },
+    {
+      "id": "log10/thousand",
+      "expression": "round(log10(1000), 6)",
+      "expected": 3
+    },
+    {
+      "id": "sin/half-pi",
+      "expression": "round(sin(PI / 2), 6)",
+      "expected": 1
+    },
+    {
+      "id": "cos/zero",
+      "expression": "cos(0)",
+      "expected": 1
+    },
+    {
+      "id": "tan/zero",
+      "expression": "tan(0)",
+      "expected": 0
+    },
+    {
+      "id": "asin/one",
+      "expression": "round(asin(1), 6)",
+      "expected": 1.570796
+    },
+    {
+      "id": "acos/one",
+      "expression": "acos(1)",
+      "expected": 0
+    },
+    {
+      "id": "atan/one",
+      "expression": "round(atan(1) * 4, 6)",
+      "expected": 3.141593
+    },
+    {
+      "id": "atan2/axis",
+      "expression": "round(atan2(1, 0), 6)",
+      "expected": 1.570796
+    },
+    {
+      "id": "sqrt/square",
+      "expression": "sqrt(16)",
+      "expected": 4
+    },
+    {
+      "id": "pow/power",
+      "expression": "pow(2, 10)",
+      "expected": 1024
+    },
+    {
+      "id": "append/end",
+      "expression": "append([1, 2], 3)",
+      "expected": [1, 2, 3]
+    },
+    {
+      "id": "append/record",
+      "expression": "append(todos, {id: 'd', text: 'Pay rent', done: false})",
+      "expected": [
+        {
+          "id": "a",
+          "text": "Buy milk",
+          "done": false
+        },
+        {
+          "id": "b",
+          "text": "Call Ana",
+          "done": true
+        },
+        {
+          "id": "c",
+          "text": "Book train",
+          "done": false
+        },
+        {
+          "id": "d",
+          "text": "Pay rent",
+          "done": false
+        }
+      ],
+      "cells": {
+        "todos": [
+          {
+            "id": "a",
+            "text": "Buy milk",
+            "done": false
+          },
+          {
+            "id": "b",
+            "text": "Call Ana",
+            "done": true
+          },
+          {
+            "id": "c",
+            "text": "Book train",
+            "done": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "append/not-a-list",
+      "expression": "append(null, 'x')",
+      "expected": ["x"]
+    },
+    {
+      "id": "remove/by-id",
+      "expression": "map(remove(todos, 'b'), t => t.id)",
+      "expected": ["a", "c"],
+      "cells": {
+        "todos": [
+          {
+            "id": "a",
+            "text": "Buy milk",
+            "done": false
+          },
+          {
+            "id": "b",
+            "text": "Call Ana",
+            "done": true
+          },
+          {
+            "id": "c",
+            "text": "Book train",
+            "done": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove/by-value",
+      "expression": "remove(['a', 'b', 'a'], 'a')",
+      "expected": ["b"]
+    },
+    {
+      "id": "remove/by-position",
+      "expression": "remove(['x', 'y', 'z'], 1)",
+      "expected": ["x", "z"]
+    },
+    {
+      "id": "remove/value-before-position",
+      "expression": "remove([3, 1, 2], 1)",
+      "expected": [3, 2]
+    },
+    {
+      "id": "remove/missing",
+      "expression": "remove([1, 2], 'q')",
+      "expected": [1, 2]
+    },
+    {
+      "id": "update/patch",
+      "expression": "find(update(todos, 'a', {done: true}), t => t.id == 'a').done",
+      "expected": true,
+      "cells": {
+        "todos": [
+          {
+            "id": "a",
+            "text": "Buy milk",
+            "done": false
+          },
+          {
+            "id": "b",
+            "text": "Call Ana",
+            "done": true
+          },
+          {
+            "id": "c",
+            "text": "Book train",
+            "done": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "update/keeps-others",
+      "expression": "update([{id: 1, n: 'x'}, {id: 2, n: 'y'}], 2, {n: 'z'})",
+      "expected": [
+        {
+          "id": 1,
+          "n": "x"
+        },
+        {
+          "id": 2,
+          "n": "z"
+        }
+      ]
+    },
+    {
+      "id": "update/by-position",
+      "expression": "update([{n: 'x'}, {n: 'y'}], 0, {n: 'w'})",
+      "expected": [
+        {
+          "n": "w"
+        },
+        {
+          "n": "y"
+        }
+      ]
+    },
+    {
+      "id": "update/replace-value",
+      "expression": "update(['a', 'b'], 'b', 'c')",
+      "expected": ["a", "c"]
+    },
+    {
+      "id": "update/refuses-prototype",
+      "expression": "update([{id: 1}], 1, {'__proto__': 5})",
+      "expected": null,
+      "refused": true
+    },
+    {
+      "id": "sort/plain",
+      "expression": "sort([3, 1, 2])",
+      "expected": [1, 2, 3]
+    },
+    {
+      "id": "sort/field-desc",
+      "expression": "map(sort([{n: 'b', p: 2}, {n: 'a', p: 2}, {n: 'c', p: 1}], 'p', 'desc'), r => r.n)",
+      "expected": ["b", "a", "c"]
+    },
+    {
+      "id": "sort/mixed-types",
+      "expression": "sort(['b', 2, null, true, 'a', 1])",
+      "expected": [null, true, 1, 2, "a", "b"]
+    },
+    {
+      "id": "sort/text-code-units",
+      "expression": "sort(['b', 'B', 'a', 'A'])",
+      "expected": ["A", "B", "a", "b"]
+    },
+    {
+      "id": "sort/row-position",
+      "expression": "sort([[2, 'x'], [1, 'y']], 0)",
+      "expected": [
+        [1, "y"],
+        [2, "x"]
+      ]
+    },
+    {
+      "id": "unique/strict",
+      "expression": "unique([1, '1', 1, true, true])",
+      "expected": [1, "1", true]
+    },
+    {
+      "id": "unique/records",
+      "expression": "unique([{a: 1, b: 2}, {b: 2, a: 1}, {a: 2}])",
+      "expected": [
+        {
+          "a": 1,
+          "b": 2
+        },
+        {
+          "a": 2
+        }
+      ]
+    },
+    {
+      "id": "unique/field",
+      "expression": "map(unique([{k: 1, x: 'a'}, {k: 1, x: 'b'}, {k: 2, x: 'c'}], 'k'), r => r.x)",
+      "expected": ["a", "c"]
+    },
+    {
+      "id": "unique/lambda",
+      "expression": "unique(['Tea', 'tea', 'Milk'], x => lower(x))",
+      "expected": ["Tea", "Milk"]
+    },
+    {
+      "id": "reverse/list",
+      "expression": "reverse([1, 2, 3])",
+      "expected": [3, 2, 1]
+    },
+    {
+      "id": "reverse/text",
+      "expression": "reverse('abc')",
+      "expected": null
+    },
+    {
+      "id": "slice/start",
+      "expression": "slice([1, 2, 3, 4], 1)",
+      "expected": [2, 3, 4]
+    },
+    {
+      "id": "slice/negative",
+      "expression": "slice([1, 2, 3, 4], -2)",
+      "expected": [3, 4]
+    },
+    {
+      "id": "slice/range",
+      "expression": "slice([1, 2, 3, 4], 1, 3)",
+      "expected": [2, 3]
+    },
+    {
+      "id": "slice/text",
+      "expression": "slice('Knotport', 0, 4)",
+      "expected": "Knot"
+    },
+    {
+      "id": "chunk/threes",
+      "expression": "chunk(range(1, 7), 3)",
+      "expected": [[1, 2, 3], [4, 5, 6], [7]]
+    },
+    {
+      "id": "chunk/bad-size",
+      "expression": "chunk([1, 2], 0)",
+      "expected": [[1], [2]]
+    },
+    {
+      "id": "chunk/empty",
+      "expression": "chunk([], 2)",
+      "expected": []
+    },
+    {
+      "id": "groupBy/field",
+      "expression": "map(groupBy(sales, 'region'), g => g.key + ':' + g.count)",
+      "expected": ["North:2", "South:2", "East:1"],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupBy/sum",
+      "expression": "map(groupBy(sales, 'region'), g => sum(g.items, s => s.amount))",
+      "expected": [160, 140, 200],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupBy/lambda",
+      "expression": "groupBy([1, 2, 3, 4], x => x % 2 == 0 ? 'even' : 'odd')",
+      "expected": [
+        {
+          "key": "odd",
+          "count": 2,
+          "items": [1, 3]
+        },
+        {
+          "key": "even",
+          "count": 2,
+          "items": [2, 4]
+        }
+      ]
+    },
+    {
+      "id": "groupBy/missing-key",
+      "expression": "groupBy([{a: 1}, {b: 2}], 'a')",
+      "expected": [
+        {
+          "key": 1,
+          "count": 1,
+          "items": [
+            {
+              "a": 1
+            }
+          ]
+        },
+        {
+          "key": null,
+          "count": 1,
+          "items": [
+            {
+              "b": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bucket/day",
+      "expression": "map(bucket(sales, 'day', 'day', 'amount'), b => b.key + '=' + b.sum)",
+      "expected": [
+        "2026-03-02=120",
+        "2026-03-03=120",
+        "2026-03-04=0",
+        "2026-03-05=0",
+        "2026-03-06=0",
+        "2026-03-07=0",
+        "2026-03-08=0",
+        "2026-03-09=200",
+        "2026-03-10=0",
+        "2026-03-11=0",
+        "2026-03-12=0",
+        "2026-03-13=0",
+        "2026-03-14=0",
+        "2026-03-15=0",
+        "2026-03-16=0",
+        "2026-03-17=0",
+        "2026-03-18=0",
+        "2026-03-19=0",
+        "2026-03-20=0",
+        "2026-03-21=60"
+      ],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "bucket/week-monday",
+      "expression": "map(bucket(sales, 'day', 'week', 'amount'), b => [b.key, b.count, b.sum])",
+      "expected": [
+        ["2026-03-02", 3, 240],
+        ["2026-03-09", 1, 200],
+        ["2026-03-16", 1, 60]
+      ],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "bucket/week-sunday",
+      "expression": "map(bucket(['2026-03-01', '2026-03-02'], null, 'week'), b => b.key)",
+      "expected": ["2026-02-23", "2026-03-02"]
+    },
+    {
+      "id": "bucket/month",
+      "expression": "map(bucket(['2026-01-31', '2026-03-01', '2026-03-15'], null, 'month'), b => [b.key, b.count])",
+      "expected": [
+        ["2026-01", 1],
+        ["2026-02", 0],
+        ["2026-03", 2]
+      ]
+    },
+    {
+      "id": "bucket/year",
+      "expression": "map(bucket(['2024-12-31', '2026-01-01'], null, 'year'), b => b.key)",
+      "expected": ["2024", "2025", "2026"]
+    },
+    {
+      "id": "bucket/no-sum",
+      "expression": "bucket(['2026-03-02'], null, 'day')",
+      "expected": [
+        {
+          "key": "2026-03-02",
+          "count": 1,
+          "items": ["2026-03-02"]
+        }
+      ]
+    },
+    {
+      "id": "bucket/skips-bad-dates",
+      "expression": "map(bucket(['soon', '2026-03-02', 7], null, 'day'), b => b.count)",
+      "expected": [1]
+    },
+    {
+      "id": "bucket/empty",
+      "expression": "bucket([], 'day')",
+      "expected": []
+    },
+    {
+      "id": "top/field",
+      "expression": "map(top(sales, 2, 'amount'), s => s.amount)",
+      "expected": [200, 120],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "top/numbers",
+      "expression": "top([3, 9, 'x', 5, 9], 3)",
+      "expected": [9, 9, 5]
+    },
+    {
+      "id": "top/default-three",
+      "expression": "top([1, 2, 3, 4, 5])",
+      "expected": [5, 4, 3]
+    },
+    {
+      "id": "cumulative/plain",
+      "expression": "cumulative([1, 2, null, 4])",
+      "expected": [1, 3, 3, 7]
+    },
+    {
+      "id": "cumulative/field",
+      "expression": "cumulative(sales, 'amount')",
+      "expected": [120, 200, 240, 440, 500],
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "movingAvg/three",
+      "expression": "movingAvg([1, 2, 3, 4, 5], 3)",
+      "expected": [1, 1.5, 2, 3, 4]
+    },
+    {
+      "id": "movingAvg/gaps",
+      "expression": "movingAvg([2, null, 4], 2)",
+      "expected": [2, 2, 4]
+    },
+    {
+      "id": "movingAvg/all-missing",
+      "expression": "movingAvg([null, 'x'], 2)",
+      "expected": [null, null]
+    },
+    {
+      "id": "stats/ten",
+      "expression": "stats([5, 1, 4, 2, 3, 10, 7, 8, 6, 9])",
+      "expected": {
+        "count": 10,
+        "sum": 55,
+        "mean": 5.5,
+        "min": 1,
+        "max": 10,
+        "median": 5.5,
+        "p90": 9.1,
+        "p95": 9.549999999999999
+      }
+    },
+    {
+      "id": "stats/odd-median",
+      "expression": "stats([7, 1, 3]).median",
+      "expected": 3
+    },
+    {
+      "id": "stats/field",
+      "expression": "stats(sales, 'amount').mean",
+      "expected": 100,
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "stats/one",
+      "expression": "stats([42]).p95",
+      "expected": 42
+    },
+    {
+      "id": "stats/empty",
+      "expression": "stats([])",
+      "expected": {
+        "count": 0,
+        "sum": 0,
+        "mean": null,
+        "min": null,
+        "max": null,
+        "median": null,
+        "p90": null,
+        "p95": null
+      }
+    },
+    {
+      "id": "stats/overflow",
+      "expression": "stats([1e308, 1e308]).sum",
+      "expected": null
+    },
+    {
+      "id": "change/up",
+      "expression": "change(80, 100)",
+      "expected": {
+        "delta": 20,
+        "pct": 0.25
+      }
+    },
+    {
+      "id": "change/down-negative-base",
+      "expression": "change(-50, -25)",
+      "expected": {
+        "delta": 25,
+        "pct": 0.5
+      }
+    },
+    {
+      "id": "change/from-zero",
+      "expression": "change(0, 5)",
+      "expected": {
+        "delta": 5,
+        "pct": null
+      }
+    },
+    {
+      "id": "change/list",
+      "expression": "change([10, 12, 15])",
+      "expected": {
+        "delta": 5,
+        "pct": 0.5
+      }
+    },
+    {
+      "id": "change/list-field",
+      "expression": "change(sales, 'amount').delta",
+      "expected": -60,
+      "cells": {
+        "sales": [
+          {
+            "day": "2026-03-02",
+            "region": "North",
+            "amount": 120
+          },
+          {
+            "day": "2026-03-03",
+            "region": "South",
+            "amount": 80
+          },
+          {
+            "day": "2026-03-03",
+            "region": "North",
+            "amount": 40
+          },
+          {
+            "day": "2026-03-09",
+            "region": "East",
+            "amount": 200
+          },
+          {
+            "day": "2026-03-21",
+            "region": "South",
+            "amount": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "change/not-numbers",
+      "expression": "change('a', 2)",
+      "expected": null
+    },
+    {
+      "id": "payment/mortgage",
+      "expression": "payment(300000, 0.065, 360)",
+      "expected": 1896.2
+    },
+    {
+      "id": "payment/ten-years",
+      "expression": "payment(100000, 0.05, 120)",
+      "expected": 1060.66
+    },
+    {
+      "id": "payment/zero-rate",
+      "expression": "payment(1200, 0, 12)",
+      "expected": 100
+    },
+    {
+      "id": "payment/weekly",
+      "expression": "payment(5200, 0.052, 52, 52)",
+      "expected": 102.67
+    },
+    {
+      "id": "payment/bad-term",
+      "expression": "payment(1000, 0.05, 0)",
+      "expected": null
+    },
+    {
+      "id": "payment/negative-rate",
+      "expression": "payment(1000, -0.01, 12)",
+      "expected": null
+    },
+    {
+      "id": "allocate/thirds",
+      "expression": "allocate(100, [1, 1, 1])",
+      "expected": [33.34, 33.33, 33.33]
+    },
+    {
+      "id": "allocate/sums-exactly",
+      "expression": "sum(allocate(100, [1, 1, 1])) * 100",
+      "expected": 10000
+    },
+    {
+      "id": "allocate/weights",
+      "expression": "allocate(250, [50, 30, 20])",
+      "expected": [125, 75, 50]
+    },
+    {
+      "id": "allocate/negative",
+      "expression": "allocate(-10, [1, 2])",
+      "expected": [-3.33, -6.67]
+    },
+    {
+      "id": "allocate/pennies",
+      "expression": "allocate(0.05, [1, 1, 1, 1, 1, 1])",
+      "expected": [0.01, 0.01, 0.01, 0.01, 0.01, 0]
+    },
+    {
+      "id": "allocate/largest-remainder",
+      "expression": "allocate(1, [1, 2])",
+      "expected": [0.33, 0.67]
+    },
+    {
+      "id": "allocate/zero-weights",
+      "expression": "allocate(10, [0, 0])",
+      "expected": [5, 5]
+    },
+    {
+      "id": "allocate/ignores-negative-weight",
+      "expression": "allocate(10, [-1, 1])",
+      "expected": [0, 10]
+    },
+    {
+      "id": "allocate/whole-units",
+      "expression": "allocate(10, [1, 1, 1], 0)",
+      "expected": [4, 3, 3]
+    },
+    {
+      "id": "allocate/empty",
+      "expression": "allocate(10, [])",
+      "expected": []
+    },
+    {
+      "id": "allocate/too-large",
+      "expression": "allocate(1e300, [1])",
+      "expected": null
+    },
+    {
+      "id": "convert/feet",
+      "expression": "convert(1, 'ft', 'm')",
+      "expected": 0.3048
+    },
+    {
+      "id": "convert/miles",
+      "expression": "convert(5, 'km', 'miles')",
+      "expected": 3.10685596119
+    },
+    {
+      "id": "convert/pounds",
+      "expression": "convert(2, 'kg', 'lb')",
+      "expected": 4.4092452437
+    },
+    {
+      "id": "convert/celsius",
+      "expression": "convert(100, 'c', 'f')",
+      "expected": 212
+    },
+    {
+      "id": "convert/fahrenheit",
+      "expression": "convert(-40, 'fahrenheit', 'celsius')",
+      "expected": -40
+    },
+    {
+      "id": "convert/kelvin",
+      "expression": "convert(0, 'k', 'c')",
+      "expected": -273.15
+    },
+    {
+      "id": "convert/cups",
+      "expression": "convert(1, 'cup', 'ml')",
+      "expected": 236.5882365
+    },
+    {
+      "id": "convert/speed",
+      "expression": "convert(100, 'km/h', 'mph')",
+      "expected": 62.1371192237
+    },
+    {
+      "id": "convert/data",
+      "expression": "convert(1, 'gib', 'mb')",
+      "expected": 1073.741824
+    },
+    {
+      "id": "convert/energy",
+      "expression": "convert(500, 'kcal', 'kj')",
+      "expected": 2092
+    },
+    {
+      "id": "convert/kinds-differ",
+      "expression": "convert(1, 'kg', 'm')",
+      "expected": null
+    },
+    {
+      "id": "convert/unknown",
+      "expression": "convert(1, 'parsec', 'm')",
+      "expected": null
+    },
+    {
+      "id": "convert/money-needs-rate",
+      "expression": "convert(10, 'usd', 'eur')",
+      "expected": null
+    },
+    {
+      "id": "convert/money-rate",
+      "expression": "convert(10, 'USD', 'EUR', 0.92)",
+      "expected": 9.2
+    },
+    {
+      "id": "convert/money-same",
+      "expression": "convert(10, 'usd', 'USD')",
+      "expected": 10
+    },
+    {
+      "id": "duration/short",
+      "expression": "duration(3725)",
+      "expected": "1h 2m"
+    },
+    {
+      "id": "duration/seconds",
+      "expression": "duration(45)",
+      "expected": "45s"
+    },
+    {
+      "id": "duration/days",
+      "expression": "duration(190800)",
+      "expected": "2d 5h"
+    },
+    {
+      "id": "duration/zero",
+      "expression": "duration(0)",
+      "expected": "0s"
+    },
+    {
+      "id": "duration/negative",
+      "expression": "duration(-90)",
+      "expected": "-1m 30s"
+    },
+    {
+      "id": "duration/clock",
+      "expression": "duration(3725, 'clock')",
+      "expected": "1:02:05"
+    },
+    {
+      "id": "duration/clock-minutes",
+      "expression": "duration(90, 'clock')",
+      "expected": "1:30"
+    },
+    {
+      "id": "duration/rounds",
+      "expression": "duration(59.5)",
+      "expected": "1m"
+    },
+    {
+      "id": "plural/one",
+      "expression": "plural(1, 'day')",
+      "expected": "1 day"
+    },
+    {
+      "id": "plural/many",
+      "expression": "plural(3, 'day')",
+      "expected": "3 days"
+    },
+    {
+      "id": "plural/irregular",
+      "expression": "plural(2, 'person', 'people')",
+      "expected": "2 people"
+    },
+    {
+      "id": "plural/zero",
+      "expression": "plural(0, 'item')",
+      "expected": "0 items"
+    },
+    {
+      "id": "plural/groups",
+      "expression": "plural(1200, 'step')",
+      "expected": "1,200 steps"
+    },
+    {
+      "id": "plural/fraction",
+      "expression": "plural(1.5, 'hour')",
+      "expected": "1.5 hours"
+    },
+    {
+      "id": "safety/prototype-key",
+      "expression": "pick({a: 1}, '__proto__', 'none')",
+      "expected": "none"
+    },
+    {
+      "id": "safety/unknown-function",
+      "expression": "eval('1')",
+      "expected": null
+    },
+    {
+      "id": "safety/overflow",
+      "expression": "pow(10, 400)",
+      "expected": null
+    },
+    {
+      "id": "safety/nan",
+      "expression": "sqrt(-1)",
+      "expected": null
+    }
+  ]
+}

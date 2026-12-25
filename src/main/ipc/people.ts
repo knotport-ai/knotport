@@ -17,11 +17,16 @@ import {
   PROFILE_CARD_DESIGNS,
   PROFILE_CARD_ICONS
 } from '../../shared/knotport-profiles/profile-card-look'
+import { KP_UI_IMAGE_ASPECTS } from '../../shared/kp-ui/document/kp-ui-place-catalog'
+import { normalizeKpUiImageQuery } from '../../shared/kp-ui/kp-ui-image-search'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { CONTACT_NOTE_MAX_LENGTH, CONTACT_REMARK_MAX_LENGTH } from '../people/contact-notes-store'
 import type { PeopleService } from '../people/people-service'
 
 const LookUpArgs = lazyZodSchema(() => z.object({ knotportId: z.string().trim().min(1).max(128) }))
+const SearchImageArgs = lazyZodSchema(() =>
+  z.object({ query: z.string().max(512), aspect: z.enum(KP_UI_IMAGE_ASPECTS).nullable() })
+)
 const SendRequestArgs = lazyZodSchema(() =>
   z.object({ to: AccountIdSchema, note: z.string().max(2_000).nullable() })
 )
@@ -192,4 +197,12 @@ export function registerPeopleHandlers(
   ipc.handle('people:confirmDeviceWithProof', (_event, raw: unknown) =>
     people.confirmDeviceWithProof(DeviceConfirmationProofArgs.parse(raw))
   )
+  ipc.handle('people:searchImage', (_event, raw: unknown) => {
+    const { query, aspect } = SearchImageArgs.parse(raw)
+    const words = normalizeKpUiImageQuery(query)
+    // An address or a stray character never leaves this machine as a search.
+    return words === null
+      ? Promise.resolve({ ok: true, value: { found: false, reason: 'invalid-query' } })
+      : people.searchImage({ query: words, aspect })
+  })
 }

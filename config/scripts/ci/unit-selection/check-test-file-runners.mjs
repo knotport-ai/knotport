@@ -85,6 +85,13 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["'src/cli/bot-orchestration-eval/*.eval.ts'"]
   },
   {
+    name: 'kp-ui benchmark eval (pnpm eval:kp-ui)',
+    manual: true,
+    include: ['src/cli/kp-ui-benchmark-eval/*.eval.ts'],
+    sources: ['config/vitest.kp-ui-benchmark-eval.config.ts'],
+    mirrors: ["'src/cli/kp-ui-benchmark-eval/*.eval.ts'"]
+  },
+  {
     name: 'bots chat-tree bench (node tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-bench.mjs)',
     manual: true,
     include: ['tests/tools/benchmarks/bot-chat-tree/*-benchmark.ts'],

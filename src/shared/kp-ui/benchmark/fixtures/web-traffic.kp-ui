@@ -1,0 +1,13 @@
+<State span={14} at={null} />
+<Let visits={[820, 910, 1040, 980, 760, 640, 700, 880, 1020, 1150, 1210, 990, 720, 690, 940, 1100, 1260, 1330, 1180, 830, 790, 1010, 1240, 1390, 1460, 1300, 960, 910]} shown={slice(visits, 28 - span)} smooth={movingAvg(shown, 7)} running={cumulative(shown)} peak={max(shown)} low={min(shown)} />
+<Row justify="between" align="center">
+  <Heading level={1}>{fmt(running[len(running) - 1], 'compact')} visits</Heading>
+  <Segmented bind="span" options={[{ value: 7, label: '7 days' }, { value: 14, label: '14 days' }, { value: 28, label: '28 days' }]} />
+</Row>
+<Plot x={[0, span - 1]} y={[0, ceil(peak / 100) * 100 + 100]} height={240} scrub="at" xlabels={map(range(0, span - 1), k => date('2026-02-01', 28 - span + k, 'M/D'))} series={[{ id: 'v', label: 'Visits', tone: 'blue', points: map(shown, (v, k) => [k, v]) }, { id: 'a', label: '7-day average', tone: 'accent', points: map(smooth, (v, k) => [k, v]) }]} marks={[{ x: findIndex(shown, v => v == peak), y: peak, label: 'Peak' }]} />
+<Text tone="muted">{at == null ? 'Hover the chart to read a day.' : date('2026-02-01', 28 - span + round(at), 'M/D') + ': ' + num(shown[round(at)]) + ' visits'}</Text>
+<Grid cols={3}>
+  <Metric label="Daily average" value={num(avg(shown))} />
+  <Metric label="Busiest day" value={num(peak)} tone="accent" />
+  <Metric label="Quietest day" value={num(low)} hint={fmt(1 - low / peak, 'pct') + ' below the peak'} />
+</Grid>

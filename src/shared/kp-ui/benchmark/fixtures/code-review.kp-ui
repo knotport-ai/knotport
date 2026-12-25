@@ -1,0 +1,18 @@
+<State choice="b" />
+<Diff file="src/cart.ts" from={40}>
+ export function total(items) {
+-  return items.reduce((a, b) => a + b.price, 0)
++  return items.reduce((sum, item) => sum + item.price * item.qty, 0)
+>> Reviewer: quantity was ignored before
+ }
+</Diff>
+<ChoiceGroup bind="choice" variant="cards" label="How should this land?">
+  <Choice value="a" label="Ship as is" hint="The fix covers every cart" />
+  <Choice value="b" label="Add a test first" hint="One case with qty 3" badge="Suggested" />
+  <Choice value="c" label="Hold" hint="Wait for the pricing rework" />
+</ChoiceGroup>
+<Accordion>
+  <Section title="Why it was wrong">Each line counted once, whatever its quantity.</Section>
+  <Section title="Risk">Totals rise for carts with repeated items.</Section>
+</Accordion>
+<Button tone="primary" action="review_choice" send={{ choice: choice }}>Send my choice</Button>

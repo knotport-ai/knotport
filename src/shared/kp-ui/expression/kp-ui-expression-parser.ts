@@ -12,10 +12,18 @@ const LOWEST_PRECEDENCE = 2
 
 /** Written out of habit as `list.map(…)`, these mean the closed function: `map(list, …)`. */
 const METHODS: ReadonlyMap<string, string> = new Map([
-  ...['map', 'filter', 'find', 'some', 'every', 'join', 'flatMap'].map((name): [string, string] => [
-    name,
-    name
-  ]),
+  ...[
+    'map',
+    'filter',
+    'find',
+    'findIndex',
+    'some',
+    'every',
+    'join',
+    'flatMap',
+    'slice',
+    'reverse'
+  ].map((name): [string, string] => [name, name]),
   ['includes', 'has'],
   ['toFixed', 'fixed'],
   ['toLocaleString', 'num']

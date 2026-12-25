@@ -15,6 +15,7 @@ import {
   type KpUiBlock,
   type KpUiCell,
   type KpUiCellAlign,
+  type KpUiCellPart,
   type KpUiElementNode,
   type KpUiElementType,
   type KpUiGridData,
@@ -114,8 +115,32 @@ function parseParts(value: unknown): KpUiTextPart[] {
   )
 }
 
+/** A cell's part: text, an expression, or a Badge or Meter with its props and its own text. */
+function parseCellPart(value: unknown): KpUiCellPart {
+  if (typeof value === 'string') {
+    return text(value)
+  }
+  const part = fields(value)
+  const el = part.get('el')
+  if (el === undefined) {
+    return { $: parseExpression(part.get('$')) }
+  }
+  if (el !== 'Badge' && el !== 'Meter') {
+    return refuse()
+  }
+  const props = part.get('p')
+  const parts = part.get('s')
+  return {
+    el,
+    ...(props === undefined ? {} : { p: parseProps(el, props) }),
+    ...(parts === undefined ? {} : { s: parseParts(parts) })
+  }
+}
+
 function parseCell(value: unknown): KpUiCell {
-  return typeof value === 'string' ? text(value) : parseParts(value)
+  return typeof value === 'string'
+    ? text(value)
+    : list(value, KP_UI_LIMITS.blockChars).map(parseCellPart)
 }
 
 function parseAlign(value: unknown): KpUiCellAlign {

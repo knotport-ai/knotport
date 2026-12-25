@@ -1,7 +1,9 @@
 // Reads one start tag. Nothing here throws: what cannot be read is skipped and the rest is kept.
 import { KP_UI_LIMITS } from '../kp-ui-limits'
-import { isKpUiLiteral, readsKpUiState } from '../expression/kp-ui-expression'
+import { isKpUiLiteral, readsKpUiState, type KpUiExpression } from '../expression/kp-ui-expression'
 import { evaluateKpUiExpression } from '../expression/kp-ui-expression-evaluator'
+import { KP_UI_FUNCTIONS } from '../expression/kp-ui-expression-functions'
+import { isKpUiListFunction } from '../expression/kp-ui-list-functions'
 import { EMPTY_KP_UI_SCOPE } from '../expression/kp-ui-scope'
 import { parseKpUiExpression } from '../expression/kp-ui-expression-parser'
 import { findKpUiBraceEnd } from '../expression/kp-ui-text-parts'
@@ -58,12 +60,45 @@ function bareWord(word: string): KpUiProp {
   return word !== '' && Number.isFinite(number) ? number : word
 }
 
+/** Whether it calls a name no built-in function has, which only one of the block's formulas can. */
+function callsFormula(expression: KpUiExpression): boolean {
+  switch (expression[0]) {
+    case 'lit':
+    case 'id':
+      return false
+    case 'arr':
+      return expression[1].some(callsFormula)
+    case 'obj':
+      return expression[1].some(([, value]) => callsFormula(value))
+    case 'un':
+      return callsFormula(expression[2])
+    case 'bin':
+      return callsFormula(expression[2]) || callsFormula(expression[3])
+    case 'cond':
+      return (
+        callsFormula(expression[1]) || callsFormula(expression[2]) || callsFormula(expression[3])
+      )
+    case 'mem':
+      return callsFormula(expression[1])
+    case 'idx':
+      return callsFormula(expression[1]) || callsFormula(expression[2])
+    case 'call': {
+      const [, name, args] = expression
+      const builtIn = name === 'if' || KP_UI_FUNCTIONS.has(name) || isKpUiListFunction(name)
+      return !builtIn || args.some(callsFormula)
+    }
+    case 'fn':
+      return callsFormula(expression[2])
+  }
+}
+
 function expressionProp(source: string): KpUiProp | undefined {
   const expression = parseKpUiExpression(source)
   if (!expression) {
     return undefined
   }
-  if (!readsKpUiState(expression)) {
+  // Worked out now only when nothing in it can change: no cell is read and no formula is called.
+  if (!readsKpUiState(expression) && !callsFormula(expression)) {
     const value = evaluateKpUiExpression(expression, EMPTY_KP_UI_SCOPE)
     // No value here may only mean that it calls one of the block's own formulas.
     if (isKpUiLiteral(value) && (value !== null || expression[0] === 'lit')) {

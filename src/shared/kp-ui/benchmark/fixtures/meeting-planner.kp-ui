@@ -1,0 +1,24 @@
+<State hour={14} day="2026-03-02" />
+<Let cities={[{ id: 'sf', name: 'San Francisco', off: -8 }, { id: 'ny', name: 'New York', off: -5 }, { id: 'ldn', name: 'London', off: 0 }, { id: 'riy', name: 'Riyadh', off: 3 }, { id: 'tok', name: 'Tokyo', off: 9 }]} local={(o) => (hour + o + 24) % 24} fit={(o) => local(o) >= 8 && local(o) < 18} good={count(cities, c => fit(c.off))} />
+<Row justify="between" align="center">
+  <Heading level={2}>{good} of {len(cities)} in working hours</Heading>
+  <Text tone="muted">{date(day, 0, 'M/D')} at {hour}:00 UTC</Text>
+</Row>
+<Table>
+| City | Offset | Local time | Fit |
+| --- | --- | ---: | --- |
+| San Francisco | UTC−8 | {local(-8)}:00 | <Badge tone={fit(-8) ? 'success' : 'warning'}>{fit(-8) ? 'Working' : 'Off hours'}</Badge> |
+| New York | UTC−5 | {local(-5)}:00 | <Badge tone={fit(-5) ? 'success' : 'warning'}>{fit(-5) ? 'Working' : 'Off hours'}</Badge> |
+| London | UTC+0 | {local(0)}:00 | <Badge tone={fit(0) ? 'success' : 'warning'}>{fit(0) ? 'Working' : 'Off hours'}</Badge> |
+| Riyadh | UTC+3 | {local(3)}:00 | <Badge tone={fit(3) ? 'success' : 'warning'}>{fit(3) ? 'Working' : 'Off hours'}</Badge> |
+| Tokyo | UTC+9 | {local(9)}:00 | <Badge tone={fit(9) ? 'success' : 'warning'}>{fit(9) ? 'Working' : 'Off hours'}</Badge> |
+</Table>
+<Slider label="Meeting time (UTC)" bind="hour" min={0} max={23} show={hour + ':00'} />
+<Grid cols={3}>
+  <Each of={cities} as="c">
+    <Press set={{ hour: (24 + 10 - c.off) % 24 }} on={local(c.off) == 10}>
+      <Text weight="medium">{c.name}</Text>
+      <Text tone="muted" size="sm">Make it 10:00 here</Text>
+    </Press>
+  </Each>
+</Grid>

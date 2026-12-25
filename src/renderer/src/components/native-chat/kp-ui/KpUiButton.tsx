@@ -1,12 +1,19 @@
 import { useState, type ReactNode } from 'react'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Copy, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { statusInk } from '@/components/ui/status-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { KP_UI_BUTTON_TONES } from '../../../../../shared/kp-ui/document/kp-ui-catalog'
 import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
-import { readKpUiChoice, readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
+import {
+  readKpUiChoice,
+  readKpUiFlag,
+  readKpUiProp,
+  readKpUiText
+} from '../../../../../shared/kp-ui/document/kp-ui-props'
 import { useKpUiBlockScope } from './kp-ui-block-context'
 import { KpUiGlyph } from './KpUiIcon'
+import { kpUiClipboardText, useKpUiCopy } from './use-kp-ui-copy'
 import { useKpUiPress } from './use-kp-ui-press'
 
 const VARIANTS = {
@@ -26,18 +33,26 @@ export function KpUiButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const { scope, words, decision } = useKpUiBlockScope()
-  const { press, disabled, key } = useKpUiPress(node)
+  const pressing = useKpUiPress(node)
+  const { press, key } = pressing
+  const { copied, copy } = useKpUiCopy()
   const [confirming, setConfirming] = useState(false)
   const question = readKpUiText(node, 'confirm', scope, words)
   const phase = decision?.button === key ? decision.phase : null
+  const copies = node.p?.copy !== undefined
+  // Copying tells nobody anything, so a decided block still lets the reader copy.
+  const copyOnly = copies && node.p?.action === undefined && node.p?.set === undefined
+  const disabled = copyOnly ? readKpUiFlag(node, 'disabled', scope) : pressing.disabled
+  const glyph = readKpUiText(node, 'icon', scope)
 
   const button = (
     <Button
       type="button"
       size="visual"
       data-kp-ui="Button"
+      data-copied={copied || undefined}
       variant={
-        decision
+        decision && !copyOnly
           ? phase
             ? 'decided-chosen'
             : 'decided'
@@ -47,14 +62,33 @@ export function KpUiButton({
       aria-busy={phase === 'sending' ? true : undefined}
       onClick={() => {
         setConfirming(question !== null && !confirming)
-        if (question === null || confirming) {
+        if (question !== null && !confirming) {
+          return
+        }
+        if (copies) {
+          copy(kpUiClipboardText(readKpUiProp(node, 'copy', scope), words))
+        }
+        if (!copyOnly) {
           press()
         }
       }}
       className="max-w-full"
     >
-      {phase === 'sent' ? null : <KpUiGlyph name={readKpUiText(node, 'icon', scope)} aria-hidden />}
-      <span className="min-w-0 truncate">{children}</span>
+      {copied ? (
+        <Check aria-hidden className={statusInk.success} />
+      ) : copies && glyph === null ? (
+        <Copy aria-hidden />
+      ) : phase === 'sent' ? null : (
+        <KpUiGlyph name={glyph} aria-hidden />
+      )}
+      <span className="min-w-0 truncate">
+        {copied ? t('components.native-chat.visualBlock.copied', 'Copied') : children}
+      </span>
+      {copies ? (
+        <span aria-live="polite" className="sr-only">
+          {copied ? t('components.native-chat.visualBlock.copied', 'Copied') : ''}
+        </span>
+      ) : null}
       {phase === 'sending' ? (
         <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
       ) : null}

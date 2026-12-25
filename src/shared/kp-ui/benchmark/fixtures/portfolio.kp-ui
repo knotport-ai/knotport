@@ -1,0 +1,22 @@
+<State currency="USD" holding="stocks" tab="mix" />
+<Let rates={{ USD: 1, EUR: 0.92, GBP: 0.79, JPY: 151.2 }} holdings={[{ id: 'stocks', label: 'Stocks', value: 64000, cost: 51000 }, { id: 'bonds', label: 'Bonds', value: 21000, cost: 22000 }, { id: 'cash', label: 'Cash', value: 9000, cost: 9000 }, { id: 'gold', label: 'Gold', value: 6000, cost: 4800 }]} worth={sum(map(holdings, h => h.value))} cost={sum(map(holdings, h => h.cost))} gain={change(cost, worth)} money={(v) => num(round(convert(v, 'USD', currency, rates[currency])))} picked={find(holdings, h => h.id == holding)} />
+<Row justify="between" align="center">
+  <Heading level={1}>{money(worth)} {currency}</Heading>
+  <Select bind="currency" options={map(['USD', 'EUR', 'GBP', 'JPY'], c => ({ value: c, label: c }))} />
+</Row>
+<Tabs bind="tab">
+  <Tab label="Mix" value="mix">
+    <Donut parts={holdings} bind="holding" center={fmt(picked.value / worth, 'pct')} sub={picked.label} />
+  </Tab>
+  <Tab label="Returns" value="returns">
+    <Table>
+| Holding | Value | Return | Weight |
+| --- | ---: | --- | --- |
+| Stocks | {money(64000)} | <Badge tone="success">{fmt(change(51000, 64000).pct, 'pct1')}</Badge> | <Meter value={64000} max={worth} /> |
+| Bonds | {money(21000)} | <Badge tone="danger">{fmt(change(22000, 21000).pct, 'pct1')}</Badge> | <Meter value={21000} max={worth} /> |
+| Cash | {money(9000)} | <Badge tone="neutral">{fmt(change(9000, 9000).pct, 'pct1')}</Badge> | <Meter value={9000} max={worth} /> |
+| Gold | {money(6000)} | <Badge tone="success">{fmt(change(4800, 6000).pct, 'pct1')}</Badge> | <Meter value={6000} max={worth} /> |
+    </Table>
+  </Tab>
+</Tabs>
+<Text tone="muted" size="sm">Overall {fmt(gain.pct, 'pct1')} on {fmt(cost, 'compact')} put in. Sample data and rates.</Text>

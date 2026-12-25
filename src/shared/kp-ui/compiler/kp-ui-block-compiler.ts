@@ -26,6 +26,13 @@ export type KpUiCompileIssues = {
   readonly impliedClosings: number
 }
 
+/** What was left out and where, for a checker to name; the first few of each block are kept. */
+export type KpUiCompileNote =
+  | { readonly kind: 'unknown-tag'; readonly name: string }
+  | { readonly kind: 'dropped-prop'; readonly tag: string; readonly prop: string }
+
+const KEPT_NOTES = 64
+
 /**
  * Compiles one kp-ui block as it streams in. Each `push` costs time in proportion to what is new,
  * a control appears once its start tag is complete, and any cut of the source gives the same tree.
@@ -39,6 +46,7 @@ export class KpUiBlockCompiler {
   private received = 0
   private droppedProps = 0
   private unknownTags = 0
+  private readonly kept: KpUiCompileNote[] = []
   private ended = false
   private current: KpUiBlock | null = null
 
@@ -84,6 +92,16 @@ export class KpUiBlockCompiler {
   snapshot(): KpUiBlock {
     this.current ??= { root: this.tree.snapshot(), state: this.cells.list() }
     return this.current
+  }
+
+  get notes(): readonly KpUiCompileNote[] {
+    return this.kept
+  }
+
+  private note(note: KpUiCompileNote): void {
+    if (this.kept.length < KEPT_NOTES) {
+      this.kept.push(note)
+    }
   }
 
   get issues(): KpUiCompileIssues {
@@ -237,7 +255,9 @@ export class KpUiBlockCompiler {
     const name = TAG_NAME.exec(body)?.[0] ?? ''
     const attributes = parseKpUiAttributes(body.slice(name.length, closed ? -1 : undefined))
     if (name === 'State' || name === 'Let') {
-      this.droppedProps += this.cells.declareState(attributes)
+      const dropped = this.cells.declareState(attributes)
+      this.droppedProps += dropped.length
+      dropped.forEach((prop) => this.note({ kind: 'dropped-prop', tag: name, prop }))
       return
     }
     const resolved = resolveKpUiTag(name)
@@ -263,12 +283,13 @@ export class KpUiBlockCompiler {
     if (slotOf === undefined) {
       return null
     }
-    return this.tree.findOpen((open) => open.type === slotOf) ?? 'missing'
+    return this.tree.findOpen((open) => slotOf.includes(open.type)) ?? 'missing'
   }
 
   /** An unknown tag keeps its place and its children, so nothing the Bot wrote is lost. */
   private openUnknownTag(name: string, closed: boolean): void {
     this.unknownTags += 1
+    this.note({ kind: 'unknown-tag', name })
     const lower = name.toLowerCase()
     if (closed || EMPTY_HTML_TAGS.has(lower)) {
       return
@@ -291,6 +312,7 @@ export class KpUiBlockCompiler {
       const value = spec && prop !== undefined ? normalizeKpUiProp(spec, prop) : undefined
       if (value === undefined) {
         this.droppedProps += 1
+        this.note({ kind: 'dropped-prop', tag, prop: name })
       } else {
         kept[name] = value
       }

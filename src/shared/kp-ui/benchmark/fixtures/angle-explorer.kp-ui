@@ -1,0 +1,19 @@
+<State angle={35} />
+<Let rad={angle * PI / 180} x={cos(rad) * 4} y={sin(rad) * 4} slope={tan(rad)} back={atan(slope) * 180 / PI} hyp={sqrt(pow(x, 2) + pow(y, 2))} />
+<Row justify="between" align="center">
+  <Heading level={2}>sin {angle}° = {fixed(sin(rad), 3)}</Heading>
+  <Metric label="tan" value={fixed(slope, 2)} tone="accent" />
+</Row>
+<Canvas x={[-0.6, 4.6]} y={[-0.8, 4.4]} height={300} label="A right triangle inside a quarter circle of radius 4">
+  <Curve points={map(range(0, 90, 3), d => [4 * cos(d * PI / 180), 4 * sin(d * PI / 180)])} stroke="line" />
+  <Line x1={0} y1={0} x2={x} y2={0} stroke="muted" />
+  <Line x1={x} y1={0} x2={x} y2={y} stroke="accent" dash />
+  <Rect x={x - 0.3} y={0} w={0.3} h={0.3} fill="none" stroke="muted" />
+  <Arc x={0} y={0} r={30} from={0} to={angle} stroke="accent" />
+  <Arrow x1={0} y1={0} x2={x} y2={y} tone="accent" />
+  <Circle x={x} y={y} r={5} fill="accent" />
+  <Text x={x / 2} y={-0.45} anchor="middle">cos = {fixed(cos(rad), 2)}</Text>
+  <Handle x={x} y={y} set={{ angle: round(clamp(atan2(py, px) * 180 / PI, 5, 85)) }} />
+</Canvas>
+<Slider label="Angle" bind="angle" min={5} max={85} show={angle + '°'} />
+<Text tone="muted" size="sm">Going back: asin gives {round(asin(sin(rad)) * 180 / PI)}°, acos gives {round(acos(cos(rad)) * 180 / PI)}° and atan gives {round(back)}°, while the long side stays {fixed(hyp, 1)}.</Text>

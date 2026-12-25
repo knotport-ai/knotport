@@ -1,0 +1,14 @@
+<State servings={4} metric={true} />
+<Let factor={servings / 4} ingredients={[{ name: 'Flour', g: 250 }, { name: 'Butter', g: 125 }, { name: 'Sugar', g: 90 }, { name: 'Milk', g: 240 }]} total={sum(map(ingredients, x => x.g)) * factor} />
+<Row justify="between" align="center">
+  <Heading level={2}>Pancakes for {plural(servings, 'person', 'people')}</Heading>
+  <Metric label="Batter" value={metric ? round(total) : fixed(convert(total, 'g', 'oz'), 1)} unit={metric ? 'g' : 'oz'} />
+</Row>
+<Stack gap="sm">
+  <Each of={ingredients} as="x">
+    <Row justify="between"><Text>{x.name}</Text><Text weight="medium">{metric ? round(x.g * factor) + ' g' : fixed(convert(x.g * factor, 'g', 'oz'), 1) + ' oz'}</Text></Row>
+  </Each>
+</Stack>
+<Slider label="Servings" bind="servings" min={1} max={12} />
+<Toggle label="Metric units" bind="metric" />
+<Formula>amount = base amount × {fixed(factor, 2)}</Formula>

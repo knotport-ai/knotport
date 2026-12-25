@@ -124,6 +124,8 @@ validation-screenshots/
 /pr-evidence/
 
 test-results/
+# Answers and reports from live runs of the kp-ui benchmark.
+src/shared/kp-ui/benchmark/live/
 playwright-report/
 
 # Claude Code settings are machine-local.

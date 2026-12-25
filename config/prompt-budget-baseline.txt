@@ -12,7 +12,7 @@
 30 skill-guides/knotport-cli/references/collab.md
 46 skill-guides/knotport-cli/references/composio.md
 111 skill-guides/knotport-cli/references/google-setup.md
-73 skill-guides/knotport-cli/references/kp-ui.md
+72 skill-guides/knotport-cli/references/kp-ui.md
 19 skill-guides/knotport-cli/references/mcp-hub.md
 58 skill-guides/knotport-cli/references/paired-hosts-and-devices.md
 198 skill-guides/knotport-cli/references/plugins.md

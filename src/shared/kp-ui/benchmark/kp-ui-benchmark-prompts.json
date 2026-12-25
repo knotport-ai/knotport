@@ -1,0 +1,270 @@
+{
+  "format": "kp-ui-benchmark/prompts@1",
+  "about": "Prompts a Bot answers with one kp-ui block: 16 interactive tools and 8 dashboards. Each has a reference block in fixtures/<id>.kp-ui. A block passes when it checks clean and uses the required tags and functions; the checks are expressions that hold in the reference block's starting state.",
+  "prompts": [
+    {
+      "id": "tip-splitter",
+      "kind": "tool",
+      "title": "Split a restaurant bill",
+      "prompt": "Our dinner came to $86.40. Help three of us split it with an 18% tip, let us change the bill, tip and head count, make sure the shares add up to the cent, and let me copy the split.",
+      "requires": {
+        "tags": ["Input", "Slider", "Button"],
+        "functions": ["allocate", "fmt"]
+      },
+      "checks": ["round(sum(shares), 2) == total", "len(shares) == 3"]
+    },
+    {
+      "id": "loan-payment",
+      "kind": "tool",
+      "title": "Mortgage payment calculator",
+      "prompt": "What would my monthly payment be on a $320,000 mortgage at 6.1%? Let me change the loan, the rate and the term (15, 20 or 30 years), and show how the balance falls over time.",
+      "requires": {
+        "tags": ["Input", "Select", "Slider", "Plot"],
+        "functions": ["payment", "pow"]
+      },
+      "checks": ["round(monthly) == 1939", "round(interest) > 0"]
+    },
+    {
+      "id": "unit-converter",
+      "kind": "tool",
+      "title": "Unit converter",
+      "prompt": "Make me a converter for length, mass, temperature and speed where I type an amount, pick the two units and can copy the answer.",
+      "requires": {
+        "tags": ["Input", "Select", "ChoiceGroup", "Button"],
+        "functions": ["convert"]
+      },
+      "checks": ["round(result, 3) == 6.214"]
+    },
+    {
+      "id": "pomodoro-timer",
+      "kind": "tool",
+      "title": "Focus timer",
+      "prompt": "I want a pomodoro timer: pick 15, 25 or 50 minute focus blocks, start and pause it, and tell me how long a few rounds take with breaks.",
+      "requires": {
+        "tags": ["Timer", "ChoiceGroup"],
+        "functions": ["duration", "plural"]
+      },
+      "checks": ["seconds == 1500"]
+    },
+    {
+      "id": "packing-checklist",
+      "kind": "tool",
+      "title": "Packing checklist",
+      "prompt": "Give me a packing checklist for a rainy city trip that I can tick off, with progress and what is still left.",
+      "requires": {
+        "tags": ["Checkbox", "Meter", "Each"],
+        "functions": ["count", "has", "toggle"]
+      },
+      "checks": ["done == 1", "len(left) == 5"]
+    },
+    {
+      "id": "todo-triage",
+      "kind": "tool",
+      "title": "Task list",
+      "prompt": "Make a small to-do list where I can add tasks, tick them off, remove them and switch between open, done and all, highest priority first.",
+      "requires": {
+        "tags": ["Checkbox", "TextInput", "Button"],
+        "functions": ["append", "remove", "update", "sort"]
+      },
+      "checks": ["open == 2", "shown[0].pri == 3"]
+    },
+    {
+      "id": "recipe-scaler",
+      "kind": "tool",
+      "title": "Recipe scaler",
+      "prompt": "Scale my pancake recipe (250 g flour, 125 g butter, 90 g sugar, 240 g milk for 4) to any number of people, in grams or ounces.",
+      "requires": {
+        "tags": ["Slider", "Toggle", "Formula"],
+        "functions": ["convert", "round"]
+      },
+      "checks": ["total == 705"]
+    },
+    {
+      "id": "password-check",
+      "kind": "tool",
+      "title": "Password strength check",
+      "prompt": "Let me type a password and see how strong it is and which rules it misses, without sending it anywhere.",
+      "requires": {
+        "tags": ["TextInput", "Meter", "Icon"],
+        "functions": ["len", "contains", "some"]
+      },
+      "checks": ["size == 13", "score == 3", "bits == 62"]
+    },
+    {
+      "id": "meeting-planner",
+      "kind": "tool",
+      "title": "Meeting time across time zones",
+      "prompt": "Find a meeting hour that works for San Francisco, New York, London, Riyadh and Tokyo, and show who is in working hours.",
+      "requires": {
+        "tags": ["Table", "Badge", "Slider", "Press"],
+        "functions": ["count", "date"]
+      },
+      "checks": ["good == 3"]
+    },
+    {
+      "id": "angle-explorer",
+      "kind": "tool",
+      "title": "Angle explorer",
+      "prompt": "Show me how sine, cosine and tangent change with an angle, with a triangle I can drag.",
+      "requires": {
+        "tags": ["Canvas", "Handle", "Arc", "Curve"],
+        "functions": ["sin", "cos", "atan2"]
+      },
+      "checks": ["round(hyp, 6) == 4"]
+    },
+    {
+      "id": "budget-allocator",
+      "kind": "tool",
+      "title": "50/30/20 budget",
+      "prompt": "Split my $4,200 monthly income into needs, wants and savings, with sliders, a donut and amounts that add up exactly.",
+      "requires": {
+        "tags": ["Donut", "Input", "Slider"],
+        "functions": ["allocate", "find"]
+      },
+      "checks": ["sum(split) == 4200", "split[2] == 840"]
+    },
+    {
+      "id": "habit-tracker",
+      "kind": "tool",
+      "title": "Habit tracker",
+      "prompt": "Track a daily habit over three weeks: show the weeks as a grid, my rate and current streak, and let me tick this week's days.",
+      "requires": {
+        "tags": ["Matrix", "Checkbox"],
+        "functions": ["chunk", "reverse", "findIndex"]
+      },
+      "checks": ["streak == 3", "len(weeks) == 3"]
+    },
+    {
+      "id": "deploy-flow",
+      "kind": "tool",
+      "title": "Deploy pipeline",
+      "prompt": "Explain our deploy pipeline from push to production, with a diagram I can click step by step and a checklist view.",
+      "requires": {
+        "tags": ["Flow", "Tabs", "Callout"],
+        "functions": ["slice", "findIndex"]
+      },
+      "checks": ["at == 1"]
+    },
+    {
+      "id": "code-review",
+      "kind": "tool",
+      "title": "Review decision",
+      "prompt": "Show this cart fix as a diff and let me choose whether to ship it, add a test first or hold, then send my choice.",
+      "requires": {
+        "tags": ["Diff", "ChoiceGroup", "Accordion", "Button"],
+        "functions": []
+      },
+      "checks": ["choice == 'b'"]
+    },
+    {
+      "id": "trip-itinerary",
+      "kind": "tool",
+      "title": "Two-day trip with a map",
+      "prompt": "Plan two days in San Francisco: show the stops on a map with the route, photo cards I can flip through, and keep the map and cards in sync.",
+      "requires": {
+        "tags": ["Map", "MapMarker", "Carousel", "SearchImage"],
+        "functions": ["groupBy", "duration"]
+      },
+      "checks": ["len(days) == 2", "here.name == 'Ferry Building'"]
+    },
+    {
+      "id": "interval-workout",
+      "kind": "tool",
+      "title": "Interval workout",
+      "prompt": "Build an interval workout timer with work, rest and set sliders, an optional warm-up and a lap stopwatch.",
+      "requires": {
+        "tags": ["Timer", "Slider", "Toggle"],
+        "functions": ["flatMap", "duration"]
+      },
+      "checks": ["total == 660", "len(plan) == 12"]
+    },
+    {
+      "id": "sales-dashboard",
+      "kind": "dashboard",
+      "title": "Quarterly sales",
+      "prompt": "Make a sales dashboard for this quarter's orders by region: monthly revenue, change on last month, typical order size and the largest orders.",
+      "requires": {
+        "tags": ["Chart", "Metric", "Table", "Badge", "Meter"],
+        "functions": ["bucket", "change", "top", "stats", "where"]
+      },
+      "checks": ["len(months) == 3", "last.sum == 9970", "best[0].amount == 4100"]
+    },
+    {
+      "id": "web-traffic",
+      "kind": "dashboard",
+      "title": "Site traffic",
+      "prompt": "Chart our daily visits for the last 7, 14 or 28 days with a 7-day average, the total and the busiest day.",
+      "requires": {
+        "tags": ["Plot", "ChoiceGroup", "Metric"],
+        "functions": ["movingAvg", "cumulative", "slice"]
+      },
+      "checks": ["running[len(running) - 1] == sum(shown)", "peak == 1460"]
+    },
+    {
+      "id": "support-queue",
+      "kind": "dashboard",
+      "title": "Support queue",
+      "prompt": "Show the support queue by status with the longest-waiting tickets, their priority and how much of the 24 hour target they used.",
+      "requires": {
+        "tags": ["Donut", "Table", "Badge", "Meter"],
+        "functions": ["groupBy", "sort", "where", "col", "unique"]
+      },
+      "checks": ["len(groups) == 3", "oldest[0].id == 101"]
+    },
+    {
+      "id": "project-timeline",
+      "kind": "dashboard",
+      "title": "Project timeline",
+      "prompt": "Lay out our design, API and app tracks on a timeline with milestones, and show which tracks are behind.",
+      "requires": {
+        "tags": ["Timeline", "Meter", "Badge"],
+        "functions": ["filter", "clamp"]
+      },
+      "checks": ["len(behind) == 2"]
+    },
+    {
+      "id": "ci-matrix",
+      "kind": "dashboard",
+      "title": "Build matrix",
+      "prompt": "Show our CI checks across macOS, Windows and Linux as a matrix where I can focus failures and pick a platform.",
+      "requires": {
+        "tags": ["Matrix", "Icon"],
+        "functions": ["every", "flatMap", "all"]
+      },
+      "checks": ["len(failing) == 1", "passed(2) == 3"]
+    },
+    {
+      "id": "running-log",
+      "kind": "dashboard",
+      "title": "Running log",
+      "prompt": "Summarise my runs this month by week: distance trend, pace, longest run and a few highlights to swipe through.",
+      "requires": {
+        "tags": ["Chart", "Metric", "Carousel"],
+        "functions": ["bucket", "stats", "change"]
+      },
+      "checks": ["len(weeks) == 4", "s.max == 18.2"]
+    },
+    {
+      "id": "portfolio",
+      "kind": "dashboard",
+      "title": "Portfolio overview",
+      "prompt": "Show my portfolio mix and returns, in dollars, euros, pounds or yen.",
+      "requires": {
+        "tags": ["Donut", "Tabs", "Table", "Select"],
+        "functions": ["convert", "change", "num"]
+      },
+      "checks": ["worth == 100000", "round(gain.pct, 4) == 0.1521"]
+    },
+    {
+      "id": "city-guide",
+      "kind": "dashboard",
+      "title": "City guide",
+      "prompt": "Map my favourite museums, parks and cafes in central Paris with photos, a filter by kind and the top-rated spot.",
+      "requires": {
+        "tags": ["Map", "Carousel", "SearchImage", "ChoiceGroup"],
+        "functions": ["unique", "groupBy", "top", "filter"]
+      },
+      "checks": ["len(kinds) == 3", "best.id == 'orsay'"]
+    }
+  ]
+}

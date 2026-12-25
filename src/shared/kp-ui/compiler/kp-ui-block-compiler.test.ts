@@ -93,8 +93,8 @@ describe('compiling a kp-ui block', () => {
     ['a slot outside its owner', '<Tab label="A">One</Tab>', ['#block', ['#group', 'One']]],
     [
       'an alias',
-      '<Card><H1>Hi</H1><Checkbox bind="a" /></Card>',
-      ['#block', ['Stack', ['Heading', 'Hi'], 'Toggle']]
+      '<Card><H1>Hi</H1><Switch bind="a" /><Dropdown bind="b" /></Card>',
+      ['#block', ['Stack', ['Heading', 'Hi'], 'Toggle', 'Select']]
     ],
     ['comments', '<!-- note <Row> --><Text>A</Text>{/* b */}', ['#block', ['Text', 'A'], '']],
     [

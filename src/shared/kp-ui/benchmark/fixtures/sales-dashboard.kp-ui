@@ -1,0 +1,21 @@
+<State region="all" />
+<Let orders={[{ day: '2026-01-06', amount: 1200, region: 'West' }, { day: '2026-01-19', amount: 860, region: 'East' }, { day: '2026-01-28', amount: 2300, region: 'West' }, { day: '2026-02-03', amount: 1540, region: 'North' }, { day: '2026-02-11', amount: 990, region: 'East' }, { day: '2026-02-24', amount: 3100, region: 'West' }, { day: '2026-03-02', amount: 2750, region: 'North' }, { day: '2026-03-09', amount: 1820, region: 'East' }, { day: '2026-03-17', amount: 4100, region: 'West' }, { day: '2026-03-30', amount: 1300, region: 'North' }]} picked={region == 'all' ? orders : where(orders, 'region', region)} months={bucket(picked, 'day', 'month', 'amount')} last={months[len(months) - 1]} move={change(months[len(months) - 2], last, 'sum')} best={top(picked, 3, 'amount')} s={stats(picked, 'amount')} names={['Jan', 'Feb', 'Mar']} />
+<Row justify="between" align="center">
+  <Heading level={2}>Revenue{region == 'all' ? '' : ', ' + region}</Heading>
+  <Pills bind="region" options={[{ value: 'all', label: 'All' }, { value: 'West', label: 'West' }, { value: 'East', label: 'East' }, { value: 'North', label: 'North' }]} />
+</Row>
+<Grid cols={3}>
+  <Metric label="March" value={fmt(last.sum, 'usd')} delta={fmt(move.pct, 'pct1')} tone={move.delta >= 0 ? 'success' : 'danger'} />
+  <Metric label="Median order" value={fmt(s.median, 'usd')} hint={'p90 ' + fmt(s.p90, 'usd')} />
+  <Metric label="Orders" value={s.count} hint={fmt(s.sum, 'compact') + ' in all'} />
+</Grid>
+<Chart type="bar" data={map(months, (m, k) => ({ month: names[k], revenue: m.sum }))} x="month" y="revenue" format="usd" title="Revenue by month" />
+<Heading level={3}>Largest orders</Heading>
+<Table>
+| Date | Region | Amount | Against the largest |
+| --- | --- | ---: | --- |
+| {date(best[0].day, 0, 'M/D')} | <Badge tone="info">{best[0].region}</Badge> | {fmt(best[0].amount, 'usd')} | <Meter value={best[0].amount} max={best[0].amount} tone="accent" /> |
+| {date(best[1].day, 0, 'M/D')} | <Badge tone="info">{best[1].region}</Badge> | {fmt(best[1].amount, 'usd')} | <Meter value={best[1].amount} max={best[0].amount} tone="accent" /> |
+| {date(best[2].day, 0, 'M/D')} | <Badge tone="info">{best[2].region}</Badge> | {fmt(best[2].amount, 'usd')} | <Meter value={best[2].amount} max={best[0].amount} tone="accent" /> |
+</Table>
+<Text tone="muted" size="sm">Sample data.</Text>

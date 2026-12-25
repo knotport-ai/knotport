@@ -1,0 +1,11 @@
+<State days={[0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 18, 19, 20]} />
+<Let week={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} weeks={chunk(range(0, 20), 7)} run={findIndex(reverse(range(0, 20)), d => !has(days, d))} streak={run < 0 ? 21 : run} />
+<Row justify="between" align="center">
+  <Heading level={1}>{fmt(len(days) / 21, 'pct')} of days</Heading>
+  <Metric label="Current streak" value={streak} unit={streak == 1 ? 'day' : 'days'} tone="accent" />
+</Row>
+<Matrix cols={map(week, (d, k) => ({ id: 'c' + k, label: d }))} rows={map(weeks, (w, n) => ({ label: 'Week ' + (n + 1), cells: map(w, d => has(days, d) ? 'ok' : 'wait') }))} label="Three weeks of the habit" />
+<Text weight="medium">This week</Text>
+<Row wrap gap="sm">
+  <Each of={range(14, 20)} as="d"><Checkbox bind="days" value={d} label={week[d % 7]} /></Each>
+</Row>

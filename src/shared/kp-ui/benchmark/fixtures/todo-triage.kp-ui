@@ -1,0 +1,18 @@
+<State todos={[{ id: 1, text: 'Reply to Sam', done: false, pri: 2 }, { id: 2, text: 'Book flights', done: true, pri: 1 }, { id: 3, text: 'Renew passport', done: false, pri: 3 }]} draft="" view="open" next={4} />
+<Let shown={sort(filter(todos, t => view == 'all' || (view == 'open') == !t.done), 'pri', 'desc')} open={count(todos, t => !t.done)} first={findIndex(todos, t => !t.done)} />
+<Row justify="between" align="center">
+  <Heading level={2}>{plural(open, 'task')} open</Heading>
+  <Pills bind="view" options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }, { value: 'all', label: 'All' }]} />
+</Row>
+<Each of={shown} as="t">
+  <Row justify="between" align="center">
+    <Checkbox checked={t.done} set={{ todos: update(todos, t.id, { done: checked }) }} label={t.text} hint={'Priority ' + t.pri} />
+    <Button tone="quiet" set={{ todos: remove(todos, t.id) }}>Remove</Button>
+  </Row>
+</Each>
+<If test={len(shown) == 0}><Text tone="muted">Nothing here.</Text></If>
+<Row align="end">
+  <TextInput label="New task" bind="draft" placeholder="What needs doing?" />
+  <Button tone="primary" disabled={len(draft) == 0} set={{ todos: append(todos, { id: next, text: draft, done: false, pri: 2 }), next: next + 1, draft: '' }}>Add</Button>
+</Row>
+<Text tone="muted" size="sm">{first >= 0 ? 'Next up: ' + todos[first].text : 'All done.'}</Text>

@@ -1,0 +1,14 @@
+<Let runs={[{ date: '2026-02-02', km: 5.2, min: 29 }, { date: '2026-02-04', km: 7.5, min: 43 }, { date: '2026-02-07', km: 12.1, min: 71 }, { date: '2026-02-09', km: 5.0, min: 27 }, { date: '2026-02-11', km: 8.2, min: 46 }, { date: '2026-02-14', km: 14.0, min: 83 }, { date: '2026-02-17', km: 6.1, min: 33 }, { date: '2026-02-19', km: 6.4, min: 35 }, { date: '2026-02-21', km: 16.3, min: 97 }, { date: '2026-02-24', km: 5.5, min: 29 }, { date: '2026-02-26', km: 9.0, min: 50 }, { date: '2026-02-28', km: 18.2, min: 109 }]} weeks={bucket(runs, 'date', 'week', 'km')} s={stats(runs, 'km')} pace={avg(map(runs, r => r.min / r.km))} trend={change(weeks[len(weeks) - 2], weeks[len(weeks) - 1], 'sum')} />
+<Grid cols={3}>
+  <Metric label="This week" value={fixed(weeks[len(weeks) - 1].sum, 1)} unit="km" delta={fmt(trend.pct, 'pct')} tone="accent" />
+  <Metric label="Average pace" value={duration(round(pace * 60), 'clock')} unit="/km" />
+  <Metric label="Longest run" value={fixed(s.max, 1)} unit="km" hint={'p95 ' + fixed(s.p95, 1) + ' km'} />
+</Grid>
+<Chart type="line" data={map(weeks, w => ({ week: date(w.key, 0, 'M/D'), km: round(w.sum, 1) }))} x="week" y="km" title="Distance per week" />
+<Carousel size="sm" label="Highlights">
+  <Stack gap="sm"><Text tone="muted" size="sm">Most runs</Text><Heading level={3}>{max(map(weeks, w => w.count))} in a week</Heading></Stack>
+  <Stack gap="sm"><Text tone="muted" size="sm">Median run</Text><Heading level={3}>{fixed(s.median, 1)} km</Heading></Stack>
+  <Stack gap="sm"><Text tone="muted" size="sm">Total</Text><Heading level={3}>{fixed(s.sum, 1)} km</Heading></Stack>
+  <Stack gap="sm"><Text tone="muted" size="sm">Slowest pace</Text><Heading level={3}>{duration(round(max(map(runs, r => r.min / r.km)) * 60), 'clock')} /km</Heading></Stack>
+</Carousel>
+<Text tone="muted" size="sm">Sample data.</Text>

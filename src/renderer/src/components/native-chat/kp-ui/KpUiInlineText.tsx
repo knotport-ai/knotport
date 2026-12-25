@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 import { createDocumentCommentMarkdownComponents } from '@/components/comment-markdown/comment-markdown-element-renderers'
-import type { KpUiCell } from '../../../../../shared/kp-ui/document/kp-ui-document'
+import {
+  isKpUiCellElement,
+  type KpUiCell,
+  type KpUiCellElement
+} from '../../../../../shared/kp-ui/document/kp-ui-document'
 import {
   parseKpUiInlineText,
   type KpUiInline
@@ -11,6 +15,8 @@ import {
 } from '../../../../../shared/kp-ui/expression/kp-ui-text-parts'
 import { useNativeChatLinkClick } from '../links/actions/native-chat-link-click-context'
 import { useKpUiBlockScope } from './kp-ui-block-context'
+import { KpUiMeter } from './KpUiMeter'
+import { KpUiBadge } from './KpUiText'
 
 const MARKS = {
   strong: 'font-semibold text-chat-foreground-strong',
@@ -84,6 +90,42 @@ export function KpUiInlineText({ parts }: { parts: readonly KpUiTextPart[] }): R
   return <KpUiInlinePieces pieces={pieces} />
 }
 
+/** A Badge or a Meter among a table cell's words, drawn as the tag itself would be. */
+function KpUiCellElementView({ id, part }: { id: string; part: KpUiCellElement }) {
+  const props = part.p ? { p: part.p } : {}
+  if (part.el === 'Meter') {
+    return (
+      <span className="inline-block w-20 max-w-full align-middle">
+        <KpUiMeter node={{ id, t: 'Meter', ...props }} />
+      </span>
+    )
+  }
+  return (
+    <KpUiBadge node={{ id, t: 'Badge', ...props }}>
+      <KpUiInlineText parts={part.s ?? []} />
+    </KpUiBadge>
+  )
+}
+
 export function KpUiCellText({ cell }: { cell: KpUiCell }): React.JSX.Element {
-  return <KpUiInlineText parts={typeof cell === 'string' ? [cell] : cell} />
+  if (typeof cell === 'string') {
+    return <KpUiInlineText parts={[cell]} />
+  }
+  const words = cell.filter((part): part is KpUiTextPart => !isKpUiCellElement(part))
+  if (words.length === cell.length) {
+    return <KpUiInlineText parts={words} />
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      {cell.map((part, index) =>
+        isKpUiCellElement(part) ? (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a cell's parts have only their position.
+          <KpUiCellElementView key={index} id={`cell${index}`} part={part} />
+        ) : (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a cell's parts have only their position.
+          <KpUiInlineText key={index} parts={[part]} />
+        )
+      )}
+    </span>
+  )
 }

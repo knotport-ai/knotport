@@ -1,6 +1,7 @@
 // The closed set of tags and props a block can use. Colour, size and spacing belong to the app, so
 // there is no style, class, URL or event prop to write.
 import { KP_UI_DRAWING_TAGS, KP_UI_TEXT_ANCHORS } from './kp-ui-drawing-catalog'
+import { KP_UI_PLACE_TAGS } from './kp-ui-place-catalog'
 import {
   KP_UI_ACTION as ACTION,
   KP_UI_CELL as CELL,
@@ -44,6 +45,7 @@ export type KpUiChartType = (typeof KP_UI_CHART_TYPES)[number]
 export const KP_UI_BUTTON_TONES = ['secondary', 'primary', 'quiet', 'danger'] as const
 export const KP_UI_TOGGLE_VARIANTS = ['switch', 'check'] as const
 export const KP_UI_CHOICE_VARIANTS = ['cards', 'segmented', 'list', 'pills'] as const
+export const KP_UI_INPUT_TYPES = ['text', 'number'] as const
 
 export const KP_UI_GRID_COLUMNS = number(1, 6, 3)
 export const KP_UI_DIFF_FROM = number(0, 1e7, 1)
@@ -97,7 +99,9 @@ const CATALOG = {
   },
   Badge: { props: { tone: choice(KP_UI_TONES) } },
   Callout: { props: { tone: choice(KP_UI_CALLOUT_TONES), title: VALUE } },
+  /** Its body is a Markdown table, whose cells may hold a Badge or a Meter. */
   Table: {
+    raw: true,
     props: { data: VALUE, columns: VALUE, filter: VALUE, highlight: VALUE, dense: FLAG }
   },
   Chart: {
@@ -121,7 +125,9 @@ const CATALOG = {
       tone: choice(KP_UI_BUTTON_TONES),
       disabled: FLAG,
       confirm: VALUE,
-      icon: VALUE
+      icon: VALUE,
+      /** Text put on the clipboard here, without telling the Bot. */
+      copy: VALUE
     }
   },
   /** Content that is pressed as a whole, such as a card that is one of several. */
@@ -167,17 +173,49 @@ const CATALOG = {
       label: VALUE
     }
   },
+  /** A cell that is true, or a list that holds `value`; or `checked` shown and `set` on a press. */
+  Checkbox: {
+    empty: true,
+    props: { bind: CELL, value: VALUE, checked: VALUE, set: VALUE, label: VALUE, hint: VALUE }
+  },
+  Input: {
+    empty: true,
+    props: {
+      bind: CELL,
+      type: choice(KP_UI_INPUT_TYPES),
+      label: VALUE,
+      placeholder: VALUE,
+      value: VALUE,
+      min: VALUE,
+      max: VALUE,
+      step: VALUE,
+      unit: VALUE
+    }
+  },
+  Select: {
+    props: { bind: CELL, options: VALUE, value: VALUE, label: VALUE, placeholder: VALUE }
+  },
+  /** Counts down from `seconds`, or up without them. `bind` holds idle, running, paused or done. */
+  Timer: { empty: true, props: { seconds: VALUE, label: VALUE, bind: CELL, autostart: FLAG } },
+  /** Cards side by side that scroll; with `of`, one card for each item, picked into `bind`. */
+  Carousel: {
+    props: { of: VALUE, as: CELL, bind: CELL, size: choice(KP_UI_SIZES), label: VALUE }
+  },
   ...KP_UI_DRAWING_TAGS,
-  Tab: { slotOf: 'Tabs', props: { label: VALUE, value: VALUE } },
-  Section: { slotOf: 'Accordion', props: { title: VALUE, open: FLAG } },
+  ...KP_UI_PLACE_TAGS,
+  Tab: { slotOf: ['Tabs'], props: { label: VALUE, value: VALUE } },
+  Section: { slotOf: ['Accordion'], props: { title: VALUE, open: FLAG } },
   Choice: {
-    slotOf: 'ChoiceGroup',
+    slotOf: ['ChoiceGroup', 'Select'],
     empty: true,
     props: { value: VALUE, label: VALUE, hint: VALUE, badge: VALUE }
   }
 } as const satisfies Readonly<Record<string, KpUiTagSpec>>
 
 export type KpUiTag = keyof typeof CATALOG
+
+/** Every tag a block can draw, without State and Let, which only declare. */
+export const KP_UI_TAG_NAMES: readonly KpUiTag[] = Object.keys(CATALOG).filter(isKpUiTag)
 
 export function isKpUiTag(name: string): name is KpUiTag {
   return Object.hasOwn(CATALOG, name)
@@ -202,11 +240,18 @@ type Alias = readonly [tag: KpUiTag, preset?: Readonly<Record<string, string | n
 const ALIASES: ReadonlyMap<string, Alias> = new Map<string, Alias>([
   ['Segmented', ['ChoiceGroup', { variant: 'segmented' }]],
   ['Pills', ['ChoiceGroup', { variant: 'pills' }]],
-  ['Select', ['ChoiceGroup', { variant: 'list' }]],
   ['RadioGroup', ['ChoiceGroup', { variant: 'list' }]],
+  ['Dropdown', ['Select']],
   ['Option', ['Choice']],
-  ['Checkbox', ['Toggle', { variant: 'check' }]],
   ['Switch', ['Toggle']],
+  ['Countdown', ['Timer']],
+  ['Stopwatch', ['Timer']],
+  ['Gallery', ['Carousel']],
+  // A model that reaches for an address gets a search; the address itself is never read.
+  ['Image', ['SearchImage']],
+  ['Photo', ['SearchImage']],
+  ['Marker', ['MapMarker']],
+  ['Pin', ['MapMarker']],
   ['Card', ['Stack', { surface: 'tonal' }]],
   ['Surface', ['Stack', { surface: 'tonal' }]],
   ['Box', ['Stack']],
@@ -223,8 +268,8 @@ const ALIASES: ReadonlyMap<string, Alias> = new Map<string, Alias>([
   ['Tag', ['Badge']],
   ['Alert', ['Callout']],
   ['Note', ['Callout']],
-  ['Input', ['TextInput']],
   ['TextField', ['TextInput']],
+  ['NumberInput', ['Input', { type: 'number' }]],
   ['Panel', ['Section']],
   ['Item', ['Section']]
 ])

@@ -19,8 +19,8 @@ export type KpUiPropSpec =
 
 export type KpUiTagSpec = {
   readonly props: Readonly<Record<string, KpUiPropSpec>>
-  /** The tag this one only means something inside. */
-  readonly slotOf?: string
+  /** The tags this one only means something inside. */
+  readonly slotOf?: readonly string[]
   /** Has no children, so a missing `/>` closes itself. */
   readonly empty?: true
   /** Its body is text up to its own closing tag, such as a diff. */

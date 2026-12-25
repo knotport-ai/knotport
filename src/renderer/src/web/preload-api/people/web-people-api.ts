@@ -33,7 +33,8 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       revokeAccountSession: () => Promise.resolve(OFF),
       confirmAccountDevice: () => Promise.resolve(OFF),
       requestDeviceConfirmationCode: () => Promise.resolve(OFF),
-      confirmDeviceWithProof: () => Promise.resolve(OFF)
+      confirmDeviceWithProof: () => Promise.resolve(OFF),
+      searchImage: () => Promise.resolve(OFF)
     },
     chat: {
       refreshBotDirectory: () => Promise.resolve(false),

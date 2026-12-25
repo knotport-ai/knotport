@@ -42,6 +42,7 @@ import { parseRetryAfterHeaderMs } from '../../shared/network/retry-after-header
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { deviceConfirmationRoutes } from './people-device-confirmation-client'
 import { nearbyCloudRoutes } from './nearby/nearby-cloud'
+import { visualSearchRoutes } from './visual-search-client'
 
 export type SyncAuth = { baseUrl: string; accessToken: string }
 
@@ -117,6 +118,7 @@ export function peopleSyncClient(fetch: typeof globalThis.fetch) {
 
   return {
     nearby: nearbyCloudRoutes(call),
+    visuals: visualSearchRoutes(call),
     me: async (auth: SyncAuth): Promise<Person> =>
       parseAccount(await call(auth, 'GET', '/v1/cloud/auth/me')),
     accountProfile: async (auth: SyncAuth): Promise<PeopleAccountProfile> =>

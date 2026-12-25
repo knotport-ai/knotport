@@ -21,7 +21,8 @@
     "../src/cli/bots/bot-delegate.test.ts",
     // tsconfig.tc.bot-evals.json checks them.
     "../src/cli/bot-automation-eval/**",
-    "../src/cli/bot-orchestration-eval/**"
+    "../src/cli/bot-orchestration-eval/**",
+    "../src/cli/kp-ui-benchmark-eval/**"
   ],
   "compilerOptions": {
     // The CLI runs on Node 24; Node20 models synchronous ESM imports from CommonJS.
