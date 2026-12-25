@@ -9,6 +9,7 @@ import { botInitial } from '../../../../shared/bots/bot-avatar-fallback'
 import type { BotMentionableByView } from '../../../../shared/conversations/chat-view'
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
+import { remoteBotDrawingSrc } from '../bots/BotGroupMosaic'
 import { BotDirectoryNotice } from './BotDirectoryNotice'
 import { DirectBotMentionStatus, type MentionDirectory } from './DirectBotMentionStatus'
 import type { DirectMentionCandidate } from './use-direct-chat-bot-mentions'
@@ -26,11 +27,12 @@ function DirectMentionAvatar({
   }
   const desc = candidate.remoteBot?.avatarDescriptor
   const src =
-    desc?.source === 'uploaded' && desc.uploadedAsset?.toLowerCase().startsWith('data:image/')
+    remoteBotDrawingSrc(desc) ??
+    (desc?.source === 'uploaded' && desc.uploadedAsset?.toLowerCase().startsWith('data:image/')
       ? desc.uploadedAsset
       : desc?.seed?.trim()
         ? botFaceSrc(desc.seed.trim())
-        : botFaceSrc(candidate.botId)
+        : botFaceSrc(candidate.botId))
   return (
     <BotAvatarTile
       src={src}

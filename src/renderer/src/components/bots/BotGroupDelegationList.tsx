@@ -5,6 +5,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { DelegationParticipantDisplay } from '../conversations/InlineDelegationBlock'
 import { LiveInlineDelegationBlock } from '../conversations/LiveInlineDelegationBlock'
+import { groupBotAvatarSrc } from './BotGroupMosaic'
 import { useConversationDelegations } from '../conversations/use-conversation-delegations'
 import { useUnifiedGroups } from './use-unified-groups'
 
@@ -42,6 +43,7 @@ export function BotGroupDelegationList({
           kind: 'bot',
           id: botId,
           name: botMember?.displayName ?? localBot?.name ?? botId,
+          avatarUrl: botMember ? groupBotAvatarSrc(botMember) : null,
           avatarSeed: botMember?.avatarDescriptor.seed ?? botId,
           ownerName: acctId === viewerAccountId ? null : (ownerMember?.displayName ?? null)
         }

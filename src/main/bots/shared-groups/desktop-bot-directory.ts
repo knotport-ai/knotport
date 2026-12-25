@@ -4,6 +4,7 @@ import type { chatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import { getDesktopOwnerCommandSigner } from '../../security/owner-command-signer'
 import { enrolledMacDesktopOwner } from '../../startup/mac-desktop-owner-admission'
+import { createSharedBotPictures } from '../bot-shared-picture'
 import { installBotDirectoryRecovery } from './bot-directory-recovery'
 import { BotDirectorySync } from './bot-directory-sync'
 import {
@@ -38,6 +39,8 @@ export function createDesktopBotDirectory(options: {
   client: ReturnType<typeof chatSyncClient>
   profileDirectory?: string
   listBots: () => readonly Bot[]
+  /** The saved drawing of a bot's current upload; a shipped one is shared with its groups by name. */
+  readAvatarDrawing?: (botId: string) => Promise<string | null>
   withAuth: WithSyncAuth
   getAccountId: () => string | null
   onRegisteredBotsChanged: () => void
@@ -74,6 +77,9 @@ export function createDesktopBotDirectory(options: {
   }
   const directory = new BotDirectorySync({
     listBots,
+    ...(options.readAvatarDrawing
+      ? { sharedPictures: createSharedBotPictures(options.readAvatarDrawing) }
+      : {}),
     withAuth: options.withAuth,
     registerBots: options.client.registerBots,
     isSignedIn: () => options.getAccountId() !== null,

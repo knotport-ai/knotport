@@ -86,6 +86,31 @@ it('publishes the initial sync, without flicker on keepalive, and clears on sign
   })
 })
 
+it('registers the shipped drawing a bot shows, and its face when the picture cannot be read', async () => {
+  const shown = vi.fn(async () => new Map([[bot.id, { kind: 'drawing', name: 'fox' } as const]]))
+  const { directory, registerBots } = setup({ sharedPictures: shown })
+  await directory.onSignedIn()
+  expect(shown).toHaveBeenCalledWith([bot])
+  expect(registerBots.mock.calls[0]?.[1].bots[0]?.avatar_descriptor).toMatchObject({
+    source: 'uploaded',
+    uploaded_asset: 'knotport-drawing:fox'
+  })
+
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const unreadable = setup({
+    sharedPictures: async () => {
+      throw new Error('EACCES')
+    }
+  })
+  await unreadable.directory.onSignedIn()
+  expect(unreadable.registerBots.mock.calls[0]?.[1].bots[0]?.avatar_descriptor).toMatchObject({
+    source: 'generated',
+    uploaded_asset: null
+  })
+  expect(unreadable.directory.snapshot().syncState).toBe('ready')
+  warn.mockRestore()
+})
+
 it('reports an empty local list as ready without contacting the server', async () => {
   const { directory, registerBots } = setup({ listBots: () => [] })
   await directory.onSignedIn()

@@ -1,16 +1,22 @@
 // Registers local Bots to `POST /v1/cloud/bots/register` on sign-in and on Bot create/edit/delete.
 // Strictly publishes public metadata + host binding only (never prompts, memory, or local paths).
+import { avatarPresetReference } from '../../../shared/avatars/drawing/avatar-preset-reference'
 import { botFaceSeed } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
 import { BotIdSchema, type BotId } from '../../../shared/conversations/chat-view'
 import { BOT_DISCUSSION_PROTOCOL_VERSION } from '../../../shared/conversations/discussion'
-import type { BotAccessScope, RegisteredBotSnapshot } from '../../../shared/conversations/chat-wire'
+import type {
+  BotAccessScope,
+  BotAvatarDescriptor,
+  RegisteredBotSnapshot
+} from '../../../shared/conversations/chat-wire'
 import type { BotDirectoryBlock, RefusedBot } from '../../../shared/conversations/bot-host-wire'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type {
   RegisterBotPayload,
   RegisterBotsRequest
 } from '../../people/chat/chat-sync-agent-run-routes'
+import type { SharedBotPicture } from '../bot-shared-picture'
 
 export type BotDirectoryRegisterFn = (
   auth: SyncAuth,
@@ -50,24 +56,37 @@ function sanitizeSeed(bot: Pick<Bot, 'id' | 'avatar'>): string {
   return cleaned || 'bot-seed'
 }
 
+/** The face every app can draw, plus the picture the owner shares, which apps that know it draw
+ *  instead. The seed stays, so an app that can't draw the picture shows the face it showed before. */
+function avatarDescriptor(
+  bot: Pick<Bot, 'id' | 'avatar'>,
+  picture: SharedBotPicture | null
+): BotAvatarDescriptor {
+  const face: BotAvatarDescriptor = {
+    source: 'generated',
+    style: 'gaze-3d',
+    seed: sanitizeSeed(bot),
+    renderer_version: 'gaze-3d-v1',
+    uploaded_asset: null,
+    version: 1
+  }
+  return picture
+    ? { ...face, source: 'uploaded', uploaded_asset: avatarPresetReference(picture.name) }
+    : face
+}
+
 /** Projects a local Bot record into the strict public registration payload. */
 export function buildPublicBotRegisterPayload(
   bot: Pick<Bot, 'id' | 'name' | 'avatar' | 'agent' | 'paused' | 'fallbacks'>,
-  isDefaultAgent = false
+  isDefaultAgent = false,
+  picture: SharedBotPicture | null = null
 ): RegisterBotPayload {
   const botId = BotIdSchema.parse(bot.id)
   const accessScope: BotAccessScope = bot.paused ? 'private' : 'participant_conversations'
   return {
     bot_id: botId,
     display_name: sanitizeDisplayName(bot.name, botId),
-    avatar_descriptor: {
-      source: 'generated',
-      style: 'gaze-3d',
-      seed: sanitizeSeed(bot),
-      renderer_version: 'gaze-3d-v1',
-      uploaded_asset: null,
-      version: 1
-    },
+    avatar_descriptor: avatarDescriptor(bot, picture),
     agent_kind: bot.agent,
     access_scope: accessScope,
     is_default_agent: isDefaultAgent,
@@ -82,6 +101,8 @@ export function buildPublicBotRegisterPayload(
 /** Builds the batch registration request for all local Bots plus any removed IDs. */
 export function buildRegisterBotsRequest(args: {
   bots: readonly Bot[]
+  /** What each bot shares of its picture, by bot id; the rest show their generated face. */
+  pictures?: ReadonlyMap<string, SharedBotPicture>
   previousBotIds: ReadonlySet<BotId>
   deviceId?: string | null
   replaceHostBindings?: boolean
@@ -91,7 +112,8 @@ export function buildRegisterBotsRequest(args: {
   const currentBotIds = new Set<BotId>()
 
   for (let i = 0; i < localBots.length; i += 1) {
-    const payload = buildPublicBotRegisterPayload(localBots[i]!, i === 0)
+    const bot = localBots[i]!
+    const payload = buildPublicBotRegisterPayload(bot, i === 0, args.pictures?.get(bot.id) ?? null)
     payloads.push(payload)
     currentBotIds.add(payload.bot_id)
   }

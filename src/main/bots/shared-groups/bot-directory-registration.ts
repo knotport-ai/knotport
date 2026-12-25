@@ -20,6 +20,7 @@ import {
   buildRegisterBotsRequest,
   type BotDirectoryRegistration
 } from './bot-directory-register-payload'
+import { readSharedPictures } from '../bot-shared-picture'
 import { registerDirectoryPass } from './bot-directory-pass'
 import type { BotDirectorySyncDeps } from './bot-directory-sync-deps'
 
@@ -104,8 +105,14 @@ export abstract class BotDirectoryRegistrationState {
       let ownershipRefused = false
       try {
         this.syncingAccount = this.deps.getAccountId?.() ?? null
+        const bots = this.deps.listBots()
+        const pictures = await readSharedPictures(this.deps.sharedPictures, bots)
+        if (!isCurrent()) {
+          return
+        }
         const { request, currentBotIds } = buildRegisterBotsRequest({
-          bots: this.deps.listBots(),
+          bots,
+          pictures,
           previousBotIds: this.knownBotIds,
           deviceId: this.deps.getDeviceId?.() ?? null,
           replaceHostBindings: true

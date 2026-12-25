@@ -10,7 +10,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
-import { isDisplayableAvatarImageUrl } from '../bots/BotGroupMosaic'
+import { isDisplayableAvatarImageUrl, remoteBotDrawingSrc } from '../bots/BotGroupMosaic'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
 import { formatBotOwnerBadge } from './ContactChatMessageRow'
 import type { ContactView } from './people-view-model'
@@ -29,6 +29,10 @@ export function resolveRemoteBotAvatarSrc(
   localBot: Bot | undefined,
   fallbackBotId?: string
 ): string | null {
+  const drawing = remoteBotDrawingSrc(botMember?.avatarDescriptor)
+  if (drawing) {
+    return drawing
+  }
   if (
     botMember?.avatarDescriptor.source === 'uploaded' &&
     botMember.avatarDescriptor.uploadedAsset?.toLowerCase().startsWith('data:image/')

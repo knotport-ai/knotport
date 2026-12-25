@@ -1,11 +1,14 @@
 import type { Bot } from '../../../shared/bot-types'
 import type { WithSyncAuth } from '../../people/people-service'
+import type { SharedBotPicture } from '../bot-shared-picture'
 import type { BotDirectoryRegisterFn } from './bot-directory-register-payload'
 import type { BotHostRegistration } from './bot-host-registration'
 import type { createPreviewBotDirectory } from './preview-bot-directory'
 
 export type BotDirectorySyncDeps = {
   listBots: () => readonly Bot[]
+  /** What each listed bot shares of its picture, by bot id. Without it every bot shows its face. */
+  sharedPictures?: (bots: readonly Bot[]) => Promise<ReadonlyMap<string, SharedBotPicture>>
   withAuth: WithSyncAuth
   registerBots: BotDirectoryRegisterFn
   getDeviceId?: () => string | null

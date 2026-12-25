@@ -1,14 +1,9 @@
 // The drawings Randomize picks from: made with the studio's own prompt, kept with the app, so a bot gets
 // one at once and with no network.
 import { drawnLook, type AvatarLook } from './avatar-look'
+import { AVATAR_PRESET_FILES } from './avatar-preset-files'
 
-const files = import.meta.glob<string>('./presets/*.svg', {
-  eager: true,
-  query: '?raw',
-  import: 'default'
-})
-
-export const AVATAR_PRESETS: readonly string[] = Object.values(files)
+export const AVATAR_PRESETS: readonly string[] = [...AVATAR_PRESET_FILES.values()]
 
 /** `count` different presets in a random order, none of them `except`. */
 export function randomPresets(
