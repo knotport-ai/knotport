@@ -35,13 +35,10 @@ export const GoalProbeTargetSchemas = {
         in: z.array(GoalPlaceId).max(10).optional()
       })
       .strict()
-      .refine(
-        ({ source, events }) => {
-          const known: readonly string[] = AUTOMATION_EVENT_KINDS[source]
-          return events.every((event) => known.includes(event))
-        },
-        { message: 'That source has no such event', path: ['events'] }
-      )
+      .refine(({ source, events }) => {
+        const known: readonly string[] = AUTOMATION_EVENT_KINDS[source]
+        return events.every((event) => known.includes(event))
+      }, 'That source has no such event')
   ),
   github_poll: lazyZodSchema(() =>
     z

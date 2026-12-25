@@ -11,6 +11,7 @@ import {
   type GoalSuggestionDraft,
   type GoalSuggestionOrigin
 } from '../../../shared/bots/bot-goals'
+import type { BotGoalsSummary } from '../../../shared/bots/bot-goal-views'
 import type { GoalRefusal } from './goal-findings'
 import { suggestionOf } from './goal-store-rows'
 import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
@@ -129,6 +130,26 @@ export class GoalSuggestions {
       )
       .all(botId)
       .flatMap(suggestionOf)
+  }
+
+  /** What a bot's activity says of its goals. */
+  summary(botId: string): BotGoalsSummary {
+    const row = this.db
+      .prepare(
+        `SELECT
+           (SELECT COUNT(*) FROM goals WHERE bot_id = ? AND status = 'active') AS active,
+           (SELECT COUNT(*) FROM goal_suggestions WHERE bot_id = ? AND state = 'open') AS suggestions,
+           COUNT(p.id) AS proposals, MAX(p.presented_at) AS newest
+         FROM goal_proposals p JOIN goals g ON g.id = p.goal_id
+          WHERE g.bot_id = ? AND g.status <> 'archived' AND p.state = 'presented'`
+      )
+      .get(botId, botId, botId)
+    return {
+      active: Number(row?.active ?? 0),
+      proposals: Number(row?.proposals ?? 0),
+      ...(row?.newest == null ? {} : { newestProposalAt: Number(row.newest) }),
+      suggestions: Number(row?.suggestions ?? 0)
+    }
   }
 
   dismissedTitles(botId: string): string[] {

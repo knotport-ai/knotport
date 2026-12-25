@@ -68,6 +68,7 @@ export class GoalProposals extends GoalProposalLifecycle {
     botId: string,
     query: {
       goalId?: string
+      ids?: readonly string[]
       states?: readonly GoalProposalState[]
       since?: number
       limit?: number
@@ -78,6 +79,10 @@ export class GoalProposals extends GoalProposalLifecycle {
     if (query.goalId) {
       where.push('p.goal_id = ?')
       params.push(query.goalId)
+    }
+    if (query.ids) {
+      where.push('p.id IN (SELECT value FROM json_each(?))')
+      params.push(JSON.stringify(query.ids))
     }
     if (query.states) {
       where.push('p.state IN (SELECT value FROM json_each(?))')

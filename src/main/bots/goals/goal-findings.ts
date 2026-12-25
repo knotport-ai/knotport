@@ -40,6 +40,8 @@ export type GoalFindingOutcome = { ok: true; findingId: string; created: boolean
 export type GoalFindingQuery = {
   goalId?: string
   clusterId?: string
+  /** Only what this proposal cites. */
+  proposalId?: string
   ids?: readonly string[]
   /** Archived ones too. */
   raw?: boolean
@@ -259,6 +261,10 @@ export class GoalFindings {
     if (query.clusterId) {
       where.push('f.cluster_id = ?')
       params.push(query.clusterId)
+    }
+    if (query.proposalId) {
+      where.push('f.id IN (SELECT finding_id FROM goal_proposal_evidence WHERE proposal_id = ?)')
+      params.push(query.proposalId)
     }
     if (query.ids) {
       where.push('f.id IN (SELECT value FROM json_each(?))')

@@ -32,6 +32,7 @@ const chatCommands = new Set([
   'bots.goals.suggest',
   'bots.goals.update',
   'bots.proposals.draft',
+  'bots.proposals.list',
   'bots.proposals.withdraw',
   'bots.suggest',
   'orchestration.ask',

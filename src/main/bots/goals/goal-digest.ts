@@ -7,6 +7,11 @@ import {
   inQuietHours,
   type GoalDigestDue
 } from '../../../shared/bots/bot-goal-cadence'
+import {
+  goalDigestBody,
+  goalUrgentBody,
+  type AgentJournalGoalCardItem
+} from '../../../shared/bots/bot-goal-cards'
 import { GOAL_LIMITS, goalCalibrating, type Goal } from '../../../shared/bots/bot-goals'
 import { goalBudgetDayStart } from './goal-triage-admission'
 import type { GoalStoreRemote } from './goal-store-ops'
@@ -33,8 +38,8 @@ export type GoalPresenterDeps = {
   >
   /** Makes the item that carries it; repeatable. */
   carry: (bot: Bot, proposal: StoredGoalProposal) => Promise<unknown>
-  /** A quiet line in the Home Chat: no turn, no alert, nothing unread. */
-  note: (bot: Bot, text: string) => void
+  /** A quiet card in the Home Chat: no turn, no alert, nothing unread. */
+  note: (bot: Bot, card: AgentJournalGoalCardItem) => void
   alert: (bot: Bot, proposal: StoredGoalProposal) => Promise<void>
   now: () => number
 }
@@ -60,22 +65,6 @@ export function botDigestDue(
         .map(({ goal }) => goal.id)
     )
   }
-}
-
-export function goalDigestText(
-  proposals: readonly Pick<StoredGoalProposal, 'title'>[],
-  handled: readonly { title: string }[]
-): string {
-  const lines = proposals.map(({ title }) => title)
-  if (handled.length > 0) {
-    lines.push(
-      `Handled without asking (${handled.length}): ${handled
-        .slice(0, 5)
-        .map(({ title }) => title)
-        .join('; ')}`
-    )
-  }
-  return `From your goals: ${lines.join(' · ')}`
 }
 
 export class GoalPresenter {
@@ -112,9 +101,12 @@ export class GoalPresenter {
         await store.proposalToDigest(proposal.id)
       } else if (review.verdict === 'present') {
         const slot = await store.claimDigest(bot.id, `urgent:${proposal.id}`, now)
-        await this.present(bot, slot.id, [proposal])
+        await this.present(bot, slot.id, [proposal], proposal.id)
         await store.digestDelivered(slot.id, this.deps.now())
-        this.deps.note(bot, goalDigestText([proposal], []))
+        this.deps.note(
+          bot,
+          goalUrgentBody({ botId: bot.id, proposal: { id: proposal.id, title: proposal.title } })
+        )
         await this.deps.alert(bot, proposal)
         presented += 1
       }
@@ -140,13 +132,22 @@ export class GoalPresenter {
     }
     // Read before the digest counts as sent, which is what the next one counts from.
     const handled = await store.autoHandled(bot.id)
-    await this.present(bot, digest.id, chosen)
-    this.deps.note(bot, goalDigestText(chosen, handled))
-    await store.digestDelivered(digest.id, this.deps.now())
     const alerting = chosen.find((proposal) => {
       const goal = goals.find(({ id }) => id === proposal.goalId)
       return goal && goal.cadence.digestAlert && !goalCalibrating(goal, now)
     })
+    await this.present(bot, digest.id, chosen, alerting?.id ?? null)
+    this.deps.note(
+      bot,
+      goalDigestBody({
+        botId: bot.id,
+        digestId: digest.id,
+        proposals: chosen.map(({ id, title }) => ({ id, title })),
+        handled: handled.slice(0, 5).map(({ title }) => title),
+        handledCount: handled.length
+      })
+    )
+    await store.digestDelivered(digest.id, this.deps.now())
     if (alerting) {
       await this.deps.alert(bot, alerting)
     }
@@ -156,13 +157,15 @@ export class GoalPresenter {
   private async present(
     bot: Bot,
     digestId: string,
-    proposals: readonly StoredGoalProposal[]
+    proposals: readonly StoredGoalProposal[],
+    /** The one that may alert, stored before any item exists: a phone sees the item first. */
+    alertingId: string | null
   ): Promise<void> {
     const store = this.deps.store()
     // Every item is reserved before the first is made, so a restart knows the whole digest.
     const reserved: StoredGoalProposal[] = []
     for (const proposal of proposals) {
-      const held = await store.reserveProposal(proposal.id, digestId)
+      const held = await store.reserveProposal(proposal.id, digestId, proposal.id === alertingId)
       if (held?.digestId === digestId) {
         reserved.push(held)
       }

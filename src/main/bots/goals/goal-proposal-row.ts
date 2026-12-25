@@ -60,6 +60,8 @@ const ProposalRow = lazyZodSchema(() =>
     expires_at: nullableNumber,
     created_at: z.number(),
     presented_at: nullableNumber,
+    alerts: z.number(),
+    evidence_count: z.number(),
     resolved_at: nullableNumber
   })
 )
@@ -69,6 +71,9 @@ export type StoredGoalProposal = GoalProposal & {
   botId: string
   worktreeId: string | null
   autoAction: (typeof GOAL_ALLOWED_ACTIONS)[number] | null
+  /** Presenting it may alert its owner. */
+  alerts: boolean
+  evidenceCount: number
 }
 
 export function proposalOf(row: Row): StoredGoalProposal[] {
@@ -105,6 +110,8 @@ export function proposalOf(row: Row): StoredGoalProposal[] {
       expiresAt: at.expires_at,
       createdAt: at.created_at,
       presentedAt: at.presented_at,
+      alerts: at.alerts === 1,
+      evidenceCount: at.evidence_count,
       resolvedAt: at.resolved_at
     }
   ]

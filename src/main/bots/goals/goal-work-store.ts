@@ -96,8 +96,8 @@ export class GoalWorkStore extends GoalCatalogStore {
     this.proposals.toDigest(id)
   }
 
-  reserveProposal(id: string, digestId: string) {
-    return this.proposals.reserve(id, digestId)
+  reserveProposal(id: string, digestId: string, alerts?: boolean) {
+    return this.proposals.reserve(id, digestId, alerts)
   }
 
   unfinishedPresentations(botId: string) {

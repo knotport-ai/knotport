@@ -129,6 +129,8 @@ CREATE TABLE goal_proposals (
   expires_at INTEGER,
   created_at INTEGER NOT NULL,
   presented_at INTEGER,
+  -- Presenting it may alert its owner. Decided before its item exists, so every client agrees.
+  alerts INTEGER NOT NULL DEFAULT 0,
   resolved_at INTEGER,
   UNIQUE (goal_id, proposal_key)
 );

@@ -836,6 +836,7 @@
     "bots.offer.reserve",
     "bots.offer.settle",
     "bots.proposals.draft",
+    "bots.proposals.list",
     "bots.proposals.respond",
     "bots.proposals.withdraw",
     "bots.request.outcome",

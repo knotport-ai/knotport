@@ -50,6 +50,7 @@ export function botShareActivityHost(
     automationRuns: () => new Map(),
     handedWorktreeIds: undefined,
     pairedHandedAgents: undefined,
-    upNext: undefined
+    upNext: undefined,
+    goals: undefined
   }
 }

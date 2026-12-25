@@ -11,7 +11,12 @@ import {
   BotGoalSuggestionAct,
   BotGoalUpdate
 } from '../../../../shared/rpc-contract/bots-goals-params'
-import { noteInChat } from '../../../bots/bot-chat-status-line'
+import { goalConfirmBody, goalSuggestedBody } from '../../../../shared/bots/bot-goal-cards'
+import { goalDigestNextAt } from '../../../../shared/bots/bot-goal-cadence'
+import type { BotGoalDetail, BotGoalsRead } from '../../../../shared/bots/bot-goal-views'
+import type { GoalSuggestion } from '../../../../shared/bots/bot-goals'
+import { writeInChat } from '../../../bots/bot-chat-status-line'
+import { upNextState } from '../../../bots/bot-look-around-state'
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { defineMethod } from '../core'
 import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
@@ -41,7 +46,11 @@ export const BOT_GOAL_METHODS = [
         })
       )
       if (created) {
-        noteInChat(sessionId, `Proposed the goal “${goal.title}”. It starts when you confirm it.`)
+        writeInChat(
+          sessionId,
+          goalConfirmBody({ botId: bot.id, suggestionId: suggestion.id, title: suggestion.title }),
+          'goal-card'
+        )
         runtimeGoals(context.runtime).changed(bot.id)
       }
       return { suggestion }
@@ -55,7 +64,7 @@ export const BOT_GOAL_METHODS = [
     handler: async ({ callerSessionId, goal, preview }, context) => {
       const { bot, run } = goalWriter(callerSessionId, context)
       assertOpenDraft(goal)
-      const { suggestion } = accepted(
+      const { suggestion, created } = accepted(
         await context.runtime.goals.suggestGoal(bot.id, {
           title: goal.title,
           intent: goal.intent,
@@ -64,6 +73,19 @@ export const BOT_GOAL_METHODS = [
           origin: run ? 'shelf' : 'pattern'
         })
       )
+      // The shelf holds what a run suggests; only something seen to repeat is said in the chat.
+      if (created && suggestion.origin === 'pattern') {
+        writeInChat(
+          bot.chatSessionId ?? undefined,
+          goalSuggestedBody({
+            botId: bot.id,
+            suggestionId: suggestion.id,
+            title: suggestion.title,
+            preview: suggestion.preview
+          }),
+          'goal-card'
+        )
+      }
       runtimeGoals(context.runtime).changed(bot.id)
       return { suggestion }
     }
@@ -119,21 +141,39 @@ export const BOT_GOAL_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotGoalList,
-    handler: async (params, context) => {
+    handler: async (params, context): Promise<BotGoalsRead & { named?: GoalSuggestion[] }> => {
       const bot = goalReader(params, context)
-      const { goals } = context.runtime
-      const [kept, suggestions, open] = await Promise.all([
+      const { goals, lookAround } = context.runtime
+      const [kept, suggestions, probes, open, named] = await Promise.all([
         goals.goals(bot.id, params.archived ?? false),
         goals.listSuggestions(bot.id),
-        goals.listProposals(bot.id, { states: OPEN_STATES, limit: 500 })
+        goals.probes(bot.id),
+        goals.listProposals(bot.id, { states: OPEN_STATES, limit: 500 }),
+        Promise.all((params.suggestionIds ?? []).map((id) => goals.suggestion(bot.id, id)))
       ])
       const now = Date.now()
       return {
-        goals: kept.map((goal) => ({
-          ...goalView(goal, now),
-          openProposals: open.filter((proposal) => proposal.goalId === goal.id).length
-        })),
-        suggestions
+        goals: kept.map((goal) => {
+          const own = open.filter((proposal) => proposal.goalId === goal.id)
+          const read = probes.flatMap((probe) => (probe.goalId === goal.id ? [probe.polledAt] : []))
+          return {
+            ...goalView(goal, now),
+            openProposals: own.length,
+            presentedProposals: own.filter(({ state }) => state === 'presented').length,
+            checkedAt:
+              goal.kind === 'default'
+                ? (upNextState(lookAround.get(bot.id), undefined).lastLookedAt ?? null)
+                : read.length > 0
+                  ? Math.max(...read)
+                  : null
+          }
+        }),
+        suggestions,
+        nextDigestAt: goalDigestNextAt(
+          kept.flatMap((goal) => (goal.status === 'active' ? [goal.cadence] : [])),
+          now
+        ),
+        ...(params.suggestionIds ? { named: named.flatMap((entry) => (entry ? [entry] : [])) } : {})
       }
     }
   }),
@@ -142,7 +182,7 @@ export const BOT_GOAL_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotGoalShow,
-    handler: async (params, context) => {
+    handler: async (params, context): Promise<BotGoalDetail> => {
       const { runtime } = context
       const bot = goalReader(params, context)
       const goal = await goalOf(runtime, bot, params.goalId)

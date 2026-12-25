@@ -4,6 +4,7 @@ import {
   BotFindingList,
   BotFindingRecord,
   BotProposalDraft,
+  BotProposalList,
   BotProposalRespond,
   BotProposalWithdraw,
   type BotProposalRespondParams
@@ -94,14 +95,34 @@ export const BOT_GOAL_FINDING_METHODS = [
     params: BotFindingList,
     handler: async (params, context) => {
       const bot = goalReader(params, context)
-      const { goalId, clusterId, raw, limit } = params
+      const { goalId, clusterId, proposalId, raw, limit } = params
       return {
         findings: await context.runtime.goals.listFindings(bot.id, {
           ...(goalId ? { goalId } : {}),
           ...(clusterId ? { clusterId } : {}),
+          ...(proposalId ? { proposalId } : {}),
           raw: raw ?? false,
           limit: limit ?? 50
         })
+      }
+    }
+  }),
+  defineMethod({
+    name: 'bots.proposals.list',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotProposalList,
+    handler: async (params, context) => {
+      const bot = goalReader(params, context)
+      const { goalId, ids } = params
+      return {
+        proposals: (
+          await context.runtime.goals.listProposals(bot.id, {
+            ...(goalId ? { goalId } : {}),
+            // Named ones are read however they ended; otherwise only what waits for an answer.
+            ...(ids ? { ids } : { states: ['presented'] })
+          })
+        ).map(proposalView)
       }
     }
   }),

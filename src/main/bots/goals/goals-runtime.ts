@@ -129,8 +129,7 @@ export class GoalEngine {
     this.presenter = new GoalPresenter({
       store,
       carry: (bot, proposal) => carryProposal(runtime, bot, proposal),
-      note: (bot, text) =>
-        writeInChat(bot.chatSessionId ?? undefined, { kind: 'status', text }, 'goal-digest'),
+      note: (bot, card) => writeInChat(bot.chatSessionId ?? undefined, card, 'goal-card'),
       alert: (bot, proposal) => alertProposal(runtime, bot, proposal),
       now
     })

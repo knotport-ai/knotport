@@ -2,7 +2,8 @@
 import type { BotGoalConfirmParams } from '../../../../shared/rpc-contract/bots-goals-params'
 import type { Bot } from '../../../../shared/bot-types'
 import type { Goal, GoalDraft, GoalPatch, GoalSuggestion } from '../../../../shared/bots/bot-goals'
-import { noteInChat } from '../../../bots/bot-chat-status-line'
+import { goalConfirmBody } from '../../../../shared/bots/bot-goal-cards'
+import { writeInChat } from '../../../bots/bot-chat-status-line'
 import { githubNameOf } from '../../../bots/goals/goal-host-prep'
 import { goalScopeOf } from '../../../bots/goals/goal-scope'
 import {
@@ -80,6 +81,14 @@ export async function confirm(params: BotGoalConfirmParams, context: RpcContext)
     throw new InvalidArgumentError(GOAL_SUGGESTION_REFUSALS.gone)
   }
   const goal = await confirmed(runtime, bot, suggestion, params.edits ?? {})
+  // Turned on from the shelf, where no chat card stood: the Home Chat keeps the receipt.
+  if (suggestion.origin === 'shelf') {
+    writeInChat(
+      bot.chatSessionId ?? undefined,
+      goalConfirmBody({ botId: bot.id, suggestionId: suggestion.id, title: goal.title }),
+      'goal-card'
+    )
+  }
   await settled(runtime, bot)
   return { goal: goalView(goal, Date.now()) }
 }
@@ -148,7 +157,16 @@ export async function change(
       origin: 'chat'
     })
   )
-  noteInChat(changer.sessionId, `Asked to change the goal “${goal.title}”. It waits for your yes.`)
+  writeInChat(
+    changer.sessionId,
+    goalConfirmBody({
+      botId: bot.id,
+      suggestionId: suggestion.id,
+      title: goal.title,
+      change: true
+    }),
+    'goal-card'
+  )
   runtimeGoals(runtime).changed(bot.id)
   return { suggestion }
 }

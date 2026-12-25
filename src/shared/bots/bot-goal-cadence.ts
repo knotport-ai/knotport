@@ -1,7 +1,10 @@
 // When a goal may speak: its digest slots, its quiet hours, and whether a digest may alert. All on
 // the host's wall clock.
 import * as z from 'zod'
-import { latestAutomationOccurrenceAtOrBefore } from '../automations/scheduling/automation-schedule-occurrences'
+import {
+  latestAutomationOccurrenceAtOrBefore,
+  nextAutomationOccurrenceAfter
+} from '../automations/scheduling/automation-schedule-occurrences'
 import { startOfLocalDay } from '../automations/scheduling/automation-cron-occurrence'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { LOOK_AROUND_EVERY } from './bot-look-around'
@@ -72,26 +75,33 @@ export function localDayKey(at: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+type DigestTimes = Pick<GoalCadence, 'digest' | 'weekdaysOnly'>
+
+function digestSchedule(cadence: DigestTimes): string {
+  const hours = GOAL_DIGEST_SLOTS.filter((slot) => cadence.digest.includes(slot)).map(
+    (slot) => GOAL_DIGEST_HOURS[slot]
+  )
+  return `0 ${hours.join(',')} * * ${cadence.weekdaysOnly ? '1-5' : '*'}`
+}
+
+/** When the next digest of any of these cadences comes. */
+export function goalDigestNextAt(cadences: readonly DigestTimes[], now: number): number | null {
+  const next = cadences
+    .filter((cadence) => cadence.digest.length > 0)
+    .map((cadence) => nextAutomationOccurrenceAfter(digestSchedule(cadence), now, now))
+  return next.length > 0 ? Math.min(...next) : null
+}
+
 export type GoalDigestDue = { slot: GoalDigestSlot; key: string; at: number }
 
 /** The digest slot in force now: the latest one today at or before `now`. One the host slept through
  *  is caught up the same day, never on a later one. */
-export function goalDigestDueAt(
-  cadence: Pick<GoalCadence, 'digest' | 'weekdaysOnly'>,
-  now: number
-): GoalDigestDue | null {
+export function goalDigestDueAt(cadence: DigestTimes, now: number): GoalDigestDue | null {
   if (cadence.digest.length === 0) {
     return null
   }
-  const hours = GOAL_DIGEST_SLOTS.filter((slot) => cadence.digest.includes(slot)).map(
-    (slot) => GOAL_DIGEST_HOURS[slot]
-  )
   const today = startOfLocalDay(now)
-  const at = latestAutomationOccurrenceAtOrBefore(
-    `0 ${hours.join(',')} * * ${cadence.weekdaysOnly ? '1-5' : '*'}`,
-    today,
-    now
-  )
+  const at = latestAutomationOccurrenceAtOrBefore(digestSchedule(cadence), today, now)
   if (at === null || at < today) {
     return null
   }

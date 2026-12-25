@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { formatBotItemNumber, type BotItemActor } from '../../../shared/bots/bot-items'
 import type { BotItemAsk } from '../../../shared/bots/bot-item-ask'
+import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
 import type { Bot } from '../../../shared/bot-types'
 import { redactSecretLike } from '../../../shared/crash-reporting/crash-report-redaction'
@@ -12,14 +13,6 @@ import { runtimeBotOwnerNotice } from '../bot-could-not-finish'
 import { dismissBotItemQuestionNotice, notifyBotItemQuestion } from '../bot-item-question-notice'
 import type { BotItemOwnerActor } from '../bot-items-input'
 import type { StoredGoalProposal } from './goal-proposal-row'
-
-/** What the owner can pick; the words are what the answer says in the item. */
-export const GOAL_ANSWERS: Record<GoalProposalResponse, string> = {
-  accept: 'Go ahead',
-  not_now: 'Not now',
-  less_like_this: 'Less like this',
-  auto_draft_next: 'Go ahead, and prepare drafts for this next time'
-}
 
 export const GOAL_CLOSE_NOTES = {
   declined: 'Your owner passed on this.',

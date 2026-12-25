@@ -8,8 +8,9 @@ import { proposalOf, type StoredGoalProposal } from './goal-proposal-row'
 
 const PREPARED_TEXT_CHARS = 8000
 export const OPEN_PROPOSALS = "('candidate','queued','presented')"
-export const SELECT_PROPOSALS =
-  'SELECT p.*, g.bot_id FROM goal_proposals p JOIN goals g ON g.id = p.goal_id'
+export const SELECT_PROPOSALS = `SELECT p.*, g.bot_id,
+    (SELECT COUNT(*) FROM goal_proposal_evidence e WHERE e.proposal_id = p.id) AS evidence_count
+  FROM goal_proposals p JOIN goals g ON g.id = p.goal_id`
 
 export class GoalProposalLifecycle {
   constructor(
@@ -47,14 +48,14 @@ export class GoalProposalLifecycle {
   }
 
   /** Reserves the item that will carry it before that item exists, so a crash between the two
-   *  files finishes the same item instead of making another. */
-  reserve(id: string, digestId: string): StoredGoalProposal | null {
+   *  files finishes the same item instead of making another. Whether it alerts is settled here too. */
+  reserve(id: string, digestId: string, alerts = false): StoredGoalProposal | null {
     this.db
       .prepare(
-        `UPDATE goal_proposals SET digest_id = ?, item_uid = COALESCE(item_uid, ?)
+        `UPDATE goal_proposals SET digest_id = ?, item_uid = COALESCE(item_uid, ?), alerts = ?
           WHERE id = ? AND state IN ('candidate','queued') AND digest_id IS NULL`
       )
-      .run(digestId, randomUUID(), id)
+      .run(digestId, randomUUID(), alerts ? 1 : 0, id)
     return this.get(id)
   }
 

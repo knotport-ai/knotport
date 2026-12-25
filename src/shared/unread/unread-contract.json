@@ -860,6 +860,102 @@
         "count": 0,
         "dot": false
       }
+    },
+    {
+      "name": "goal checks that find nothing leave no mark",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": false
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": false
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": false
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": false
+      }
+    },
+    {
+      "name": "goal drafts and digests written into the chat are quiet",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 0,
+        "dot": true
+      }
+    },
+    {
+      "name": "a goal's quiet turns do not use up the report of an accepted proposal",
+      "input": {
+        "muted": false,
+        "listed": true,
+        "online": true,
+        "events": [
+          {
+            "type": "turn",
+            "initiator": "person",
+            "openWork": true,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": true
+          },
+          {
+            "type": "turn",
+            "initiator": "automation",
+            "openWork": false,
+            "replied": false
+          },
+          {
+            "type": "turn",
+            "initiator": "agent",
+            "openWork": false,
+            "replied": true
+          }
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "dot": false
+      }
     }
   ],
   "readCursorCases": [
@@ -936,6 +1032,18 @@
       "conversations": [80, 80],
       "hosts": [],
       "expected": 160
+    },
+    {
+      "name": "goals add only the proposals in front of the owner",
+      "conversations": [0],
+      "hosts": [
+        {
+          "online": true,
+          "botUnread": 0,
+          "needsYou": 3
+        }
+      ],
+      "expected": 3
     }
   ],
   "randomLists": [

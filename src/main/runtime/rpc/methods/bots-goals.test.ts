@@ -8,7 +8,8 @@ import { BotItemsStore } from '../../../bots/bot-items-store'
 import type { GoalPresenter } from '../../../bots/goals/goal-digest'
 import { GoalPresenter as Presenter } from '../../../bots/goals/goal-digest'
 import { settleProposalsOfItems } from '../../../bots/goals/goal-item-settlement'
-import { GOAL_ANSWERS, carryProposal } from '../../../bots/goals/goal-proposal-item'
+import { carryProposal } from '../../../bots/goals/goal-proposal-item'
+import { GOAL_ANSWERS } from '../../../../shared/bots/bot-goal-answers'
 import type { GoalStore } from '../../../bots/goals/goal-store'
 import {
   foundIn,
@@ -181,6 +182,48 @@ describe('asking for a goal', () => {
   })
 })
 
+describe('what a client reads', () => {
+  it('counts what is open, and says when the next digest may come', async () => {
+    const { call } = rig()
+    const made = madeGoal(goals)
+    const evidence = [foundIn(goals, made)]
+    const drafted = goals.draftProposal('bot-1', proposalInput(made.id, evidence), {}, WEDNESDAY)
+    if (!drafted.ok) {
+      throw new Error(drafted.refusal)
+    }
+    const { id } = drafted.proposal
+    const list = async () => await call('bots.goals.list', { botId: 'bot-1' })
+    expect(await list()).toMatchObject({
+      goals: [{ openProposals: 1, presentedProposals: 0, checkedAt: null }]
+    })
+    expect((await list()).nextDigestAt).toBeGreaterThan(Date.now())
+    expect(goals.summary('bot-1')).toEqual({ active: 1, proposals: 0, suggestions: 0 })
+    expect(await call('bots.proposals.list', { botId: 'bot-1' })).toEqual({ proposals: [] })
+    goals.proposalPresented(id, WEDNESDAY)
+    expect(goals.summary('bot-1')).toEqual({
+      active: 1,
+      proposals: 1,
+      newestProposalAt: WEDNESDAY,
+      suggestions: 0
+    })
+    const { proposals } = await call('bots.proposals.list', { botId: 'bot-1', ids: [id] })
+    expect(proposals).toMatchObject([{ id, evidenceCount: 1, handledAlone: false }])
+    expect(JSON.stringify(proposals)).not.toMatch(/worktreeId|alerts/)
+    const cited = await call('bots.findings.list', { botId: 'bot-1', proposalId: id })
+    expect(cited.findings).toMatchObject([{ id: evidence[0] }])
+  })
+
+  it('reads a named suggestion after it was answered', async () => {
+    const { call, bot } = rig()
+    const id = suggestionId(await bot('bots.goals.propose', { goal }))
+    await call('bots.goals.dismissSuggestion', { botId: 'bot-1', suggestionId: id })
+    expect(await call('bots.goals.list', { botId: 'bot-1', suggestionIds: [id] })).toMatchObject({
+      suggestions: [],
+      named: [{ id, state: 'dismissed' }]
+    })
+  })
+})
+
 describe('who may call', () => {
   it('lets a read-only run read, record and propose, and nothing else', async () => {
     const { bot } = rig()
@@ -217,6 +260,7 @@ describe('who may call', () => {
       ['bots.goals.list', {}],
       ['bots.goals.show', { goalId: id }],
       ['bots.findings.list', { botId: 'bot-1' }],
+      ['bots.proposals.list', { botId: 'bot-1' }],
       ['bots.goals.propose', { goal }]
     ] as const) {
       await expect(bot(name, input, 'people-chat'), name).rejects.toThrow('your owner')

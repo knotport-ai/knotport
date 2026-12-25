@@ -45,6 +45,10 @@ function presenter(carry: (id: string) => Promise<void> = async () => undefined)
   }
 }
 
+/** What is stored to alert, which a phone reads instead of being told. */
+const alerting = (): string[] =>
+  store.listProposals('bot-1').flatMap(({ alerts, title }) => (alerts ? [title] : []))
+
 function propose(goal: Goal, title: string, weight = 1, urgent = false): string {
   const evidence = [foundIn(store, goal, { key: title, weight, urgentCandidate: urgent }, now)]
   const outcome = store.draftProposal(
@@ -70,8 +74,14 @@ describe('a digest', () => {
     expect(await shown.presenter.digest(goalBot())).toBe(0)
     expect(new Set(shown.carried).size).toBe(GOAL_LIMITS.digestProposals)
     expect(shown.note).toHaveBeenCalledOnce()
-    expect(shown.note.mock.calls[0]?.[1]).toBe('From your goals: Number 5 · Number 4 · Number 3')
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({
+      text: 'From your goals: Number 5 · Number 4 · Number 3',
+      goalDigest: {
+        proposals: [{ title: 'Number 5' }, { title: 'Number 4' }, { title: 'Number 3' }]
+      }
+    })
     expect(shown.alert).toHaveBeenCalledOnce()
+    expect(alerting()).toEqual(['Number 5'])
     now = WEDNESDAY + 4 * 60 * 60 * 1000
     expect(await shown.presenter.digest(goalBot())).toBe(2)
   })
@@ -98,6 +108,7 @@ describe('a digest', () => {
     const shown = presenter()
     expect(await shown.presenter.digest(goalBot())).toBe(2)
     expect(shown.alert).not.toHaveBeenCalled()
+    expect(alerting()).toEqual([])
   })
 
   it('finishes the same items after a restart cut it short', async () => {
@@ -120,6 +131,24 @@ describe('a digest', () => {
 })
 
 describe('an urgent proposal', () => {
+  it('waits out the quiet hours, and is brought once they end', async () => {
+    const goal = madeGoal(store)
+    now = new Date(2026, 5, 10, 23, 0).getTime()
+    propose(goal, 'At night', 1, true)
+    const shown = presenter()
+    expect([
+      await shown.presenter.urgent(goalBot()),
+      await shown.presenter.digest(goalBot())
+    ]).toEqual([0, 0])
+    expect([shown.note.mock.calls, alerting()]).toEqual([[], []])
+    now = new Date(2026, 5, 11, 2, 30).getTime()
+    expect(await shown.presenter.urgent(goalBot())).toBe(0)
+    now = new Date(2026, 5, 11, 8, 30).getTime()
+    store.expireProposals(now)
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
+    expect(alerting()).toEqual(['At night'])
+  })
+
   it('is presented by itself, twice a day at most', async () => {
     const goal = madeGoal(store)
     for (const title of ['One', 'Two', 'Three']) {
@@ -128,6 +157,8 @@ describe('an urgent proposal', () => {
     const shown = presenter()
     expect(await shown.presenter.urgent(goalBot())).toBe(2)
     expect(shown.alert).toHaveBeenCalledTimes(2)
+    expect(alerting()).toHaveLength(2)
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({ goalUrgent: { botId: 'bot-1' } })
     expect(store.listProposals('bot-1', { states: ['queued'] })).toHaveLength(1)
   })
 

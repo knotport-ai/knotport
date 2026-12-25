@@ -256,6 +256,7 @@ import {
   BotGoalSuggestionAct,
   BotGoalUpdate,
   BotProposalDraft,
+  BotProposalList,
   BotProposalRespond,
   BotProposalWithdraw
 } from './bots-goals-params'
@@ -1670,6 +1671,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
   'bots.proposals.draft': BotProposalDraft,
+  'bots.proposals.list': BotProposalList,
   'bots.proposals.respond': BotProposalRespond,
   'bots.proposals.withdraw': BotProposalWithdraw,
   'bots.request.outcome': BotRequestOutcomeParams,

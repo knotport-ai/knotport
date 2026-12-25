@@ -22,6 +22,7 @@ import {
   workerRowIsRunning
 } from './bot-activity-recorded-workers'
 import { handedAgentRows, type BotHandedAgentObservation } from './bot-activity-handed-agents'
+import type { BotGoalsSummary } from './bot-goal-views'
 import type { BotUpNext } from './bot-look-around'
 import { pendingWaits, waitDueAt } from '../automation-once'
 import { chatPaneKey } from '../agent-session/view/structured-agent-session-projection'
@@ -96,6 +97,8 @@ export type BotActivity = {
   waits: BotAutomationRow[]
   /** What the bot's looks found; absent while Look around is off. */
   upNext?: BotUpNext
+  /** What its goals have open; absent from older hosts and for a teammate. */
+  goals?: BotGoalsSummary
 }
 
 /** A worker the host recorded, with the chat or pane whose Dispatch started it. */

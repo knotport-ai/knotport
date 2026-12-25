@@ -65,7 +65,9 @@ export const BotGoalList = lazyZodSchema(() =>
     /** Absent: the bot whose chat ran the command. */
     botId: OptionalString,
     callerSessionId: OptionalString,
-    archived: z.boolean().optional()
+    archived: z.boolean().optional(),
+    /** Suggestions to read however they ended, for a card that shows one. */
+    suggestionIds: z.array(id('Missing suggestion id')).max(20).optional()
   })
 )
 
@@ -126,9 +128,21 @@ export const BotFindingList = lazyZodSchema(() =>
     callerSessionId: OptionalString,
     goalId: OptionalString,
     clusterId: OptionalString,
+    /** Only what this proposal cites. */
+    proposalId: OptionalString,
     /** Archived ones too. */
     raw: z.boolean().optional(),
     limit: z.number().int().min(1).max(200).optional()
+  })
+)
+
+/** A bot's proposals in front of its owner, or the named ones however they ended. */
+export const BotProposalList = lazyZodSchema(() =>
+  z.object({
+    botId: OptionalString,
+    callerSessionId: OptionalString,
+    goalId: OptionalString,
+    ids: z.array(id('Missing proposal id')).max(20).optional()
   })
 )
 

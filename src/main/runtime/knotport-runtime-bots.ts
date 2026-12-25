@@ -55,6 +55,7 @@ import {
   grantsOfBot,
   installConnectorGrantBots
 } from '../context-adapters/connector-policy-store'
+import { goalStoreFile } from '../bots/goals/goal-store-file'
 import type { GoalStoreRemote } from '../bots/goals/goal-store-ops'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 
@@ -263,7 +264,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
 
   /** Each bot's goals, findings and proposals, on this host. Per profile: a switch reads that one's. */
   get goals(): GoalStoreRemote {
-    return this.botsDb.goals(join(getProfileUserDataPath(), 'bot-goals.sqlite'))
+    return this.botsDb.goals(goalStoreFile(getProfileUserDataPath()))
   }
 
   private readonly botJournal = journaledItemsNotice(this, (scope) =>

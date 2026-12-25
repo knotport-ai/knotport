@@ -60,6 +60,10 @@ export class GoalStore extends GoalWorkStore {
     return suggestion?.botId === botId ? suggestion : null
   }
 
+  summary(botId: string) {
+    return this.suggestions.summary(botId)
+  }
+
   dismissedSuggestionTitles(botId: string) {
     return this.suggestions.dismissedTitles(botId)
   }
