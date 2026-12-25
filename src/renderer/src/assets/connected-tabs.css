@@ -22,7 +22,7 @@
 }
 
 [data-tab-strip-band='card'] {
-  background-color: color-mix(in srgb, var(--foreground) 5%, var(--tab-surface));
+  background-color: color-mix(in srgb, var(--foreground) 8%, var(--tab-surface));
 }
 
 /* One pixel taller than the strip, so the selected tab covers the hairline along the card's top edge. The top padding

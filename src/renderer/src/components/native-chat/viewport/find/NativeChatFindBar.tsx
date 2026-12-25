@@ -1,4 +1,12 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import './native-chat-find.css'
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -103,6 +111,32 @@ export function NativeChatFindBar({
     inputRef.current?.select()
   }, [inputRef, takeOpenFocus])
 
+  // Dismiss when pressing outside the popover and this pane's linked timeline drum; keep hidden tabs' retained find open.
+  const dismissOnOutsidePress = useEffectEvent(() => {
+    close({ restoreFocus: false })
+  })
+  useEffect(() => {
+    if (!isVisible) {
+      return
+    }
+    const ownerDocument = barRef.current?.ownerDocument ?? document
+    const onPointerDown = (event: PointerEvent): void => {
+      const target = event.target
+      const bar = barRef.current
+      if (!(target instanceof Node) || !bar || bar.contains(target)) {
+        return
+      }
+      const cap = timeline?.read().drum?.cap ?? null
+      const drumRoot = cap?.closest('[data-timeline-drum]') ?? cap
+      if (drumRoot?.contains(target)) {
+        return
+      }
+      dismissOnOutsidePress()
+    }
+    ownerDocument.addEventListener('pointerdown', onPointerDown, true)
+    return () => ownerDocument.removeEventListener('pointerdown', onPointerDown, true)
+  }, [barRef, isVisible, timeline])
+
   const status = incomplete
     ? t('components.native-chat.find.incomplete', 'Chat search incomplete')
     : !searchQuery && !filtering
@@ -170,7 +204,7 @@ export function NativeChatFindBar({
           type="button"
           variant="ghost"
           size="icon-xs"
-          onClick={close}
+          onClick={() => close()}
           className="shrink-0"
           title={closeLabel}
           aria-label={closeLabel}

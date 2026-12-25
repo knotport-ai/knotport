@@ -137,7 +137,7 @@
 }
 
 [data-browser-peek] {
-  --pane-header: color-mix(in srgb, var(--shell-card-surface) 56%, var(--background));
+  --pane-header: var(--shell-card-surface);
 }
 
 [data-browser-peek],
