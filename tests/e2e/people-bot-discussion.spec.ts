@@ -695,8 +695,11 @@ test.describe('the items panel of a group', () => {
     await expect(card).toContainText(`#3 ${TOPIC}`)
     const closed = page.locator('[data-delegation-panel-bucket="done"]')
     await expect(closed.locator('[data-delegation-panel-row]')).toContainText('#1')
-    await expect(row.locator('[data-participant="bot_ava"] img')).toBeVisible()
-    await expect(row.locator('[data-participant="bot_ben"] img')).toBeVisible()
+    // Both bots take part as one stitched square, in the place of one face.
+    const square = row.locator('[data-delegation-item-faces] [data-avatar-mosaic]')
+    await expect(square).toHaveCount(1)
+    await expect(square.locator('[data-mosaic-member="bot_ava"] img')).toBeVisible()
+    await expect(square.locator('[data-mosaic-member="bot_ben"] img')).toBeVisible()
 
     await row.locator('[data-delegation-item-open]').click()
     const pane = page.locator('[data-delegation-item]')
