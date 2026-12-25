@@ -112,7 +112,17 @@ export type UpdateStatus = (
       /** Optional so older paired clients keep rendering "up to date". */
       unsupportedSystemUpdate?: UnsupportedSystemUpdate
     }
-  | { state: 'downloading'; percent: number; version: string; activeNudgeId?: string }
+  | {
+      state: 'downloading'
+      percent: number
+      version: string
+      activeNudgeId?: string
+      /** Bytes received and expected so far; a differential download counts only changed blocks. */
+      transferred?: number
+      total?: number
+      /** Recent average download speed; older hosts omit all three byte fields. */
+      bytesPerSecond?: number
+    }
   | {
       state: 'downloaded'
       version: string

@@ -12,7 +12,7 @@ import { isMacInstallRequested } from '../mac-install/updater-mac-install'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 import { compareAppVersions } from '../../../shared/app-lifecycle/identity/app-version'
 import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
-import { supportsPublicMacRelease, checkPublicMacRelease } from '../releases/public-mac-release'
+import { supportsPublicMacRelease } from '../releases/public-mac-release'
 import {
   manifestFailure,
   PUBLIC_LOOKUP_FAILURE_COPY,
@@ -172,11 +172,8 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     const isSilent = (): boolean => refresh !== null && !this.publicManualCheck
     const fail = (message: string): void => this.failPublicCheck(message, isSilent())
     const installed = app.getVersion()
-    const result = await checkPublicMacRelease(
-      installed,
-      process.platform,
-      process.arch,
-      (url, init) => net.fetch(url, init)
+    const result = await this.publicUpdateOrigins.find(installed, (url, init) =>
+      net.fetch(url, init)
     )
     if (result.kind === 'current' || result.kind === 'available') {
       this.publicCadence.recordLookup()
@@ -249,9 +246,11 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       }
       try {
         // Pin to the exact release before asking Electron to parse its manifest. No download on check.
+        // Differential downloads reuse the cached previous ZIP and the published blockmaps; the
+        // rebuilt archive must still match the manifest's SHA-512, or a full download replaces it.
         const updater = this.getAutoUpdater()
         updater.allowPrerelease = false
-        updater.disableDifferentialDownload = true
+        updater.disableDifferentialDownload = false
         this.pinTeamApprovedReleaseFeed(release.feedUrl, team, [`v${release.version}`])
         const checked = await updater.checkForUpdates()
         const info = checked?.updateInfo
@@ -274,6 +273,11 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
         reason = publicMacInstallProblem(release, info, checked?.isUpdateAvailable === true)
       } catch (error) {
         reason = manifestFailure(error)
+      }
+      if (reason && release.origin === 'cdn') {
+        // The CDN's feed did not hold up; with the CDN cooling down, GitHub Releases answers instead.
+        this.publicUpdateOrigins.recordCdnFailure(reason)
+        return this.lookUpPublicRelease(team, options, refresh)
       }
     }
     if (!this.publicManualCheck && !this.areBackgroundUpdateChecksEnabled()) {

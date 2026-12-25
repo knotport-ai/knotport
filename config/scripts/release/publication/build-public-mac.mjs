@@ -12,6 +12,8 @@ import {
 } from '../../desktop-distribution/macos/contributor-unsigned.mjs'
 import { createUpdateManifestReleaseInfo } from './update-manifest-release-info.cjs'
 import { verifyPublicMacDmg } from './public-mac-dmg.mjs'
+import { blockmapName, verifyBlockmapMatchesArchive } from './public-mac-blockmap.mjs'
+import { releaseBuildFeedUrl } from './public-release-r2-plan.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
 
@@ -103,6 +105,12 @@ async function inspectRelease(directory, version, finalizing) {
   if (info.sha512 !== digest || (manifest.sha512 !== undefined && manifest.sha512 !== digest)) {
     throw new Error('Update archive digest mismatch')
   }
+  // Installed apps plan differential downloads from this file; without it every update is a full download.
+  await verifyBlockmapMatchesArchive(
+    join(directory, zip),
+    join(directory, blockmapName(zip)),
+    archive.size
+  )
   return { manifest, size: archive.size, installerPath }
 }
 
@@ -111,7 +119,13 @@ export async function buildPublicMac(file, identity) {
   if (!file || !isAbsolute(file)) {
     throw new Error('Supply --inventory with the absolute path to the reviewed release inventory')
   }
-  const env = { ...environmentForBuild(process.env), KNOTPORT_BUILD_IDENTITY: 'stable' }
+  // Unset keeps the app's default update CDN; `off` ships GitHub Releases alone.
+  const updateFeed = releaseBuildFeedUrl(process.env.KNOTPORT_UPDATE_CDN_URL)
+  const env = {
+    ...environmentForBuild(process.env),
+    KNOTPORT_BUILD_IDENTITY: 'stable',
+    ...(updateFeed ? { KNOTPORT_UPDATE_CDN_URL: updateFeed } : {})
+  }
   // Only the packaging process receives the signing and notarization environment.
   await runBuild(root, recipe, readInventory(file), (program, args) => {
     const packaging = args.includes('electron-builder')

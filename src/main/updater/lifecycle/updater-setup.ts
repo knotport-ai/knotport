@@ -198,7 +198,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     autoUpdater.autoDownload = false
     if (this.activeUpdateSource === 'release') {
       autoUpdater.allowDowngrade = false
-      autoUpdater.disableDifferentialDownload = publicDesktop
+      // Public releases publish a blockmap beside each ZIP, so updates download only changed blocks.
+      autoUpdater.disableDifferentialDownload = false
     }
     // Implicit quit install requires interactive mode and an explicit non-root/AppImage marker; serve requires handoff.
     this.implicitInstallOnQuit =

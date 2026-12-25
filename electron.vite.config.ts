@@ -234,6 +234,8 @@ export const electronViteConfig: UserConfig = {
       KNOTPORT_BUILD_IDENTITY: KNOTPORT_BUILD_IDENTITY_LITERAL,
       KNOTPORT_NIGHTLY_OWNER_HARDENING: KNOTPORT_NIGHTLY_OWNER_HARDENING_LITERAL,
       KNOTPORT_DIAGNOSTICS_TOKEN_URL: KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL,
+      // Public update CDN feed; release builds check it first (release:mac), the app falls back to its default.
+      KNOTPORT_UPDATE_CDN_URL: JSON.stringify(process.env.KNOTPORT_UPDATE_CDN_URL?.trim() || null),
       KNOTPORT_BUILD_COMMIT: KNOTPORT_BUILD_COMMIT_LITERAL,
       ...DARK_BUILD_DEFINES
     },

@@ -149,17 +149,28 @@ function fixture(
 }
 
 describe('draft publication', () => {
-  it('verifies the whole draft before one Latest transition, then reads all three downloads', async () => {
+  it('publishes the differential update blockmap beside the archive, installer and feed', () => {
+    expect(assetNames(version)).toEqual([
+      'Knotport-1.2.3-arm64.dmg',
+      'Knotport-1.2.3-arm64-mac.zip',
+      'Knotport-1.2.3-arm64-mac.zip.blockmap',
+      'latest-mac.yml'
+    ])
+  })
+  it('verifies the whole draft before one Latest transition, then reads every download', async () => {
     const { gh, request } = fixture(draft)
     await publishRelease(version, head, assets, previousVersion, gh, request)
     const calls = gh.mock.calls
     expect(calls[2]).toContain('draft=true')
-    expect(calls[3].slice(-3)).toEqual(assets.map((asset) => asset.path))
+    expect(calls[3].slice(-assets.length)).toEqual(assets.map((asset) => asset.path))
     expect(calls[4][1]).toMatch(/releases\/7$/)
     expect(calls[5][1]).toMatch(/git\/ref\/tags\/v1\.2\.3$/)
     expect(calls[6][1]).toMatch(/releases\/latest$/)
     expect(calls[7]).toEqual(expect.arrayContaining(['PATCH', 'draft=false', 'make_latest=true']))
-    expect(request).toHaveBeenCalledTimes(3)
+    expect(request).toHaveBeenCalledTimes(assets.length)
+    expect(request.mock.calls.map(([url]) => url.split('/').pop())).toContain(
+      'Knotport-1.2.3-arm64-mac.zip.blockmap'
+    )
   })
   it.each(['main', 'refs/heads/v1.2.3', 'a'.repeat(12)])(
     'rejects ambiguous commit input %s before creating a draft',
@@ -203,6 +214,10 @@ describe('draft publication', () => {
   it.each([
     ['failed upload', draft, true],
     ['absent asset', { ...draft, assets: draft.assets.slice(1) }],
+    [
+      'absent blockmap',
+      { ...draft, assets: draft.assets.filter((asset) => !asset.name.endsWith('.blockmap')) }
+    ],
     ['wrong release', { ...draft, id: 8 }],
     ...[{ state: 'new' }, { digest: null }, { digest: 'wrong' }, { size: 0 }].map((change) => [
       JSON.stringify(change),

@@ -12,6 +12,7 @@ import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-upda
 import type { PrimaryEventSuppression, UpdateCheckVariant } from './updater-types'
 import type { TeamUpdateApproval, TeamUpdatePolicy } from '../releases/updater-release-policy'
 import type { PublicMacRelease } from '../releases/public-mac-release'
+import { PublicUpdateOrigins } from '../releases/public-update-origins'
 
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 export const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
@@ -85,6 +86,8 @@ export abstract class UpdaterState {
   protected getAutomaticUpdates: (() => boolean) | null = null
   protected availableReleaseUrl: string | null = null
   protected publicMacRelease: PublicMacRelease | null = null
+  /** CDN first, GitHub Releases whenever the CDN is off, failing or behind. */
+  protected readonly publicUpdateOrigins = new PublicUpdateOrigins()
   protected publicMacDownloadVerifiedVersion: string | null = null
   /** Set for one install attempt; every abort clears it, so a later attempt waits for work again. */
   protected restartNowVersion: string | null = null

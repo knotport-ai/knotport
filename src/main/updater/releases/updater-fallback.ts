@@ -61,11 +61,15 @@ export function statusesEqual(left: UpdateStatus, right: UpdateStatus): boolean 
         Boolean(left.changelog) === Boolean(right.changelog)
       )
     case 'downloading':
+      // Byte counts and speed change between percent steps; the card shows them live.
       return (
         right.state === 'downloading' &&
         left.version === right.version &&
         left.activeNudgeId === right.activeNudgeId &&
-        left.percent === right.percent
+        left.percent === right.percent &&
+        left.transferred === right.transferred &&
+        left.total === right.total &&
+        left.bytesPerSecond === right.bytesPerSecond
       )
     case 'downloaded':
       return (
