@@ -1,10 +1,11 @@
-import { ipcMain, powerMonitor, session } from 'electron'
+import { ipcMain, net, powerMonitor, session } from 'electron'
 import { setPtyHostBindings } from '../ipc/pty/pty-host-bindings'
 import { electronRuntimeDesktopSurface } from './electron-runtime-desktop-surface'
 import { setRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import { installElectronBrowserCommands } from './electron-browser-commands'
 import { electronHttpClient } from './electron-http-client'
 import { setMainHttpClient } from '../network/http-client'
+import { setHostOnlineReader } from '../network/host-network-offline'
 import { setSpeechServiceFactoriesLoader } from '../speech/speech-runtime-service'
 import { setWorktreeWatcherRemoval } from '../workspaces/removal/worktree-watcher-removal'
 import { desktopWorktreeWatcherRemoval } from '../ipc/filesystem/watchers/filesystem-watcher'
@@ -25,6 +26,8 @@ export function installElectronNativeServices(): void {
   setDefaultProxySessionResolver(() => session.defaultSession)
   // Desktop integrations use Chromium networking; Node differs in proxy environment and user agent.
   setMainHttpClient(electronHttpClient)
+  // Only Chromium reads the OS connection state; Node hosts tell an outage from name lookups alone.
+  setHostOnlineReader(() => net.isOnline())
   // Only Electron supplies streaming speech services; other hosts reject speech calls.
   setSpeechServiceFactoriesLoader(() =>
     import('./electron-speech-services').then((module) => module.electronSpeechServiceFactories)

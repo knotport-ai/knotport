@@ -5,6 +5,7 @@ import {
 } from '../../../shared/agent-accounts/antigravity/antigravity-account-verification'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { legacyAgentSessionQuestionAnswers } from '../../../shared/agent-session/requests/prompts/agent-session-question-answer'
+import { agyStartupAuthIsTransient } from '../../antigravity/agy-auth-network-evidence'
 import { AcpAgentError, AcpRpcError, acpErrorDataWords } from '../transport/acp-errors'
 import { readAcpPermissionRequest } from '../protocol/acp-permission-requests'
 import {
@@ -287,6 +288,10 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
   staleModelOptionError: (error, value) =>
     isAntigravityUnknownModelIdError(acpErrorDataWords(error.data), value) ||
     isAntigravityUnknownModelIdError(error.message, value),
+  // agy answers a token refresh the network failed as "Authentication required" too.
+  startupAuthIsTransient: (_error, child) => agyStartupAuthIsTransient(child),
+  startupAuthTransientDetail:
+    "Antigravity couldn't reach Google to refresh its sign-in (network). Knotport retries when the connection is back.",
   // Not marked signed out: agy may already hold a refreshed token for the next prompt. A Google API
   // error leads with Google's sentence, its full line under Details.
   notification: (method, params, at) =>

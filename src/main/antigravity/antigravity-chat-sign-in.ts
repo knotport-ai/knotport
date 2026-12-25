@@ -8,7 +8,11 @@ import { spawnProcess } from '@knotport/process-host'
 import type * as accountTypes from '../../shared/agent-accounts/antigravity/antigravity-account-types'
 import { antigravityChatSignIn } from './antigravity-chat-account'
 import { agyOpensHostBrowser } from './antigravity-chat-credential'
-import { agyLoginFailure } from './antigravity-sign-in-failure'
+import {
+  agyLoginAlreadySignedIn,
+  agyLoginFailure,
+  SIGNED_IN_BUT_OFFLINE
+} from './antigravity-sign-in-failure'
 import { agyLoginAnswer, agyLoginLink } from './antigravity-sign-in-url'
 
 // Google's sign-in page stays usable about this long.
@@ -32,6 +36,9 @@ type Flow = {
 export type AntigravityChatSignInHost = {
   /** agy and the environment a chat on agy's own home runs it with. */
   agy(signal: AbortSignal): Promise<{ command: string; env: Record<string, string> }>
+  /** Whether a new agy session runs on the login agy already holds, asked when agy refuses to sign
+   *  in over it; false when Google can't be reached to refresh it. */
+  sessionsRun?(signal: AbortSignal): Promise<boolean>
   /** Runs synchronously before `signedIn` publishes so re-reads see invalidated caches. */
   beforeSignedIn?: () => void
   /** agy's login changed: whatever vouched for or ran on the previous one reads it again, and an
@@ -178,10 +185,17 @@ async function logIn(current: Flow, host: AntigravityChatSignInHost): Promise<st
       agy.once('error', reject)
       agy.once('close', resolve)
     })
-    return code === 0 ? null : agyLoginFailure(tail)
+    if (code === 0) {
+      return null
+    }
   } finally {
     signal.removeEventListener('abort', stop)
   }
+  // agy holds a login already: a chat that saw it signed out needs only a session that runs on it.
+  if (current.intent === 'signIn' && agyLoginAlreadySignedIn(tail) && host.sessionsRun) {
+    return (await host.sessionsRun(signal)) ? null : SIGNED_IN_BUT_OFFLINE
+  }
+  return agyLoginFailure(tail)
 }
 
 function receiveLine(current: Flow, line: string): void {

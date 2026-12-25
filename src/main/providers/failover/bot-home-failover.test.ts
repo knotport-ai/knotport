@@ -25,6 +25,8 @@ vi.mock('./session-failover-actions', () => ({
 }))
 vi.mock('../../bots/bot-provider-failover', () => ({ readReadyBotAgents: async () => ['codex'] }))
 vi.mock('./failover-agent-choice', () => ({ chooseFailoverAgent: () => 'codex' }))
+// This host is online, so an outage is the provider's own.
+vi.mock('../../network/host-network-offline', () => ({ hostNetworkOffline: async () => false }))
 // Failures these turns record stay in a ledger of this file's own: the shared test worker keeps
 // one module cache across files, so the process ledger would carry them into other suites.
 vi.mock('./provider-limit-ledger', async (original) => {

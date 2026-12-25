@@ -39,6 +39,7 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'providerExited',
   'restartFailed',
   'providerRejected',
+  /** The provider can't be reached for now; on a start, the network kept its sign-in from refreshing. */
   'providerUnavailable',
   'providerSafetyStopped',
   'providerResponseFailed',
@@ -95,7 +96,6 @@ export function isAgentSessionFailureKind(value: unknown): value is AgentSession
 
 /** Kinds only a status row reports: none is ever why a message was not sent. */
 const STATUS_ROW_ONLY_FAILURE_KINDS = [
-  'providerUnavailable',
   'providerSafetyStopped',
   'providerResponseFailed',
   'compactionFailed',

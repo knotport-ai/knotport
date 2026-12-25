@@ -80,6 +80,7 @@ export const ANTIGRAVITY_SESSION_STORE_HOOKS = {
         recordChild,
         args: launchArgs(input, slot.args),
         writableRoot: slot.gemini,
+        logDirectory: join(slot.store, 'log'),
         release,
         discardMigration,
         commitMigration: () => settle('commit')

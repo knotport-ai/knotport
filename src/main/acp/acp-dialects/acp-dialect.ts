@@ -44,6 +44,14 @@ export type AcpAdvertisedEfforts = {
 
 export type AcpListedModelChoice = { id: string; label: string; description?: string }
 
+/** What a child whose start was refused for sign-in leaves for its dialect to read. */
+export type AcpStartupAuthChild = {
+  pid?: number
+  env: Readonly<Record<string, string>>
+  /** Where the agent writes this process's own logs, in the store Knotport gave the chat. */
+  logDirectory?: string
+}
+
 export type AcpModelVariantFamilies = {
   collapseChoices(models: readonly AcpListedModelChoice[]): AcpListedModelChoice[]
   splitCurrent(
@@ -290,6 +298,11 @@ export type AcpDialect = {
     | Pick<AcpTurnEnding, 'stopReason' | 'usageLimit' | 'providerFailure' | 'failureFrame'>
     | undefined
   authenticationRequired?(error: AcpAgentError): boolean
+  /** A sign-in refusal while starting that a passing outage caused, such as a token refresh the
+   *  network failed: the start fails as unavailable for now, with `startupAuthTransientDetail`, is
+   *  retried, and is never read as signed out. */
+  startupAuthIsTransient?(error: AcpAgentError, child: AcpStartupAuthChild): Promise<boolean>
+  startupAuthTransientDetail?: string
   /** The agent dropped this session; only a new child can reopen it. */
   sessionLost?(error: AcpAgentError, sessionId: string): boolean
   /** A mapped failure notice says the agent dropped this session, though its prompt ends normally. */
