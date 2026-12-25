@@ -1,6 +1,13 @@
 // One host with its bots, for whole goal journeys: the real engine, RPC methods, item and goal files,
 // memory and phone gateway, on a clock the test moves.
-import './goal-journey-host.test-fixture'
+
+// First: it stands in for the host's edges before anything here loads them.
+import {
+  journeyEdges,
+  resetJourneyEdges,
+  type JourneyReply,
+  type JourneyRun
+} from './goal-journey-host.test-fixture'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,12 +33,6 @@ import { BotLookAroundStore } from '../bot-look-around-store'
 import { UnsettledBotSessions } from '../bot-unsettled-sessions'
 import { BotMemoryLedgerStore } from '../memory/ledger-store'
 import { runBotDream } from '../memory/dream-runtime'
-import {
-  journeyEdges,
-  resetJourneyEdges,
-  type JourneyReply,
-  type JourneyRun
-} from './goal-journey-host.test-fixture'
 import { JourneyCheckout } from './goal-journey-checkout.test-fixture'
 import { GoalStore } from './goal-store'
 import { remoteOf } from './goal-store.test-fixture'

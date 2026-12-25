@@ -120,15 +120,15 @@ describe('news from several places', () => {
     })
     slackSays('C1', { ref: 'm-1', text: 'Is 2.0 out?', at: Date.now(), author: 'Sam' })
     const [trigger] = journey.engine.triggers(0)
-    const delivered = await journey.engine.deliver({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a fact is built from these fields only.
+    const delivery = {
       kind: 'trigger',
       automationId: goalAutomationId('bot-1'),
       triggerId: trigger!.id,
       botId: 'bot-1',
       event: { key: 'd1', place: API, subject: `${API}#12`, occurredAt: Date.now() }
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a fact is built from these fields only.
-    } as unknown as Parameters<Journey['engine']['deliver']>[0])
-    expect(delivered).toBe(true)
+    } as unknown as Parameters<Journey['engine']['deliver']>[0]
+    expect(await journey.engine.deliver(delivery)).toBe(true)
     journey.answerWith((run) => {
       const found = promptFindings(run.text)
       const { proposals } = JSON.parse(proposesEach()(run))
