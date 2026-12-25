@@ -59,7 +59,7 @@ const BOT_BOUNDARY_RULES = (agent: BotAgent): string[] => [
     : []),
   "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree.",
   '- Write coordination rules, commit guidelines, worker specs and worker/bot messages in English; reply to your owner in their language.',
-  `- Silent reply: ${BOT_QUIET_MARKER}.${laterTurnRule(agent)}`,
+  `- Silent reply: ${BOT_QUIET_MARKER}.${laterTurnRule(agent)} A request your owner keeps repeating: offer once to watch it, \`${BOT_KNOTPORT_CLI} bot goal suggest\`.`,
   `- No secrets or credential asks. Friction: \`${BOT_KNOTPORT_CLI} friction report\`.`
 ]
 

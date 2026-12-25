@@ -242,6 +242,23 @@ import {
   ConnectorConnectWait
 } from './bots-connector-setup-params'
 import { BotDelegateParams, BotDelegationsParams, BotDiscussParams } from './bots-delegate-params'
+import {
+  BotFindingLink,
+  BotFindingList,
+  BotFindingRecord,
+  BotGoalArchive,
+  BotGoalConfirm,
+  BotGoalList,
+  BotGoalPropose,
+  BotGoalRefreshSuggestions,
+  BotGoalShow,
+  BotGoalSuggest,
+  BotGoalSuggestionAct,
+  BotGoalUpdate,
+  BotProposalDraft,
+  BotProposalRespond,
+  BotProposalWithdraw
+} from './bots-goals-params'
 import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
 import {
   BotItemsAdd,
@@ -1559,10 +1576,22 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.delegations': BotDelegationsParams,
   'bots.delete': BotDelete,
   'bots.discuss': BotDiscussParams,
+  'bots.findings.link': BotFindingLink,
+  'bots.findings.list': BotFindingList,
+  'bots.findings.record': BotFindingRecord,
   'bots.github.setDefaultBot': BotGitHubDefaultBot,
   'bots.github.state': null,
   'bots.github.unlink': BotGitHubUnlink,
   'bots.github.users': BotGitHubUsers,
+  'bots.goals.archive': BotGoalArchive,
+  'bots.goals.confirm': BotGoalConfirm,
+  'bots.goals.dismissSuggestion': BotGoalSuggestionAct,
+  'bots.goals.list': BotGoalList,
+  'bots.goals.propose': BotGoalPropose,
+  'bots.goals.refreshSuggestions': BotGoalRefreshSuggestions,
+  'bots.goals.show': BotGoalShow,
+  'bots.goals.suggest': BotGoalSuggest,
+  'bots.goals.update': BotGoalUpdate,
   'bots.googleSetup.answer': GoogleSetupAnswer,
   'bots.googleSetup.importHostKey': GoogleSetupImportHostKey,
   'bots.googleSetup.read': GoogleSetupRead,
@@ -1640,6 +1669,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reservation': BotOfferKey,
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.proposals.draft': BotProposalDraft,
+  'bots.proposals.respond': BotProposalRespond,
+  'bots.proposals.withdraw': BotProposalWithdraw,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,

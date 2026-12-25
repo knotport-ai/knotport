@@ -42,6 +42,7 @@ import {
 } from './acp-visuals-instructions'
 import { withAcpToolFreeFolder } from '../session/acp-tool-free-run'
 import { withoutCallerIdentity } from '../../runtime/agent-session/environment/structured-session-child-env'
+import type { AcpReadOnlyMode } from '../session/acp-read-only-run'
 import type { ResolvedTurnToolPolicy } from '../../bots/shared-groups/non-owner-tool-policy'
 import { finalizeAcpLaunchConfinement } from './acp-confinement'
 
@@ -66,6 +67,8 @@ export type AcpStructuredLaunch = { sandbox?: AgentSandboxLaunchOptions } & Stru
     fullAccess: boolean
     /** A tool-free run (`StructuredAgentLaunchBasis.toolFree`) and the empty folder it starts in. */
     toolFree?: { cwd: string }
+    /** A bot's look or prep run: the host answers its requests, since nobody is watching. */
+    readOnly?: AcpReadOnlyMode
     /** Non-null when this ACP session runs under hard non-owner/UCP confinement. */
     confinedPolicy?: ResolvedTurnToolPolicy
     /** The bot's own tools and `spec.ownMcpServers`, opened with each session; absent: none. */
@@ -267,6 +270,9 @@ export function acpStructuredLaunchPart(
           : mcpServers.length > 0
             ? { mcpServers }
             : {}),
+        ...(basis.readOnly && basis.readOnly !== 'reply-only' && !confinedPolicy
+          ? { readOnly: basis.readOnly }
+          : {}),
         ...acpInstructionsLaunchFields(instructions),
         ...(tools.botId || basis.readOnly ? { botScopedMcp: true as const } : {}),
         ...(toolsKey ? { toolsKey } : {}),

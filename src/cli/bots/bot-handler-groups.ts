@@ -38,6 +38,23 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     load: async () => (await import('./bot-look-around.js')).BOT_LOOK_AROUND_HANDLERS
   },
   {
+    name: 'bot-goals',
+    keys: [
+      'bot goal create',
+      'bot goal suggest',
+      'bot goal list',
+      'bot goal show',
+      'bot goal set',
+      'bot goal archive',
+      'bot finding record',
+      'bot finding link',
+      'bot finding list',
+      'bot proposal draft',
+      'bot proposal withdraw'
+    ],
+    load: async () => (await import('./bot-goals.js')).BOT_GOAL_HANDLERS
+  },
+  {
     name: 'bot-fallbacks',
     keys: ['bot fallbacks', 'bot fallbacks set'],
     load: async () => (await import('./bot-fallbacks.js')).BOT_FALLBACK_HANDLERS

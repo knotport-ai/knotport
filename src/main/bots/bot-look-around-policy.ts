@@ -23,8 +23,10 @@ export const LOOK_AROUND_REFUSAL =
   'Looking around can only read. Suggest this as a next step instead.'
 
 /** How a read-only session is held: a look reads through the allow-list below; a reply-only run
- *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Knotport commands at all. */
-export type ReadOnlySessionMode = 'look-around' | 'reply-only'
+ *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Knotport commands at all;
+ *  a goal's prep run reads as a look does and may also edit files in its own worktree
+ *  (goals/goal-prep-policy.ts). */
+export type ReadOnlySessionMode = 'look-around' | 'reply-only' | 'goal-prep'
 
 /** A reply-only run needs no tools at all, so every agent runs it tool-free: launches that can't
  *  turn tools off refuse every request and are stopped at their first tool call. */

@@ -1,3 +1,4 @@
+import { runtimeGoals } from '../bots/goals/goals-runtime'
 import { ConnectorBotPurposes } from './connector-bot-purposes'
 import {
   onGatewayRouteChanged,
@@ -135,11 +136,15 @@ export function createConnectorCloud({
   // Batches held when Knotport last quit go out when due.
   prWaker.resume()
   const muteDeps = threadMuteDeps(runtime, store)
-  const wantsConnector = () =>
-    hostNeedsConnector(
-      store.getBots?.() ?? [],
-      connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId))
+  const goals = runtimeGoals(runtime)
+  // The owner's automations come first; goals take the places they leave.
+  const triggers = () => {
+    const automations = connectorTriggers(store.listAutomations(), (hookId) =>
+      webhooks.pausing(hookId)
     )
+    return [...automations, ...goals.triggers(automations.length)]
+  }
+  const wantsConnector = () => hostNeedsConnector(store.getBots?.() ?? [], triggers())
   const gatewayOnly = () => gatewayNetworkEnabled() && !wantsConnector()
   return new ConnectorCloud({
     userDataPath,
@@ -179,9 +184,9 @@ export function createConnectorCloud({
             : undefined
         ])
       },
-      triggers: () =>
-        connectorTriggers(store.listAutomations(), (hookId) => webhooks.pausing(hookId)),
-      runTrigger: (delivery) =>
+      triggers,
+      runTrigger: async (delivery) =>
+        (await goals.deliver(delivery)) ||
         runTriggerDelivery(
           {
             automations: store.listAutomations(),
@@ -269,6 +274,7 @@ export function createConnectorCloud({
         gitHubInstallations.onChange(listener)
         purposes.onChange(listener)
         google.onChange(listener)
+        goals.onTriggersChanged(listener)
         webhooks.onConfirmed(listener)
       }
     }

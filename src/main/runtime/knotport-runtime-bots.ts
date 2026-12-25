@@ -55,6 +55,7 @@ import {
   grantsOfBot,
   installConnectorGrantBots
 } from '../context-adapters/connector-policy-store'
+import type { GoalStoreRemote } from '../bots/goals/goal-store-ops'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 
 export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeamShare {
@@ -126,7 +127,13 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
       this.lookAround.forget(botId)
       this.botModelPolicies.forget(botId)
       this.unsettledBotSessions.forget(botId)
-      await Promise.all([this.botWork.forgetBot(botId), this.botItems.forgetBot(botId)])
+      await Promise.all([
+        this.botWork.forgetBot(botId),
+        this.botItems.forgetBot(botId),
+        this.goals.forgetBot(botId).catch((error: unknown) => {
+          console.warn("[bots] could not remove a deleted bot's goals", error)
+        })
+      ])
       this.bots.memory.removed(botId)
       await this.forgetSharedBot(botId)
       void this.bots.slackIcons.forget(botId).catch(() => undefined)
@@ -253,6 +260,11 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
+
+  /** Each bot's goals, findings and proposals, on this host. Per profile: a switch reads that one's. */
+  get goals(): GoalStoreRemote {
+    return this.botsDb.goals(join(getProfileUserDataPath(), 'bot-goals.sqlite'))
+  }
 
   private readonly botJournal = journaledItemsNotice(this, (scope) =>
     this.botChangeNotices.changed(scope)

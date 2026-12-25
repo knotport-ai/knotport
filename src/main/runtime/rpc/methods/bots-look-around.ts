@@ -17,6 +17,10 @@ import {
 import type { Bot } from '../../../../shared/bot-types'
 import { resolve, suggest } from '../../../bots/bot-look-around-state'
 import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
+import {
+  mirrorSuggestion,
+  settleProposalOfSuggestion
+} from '../../../bots/goals/goal-suggestion-mirror'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
 import { noteInChat } from '../../../bots/bot-chat-status-line'
@@ -107,6 +111,7 @@ export const BOT_LOOK_AROUND_METHODS = [
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
+      mirrorSuggestion(runtime, botId, input)
       return { suggestion: { id: outcome.suggestion.id, title: outcome.suggestion.title } }
     }
   }),
@@ -124,6 +129,12 @@ export const BOT_LOOK_AROUND_METHODS = [
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
+      settleProposalOfSuggestion(
+        context.runtime,
+        params.botId,
+        outcome.suggestion.title,
+        'accepted'
+      )
       // The client puts this in the bot's message box, unsent.
       return { ask: outcome.suggestion.ask }
     }
@@ -142,6 +153,12 @@ export const BOT_LOOK_AROUND_METHODS = [
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
+      settleProposalOfSuggestion(
+        context.runtime,
+        params.botId,
+        outcome.suggestion.title,
+        'declined'
+      )
       return { dismissed: true }
     }
   }),

@@ -95,3 +95,46 @@ export async function revalidateGitHubRestJson(
     }
   }
 }
+
+export type GitHubConditionalRead =
+  | { notModified: true; etag: string }
+  | { notModified: false; etag: string | null; body: string }
+
+/** One read against an ETag the caller keeps, so it stays conditional across a restart. A 304 spends
+ *  no primary quota and is counted as none. */
+export async function readGitHubRestIfChanged(
+  repository: GitHubApiRepository,
+  endpoint: string,
+  options: GitHubRepoExecOptions,
+  etag: string | null
+): Promise<GitHubConditionalRead> {
+  const execution = { ...options, ...githubHostExecOptions(repository) }
+  const args = ['api', endpoint, '--include']
+  if (etag) {
+    args.push('-H', `If-None-Match: ${etag}`)
+  }
+  let stdout: string
+  try {
+    stdout = (await ghExecFileAsync(args, execution)).stdout
+  } catch (error) {
+    // gh exits with a failure on 304, headers and all.
+    const failed = extractExecError(error).stdout
+    if (!etag || !failed || parseResponse(failed)?.status !== 304) {
+      throw error
+    }
+    return { notModified: true, etag }
+  }
+  const response = parseResponse(stdout)
+  if (response?.status === 304 && etag) {
+    return { notModified: true, etag }
+  }
+  if (response?.status !== 200) {
+    throw new Error(
+      response
+        ? `Unexpected GitHub REST response: HTTP ${response.status}`
+        : 'GitHub REST response is missing HTTP headers'
+    )
+  }
+  noteRepositoryRateLimitSpend(repository, 'core', 1, execution)
+  return { notModified: false, etag: response.etag ?? null, body: response.body }
+}

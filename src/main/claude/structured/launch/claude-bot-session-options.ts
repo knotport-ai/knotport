@@ -69,7 +69,7 @@ export async function claudeBotSessionOptions(
   const restrictionOptions: ClaudeReadOnlyOptions = basis.confinedPolicy
     ? claudeConfinedNonOwnerOptions(basis.confinedPolicy)
     : basis.readOnly
-      ? claudeReadOnlyOptions(basis.readOnly)
+      ? claudeReadOnlyOptions(basis.readOnly, shellContext?.cwd)
       : preToolUse.length > 0
         ? { hooks: { PreToolUse: [{ hooks: preToolUse }] } }
         : {}

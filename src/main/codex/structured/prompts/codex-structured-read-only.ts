@@ -130,12 +130,13 @@ export function codexReadOnlyAnswer(
 ): { result: unknown } | { error: string } | null {
   switch (request.method) {
     case CODEX_COMMAND_APPROVAL_METHOD: {
-      const command = mode === 'look-around' ? requestedCommand(request.params) : null
+      const command = mode === 'reply-only' ? null : requestedCommand(request.params)
       const allowed =
         command !== null &&
         lookAroundShellDecision(command, codexCommandShells()).decision === 'allow'
       return { result: { decision: allowed ? 'accept' : 'decline' } }
     }
+    // A prep run's edits inside its worktree need no approval; one that asks reaches outside it.
     case CODEX_FILE_CHANGE_APPROVAL_METHOD:
       return { result: { decision: 'decline' } }
     case CODEX_MCP_ELICITATION_METHOD:
@@ -143,9 +144,9 @@ export function codexReadOnlyAnswer(
     case CODEX_USER_INPUT_METHOD:
       return {
         error:
-          mode === 'look-around'
-            ? 'Nobody is watching a look-around run to answer.'
-            : REPLY_ONLY_REFUSAL
+          mode === 'reply-only'
+            ? REPLY_ONLY_REFUSAL
+            : 'Nobody is watching a look-around run to answer.'
       }
     default:
       return null

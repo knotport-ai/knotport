@@ -93,6 +93,7 @@ async function composedPart<L>(
     ? 'reply-only'
     : (sources.readOnlySession?.(record.sessionId) ?? null)
   const toolFree = confinedPolicy !== null || toolFreeSession(readOnly)
+  const prepFolder = readOnly === 'goal-prep' && !nonOwnerPolicy ? await launchDirectory() : null
   let scratchDir: string | undefined
   const basis: StructuredAgentLaunchBasis = {
     record,
@@ -167,6 +168,8 @@ async function composedPart<L>(
     toolFree,
     confinedPolicy,
     nonOwner: nonOwnerPolicy !== null,
+    // A prep run's own worktree is the one folder it may write in.
+    ...(prepFolder === null ? {} : { conversationEditFolder: () => prepFolder }),
     ...(nonOwnerPolicy && !readOnly ? sharedChatToolAccess(sources, record.sessionId) : {})
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.

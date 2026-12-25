@@ -18,6 +18,7 @@ import { writeInChat } from '../bot-chat-status-line'
 import { withBackgroundRun } from '../bot-background-run-history'
 import { botHomeFolder } from '../bot-home'
 import type { BotTidyUpState } from '../bot-look-around-state'
+import { consolidateGoalFeedback } from '../goals/goal-feedback-memory'
 import { CONSOLIDATION_IDLE_MS, runDreamConsolidation } from './consolidator'
 import { dreamBotSessions, gatherDreamSignals } from './dream-sources'
 import { BotMemoryError } from './ledger-io'
@@ -108,6 +109,11 @@ export async function runBotDream(
       gather: (window: { since: number; through: number }) =>
         gatherDreamSignals(runtime, bot, window)
     }
+    // What the owner's answers to proposals taught joins the memory this Dream then reads. Goals that
+    // can't be read never hold it up.
+    await consolidateGoalFeedback(runtime, bot).catch((error: unknown) =>
+      console.warn('[goals] feedback could not be written to memory', error)
+    )
     const result = await runDreamConsolidation({
       ...options,
       ...(useAgent && {

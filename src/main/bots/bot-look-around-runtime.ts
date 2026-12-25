@@ -20,6 +20,8 @@ import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
+import { runUsageLimitOf } from './bot-run-usage-limit'
+import { bindGoalsToAutomations } from './goals/goals-runtime'
 import { tickBotDream } from './memory/dream-runtime'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
@@ -49,20 +51,7 @@ export function runtimeLookAroundRunner(runtime: KnotportRuntimeService): BotLoo
     sessions: runtimeBotAutomationSessions(runtime),
     stopTurn: botTurns.stop,
     turnRunning: botTurns.running,
-    usageLimitOf: async (sessionId) => {
-      const host = await requireStructuredHost(runtime)
-      const cut = await (await host.journalReads(sessionId)).usageLimitCut()
-      if (!cut) {
-        return null
-      }
-      // The saved account the cut's launch ran on, when its record still names that launch.
-      const launched = host.deps.store.getRecord(sessionId)?.launchedAccount
-      const accountId = launched?.fence === cut.fence ? launched?.accountId : undefined
-      return {
-        ...(cut.resetsAt === undefined ? {} : { resetsAt: cut.resetsAt }),
-        ...(accountId ? { accountId } : {})
-      }
-    },
+    usageLimitOf: (sessionId) => runUsageLimitOf(runtime, sessionId),
     selectedAccount: (agent) =>
       selectedSavedAccount(agent, runtime.requireStore().getSettings().antigravityChatAuth),
     usageLimitContinues: async (sessionId) => {
@@ -116,7 +105,7 @@ function watchContinuedLooksOnce(runtime: KnotportRuntimeService): void {
     })
 }
 
-/** Looks, Dream and usage-limit waits ride the host's automation scheduler: its minute tick,
+/** Looks, goals, Dream and usage-limit waits ride the host's automation scheduler: its minute tick,
  *  while it runs. */
 export function bindLookAroundToAutomations(
   service: Pick<AutomationService, 'onTick'>,
@@ -139,6 +128,7 @@ export function bindLookAroundToAutomations(
     }
     if (enabled) {
       void tickBotDream(runtime).catch(() => console.warn('[bots] Dream tick failed'))
+      bindGoalsToAutomations(runtime)
     }
     // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.
     void Promise.resolve()
