@@ -12,16 +12,19 @@ import * as hosts from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
 import type { BotActivity } from '../../../../../shared/bots/bot-activity-model'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
+import { botItemSnoozePresets } from '../../../../../shared/bots/bot-item-snooze'
 import { canMakeOngoingGoal } from '../items/BotItemOngoingGoal'
 import { showBotPanelView } from '../use-bot-panel-memory'
 import { BotGoalAutonomyMenu } from './BotGoalAutonomyMenu'
 import { BotProposalCard } from './BotProposalCard'
+import { firstWeekDaysLeft } from './bot-goal-copy'
 import {
   ciGoal,
   flakyProposal,
   goalsNow,
   newGoal,
-  sampleGoalResults
+  sampleGoalResults,
+  sampleGoals
 } from './bot-goals.test-fixture'
 
 const activity: BotActivity = {
@@ -105,7 +108,7 @@ it('sends each answer, and asks before a watching goal may draft', async () => {
       ...more
     })
   for (const [name, response] of [
-    ['Start', 'accept'],
+    ['Go ahead', 'accept'],
     ['Not now', 'not_now'],
     ['Less like this', 'less_like_this'],
     ['Prepare drafts next time', 'auto_draft_next']
@@ -119,8 +122,55 @@ it('sends each answer, and asks before a watching goal may draft', async () => {
   call.mockClear()
   fireEvent.click(screen.getByRole('button', { name: 'Prepare drafts next time' }))
   expect(call).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Start and allow drafts' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Go ahead and allow drafts' }))
   answered('auto_draft_next', { allowDrafts: true })
+})
+
+it('snoozes the item that carries a proposal in one click, and says until when', async () => {
+  const call = vi.spyOn(hosts, 'callBotRpc').mockResolvedValue({})
+  const card = (snoozedUntil: number | null, item = true) => {
+    const { item: _item, ...rest } = flakyProposal
+    const proposal = item ? { ...rest, item: { snoozedUntil, othersLastEventId: 'e7' } } : rest
+    return <BotProposalCard bot={cos} proposal={proposal} autonomy="prep" now={goalsNow} />
+  }
+  const shown = render(card(null))
+  fireEvent.click(screen.getByRole('button', { name: 'Snooze' }))
+  expect(call).toHaveBeenLastCalledWith(cos, 'bots.items.owner.snooze', {
+    botId: cos.id,
+    items: [{ item: flakyProposal.itemUid, othersLastEventId: 'e7' }],
+    until: botItemSnoozePresets(Date.now()).find(({ id }) => id === 'tomorrow')?.at
+  })
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Go ahead' })).toHaveProperty('disabled', false)
+  )
+  shown.rerender(card(goalsNow + 86_400_000))
+  expect(screen.getByText(/^Snoozed until /)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Snooze' })).toBeNull()
+  // Nothing to snooze once its item stopped asking.
+  shown.rerender(card(null, false))
+  expect(screen.queryByRole('button', { name: 'Snooze' })).toBeNull()
+})
+
+it('counts a first week as seven days at most, whichever minute the clock is at', () => {
+  const day = 86_400_000
+  expect(firstWeekDaysLeft(goalsNow + 7 * day, goalsNow - 60_000)).toBe(7)
+  expect(firstWeekDaysLeft(goalsNow + 7 * day, goalsNow)).toBe(7)
+  expect(firstWeekDaysLeft(goalsNow + 5.5 * day, goalsNow)).toBe(6)
+  expect(firstWeekDaysLeft(goalsNow + 1, goalsNow)).toBe(1)
+  expect(firstWeekDaysLeft(goalsNow - 1, goalsNow)).toBe(1)
+})
+
+it('says in one line when new signals could not be read', async () => {
+  const results = {
+    ...sampleGoalResults,
+    'bots.goals.list': { ...sampleGoals, trouble: { retryAt: Date.now() + 600_000 } }
+  }
+  stubBotPanel(activity, cos, [], [], results)()
+  showBotPanelView(cos.id, 'goals')
+  render(panel())
+  expect(
+    await screen.findByText(/^Could not go through new signals\. Trying again \d/)
+  ).toBeTruthy()
 })
 
 it('offers an ongoing goal only for the owner’s finished items', () => {

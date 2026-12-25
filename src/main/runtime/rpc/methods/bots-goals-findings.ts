@@ -14,7 +14,7 @@ import { settleSuggestionOfProposal } from '../../../bots/goals/goal-suggestion-
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
-import { goalView, proposalView } from './bots-goals-views'
+import { goalView, proposalView, proposalViews } from './bots-goals-views'
 import { ownerActor } from './bots-items-owner-person'
 import { GOAL_PROPOSAL_REFUSALS } from '../../../bots/goals/goal-store-types'
 
@@ -116,13 +116,14 @@ export const BOT_GOAL_FINDING_METHODS = [
       const bot = goalReader(params, context)
       const { goalId, ids } = params
       return {
-        proposals: (
+        proposals: await proposalViews(
+          context.runtime,
           await context.runtime.goals.listProposals(bot.id, {
             ...(goalId ? { goalId } : {}),
             // Named ones are read however they ended; otherwise only what waits for an answer.
             ...(ids ? { ids } : { states: ['presented'] })
           })
-        ).map(proposalView)
+        )
       }
     }
   }),

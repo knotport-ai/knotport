@@ -4,7 +4,7 @@ import { goalDigestDueAt, type GoalCadence } from '../../../shared/bots/bot-goal
 import { startOfLocalDay } from '../../../shared/automations/scheduling/automation-cron-occurrence'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
 import type { GovernorState } from '../../../shared/orchestration/scheduler'
-import type { GoalTriageRunCounts } from './goal-runs'
+import type { GoalTriageRecord, GoalTriageRunCounts } from './goal-runs'
 
 export type GoalTriageAsk = 'delta' | 'urgent'
 
@@ -17,6 +17,8 @@ export type GoalAdmissionReading = {
   usageLimited: boolean
   /** Another turn or background run of this bot is going. */
   busy: boolean
+  /** The last runs failed, and the next try is not due. */
+  coolingDown: boolean
   runsToday: GoalTriageRunCounts
   /** A digest is due soon enough that waiting any longer would miss it. */
   lastChance: boolean
@@ -33,6 +35,7 @@ export type GoalDeferral =
   | 'battery'
   | 'unknown'
   | 'usage_limit'
+  | 'cooling_down'
   | 'busy'
   | 'budget'
 
@@ -43,6 +46,9 @@ export function admitGoalTriage(ask: GoalTriageAsk, at: GoalAdmissionReading): G
   }
   if (at.usageLimited) {
     return defer('usage_limit')
+  }
+  if (at.coolingDown) {
+    return defer('cooling_down')
   }
   if (at.busy) {
     return defer('busy')
@@ -66,6 +72,18 @@ export function admitGoalTriage(ask: GoalTriageAsk, at: GoalAdmissionReading): G
     return at.batteryOnly ? (at.lastChance ? { admit: true } : defer('battery')) : defer('pressure')
   }
   return { admit: true }
+}
+
+const MINUTE_MS = 60 * 1000
+/** How long the next try waits after one failed run, two, and three or more in a row. */
+export const TRIAGE_RETRY_MS = [5 * MINUTE_MS, 15 * MINUTE_MS, 60 * MINUTE_MS] as const
+
+/** When a run may be tried again after the last ones failed; null when none did. */
+export function goalTriageRetryAt(
+  record: Pick<GoalTriageRecord, 'failures' | 'lastFailedAt'>
+): number | null {
+  const wait = TRIAGE_RETRY_MS[Math.min(record.failures, TRIAGE_RETRY_MS.length) - 1]
+  return wait === undefined || record.lastFailedAt === null ? null : record.lastFailedAt + wait
 }
 
 /** How long before a digest its findings are read at the latest. */

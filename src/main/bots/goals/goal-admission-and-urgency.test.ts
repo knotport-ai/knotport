@@ -15,6 +15,7 @@ const ready: GoalAdmissionReading = {
   pressure: 'steady',
   batteryOnly: false,
   usageLimited: false,
+  coolingDown: false,
   busy: false,
   runsToday: { total: 0, urgent: 0 },
   lastChance: false
@@ -32,6 +33,8 @@ describe('when a triage run may start', () => {
     ['asleep', 'delta', { fullWake: false }, 'asleep'],
     ['asleep', 'urgent', { fullWake: false }, 'asleep'],
     ['at a usage limit', 'urgent', { usageLimited: true }, 'usage_limit'],
+    ['after failed runs', 'delta', { coolingDown: true }, 'cooling_down'],
+    ['after failed runs', 'urgent', { coolingDown: true }, 'cooling_down'],
     ['in another turn', 'urgent', { busy: true }, 'busy'],
     ['with no reading', 'delta', { pressure: 'unknown' }, 'unknown'],
     ['critically loaded', 'urgent', { pressure: 'urgent' }, 'pressure'],

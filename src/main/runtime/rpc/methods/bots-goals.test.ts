@@ -8,7 +8,7 @@ import { BotItemsStore } from '../../../bots/bot-items-store'
 import type { GoalPresenter } from '../../../bots/goals/goal-digest'
 import { GoalPresenter as Presenter } from '../../../bots/goals/goal-digest'
 import { settleProposalsOfItems } from '../../../bots/goals/goal-item-settlement'
-import { carryProposal } from '../../../bots/goals/goal-proposal-item'
+import { carryProposal, closeProposalItem } from '../../../bots/goals/goal-proposal-item'
 import { GOAL_ANSWERS } from '../../../../shared/bots/bot-goal-answers'
 import type { GoalStore } from '../../../bots/goals/goal-store'
 import {
@@ -109,7 +109,7 @@ function rig() {
   const presenter: GoalPresenter = new Presenter({
     store: () => runtime.goals,
     carry: (owner, proposal) => carryProposal(runtime, owner, proposal),
-    note: () => {},
+    note: async () => {},
     alert: async () => {},
     now: () => WEDNESDAY
   })
@@ -146,6 +146,37 @@ describe('asking for a goal', () => {
     })
     await expect(call('bots.goals.confirm', confirm)).rejects.toThrow()
     expect(goals.goals('bot-1')).toHaveLength(1)
+  })
+
+  it('names the goal a suggestion became as it stands, ended ones too', async () => {
+    const { call, bot } = rig()
+    const id = suggestionId(await bot('bots.goals.propose', { goal }))
+    const named = () => call('bots.goals.list', { botId: 'bot-1', suggestionIds: [id] })
+    expect((await named()).namedGoals).toEqual([])
+    await call('bots.goals.confirm', { botId: 'bot-1', suggestionId: id })
+    const [made] = goals.goals('bot-1')
+    const patch = { title: 'Renamed', status: 'paused' }
+    await call('bots.goals.update', { botId: 'bot-1', goalId: made!.id, patch })
+    expect((await named()).namedGoals).toEqual([
+      { suggestionId: id, id: made!.id, title: 'Renamed', status: 'paused' }
+    ])
+    await call('bots.goals.archive', { botId: 'bot-1', goalId: made!.id })
+    expect(await named()).toMatchObject({ goals: [], namedGoals: [{ status: 'archived' }] })
+  })
+
+  it('says when runs keep failing, from the second one', async () => {
+    const { call } = rig()
+    const fail = (sessionId: string, at: number) => {
+      const run = { botId: 'bot-1', trigger: 'delta', findingsIn: 1 } as const
+      goals.beginTriage({ ...run, sessionId, startedAt: at })
+      goals.endTriage(sessionId, at, 'failed')
+    }
+    fail('one', WEDNESDAY)
+    expect(await call('bots.goals.list', { botId: 'bot-1' })).not.toHaveProperty('trouble')
+    fail('two', WEDNESDAY + 1)
+    expect(await call('bots.goals.list', { botId: 'bot-1' })).toMatchObject({
+      trouble: { retryAt: WEDNESDAY + 1 + 15 * 60_000 }
+    })
   })
 
   it('refuses a group’s goal when it is asked for', async () => {
@@ -346,14 +377,59 @@ describe('a proposal on its item', () => {
 
   it.each([
     [GOAL_ANSWERS.accept, 'accepted'],
-    [GOAL_ANSWERS.not_now, 'declined'],
-    ['Yes, but only on staging', 'accepted']
+    [GOAL_ANSWERS.not_now, 'declined']
   ])('learns "%s" from the item itself', async (text, state) => {
     const { runtime, proposal, uid } = await presented()
-    items.ownerComment(uid, text, { kind: 'owner' })
+    items.ownerComment(uid, text, { kind: 'owner', device: 'device-1' })
     expect([...(await settleProposalsOfItems(runtime, [uid]))]).toEqual(['bot-1'])
     expect(goals.proposal(proposal.id)?.state).toBe(state)
+    expect(goals.owedFeedback('bot-1')).toMatchObject([
+      { kind: state === 'accepted' ? 'accepted' : 'not_now' }
+    ])
     expect((await settleProposalsOfItems(runtime, [uid])).size).toBe(0)
+  })
+
+  it.each([
+    'No, leave the parser alone.',
+    '\u4e0d\u8981\uff0c\u5148\u522b\u52a8\u3002',
+    'Yes, but only on staging'
+  ])(
+    'leaves the proposal as it is when the owner writes "%s", and the bot hears it',
+    async (text) => {
+      const { runtime, call, respond, proposal, uid } = await presented()
+      items.ownerComment(uid, text, { kind: 'owner' })
+      await settleProposalsOfItems(runtime, [uid])
+      expect(goals.proposal(proposal.id)?.state).toBe('presented')
+      expect(goals.owedFeedback('bot-1')).toEqual([])
+      expect(items.owedMail(0).mails[0]?.changes[0]?.event.data).toMatchObject({ text })
+      expect(needsYou()).toBe(0)
+      // Time running out ends the proposal, never what the two of them are doing about it.
+      await closeProposalItem(runtime, goals.proposal(proposal.id)!, 'expired')
+      expect(items.get(uid)?.status).toBe('working')
+      // The answer is still open to them.
+      await call('bots.proposals.respond', { ...respond, response: 'accept' })
+      expect(goals.proposal(proposal.id)?.state).toBe('accepted')
+    }
+  )
+
+  it('is passed on in the panel after the owner wrote about it', async () => {
+    const { runtime, call, respond, proposal, uid } = await presented()
+    items.ownerComment(uid, 'Why this one?', { kind: 'owner' })
+    await settleProposalsOfItems(runtime, [uid])
+    await call('bots.proposals.respond', { ...respond, response: 'not_now' })
+    expect(goals.proposal(proposal.id)?.state).toBe('declined')
+    expect(items.get(uid)?.status).toBe('canceled')
+  })
+
+  it('tells a client what snoozing its item needs, while it waits there', async () => {
+    const { call, uid } = await presented()
+    const read = async () => (await call('bots.proposals.list', { botId: 'bot-1' })).proposals
+    expect(await read()).toMatchObject([{ item: { snoozedUntil: null } }])
+    const until = Date.now() + 60_000
+    items.ownerSnooze({ items: [{ uid, othersLastEventId: 1000 }], until }, { kind: 'owner' })
+    expect(await read()).toMatchObject([{ item: { snoozedUntil: until } }])
+    items.ownerComment(uid, 'Why?', { kind: 'owner' })
+    expect(await read()).toEqual([expect.not.objectContaining({ item: expect.anything() })])
   })
 
   it('takes back one that no longer applies', async () => {

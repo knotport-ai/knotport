@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import * as catalog from '@/lib/bot-catalog'
 import * as hosts from '@/lib/bot-hosts'
 import { fixtureCos as cos } from '@/component-fixtures/fixture-bot-panel'
+import type { NamedGoal } from '../../../../shared/bots/bot-goal-views'
 import type { GoalSuggestion } from '../../../../shared/bots/bot-goals'
 import {
   flakyProposal,
@@ -29,13 +30,21 @@ const digest = {
 }
 
 let state: GoalSuggestion['state'] = 'open'
+let namedGoals: NamedGoal[] = []
 
 beforeEach(() => {
   state = 'open'
+  namedGoals = []
   vi.spyOn(catalog, 'useBots').mockReturnValue([cos])
   vi.spyOn(hosts, 'callBotRpc').mockImplementation(async (_bot, method) =>
     method === 'bots.goals.list'
-      ? { ...sampleGoals, named: [sampleSuggestion({ id: 's', title: confirm.title, state })] }
+      ? {
+          ...sampleGoals,
+          named: [
+            sampleSuggestion({ id: 's', title: confirm.title, state, resolvedAt: Date.now() })
+          ],
+          namedGoals
+        }
       : (sampleGoalResults[method] ?? {})
   )
 })
@@ -61,6 +70,20 @@ it('shows an answer given elsewhere instead of asking again', async () => {
   show(<NativeChatGoalConfirmCard card={confirm} {...at} />)
   expect(await screen.findByText('On')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Start goal' })).toBeNull()
+})
+
+it.each([
+  ['active', 'On'],
+  ['paused', 'Paused'],
+  ['archived', 'Ended']
+] as const)('shows the goal it started as it stands: %s', async (status, label) => {
+  state = 'enabled'
+  namedGoals = [{ suggestionId: 's', id: 'g', title: 'Renamed since', status }]
+  show(<NativeChatGoalConfirmCard card={confirm} {...at} />)
+  expect(await screen.findByText(label)).toBeTruthy()
+  expect(screen.getByText('Renamed since')).toBeTruthy()
+  expect(screen.queryByText(confirm.title)).toBeNull()
+  expect(screen.queryByText(/^Since /) === null).toBe(status === 'archived')
 })
 
 it('answers a digest’s proposals in place', async () => {

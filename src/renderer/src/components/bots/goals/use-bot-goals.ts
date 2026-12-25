@@ -7,9 +7,11 @@ import type { BotChangeKind } from '../../../../../shared/bots/bot-change-scope'
 import type { GoalFinding, GoalSuggestion } from '../../../../../shared/bots/bot-goals'
 import type {
   BotGoalDetail,
+  BotGoalsNamedRead,
   BotGoalsRead,
   BotGoalsSummary,
-  GoalProposalView
+  GoalProposalView,
+  NamedGoal
 } from '../../../../../shared/bots/bot-goal-views'
 import { createBotStoredRecord } from '../bot-stored-record'
 import { createBotHostRead, useBotHostRead } from '../use-bot-host-read'
@@ -108,17 +110,20 @@ export function useNamedProposals(
   )
 }
 
-/** The suggestion a chat card names, however it was answered; undefined until it is read. */
+/** The suggestion a chat card names, however it was answered, and the goal it became as that stands
+ *  now; undefined until it is read. */
 export function useNamedSuggestion(
   bot: Bot | null,
   id: string
-): { suggestion: GoalSuggestion | null; goals: BotGoalsRead['goals'] } | undefined {
-  const read = useGoalRead<BotGoalsRead & { named?: GoalSuggestion[] }>(
+): { suggestion: GoalSuggestion | null; goal: NamedGoal | null } | undefined {
+  const read = useGoalRead<BotGoalsNamedRead>(
     bot,
     'bots.goals.list',
     JSON.stringify({ suggestionIds: [id] })
   ).value
-  return read ? { suggestion: read.named?.[0] ?? null, goals: read.goals } : undefined
+  return read
+    ? { suggestion: read.named?.[0] ?? null, goal: read.namedGoals?.[0] ?? null }
+    : undefined
 }
 
 export function useBotFindings(

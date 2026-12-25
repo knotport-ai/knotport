@@ -8,10 +8,11 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { GoalAutonomy, GoalProposalResponse } from '../../../../../shared/bots/bot-goals'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
+import { formatBotItemSnoozeTime } from '../items/bot-item-snooze-time'
 import { openBotItem } from '../items/bot-item-open'
 import { BotProposalEvidence } from './BotProposalEvidence'
 import { blastRadiusText, proposalOutcome } from './bot-goal-copy'
-import { respondToProposal } from './bot-goal-actions'
+import { proposalSnoozeUntil, respondToProposal, snoozeProposal } from './bot-goal-actions'
 
 export function BotProposalCard({
   bot,
@@ -33,6 +34,16 @@ export function BotProposalCard({
   const [sending, setSending] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const outcome = proposalOutcome(proposal, t)
+  const { itemUid, item } = proposal
+  const snoozedUntil = item?.snoozedUntil && item.snoozedUntil > now ? item.snoozedUntil : null
+  const aside =
+    outcome ??
+    (snoozedUntil === null
+      ? null
+      : t('bots.items.snooze.until', 'Snoozed until {{when}}', {
+          when: formatBotItemSnoozeTime(snoozedUntil, now)
+        }))
+  const snoozeUntil = proposalSnoozeUntil(now)
   const answer = (response: GoalProposalResponse, allowDrafts = false): void => {
     setSending(true)
     void respondToProposal(bot, proposal.id, response, allowDrafts).then((sent) => {
@@ -42,7 +53,11 @@ export function BotProposalCard({
       }
     })
   }
-  const { itemUid } = proposal
+  const snooze = (): void => {
+    setSending(true)
+    // Its answers stay: only the snooze was sent.
+    void snoozeProposal(bot, proposal).then(() => setSending(false))
+  }
   const prepared = proposal.prepState === 'ready' && itemUid !== null
   const disabled = sending || offline
   return (
@@ -63,8 +78,10 @@ export function BotProposalCard({
         >
           {proposal.title}
         </p>
-        {outcome ? (
-          <span className="shrink-0 text-xs leading-[18px] text-muted-foreground">{outcome}</span>
+        {aside ? (
+          <span className="shrink-0 text-xs leading-[18px] text-muted-foreground tabular-nums">
+            {aside}
+          </span>
         ) : null}
       </div>
       <p className="text-xs leading-[18px] text-muted-foreground [overflow-wrap:anywhere]">
@@ -95,7 +112,7 @@ export function BotProposalCard({
           </p>
           <div className="flex flex-wrap items-center gap-1">
             <Button size="xs" disabled={disabled} onClick={() => answer('auto_draft_next', true)}>
-              {t('bots.goals.draftsAllow', 'Start and allow drafts')}
+              {t('bots.goals.draftsAllow', 'Go ahead and allow drafts')}
             </Button>
             <Button variant="ghost-muted" size="xs" onClick={() => setConfirming(false)}>
               {t('bots.goals.back', 'Back')}
@@ -115,7 +132,7 @@ export function BotProposalCard({
             </Button>
           ) : (
             <Button size="xs" className="mr-1" disabled={disabled} onClick={() => answer('accept')}>
-              {t('bots.upNext.start', 'Start')}
+              {t('bots.goals.goAhead', 'Go ahead')}
             </Button>
           )}
           <Button
@@ -126,6 +143,19 @@ export function BotProposalCard({
           >
             {t('bots.goals.notNow', 'Not now')}
           </Button>
+          {item && snoozedUntil === null && snoozeUntil !== undefined ? (
+            <Button
+              variant="ghost-muted"
+              size="xs"
+              disabled={disabled}
+              title={t('bots.goals.snoozeUntil', 'Snooze until {{when}}', {
+                when: formatBotItemSnoozeTime(snoozeUntil, now)
+              })}
+              onClick={snooze}
+            >
+              {t('bots.items.snooze.menu', 'Snooze')}
+            </Button>
+          ) : null}
           <Button
             variant="ghost-muted"
             size="xs"

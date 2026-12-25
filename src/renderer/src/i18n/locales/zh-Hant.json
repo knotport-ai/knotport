@@ -30884,7 +30884,7 @@
         "local": "一處本機變更"
       },
       "draftsConfirm": "開始這一則，並允許這個目標以後在單獨的工作樹裡準備草稿？",
-      "draftsAllow": "開始並允許準備草稿",
+      "draftsAllow": "去做，並允許準備草稿",
       "viewDraft": "查看草稿",
       "notNow": "先不用",
       "lessLikeThis": "少推薦這類",
@@ -30940,8 +30940,14 @@
         "applied": "已套用",
         "on": "已啟用",
         "firstWeek": "第一週只觀察並提出建議。沒有你的同意，不會合併或傳送任何內容。",
-        "since": "自 {{date}} 起"
-      }
+        "since": "自 {{date}} 起",
+        "ended": "已結束"
+      },
+      "goAhead": "去做",
+      "snoozeUntil": "推遲到 {{when}}",
+      "snoozeFailed": "無法推遲，請重試。",
+      "trouble": "無法處理新訊號，{{time}} 重試。",
+      "troubleSoon": "無法處理新訊號，稍後重試。"
     }
   },
   "plugins": {

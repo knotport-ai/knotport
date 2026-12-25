@@ -203,12 +203,21 @@ export class GoalStore extends GoalWorkStore {
     return this.runs.since(botId, since)
   }
 
+  /** How the bot's runs have gone lately. */
+  triageRecord(botId: string) {
+    return this.runs.record(botId)
+  }
+
   closeAbandoned(now = Date.now()) {
     return this.runs.closeAbandoned(now)
   }
 
   claimDigest(botId: string, slot: string, now = Date.now()) {
     return this.runs.claimDigest(botId, slot, now)
+  }
+
+  unsentDigests(botId: string) {
+    return this.runs.unsentDigests(botId)
   }
 
   digestBegun(botId: string, slot: string): boolean {

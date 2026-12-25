@@ -48,6 +48,15 @@ export function BotGoalsView({
       {read && goals.length > 0 ? (
         <p className="px-2 text-xs text-muted-foreground tabular-nums">{line.join(' · ')}</p>
       ) : null}
+      {read?.trouble ? (
+        <p className="px-2 text-xs leading-[18px] text-muted-foreground tabular-nums">
+          {read.trouble.retryAt > now
+            ? t('bots.goals.trouble', 'Could not go through new signals. Trying again {{time}}.', {
+                time: goalTime(read.trouble.retryAt, now)
+              })
+            : t('bots.goals.troubleSoon', 'Could not go through new signals. Trying again soon.')}
+        </p>
+      ) : null}
       {moved ? (
         <p className="px-2 text-xs leading-[18px] text-muted-foreground">
           {t('bots.goals.movedHint', 'Suggestions live here now, under Look around.')}

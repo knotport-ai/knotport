@@ -66,13 +66,21 @@ function KnownSuggestedGoal({
   const state = read === undefined ? null : (suggestion?.state ?? 'gone')
   const line = about ?? (suggestion ? suggestion.preview || suggestion.intent : null)
   const changes = suggestion?.draft.kind === 'change'
+  // A goal it started is shown as it stands: renamed, paused or ended since.
+  const goal = state === 'enabled' && !changes ? read?.goal : null
   return (
     <NativeChatCardFrame
       connector
       heading={heading}
-      title={card.title}
+      title={goal?.title ?? card.title}
       status={
-        state === 'enabled' ? (
+        goal?.status === 'paused' || goal?.status === 'archived' ? (
+          <NativeChatCardStatus tone="muted">
+            {goal.status === 'paused'
+              ? t('bots.goals.paused', 'Paused')
+              : t('bots.goals.card.ended', 'Ended')}
+          </NativeChatCardStatus>
+        ) : state === 'enabled' ? (
           <NativeChatCardStatus tone="success">
             {changes ? t('bots.goals.card.applied', 'Applied') : t('bots.goals.card.on', 'On')}
           </NativeChatCardStatus>
@@ -115,7 +123,7 @@ function KnownSuggestedGoal({
       ) : state === 'enabled' ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            {suggestion?.resolvedAt
+            {suggestion?.resolvedAt && goal?.status !== 'archived'
               ? t('bots.goals.card.since', 'Since {{date}}', {
                   date: goalDate(suggestion.resolvedAt)
                 })

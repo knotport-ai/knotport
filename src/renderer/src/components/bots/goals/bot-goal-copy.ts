@@ -6,11 +6,11 @@ import type {
   GoalAllowedAction,
   GoalAutonomy
 } from '../../../../../shared/bots/bot-goals'
+import { GOAL_TIMES } from '../../../../../shared/bots/bot-goals'
 import type { GoalProbe } from '../../../../../shared/bots/bot-goal-probes'
 import type { GoalListEntry, GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import { lookedDay } from '../../../../../shared/bots/bot-look-around'
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const TIME = { hour: 'numeric', minute: '2-digit' } as const
 const DATE = { month: 'short', day: 'numeric' } as const
 
@@ -87,7 +87,7 @@ export function blastRadiusText(radius: BlastRadius, t: Translate): string {
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 
-/** What one source is, by the place it reads. */
+/** What one source is, by the place it reads, as it stands inside a sentence. */
 export function goalSourceText(probe: Pick<GoalProbe, 'adapter' | 'target'>, t: Translate): string {
   const { target } = probe
   switch (probe.adapter) {
@@ -103,11 +103,11 @@ export function goalSourceText(probe: Pick<GoalProbe, 'adapter' | 'target'>, t: 
     case 'slack_cursor':
       return 'Slack'
     case 'group_chat':
-      return t('bots.goals.source.group', 'A group chat')
+      return t('bots.goals.source.group', 'a group chat')
     case 'local_git':
       return textOf(target.path).split(/[\\/]/).findLast(Boolean) ?? ''
     case 'items':
-      return t('bots.goals.source.items', 'Its items')
+      return t('bots.goals.source.items', 'its items')
   }
 }
 
@@ -118,6 +118,15 @@ export function goalTime(at: number, now: number): string {
 
 export const goalDate = (at: number): string => uiDateTimeFormat(DATE).format(at)
 export const goalClock = (at: number): string => uiDateTimeFormat(TIME).format(at)
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Days left of a goal's first week, today included. `now` may trail the clock by a minute, which
+ *  must never make a new goal's week eight days long. */
+export function firstWeekDaysLeft(observeUntil: number, now: number): number {
+  const days = Math.ceil((observeUntil - now) / DAY_MS)
+  return Math.min(GOAL_TIMES.calibration / DAY_MS, Math.max(1, days))
+}
 
 /** The quiet line under a goal's title. */
 export function goalStateLine(goal: GoalListEntry, now: number, t: Translate): string {
@@ -133,7 +142,7 @@ export function goalStateLine(goal: GoalListEntry, now: number, t: Translate): s
       : null,
     goal.now.calibrating && goal.observeUntil !== null
       ? t('bots.goals.calibrating', 'First week, only watching · {{count}} days left', {
-          count: Math.max(1, Math.ceil((goal.observeUntil - now) / DAY_MS)),
+          count: firstWeekDaysLeft(goal.observeUntil, now),
           defaultValue_one: 'First week, only watching · {{count}} day left'
         })
       : goal.checkedAt !== null

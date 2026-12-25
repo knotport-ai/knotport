@@ -30,7 +30,7 @@ const idle: GoalHostReading = {
 
 function runnerAnswering(
   answer: string | ((text: string) => GoalRunEnd | Promise<GoalRunEnd>),
-  over: { reading?: Partial<GoalHostReading>; busy?: boolean } = {}
+  over: { reading?: Partial<GoalHostReading>; busy?: boolean; now?: () => number } = {}
 ) {
   const remote = remoteOf(store)
   const run = vi.fn(async (_bot: unknown, request: { sessionId: string; text: string }) =>
@@ -40,10 +40,11 @@ function runnerAnswering(
     store: () => remote,
     reading: async () => ({ ...idle, ...over.reading }),
     busy: () => over.busy ?? false,
+    passedQuietly: () => false,
     run,
     preferences: async () => [],
     suggestionFacts: async () => ({ repos: ['acme/api'], connectors: [], recent: [] }),
-    now: () => WEDNESDAY
+    now: () => over.now?.() ?? WEDNESDAY
   })
   return { runner, run }
 }
@@ -99,6 +100,40 @@ describe('triage', () => {
     const { runner } = runnerAnswering(() => ({ ok: false, error: 'failed' }))
     expect(await runner.consider(goalBot())).toEqual({ ran: false, reason: 'run_failed' })
     expect(store.pendingFindings('bot-1')).toHaveLength(1)
+  })
+
+  it('waits longer after each failure, spends no budget on them, and picks up once one works', async () => {
+    const minutes = (at: number): number => Math.round((at - WEDNESDAY) / 60_000)
+    const goal = madeGoal(store)
+    foundIn(store, goal, { weight: 3 })
+    let now = WEDNESDAY
+    let works = false
+    const { runner, run } = runnerAnswering(
+      () => (works ? { ok: true, message: 'NO_REPLY' } : { ok: false, error: 'failed' }),
+      { now: () => now }
+    )
+    const tried: number[] = []
+    const until = async (end: number) => {
+      for (; minutes(now) < end; now += 60_000) {
+        const before = run.mock.calls.length
+        const outcome = await runner.consider(goalBot())
+        if (run.mock.calls.length > before) {
+          tried.push(minutes(now))
+        } else {
+          expect(outcome).toEqual({ ran: false, reason: 'cooling_down' })
+        }
+      }
+    }
+    await until(201)
+    expect(tried).toEqual([0, 5, 20, 80, 140, 200])
+    expect(store.triageRunsSince('bot-1', WEDNESDAY)).toEqual({ total: 0, urgent: 0 })
+    expect(await runner.refusesSuggesting(goalBot())).toBe('cooling_down')
+    works = true
+    now = WEDNESDAY + 260 * 60_000
+    expect(await runner.consider(goalBot())).toEqual({ ran: true, proposals: 0 })
+    foundIn(store, goal, { key: 'next', weight: 3 })
+    now += 60_000
+    expect((await runner.consider(goalBot())).ran).toBe(true)
   })
 
   it('starts no model while the host is asleep or the bot is busy', async () => {

@@ -274,7 +274,7 @@ export class GoalFindings {
     return this.db
       .prepare(
         `SELECT f.* FROM goal_findings f WHERE ${where.join(' AND ')}
-         ORDER BY f.last_reinforced_at DESC, f.id LIMIT ?`
+         ORDER BY f.last_reinforced_at DESC, f.occurred_at DESC, f.id LIMIT ?`
       )
       .all(...params)
       .flatMap(findingOf)

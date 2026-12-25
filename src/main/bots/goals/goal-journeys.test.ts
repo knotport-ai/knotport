@@ -182,6 +182,21 @@ describe('news from several places', () => {
   })
 })
 
+describe('a goal made late in the day', () => {
+  it('brings its first proposals that afternoon, not after the weekend', async () => {
+    // Friday, long after the last digest of the week passed with nothing to say.
+    await journey.at(on(9, 13))
+    await journey.until(on(9, 17))
+    await journey.goal(watching(checks))
+    journey.answerWith(proposesEach())
+    await journey.until(on(9, 17, 10))
+    checkFailed(API, 'build', 'e'.repeat(40))
+    await journey.until(on(9, 17, 30))
+    expect(await journey.presented()).toHaveLength(1)
+    expect(journey.cards().filter(({ body }) => body.goalDigest)).toHaveLength(1)
+  })
+})
+
 describe('a goal’s first week', () => {
   it('brings what it found without alerting or preparing, and says it is still learning', async () => {
     const asked = { autonomy: 'prep', allowedActions: ['draft_pr_open'] } as const
@@ -207,7 +222,9 @@ describe('a goal’s first week', () => {
     expect(proposal).toMatchObject({ urgency: 'digest', prepState: null })
     expect(journey.needsYou()).toBe(1)
     expect(journey.notices).toEqual([])
-    expect((await journey.phone()).alerts).toBe(0)
+    const phone = await journey.phone()
+    expect(phone.alerts).toBe(0)
+    expect(phone.decisions).toMatchObject([{ status: 'open', proposal: { quiet: true } }])
     expect(journey.runs().filter(({ worktree }) => worktree)).toEqual([])
     expect(journey.checkout.worktrees.size).toBe(0)
 

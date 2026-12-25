@@ -23130,7 +23130,7 @@
         "local": "a local change"
       },
       "draftsConfirm": "Start this one, and let this goal prepare drafts in a separate worktree from now on?",
-      "draftsAllow": "Start and allow drafts",
+      "draftsAllow": "Go ahead and allow drafts",
       "viewDraft": "View draft",
       "notNow": "Not now",
       "lessLikeThis": "Less like this",
@@ -23154,8 +23154,8 @@
         "rerunCi": "Rerun failed checks"
       },
       "source": {
-        "group": "A group chat",
-        "items": "Its items"
+        "group": "a group chat",
+        "items": "its items"
       },
       "paused": "Paused",
       "proposalCount_one": "{{count}} proposal",
@@ -23186,8 +23186,14 @@
         "applied": "Applied",
         "on": "On",
         "firstWeek": "For its first week it only watches and proposes. Nothing is merged or sent without you.",
-        "since": "Since {{date}}"
-      }
+        "since": "Since {{date}}",
+        "ended": "Ended"
+      },
+      "goAhead": "Go ahead",
+      "snoozeUntil": "Snooze until {{when}}",
+      "snoozeFailed": "Could not snooze that. Try again.",
+      "trouble": "Could not go through new signals. Trying again {{time}}.",
+      "troubleSoon": "Could not go through new signals. Trying again soon."
     }
   },
   "browser": {

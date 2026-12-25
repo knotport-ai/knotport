@@ -13,19 +13,21 @@ import {
 } from '../../../../shared/rpc-contract/bots-goals-params'
 import { goalConfirmBody, goalSuggestedBody } from '../../../../shared/bots/bot-goal-cards'
 import { goalDigestNextAt } from '../../../../shared/bots/bot-goal-cadence'
-import type { BotGoalDetail, BotGoalsRead } from '../../../../shared/bots/bot-goal-views'
-import type { GoalSuggestion } from '../../../../shared/bots/bot-goals'
+import type { BotGoalDetail, BotGoalsNamedRead } from '../../../../shared/bots/bot-goal-views'
 import { writeInChat } from '../../../bots/bot-chat-status-line'
 import { upNextState } from '../../../bots/bot-look-around-state'
+import { goalTriageRetryAt } from '../../../bots/goals/goal-triage-admission'
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { defineMethod } from '../core'
 import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
 import { accepted, assertOpenDraft, change, confirm, goalOf } from './bots-goals-changes'
 import { BOT_GOAL_FINDING_METHODS } from './bots-goals-findings'
-import { goalView, probeView, proposalView } from './bots-goals-views'
+import { goalView, probeView, proposalViews } from './bots-goals-views'
 
 const OPEN_STATES = ['candidate', 'queued', 'presented'] as const
 const SHOWN_PROPOSALS = 50
+/** One failed run is retried soon enough to go unsaid; from here on the owner is told. */
+const FAILURES_TOLD = 2
 
 export const BOT_GOAL_METHODS = [
   defineMethod({
@@ -141,17 +143,21 @@ export const BOT_GOAL_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotGoalList,
-    handler: async (params, context): Promise<BotGoalsRead & { named?: GoalSuggestion[] }> => {
+    handler: async (params, context): Promise<BotGoalsNamedRead> => {
       const bot = goalReader(params, context)
       const { goals, lookAround } = context.runtime
-      const [kept, suggestions, probes, open, named] = await Promise.all([
-        goals.goals(bot.id, params.archived ?? false),
+      const asked = params.suggestionIds
+      const [all, suggestions, probes, open, record, named] = await Promise.all([
+        goals.goals(bot.id, params.archived === true || asked !== undefined),
         goals.listSuggestions(bot.id),
         goals.probes(bot.id),
         goals.listProposals(bot.id, { states: OPEN_STATES, limit: 500 }),
-        Promise.all((params.suggestionIds ?? []).map((id) => goals.suggestion(bot.id, id)))
+        goals.triageRecord(bot.id),
+        Promise.all((asked ?? []).map((id) => goals.suggestion(bot.id, id)))
       ])
       const now = Date.now()
+      const kept = params.archived ? all : all.filter(({ status }) => status !== 'archived')
+      const retryAt = record.failures >= FAILURES_TOLD ? goalTriageRetryAt(record) : null
       return {
         goals: kept.map((goal) => {
           const own = open.filter((proposal) => proposal.goalId === goal.id)
@@ -173,7 +179,17 @@ export const BOT_GOAL_METHODS = [
           kept.flatMap((goal) => (goal.status === 'active' ? [goal.cadence] : [])),
           now
         ),
-        ...(params.suggestionIds ? { named: named.flatMap((entry) => (entry ? [entry] : [])) } : {})
+        ...(retryAt === null ? {} : { trouble: { retryAt } }),
+        ...(asked
+          ? {
+              named: named.flatMap((entry) => (entry ? [entry] : [])),
+              namedGoals: all.flatMap(({ id, title, status, origin: { ref } }) =>
+                ref !== undefined && asked.includes(ref)
+                  ? [{ suggestionId: ref, id, title, status }]
+                  : []
+              )
+            }
+          : {})
       }
     }
   }),
@@ -194,7 +210,7 @@ export const BOT_GOAL_METHODS = [
       return {
         goal: goalView(goal, Date.now()),
         probes: probes.map(probeView),
-        proposals: proposals.map(proposalView),
+        proposals: await proposalViews(runtime, proposals),
         runsToday: runs
       }
     }

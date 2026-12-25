@@ -395,6 +395,15 @@ describe('suggestions', () => {
   })
 })
 
+it('reads findings of one moment in an order that never changes', () => {
+  const goal = madeGoal(store)
+  const ids = ['a', 'b', 'c', 'd'].map((key) => foundIn(store, goal, { key }))
+  const later = foundIn(store, goal, { key: 'e', occurredAt: WEDNESDAY + 1 })
+  const read = () => store.listFindings('bot-1', { goalId: goal.id, raw: true }).map(({ id }) => id)
+  expect(read()).toEqual([later, ...ids.toSorted()])
+  expect(read()).toEqual(read())
+})
+
 describe('digests and runs', () => {
   it('claims a slot once', () => {
     const first = store.claimDigest('bot-1', '2026-06-10:morning')
@@ -419,6 +428,34 @@ describe('digests and runs', () => {
     }
     expect(store.triageRunsSince('bot-1', WEDNESDAY)).toEqual({ total: 2, urgent: 1 })
     expect(store.closeAbandoned().runs).toBe(3)
+  })
+
+  it('lets a failed run spend no budget, and counts failures until one ends well', () => {
+    const run = (sessionId: string, at: number, error?: string, trigger = 'delta' as const) => {
+      store.beginTriage({ sessionId, botId: 'bot-1', trigger, startedAt: at, findingsIn: 1 })
+      store.endTriage(sessionId, at + 1, error)
+    }
+    expect(store.triageRecord('bot-1')).toEqual({
+      lastReadAt: null,
+      failures: 0,
+      lastFailedAt: null
+    })
+    run('a', WEDNESDAY)
+    run('b', WEDNESDAY + 10, 'failed')
+    run('c', WEDNESDAY + 20, 'timed_out')
+    run('d', WEDNESDAY + 30, 'interrupted')
+    expect(store.triageRunsSince('bot-1', WEDNESDAY)).toEqual({ total: 2, urgent: 0 })
+    expect(store.triageRecord('bot-1')).toEqual({
+      lastReadAt: WEDNESDAY,
+      failures: 2,
+      lastFailedAt: WEDNESDAY + 21
+    })
+    expect(store.triageRecord('bot-2').failures).toBe(0)
+    run('e', WEDNESDAY + 40)
+    expect(store.triageRecord('bot-1')).toMatchObject({
+      lastReadAt: WEDNESDAY + 40,
+      failures: 0
+    })
   })
 
   it('forgets everything of a deleted bot and nothing of another', () => {

@@ -25,7 +25,7 @@ afterEach(() => store.dispose())
 
 function presenter(carry: (id: string) => Promise<void> = async () => undefined) {
   const carried: string[] = []
-  const note = vi.fn()
+  const note = vi.fn(async (_bot: unknown, _card: unknown, _id: string): Promise<void> => {})
   const alert = vi.fn(async () => undefined)
   const remote = remoteOf(store)
   return {
@@ -95,9 +95,35 @@ describe('a digest', () => {
     foundIn(store, goal)
     const shown = presenter()
     expect(await shown.presenter.digest(goalBot())).toBe(0)
-    propose(goal, 'Too late for this one')
-    expect(await shown.presenter.digest(goalBot())).toBe(0)
+    expect(store.digestBegun('bot-1', '2026-06-10:morning')).toBe(false)
     expect([shown.carried, shown.note.mock.calls, shown.alert.mock.calls]).toEqual([[], [], []])
+  })
+
+  it('still brings a goal made later in a slot that had nothing to say', async () => {
+    const older = madeGoal(store, { title: 'Older' }, WEDNESDAY - DAY)
+    const shown = presenter()
+    expect(await shown.presenter.digest(goalBot())).toBe(0)
+    const newer = madeGoal(store, { title: 'Newer' }, WEDNESDAY + 1)
+    now = WEDNESDAY + 60 * 60 * 1000
+    propose(newer, 'Its first proposal')
+    propose(older, 'Waits for the afternoon')
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({
+      goalDigest: { proposals: [{ title: 'Its first proposal' }] }
+    })
+    expect(await shown.presenter.digest(goalBot())).toBe(0)
+    now = WEDNESDAY + 4 * 60 * 60 * 1000
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
+  })
+
+  it('stays open for findings no run could read yet', async () => {
+    const goal = madeGoal(store, {}, WEDNESDAY - DAY)
+    foundIn(store, goal, { key: 'overnight' }, WEDNESDAY - DAY / 2)
+    const shown = presenter()
+    expect(await shown.presenter.digest(goalBot())).toBe(0)
+    now = WEDNESDAY + 5 * 60 * 1000
+    propose(goal, 'Read a little later')
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
   })
 
   it('does not alert for a goal in its first week, or one told not to', async () => {
@@ -131,6 +157,75 @@ describe('a digest', () => {
     expect(await next.presenter.digest(goalBot())).toBe(0)
     expect(next.carried).toEqual(reserved)
     expect(store.listProposals('bot-1').every(({ state }) => state === 'presented')).toBe(true)
+  })
+})
+
+describe('a restart before the card and the alert', () => {
+  /** Everything stored as presented, and then the app quit. */
+  async function cutShort(goal: Goal, title: string, urgent = false) {
+    const id = propose(goal, title, 1, urgent)
+    const cut = presenter()
+    cut.note.mockRejectedValueOnce(new Error('quit'))
+    const work = urgent ? cut.presenter.urgent(goalBot()) : cut.presenter.digest(goalBot())
+    await expect(work).rejects.toThrow('quit')
+    expect(cut.alert).not.toHaveBeenCalled()
+    expect(store.proposal(id)?.state).toBe('presented')
+    return { id, cardId: cut.note.mock.calls[0]?.[2] }
+  }
+
+  it('brings a digest’s card and alert once, under the id they had', async () => {
+    const { id, cardId } = await cutShort(madeGoal(store), 'First')
+    const next = presenter()
+    await next.presenter.recover(goalBot())
+    await next.presenter.recover(goalBot())
+    expect(await next.presenter.digest(goalBot())).toBe(0)
+    expect(next.note).toHaveBeenCalledExactlyOnceWith(
+      goalBot(),
+      expect.objectContaining({
+        goalDigest: expect.objectContaining({ proposals: [{ id, title: 'First' }] })
+      }),
+      cardId
+    )
+    expect(next.alert).toHaveBeenCalledExactlyOnceWith(goalBot(), expect.objectContaining({ id }))
+  })
+
+  it('brings an urgent one’s too', async () => {
+    const { id } = await cutShort(madeGoal(store), 'Now', true)
+    const next = presenter()
+    await next.presenter.recover(goalBot())
+    expect(next.note.mock.calls[0]?.[1]).toMatchObject({ goalUrgent: { proposal: { id } } })
+    expect(next.alert).toHaveBeenCalledOnce()
+  })
+
+  it('alerts for none that was not to, nor in quiet hours, nor once it was answered', async () => {
+    await cutShort(madeGoal(store, { calibrates: true }), 'Quiet one')
+    const quiet = presenter()
+    await quiet.presenter.recover(goalBot())
+    expect([quiet.note.mock.calls.length, quiet.alert.mock.calls.length]).toEqual([1, 0])
+
+    now = WEDNESDAY + 4 * 60 * 60 * 1000
+    await cutShort(madeGoal(store, { title: 'Second' }), 'At night')
+    now = new Date(2026, 5, 10, 23, 0).getTime()
+    const night = presenter()
+    await night.presenter.recover(goalBot())
+    expect([night.note.mock.calls.length, night.alert.mock.calls.length]).toEqual([1, 0])
+
+    now = WEDNESDAY + DAY
+    const { id } = await cutShort(madeGoal(store, { title: 'Third' }), 'Answered')
+    store.respond('bot-1', id, 'not_now', { kind: 'owner', device: 'desktop' }, false, now)
+    const after = presenter()
+    await after.presenter.recover(goalBot())
+    expect([after.note.mock.calls.length, after.alert.mock.calls.length]).toEqual([0, 0])
+    expect(store.unsentDigests('bot-1')).toEqual([])
+  })
+
+  it('frees a slot it only claimed', async () => {
+    propose(madeGoal(store), 'Still to come')
+    store.claimDigest('bot-1', '2026-06-10:morning', now)
+    const next = presenter()
+    await next.presenter.recover(goalBot())
+    expect(next.note).not.toHaveBeenCalled()
+    expect(await next.presenter.digest(goalBot())).toBe(1)
   })
 })
 

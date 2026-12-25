@@ -81,6 +81,7 @@ export function sampleProposal(
     resolvedAt: null,
     evidenceCount: 4,
     handledAlone: false,
+    item: { snoozedUntil: null, othersLastEventId: 'e7' },
     ...rest
   }
 }

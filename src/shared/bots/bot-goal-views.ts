@@ -14,12 +14,24 @@ export type GoalListEntry = GoalView & {
   checkedAt: number | null
 }
 
+/** A goal as the chat card it came from names it, however it stands now. */
+export type NamedGoal = Pick<Goal, 'id' | 'title' | 'status'> & { suggestionId: string }
+
 export type BotGoalsRead = {
   goals: GoalListEntry[]
   /** Waiting for the owner's yes, newest first. */
   suggestions: GoalSuggestion[]
   /** When the next digest may come; null when no goal that is on has one. */
   nextDigestAt: number | null
+  /** Its last few runs failed, and when it tries again; absent while they end well. */
+  trouble?: { retryAt: number }
+}
+
+/** What a chat card asks for by suggestion, beside the list. */
+export type BotGoalsNamedRead = BotGoalsRead & {
+  named?: GoalSuggestion[]
+  /** The goals those suggestions became, ended ones too. */
+  namedGoals?: NamedGoal[]
 }
 
 export type GoalProposalView = GoalProposal & {
@@ -27,6 +39,8 @@ export type GoalProposalView = GoalProposal & {
   evidenceCount: number
   /** A reversible action its owner allowed, taken without asking. */
   handledAlone: boolean
+  /** The item that carries it, while it waits there: what snoozing it needs. */
+  item?: { snoozedUntil: number | null; othersLastEventId: string }
 }
 
 export type BotGoalDetail = {

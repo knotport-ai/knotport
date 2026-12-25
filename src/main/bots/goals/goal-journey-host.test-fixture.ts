@@ -239,6 +239,9 @@ vi.mock('../bot-chat-status-line', async (original) => ({
   ...(await original<object>()),
   writeInChat: (sessionId: string | undefined, body: Record<string, unknown>) => {
     edges.cards.push({ sessionId, body })
+  },
+  writeOnceInChat: async (sessionId: string | undefined, body: Record<string, unknown>) => {
+    edges.cards.push({ sessionId, body })
   }
 }))
 

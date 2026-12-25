@@ -5,7 +5,10 @@ import { openBotHomeTab } from '@/lib/bot-catalog'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { GoalPatch, GoalProposalResponse } from '../../../../../shared/bots/bot-goals'
+import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
+import { botItemSnoozePresets } from '../../../../../shared/bots/bot-item-snooze'
+import { snoozeBotItems } from '../items/bot-item-bulk-writes'
 import { showBotPanelView } from '../use-bot-panel-memory'
 import { useAppStore } from '@/store'
 
@@ -64,6 +67,24 @@ export function respondToProposal(
     }),
     translate('bots.goals.answerFailed', 'Could not send that answer. Try again.')
   )
+}
+
+/** When one click puts a proposal off to: tomorrow morning. */
+export const proposalSnoozeUntil = (now: number): number | undefined =>
+  botItemSnoozePresets(now).find(({ id }) => id === 'tomorrow')?.at
+
+/** Snoozes the item that carries a proposal, as its Snooze in Items does. */
+export function snoozeProposal(
+  bot: Bot,
+  { itemUid, item }: Pick<GoalProposalView, 'itemUid' | 'item'>
+): Promise<boolean> {
+  const until = proposalSnoozeUntil(Date.now())
+  return itemUid && item && until !== undefined
+    ? said(
+        snoozeBotItems(bot, [{ uid: itemUid, othersLastEventId: item.othersLastEventId }], until),
+        translate('bots.goals.snoozeFailed', 'Could not snooze that. Try again.')
+      )
+    : Promise.resolve(false)
 }
 
 /** Whether the host began suggesting goals; false while it has no room, or no model can run. */

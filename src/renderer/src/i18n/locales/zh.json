@@ -31526,7 +31526,7 @@
         "local": "一处本地改动"
       },
       "draftsConfirm": "开始这一条，并允许这个目标以后在单独的工作树里准备草稿？",
-      "draftsAllow": "开始并允许准备草稿",
+      "draftsAllow": "去做，并允许准备草稿",
       "viewDraft": "查看草稿",
       "notNow": "先不用",
       "lessLikeThis": "少推荐这类",
@@ -31582,8 +31582,14 @@
         "applied": "已应用",
         "on": "已启用",
         "firstWeek": "第一周只观察并提出建议。没有你的同意，不会合并或发送任何内容。",
-        "since": "自 {{date}} 起"
-      }
+        "since": "自 {{date}} 起",
+        "ended": "已结束"
+      },
+      "goAhead": "去做",
+      "snoozeUntil": "暂缓至 {{when}}",
+      "snoozeFailed": "无法暂缓，请重试。",
+      "trouble": "无法处理新信号，{{time}} 重试。",
+      "troubleSoon": "无法处理新信号，稍后重试。"
     }
   },
   "speechModelUpdate": {

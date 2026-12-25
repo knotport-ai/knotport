@@ -9,7 +9,7 @@ import type {
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { runtimeBotAutomationSessions } from '../bot-automation-sessions'
-import { writeInChat } from '../bot-chat-status-line'
+import { writeOnceInChat } from '../bot-chat-status-line'
 import { startBotSession } from '../start-bot-session'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { botMessageBody } from '../bot-run-message-body'
@@ -70,6 +70,7 @@ export class GoalEngine {
       store,
       reading: (bot) => this.host.reading(bot),
       busy: (bot) => this.host.busy(bot),
+      passedQuietly: (goalId, slotKey) => this.presenter.passedQuietly(goalId, slotKey),
       run: (bot, run) =>
         runGoalSession(runtime, bot, {
           sessionId: run.sessionId,
@@ -98,6 +99,7 @@ export class GoalEngine {
           ...(await this.host.reading(bot)),
           busy: this.host.busy(bot),
           runsToday: { total: 0, urgent: 0 },
+          coolingDown: false,
           lastChance: false
         }).admit,
       run: (bot, run) =>
@@ -129,7 +131,7 @@ export class GoalEngine {
     this.presenter = new GoalPresenter({
       store,
       carry: (bot, proposal) => carryProposal(runtime, bot, proposal),
-      note: (bot, card) => writeInChat(bot.chatSessionId ?? undefined, card, 'goal-card'),
+      note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
       alert: (bot, proposal) => alertProposal(runtime, bot, proposal),
       now
     })
@@ -214,7 +216,8 @@ export class GoalEngine {
       const outcome = await this.triage.consider(bot)
       const urgent = await this.presenter.urgent(bot)
       const presented = await this.presenter.digest(bot)
-      if (outcome.ran || urgent + presented > 0) {
+      const failed = !outcome.ran && outcome.reason === 'run_failed'
+      if (outcome.ran || failed || urgent + presented > 0) {
         this.changed(bot.id)
       }
     } finally {

@@ -278,6 +278,31 @@ describe('what came before goals', () => {
     expect(journey.badge()).toBe(0)
   })
 
+  it('words of the owner’s own reach the bot from a phone and start nothing', async () => {
+    const proposal = await presentedOne()
+    const reply = async (text: string) => {
+      const [open] = (await journey.phone()).decisions
+      const { target } = EarlierDecision.parse(open)
+      await journey.call(
+        'bots.items.owner.comment',
+        { botId: 'bot-1', item: target.itemUid, questionId: target.questionId, text },
+        { kind: 'paired-device', deviceId: 'phone' },
+        { pairedDeviceId: 'phone' }
+      )
+      await journey.settle()
+    }
+    await reply('No, leave the parser alone.')
+    expect(journey.goals.proposal(proposal.id)?.state).toBe('presented')
+    expect(journey.goals.owedFeedback('bot-1')).toEqual([])
+    expect(journey.items.get(proposal.itemUid!)?.status).toBe('working')
+    expect(journey.badge()).toBe(0)
+    expect(
+      journey.items
+        .owedMail(0)
+        .mails.flatMap(({ changes }) => changes.map(({ event }) => event.data.text))
+    ).toContain('No, leave the parser alone.')
+  })
+
   it('an existing items file keeps its shape, its rows and its readers', async () => {
     const actor = { kind: 'bot', botId: 'bot-1', chatId: 'home-bot-1' } as const
     journey.items.add(

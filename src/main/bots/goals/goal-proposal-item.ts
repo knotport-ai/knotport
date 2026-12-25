@@ -2,7 +2,7 @@
 // proposal itself. The proposal names its item; the item knows nothing of proposals.
 import { randomUUID } from 'node:crypto'
 import { formatBotItemNumber, type BotItemActor } from '../../../shared/bots/bot-items'
-import type { BotItemAsk } from '../../../shared/bots/bot-item-ask'
+import { BOT_ITEM_ASK_LIMITS, type BotItemAsk } from '../../../shared/bots/bot-item-ask'
 import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
 import type { Bot } from '../../../shared/bot-types'
@@ -21,13 +21,19 @@ export const GOAL_CLOSE_NOTES = {
   started: 'Your owner started this from Up next.'
 } as const
 
-/** The answer an item's own reply picked; other words are a go-ahead in the owner's own terms. */
-export function goalResponseOfReply(text: string): GoalProposalResponse {
+/** The answer a reply on the item picked. Only the answers' own words count, or an accept as
+ *  Knotport writes it, with the ask after it. Anything else is null: the owner is talking to the
+ *  bot, and nothing they did not say yes to may start. */
+export function goalResponseOfReply(text: string): GoalProposalResponse | null {
   const said = text.trim()
   if (said === GOAL_ANSWERS.not_now) {
     return 'not_now'
   }
-  return said === GOAL_ANSWERS.less_like_this ? 'less_like_this' : 'accept'
+  if (said === GOAL_ANSWERS.less_like_this) {
+    return 'less_like_this'
+  }
+  const accepts = [GOAL_ANSWERS.accept, GOAL_ANSWERS.auto_draft_next]
+  return accepts.some((words) => said === words || said.startsWith(`${words}: `)) ? 'accept' : null
 }
 
 export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
@@ -44,12 +50,14 @@ export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
       : proposal.prepState === 'failed'
         ? ['No draft could be prepared for this one.']
         : []
+  const context = drafted.filter(Boolean).join('\n\n')
   return {
-    context: [proposal.why, ...drafted].filter(Boolean).join('\n\n'),
+    ...(context ? { context } : {}),
     intent: 'decision',
     questions: [
       {
-        prompt: proposal.title,
+        // The item already has the title for its name and the ask for its description.
+        prompt: (proposal.why.trim() || proposal.ask).slice(0, BOT_ITEM_ASK_LIMITS.prompt),
         options: [
           { label: GOAL_ANSWERS.accept },
           { label: GOAL_ANSWERS.not_now },
@@ -172,6 +180,10 @@ export async function closeProposalItem(
   const items = runtime.botItems.store()
   const item = proposal.itemUid ? await items.get(proposal.itemUid) : null
   if (!item || item.status === 'done' || item.status === 'canceled') {
+    return
+  }
+  // Its owner did say something, and the bot has it in hand: the item goes on without the proposal.
+  if (because === 'expired' && item.status !== 'needs_you') {
     return
   }
   dismissBotItemQuestionNotice(item.uid, undefined, (id) => runtime.dismissMobileNotification?.(id))

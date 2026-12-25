@@ -8,7 +8,9 @@ import {
   type OwnedGoalProbe
 } from './goal-connector-triggers'
 import { goalPreferenceTexts, settledFeedbackIds } from './goal-feedback-memory'
-import { responseOnItem } from './goal-item-settlement'
+import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
+import { answerOnItem } from './goal-item-settlement'
+import { goalResponseOfReply } from './goal-proposal-item'
 import { WEDNESDAY } from './goal-store.test-fixture'
 
 const probe = (over: Partial<OwnedGoalProbe> = {}): OwnedGoalProbe => ({
@@ -96,22 +98,75 @@ describe('what answers teach', () => {
 })
 
 describe('an answer given on the item', () => {
-  const owner = { kind: 'owner' } as const
-  it('is read from the words, or from closing it', () => {
-    const event = (kind: string, data: Record<string, unknown>) =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the kind, actor and data are read.
-      ({ kind, actor: owner, data }) as never
-    const moved = event('status', { to: 'working' })
-    expect(responseOnItem({ status: 'needs_you' }, [event('commented', { text: 'x' })])).toBeNull()
+  const event = (
+    kind: string,
+    data: Record<string, unknown>,
+    actor: Record<string, unknown> = { kind: 'owner' }
+  ) =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the kind, actor and data are read.
+    ({ kind, actor, data }) as never
+  const said = (text: string, device?: string) =>
+    event('commented', { text }, { kind: 'owner', ...(device ? { device } : {}) })
+  const moved = event('status', { to: 'working', cause: 'answer' })
+  const responseTo = (text: string) =>
+    answerOnItem({ status: 'working' }, [said(text), moved])?.response ?? null
+
+  it.each([
+    ['No', null],
+    ['No, leave the parser alone.', null],
+    ['\u4e0d\u8981\uff0c\u5148\u522b\u52a8\u3002', null],
+    ['later', null],
+    ['', null],
+    ['Sure', null],
+    ['Yes, but only on staging', null],
+    ['go ahead', null],
+    ['Go ahead and drop it', null],
+    ['Not now, maybe never', null],
+    ['Go ahead', 'accept'],
+    ['  Go ahead\n', 'accept'],
+    ['Go ahead: fix it', 'accept'],
+    [GOAL_ANSWERS.auto_draft_next, 'accept'],
+    [`${GOAL_ANSWERS.auto_draft_next}: fix it`, 'accept'],
+    ['Not now', 'not_now'],
+    ['Less like this', 'less_like_this']
+  ])('reads "%s" as %s', (text, response) => {
+    expect(goalResponseOfReply(text)).toBe(response)
+    expect(responseTo(text)).toBe(response)
+  })
+
+  it('is the last thing the owner said, and nothing while the item still asks', () => {
+    expect(answerOnItem({ status: 'needs_you' }, [said('Go ahead')])).toBeNull()
+    expect(answerOnItem({ status: 'working' }, [said('Why?'), moved, said('Go ahead')])).toEqual({
+      response: 'accept',
+      actor: { kind: 'owner', device: 'desktop' }
+    })
     expect(
-      responseOnItem({ status: 'working' }, [event('commented', { text: 'Not now' }), moved])
-    ).toBe('not_now')
-    expect(responseOnItem({ status: 'working' }, [event('commented', { text: 'Sure' })])).toBe(
-      'accept'
-    )
-    expect(responseOnItem({ status: 'canceled' }, [event('status', { to: 'canceled' })])).toBe(
-      'not_now'
-    )
-    expect(responseOnItem({ status: 'done' }, [])).toBeNull()
+      answerOnItem({ status: 'working' }, [
+        said('No, wait'),
+        event('commented', { text: 'Go ahead' }, { kind: 'bot', botId: 'b', chatId: 'c' })
+      ])
+    ).toBeNull()
+  })
+
+  it('is read from what the owner did with the item, when they said nothing', () => {
+    const status = (to: string, cause?: string) => event('status', { to, cause })
+    const did = (to: string, cause?: string) =>
+      answerOnItem({ status: 'working' }, [status(to, cause)])?.response ?? null
+    expect(did('working')).toBe('accept')
+    expect(did('done', 'accept')).toBe('accept')
+    expect(did('canceled')).toBe('not_now')
+    expect(did('working', 'dismissed')).toBe('not_now')
+    expect(did('planned')).toBeNull()
+    expect(did('waiting')).toBeNull()
+    expect(answerOnItem({ status: 'done' }, [])).toBeNull()
+  })
+
+  it('keeps which device it came from', () => {
+    expect(answerOnItem({ status: 'working' }, [said('Not now', 'device-1')])?.actor).toEqual({
+      kind: 'owner',
+      device: 'phone'
+    })
+    const dismissed = event('status', { to: 'canceled' }, { kind: 'owner', device: 'device-1' })
+    expect(answerOnItem({ status: 'canceled' }, [dismissed])?.actor.device).toBe('phone')
   })
 })

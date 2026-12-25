@@ -3,14 +3,16 @@
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../shared/bot-types'
 import { goalTriageSessionPrefix } from '../../../shared/bots/bot-internal-session'
+import { goalDigestDueAt } from '../../../shared/bots/bot-goal-cadence'
 import { GOAL_TIMES, type Goal, type GoalFinding } from '../../../shared/bots/bot-goals'
 import type { GoalRunEnd } from './goal-run-session'
-import type { GoalTriageTrigger } from './goal-runs'
+import type { GoalTriageRecord, GoalTriageTrigger } from './goal-runs'
 import type { GoalStoreRemote } from './goal-store-ops'
 import {
   admitGoalTriage,
   digestNeedsTriage,
   goalBudgetDayStart,
+  goalTriageRetryAt,
   type GoalAdmissionReading,
   type GoalDeferral
 } from './goal-triage-admission'
@@ -26,13 +28,18 @@ import { readGoalSuggestionReply, readGoalTriageReply } from './goal-triage-repl
 /** Findings are read once together they weigh this much, or just before a digest needs them. */
 export const TRIAGE_WEIGHT = 3
 
-export type GoalHostReading = Omit<GoalAdmissionReading, 'runsToday' | 'lastChance' | 'busy'>
+export type GoalHostReading = Omit<
+  GoalAdmissionReading,
+  'runsToday' | 'coolingDown' | 'lastChance' | 'busy'
+>
 
 export type GoalTriageDeps = {
   store: () => GoalStoreRemote
   reading: (bot: Bot) => Promise<GoalHostReading>
   /** Another turn or background run of the bot is going. */
   busy: (bot: Bot) => boolean
+  /** A digest slot came while the goal had nothing for it. */
+  passedQuietly: (goalId: string, slotKey: string) => boolean
   run: (bot: Bot, run: { sessionId: string; title: string; text: string }) => Promise<GoalRunEnd>
   preferences: (bot: Bot) => Promise<{ goalId: string; text: string }[]>
   suggestionFacts: (
@@ -80,7 +87,15 @@ export class GoalTriageRunner {
       if (goals.length === 0 || pending.length === 0) {
         return { ran: false, reason: 'nothing' }
       }
-      const lastChance = await this.lastChance(bot, goals, now)
+      const record = await store.triageRecord(bot.id)
+      const found = await store.goalIdsOfFindings(pending.map(({ id }) => id))
+      const waiting = new Set(Object.values(found).flat())
+      const lastChance = await this.lastChance(
+        bot,
+        goals.filter(({ id }) => waiting.has(id)),
+        record,
+        now
+      )
       let ask = triageAskOf(pending, lastChance)
       if (!ask) {
         return { ran: false, reason: 'nothing' }
@@ -88,6 +103,7 @@ export class GoalTriageRunner {
       const reading: GoalAdmissionReading = {
         ...(await this.deps.reading(bot)),
         busy: this.deps.busy(bot),
+        coolingDown: now < (goalTriageRetryAt(record) ?? now),
         runsToday: await store.triageRunsSince(bot.id, goalBudgetDayStart(now)),
         lastChance
       }
@@ -121,13 +137,24 @@ export class GoalTriageRunner {
     }
   }
 
-  private async lastChance(bot: Bot, goals: readonly Goal[], now: number): Promise<boolean> {
+  /** Whether a digest is about to need what these goals have waiting. */
+  private async lastChance(
+    bot: Bot,
+    goals: readonly Goal[],
+    { lastReadAt }: GoalTriageRecord,
+    now: number
+  ): Promise<boolean> {
     for (const goal of goals) {
+      // A slot with nothing to say is never begun. Once it was read for, what trickles in after
+      // waits until there is enough of it, so a quiet day costs no run each time.
+      const due = goalDigestDueAt(goal.cadence, now)
+      const readFor = due && lastReadAt !== null && lastReadAt >= Math.max(due.at, goal.createdAt)
       const begun = new Set<string>()
       const keys: string[] = []
       digestNeedsTriage(goal.cadence, now, (key) => keys.push(key) > 0)
       for (const key of keys) {
-        if (await this.deps.store().digestBegun(bot.id, key)) {
+        const over = (readFor && key === due.key) || this.deps.passedQuietly(goal.id, key)
+        if (over || (await this.deps.store().digestBegun(bot.id, key))) {
           begun.add(key)
         }
       }
@@ -180,7 +207,7 @@ export class GoalTriageRunner {
     })
     if (!end.ok) {
       await store.endTriage(sessionId, this.deps.now(), end.error)
-      // The findings stay waiting, and the day's budget bounds how often that is tried.
+      // The findings stay waiting. Each failure in a row puts the next try off for longer.
       return { ran: false, reason: 'run_failed' }
     }
     const proposals = await this.keep(bot, sessionId, refs, findings, end.message)
@@ -245,12 +272,13 @@ export class GoalTriageRunner {
 
   /** Why no run may fill the shelf now; null when one may. */
   async refusesSuggesting(bot: Bot): Promise<GoalDeferral | null> {
+    const store = this.deps.store()
+    const now = this.deps.now()
     const admission = admitGoalTriage('delta', {
       ...(await this.deps.reading(bot)),
       busy: this.deps.busy(bot),
-      runsToday: await this.deps
-        .store()
-        .triageRunsSince(bot.id, goalBudgetDayStart(this.deps.now())),
+      coolingDown: now < (goalTriageRetryAt(await store.triageRecord(bot.id)) ?? now),
+      runsToday: await store.triageRunsSince(bot.id, goalBudgetDayStart(now)),
       lastChance: true
     })
     return admission.admit ? null : admission.reason

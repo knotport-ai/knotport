@@ -170,6 +170,24 @@ describe('when the host has no room', () => {
     expect(journey.runs()).toHaveLength(1)
   })
 
+  it('tries less and less often while its provider is out, and reads it all once it is back', async () => {
+    journey.answerWith(() => {
+      throw new Error('signed out')
+    })
+    ordinaryNews()
+    await journey.until(on(8, 12))
+    // Five minutes, a quarter of an hour, then an hour: never once a minute.
+    expect(journey.runs().length).toBeGreaterThan(2)
+    expect(journey.runs().length).toBeLessThan(6)
+    expect(await journey.engine.runsToday('bot-1')).toEqual({ total: 0, urgent: 0 })
+    expect(journey.badge()).toBe(0)
+    expect(journey.goals.pendingFindings('bot-1')).toHaveLength(4)
+    journey.answerWith(proposesEach())
+    await journey.until(on(8, 14))
+    expect(journey.goals.pendingFindings('bot-1')).toEqual([])
+    expect(await journey.presented()).toHaveLength(3)
+  })
+
   it('keeps what a usage limit cut short, and reads it after the reset', async () => {
     journey.answerWith(() => ({ usageLimit: { resetsAt: on(8, 11, 30) } }))
     ordinaryNews()
