@@ -1,4 +1,5 @@
 // CLI handlers for `knotport network publish`, `list`, `search`, `discover`, `inspect`, and `unpublish`.
+// Inline `--content` goes to the app, which stages it in its own data folder; the CLI writes no files.
 import { randomUUID } from 'node:crypto'
 import { isValidResourceSlug } from '../../shared/ucp/ucp-address'
 import {
@@ -31,14 +32,15 @@ import {
   parseOwnerKind,
   parseThresholdMinor,
   resolvePublishInputs,
-  stringFlag,
-  writeInlineNetworkArtifact
+  stringFlag
 } from './network-format'
 import {
   handleNetworkInspect,
   handleNetworkUnpublish,
+  handleNetworkUpdate,
   handleNetworkVerifyDomain
 } from './network-inspect'
+import { NETWORK_NEGOTIATE_HANDLERS } from './network-negotiate'
 import { resolveCliPublishTaxonomy } from './network-publish-taxonomy'
 import { handleNetworkSpacePublish } from './network-space-publish'
 
@@ -56,7 +58,7 @@ const handleNetworkPublish: CommandHandler = async (ctx) => {
   assertNotConfinedSession()
 
   const { resolvedContentFile, contentText, ...paths } = await resolvePublishInputs(ctx)
-  let resolvedLocalPath = paths.resolvedLocalPath
+  const resolvedLocalPath = paths.resolvedLocalPath
   const rawTitle = stringFlag(ctx, 'title')
   const title =
     rawTitle ??
@@ -89,12 +91,6 @@ const handleNetworkPublish: CommandHandler = async (ctx) => {
     )
   }
 
-  let createdArtifactPath: string | null = null
-  if (contentText !== undefined && !resolvedLocalPath) {
-    createdArtifactPath = await writeInlineNetworkArtifact(ctx.cwd, slug, contentText)
-    resolvedLocalPath = createdArtifactPath
-  }
-
   const ownerKind = parseOwnerKind(stringFlag(ctx, 'owner-kind'))
   const groupSlug = stringFlag(ctx, 'group-slug')
   const ownerHandle = stringFlag(ctx, 'owner-handle')
@@ -111,11 +107,12 @@ const handleNetworkPublish: CommandHandler = async (ctx) => {
   })
 
   const rawVisibility = stringFlag(ctx, 'visibility')
+  // Nothing becomes publicly discoverable unless asked for; an unlisted link reaches only who has it.
   const visibility = rawVisibility
     ? normalizeVisibilityInput(rawVisibility)
     : ownerKind === 'group'
       ? 'group'
-      : 'public_discoverable'
+      : 'unlisted_link'
 
   if (!visibility) {
     throw new RuntimeClientError(
@@ -180,7 +177,11 @@ const handleNetworkPublish: CommandHandler = async (ctx) => {
     payment_mode: 'test_mock' as const,
     catalog_edge_cache_enabled: isService ? booleanFlag(ctx, 'edge-cache') : false,
     ...(customDomain ? { custom_domain: customDomain } : {}),
-    ...(resolvedLocalPath ? { localPathOrDsn: resolvedLocalPath } : {})
+    ...(resolvedLocalPath
+      ? { localPathOrDsn: resolvedLocalPath }
+      : contentText !== undefined
+        ? { inlineContent: contentText }
+        : {})
   }
 
   const response = await ctx.client.call<PublishRpcResult>('ucp.resources.publish', payload)
@@ -196,8 +197,7 @@ const handleNetworkPublish: CommandHandler = async (ctx) => {
       ...response.result,
       canonicalUri: addresses.canonicalUri,
       httpsUrl: addresses.httpsUrl,
-      ucpProfileUrl: addresses.ucpProfileUrl,
-      ...(createdArtifactPath ? { publishedFilePath: createdArtifactPath } : {})
+      ucpProfileUrl: addresses.ucpProfileUrl
     }
   }
 
@@ -227,6 +227,7 @@ const handleNetworkDiscover: CommandHandler = async (ctx) => {
     )
   }
   const tag = stringFlag(ctx, 'tag')
+  const capability = stringFlag(ctx, 'capability')
   const category = stringFlag(ctx, 'category')
   const onlineOnly = booleanFlag(ctx, 'online-only')
   const limit = parseIntFlag(ctx, 'limit', 1, 100)
@@ -236,6 +237,7 @@ const handleNetworkDiscover: CommandHandler = async (ctx) => {
     ...(q ? { q } : {}),
     ...(kind ? { kind } : {}),
     ...(tag ? { tag } : {}),
+    ...(capability ? { capability } : {}),
     ...(category ? { category } : {}),
     ...(rawScope ? { scope: rawScope as 'public' | 'contacts' | 'groups' | 'all' } : {}),
     ...(onlineOnly ? { onlineOnly: true } : {}),
@@ -253,7 +255,9 @@ export const NETWORK_HANDLERS: Record<string, CommandHandler> = {
   'network search': handleNetworkDiscover,
   'network discover': handleNetworkDiscover,
   'network inspect': handleNetworkInspect,
+  'network update': handleNetworkUpdate,
   'network verify-domain': handleNetworkVerifyDomain,
   'network unpublish': handleNetworkUnpublish,
-  'network space-publish': handleNetworkSpacePublish
+  'network space-publish': handleNetworkSpacePublish,
+  ...NETWORK_NEGOTIATE_HANDLERS
 }

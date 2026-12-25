@@ -133,14 +133,14 @@ describe('a turn for someone other than the owner in a regular build', () => {
     expect(() => assertConfinedBotAgentSupported('gemini', policy, true)).toThrow(/gemini/)
   })
 
-  it('keeps a commerce turn to its lease’s own tools', () => {
+  it('refuses every tool on a commerce turn, including seller tool names', () => {
     const commerce = resolveTurnToolPolicy(
       { ...identity, trigger_kind: 'ucp_ask', ucp_resource_id: 'res_1' },
       { sandboxRoot: join(root, 'conversations') }
     )
     expect(enforcesToolConfinement(commerce)).toBe(true)
     expect(isToolBlockedByPolicy('bash', commerce)).toBe(true)
-    expect(isToolBlockedByPolicy('ucp_catalog_query', commerce)).toBe(false)
+    expect(isToolBlockedByPolicy('ucp_catalog_query', commerce)).toBe(true)
   })
 
   it('launches Claude with its tools, its login and the scenario, and none of the owner’s session env', async () => {

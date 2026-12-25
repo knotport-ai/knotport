@@ -1,5 +1,7 @@
+// My published: everything this account shares, in one list. Network resources and saved links
+// are managed here; shared artifacts and Skills are listed read-only beside them.
 import { useMemo, useState } from 'react'
-import { Link2, Search, Upload, X } from 'lucide-react'
+import { AlertCircle, Link2, Search, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { Button } from '@/components/ui/button'
@@ -7,33 +9,37 @@ import { Input } from '@/components/ui/input'
 import { RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
+import type { SkillCloudOwnedShare } from '../../../../shared/skills/sharing/skill-cloud-contract'
 import {
   CONTENT_SUBTYPES,
-  resolvePublishTaxonomy,
   SERVICE_SUBTYPES,
-  type PublishCategory,
   type PublishSubtype
 } from '../../../../shared/ucp/publish-taxonomy'
 import type { NetworkResource } from '../../../../shared/ucp/ucp-wire'
 import { getPublishSubtypeShortLabel } from '../ucp/ucp-format'
-import {
-  getExternalProviderLabel,
-  type ExternalArtifactLink,
-  type ExternalArtifactLinkProvider
-} from './external-artifact-links'
+import type { ExternalArtifactLink } from './external-artifact-links'
 import { ArtifactsExternalLinkRow, ArtifactsNetworkResourceRow } from './ArtifactsMyRows'
-
-type MyFilterKind = 'all' | PublishCategory | ExternalArtifactLinkProvider
-
-type UnifiedRow =
-  | { kind: 'resource'; sortMs: number; resource: NetworkResource }
-  | { kind: 'external'; sortMs: number; link: ExternalArtifactLink }
+import { ArtifactsReadOnlyRow } from './ArtifactsReadOnlyRow'
+import {
+  buildMyPublishedRows,
+  filterMyPublishedRows,
+  type MyFilterKind,
+  type MyPublishedRow
+} from './my-published-rows'
 
 export type ArtifactsMyTabProps = {
   resources: readonly NetworkResource[]
   externalLinks: readonly ExternalArtifactLink[]
+  artifacts?: readonly ArtifactListItem[]
+  skillShares?: readonly SkillCloudOwnedShare[]
   signedIn: boolean
   loading: boolean
+  /** The Network list could not be read; the tab says so instead of looking empty. */
+  error?: string | null
+  /** Shared artifacts or Skills could not be read. */
+  elsewhereError?: string | null
+  onRetry?: () => void
   busyResourceId: string | null
   onOpenPublish: () => void
   onOpenShareLink: () => void
@@ -46,8 +52,13 @@ export type ArtifactsMyTabProps = {
 export function ArtifactsMyTab({
   resources,
   externalLinks,
+  artifacts,
+  skillShares,
   signedIn,
   loading,
+  error = null,
+  elsewhereError = null,
+  onRetry,
   busyResourceId,
   onOpenPublish,
   onOpenShareLink,
@@ -77,67 +88,99 @@ export function ArtifactsMyTab({
       })
   }
 
-  const allRows = useMemo<UnifiedRow[]>(() => {
-    const mappedResources: UnifiedRow[] = resources.map((resource) => ({
-      kind: 'resource',
-      sortMs:
-        Date.parse(resource.updated_at ?? resource.published_at ?? resource.created_at ?? '') || 0,
-      resource
-    }))
-    const mappedExternal: UnifiedRow[] = externalLinks.map((link) => ({
-      kind: 'external',
-      sortMs: Date.parse(link.createdAt) || 0,
-      link
-    }))
-    return [...mappedResources, ...mappedExternal].sort((a, b) => b.sortMs - a.sortMs)
-  }, [resources, externalLinks])
+  const allRows = useMemo(
+    () => buildMyPublishedRows({ resources, externalLinks, artifacts, skillShares }),
+    [artifacts, externalLinks, resources, skillShares]
+  )
+  const filteredRows = useMemo(
+    () => filterMyPublishedRows(allRows, filter, subtypeFilter, query),
+    [allRows, filter, query, subtypeFilter]
+  )
 
-  const filteredRows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return allRows.filter((row) => {
-      if (filter === 'content' || filter === 'service') {
-        if (row.kind !== 'resource') {
-          return false
-        }
-        const taxonomy = resolvePublishTaxonomy(row.resource)
-        if (taxonomy.category !== filter) {
-          return false
-        }
-        if (subtypeFilter && taxonomy.subtype !== subtypeFilter) {
-          return false
-        }
-      } else if (filter !== 'all') {
-        if (row.kind !== 'external' || row.link.provider !== filter) {
-          return false
-        }
-      }
-      if (!q) {
-        return true
-      }
-      if (row.kind === 'resource') {
-        const r = row.resource
+  const renderRow = (row: MyPublishedRow): React.JSX.Element => {
+    switch (row.kind) {
+      case 'resource':
         return (
-          r.title.toLowerCase().includes(q) ||
-          r.summary.toLowerCase().includes(q) ||
-          r.resource_slug.toLowerCase().includes(q) ||
-          (r.canonical_uri?.toLowerCase().includes(q) ?? false) ||
-          (r.custom_domain?.toLowerCase().includes(q) ?? false)
+          <ArtifactsNetworkResourceRow
+            key={row.key}
+            resource={row.resource}
+            signedIn={signedIn}
+            busy={busyResourceId === row.resource.resource_id}
+            copied={copiedId === row.key}
+            onInspect={onInspectResource}
+            onCopy={(uri) => copyText(row.key, uri)}
+            onEdit={onEditResource}
+            onUnpublish={onUnpublishResource}
+          />
         )
-      }
-      const l = row.link
-      return (
-        l.title.toLowerCase().includes(q) ||
-        l.url.toLowerCase().includes(q) ||
-        l.summary.toLowerCase().includes(q) ||
-        getExternalProviderLabel(l.provider).toLowerCase().includes(q)
-      )
-    })
-  }, [allRows, filter, query, subtypeFilter])
+      case 'external':
+        return (
+          <ArtifactsExternalLinkRow
+            key={row.key}
+            link={row.link}
+            copied={copiedId === row.key}
+            onCopy={(url) => copyText(row.key, url)}
+            onRemove={onRemoveExternalLink}
+          />
+        )
+      case 'artifact':
+        return (
+          <ArtifactsReadOnlyRow
+            key={row.key}
+            kind="artifact"
+            title={
+              row.item.artifact.title ??
+              row.item.artifact.originalFileName ??
+              row.item.artifact.slug
+            }
+            url={row.item.shareUrl}
+            dateIso={row.item.artifact.updatedAt}
+            copied={copiedId === row.key}
+            onCopy={(url) => copyText(row.key, url)}
+          />
+        )
+      case 'skill':
+        return (
+          <ArtifactsReadOnlyRow
+            key={row.key}
+            kind="skill"
+            title={row.share.name}
+            summary={row.share.description}
+            url={row.share.url}
+            dateIso={row.share.createdAt}
+            copied={copiedId === row.key}
+            onCopy={(url) => copyText(row.key, url)}
+          />
+        )
+    }
+  }
+
+  const notice = error ?? elsewhereError
+  const noticeBanner = notice ? (
+    <div
+      role="status"
+      data-artifacts-my-error=""
+      className={cn(
+        'flex items-center gap-2 py-2 text-xs text-muted-foreground',
+        RAIL_PAGE_GUTTER_X
+      )}
+    >
+      <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{notice}</span>
+      {onRetry ? (
+        <Button type="button" variant="ghost" size="xs" onClick={onRetry}>
+          {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}
+        </Button>
+      ) : null}
+    </div>
+  ) : null
 
   const filterPills: { id: MyFilterKind; label: string }[] = [
     { id: 'all', label: t('artifacts.network.filterAll', 'All') },
     { id: 'content', label: t('artifacts.network.filterContent', 'Content') },
     { id: 'service', label: t('artifacts.network.filterServices', 'Services') },
+    { id: 'artifact', label: t('artifacts.network.filterArtifacts', 'Artifacts') },
+    { id: 'skill', label: t('artifacts.network.filterSkills', 'Skills') },
     { id: 'openai', label: 'OpenAI' },
     { id: 'claude', label: 'Claude' },
     { id: 'github', label: 'GitHub' },
@@ -149,6 +192,11 @@ export function ArtifactsMyTab({
   if (!loading && allRows.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+        {error ? (
+          <div className="mb-4 w-full max-w-sm" data-artifacts-my-offline="">
+            {noticeBanner}
+          </div>
+        ) : null}
         <div className="flex size-10 items-center justify-center rounded-lg bg-surface-inner text-badge-neutral">
           <KnotportNetworkIcon className="size-5" />
         </div>
@@ -269,6 +317,7 @@ export function ArtifactsMyTab({
         ) : null}
       </div>
 
+      {noticeBanner}
       <RailPageScroll className="flex-1 overflow-y-auto scrollbar-sleek">
         {filteredRows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
@@ -291,29 +340,7 @@ export function ArtifactsMyTab({
           </div>
         ) : (
           <div className="divide-y divide-border" data-artifacts-my-list="">
-            {filteredRows.map((row) =>
-              row.kind === 'resource' ? (
-                <ArtifactsNetworkResourceRow
-                  key={`res:${row.resource.resource_id}`}
-                  resource={row.resource}
-                  signedIn={signedIn}
-                  busy={busyResourceId === row.resource.resource_id}
-                  copied={copiedId === `res:${row.resource.resource_id}`}
-                  onInspect={onInspectResource}
-                  onCopy={(uri) => copyText(`res:${row.resource.resource_id}`, uri)}
-                  onEdit={onEditResource}
-                  onUnpublish={onUnpublishResource}
-                />
-              ) : (
-                <ArtifactsExternalLinkRow
-                  key={`ext:${row.link.id}`}
-                  link={row.link}
-                  copied={copiedId === `ext:${row.link.id}`}
-                  onCopy={(url) => copyText(`ext:${row.link.id}`, url)}
-                  onRemove={onRemoveExternalLink}
-                />
-              )
-            )}
+            {filteredRows.map(renderRow)}
           </div>
         )}
       </RailPageScroll>

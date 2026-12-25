@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/index'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useUcpDeepLinkRequest } from '@/lib/ucp-deep-link'
+import type { ResolvedResource } from '../../../shared/ucp/ucp-wire'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
 import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -136,11 +137,22 @@ function BotShareReceiveMount(): React.JSX.Element | null {
   ) : null
 }
 
+// Loaded on press, like the dialog itself, so the shell does not carry the Bot handoff.
+const startBotWithResolvedResource = (resolved: ResolvedResource): Promise<void> =>
+  import('../components/ucp/ucp-bot-handoff').then((module) =>
+    module.startBotWithResolvedResource(resolved)
+  )
+
 function UcpResourceInspectorMount(): React.JSX.Element | null {
   const request = useUcpDeepLinkRequest()
   return request ? (
     <Suspense fallback={null}>
-      <UcpResourceInspectorDialog key={request.key} open target={request.target} />
+      <UcpResourceInspectorDialog
+        key={request.key}
+        open
+        target={request.target}
+        onStartWithBot={startBotWithResolvedResource}
+      />
     </Suspense>
   ) : null
 }

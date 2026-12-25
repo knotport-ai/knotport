@@ -23,6 +23,7 @@ import { leftRunOf, settleLeftSharedRuns } from './left-shared-runs'
 import { mayStillAskBot } from './shared-turn-authority'
 import { sentDelegationLineage } from './shared-run-lineage'
 import { followSentDelegationRun } from './sent-delegation-run'
+import { createDesktopUcpApprovalFollower } from '../../ucp/desktop-ucp-approval-follower'
 import { resolveDesktopBotConversationScope } from './desktop-bot-conversation-scope'
 import {
   createDesktopBotSessionBindings,
@@ -253,11 +254,17 @@ export function createDesktopSharedGroupBotRunner(deps: {
       })
     : null
 
+  // An order waiting for the owner becomes a Needs you Item with its approval card.
+  const ucpApprovals = botItems
+    ? createDesktopUcpApprovalFollower({ ...deps, botItems, ensureMemberSessionId })
+    : null
+
   const unsubscribeAgentRuns = deps.chat.agentRuns.onAgentRunEvent((event) => {
     if (isCurrent()) {
       record.heard(event)
     }
     void runner.handleSyncEvent(event).catch(logError)
+    void ucpApprovals?.follow(event).catch(logError)
     if (delegationBridge) {
       void followSentDelegationRun({ event, chat: deps.chat, bridge: delegationBridge }).catch(
         logError
@@ -306,6 +313,7 @@ export function createDesktopSharedGroupBotRunner(deps: {
       unsubscribeAgentRuns()
       unsubscribeDelegations()
       unsubscribeRealtime()
+      ucpApprovals?.dispose()
       runner.dispose()
     }
   }

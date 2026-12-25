@@ -196,8 +196,10 @@ export const CatalogSnapshotWire = lazyZodSchema(() =>
     generated_at: z.string(),
     products: z.array(StoreProductPublicWire),
     fulfillment_options: z.array(StoreFulfillmentOptionWire).optional().default([]),
-    key_id: z.string().min(1),
-    signature: z.string().min(1)
+    /** SHA-256 of the canonical payload; integrity against a digest known separately, not origin. */
+    content_digest: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+    /** No host signing keys exist yet, so no snapshot claims a signature. */
+    signature_status: z.literal('unsigned')
   })
 )
 export type CatalogSnapshot = z.infer<typeof CatalogSnapshotWire>

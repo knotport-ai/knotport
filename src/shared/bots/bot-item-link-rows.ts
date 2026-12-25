@@ -259,7 +259,8 @@ export function botItemLinkRowsWithRecency(links: readonly BotItemLinkView[]): {
       case 'delegation':
       case 'ucp_negotiation':
       case 'ucp_order':
-        // Delegation and UCP links correlate a BotItem with its chat activity for deduplication.
+        // Delegation links correlate an item with its chat activity. UCP links draw their own rows
+        // (`botItemUcpLinkRows`), where the desktop shows an order's approval card.
         break
       case 'automation':
         // A wait deletes itself once it ends; its history is the item's Activity, not a chip.

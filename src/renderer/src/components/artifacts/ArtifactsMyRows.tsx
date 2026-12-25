@@ -21,6 +21,7 @@ import {
   resolvePublishTaxonomy,
   type ServiceDeliveryInterface
 } from '../../../../shared/ucp/publish-taxonomy'
+import { resolvePublishedResourceAddresses } from '../../../../shared/ucp/ucp-resource-defaults'
 import type { NetworkResource } from '../../../../shared/ucp/ucp-wire'
 import {
   getDeliveryInterfaceLabel,
@@ -30,7 +31,7 @@ import {
 import { openArtifactInBrowser } from './artifact-link-actions'
 import { getExternalProviderLabel, type ExternalArtifactLink } from './external-artifact-links'
 
-function formatShortDate(iso: string | null | undefined): string | null {
+export function formatShortDate(iso: string | null | undefined): string | null {
   if (!iso) {
     return null
   }
@@ -70,7 +71,8 @@ export function ArtifactsNetworkResourceRow({
   onUnpublish: (resource: NetworkResource) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const uri = resource.canonical_uri ?? `knotport://u/${resource.resource_slug}`
+  // Only an address the server or the owner's handle can vouch for; never a guessed one.
+  const uri = resolvePublishedResourceAddresses(resource).canonicalUri
   const dateLabel = formatShortDate(
     resource.updated_at ?? resource.published_at ?? resource.created_at
   )
@@ -133,7 +135,9 @@ export function ArtifactsNetworkResourceRow({
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{resource.summary}</p>
         ) : null}
         <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
-          <span className="truncate font-mono">{uri}</span>
+          <span className="truncate font-mono">
+            {uri ?? t('artifacts.network.noAddressYet', 'No address yet')}
+          </span>
           {viewCount !== null ? (
             <span
               data-resource-view-count={resource.resource_id}
@@ -163,7 +167,8 @@ export function ArtifactsNetworkResourceRow({
           type="button"
           variant="ghost"
           size="xs"
-          onClick={() => onCopy(uri)}
+          disabled={!uri}
+          onClick={() => uri && onCopy(uri)}
           aria-label={t('artifacts.network.copyUri', 'Copy address')}
         >
           {copied ? (
@@ -179,7 +184,7 @@ export function ArtifactsNetworkResourceRow({
           onClick={() => {
             if (resource.https_url) {
               openArtifactInBrowser(resource.https_url)
-            } else {
+            } else if (uri) {
               dispatchUcpDeepLink(uri)
             }
           }}

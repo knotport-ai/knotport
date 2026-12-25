@@ -15,10 +15,16 @@ export const UcpResourceAnalyticsParams = lazyZodSchema(() =>
   })
 )
 
+/** At most one local source: a path on this computer, or inline text the host stages in its own
+ *  data folder (never the caller's working directory). */
 export const UcpPublishResourceParams = lazyZodSchema(() =>
   UcpPublishResourceInputWire.extend({
     localPathOrDsn: z.string().min(1).max(2_048).optional(),
+    inlineContent: z.string().min(1).max(512_000).optional(),
     schemaAdapter: z.string().min(1).max(128).optional()
+  }).refine((value) => !(value.localPathOrDsn && value.inlineContent), {
+    message: 'Pass either localPathOrDsn or inlineContent, not both.',
+    path: ['inlineContent']
   })
 )
 

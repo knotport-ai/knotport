@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/ucp/publish-taxonomy'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
 import { getDeliveryInterfaceLabel, getPublishSubtypeShortLabel } from '../ucp/ucp-format'
+import { UcpCapabilityChips } from '../ucp/UcpCapabilityChips'
 import { openArtifactInBrowser } from './artifact-link-actions'
 
 const CARD_INTERFACE_CHIPS: readonly ServiceDeliveryInterface[] = ['skill', 'mcp', 'web']
@@ -24,14 +25,27 @@ function formatPublisherHandle(item: DiscoveryItem): string | null {
   return match?.[1] ? `@${match[1]}` : null
 }
 
+/** Whether a listing takes orders over UCP: its declared interface, or a UCP capability. */
+export function discoveryOffersUcp(item: DiscoveryItem): boolean {
+  const taxonomy = resolvePublishTaxonomy(item)
+  return (
+    taxonomy.deliveryInterfaces.includes('ucp') ||
+    (item.capabilities ?? []).some((capability) => capability.startsWith('dev.ucp.'))
+  )
+}
+
 export function ArtifactsDiscoverRow({
   item,
   copied,
-  onCopy
+  onCopy,
+  activeCapability,
+  onSelectCapability
 }: {
   item: DiscoveryItem
   copied: boolean
   onCopy: (id: string, uri: string) => void
+  activeCapability?: string | null
+  onSelectCapability?: (capability: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const handle = formatPublisherHandle(item)
@@ -64,6 +78,12 @@ export function ArtifactsDiscoverRow({
               {getDeliveryInterfaceLabel(iface, t)}
             </Badge>
           ))}
+          <UcpCapabilityChips
+            capabilities={item.capabilities ?? []}
+            offersUcp={discoveryOffersUcp(item)}
+            activeCapability={activeCapability ?? null}
+            {...(onSelectCapability ? { onSelect: onSelectCapability } : {})}
+          />
           {item.host_online ? (
             <Badge variant="compactSubtle">{t('artifacts.discover.onlineBadge', 'Online')}</Badge>
           ) : null}

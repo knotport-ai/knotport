@@ -1,5 +1,5 @@
-// A bot's chats in the sidebar by side: the owner's own first, then, under a Negotiations header, the
-// chats whose other side is someone else's.
+// A bot's chats in the sidebar by side: the owner's own first, then, under a "With others" header,
+// the chats whose other side is someone else's.
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 
@@ -10,7 +10,7 @@ function NegotiationsHeader(): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="flex min-w-0 items-center pt-1 pr-2 pl-1 text-2xs font-semibold text-muted-foreground">
-      {t('bots.negotiations.heading', 'Negotiations')}
+      {t('bots.negotiations.heading', 'With others')}
     </div>
   )
 }

@@ -31336,7 +31336,7 @@
       "settingDescription": "智能体在你创建的群组中何时发言。每个群组及其中的每位成员都可以更改"
     },
     "negotiations": {
-      "heading": "协商",
+      "heading": "与他人",
       "waitingOnYou": "等待你处理",
       "answered": "已回答"
     },
@@ -32487,7 +32487,6 @@
       "online": "主机在线",
       "outOfStock": "缺货",
       "startWithBot": "由 Bot 发起协商",
-      "startWithBotQueued": "已准备好与 {{title}} 协商",
       "title": "查看 Knotport Network 资源"
     },
     "taxonomy": {

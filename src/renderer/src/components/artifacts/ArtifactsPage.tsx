@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link2, Upload } from 'lucide-react'
-import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { RailPage, RailPageBody } from '@/components/rail-page/RailPage'
@@ -11,10 +10,10 @@ import {
   RailPageSecondaryButton
 } from '@/components/rail-page/RailPageHeader'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatKnotportNetworkError } from '@/components/ucp/ucp-error-message'
 import { PublishResourceDialog } from '@/components/ucp/PublishResourceDialog'
 import { UcpResourceInspectorDialog } from '@/components/ucp/UcpResourceInspectorDialog'
 import { useUcpOwnerHandle } from '@/components/ucp/use-ucp-owner-handle'
+import { askBotToSearchNetwork } from '@/components/ucp/ucp-bot-handoff'
 import {
   ucpRpc,
   type PublishResourceRpcInput,
@@ -22,11 +21,13 @@ import {
   type UcpDiscoverRpcParams
 } from '@/components/ucp/ucp-rpc'
 import type { DiscoveryItem, NetworkResource } from '../../../../shared/ucp/ucp-wire'
+import type { ExternalArtifactLink } from './external-artifact-links'
+import { useMyPublished } from './use-my-published'
 import {
-  listExternalArtifactLinks,
-  removeExternalArtifactLink,
-  type ExternalArtifactLink
-} from './external-artifact-links'
+  usePublishedElsewhere,
+  type ListArtifacts,
+  type ListSkillShares
+} from './use-published-elsewhere'
 import { ShareExternalLinkDialog } from './ShareExternalLinkDialog'
 import { ArtifactsMyTab } from './ArtifactsMyTab'
 import { ArtifactsDiscoverTab } from './ArtifactsDiscoverTab'
@@ -47,6 +48,8 @@ export type ArtifactsPageProps = {
   archiveResource?: (resourceId: string) => Promise<NetworkResource>
   discoverResources?: (params?: UcpDiscoverRpcParams) => Promise<DiscoveryItem[]>
   publishResource?: (input: PublishResourceRpcInput) => Promise<PublishResourceRpcResult>
+  listArtifacts?: ListArtifacts
+  listSkillShares?: ListSkillShares
   sharedSpacesApi?: SharedSpacesApi | null
 }
 
@@ -56,6 +59,8 @@ export default function ArtifactsPage({
   archiveResource = ucpRpc.archiveResource,
   discoverResources = ucpRpc.discoverResources,
   publishResource = ucpRpc.publishResource,
+  listArtifacts,
+  listSkillShares,
   sharedSpacesApi
 }: ArtifactsPageProps = {}): React.JSX.Element {
   const t = useTranslate()
@@ -82,16 +87,18 @@ export default function ArtifactsPage({
   const pageId = useId()
 
   const [activeTab, setActiveTab] = useState<ArtifactsTab>(initialTab)
-  const [resources, setResources] = useState<NetworkResource[]>([])
-  const [externalLinks, setExternalLinks] = useState<ExternalArtifactLink[]>(() =>
-    listExternalArtifactLinks()
-  )
-  const [loadingMine, setLoadingMine] = useState(false)
+  const mine = useMyPublished({ signedIn, listResources, archiveResource })
+  const [mineRefreshSignal, setMineRefreshSignal] = useState(0)
+  const elsewhere = usePublishedElsewhere({
+    signedIn,
+    refreshSignal: mineRefreshSignal,
+    ...(listArtifacts ? { listArtifacts } : {}),
+    ...(listSkillShares ? { listSkillShares } : {})
+  })
   const [loadingDiscover, setLoadingDiscover] = useState(false)
   const [discoverRefreshSignal, setDiscoverRefreshSignal] = useState(0)
   const [sharedRefreshSignal, setSharedRefreshSignal] = useState(0)
   const [loadingShared, setLoadingShared] = useState(false)
-  const [busyResourceId, setBusyResourceId] = useState<string | null>(null)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
   const [editingResource, setEditingResource] = useState<NetworkResource | null>(null)
@@ -102,23 +109,10 @@ export default function ArtifactsPage({
     openSettingsPage()
   }, [openSettingsPage, openSettingsTarget])
 
-  const loadMyArtifacts = useCallback(async (): Promise<void> => {
-    setExternalLinks(listExternalArtifactLinks())
-    setLoadingMine(true)
-    try {
-      const listed = await listResources()
-      setResources(Array.isArray(listed) ? listed.filter((item) => item.status !== 'archived') : [])
-    } catch {
-      // Offline or unauthenticated hosts gracefully fall back to local external links.
-      setResources([])
-    } finally {
-      setLoadingMine(false)
-    }
-  }, [listResources])
-
-  useEffect(() => {
-    void loadMyArtifacts()
-  }, [loadMyArtifacts, signedIn])
+  const loadMyArtifacts = useCallback((): void => {
+    void mine.load()
+    setMineRefreshSignal((n) => n + 1)
+  }, [mine])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
@@ -146,58 +140,39 @@ export default function ArtifactsPage({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [closePage, editingResource, inspectingResource, publishOpen, shareLinkOpen])
 
-  const handleUnpublishResource = useCallback(
-    async (resource: NetworkResource): Promise<void> => {
-      setBusyResourceId(resource.resource_id)
-      try {
-        await archiveResource(resource.resource_id)
-        setResources((prev) => prev.filter((item) => item.resource_id !== resource.resource_id))
-        toast.success(t('artifacts.network.unpublished', 'Resource unpublished'))
-      } catch (err) {
-        toast.error(formatKnotportNetworkError(err, 'unpublish', t))
-      } finally {
-        setBusyResourceId(null)
-      }
-    },
-    [archiveResource, t]
-  )
-
-  const handleRemoveExternalLink = useCallback(
-    (id: string): void => {
-      const remaining = removeExternalArtifactLink(id)
-      setExternalLinks(remaining)
-      toast.success(t('artifacts.network.linkRemoved', 'Link removed'))
-    },
-    [t]
-  )
-
   const handleSavedExternalLink = useCallback(
     (saved: ExternalArtifactLink, publishedResource?: NetworkResource | null): void => {
-      setExternalLinks((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)])
+      mine.addExternalLink(saved)
       if (publishedResource) {
-        setResources((prev) => [
-          publishedResource,
-          ...prev.filter((item) => item.resource_id !== publishedResource.resource_id)
-        ])
+        mine.upsertResource(publishedResource)
       }
       setActiveTab('mine')
     },
-    []
+    [mine]
   )
 
-  const handlePublishedResource = useCallback((resource: NetworkResource): void => {
-    setResources((prev) => [
-      resource,
-      ...prev.filter((item) => item.resource_id !== resource.resource_id)
-    ])
-    setEditingResource(null)
-    setActiveTab('mine')
-  }, [])
+  const handlePublishedResource = useCallback(
+    (resource: NetworkResource): void => {
+      mine.upsertResource(resource)
+      setEditingResource(null)
+      setActiveTab('mine')
+    },
+    [mine]
+  )
 
-  const myCount = resources.length + externalLinks.length
+  const openPublish = (): void => {
+    setEditingResource(null)
+    setPublishOpen(true)
+  }
+
+  const myCount =
+    mine.resources.length +
+    mine.externalLinks.length +
+    elsewhere.artifacts.length +
+    elsewhere.skillShares.length
   const shownTab = activeTab === 'shared' && !sharedAvailable ? 'discover' : activeTab
   const refreshBusy =
-    shownTab === 'mine' ? loadingMine : shownTab === 'shared' ? loadingShared : loadingDiscover
+    shownTab === 'mine' ? mine.loading : shownTab === 'shared' ? loadingShared : loadingDiscover
 
   return (
     <RailPage as="main" id={pageId} tabIndex={-1} className="outline-none">
@@ -245,17 +220,14 @@ export default function ArtifactsPage({
               icon={<Upload className="size-3.5" aria-hidden />}
               label={t('artifacts.network.publishButton', 'Publish')}
               aria-label={t('artifacts.network.publishButton', 'Publish')}
-              onClick={() => {
-                setEditingResource(null)
-                setPublishOpen(true)
-              }}
+              onClick={openPublish}
             />
             <RailPageRefreshButton
               label={t('auto.components.artifacts.ArtifactsPage.refresh', 'Refresh')}
               busy={refreshBusy}
               onRefresh={() => {
                 if (shownTab === 'mine') {
-                  void loadMyArtifacts()
+                  loadMyArtifacts()
                 } else if (shownTab === 'shared') {
                   setSharedRefreshSignal((n) => n + 1)
                 } else {
@@ -270,23 +242,25 @@ export default function ArtifactsPage({
       <RailPageBody>
         {shownTab === 'mine' ? (
           <ArtifactsMyTab
-            resources={resources}
-            externalLinks={externalLinks}
+            resources={mine.resources}
+            externalLinks={mine.externalLinks}
+            artifacts={elsewhere.artifacts}
+            skillShares={elsewhere.skillShares}
             signedIn={signedIn}
-            loading={loadingMine}
-            busyResourceId={busyResourceId}
-            onOpenPublish={() => {
-              setEditingResource(null)
-              setPublishOpen(true)
-            }}
+            loading={mine.loading}
+            error={mine.error}
+            elsewhereError={elsewhere.error}
+            onRetry={loadMyArtifacts}
+            busyResourceId={mine.busyResourceId}
+            onOpenPublish={openPublish}
             onOpenShareLink={() => setShareLinkOpen(true)}
             onInspectResource={(resource) => setInspectingResource(resource)}
             onEditResource={(resource) => {
               setEditingResource(resource)
               setPublishOpen(true)
             }}
-            onUnpublishResource={(resource) => void handleUnpublishResource(resource)}
-            onRemoveExternalLink={handleRemoveExternalLink}
+            onUnpublishResource={(resource) => void mine.unpublish(resource)}
+            onRemoveExternalLink={(id) => void mine.removeExternalLink(id)}
           />
         ) : shownTab === 'shared' ? (
           <SharedWithMeTab
@@ -312,6 +286,8 @@ export default function ArtifactsPage({
             refreshSignal={discoverRefreshSignal}
             onOpenAccountSettings={openAccountSettings}
             onOpenShareLink={() => setShareLinkOpen(true)}
+            onOpenPublish={openPublish}
+            onAskBot={(query) => void askBotToSearchNetwork(query)}
             discoverResources={discoverResources}
             onLoadingChange={setLoadingDiscover}
           />
@@ -355,9 +331,7 @@ export default function ArtifactsPage({
           }}
           onResourceUpdated={(updated) => {
             setInspectingResource(updated)
-            setResources((prev) =>
-              prev.map((item) => (item.resource_id === updated.resource_id ? updated : item))
-            )
+            mine.replaceResource(updated)
           }}
         />
       ) : null}

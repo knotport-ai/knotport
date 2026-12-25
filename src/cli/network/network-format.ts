@@ -1,6 +1,6 @@
 // Formatting, flag parsing, and inline content helpers for `knotport network` CLI commands.
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, resolve as resolvePath } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { resolve as resolvePath } from 'node:path'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { resolvePublishTaxonomy, stripPublishTaxonomyTags } from '../../shared/ucp/publish-taxonomy'
 import {
@@ -143,7 +143,6 @@ export function formatPublishedSummary(data: {
   resource: NetworkResource
   canonicalUri: string | null
   httpsUrl: string | null
-  publishedFilePath?: string | null
 }): string {
   const lines = [
     `Published "${data.resource.title}" (${data.resource.resource_id})`,
@@ -167,9 +166,6 @@ export function formatPublishedSummary(data: {
     if (records.hasExactToken) {
       lines.push(`DNS TXT:      ${records.txtHost} = ${records.txtValue}`)
     }
-  }
-  if (data.publishedFilePath) {
-    lines.push(`Artifact:     ${data.publishedFilePath}`)
   }
   return lines.join('\n')
 }
@@ -297,16 +293,4 @@ export async function resolvePublishInputs(ctx: HandlerContext): Promise<{
     resolvedContentFile,
     contentText
   }
-}
-
-export async function writeInlineNetworkArtifact(
-  cwd: string,
-  slug: string,
-  content: string
-): Promise<string> {
-  const artifactsDir = join(cwd, 'network-artifacts')
-  await mkdir(artifactsDir, { recursive: true })
-  const artifactPath = join(artifactsDir, `${slug}.md`)
-  await writeFile(artifactPath, content, 'utf8')
-  return artifactPath
 }

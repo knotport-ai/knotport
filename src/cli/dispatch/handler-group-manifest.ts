@@ -71,7 +71,16 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'network inspect',
       'network verify-domain',
       'network unpublish',
-      'network space-publish'
+      'network space-publish',
+      'network update',
+      'network negotiate start',
+      'network negotiate status',
+      'network negotiate counter',
+      'network negotiate accept',
+      'network negotiate withdraw',
+      'network share-link create',
+      'network share-link list',
+      'network share-link revoke'
     ],
     load: async () => (await import('../network/network.js')).NETWORK_HANDLERS
   },

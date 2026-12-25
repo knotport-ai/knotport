@@ -11,6 +11,7 @@ import type {
   ResolvedResource,
   ResourceAnalytics,
   StoreProductPublic,
+  UcpProfile,
   UcpPublishResourceInput,
   UcpUpdateResourceInput,
   VerifyCustomDomainResult
@@ -46,6 +47,16 @@ export type UcpDiscoverRpcParams = {
 export type UcpCheckoutDecisionResult = {
   checkout: CheckoutSession
   order: OrderRecord | null
+}
+
+export type UcpCheckoutView = UcpCheckoutDecisionResult & { resourceId: string }
+
+export type UcpInspectResult = {
+  canonicalUri: string
+  httpsUrl: string
+  resolved: ResolvedResource
+  manifest: UcpProfile
+  intersection: unknown
 }
 
 function localUcpTarget() {
@@ -119,5 +130,19 @@ export const ucpRpc = {
   exportCatalogSnapshot: (resourceId: string): Promise<CatalogSnapshot> =>
     callRuntimeRpc<CatalogSnapshot>(localUcpTarget(), 'ucp.store.exportCatalogSnapshot', {
       resourceId
-    })
+    }),
+
+  /** The seller's read of a checkout and its order, for the owner's approval card. */
+  getCheckout: (params: { checkoutId: string; resourceId?: string }): Promise<UcpCheckoutView> =>
+    callRuntimeRpc<UcpCheckoutView>(localUcpTarget(), 'ucp.checkouts.get', params),
+
+  getLocalNode: (): Promise<{ nodeId: string | null }> =>
+    callRuntimeRpc<{ nodeId: string | null }>(localUcpTarget(), 'ucp.localNode.get', undefined),
+
+  inspectResource: (params: {
+    address: string
+    token?: string
+    requiredCapability?: string
+  }): Promise<UcpInspectResult> =>
+    callRuntimeRpc<UcpInspectResult>(localUcpTarget(), 'ucp.resources.inspect', params)
 }

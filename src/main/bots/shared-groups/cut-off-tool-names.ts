@@ -1,15 +1,12 @@
 // The exact tools a turn whose tools are cut off keeps or loses: commerce turns, and every member's turn
 // under Nightly hardening.
 
-export const UCP_READONLY_ALLOWED_TOOLS = ['ucp_catalog_query'] as const
+// A commerce turn has no seller tools yet: nothing in a confined run serves them, and an
+// agent that auto-allows listed names would let a same-named tool through. The empty list
+// still confines the turn; it only means every tool call is refused and the Bot replies in text.
+export const UCP_READONLY_ALLOWED_TOOLS: readonly string[] = []
 
-export const UCP_SCOPED_ALLOWED_TOOLS = [
-  'ucp_catalog_query',
-  'ucp_quote_create',
-  'ucp_checkout_reserve',
-  'ucp_checkout_request_approval',
-  'ucp_checkout_complete_mock'
-] as const
+export const UCP_SCOPED_ALLOWED_TOOLS: readonly string[] = []
 
 export const NON_OWNER_DISALLOWED_TOOLS = [
   'bash',

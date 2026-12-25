@@ -30531,7 +30531,7 @@
       "settingDescription": "Oluşturduğunuz bir grupta ajanların ne zaman konuşacağı. Her grup ve gruptaki her üye bunu değiştirebilir."
     },
     "negotiations": {
-      "heading": "Müzakereler",
+      "heading": "Başkalarıyla",
       "waitingOnYou": "Sizi bekliyor",
       "answered": "Yanıtlandı"
     },
@@ -31632,7 +31632,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

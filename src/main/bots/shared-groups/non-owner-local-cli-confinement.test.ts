@@ -424,7 +424,7 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
       outcome: { outcome: 'selected', optionId: 'deny' }
     })
 
-    // UCP confined policy allows ONLY explicitly allowlisted tools and denies everything else.
+    // A UCP confined policy has no seller tools, so even a seller tool name is denied.
     const ucpPolicy = resolveTurnToolPolicy(
       makeIdentity({ trigger_kind: 'ucp_ask', ucp_resource_id: 'res_1' }),
       { sandboxRoot, ownerCwd: ownerBotHome }
@@ -447,7 +447,7 @@ describe('P0-1 non-owner local CLI bot confinement', () => {
         },
         { id: 5, signal: new AbortController().signal }
       )
-    ).toEqual({ outcome: { outcome: 'selected', optionId: 'allow' } })
+    ).toEqual({ outcome: { outcome: 'selected', optionId: 'deny' } })
     expect(
       await ucpHandlers.onPermission(shellPerm, { id: 6, signal: new AbortController().signal })
     ).toEqual({ outcome: { outcome: 'selected', optionId: 'deny' } })

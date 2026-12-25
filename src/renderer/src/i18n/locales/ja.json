@@ -29921,7 +29921,7 @@
       "settingDescription": "作成したグループで Agent が発言するタイミングです。グループごと、メンバーごとに変更できます。"
     },
     "negotiations": {
-      "heading": "交渉",
+      "heading": "他の人と",
       "waitingOnYou": "あなたの対応待ち",
       "answered": "回答済み"
     },
@@ -30793,7 +30793,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

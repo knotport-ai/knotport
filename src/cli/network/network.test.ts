@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -146,7 +146,7 @@ describe('knotport network CLI', () => {
     expect(String(logSpy.mock.calls[1]?.[0])).toContain('Unpublished "Ceramic Store"')
   })
 
-  it('publishes inline --content markdown by writing a local artifact file and accepting --type/--description/--visibility aliases', async () => {
+  it('publishes inline --content through the app without writing into the working directory, and accepts --type/--description/--visibility aliases', async () => {
     const workDir = await mkdtemp(join(tmpdir(), 'knotport-net-publish-'))
     try {
       const call = vi.fn().mockResolvedValue({
@@ -193,10 +193,7 @@ describe('knotport network CLI', () => {
         json: false
       })
 
-      const expectedArtifact = join(workDir, 'network-artifacts', 'kordi-ai-overview.md')
-      expect(await readFile(expectedArtifact, 'utf8')).toBe(
-        '# kordi.ai\n\nAgentic workspace overview.'
-      )
+      expect(await readdir(workDir)).toEqual([])
       expect(call).toHaveBeenCalledWith(
         'ucp.resources.publish',
         expect.objectContaining({
@@ -205,13 +202,13 @@ describe('knotport network CLI', () => {
           title: 'kordi.ai Overview',
           summary: 'Overview of kordi.ai architecture and features',
           visibility_tier: 'contacts',
-          localPathOrDsn: expectedArtifact
+          inlineContent: '# kordi.ai\n\nAgentic workspace overview.'
         })
       )
+      expect(call.mock.calls[0]?.[1]).not.toHaveProperty('localPathOrDsn')
       const printed = String(logSpy.mock.calls[0]?.[0])
       expect(printed).toContain('Published "kordi.ai Overview" (res_kordi_01)')
       expect(printed).toContain('Knotport URI: knotport://shu/kordi-ai-overview')
-      expect(printed).toContain(expectedArtifact)
     } finally {
       await rm(workDir, { recursive: true, force: true })
     }
@@ -249,12 +246,13 @@ describe('knotport network CLI', () => {
         cwd: workDir,
         json: false
       })
+      // Without --visibility a resource is reachable only through its link.
       expect(call).toHaveBeenCalledWith(
         'ucp.resources.publish',
         expect.objectContaining({
           resource_slug: 'kordi',
           resource_kind: 'document_collection',
-          visibility_tier: 'public_discoverable',
+          visibility_tier: 'unlisted_link',
           localPathOrDsn: mdFile
         })
       )
