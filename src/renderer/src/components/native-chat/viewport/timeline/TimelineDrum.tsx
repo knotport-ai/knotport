@@ -30,10 +30,12 @@ import {
   drumRadiusFor
 } from './timeline-drum-geometry'
 import type { TimelineTranscript } from './timeline-drum-host'
+import { TimelineDrumWake } from './timeline-drum-wake'
 import type { TimelineItem } from './timeline-item'
 import { TimelineLinkContext, useTimelineHits, useTimelineLinkState } from './timeline-link'
 import {
   timelineDrumHandlers,
+  timelineDrumWakeHandlers,
   useTimelineDrumWheel,
   useTimelineTranscriptEvents
 } from './use-timeline-drum-input'
@@ -41,7 +43,8 @@ import { TimelinePreviewCard, type TimelinePreviewCardHandle } from './TimelineP
 
 /** The drum's axis, in from the pane's right edge. */
 const AXIS_PX = 30
-/** The pointer's band around the axis; it stops short of the transcript's scrollbar. */
+/** The pointer's band around the axis; it stops short of the transcript's scrollbar. Anywhere on
+ *  it, from the search button down to the total, wakes the resting drum. */
 const ZONE_RIGHT_PX = 12
 const ZONE_WIDTH_PX = 40
 const CAP_PX = 28
@@ -94,6 +97,7 @@ function Drum({
   const capRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<TimelinePreviewCardHandle>(null)
   const controllerRef = useRef<TimelineDrumController | null>(null)
+  const wakeRef = useRef<TimelineDrumWake | null>(null)
   const [radius, setRadius] = useState<number | null>(() => drumRadiusFor(Number.MAX_SAFE_INTEGER))
 
   const readTranscript = useRef(transcript)
@@ -129,10 +133,10 @@ function Drum({
   })
 
   useLayoutEffect(() => {
-    const card = cardRef.current?.element()
+    const [root, card] = [rootRef.current, cardRef.current?.element()]
     const [bar, ticks] = [barRef.current, ticksRef.current]
     const [position, total] = [positionRef.current, totalRef.current]
-    if (!card || !bar || !ticks || !position || !total) {
+    if (!root || !card || !bar || !ticks || !position || !total) {
       return
     }
     const controller = new TimelineDrumController(
@@ -152,11 +156,24 @@ function Drum({
       () => readTranscript.current
     )
     controllerRef.current = controller
+    const wake = new TimelineDrumWake((awake) => {
+      root.toggleAttribute('data-awake', awake)
+      controller.wakeTo(awake ? 1 : 0)
+    })
+    wakeRef.current = wake
     return () => {
+      wake.dispose()
+      wakeRef.current = null
       controller.dispose()
       controllerRef.current = null
     }
   }, [])
+
+  // Find in chat, by its button or the shortcut, opens on a drum that is awake.
+  const searchOpen = link?.searchOpen ?? false
+  useLayoutEffect(() => {
+    wakeRef.current?.hold('search', searchOpen)
+  }, [searchOpen])
 
   // Before the items: their first frame already needs the pane's size.
   useLayoutEffect(() => {
@@ -193,7 +210,7 @@ function Drum({
   useImperativeHandle(ref, () => ({ landed: (id) => controllerRef.current?.landed(id) }), [])
 
   useTimelineTranscriptEvents(controllerRef, readTranscript)
-  useTimelineDrumWheel(sliderRef, controllerRef, readTranscript)
+  useTimelineDrumWheel(rootRef, controllerRef, readTranscript)
 
   const settleOn = useCallback((rowId: string | null) => {
     const item = rowId === null ? null : itemsRef.current.find((entry) => entry.rowId === rowId)
@@ -239,11 +256,15 @@ function Drum({
   const drawn = radius ?? 0
   const searchLabel = t('components.native-chat.timeline.search', 'Search and filter')
   const centered = 'absolute left-1/2 -translate-x-1/2'
+  const railAbove = drawn + DRUM_CAP_GAP_PX + CAP_PX / 2
+  const railBelow = drawn + DRUM_COUNT_GAP_PX + COUNT_HEIGHT_PX / 2
   return (
+    // Rests as a quiet strip of ticks; `data-awake` marks the full drum.
     <div
       ref={rootRef}
       data-timeline-drum=""
       data-native-chat-typing-redirect-ignore="true"
+      {...timelineDrumWakeHandlers(wakeRef)}
       className={cn('pointer-events-none absolute inset-0 z-10', !shown && 'invisible')}
     >
       <div
@@ -266,21 +287,26 @@ function Drum({
             />
           ))}
         </div>
+        {/* The pulse has its own node: the bar's opacity is the painter's. */}
         <span
-          ref={barRef}
-          aria-hidden
-          data-timeline-bar=""
           className={cn(
-            'absolute rounded-full',
+            'absolute',
             pendingId !== null && 'animate-pulse motion-reduce:animate-none'
           )}
-          style={{
-            width: DRUM_BAR_WIDTH_PX,
-            height: DRUM_BAR_HEIGHT_PX,
-            left: -DRUM_BAR_WIDTH_PX / 2,
-            top: -DRUM_BAR_HEIGHT_PX / 2
-          }}
-        />
+        >
+          <span
+            ref={barRef}
+            aria-hidden
+            data-timeline-bar=""
+            className="absolute rounded-full"
+            style={{
+              width: DRUM_BAR_WIDTH_PX,
+              height: DRUM_BAR_HEIGHT_PX,
+              left: -DRUM_BAR_WIDTH_PX / 2,
+              top: -DRUM_BAR_HEIGHT_PX / 2
+            }}
+          />
+        </span>
         <span
           ref={positionRef}
           aria-hidden
@@ -302,6 +328,17 @@ function Drum({
           style={{ top: drawn + DRUM_COUNT_GAP_PX - COUNT_HEIGHT_PX / 2 }}
         />
       </div>
+      <div
+        aria-hidden
+        data-timeline-rail=""
+        className="pointer-events-auto absolute"
+        style={{
+          right: ZONE_RIGHT_PX,
+          width: ZONE_WIDTH_PX,
+          top: `calc(50% - ${railAbove}px)`,
+          height: railAbove + railBelow
+        }}
+      />
       <div
         ref={sliderRef}
         role="slider"
@@ -329,7 +366,7 @@ function Drum({
             aria-expanded={link?.searchOpen ?? false}
             onMouseDown={keepFocus}
             onClick={() => (link?.searchOpen ? link.closeSearch() : link?.openSearch?.())}
-            className="pointer-events-auto absolute flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-expanded:bg-primary aria-expanded:text-primary-foreground motion-reduce:transition-none"
+            className="pointer-events-auto absolute flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-expanded:bg-primary aria-expanded:text-primary-foreground"
             style={{
               right: AXIS_PX - CAP_PX / 2,
               top: `calc(50% - ${drawn + DRUM_CAP_GAP_PX + CAP_PX / 2}px)`

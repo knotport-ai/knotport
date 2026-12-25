@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import type { TimelineDrumController } from './timeline-drum-controller'
 import type { TimelineTranscript } from './timeline-drum-host'
+import type { TimelineDrumWake } from './timeline-drum-wake'
 
 const PAGE_MESSAGES = 10
 const WHEEL_LINE_PX = 16
@@ -38,15 +39,16 @@ export function useTimelineTranscriptEvents(
   }, [controllerRef, transcriptRef])
 }
 
-/** The drum's own wheel: React's listener is passive, and this one keeps the page still too. */
+/** The drum's own wheel, anywhere on its rail: React's listener is passive, and this one keeps the
+ *  page still too. */
 export function useTimelineDrumWheel(
-  sliderRef: RefObject<HTMLElement | null>,
+  drumRef: RefObject<HTMLElement | null>,
   controllerRef: RefObject<TimelineDrumController | null>,
   transcriptRef: RefObject<TimelineTranscript>
 ): void {
   useEffect(() => {
-    const slider = sliderRef.current
-    if (!slider) {
+    const drum = drumRef.current
+    if (!drum) {
       return
     }
     const onWheel = (event: WheelEvent): void => {
@@ -58,9 +60,33 @@ export function useTimelineDrumWheel(
       const unit = event.deltaMode === 1 ? WHEEL_LINE_PX : event.deltaMode === 2 ? page : 1
       controllerRef.current?.wheel(event.deltaY * unit)
     }
-    slider.addEventListener('wheel', onWheel, { passive: false })
-    return () => slider.removeEventListener('wheel', onWheel)
-  }, [controllerRef, sliderRef, transcriptRef])
+    drum.addEventListener('wheel', onWheel, { passive: false })
+    return () => drum.removeEventListener('wheel', onWheel)
+  }, [controllerRef, drumRef, transcriptRef])
+}
+
+/** What keeps the drum awake on its root: the pointer anywhere on the rail, a drag the slider has
+ *  captured, and focus inside it, which only the keyboard gives since presses keep focus away. */
+export function timelineDrumWakeHandlers(
+  wakeRef: RefObject<TimelineDrumWake | null>
+): Pick<
+  React.HTMLAttributes<HTMLElement>,
+  | 'onPointerEnter'
+  | 'onPointerLeave'
+  | 'onGotPointerCapture'
+  | 'onLostPointerCapture'
+  | 'onFocus'
+  | 'onBlur'
+> {
+  return {
+    onPointerEnter: () => wakeRef.current?.hold('pointer', true),
+    onPointerLeave: () => wakeRef.current?.hold('pointer', false),
+    onGotPointerCapture: () => wakeRef.current?.hold('press', true),
+    onLostPointerCapture: () => wakeRef.current?.hold('press', false),
+    onFocus: () => wakeRef.current?.hold('focus', true),
+    onBlur: (event) =>
+      wakeRef.current?.hold('focus', event.currentTarget.contains(event.relatedTarget))
+  }
 }
 
 /** The pointer's place on the drum. `axisInset` is the axis's distance from the zone's right edge. */
