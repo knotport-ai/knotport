@@ -12,13 +12,13 @@ import {
   type GatewayChange,
   type GatewayCursor,
   type GatewayEventFrame,
-  type GatewaySnapshot,
-  type GatewayTask
+  type GatewaySnapshot
 } from '../../../shared/gateway/gateway-v1'
 import Database from '../../sqlite/sync-database'
 import { gatewayShadowSchema } from './gateway-shadow-schema'
 import { GatewayAlertOutbox } from './gateway-alert-outbox'
 import type { GatewayShadowScope } from './gateway-shadow'
+import { factKey, factOfRecord, recorded, type GatewayFact } from './gateway-shadow-facts'
 import {
   GatewayCommandLedger,
   commandReceiptChange,
@@ -26,20 +26,6 @@ import {
   type GatewayCommandFinish,
   type GatewayStartedTask
 } from './gateway-command-ledger'
-
-export type GatewayFact =
-  | { kind: 'task'; task: GatewayTask }
-  /** `alert: false`: listed like any other, but it never wakes a phone. */
-  | { kind: 'attention'; attention: GatewayAttention; alert?: false }
-
-/** A fact as the projection keeps it: whether it may alert is asked once, as it is written. */
-function recorded(fact: GatewayFact): GatewayFact {
-  return fact.kind === 'task' ? fact : { kind: 'attention', attention: fact.attention }
-}
-
-function factKey(fact: GatewayFact): string {
-  return JSON.stringify([fact.kind, fact.kind === 'task' ? fact.task.id : fact.attention.id])
-}
 
 export class GatewayShadowStore {
   private readonly db: Database
@@ -150,11 +136,7 @@ export class GatewayShadowStore {
           .prepare('SELECT record FROM gateway_projection WHERE scope = ?')
           .all(scope)
           .map((row) => {
-            const record = GatewayRecordSchema.parse(JSON.parse(String(row.record)))
-            const fact: GatewayFact =
-              record.kind === 'task'
-                ? { kind: 'task', task: record.task }
-                : { kind: 'attention', attention: record.attention }
+            const fact = factOfRecord(GatewayRecordSchema.parse(JSON.parse(String(row.record))))
             return [factKey(fact), fact] as const
           })
       )

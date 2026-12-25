@@ -10,7 +10,7 @@ import { itemRecordOf, eventRecordOf, eventViewOf } from '../../bots/bot-items-r
 import { compactGatewayText } from './gateway-compact-text'
 import { readCarriedProposals } from './gateway-goal-proposals'
 import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
-import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
 
 const deliveryEvent = z.object({ text: z.string() })
 
@@ -37,19 +37,27 @@ export async function readGatewayBotItems(
 ): Promise<GatewayFact[]> {
   const read = await readItemFacts(path, now)
   // After the items: a proposal is stored before its item exists, so none is missed here.
-  const carried = await readCarriedProposals(goalsPath)
+  const carried = await readCarriedProposals(goalsPath, [
+    ...new Set(read.flatMap(({ firstAskOf }) => (firstAskOf === undefined ? [] : [firstAskOf])))
+  ])
   return read.map(({ fact, firstAskOf }) => {
     const held = firstAskOf === undefined ? undefined : carried.get(firstAskOf)
     if (!held || fact.kind !== 'attention' || fact.attention.kind !== 'decision') {
+      return fact
+    }
+    const { target } = fact.attention
+    if (target?.kind !== 'botItem' || target.botId !== held.botId) {
       return fact
     }
     return {
       ...fact,
       attention: {
         ...fact.attention,
-        ...(held.proposal ? { proposal: held.proposal } : {})
+        ...(held.proposal ? { proposal: held.proposal } : {}),
+        // Nothing waits on the owner while its item closes. Still open, and no longer saying it is
+        // quiet, it would ring a phone that is connected.
+        ...(held.over ? { status: 'resolved' as const } : {})
       },
-      // Answered or over, it still never alerts while its item closes.
       ...(held.alerts ? {} : { alert: false as const })
     }
   })

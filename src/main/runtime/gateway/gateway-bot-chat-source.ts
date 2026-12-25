@@ -12,7 +12,7 @@ import {
 } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { gatewayMayMessageBotChat, type BotChatRuntime } from './gateway-bot-chat-access'
 import { compactGatewayText } from './gateway-compact-text'
-import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
 
 /** A chat the owner has not touched for this long is history, not something waiting on them. */
 export const GATEWAY_BOT_CHAT_WINDOW_MS = 48 * 60 * 60 * 1000

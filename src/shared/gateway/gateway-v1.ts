@@ -64,8 +64,9 @@ const commandStatus = () =>
   ])
 
 // What a `botItem` decision proposes, when it carries a proposal from one of the bot's goals. Display
-// facts only: the item stays what is answered, with one of `answers` sent as text (or words of the
-// owner's own, a go-ahead) or dismissed. Codes stay open strings, so a newer host's still parse.
+// facts only: the item stays what is answered, with one of `answers` sent as text or dismissed. Words
+// of the owner's own reach the bot and settle nothing. Codes stay open strings, so a newer host's
+// still parse.
 const proposal = () =>
   z.object({
     proposalId: id(),
@@ -75,6 +76,10 @@ const proposal = () =>
     evidenceCount: z.number().int().nonnegative(),
     /** Its draft is ready to look at. */
     prepared: z.boolean(),
+    /** Present and true when the host brought it without an alert: its goal is in its first week or
+     *  told not to alert, or another proposal of the same digest alerts for them all. A client lists
+     *  and counts it like any other and posts no notification of its own. */
+    quiet: z.boolean().optional(),
     blastRadius: z.object({
       where: z.object({ kind: z.string().max(60), label: z.string().max(240).optional() }),
       reach: z.string().max(60),

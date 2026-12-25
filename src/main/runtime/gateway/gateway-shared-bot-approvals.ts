@@ -19,7 +19,7 @@ import { getActiveChatService, getActivePeopleService } from '../../people/chat/
 import type { GatewayCommandEffect, GatewayDecision } from './gateway-command-authority'
 import type { EffectContext } from './gateway-command-dispatch'
 import { compactGatewayText } from './gateway-compact-text'
-import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
 import { compactGatewayChoices, compactGatewayQuestions } from './gateway-structured-prompts'
 
 const requestChoices = [

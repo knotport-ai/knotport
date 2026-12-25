@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import SyncDatabase from '../../sqlite/sync-database'
 import { GatewayCommandSchema, GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
 import { BotItemsStore } from '../../bots/bot-items-store'
 import { goalProposalAsk } from '../../bots/goals/goal-proposal-item'
@@ -87,6 +88,7 @@ const alerts = (): number => shadow.alerts.pending(AT, 'owner').length
 it('tells a phone what an item proposes, and how to answer it', async () => {
   const { uid, goal, proposal } = carried(true, 'Fix the release')
   const [decision] = await decisions()
+  expect(decision?.proposal).not.toHaveProperty('quiet')
   expect(decision).toMatchObject({
     decisionType: 'needsYou',
     status: 'open',
@@ -129,7 +131,22 @@ it('tells a phone what an item proposes, and how to answer it', async () => {
 it('alerts for the one the host chose and never for the rest', async () => {
   carried(true, 'The top one')
   const quiet = carried(false, 'Another in the digest')
-  expect(await decisions()).toHaveLength(2)
+  const before = shadow.snapshot().cursor
+  const quietOf = (all: Awaited<ReturnType<typeof decisions>>) =>
+    all.find(({ target }) => target?.kind === 'botItem' && target.itemUid === quiet.uid)
+  const both = await decisions()
+  expect(both).toHaveLength(2)
+  expect(quietOf(both)).toMatchObject({ status: 'open', proposal: { quiet: true } })
+  // A connected phone goes by the event itself, so it says so there too.
+  const sent = shadow.eventsAfter(before).flatMap((frame) => {
+    const change = frame.type === 'event' ? frame.event.change : null
+    return change?.type === 'upsert' &&
+      change.record.kind === 'attention' &&
+      change.record.attention.kind === 'decision'
+      ? [change.record.attention.proposal?.quiet ?? false]
+      : []
+  })
+  expect(sent.toSorted()).toEqual([false, true])
   expect(alerts()).toBe(1)
   // Nothing about it alerts later: not another read, not its end before its item closes.
   await decisions()
@@ -141,10 +158,10 @@ it('alerts for the one the host chose and never for the rest', async () => {
     false,
     AT
   )
-  const after = await decisions()
-  expect(
-    after.find(({ target }) => target?.kind === 'botItem' && target.itemUid === quiet.uid)
-  ).not.toHaveProperty('proposal')
+  const after = quietOf(await decisions())
+  expect(after).not.toHaveProperty('proposal')
+  // Without its `quiet` it must not read as an open one, which would ring.
+  expect(after?.status).toBe('resolved')
   expect(alerts()).toBe(1)
 })
 
@@ -163,6 +180,27 @@ it('alerts for what the bot asks later on the same item, and for every other ite
   expect(later).toMatchObject({ summary: 'Which branch?' })
   expect(later).not.toHaveProperty('proposal')
   expect(alerts()).toBe(1)
+})
+
+it('leaves out only the proposal it can’t read, which still stays quiet', async () => {
+  const [broken, wrong, kept] = ['Broken', 'Wrong', 'Kept'].map((title) => carried(false, title))
+  const db = new SyncDatabase(join(root, 'goals.sqlite'))
+  const damage = db.prepare('UPDATE goal_proposals SET blast_radius = ? WHERE id = ?')
+  damage.run('{not json', broken!.proposal.id)
+  damage.run('{"where":7}', wrong!.proposal.id)
+  db.close()
+  const read = await decisions()
+  expect(read).toHaveLength(3)
+  expect(read.flatMap(({ proposal }) => proposal?.proposalId ?? [])).toEqual([kept!.proposal.id])
+  expect(alerts()).toBe(0)
+})
+
+it('takes no other bot’s proposal for an item', async () => {
+  const { goal } = carried(false, 'Moved')
+  const db = new SyncDatabase(join(root, 'goals.sqlite'))
+  db.prepare("UPDATE goals SET bot_id = 'bot-2' WHERE id = ?").run(goal.id)
+  db.close()
+  expect((await decisions())[0]).not.toHaveProperty('proposal')
 })
 
 it('reads records of a host without goals, and drops nothing when goals has no file', async () => {
