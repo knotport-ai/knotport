@@ -29,7 +29,13 @@ import {
 
 export type GatewayFact =
   | { kind: 'task'; task: GatewayTask }
-  | { kind: 'attention'; attention: GatewayAttention }
+  /** `alert: false`: listed like any other, but it never wakes a phone. */
+  | { kind: 'attention'; attention: GatewayAttention; alert?: false }
+
+/** A fact as the projection keeps it: whether it may alert is asked once, as it is written. */
+function recorded(fact: GatewayFact): GatewayFact {
+  return fact.kind === 'task' ? fact : { kind: 'attention', attention: fact.attention }
+}
 
 function factKey(fact: GatewayFact): string {
   return JSON.stringify([fact.kind, fact.kind === 'task' ? fact.task.id : fact.attention.id])
@@ -164,7 +170,7 @@ export class GatewayShadowStore {
       for (const key of [...new Set([...current.keys(), ...prior.keys()])].sort()) {
         const before = prior.get(key)
         const after = current.get(key)
-        if (after && !isDeepStrictEqual(before, after)) {
+        if (after && !isDeepStrictEqual(before, recorded(after))) {
           this.put(scope, after, audience)
         } else if (before && !after) {
           this.remove(
@@ -255,13 +261,17 @@ export class GatewayShadowStore {
     // An attention's alert id survives revisions, temporary removals, and history pruning.
     // Every projection update still has its own ordered envelope id.
     const attentionIdentity = fact.kind === 'attention' ? this.attentionIdentity(id, eventId) : {}
-    const record = GatewayRecordSchema.parse({ ...fact, ...attentionIdentity, revision: sequence })
+    const record = GatewayRecordSchema.parse({
+      ...recorded(fact),
+      ...attentionIdentity,
+      revision: sequence
+    })
     this.db
       .prepare(`INSERT INTO gateway_projection (scope, kind, id, record) VALUES (?, ?, ?, ?)
         ON CONFLICT (scope, kind, id) DO UPDATE SET record = excluded.record`)
       .run(scope, record.kind, id, JSON.stringify(record))
     this.append(sequence, { type: 'upsert', record }, eventId)
-    if (this.alertsEnabled) {
+    if (this.alertsEnabled && !(fact.kind === 'attention' && fact.alert === false)) {
       this.alerts.enqueue(
         this.sourceGatewayId,
         eventId,

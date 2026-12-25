@@ -19,7 +19,7 @@ export const GATEWAY_SHADOW_WORKER_MODE = 'gateway-shadow'
 
 export type GatewayWorkerOperations = {
   orchestration: { args: [taskFile: string, botWorkFile: string]; value: GatewayFact[] }
-  botItems: { args: [path: string, now: number]; value: GatewayFact[] }
+  botItems: { args: [path: string, now: number, goalsPath: string]; value: GatewayFact[] }
   reconcile: {
     args: [scope: GatewayShadowScope, facts: readonly GatewayFact[], audience: string | null]
     value: void

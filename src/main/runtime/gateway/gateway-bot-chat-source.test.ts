@@ -82,7 +82,7 @@ function fixture(reply: string) {
     {
       orchestration: () => [],
       botChats: () => readGatewayBotChats(runtime, NOW),
-      botItems: () => readGatewayBotItems(path, NOW),
+      botItems: () => readGatewayBotItems(path, NOW, `${path}-goals`),
       sharedBotApprovals: () => [],
       structuredPrompts: () => readGatewayOwnerPrompts(runtime)
     },

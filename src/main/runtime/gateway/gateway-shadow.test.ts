@@ -104,7 +104,7 @@ it('rebuilds from canonical items, work links, tasks and gates after a restart a
       new GatewayShadowStore(projectionPath),
       {
         orchestration: () => readGatewayOrchestration(taskPath, workPath),
-        botItems: () => readGatewayBotItems(itemPath, 20),
+        botItems: () => readGatewayBotItems(itemPath, 20, `${itemPath}-goals`),
         structuredPrompts: () => [],
         sharedBotApprovals: () => [],
         botChats: () => []

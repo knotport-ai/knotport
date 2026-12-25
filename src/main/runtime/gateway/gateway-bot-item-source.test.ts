@@ -36,11 +36,13 @@ it('keeps unanswered lines open after a partial reply and retires a replaced ask
       return items.get(uid)!.questionEvent!
     }
     const read = async () =>
-      (await readGatewayBotItems(path, 10)).flatMap((fact) =>
+      (await readGatewayBotItems(path, 10, join(root, 'goals.sqlite'))).flatMap((fact) =>
         fact.kind === 'attention' && fact.attention.kind === 'decision' ? [fact.attention] : []
       )
     const first = ask(['Which city?', 'Which day?'])
-    const task = (await readGatewayBotItems(path, 10)).find((fact) => fact.kind === 'task')
+    const task = (await readGatewayBotItems(path, 10, join(root, 'goals.sqlite'))).find(
+      (fact) => fact.kind === 'task'
+    )
     expect(task?.task).toMatchObject({
       id: `bot-item:${uid}`,
       botId: agent.botId,
@@ -104,7 +106,7 @@ it('says a quiet delivery finished, as information rather than a decision', asyn
       1
     )
     const attention = async () =>
-      (await readGatewayBotItems(path, 10)).flatMap((fact) =>
+      (await readGatewayBotItems(path, 10, join(root, 'goals.sqlite'))).flatMap((fact) =>
         fact.kind === 'attention' ? [fact.attention] : []
       )
     const deliver = (summary: string, at: number) =>
