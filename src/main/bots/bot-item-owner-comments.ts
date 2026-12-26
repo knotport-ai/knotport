@@ -213,7 +213,13 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
       this.writeStatus(uid, 'done', null, actor, now)
       const moved = { from: item.status, to: 'done', cause: 'accept', ...decided }
       this.appendEvent(uid, 'status', actor, moved, true, now)
-    } else if (item.status === 'needs_you' && settled) {
+    } else if (
+      (item.status === 'needs_you' && settled) ||
+      // The comment's mail wakes the bot: it is In progress while the bot answers, and the bot's turn
+      // sets Waiting again, with a fresh note, if that is still true. An item on the owner stays put,
+      // and so does a shared conversation's, whose run alone moves it and takes no item mail.
+      (item.status === 'waiting' && item.assigneeKind !== 'owner' && !this.people)
+    ) {
       this.writeStatus(uid, 'working', null, actor, now)
       const moved = {
         from: item.status,

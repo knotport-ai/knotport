@@ -37,7 +37,9 @@ export class BotItemsTables {
   constructor(
     protected readonly db: SyncDatabase,
     /** A newer Knotport changed this file in a way this one can't follow: reads only. */
-    readonly readOnly: boolean
+    readonly readOnly: boolean,
+    /** A shared conversation's file (`isPeopleBotItemsFile`): its runs, not item mail, move its items. */
+    protected readonly people = false
   ) {
     this.compatibleWriter = hasCompatibleBotItemsGuard(db)
   }

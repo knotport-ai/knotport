@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useContext } from 'react'
+import { useCallback, useContext } from 'react'
 import { Play } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -38,6 +38,9 @@ import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../shared/native-cha
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 
 type WorkerEntry = Extract<BotItemActivityEntry, { kind: 'worker' }>
+/** A Waiting item's card: in its move to Waiting's place, or when the wait was set while that move is
+ *  on a page not loaded yet. */
+type WaitRow = { kind: 'wait'; key: string; at: number; text: string }
 
 function workerAgentMonogram(agent: string): string {
   const parts = agent
@@ -191,13 +194,21 @@ export function BotItemActivityList({
       (entry) =>
         entry.kind === 'comment' && (entry.event.sender || entry.event.actor.kind === 'bot')
     )?.key ?? null
+  // The Waiting card takes its move's place, so a comment made after the move stays below it. A move
+  // on a page not loaded yet came before every loaded entry, so ties put the card first.
+  const waitRow: WaitRow | null =
+    item.status === 'waiting' && item.wait
+      ? { kind: 'wait', key: waitKey ?? 'wait', at: item.wait.at, text: item.wait.text }
+      : null
+  const waitUnloaded = waitRow !== null && waitKey === null
   // Merge by the displayed ask time. Stable ties keep host events in write order.
   // Only actionable questions move after the pending comments, next to the composer.
-  const timeline: (BotItemActivityEntry | MirroredQuestion)[] = entries.filter(
-    (entry) => entry.key !== waitKey
-  )
-  if (mirrored?.length) {
-    timeline.push(...mirrored)
+  const timeline: (BotItemActivityEntry | MirroredQuestion | WaitRow)[] = [
+    ...(waitUnloaded ? [waitRow] : []),
+    ...entries.map((entry) => (waitRow && entry.key === waitKey ? waitRow : entry)),
+    ...(mirrored ?? [])
+  ]
+  if (waitUnloaded || mirrored?.length) {
     timeline.sort((a, b) => a.at - b.at)
   }
   const history: typeof timeline = []
@@ -246,7 +257,7 @@ export function BotItemActivityList({
     }
   })
   const shown = [...history, ...pendingEntries, ...open]
-  const activityKey = (entry: BotItemActivityEntry | MirroredQuestion) => {
+  const activityKey = (entry: BotItemActivityEntry | MirroredQuestion | WaitRow) => {
     const request = entry.kind === 'comment' ? entry.event.data.requestId : undefined
     return typeof request === 'string' ? `request:${request}` : entry.key
   }
@@ -279,7 +290,25 @@ export function BotItemActivityList({
     },
     [list, onRevealHistory]
   )
-  const activityRow = (entry: BotItemActivityEntry | MirroredQuestion): React.JSX.Element => {
+  const activityRow = (
+    entry: BotItemActivityEntry | MirroredQuestion | WaitRow
+  ): React.JSX.Element => {
+    if (entry.kind === 'wait') {
+      return (
+        <BotItemWaitCard
+          bot={bot}
+          item={item}
+          // Knotport's own move has no face: the card keeps its Waiting glyph.
+          event={
+            waitEntry?.kind === 'event' && waitEntry.event.actor.kind !== 'knotport'
+              ? waitEntry.event
+              : undefined
+          }
+          text={entry.text}
+          at={entry.at}
+        />
+      )
+    }
     if (entry.kind === 'mirrored') {
       return <MirroredTaskCard view={entry.view} reciprocal={entry.reciprocal} />
     }
@@ -352,27 +381,6 @@ export function BotItemActivityList({
       </div>
     )
   })
-  // Keep one keyed list so moving a question preserves its focus and draft.
-  slots.splice(
-    history.length,
-    0,
-    <Fragment key="pending">
-      {item.status === 'waiting' && item.wait ? (
-        <BotItemWaitCard
-          bot={bot}
-          item={item}
-          // Knotport's own move has no face: the card keeps its Waiting glyph.
-          event={
-            waitEntry?.kind === 'event' && waitEntry.event.actor.kind !== 'knotport'
-              ? waitEntry.event
-              : undefined
-          }
-          text={item.wait.text}
-          at={item.wait.at}
-        />
-      ) : null}
-    </Fragment>
-  )
   // The rail runs through the cards' avatar column; each card sits on the panel fill over it.
   return (
     <BotItemOwnFaceProvider bot={bot}>
@@ -388,8 +396,9 @@ export function BotItemActivityList({
         {slots}
         {footer}
       </div>
-      {shown.some((entry) => entry.kind !== 'worker' && entry.kind !== 'event') ||
-      pending?.shown.length ? null : (
+      {shown.some(
+        (entry) => entry.kind !== 'worker' && entry.kind !== 'event' && entry.kind !== 'wait'
+      ) || pending?.shown.length ? null : (
         <p className="pt-0.5 text-xs leading-[18px] text-muted-foreground">
           {t('bots.items.activity.noComments', 'No comments yet.')}
         </p>

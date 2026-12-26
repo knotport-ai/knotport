@@ -13,7 +13,7 @@ import { isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import { ensureKeptWaitingAsks } from './bot-item-waiting-ask-keep'
 import { restorePartialAnswers } from './bot-item-partial-answers'
 import { migrateBotItems } from './bot-items-schema'
-import { isPrivateBotItemsFile } from './bot-items-storage-compatibility'
+import { isPeopleBotItemsFile, isPrivateBotItemsFile } from './bot-items-storage-compatibility'
 import { BotItemsOwner } from './bot-items-owner'
 import {
   BotPrWatchTables,
@@ -88,7 +88,7 @@ export class BotItemsStore extends BotItemsOwner {
       if (access !== 'read-only' && path !== ':memory:') {
         hardenSqliteDatabaseFiles(path)
       }
-      const store = new BotItemsStore(db, access === 'read-only')
+      const store = new BotItemsStore(db, access === 'read-only', isPeopleBotItemsFile(path))
       if (access === 'current' && path !== ':memory:') {
         restorePartialAnswers(db, (apply) => store.transaction(apply))
       }

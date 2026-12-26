@@ -1,8 +1,12 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import SyncDatabase from '../sqlite/sync-database'
 import { botItemQuestionView } from '../../shared/bots/bot-item-ask'
 import { nativeChatBotNoteAskedItems } from '../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { botItemNote } from './bot-item-chat-notes'
+import { botItemChangeMail } from './bot-items-mail-text'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
 import { BOT_ITEMS_MIGRATIONS, migrateBotItems } from './bot-items-schema'
 import { BotItemsStore } from './bot-items-store'
@@ -126,6 +130,104 @@ describe('Waiting items', () => {
     )
     expect(() => store.set(uid, { status: 'waiting', note: 'CI' }, BOT)).toThrow(/stays Needs you/)
     expect(store.get(uid)!.status).toBe('needs_you')
+  })
+
+  it('moves to In progress on its owner’s comment, waking the bot in one mail without unread or Needs you', () => {
+    const store = open()
+    const uid = addWorking(store)
+    store.set(uid, { status: 'waiting', note: 'CI on #389' }, BOT, 100)
+    store.markMailSent(store.owedMail(0).mails.flatMap((m) => m.changes.map((c) => c.event.id)))
+    const before = store.markFacts(BOT.botId, [uid])[0]!
+    const askedBefore = store.needsYou([BOT.botId], 300).counts
+
+    const { eventId } = store.ownerComment(uid, 'How is it going?', OWNER, [], 200)
+
+    expect(store.get(uid)).toMatchObject({ status: 'working', waitEvent: null })
+    expect(waitText(store, uid)).toBeNull()
+    const [comment, moved] = store.events(uid, eventId! - 1, 2)
+    expect(comment).toMatchObject({ kind: 'commented', actor: OWNER, createdAt: 200 })
+    expect(moved).toMatchObject({
+      kind: 'status',
+      actor: OWNER,
+      data: { from: 'waiting', to: 'working' },
+      createdAt: 200
+    })
+    expect(moved!.data.cause).toBeUndefined()
+    // One write, one mail to the item's chat: the comment and the move it made.
+    const { mails } = store.owedMail(0)
+    expect(mails).toHaveLength(1)
+    expect(mails[0]).toMatchObject({ ownerBotId: BOT.botId, chatId: BOT.chatId })
+    expect(mails[0]!.changes.map(({ event }) => event.id)).toEqual([comment!.id, moved!.id])
+    const body = botItemChangeMail(mails[0]!.changes)!.body
+    expect(body).toContain('commented while it was Waiting, so it is In progress while you answer')
+    expect(body).toContain('Waiting again with a fresh note on what it waits on and what wakes you')
+    expect(body).not.toContain('Pick a moved item up')
+    // The owner's own write marks nothing unseen and asks the owner nothing.
+    expect(store.markFacts(BOT.botId, [uid])[0]).toMatchObject({
+      status: 'working',
+      othersLastEventId: before.othersLastEventId
+    })
+    expect(store.needsYou([BOT.botId], 300).counts).toEqual(askedBefore)
+  })
+
+  it('lands the bot’s next Waiting after the owner’s comment, with its fresh note', () => {
+    const store = open()
+    const uid = addWorking(store)
+    store.set(uid, { status: 'waiting', note: 'CI on #389' }, BOT, 100)
+    const { eventId: comment } = store.ownerComment(uid, 'How is it going?', OWNER, [], 200)
+    store.comment(uid, 'Two checks left; about ten minutes.', BOT, [], 210)
+    store.set(uid, { status: 'waiting', note: 'Last two CI checks on #389' }, BOT, 220)
+
+    const item = store.get(uid)!
+    expect(item.status).toBe('waiting')
+    expect(item.waitEvent).toBeGreaterThan(comment!)
+    expect(waitText(store, uid)).toBe('Last two CI checks on #389')
+  })
+
+  it('stays Waiting on another agent’s comment and on an item its owner holds', () => {
+    const store = open()
+    const uid = addWorking(store)
+    store.set(uid, { status: 'waiting', note: 'CI on #389' }, BOT)
+    store.comment(uid, 'CI is still running.', BOT)
+    expect(waitText(store, uid)).toBe('CI on #389')
+
+    const held = addWorking(store)
+    store.set(held, { status: 'waiting', note: 'Deploy of #9' }, BOT)
+    store.reassign(held, { kind: 'owner' }, BOT)
+    store.ownerComment(held, 'I will take it from here.', OWNER)
+    expect(waitText(store, held)).toBe('Deploy of #9')
+  })
+
+  it('leaves a shared conversation’s Waiting item to its run on its owner’s comment', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'knotport-people-items-'))
+    try {
+      // Named as a shared conversation's file is: `botItemsPeopleStoreFile`.
+      const store = BotItemsStore.open(join(dir, `bot-items-people-${'a'.repeat(64)}.sqlite`))
+      stores.push(store)
+      const uid = addWorking(store)
+      store.set(uid, { status: 'waiting', note: "Waiting on Ada's answer" }, BOT)
+      store.ownerComment(uid, 'Ada is out today.', OWNER)
+      expect(waitText(store, uid)).toBe("Waiting on Ada's answer")
+      stores.splice(stores.indexOf(store), 1)
+      store.dispose()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('tells the bot whose teammate woke it', () => {
+    const store = open()
+    const uid = addWorking(store)
+    store.set(uid, { status: 'waiting', note: 'CI on #389' }, BOT)
+    store.markMailSent(store.owedMail(0).mails.flatMap((m) => m.changes.map((c) => c.event.id)))
+    const teammate: BotItemOwnerActor = {
+      kind: 'owner',
+      person: { accountId: 'acct-ada', name: 'Ada' }
+    }
+    store.ownerComment(uid, 'Any news?', teammate)
+    expect(store.get(uid)!.status).toBe('working')
+    const mail = botItemChangeMail(store.owedMail(0).mails[0]!.changes)!
+    expect(mail.body).toContain("Your owner's teammate Ada commented while it was Waiting")
   })
 
   it('takes back only its own usage-limit wait', () => {

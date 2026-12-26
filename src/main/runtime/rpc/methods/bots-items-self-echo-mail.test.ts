@@ -452,6 +452,39 @@ describe('sendBotItemMail same-bot sibling-chat self-echoes', () => {
     })
   })
 
+  it('wakes the owning chat once for an owner comment on a Waiting item, now In progress', async () => {
+    const rig = await createRig()
+    const { uid } = rig.items.add(
+      {
+        ownerBotId: BOT_ID,
+        chatId: HOME,
+        source: { kind: 'home', title: null },
+        title: 'Land the release fix',
+        status: 'working',
+        links: []
+      },
+      HOME_ACTOR,
+      1_000
+    )
+    rig.items.set(uid, { status: 'waiting', note: 'CI on #389' }, HOME_ACTOR, 2_000)
+    rig.items.markMailSent(
+      rig.items.owedMail(0).mails.flatMap((m) => m.changes.map(({ event }) => event.id))
+    )
+
+    rig.items.ownerComment(uid, 'How is it going?', OWNER_ACTOR, [], 3_000)
+    expect(rig.items.get(uid)?.status).toBe('working')
+    const { mails } = rig.items.owedMail(0)
+    expect(mails).toHaveLength(1)
+
+    expect(await sendBotItemMail(rig.runtime, mails[0]!)).toBe(true)
+
+    const sent = rig.mail.getMessageById(botItemMailId(mails[0]!.id))
+    expect(sent?.to_handle).toBe(`knotport_session_id:${HOME}`)
+    expect(sent?.body).toContain('How is it going?')
+    expect(sent?.body).toContain('commented while it was Waiting, so it is In progress')
+    expect(rig.wakes).toEqual([{ to: `knotport_session_id:${HOME}`, type: 'status' }])
+  })
+
   it('inserts knotport:items mail and wakes immediately for a mixed batch with same-bot and owner changes', async () => {
     const rig = await createRig()
     const { uid } = rig.items.add(
