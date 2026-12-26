@@ -815,9 +815,6 @@ src/components/task-page/linear/creation/ProjectFields.tsx border fb20a4bbcff4:2
 src/components/task-page/linear/filters/linear-issue-attribute-filter-dropdowns.tsx border 4e1a1ec918e9
 src/components/task-page/linear/issue-workspace/LinearIssueTextEditor.tsx border acb26fac6359
 src/components/task-page/linear/issue-workspace/LinearIssueTextEditor.tsx border e3b748168c3c
-src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 99a6d5efc555
-src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 99a6d5efc555:2
-src/components/task-page/linear/issue-workspace/linear-issue-activity.tsx border 28755fb9cee8
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border 4ed2ca17dba6
 src/components/task-page/linear/issue-workspace/linear-issue-sub-issues.tsx border 6378ba0d27d8
 src/components/task-page/linear/issues/IssueBoard.tsx border 980908900155

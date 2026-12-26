@@ -97,7 +97,7 @@ export function LinearIssueActivity({
       </div>
 
       {commentsError ? (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           <span>{commentsError}</span>
           <Button
             variant="outline"
