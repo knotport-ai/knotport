@@ -86,6 +86,17 @@ describe('triage', () => {
     expect(text).toContain('Reviews')
   })
 
+  it('asks for urgent only on findings marked as possibly urgent, as the host gate does', async () => {
+    const goal = madeGoal(store)
+    foundIn(store, goal, { key: 'calm', weight: 3 })
+    foundIn(store, goal, { key: 'pressing', weight: 3, urgentCandidate: true })
+    const { runner, run } = runnerAnswering('NO_REPLY')
+    await runner.consider(goalBot())
+    const text = run.mock.calls[0]?.[1].text ?? ''
+    expect(text.match(/"may_be_urgent":true/g)).toHaveLength(1)
+    expect(text).toContain('urgent only when its evidence includes a finding marked may_be_urgent')
+  })
+
   it('stays silent on NO_REPLY and does not read the same findings again', async () => {
     foundIn(store, madeGoal(store), { weight: 3 })
     const { runner, run } = runnerAnswering('NO_REPLY')

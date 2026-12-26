@@ -4,7 +4,8 @@ import {
   GOAL_ACTION_KINDS,
   GOAL_ALLOWED_ACTIONS,
   GOAL_AUTONOMY,
-  GOAL_FINDING_SOURCES
+  GOAL_FINDING_SOURCES,
+  GOAL_LIMITS
 } from '../../shared/bots/bot-goals'
 import { GOAL_PROBE_ADAPTERS } from '../../shared/bots/bot-goal-probes'
 
@@ -13,6 +14,8 @@ const SOURCE_NOTES = [
   'For example github_poll:repo=acme/api,what=pulls (or issues, checks); connector_event:source=github,events=ci_failed,in=acme/api; slack_cursor:channel=C0123; linear_cursor:team=ENG; group_chat:groupId=<id>; local_git:path=/path/to/repo; items. Repeat a key to give it several values.',
   '--urgent-when names an event, with fields that must match, that may be brought up at once instead of in the next digest: ci_failed:conclusion=failure. It repeats and applies to every --source.'
 ]
+
+const INTENT = `--intent <text (up to ${GOAL_LIMITS.intent} characters)>`
 
 const GOAL_FLAGS = [
   'title',
@@ -32,7 +35,8 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'goal', 'create'],
     summary: 'Ask your owner to confirm a goal: something you keep watching for them',
-    usage: `knotport bot goal create --title <text> --intent <text> [--source <adapter:key=value,...>]... [--urgent-when <event[:key=value,...]>]... [--autonomy ${GOAL_AUTONOMY.join('|')}] [--allow <action>]... [--digest morning,afternoon|none] [--quiet 22:00-08:00|none] [--every-day] [--json]`,
+    searchKeywords: ['automation', 'watch', 'monitor'],
+    usage: `knotport bot goal create --title <text> ${INTENT} [--source <adapter:key=value,...>]... [--urgent-when <event[:key=value,...]>]... [--autonomy ${GOAL_AUTONOMY.join('|')}] [--allow <action>]... [--digest morning,afternoon|none] [--quiet 22:00-08:00|none] [--every-day] [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, ...GOAL_FLAGS],
     repeatableFlags: ['source', 'urgent-when', 'allow'],
     booleanFlags: ['every-day'],
@@ -45,8 +49,7 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'goal', 'suggest'],
     summary: 'Offer your owner a goal for something you saw repeat, on their goals shelf',
-    usage:
-      'knotport bot goal suggest --title <text> --intent <text> --preview <what a digest would say> [--source <adapter:key=value,...>]... [--urgent-when <event[:key=value,...]>]... [--json]',
+    usage: `knotport bot goal suggest --title <text> ${INTENT} --preview <what a digest would say> [--source <adapter:key=value,...>]... [--urgent-when <event[:key=value,...]>]... [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, ...GOAL_FLAGS],
     repeatableFlags: ['source', 'urgent-when', 'allow'],
     booleanFlags: ['every-day'],
@@ -70,7 +73,7 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'goal', 'set'],
     summary: 'Ask your owner to change, pause or resume a goal',
-    usage: `knotport bot goal set <goal id> [--title <text>] [--intent <text>] [--autonomy ${GOAL_AUTONOMY.join('|')}] [--allow <action>]... [--digest morning,afternoon|none] [--quiet 22:00-08:00|none] [--every-day|--weekdays-only] [--pause|--resume] [--json]`,
+    usage: `knotport bot goal set <goal id> [--title <text>] [${INTENT}] [--autonomy ${GOAL_AUTONOMY.join('|')}] [--allow <action>]... [--digest morning,afternoon|none] [--quiet 22:00-08:00|none] [--every-day|--weekdays-only] [--pause|--resume] [--json]`,
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'id',
