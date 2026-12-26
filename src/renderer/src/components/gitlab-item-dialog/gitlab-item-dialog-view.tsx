@@ -97,7 +97,7 @@ export function GitLabItemDialogView({
                       {visibleLabels.map((label) => (
                         <span
                           key={label}
-                          className="rounded-full border border-border/50 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                          className="rounded-full bg-status-wash px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
                         >
                           {label}
                         </span>
@@ -144,7 +144,7 @@ export function GitLabItemDialogView({
                 <TabsTrigger value="conversation">
                   {t('auto.components.GitLabItemDialog.c996e2962c', 'Conversation')}
                   {details?.comments?.length ? (
-                    <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
+                    <span className="ms-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
                       {details.comments.length}
                     </span>
                   ) : null}
@@ -153,7 +153,7 @@ export function GitLabItemDialogView({
                   <TabsTrigger value="files">
                     {t('auto.components.GitLabItemDialog.be3d291837', 'Files')}
                     {details?.files?.length ? (
-                      <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
+                      <span className="ms-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
                         {details.files.length}
                       </span>
                     ) : null}
@@ -163,7 +163,7 @@ export function GitLabItemDialogView({
                   <TabsTrigger value="pipeline">
                     {t('auto.components.GitLabItemDialog.02cbe2de44', 'Pipeline')}
                     {details?.pipelineJobs?.length ? (
-                      <span className="ml-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
+                      <span className="ms-1.5 rounded-full bg-muted px-1.5 text-[10px] font-medium">
                         {details.pipelineJobs.length}
                       </span>
                     ) : null}

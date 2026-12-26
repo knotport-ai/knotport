@@ -212,12 +212,12 @@ export function PipelineJobRow({
   const canRetry = job.id > 0 && ['failed', 'canceled', 'cancelled'].includes(job.status)
   return (
     <div className="rounded-md">
-      <div className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,1fr)_160px_64px_96px] items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/40">
+      <div className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,1fr)_160px_64px_96px] items-center gap-3 px-3 py-2 text-start text-sm hover:bg-muted/40">
         <button
           type="button"
           disabled={job.id <= 0}
           onClick={() => onToggleTrace(job)}
-          className="min-w-0 truncate text-left font-medium"
+          className="min-w-0 truncate text-start font-medium"
         >
           {job.name}
         </button>
@@ -235,7 +235,7 @@ export function PipelineJobRow({
             <span className="capitalize">{job.status}</span>
           )}
         </span>
-        <span className="text-right text-[11px] text-muted-foreground">
+        <span className="text-end text-[11px] text-muted-foreground">
           {typeof job.duration === 'number'
             ? job.duration >= 60
               ? `${Math.floor(job.duration / 60)}m ${Math.floor(job.duration % 60)}s`
@@ -270,7 +270,7 @@ export function PipelineJobRow({
         </div>
       </div>
       {expanded ? (
-        <div className="mx-3 mb-2 rounded-md border border-border/50 bg-muted/20">
+        <div className="mx-3 mb-2 rounded-md bg-muted/20">
           <div className="flex items-center justify-between border-b border-border/40 px-2.5 py-1.5 text-[11px] text-muted-foreground">
             <span>{t('auto.components.GitLabItemDialog.2f9b27f838', 'Job log')}</span>
             <Button type="button" variant="ghost" size="xs" onClick={() => onToggleTrace(job)}>

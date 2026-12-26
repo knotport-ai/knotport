@@ -38,7 +38,7 @@ export function GitLabFilesTab({ item, state, reviewActions }: Props) {
         </div>
       ) : details?.files?.length ? (
         <>
-          <div className="rounded-md border border-border/50 bg-muted/20 p-3">
+          <div className="rounded-md bg-muted/20 p-3">
             <div className="grid grid-cols-[minmax(0,1fr)_80px] gap-2">
               <select
                 value={inlineCommentFilePath}

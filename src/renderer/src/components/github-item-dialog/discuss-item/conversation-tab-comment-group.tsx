@@ -59,10 +59,8 @@ export function ConversationTabCommentGroup({
   const count = getPRCommentGroupCount(group)
   return (
     <Accordion type="single" collapsible>
-      <AccordionItem
-        value={getPRCommentGroupId(group)}
-        className="rounded-lg border border-border/40 bg-card/40"
-      >
+      {/* The cards inside sit on their own pale fill, so the folded group takes no surface. */}
+      <AccordionItem value={getPRCommentGroupId(group)}>
         <AccordionTrigger className="px-3 py-2 text-[13px] text-muted-foreground hover:bg-accent/30">
           <span className="min-w-0 truncate">
             {group.kind === 'thread'
