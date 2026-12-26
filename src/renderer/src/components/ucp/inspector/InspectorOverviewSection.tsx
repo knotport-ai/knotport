@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ArtifactEnvelope } from '../../../../../shared/network/artifact-envelope'
 import { resolvePublishTaxonomy } from '../../../../../shared/ucp/publish-taxonomy'
@@ -164,11 +165,11 @@ export function InspectorOverviewSection({
           }
           limit={8}
         />
-        <Badge variant={resolved.host_online ? 'secondary' : 'outline'}>
+        <StatusBadge tone={resolved.host_online ? 'success' : 'neutral'}>
           {resolved.host_online
             ? t('ucp.inspector.online', 'Host online')
             : t('ucp.inspector.offline', 'Host offline')}
-        </Badge>
+        </StatusBadge>
       </div>
 
       <PropertyBlock columns={3} data-inspector-facts="">

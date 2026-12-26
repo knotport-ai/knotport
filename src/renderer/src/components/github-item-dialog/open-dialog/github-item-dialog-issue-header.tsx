@@ -20,7 +20,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getWorkItemStateTone } from '@/components/github/work-item-state-badge'
 import { cn } from '@/lib/class-names'
 import { parseGitHubItemRepository as parseOwnerRepoFromItemUrl } from '../../../../../shared/github/work-items/work-item-target'
 import { formatRelativeTime } from '@/components/github/work-item-state-presentation'
@@ -79,8 +81,6 @@ export function GitHubItemDialogIssueHeader({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const ownerRepo = parseOwnerRepoFromItemUrl(workItem.url)
-  const issueStateBadgeTone =
-    localState === 'closed' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
 
   return (
     <>
@@ -250,21 +250,22 @@ export function GitHubItemDialogIssueHeader({
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-          <span
-            className={cn(
-              'hidden items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium @3xl/issue-head:inline-flex',
-              issueStateBadgeTone
-            )}
+          <StatusBadge
+            variant="wash"
+            tone={getWorkItemStateTone({ type: 'issue', state: localState }, 'neutral')}
+            icon={
+              localState === 'closed' ? (
+                <CircleDashed className="size-3" />
+              ) : (
+                <CircleDot className="size-3" />
+              )
+            }
+            className="hidden @3xl/issue-head:inline-flex"
           >
-            {localState === 'closed' ? (
-              <CircleDashed className="size-3.5" />
-            ) : (
-              <CircleDot className="size-3.5" />
-            )}
             {localState === 'closed'
               ? t('auto.components.GitHubItemDialog.ab050dffec', 'Closed')
               : t('auto.components.GitHubItemDialog.dc1ca081a8', 'Open')}
-          </span>
+          </StatusBadge>
           {statusEditable ? null : (
             <WorkItemStateBadge
               item={{ ...workItem, state: localState }}

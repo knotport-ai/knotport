@@ -194,7 +194,6 @@ src/components/conversations/private-copilot/PrivateCopilotSuggestionRow.tsx rin
 src/components/conversations/private-copilot/PrivateCopilotTray.tsx border aff3ce9aec23
 src/components/dashboard/board/AgentKanbanBoard.tsx border c0a13017f662
 src/components/dashboard/board/AgentKanbanCard.tsx border 0caf44600674
-src/components/dashboard/board/AgentKanbanCard.tsx border 80b9bfdb8968
 src/components/dashboard/board/AgentKanbanCard.tsx ring-1 0f33f058ee20
 src/components/dashboard/rows/DashboardAgentRowTrailingControls.tsx border 561e6e24fed0
 src/components/dashboard/terminal-preview/AgentTerminalDialog.tsx border 6ab1ec488c44

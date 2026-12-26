@@ -29,6 +29,11 @@ const dotColor: Record<StatusBadgeTone, string> = {
     'bg-(--app-icon-accent) shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-icon-accent)_28%,transparent)]'
 }
 
+/** The dot alone, for rows that set their own label beside it. */
+export function statusDotClass(tone: StatusBadgeTone): string {
+  return cn('rounded-full', statusInk[tone], dotColor[tone])
+}
+
 /** Buttons can use the same presentation without nesting another interactive element. */
 export const statusBadgeVariants = cva(
   'inline-flex w-fit min-w-0 shrink-0 items-center gap-1 whitespace-nowrap font-medium',

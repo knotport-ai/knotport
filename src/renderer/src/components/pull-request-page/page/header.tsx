@@ -26,7 +26,8 @@ import { formatRelativeTime, getStateLabel } from '@/components/github/work-item
 import { cn } from '@/lib/class-names'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
-import { getSolidStateTone } from '../presentation/state-badge'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { getStateTone } from '../presentation/state-badge'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { PullRequestStateActions } from '../actions/pull-request-state-actions'
 
@@ -218,15 +219,13 @@ export function PullRequestPageHeader({
         {workItem.title}
       </h1>
       <div className="flex h-[34px] min-w-0 items-center gap-2.5 overflow-hidden whitespace-nowrap px-6 text-[12px] text-muted-foreground">
-        <span
-          className={cn(
-            'inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 font-medium',
-            getSolidStateTone(stateBadgeItem)
-          )}
+        <StatusBadge
+          variant="wash"
+          tone={getStateTone(stateBadgeItem)}
+          icon={<Icon className="size-3" />}
         >
-          <Icon className="size-3" />
           {getStateLabel(stateBadgeItem, t)}
-        </span>
+        </StatusBadge>
         <span className="flex min-w-0 shrink-[3] items-center gap-1.5 @max-lg:hidden">
           {workItem.author ? (
             <GitHubUserAvatar

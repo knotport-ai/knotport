@@ -23,14 +23,15 @@ import { getPullRequestMergeMethodLabel } from '@/components/github/pull-request
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { PRCheckDetail } from '../../../../../shared/github/checks/check-types'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { getSolidStateTone } from '../presentation/state-badge'
+import { statusDotClass, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { getStateTone } from '../presentation/state-badge'
 import type { PullRequestStateActions } from './pull-request-state-actions'
 
-const DOT_TONE: Record<HostedReviewMergeTone, string> = {
-  neutral: 'bg-muted-foreground',
-  success: 'bg-status-success',
-  warning: 'bg-status-warning',
-  danger: 'bg-destructive'
+const DOT_TONE: Record<HostedReviewMergeTone, StatusBadgeTone> = {
+  neutral: 'neutral',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error'
 }
 
 /** The strip under the tabs: where the PR stands and the one action that moves it forward, on every tab. */
@@ -57,8 +58,8 @@ export function PRStatusStrip({
   const actionItem = { ...item, state: localState }
   const { canMutateState, canMergeWithRepoContext, mergeMethods } = actions
 
-  // Why: merged, closed and draft reuse the header chip's fill so both read as the same state.
-  let dotClass = getSolidStateTone(actionItem)
+  // Why: merged, closed and draft reuse the header badge's tone so both read as the same state.
+  let dotTone = getStateTone(actionItem)
   let label: string
   let tooltip: string | null = null
   let trailing: React.ReactNode = null
@@ -120,7 +121,7 @@ export function PRStatusStrip({
   } else {
     const presentation = presentGitHubPRMergeState(actionItem, t)
     const chip = getGitHubPRMergeChip(resolveGitHubPRMergeState(actionItem).kind, actionItem)
-    dotClass = DOT_TONE[brokenCount > 0 ? 'danger' : chip.tone]
+    dotTone = DOT_TONE[brokenCount > 0 ? 'danger' : chip.tone]
     label =
       brokenCount > 0
         ? t('auto.components.PullRequestPage.statusChecksFailing', '{{count}} checks failing', {
@@ -240,7 +241,7 @@ export function PRStatusStrip({
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/60 bg-muted/30 px-6 text-[13px]">
-      <span className={cn('size-2 shrink-0 rounded-full', dotClass)} aria-hidden />
+      <span className={cn('size-2 shrink-0', statusDotClass(dotTone))} aria-hidden />
       {tooltip ? (
         <Tooltip>
           <TooltipTrigger asChild>{labelNode}</TooltipTrigger>

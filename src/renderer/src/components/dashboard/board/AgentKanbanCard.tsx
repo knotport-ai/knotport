@@ -11,7 +11,9 @@ import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getReviewStateTone } from '@/components/github/review-state-presentation'
 import { cn } from '@/lib/class-names'
 import {
   dashboardCardDisplayState,
@@ -115,23 +117,12 @@ function sameCard(a: DashboardCard, b: DashboardCard): boolean {
   )
 }
 
-const REVIEW_PRESENTATION = {
-  open: {
-    icon: GitPullRequest,
-    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-  },
-  draft: {
-    icon: GitPullRequestDraft,
-    className: 'border-border bg-muted/60 text-muted-foreground'
-  },
-  merged: {
-    icon: GitMerge,
-    className: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300'
-  },
-  closed: {
-    icon: GitPullRequestClosed,
-    className: 'border-destructive/30 bg-destructive/10 text-destructive'
-  }
+// The review's state reads as a status tone, the same one every other review surface uses.
+const REVIEW_ICONS = {
+  open: GitPullRequest,
+  draft: GitPullRequestDraft,
+  merged: GitMerge,
+  closed: GitPullRequestClosed
 } as const
 
 function ReviewPill({ card }: { card: DashboardCard }): React.JSX.Element | null {
@@ -139,8 +130,7 @@ function ReviewPill({ card }: { card: DashboardCard }): React.JSX.Element | null
   if (!card.review) {
     return null
   }
-  const presentation = REVIEW_PRESENTATION[card.review.state]
-  const Icon = presentation.icon
+  const Icon = REVIEW_ICONS[card.review.state]
   const title = (() => {
     switch (card.review.state) {
       case 'open':
@@ -154,16 +144,16 @@ function ReviewPill({ card }: { card: DashboardCard }): React.JSX.Element | null
     }
   })()
   return (
-    <span
+    <StatusBadge
+      variant="wash"
+      compact
+      tone={getReviewStateTone(card.review.state)}
+      icon={<Icon />}
       role="img"
       aria-label={`${title} #${card.review.number}`}
-      className={cn(
-        'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-1 py-px text-[10px] leading-none tabular-nums',
-        presentation.className
-      )}
     >
-      <Icon className="size-2.5" aria-hidden />#{card.review.number}
-    </span>
+      #{card.review.number}
+    </StatusBadge>
   )
 }
 
