@@ -1312,7 +1312,9 @@
           "clipboard": "剪貼簿",
           "localNetwork": "區域網路",
           "apps": "應用程式"
-        }
+        },
+        "loadFailed": "無法載入網站權限",
+        "tryAgain": "重試"
       },
       "profileScope": {
         "optionShared": "共用",
@@ -27974,7 +27976,8 @@
         "repoCount_other": "{{count}} 個存放庫",
         "finishInYourBrowser": "請在瀏覽器中完成…",
         "whoCanAsk": "誰可以提問",
-        "installing": "正在等待安裝完成或組織擁有者核准…"
+        "installing": "正在等待安裝完成或組織擁有者核准…",
+        "checkAgain": "重新檢查"
       },
       "account": {
         "defaultBot": "處理我的請求的預設機器人",
@@ -33230,7 +33233,7 @@
       "noMatchFilters": "沒有符合這些篩選條件的代理程式",
       "noMatchQuery": "沒有符合「{{query}}」的代理程式",
       "allIdle": "所有代理程式均處於閒置狀態",
-      "allIdleDescription": "在看板頂部開啟「顯示閒置」即可檢視。",
+      "allIdleDescription": "在看板設定選單中開啟「顯示閒置代理程式」即可檢視。",
       "noMatchSearchDescription": "清除搜尋以檢視所有代理程式。"
     },
     "automations": {
@@ -33239,7 +33242,8 @@
       "runsNoMatchDescription": "清除篩選以檢視所有執行紀錄。",
       "runsNoMatchFilters": "沒有符合這些篩選條件的執行紀錄",
       "runsNoMatchQuery": "沒有與「{{query}}」相符的執行紀錄",
-      "runsNoMatchSearchDescription": "清除搜尋以檢視所有執行紀錄。"
+      "runsNoMatchSearchDescription": "清除搜尋以檢視所有執行紀錄。",
+      "runsNoMatchBothDescription": "清除搜尋與篩選條件以檢視所有執行紀錄。"
     },
     "bots": {
       "goalsLoadFailed": "無法載入目標",
@@ -33280,7 +33284,8 @@
       "title": "無法載入 {{thing}}",
       "tooLarge": "已超出 Knotport 在此可顯示的大小上限。",
       "unauthenticated": "請重新登入以繼續，沒有資料遺失。",
-      "unreachable": "請檢查網路連線後再試一次，沒有資料遺失。"
+      "unreachable": "請檢查網路連線後再試一次，沒有資料遺失。",
+      "rateLimited": "目前請求過多。沒有資料遺失，請稍後再試。"
     },
     "github": {
       "itemLoadFailed": "無法載入此項目",
@@ -33297,7 +33302,9 @@
       "workNoMatchDescription": "變更或清除搜尋條件。",
       "workNoun": "GitHub 工作項目",
       "itemUnidentified": "無法識別此 GitHub 項目。請從「任務」中重新開啟。",
-      "loadingWork": "正在載入 GitHub 工作項目"
+      "loadingWork": "正在載入 GitHub 工作項目",
+      "workNoMatchFilters": "沒有符合這些篩選條件的 GitHub 工作項目",
+      "workNoMatchFiltersDescription": "清除篩選條件以檢視開啟中的工作項目。"
     },
     "goals": {
       "loadGoalFailed": "無法載入此目標",
@@ -33335,7 +33342,8 @@
       "publishedLoadFailed": "無法載入你的已發佈項目",
       "publishedLoadFailedDescription": "沒有資料遺失，請檢查網路連線後再試一次。",
       "loadingPublished": "正在載入已發佈項目",
-      "noMatchSearchDescription": "清除搜尋以檢視你發佈的所有項目。"
+      "noMatchSearchDescription": "清除搜尋以檢視你發佈的所有項目。",
+      "noMatchBothDescription": "清除搜尋與篩選條件以檢視你發佈的所有項目。"
     },
     "noAccess": {
       "forbidden": "你沒有存取{{thing}}的權限",
@@ -33389,9 +33397,11 @@
     "privateChat": {
       "messageNoun": "訊息",
       "sendFailed": "無法傳送訊息",
-      "sendFailedDescription": "訊息未能傳送，請再試一次。"
+      "sendFailedDescription": "訊息未能傳送，請再試一次。",
+      "tooLarge": "此訊息過大，無法傳送。"
     },
-    "loadingPage": "正在載入頁面"
+    "loadingPage": "正在載入頁面",
+    "clearSearchAndFilters": "清除搜尋與篩選條件"
   },
   "web": {
     "connect": {

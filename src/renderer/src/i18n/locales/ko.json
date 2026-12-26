@@ -426,7 +426,9 @@
         "profile": "브라우저 프로필",
         "ask": "다시 확인",
         "empty": "아직 허용되거나 차단된 사이트가 없습니다.",
-        "description": "사이트에서는 카메라, 마이크, 위치를 사용하거나 다른 앱을 여는 등의 작업을 하기 전에 묻습니다. 각 사이트에 대해 허용하거나 차단한 항목을 변경하세요."
+        "description": "사이트에서는 카메라, 마이크, 위치를 사용하거나 다른 앱을 여는 등의 작업을 하기 전에 묻습니다. 각 사이트에 대해 허용하거나 차단한 항목을 변경하세요.",
+        "loadFailed": "사이트 권한을 불러오지 못했습니다",
+        "tryAgain": "다시 시도"
       },
       "profileScope": {
         "optionShared": "공유됨",
@@ -27536,7 +27538,8 @@
         "repoCount_other": "저장소 {{count}}개",
         "finishInYourBrowser": "브라우저에서 마무리하세요…",
         "whoCanAsk": "요청할 수 있는 사람",
-        "installing": "설치 또는 조직 소유자의 승인을 기다리는 중…"
+        "installing": "설치 또는 조직 소유자의 승인을 기다리는 중…",
+        "checkAgain": "다시 확인"
       },
       "account": {
         "defaultBot": "내 요청을 맡을 기본 봇",
@@ -32411,7 +32414,7 @@
       "noMatchFilters": "이 필터와 일치하는 에이전트가 없습니다",
       "noMatchQuery": "“{{query}}”와 일치하는 에이전트가 없습니다",
       "allIdle": "모든 에이전트가 유휴 상태입니다",
-      "allIdleDescription": "보드 헤더에서 유휴 표시를 켜면 볼 수 있습니다.",
+      "allIdleDescription": "보드 설정 메뉴에서 “유휴 에이전트 표시”를 켜면 볼 수 있습니다.",
       "noMatchSearchDescription": "검색을 지우면 모든 에이전트를 볼 수 있습니다."
     },
     "automations": {
@@ -32420,7 +32423,8 @@
       "runsNoMatchDescription": "모든 실행을 보려면 필터를 초기화하세요.",
       "runsNoMatchFilters": "이 필터와 일치하는 실행이 없습니다",
       "runsNoMatchQuery": "“{{query}}”와 일치하는 실행이 없습니다",
-      "runsNoMatchSearchDescription": "검색을 지우면 모든 실행을 볼 수 있습니다."
+      "runsNoMatchSearchDescription": "검색을 지우면 모든 실행을 볼 수 있습니다.",
+      "runsNoMatchBothDescription": "검색과 필터를 지우면 모든 실행을 볼 수 있습니다."
     },
     "bots": {
       "goalsLoadFailed": "목표를 불러올 수 없습니다",
@@ -32461,7 +32465,8 @@
       "title": "{{thing}}을(를) 불러올 수 없습니다",
       "tooLarge": "Knotport가 여기에 표시할 수 있는 크기 제한을 초과했습니다.",
       "unauthenticated": "계속하려면 다시 로그인하세요. 손실된 데이터는 없습니다.",
-      "unreachable": "연결을 확인한 뒤 다시 시도해 주세요. 손실된 데이터는 없습니다."
+      "unreachable": "연결을 확인한 뒤 다시 시도해 주세요. 손실된 데이터는 없습니다.",
+      "rateLimited": "현재 요청이 너무 많습니다. 손실된 내용은 없으니 잠시 후 다시 시도해 주세요."
     },
     "github": {
       "itemLoadFailed": "이 항목을 불러올 수 없습니다",
@@ -32478,7 +32483,9 @@
       "workNoMatchDescription": "검색어를 변경하거나 지워 주세요.",
       "workNoun": "GitHub 작업",
       "itemUnidentified": "이 GitHub 항목을 식별할 수 없습니다. 작업에서 다시 열어 주세요.",
-      "loadingWork": "GitHub 작업 불러오는 중"
+      "loadingWork": "GitHub 작업 불러오는 중",
+      "workNoMatchFilters": "이 필터와 일치하는 GitHub 작업이 없습니다",
+      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다."
     },
     "goals": {
       "loadGoalFailed": "이 목표를 불러올 수 없습니다",
@@ -32516,7 +32523,8 @@
       "publishedLoadFailed": "게시한 항목을 불러올 수 없습니다",
       "publishedLoadFailedDescription": "손실된 데이터는 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.",
       "loadingPublished": "게시된 항목 불러오는 중",
-      "noMatchSearchDescription": "검색을 지우면 게시한 모든 항목을 볼 수 있습니다."
+      "noMatchSearchDescription": "검색을 지우면 게시한 모든 항목을 볼 수 있습니다.",
+      "noMatchBothDescription": "검색과 필터를 지우면 게시한 모든 항목을 볼 수 있습니다."
     },
     "noAccess": {
       "forbidden": "{{thing}}에 대한 접근 권한이 없습니다",
@@ -32570,9 +32578,11 @@
     "privateChat": {
       "messageNoun": "메시지",
       "sendFailed": "메시지를 보낼 수 없습니다",
-      "sendFailedDescription": "메시지를 보낼 수 없습니다. 다시 시도해 주세요."
+      "sendFailedDescription": "메시지를 보낼 수 없습니다. 다시 시도해 주세요.",
+      "tooLarge": "이 메시지는 너무 커서 보낼 수 없습니다."
     },
-    "loadingPage": "페이지 불러오는 중"
+    "loadingPage": "페이지 불러오는 중",
+    "clearSearchAndFilters": "검색 및 필터 지우기"
   },
   "web": {
     "connect": {

@@ -1216,7 +1216,9 @@
           "clipboard": "pano",
           "localNetwork": "yerel ağ",
           "apps": "uygulamalar"
-        }
+        },
+        "loadFailed": "Site izinleri yüklenemedi",
+        "tryAgain": "Tekrar dene"
       },
       "profileScope": {
         "optionShared": "Paylaşılan",
@@ -30021,7 +30023,8 @@
         "repoCount_other": "{{count}} repo",
         "finishInYourBrowser": "Tarayıcınızda tamamlayın…",
         "whoCanAsk": "Kimler sorabilir",
-        "installing": "Kurulumun tamamlanması veya kuruluş sahiplerinden birinin onay vermesi bekleniyor…"
+        "installing": "Kurulumun tamamlanması veya kuruluş sahiplerinden birinin onay vermesi bekleniyor…",
+        "checkAgain": "Tekrar kontrol et"
       },
       "account": {
         "defaultBot": "İsteklerim için varsayılan bot",
@@ -32495,9 +32498,9 @@
       "noMatchDescription": "Tüm aracıları görmek için aramayı veya filtreleri temizleyin.",
       "noMatchFilters": "Bu filtrelerle eşleşen aracı yok",
       "noMatchQuery": "“{{query}}” ile eşleşen aracı yok",
-      "allIdle": "Tüm ajanlar boşta",
-      "allIdleDescription": "Onları görmek için pano başlığında Boştakileri göster seçeneğini açın.",
-      "noMatchSearchDescription": "Tüm ajanları görmek için aramayı temizleyin."
+      "allIdle": "Tüm aracılar boşta",
+      "allIdleDescription": "Onları görmek için pano ayarları menüsünden “Boştaki ajanları göster” seçeneğini açın.",
+      "noMatchSearchDescription": "Tüm aracıları görmek için aramayı temizleyin."
     },
     "automations": {
       "runsLoadFailed": "Çalıştırmalar yüklenemedi",
@@ -32505,7 +32508,8 @@
       "runsNoMatchDescription": "Tüm çalıştırmaları görmek için filtreleri temizleyin.",
       "runsNoMatchFilters": "Bu filtrelerle eşleşen çalıştırma yok",
       "runsNoMatchQuery": "“{{query}}” ile eşleşen çalıştırma yok",
-      "runsNoMatchSearchDescription": "Tüm çalıştırmaları görmek için aramayı temizleyin."
+      "runsNoMatchSearchDescription": "Tüm çalıştırmaları görmek için aramayı temizleyin.",
+      "runsNoMatchBothDescription": "Tüm çalıştırmaları görmek için aramayı ve filtreleri temizleyin."
     },
     "bots": {
       "goalsLoadFailed": "Hedefler yüklenemedi",
@@ -32546,7 +32550,8 @@
       "title": "{{thing}} yüklenemedi",
       "tooLarge": "Knotport’un burada gösterebileceği boyut sınırını aşıyor.",
       "unauthenticated": "Devam etmek için tekrar oturum açın. Hiçbir veri kaybolmadı.",
-      "unreachable": "Bağlantınızı kontrol edip tekrar deneyin. Hiçbir veri kaybolmadı."
+      "unreachable": "Bağlantınızı kontrol edip tekrar deneyin. Hiçbir veri kaybolmadı.",
+      "rateLimited": "Şu anda çok fazla istek var. Hiçbir şey kaybolmadı; birazdan tekrar deneyin."
     },
     "github": {
       "itemLoadFailed": "Bu öğe yüklenemedi",
@@ -32563,7 +32568,9 @@
       "workNoMatchDescription": "Sorguyu değiştirin veya temizleyin.",
       "workNoun": "GitHub işlerini",
       "itemUnidentified": "Bu GitHub öğesi tanımlanamadı. Görevler bölümünden tekrar açın.",
-      "loadingWork": "GitHub öğeleri yükleniyor"
+      "loadingWork": "GitHub öğeleri yükleniyor",
+      "workNoMatchFilters": "Bu filtrelerle eşleşen GitHub öğesi yok",
+      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin."
     },
     "goals": {
       "loadGoalFailed": "Bu hedef yüklenemedi",
@@ -32601,7 +32608,8 @@
       "publishedLoadFailed": "Yayınladığınız öğeler yüklenemedi",
       "publishedLoadFailedDescription": "Hiçbir veri kaybolmadı; bağlantınızı kontrol edip tekrar deneyin.",
       "loadingPublished": "Yayınlanan öğeler yükleniyor",
-      "noMatchSearchDescription": "Yayınladığınız her şeyi görmek için aramayı temizleyin."
+      "noMatchSearchDescription": "Yayınladığınız her şeyi görmek için aramayı temizleyin.",
+      "noMatchBothDescription": "Yayınladığınız her şeyi görmek için aramayı ve filtreleri temizleyin."
     },
     "noAccess": {
       "forbidden": "{{thing}} için erişiminiz yok",
@@ -32655,9 +32663,11 @@
     "privateChat": {
       "messageNoun": "mesajı",
       "sendFailed": "Mesaj gönderilemedi",
-      "sendFailedDescription": "Mesaj gönderilemedi. Tekrar deneyin."
+      "sendFailedDescription": "Mesaj gönderilemedi. Tekrar deneyin.",
+      "tooLarge": "Bu mesaj gönderilemeyecek kadar büyük."
     },
-    "loadingPage": "Sayfa yükleniyor"
+    "loadingPage": "Sayfa yükleniyor",
+    "clearSearchAndFilters": "Aramayı ve filtreleri temizle"
   },
   "web": {
     "connect": {

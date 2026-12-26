@@ -20242,7 +20242,8 @@
         "titleOn": "{{name}} in GitHub",
         "tryIt": "Try it on any issue or PR",
         "whoCanAsk": "Who can ask",
-        "installing": "Waiting for the install, or for an owner of the organization to approve…"
+        "installing": "Waiting for the install, or for an owner of the organization to approve…",
+        "checkAgain": "Check again"
       },
       "signOut": {
         "many": "{{bots}} answer on GitHub now. They stop until you sign in as @{{login}} again.",
@@ -31753,7 +31754,9 @@
           "notifications": "notifications",
           "permissions": "permissions"
         },
-        "title": "Site permissions"
+        "title": "Site permissions",
+        "loadFailed": "Couldn’t load site permissions",
+        "tryAgain": "Try again"
       },
       "sshWorkspaceRouting": {
         "disabledHosts": "Hosts browsing from this device instead:",
@@ -36882,7 +36885,7 @@
       "noMatchFilters": "No agents match these filters",
       "noMatchQuery": "No agents match “{{query}}”",
       "allIdle": "All agents are idle",
-      "allIdleDescription": "Turn on Show idle in the board header to see them.",
+      "allIdleDescription": "Turn on “Show idle agents” in the board settings menu to see them.",
       "noMatchSearchDescription": "Clear the search to see every agent."
     },
     "automations": {
@@ -36891,7 +36894,8 @@
       "runsNoMatchDescription": "Clear the filters to see every run.",
       "runsNoMatchFilters": "No runs match these filters",
       "runsNoMatchQuery": "No runs match “{{query}}”",
-      "runsNoMatchSearchDescription": "Clear the search to see every run."
+      "runsNoMatchSearchDescription": "Clear the search to see every run.",
+      "runsNoMatchBothDescription": "Clear the search and filters to see every run."
     },
     "bots": {
       "goalsLoadFailed": "Couldn’t load goals",
@@ -36932,7 +36936,8 @@
       "title": "Couldn’t load {{thing}}",
       "tooLarge": "It exceeds the size limit Knotport can display here.",
       "unauthenticated": "Sign in again to continue. Nothing was lost.",
-      "unreachable": "Check your connection and try again. Nothing was lost."
+      "unreachable": "Check your connection and try again. Nothing was lost.",
+      "rateLimited": "Too many requests right now. Nothing was lost; try again in a moment."
     },
     "github": {
       "itemLoadFailed": "Couldn’t load this item",
@@ -36949,7 +36954,9 @@
       "workNoMatchDescription": "Change the query or clear it.",
       "workNoun": "GitHub work",
       "itemUnidentified": "Unable to identify this GitHub item. Open it again from Tasks.",
-      "loadingWork": "Loading GitHub work"
+      "loadingWork": "Loading GitHub work",
+      "workNoMatchFilters": "No GitHub work matches these filters",
+      "workNoMatchFiltersDescription": "Clear the filters to see open work."
     },
     "goals": {
       "loadGoalFailed": "Couldn’t load this goal",
@@ -36987,7 +36994,8 @@
       "publishedLoadFailed": "Couldn’t load your published items",
       "publishedLoadFailedDescription": "Nothing was lost; check your connection and try again.",
       "loadingPublished": "Loading published items",
-      "noMatchSearchDescription": "Clear the search to see everything you published."
+      "noMatchSearchDescription": "Clear the search to see everything you published.",
+      "noMatchBothDescription": "Clear the search and filters to see everything you published."
     },
     "noAccess": {
       "forbidden": "You don’t have access to {{thing}}",
@@ -37041,9 +37049,11 @@
     "privateChat": {
       "messageNoun": "message",
       "sendFailed": "Couldn’t send message",
-      "sendFailedDescription": "The message couldn’t be sent. Try again."
+      "sendFailedDescription": "The message couldn’t be sent. Try again.",
+      "tooLarge": "This message is too large to send."
     },
-    "loadingPage": "Loading page"
+    "loadingPage": "Loading page",
+    "clearSearchAndFilters": "Clear search and filters"
   },
   "web": {
     "connect": {

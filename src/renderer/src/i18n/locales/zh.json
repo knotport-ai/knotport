@@ -554,7 +554,9 @@
         "empty": "尚未允许或阻止任何网站",
         "description": "网站在使用摄像头、麦克风、位置等资源前会请求你的许可。你可以更改对各个网站允许或阻止的权限",
         "profile": "浏览器配置文件",
-        "ask": "再次询问"
+        "ask": "再次询问",
+        "loadFailed": "无法加载网站权限",
+        "tryAgain": "重试"
       },
       "profileScope": {
         "optionShared": "共享",
@@ -30451,7 +30453,8 @@
         "installApp": "安装应用",
         "repoCount_other": "{{count}} 个仓库",
         "whoCanAsk": "谁可以提问",
-        "installing": "正在等待安装完成或组织所有者批准…"
+        "installing": "正在等待安装完成或组织所有者批准…",
+        "checkAgain": "重新检查"
       },
       "account": {
         "defaultBot": "处理我的请求的默认 bot",
@@ -34204,7 +34207,7 @@
       "noMatchFilters": "没有符合这些筛选条件的代理",
       "noMatchQuery": "没有与“{{query}}”匹配的代理",
       "allIdle": "所有代理均处于空闲状态",
-      "allIdleDescription": "在看板顶部开启“显示空闲”即可查看。",
+      "allIdleDescription": "在看板设置菜单中开启“显示空闲代理”即可查看。",
       "noMatchSearchDescription": "清除搜索以查看所有代理。"
     },
     "automations": {
@@ -34213,7 +34216,8 @@
       "runsNoMatchDescription": "清除筛选以查看所有运行记录。",
       "runsNoMatchFilters": "没有符合这些筛选条件的运行记录",
       "runsNoMatchQuery": "没有与“{{query}}”匹配的运行记录",
-      "runsNoMatchSearchDescription": "清除搜索以查看所有运行记录。"
+      "runsNoMatchSearchDescription": "清除搜索以查看所有运行记录。",
+      "runsNoMatchBothDescription": "清除搜索和筛选条件以查看所有运行记录。"
     },
     "bots": {
       "goalsLoadFailed": "无法加载目标",
@@ -34254,7 +34258,8 @@
       "title": "无法加载 {{thing}}",
       "tooLarge": "已超出 Knotport 在此可显示的大小上限。",
       "unauthenticated": "请重新登录以继续，没有数据丢失。",
-      "unreachable": "请检查网络连接后重试，没有数据丢失。"
+      "unreachable": "请检查网络连接后重试，没有数据丢失。",
+      "rateLimited": "当前请求过多。没有数据丢失，请稍后再试。"
     },
     "github": {
       "itemLoadFailed": "无法加载此条目",
@@ -34271,7 +34276,9 @@
       "workNoMatchDescription": "更改或清除搜索条件。",
       "workNoun": "GitHub 工作项",
       "itemUnidentified": "无法识别此 GitHub 项目。请从“任务”中重新打开。",
-      "loadingWork": "正在加载 GitHub 工作项"
+      "loadingWork": "正在加载 GitHub 工作项",
+      "workNoMatchFilters": "没有符合这些筛选条件的 GitHub 工作项",
+      "workNoMatchFiltersDescription": "清除筛选条件以查看打开的工作项。"
     },
     "goals": {
       "loadGoalFailed": "无法加载此目标",
@@ -34309,7 +34316,8 @@
       "publishedLoadFailed": "无法加载你的已发布内容",
       "publishedLoadFailedDescription": "没有数据丢失，请检查网络连接后重试。",
       "loadingPublished": "正在加载已发布内容",
-      "noMatchSearchDescription": "清除搜索以查看你发布的全部内容。"
+      "noMatchSearchDescription": "清除搜索以查看你发布的全部内容。",
+      "noMatchBothDescription": "清除搜索和筛选条件以查看你发布的全部内容。"
     },
     "noAccess": {
       "forbidden": "你无权访问{{thing}}",
@@ -34363,9 +34371,11 @@
     "privateChat": {
       "messageNoun": "消息",
       "sendFailed": "无法发送消息",
-      "sendFailedDescription": "消息未能发送，请重试。"
+      "sendFailedDescription": "消息未能发送，请重试。",
+      "tooLarge": "此消息过大，无法发送。"
     },
-    "loadingPage": "正在加载页面"
+    "loadingPage": "正在加载页面",
+    "clearSearchAndFilters": "清除搜索和筛选条件"
   },
   "web": {
     "connect": {

@@ -1216,7 +1216,9 @@
           "clipboard": "Zwischenablage",
           "localNetwork": "lokales Netzwerk",
           "apps": "Apps"
-        }
+        },
+        "loadFailed": "Website-Berechtigungen konnten nicht geladen werden",
+        "tryAgain": "Erneut versuchen"
       },
       "profileScope": {
         "optionShared": "Gemeinsam",
@@ -27438,7 +27440,8 @@
         "repoCount_other": "{{count}} Repos",
         "finishInYourBrowser": "Schließe im Browser ab…",
         "whoCanAsk": "Wer fragen darf",
-        "installing": "Warten auf die Installation oder auf die Freigabe durch einen Inhaber der Organisation…"
+        "installing": "Warten auf die Installation oder auf die Freigabe durch einen Inhaber der Organisation…",
+        "checkAgain": "Erneut prüfen"
       },
       "account": {
         "defaultBot": "Standard-Bot für meine Anfragen",
@@ -32064,9 +32067,9 @@
       "noMatchDescription": "Lösche die Suche oder Filter, um alle Agenten zu sehen.",
       "noMatchFilters": "Keine Agenten entsprechen diesen Filtern",
       "noMatchQuery": "Keine Agenten passen zu „{{query}}“",
-      "allIdle": "Alle Agents sind im Leerlauf",
-      "allIdleDescription": "Aktiviere „Leerlauf anzeigen“ in der Board-Kopfzeile, um sie zu sehen.",
-      "noMatchSearchDescription": "Leere die Suche, um alle Agents zu sehen."
+      "allIdle": "Alle Agenten sind inaktiv",
+      "allIdleDescription": "Aktiviere „Inaktive Agenten anzeigen“ im Board-Einstellungsmenü, um sie zu sehen.",
+      "noMatchSearchDescription": "Lösche die Suche, um alle Agenten zu sehen."
     },
     "automations": {
       "runsLoadFailed": "Ausführungen konnten nicht geladen werden",
@@ -32074,7 +32077,8 @@
       "runsNoMatchDescription": "Setze die Filter zurück, um alle Ausführungen zu sehen.",
       "runsNoMatchFilters": "Keine Ausführungen entsprechen diesen Filtern",
       "runsNoMatchQuery": "Keine Ausführungen passen zu „{{query}}“",
-      "runsNoMatchSearchDescription": "Leere die Suche, um alle Ausführungen zu sehen."
+      "runsNoMatchSearchDescription": "Leere die Suche, um alle Ausführungen zu sehen.",
+      "runsNoMatchBothDescription": "Lösche Suche und Filter, um alle Ausführungen zu sehen."
     },
     "bots": {
       "goalsLoadFailed": "Ziele konnten nicht geladen werden",
@@ -32115,7 +32119,8 @@
       "title": "{{thing}} konnte nicht geladen werden",
       "tooLarge": "Die Größe überschreitet das Limit, das Knotport hier anzeigen kann.",
       "unauthenticated": "Melde dich erneut an, um fortzufahren. Es ging nichts verloren.",
-      "unreachable": "Prüfe deine Verbindung und versuche es erneut. Es ging nichts verloren."
+      "unreachable": "Prüfe deine Verbindung und versuche es erneut. Es ging nichts verloren.",
+      "rateLimited": "Derzeit zu viele Anfragen. Es ging nichts verloren; versuche es gleich noch einmal."
     },
     "github": {
       "itemLoadFailed": "Dieses Element konnte nicht geladen werden",
@@ -32132,7 +32137,9 @@
       "workNoMatchDescription": "Ändere die Suche oder lösche sie.",
       "workNoun": "GitHub-Aufgaben",
       "itemUnidentified": "Dieses GitHub-Element konnte nicht identifiziert werden. Öffne es erneut unter Aufgaben.",
-      "loadingWork": "GitHub-Aufgaben werden geladen"
+      "loadingWork": "GitHub-Aufgaben werden geladen",
+      "workNoMatchFilters": "Keine GitHub-Aufgaben entsprechen diesen Filtern",
+      "workNoMatchFiltersDescription": "Lösche die Filter, um offene Aufgaben zu sehen."
     },
     "goals": {
       "loadGoalFailed": "Dieses Ziel konnte nicht geladen werden",
@@ -32170,7 +32177,8 @@
       "publishedLoadFailed": "Deine Veröffentlichungen konnten nicht geladen werden",
       "publishedLoadFailedDescription": "Es ging nichts verloren; prüfe deine Verbindung und versuche es erneut.",
       "loadingPublished": "Veröffentlichte Elemente werden geladen",
-      "noMatchSearchDescription": "Leere die Suche, um alle deine Veröffentlichungen zu sehen."
+      "noMatchSearchDescription": "Leere die Suche, um alle deine Veröffentlichungen zu sehen.",
+      "noMatchBothDescription": "Lösche Suche und Filter, um alle deine Veröffentlichungen zu sehen."
     },
     "noAccess": {
       "forbidden": "Du hast keinen Zugriff auf {{thing}}",
@@ -32224,9 +32232,11 @@
     "privateChat": {
       "messageNoun": "Nachricht",
       "sendFailed": "Nachricht konnte nicht gesendet werden",
-      "sendFailedDescription": "Die Nachricht konnte nicht gesendet werden. Versuche es erneut."
+      "sendFailedDescription": "Die Nachricht konnte nicht gesendet werden. Versuche es erneut.",
+      "tooLarge": "Diese Nachricht ist zum Senden zu groß."
     },
-    "loadingPage": "Seite wird geladen"
+    "loadingPage": "Seite wird geladen",
+    "clearSearchAndFilters": "Suche und Filter löschen"
   },
   "web": {
     "connect": {

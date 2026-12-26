@@ -2000,7 +2000,9 @@
           "clipboard": "área de transferência",
           "localNetwork": "rede local",
           "apps": "apps"
-        }
+        },
+        "loadFailed": "Não foi possível carregar as permissões do site",
+        "tryAgain": "Tentar novamente"
       },
       "profileScope": {
         "optionShared": "Compartilhado",
@@ -27862,7 +27864,8 @@
         "pushesOnHost": "{{name}} faz push de código a partir de {{host}} com o login git de lá.",
         "tryIt": "Experimente em qualquer issue ou PR",
         "manage": "Gerenciar",
-        "installing": "Aguardando a instalação ou a aprovação de um proprietário da organização…"
+        "installing": "Aguardando a instalação ou a aprovação de um proprietário da organização…",
+        "checkAgain": "Verificar novamente"
       },
       "account": {
         "descriptionPlural": "Suas contas do GitHub, para que seus bots saibam quais comentários são seus.",
@@ -33006,8 +33009,8 @@
       "noMatchDescription": "Limpe a busca ou os filtros para ver todos os agentes.",
       "noMatchFilters": "Nenhum agente corresponde a estes filtros",
       "noMatchQuery": "Nenhum agente corresponde a “{{query}}”",
-      "allIdle": "Todos os agentes estão ociosos",
-      "allIdleDescription": "Ative “Mostrar ociosos” no cabeçalho do quadro para vê-los.",
+      "allIdle": "Todos os agentes estão inativos",
+      "allIdleDescription": "Ative “Mostrar agentes inativos” no menu de configurações do quadro para vê-los.",
       "noMatchSearchDescription": "Limpe a busca para ver todos os agentes."
     },
     "automations": {
@@ -33016,7 +33019,8 @@
       "runsNoMatchDescription": "Limpe os filtros para ver todas as execuções.",
       "runsNoMatchFilters": "Nenhuma execução corresponde a estes filtros",
       "runsNoMatchQuery": "Nenhuma execução corresponde a “{{query}}”",
-      "runsNoMatchSearchDescription": "Limpe a busca para ver todas as execuções."
+      "runsNoMatchSearchDescription": "Limpe a busca para ver todas as execuções.",
+      "runsNoMatchBothDescription": "Limpe a busca e os filtros para ver todas as execuções."
     },
     "bots": {
       "goalsLoadFailed": "Não foi possível carregar as metas",
@@ -33057,7 +33061,8 @@
       "title": "Não foi possível carregar {{thing}}",
       "tooLarge": "Excede o limite de tamanho que o Knotport pode exibir aqui.",
       "unauthenticated": "Entre novamente para continuar. Nada foi perdido.",
-      "unreachable": "Verifique sua conexão e tente novamente. Nada foi perdido."
+      "unreachable": "Verifique sua conexão e tente novamente. Nada foi perdido.",
+      "rateLimited": "Muitas solicitações agora. Nada foi perdido; tente novamente em instantes."
     },
     "github": {
       "itemLoadFailed": "Não foi possível carregar este item",
@@ -33074,7 +33079,9 @@
       "workNoMatchDescription": "Altere a consulta ou limpe-a.",
       "workNoun": "o trabalho do GitHub",
       "itemUnidentified": "Não foi possível identificar este item do GitHub. Abra-o novamente em Tarefas.",
-      "loadingWork": "Carregando itens do GitHub"
+      "loadingWork": "Carregando itens do GitHub",
+      "workNoMatchFilters": "Nenhum item do GitHub corresponde a estes filtros",
+      "workNoMatchFiltersDescription": "Limpe os filtros para ver os itens abertos."
     },
     "goals": {
       "loadGoalFailed": "Não foi possível carregar esta meta",
@@ -33112,7 +33119,8 @@
       "publishedLoadFailed": "Não foi possível carregar seus itens publicados",
       "publishedLoadFailedDescription": "Nada foi perdido; verifique sua conexão e tente novamente.",
       "loadingPublished": "Carregando itens publicados",
-      "noMatchSearchDescription": "Limpe a busca para ver tudo o que você publicou."
+      "noMatchSearchDescription": "Limpe a busca para ver tudo o que você publicou.",
+      "noMatchBothDescription": "Limpe a busca e os filtros para ver tudo o que você publicou."
     },
     "noAccess": {
       "forbidden": "Você não tem acesso a {{thing}}",
@@ -33166,9 +33174,11 @@
     "privateChat": {
       "messageNoun": "a mensagem",
       "sendFailed": "Não foi possível enviar a mensagem",
-      "sendFailedDescription": "Não foi possível enviar a mensagem. Tente novamente."
+      "sendFailedDescription": "Não foi possível enviar a mensagem. Tente novamente.",
+      "tooLarge": "Esta mensagem é grande demais para enviar."
     },
-    "loadingPage": "Carregando página"
+    "loadingPage": "Carregando página",
+    "clearSearchAndFilters": "Limpar busca e filtros"
   },
   "web": {
     "connect": {

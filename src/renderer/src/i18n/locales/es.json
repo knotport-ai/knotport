@@ -426,7 +426,9 @@
         "ask": "Preguntar de nuevo",
         "empty": "Ningún sitio ha sido permitido ni bloqueado todavía.",
         "description": "Los sitios piden permiso para usar tu cámara, micrófono, ubicación y otros recursos, y para abrir otras apps. Cambia los permisos que has concedido o bloqueado para cada sitio.",
-        "title": "Permisos del sitio"
+        "title": "Permisos del sitio",
+        "loadFailed": "No se pudieron cargar los permisos del sitio",
+        "tryAgain": "Intentar de nuevo"
       },
       "profileScope": {
         "optionShared": "Compartido",
@@ -28045,7 +28047,8 @@
         "repoCount_many": "{{count}} repositorios",
         "finishInYourBrowser": "Termina en tu navegador…",
         "whoCanAsk": "Quién puede preguntar",
-        "installing": "Esperando la instalación o la aprobación de un propietario de la organización…"
+        "installing": "Esperando la instalación o la aprobación de un propietario de la organización…",
+        "checkAgain": "Comprobar de nuevo"
       },
       "account": {
         "defaultBot": "Bot predeterminado para mis solicitudes",
@@ -32586,7 +32589,7 @@
       "noMatchFilters": "Ningún agente coincide con estos filtros",
       "noMatchQuery": "Ningún agente coincide con «{{query}}»",
       "allIdle": "Todos los agentes están inactivos",
-      "allIdleDescription": "Activa «Mostrar inactivos» en la cabecera del tablero para verlos.",
+      "allIdleDescription": "Activa «Mostrar agentes inactivos» en el menú de configuración del tablero para verlos.",
       "noMatchSearchDescription": "Borra la búsqueda para ver todos los agentes."
     },
     "automations": {
@@ -32595,7 +32598,8 @@
       "runsNoMatchDescription": "Limpia los filtros para ver todas las ejecuciones.",
       "runsNoMatchFilters": "Ninguna ejecución coincide con estos filtros",
       "runsNoMatchQuery": "Ninguna ejecución coincide con «{{query}}»",
-      "runsNoMatchSearchDescription": "Borra la búsqueda para ver todas las ejecuciones."
+      "runsNoMatchSearchDescription": "Borra la búsqueda para ver todas las ejecuciones.",
+      "runsNoMatchBothDescription": "Borra la búsqueda y los filtros para ver todas las ejecuciones."
     },
     "bots": {
       "goalsLoadFailed": "No se pudieron cargar los objetivos",
@@ -32636,7 +32640,8 @@
       "title": "No se pudo cargar {{thing}}",
       "tooLarge": "Supera el límite de tamaño que Knotport puede mostrar aquí.",
       "unauthenticated": "Vuelve a iniciar sesión para continuar. No se perdió nada.",
-      "unreachable": "Comprueba tu conexión e inténtalo de nuevo. No se perdió nada."
+      "unreachable": "Comprueba tu conexión e inténtalo de nuevo. No se perdió nada.",
+      "rateLimited": "Hay demasiadas solicitudes en este momento. No se perdió nada; inténtalo en un momento."
     },
     "github": {
       "itemLoadFailed": "No se pudo cargar este elemento",
@@ -32653,7 +32658,9 @@
       "workNoMatchDescription": "Cambia la búsqueda o bórrala.",
       "workNoun": "el trabajo de GitHub",
       "itemUnidentified": "No se pudo identificar este elemento de GitHub. Ábrelo de nuevo desde Tareas.",
-      "loadingWork": "Cargando elementos de GitHub"
+      "loadingWork": "Cargando elementos de GitHub",
+      "workNoMatchFilters": "Ningún elemento de GitHub coincide con estos filtros",
+      "workNoMatchFiltersDescription": "Borra los filtros para ver los elementos abiertos."
     },
     "goals": {
       "loadGoalFailed": "No se pudo cargar este objetivo",
@@ -32691,7 +32698,8 @@
       "publishedLoadFailed": "No se pudieron cargar tus elementos publicados",
       "publishedLoadFailedDescription": "No se perdió nada; comprueba tu conexión e inténtalo de nuevo.",
       "loadingPublished": "Cargando elementos publicados",
-      "noMatchSearchDescription": "Borra la búsqueda para ver todo lo que publicaste."
+      "noMatchSearchDescription": "Borra la búsqueda para ver todo lo que publicaste.",
+      "noMatchBothDescription": "Borra la búsqueda y los filtros para ver todo lo que publicaste."
     },
     "noAccess": {
       "forbidden": "No tienes acceso a {{thing}}",
@@ -32745,9 +32753,11 @@
     "privateChat": {
       "messageNoun": "el mensaje",
       "sendFailed": "No se pudo enviar el mensaje",
-      "sendFailedDescription": "No se pudo enviar el mensaje. Inténtalo de nuevo."
+      "sendFailedDescription": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
+      "tooLarge": "Este mensaje es demasiado grande para enviarlo."
     },
-    "loadingPage": "Cargando página"
+    "loadingPage": "Cargando página",
+    "clearSearchAndFilters": "Borrar búsqueda y filtros"
   },
   "web": {
     "connect": {

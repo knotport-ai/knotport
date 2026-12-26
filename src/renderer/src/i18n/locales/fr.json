@@ -841,7 +841,9 @@
         "description": "Les sites demandent votre autorisation avant d’utiliser votre caméra, votre microphone, votre position, d’ouvrir d’autres applications et plus encore. Modifiez les autorisations accordées ou bloquées pour chaque site.",
         "title": "Autorisations du site",
         "ask": "Demander à nouveau",
-        "profile": "Profil du navigateur"
+        "profile": "Profil du navigateur",
+        "loadFailed": "Impossible de charger les autorisations des sites",
+        "tryAgain": "Réessayer"
       },
       "profileScope": {
         "optionShared": "Partagé",
@@ -30358,7 +30360,8 @@
         "repoCount_many": "{{count}} dépôts",
         "finishInYourBrowser": "Terminez dans votre navigateur…",
         "whoCanAsk": "Qui peut solliciter",
-        "installing": "En attente de l’installation ou de l’approbation d’un propriétaire de l’organisation…"
+        "installing": "En attente de l’installation ou de l’approbation d’un propriétaire de l’organisation…",
+        "checkAgain": "Vérifier à nouveau"
       },
       "account": {
         "defaultBot": "Bot par défaut pour mes demandes",
@@ -32576,7 +32579,7 @@
       "noMatchFilters": "Aucun agent ne correspond à ces filtres",
       "noMatchQuery": "Aucun agent ne correspond à « {{query}} »",
       "allIdle": "Tous les agents sont inactifs",
-      "allIdleDescription": "Activez « Afficher les inactifs » dans l’en-tête du tableau pour les voir.",
+      "allIdleDescription": "Activez « Afficher les agents inactifs » dans le menu des paramètres du tableau pour les voir.",
       "noMatchSearchDescription": "Effacez la recherche pour afficher tous les agents."
     },
     "automations": {
@@ -32585,7 +32588,8 @@
       "runsNoMatchDescription": "Réinitialisez les filtres pour afficher toutes les exécutions.",
       "runsNoMatchFilters": "Aucune exécution ne correspond à ces filtres",
       "runsNoMatchQuery": "Aucune exécution ne correspond à « {{query}} »",
-      "runsNoMatchSearchDescription": "Effacez la recherche pour afficher toutes les exécutions."
+      "runsNoMatchSearchDescription": "Effacez la recherche pour afficher toutes les exécutions.",
+      "runsNoMatchBothDescription": "Effacez la recherche et les filtres pour afficher toutes les exécutions."
     },
     "bots": {
       "goalsLoadFailed": "Impossible de charger les objectifs",
@@ -32626,7 +32630,8 @@
       "title": "Impossible de charger {{thing}}",
       "tooLarge": "La taille dépasse la limite que Knotport peut afficher ici.",
       "unauthenticated": "Reconnectez-vous pour continuer. Rien n’a été perdu.",
-      "unreachable": "Vérifiez votre connexion et réessayez. Rien n’a été perdu."
+      "unreachable": "Vérifiez votre connexion et réessayez. Rien n’a été perdu.",
+      "rateLimited": "Trop de requêtes pour le moment. Rien n’a été perdu ; réessayez dans un instant."
     },
     "github": {
       "itemLoadFailed": "Impossible de charger cet élément",
@@ -32643,7 +32648,9 @@
       "workNoMatchDescription": "Modifiez la recherche ou effacez-la.",
       "workNoun": "le travail GitHub",
       "itemUnidentified": "Impossible d’identifier cet élément GitHub. Rouvrez-le depuis Tâches.",
-      "loadingWork": "Chargement des éléments GitHub"
+      "loadingWork": "Chargement des éléments GitHub",
+      "workNoMatchFilters": "Aucun élément GitHub ne correspond à ces filtres",
+      "workNoMatchFiltersDescription": "Effacez les filtres pour afficher les éléments ouverts."
     },
     "goals": {
       "loadGoalFailed": "Impossible de charger cet objectif",
@@ -32681,7 +32688,8 @@
       "publishedLoadFailed": "Impossible de charger vos éléments publiés",
       "publishedLoadFailedDescription": "Rien n’a été perdu ; vérifiez votre connexion et réessayez.",
       "loadingPublished": "Chargement des éléments publiés",
-      "noMatchSearchDescription": "Effacez la recherche pour afficher tout ce que vous avez publié."
+      "noMatchSearchDescription": "Effacez la recherche pour afficher tout ce que vous avez publié.",
+      "noMatchBothDescription": "Effacez la recherche et les filtres pour afficher tout ce que vous avez publié."
     },
     "noAccess": {
       "forbidden": "Vous n’avez pas accès à {{thing}}",
@@ -32735,9 +32743,11 @@
     "privateChat": {
       "messageNoun": "le message",
       "sendFailed": "Impossible d’envoyer le message",
-      "sendFailedDescription": "Le message n’a pas pu être envoyé. Réessayez."
+      "sendFailedDescription": "Le message n’a pas pu être envoyé. Réessayez.",
+      "tooLarge": "Ce message est trop volumineux pour être envoyé."
     },
-    "loadingPage": "Chargement de la page"
+    "loadingPage": "Chargement de la page",
+    "clearSearchAndFilters": "Effacer la recherche et les filtres"
   },
   "web": {
     "connect": {
