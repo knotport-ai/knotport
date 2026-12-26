@@ -360,8 +360,6 @@ src/components/github-item-dialog/inspect-pull-request/checks-tab-check-details.
 src/components/github-item-dialog/inspect-pull-request/checks-tab-check-details.tsx border f69707d09461
 src/components/github-item-dialog/inspect-pull-request/checks-tab.tsx border 5b59f0fe8666
 src/components/github-item-dialog/inspect-pull-request/pr-files-combined-diff-toolbar.tsx border 2f36c8f09704
-src/components/github-item-dialog/open-dialog/github-item-dialog-pr-header.tsx border cfad34ae24f8
-src/components/github-item-dialog/open-dialog/github-item-dialog-pr-header.tsx border ea6e01cdf0bb
 src/components/github-item-dialog/open-dialog/github-item-dialog.tsx border 99a6d5efc555
 src/components/github-project/ProjectGroupHeader.tsx border b7aadbf3955a
 src/components/github-project/ProjectGroupHeader.tsx border f25eb892d3a3
@@ -536,7 +534,6 @@ src/components/pull-request-page/edit/section.tsx border b189b7032bb7
 src/components/pull-request-page/edit/section.tsx border b189b7032bb7:2
 src/components/pull-request-page/files/files-loading.tsx border 3f711adb86d1
 src/components/pull-request-page/files/files-loading.tsx border 735d15ff8617
-src/components/pull-request-page/page/header.tsx border 580de632e996
 src/components/repo/CreateFromPicker.tsx border 4b04a6967ea0
 src/components/repo/CreateFromPicker.tsx border d1550ccfc2ac
 src/components/repo/NestedRepoChecklist.tsx border ff6cc3a052fd

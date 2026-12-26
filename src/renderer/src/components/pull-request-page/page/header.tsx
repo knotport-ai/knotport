@@ -32,7 +32,7 @@ import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { PullRequestStateActions } from '../actions/pull-request-state-actions'
 
 const branchChip =
-  'min-w-0 truncate rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[12px] text-foreground'
+  'min-w-0 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[12px] text-foreground'
 
 export function PullRequestPageHeader({
   workItem,
@@ -92,7 +92,7 @@ export function PullRequestPageHeader({
                 type="button"
                 variant="ghost"
                 size="icon-toolbar"
-                className="-ml-1.5"
+                className="-ms-1.5"
                 onClick={onClose}
                 aria-label={backLabel}
               >
@@ -174,7 +174,7 @@ export function PullRequestPageHeader({
               type="button"
               variant="ghost"
               size="icon-toolbar"
-              className="-mr-1.5"
+              className="-me-1.5"
               aria-label={t('auto.components.PullRequestPage.moreActions', 'More actions')}
             >
               <MoreHorizontal className="size-4" />

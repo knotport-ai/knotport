@@ -67,14 +67,14 @@ export function GitHubItemDialogPRHeader({
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="-ml-1 mt-0.5 shrink-0 gap-1.5"
+            className="-ms-1 mt-0.5 shrink-0"
             aria-label={backLabel}
           >
             <ChevronLeft className="size-4" />
             {backLabel}
           </Button>
         )}
-        <div className="mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-muted-foreground @3xl/pr-head:flex">
+        <div className="mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-md bg-muted/40 text-muted-foreground @3xl/pr-head:flex">
           <Icon className="size-4" />
         </div>
         <div className="order-last w-full min-w-0 space-y-1 @3xl/pr-head:order-none @3xl/pr-head:w-auto @3xl/pr-head:flex-1">
@@ -98,7 +98,7 @@ export function GitHubItemDialogPRHeader({
               })}
             </span>
             {workItem.branchName && (
-              <span className="max-w-full truncate rounded-md border border-border/50 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="max-w-full truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                 {workItem.branchName}
               </span>
             )}
@@ -117,7 +117,7 @@ export function GitHubItemDialogPRHeader({
             />
           )}
         </div>
-        <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
+        <div className="ms-auto flex shrink-0 items-center justify-end gap-1">
           {workItem.type === 'pr' && (
             <>
               <Button
