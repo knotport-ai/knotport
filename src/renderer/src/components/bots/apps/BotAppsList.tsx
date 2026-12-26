@@ -1,6 +1,8 @@
 // Add apps' list for the view the chips (or "N added") picked, or for a search.
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotonePlug } from '@/components/icons/duotone-icons'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { ComposioBotView } from '../composio/composio-client'
 import {
@@ -79,13 +81,31 @@ export function BotAppsList({
     )
   }
   if (view === 'mine') {
+    const mineEmpty =
+      query.trim() === '' ? (
+        <EmptyState
+          size="page"
+          kind="first-use"
+          picture={<DuotonePlug size={44} />}
+          title={t('emptyState.bots.noApps', 'No apps yet')}
+          description={t('emptyState.bots.noAppsDescription', 'Apps you add to {{bot}} appear here.', {
+            bot: bot.name
+          })}
+          primaryAction={{
+            label: t('bots.apps.searchAll', 'Search all apps'),
+            onClick: onBrowseAll
+          }}
+        />
+      ) : (
+        noMatch('mine')
+      )
     return (
       <BotAppsAddedList
         sources={added}
         query={query}
         renderDirect={renderDirect}
         onManage={onManage}
-        empty={noMatch('mine')}
+        empty={mineEmpty}
       />
     )
   }

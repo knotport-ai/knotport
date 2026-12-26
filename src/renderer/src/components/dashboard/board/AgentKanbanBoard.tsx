@@ -9,6 +9,8 @@ import {
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
 import { cn } from '@/lib/class-names'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneBot } from '@/components/icons/duotone-icons'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { AgentKanbanLaneCardList } from './AgentKanbanLaneCardList'
@@ -84,9 +86,13 @@ function KanbanColumn({
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-2 pb-2"
       >
         {lane.indexes.length === 0 ? (
-          <p className="px-1 py-2 text-[11px] text-muted-foreground">
-            {t('dashboardPopout.bucket.empty', 'None')}
-          </p>
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.agentBoard.laneEmpty', 'No agents')}
+            animate={false}
+            className="min-h-7 px-1 py-1.5 text-[11px]"
+          />
         ) : (
           <AgentKanbanLaneCardList
             cards={cards}
@@ -264,21 +270,58 @@ export function AgentKanbanBoard({
           searchInputRef={searchInputRef}
         />
         <div className="scrollbar-sleek flex min-h-0 flex-1 overflow-x-auto p-3">
-          {/* Auto margins center the capped board and collapse during horizontal overflow. */}
-          <div className="mx-auto flex w-full max-w-[1280px] gap-3">
-            {visibleBuckets.map((bucket) => (
-              <KanbanColumn
-                key={bucket}
-                bucket={bucket}
-                cards={snapshot.cards}
-                lane={lanes[bucket]}
-                repoIconsByRepoId={snapshot.repoIconsByRepoId}
-                now={now}
-                dialogPaneKey={openedCard?.paneKey ?? null}
-                onOpenTerminal={handleOpenTerminal}
-              />
-            ))}
-          </div>
+          {visibleCards.length === 0 ? (
+            <EmptyState
+              size="page"
+              kind="first-use"
+              picture={<DuotoneBot size={48} />}
+              title={t('emptyState.agentBoard.noAgents', 'No agents yet')}
+              description={t(
+                'emptyState.agentBoard.noAgentsDescription',
+                'Agents you start in any workspace appear here by status.'
+              )}
+            />
+          ) : visibleBuckets.reduce((count, bucket) => count + lanes[bucket].indexes.length, 0) ===
+            0 ? (
+            <EmptyState
+              size="page"
+              kind="no-results"
+              title={
+                query.trim()
+                  ? t('emptyState.agentBoard.noMatchQuery', 'No agents match “{{query}}”', {
+                      query: query.trim()
+                    })
+                  : t('emptyState.agentBoard.noMatchFilters', 'No agents match these filters')
+              }
+              description={t(
+                'emptyState.agentBoard.noMatchDescription',
+                'Clear the search or filters to see every agent.'
+              )}
+              secondaryAction={{
+                label: t('emptyState.clearFilters', 'Clear filters'),
+                onClick: () => {
+                  setQuery('')
+                  setFilters(EMPTY_DASHBOARD_FILTERS)
+                }
+              }}
+            />
+          ) : (
+            /* Auto margins center the capped board and collapse during horizontal overflow. */
+            <div className="mx-auto flex w-full max-w-[1280px] gap-3">
+              {visibleBuckets.map((bucket) => (
+                <KanbanColumn
+                  key={bucket}
+                  bucket={bucket}
+                  cards={snapshot.cards}
+                  lane={lanes[bucket]}
+                  repoIconsByRepoId={snapshot.repoIconsByRepoId}
+                  now={now}
+                  dialogPaneKey={openedCard?.paneKey ?? null}
+                  onOpenTerminal={handleOpenTerminal}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <AgentTerminalDialog
           card={dialogCard}

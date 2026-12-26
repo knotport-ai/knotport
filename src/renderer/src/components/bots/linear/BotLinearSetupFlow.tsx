@@ -1,10 +1,12 @@
 // @protected-copy: drawn inside the security-surface setup dialog
 // The steps of "Add <bot> to Linear" inside its dialog: sign in, pick a workspace, install, turn on.
 import React, { useEffect, useState } from 'react'
-import { Copy, ExternalLink, Loader2 } from 'lucide-react'
+import { Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotonePlug } from '@/components/icons/duotone-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { readHostBots, updateBot } from '@/lib/bot-catalog'
@@ -296,45 +298,49 @@ export function BotLinearSetupFlow({
             )}
           />
         )
-      case 'needs-admin':
+      case 'needs-admin': {
+        const workspaceLabel = linearWorkspaceLabel(step.workspace.name, step.workspace.urlKey)
         return (
-          <div className="space-y-4">
+          <div className="space-y-2">
             {anotherWorkspace}
-            <p className="break-words text-sm text-muted-foreground">
-              {t(
-                'bots.linear.setup.install',
-                'Knotport is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.',
-                { workspace: linearWorkspaceLabel(step.workspace.name, step.workspace.urlKey) }
-              )}
-            </p>
-            {linearAwait === 'checking' ? (
-              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                {t('bots.linear.setup.installing', 'Waiting for the install…')}
-              </p>
-            ) : linearAwait === 'unchanged' ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                {t('bots.linear.setup.noInstallYet', 'Knotport isn’t installed there yet.')}
-              </p>
-            ) : null}
-            {/* The label lives in the text above: inside a button, a long one pushed this off the dialog. */}
-            <DialogFooter>
-              {closeButton}
-              <Button
-                variant="outline"
-                onClick={() => {
+            <EmptyState
+              size="page"
+              kind="first-use"
+              picture={<DuotonePlug size={44} />}
+              title={t('emptyState.linear.noInstall', 'No install in {{workspace}} yet', {
+                workspace: workspaceLabel
+              })}
+              description={
+                linearAwait === 'unchanged'
+                  ? t('bots.linear.setup.noInstallYet', 'Knotport isn’t installed there yet.')
+                  : t(
+                      'emptyState.linear.noInstallDescription',
+                      'A Linear admin installs Knotport once for everyone.'
+                    )
+              }
+              primaryAction={{
+                label: t('bots.linear.setup.copyForAdmin', 'Copy admin link'),
+                icon: <Copy className="size-3.5" aria-hidden />,
+                onClick: () => {
                   void window.api.ui.writeClipboardText(step.installUrl).then(() => {
                     void awaitLinearChange(bot.hostId)
                     toast.success(t('bots.linear.setup.copied', 'Link copied.'))
                   })
-                }}
-              >
-                <Copy />
-                {t('bots.linear.setup.copyForAdmin', 'Copy admin link')}
-              </Button>
-            </DialogFooter>
+                }
+              }}
+              secondaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: linearAwait === 'checking',
+                onClick: () => void refreshBotLinear(bot.hostId)
+              }}
+              surfaceVar="var(--dialog-surface)"
+              className="px-2 py-4"
+            />
+            <DialogFooter>{closeButton}</DialogFooter>
           </div>
         )
+      }
       case 'turn-on':
         return (
           <div className="space-y-4">

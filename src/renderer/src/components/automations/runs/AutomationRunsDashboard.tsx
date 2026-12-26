@@ -269,6 +269,16 @@ export function AutomationRunsDashboard({
           entries={visibleEntries}
           loading={loading}
           hasMore={hasMore}
+          filtered={activeFilterCount > 0 || deferredQuery.trim() !== ''}
+          query={deferredQuery.trim()}
+          allFailed={
+            rows.length > 0 && visibleFailures.length === rows.length && visibleEntries.length === 0
+          }
+          onClearFilters={() => {
+            setStatus('all')
+            setHostKeys([])
+            setQuery('')
+          }}
           onLoadMore={onLoadMore}
           onOpenRun={onOpenRun}
           worktreeForRun={worktreeForRun}
