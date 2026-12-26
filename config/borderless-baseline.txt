@@ -860,16 +860,6 @@ src/components/ucp/PublishedResourcesList.tsx border 331dacad0927
 src/components/ucp/PublishedResourcesList.tsx border 4d537a37fdf9
 src/components/ucp/PublishedResourcesList.tsx border 5a9d36bced6b
 src/components/ucp/PublishedResourcesList.tsx border 9665066c368c
-src/components/ucp/ResourceAnalyticsSection.tsx border 141a6b4731a1
-src/components/ucp/ResourceAnalyticsSection.tsx border 141a6b4731a1:2
-src/components/ucp/ResourceAnalyticsSection.tsx border 141a6b4731a1:3
-src/components/ucp/ResourceAnalyticsSection.tsx border 141a6b4731a1:4
-src/components/ucp/ResourceAnalyticsSection.tsx border 1a68e02068ac
-src/components/ucp/ResourceAnalyticsSection.tsx border 34a2f41b2dc0
-src/components/ucp/ResourceAnalyticsSection.tsx border 3fd1dcf70577
-src/components/ucp/ResourceAnalyticsSection.tsx border 4b577532c594
-src/components/ucp/ResourceAnalyticsSection.tsx border a3c9cb5ac975
-src/components/ucp/ResourceAnalyticsSection.tsx border ddcbe8643d75
 src/components/ucp/UcpResourceInspectorDialog.tsx border f1aa12628374
 src/components/ui/button.tsx border 0b5696e81673
 src/components/ui/button.tsx border 17ee19c0a05d

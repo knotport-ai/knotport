@@ -87,14 +87,14 @@ const SAMPLE_ANALYTICS: ResourceAnalytics = {
       event_kind: 'domain_hit',
       actor_kind: 'human',
       referrer_domain: 'google.com',
-      created_at: new Date().toISOString()
+      created_at: '2026-12-09T12:00:00.000Z'
     },
     {
       id: 'evt_2',
       event_kind: 'invoke',
       actor_kind: 'bot',
       referrer_domain: null,
-      created_at: new Date().toISOString()
+      created_at: '2026-12-09T12:00:00.000Z'
     }
   ]
 }
@@ -139,10 +139,19 @@ describe('UcpResourceInspectorDialog', () => {
 
     // KPI tiles and SVG trend chart render after analytics loads
     await waitFor(() => {
-      expect(document.querySelector('[data-kpi-views]')?.textContent).toBe('42')
-      expect(document.querySelector('[data-kpi-unique-visitors]')?.textContent).toBe('19')
-      expect(document.querySelector('[data-kpi-search-impressions]')?.textContent).toBe('128')
-      expect(document.querySelector('[data-kpi-agent-calls]')?.textContent).toBe('6')
+      expect(
+        document.querySelector('[data-kpi-views] [data-settings-stat-value]')?.textContent
+      ).toBe('42')
+      expect(
+        document.querySelector('[data-kpi-unique-visitors] [data-settings-stat-value]')?.textContent
+      ).toBe('19')
+      expect(
+        document.querySelector('[data-kpi-search-impressions] [data-settings-stat-value]')
+          ?.textContent
+      ).toBe('128')
+      expect(
+        document.querySelector('[data-kpi-agent-calls] [data-settings-stat-value]')?.textContent
+      ).toBe('6')
     })
     expect(document.querySelector('[data-ucp-analytics-chart] svg')).toBeTruthy()
     expect(document.querySelector('[data-ucp-analytics-actors]')).toBeTruthy()

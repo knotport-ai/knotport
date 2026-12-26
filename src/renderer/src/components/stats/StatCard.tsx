@@ -7,35 +7,44 @@ import { cn } from '@/lib/class-names'
  */
 export function StatGrid({
   className,
-  children
-}: {
-  className?: string
-  children: React.ReactNode
-}): React.JSX.Element {
+  children,
+  ...props
+}: React.ComponentProps<'div'>): React.JSX.Element {
   return (
-    <div className={cn('grid grid-cols-2 gap-x-10 gap-y-5 overflow-x-clip', className)}>
+    <div {...props} className={cn('grid grid-cols-2 gap-x-10 gap-y-5 overflow-x-clip', className)}>
       {children}
     </div>
   )
 }
 
-type StatCardProps = {
+type StatCardProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   label: string
   value: string
   /** A smaller second figure on the same line, e.g. the turns inside those sessions. */
   detail?: string
   /** `lead` is the page's headline strip. */
   size?: 'default' | 'lead'
+  /** A small glyph before the label. */
+  icon?: React.ReactNode
 }
 
 export function StatCard({
   label,
   value,
   detail,
-  size = 'default'
+  size = 'default',
+  icon,
+  className,
+  ...props
 }: StatCardProps): React.JSX.Element {
   return (
-    <div className="relative min-w-0 before:absolute before:inset-y-0.5 before:-left-5 before:w-px before:bg-settings-divider">
+    <div
+      {...props}
+      className={cn(
+        'relative min-w-0 before:absolute before:inset-y-0.5 before:-left-5 before:w-px before:bg-settings-divider',
+        className
+      )}
+    >
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         <span
           data-settings-stat-value=""
@@ -52,7 +61,16 @@ export function StatCard({
           </span>
         ) : null}
       </p>
-      <p className="mt-1 text-settings-detail text-muted-foreground">{label}</p>
+      <p className="mt-1 text-settings-detail text-muted-foreground">
+        {icon ? (
+          <span className="inline-flex max-w-full items-center gap-1">
+            {icon}
+            {label}
+          </span>
+        ) : (
+          label
+        )}
+      </p>
     </div>
   )
 }
