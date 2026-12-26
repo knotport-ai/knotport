@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { redactSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
 
 /**
  * Shared raw technical error output block with a one-click Copy button.
@@ -23,6 +24,7 @@ export function ErrorDetailsBlock({
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const safeDetailText = redactSecretLike(detailText)
   const [copied, setCopied] = useState(false)
   const copiedResetTimerRef = useRef<number | null>(null)
 
@@ -37,8 +39,8 @@ export function ErrorDetailsBlock({
   const handleCopy = useCallback(async () => {
     try {
       await (window.api?.ui?.writeClipboardText
-        ? window.api.ui.writeClipboardText(detailText)
-        : navigator.clipboard?.writeText(detailText))
+        ? window.api.ui.writeClipboardText(safeDetailText)
+        : navigator.clipboard?.writeText(safeDetailText))
       setCopied(true)
       if (copiedResetTimerRef.current !== null) {
         window.clearTimeout(copiedResetTimerRef.current)
@@ -50,7 +52,7 @@ export function ErrorDetailsBlock({
     } catch {
       /* best-effort */
     }
-  }, [detailText])
+  }, [safeDetailText])
 
   const resolvedLabel =
     label ?? t('auto.components.sidebar.AutoRenameFailedDialog.74fc00776f', 'Error details')
@@ -82,7 +84,7 @@ export function ErrorDetailsBlock({
             maxHeightClassName
           )}
         >
-          {detailText}
+          {safeDetailText}
         </pre>
       </div>
     </div>

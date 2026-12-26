@@ -39,11 +39,7 @@ function duotoneIcon(
   return forwardRef(function DuotoneIcon({ trigger, ...props }, ref) {
     const reduceMotion = usePrefersReducedMotion()
     return (
-      <Icon
-        ref={ref}
-        trigger={reduceMotion ? 'none' : (trigger ?? defaultTrigger)}
-        {...props}
-      />
+      <Icon ref={ref} trigger={reduceMotion ? 'none' : (trigger ?? defaultTrigger)} {...props} />
     )
   })
 }

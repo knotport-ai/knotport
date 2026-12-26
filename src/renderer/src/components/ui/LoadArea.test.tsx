@@ -27,7 +27,9 @@ describe('LoadArea', () => {
         {content}
       </LoadArea>
     )
-    expect(container.querySelector('[data-load-area="loading"]')?.getAttribute('aria-busy')).toBe('true')
+    expect(container.querySelector('[data-load-area="loading"]')?.getAttribute('aria-busy')).toBe(
+      'true'
+    )
     expect(container.querySelector('[data-skeleton]')).toBeTruthy()
     expect(screen.queryByTestId('rows')).toBeNull()
 
@@ -36,7 +38,9 @@ describe('LoadArea', () => {
         {content}
       </LoadArea>
     )
-    expect(container.querySelector('[data-load-area="failed"]')?.getAttribute('aria-busy')).toBeNull()
+    expect(
+      container.querySelector('[data-load-area="failed"]')?.getAttribute('aria-busy')
+    ).toBeNull()
     expect(screen.getByText('Couldn’t load SSH hosts')).toBeTruthy()
     expect(screen.queryByTestId('rows')).toBeNull()
 

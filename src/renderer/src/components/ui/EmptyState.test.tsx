@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('EmptyState', () => {
-  it('renders page size with picture, title, description, and actions', () => {
+  it('renders page size with picture, title, description, and actions, keeping controls outside the live region', () => {
     const onPrimary = vi.fn()
     const onSecondary = vi.fn()
     const { container } = render(
@@ -27,67 +27,83 @@ describe('EmptyState', () => {
     const root = container.querySelector('[data-empty-state]')
     expect(root?.getAttribute('data-empty-state-size')).toBe('page')
     expect(root?.getAttribute('data-empty-state-kind')).toBe('first-use')
-    expect(root?.getAttribute('role')).toBe('status')
+    expect(root?.getAttribute('role')).toBeNull()
+
+    const status = container.querySelector('[role="status"]')
+    expect(status).toBeTruthy()
+    expect(status?.textContent).toContain('No GitHub work yet')
+    expect(status?.textContent).toContain('Issues and pull requests appear here.')
+    expect(status?.querySelector('button')).toBeNull()
+
     expect(screen.getByTestId('pic')).toBeTruthy()
-    expect(screen.getByText('No GitHub work yet')).toBeTruthy()
-    expect(screen.getByText('Issues and pull requests appear here.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Create issue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Choose projects' }))
     expect(onPrimary).toHaveBeenCalledTimes(1)
     expect(onSecondary).toHaveBeenCalledTimes(1)
   })
 
-  it('uses aria-live="polite" and never role="alert" for no-results', () => {
+  it('does not re-announce query keystrokes for no-results and never uses role="alert"', () => {
     const { container } = render(
       <EmptyState
         size="page"
         kind="no-results"
-        title="No runs match these filters"
-        secondaryAction={{ label: 'Clear filters' }}
+        title="No runs match “alpha”"
+        secondaryAction={{ label: 'Clear search' }}
       />
     )
     const root = container.querySelector('[data-empty-state]')
-    expect(root?.getAttribute('aria-live')).toBe('polite')
+    expect(root?.getAttribute('aria-live')).toBeNull()
     expect(root?.getAttribute('role')).toBeNull()
+    const live = container.querySelector('[aria-live="polite"]')
+    expect(live).toBeTruthy()
+    expect(live?.textContent).not.toContain('alpha')
   })
 
   it('uses neutral picture tone for all-done and no-access, failed tone for failed', () => {
     const { container: allDone } = render(
       <EmptyState size="page" kind="all-done" picture={<svg />} title="All caught up" />
     )
-    expect(allDone.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')).toBe('neutral')
+    expect(
+      allDone.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')
+    ).toBe('neutral')
 
     const { container: noAccess } = render(
       <EmptyState size="page" kind="no-access" picture={<svg />} title="Sign in" />
     )
-    expect(noAccess.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')).toBe('neutral')
+    expect(
+      noAccess.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')
+    ).toBe('neutral')
 
     const { container: failed } = render(
       <EmptyState size="page" kind="failed" picture={<svg />} title="Couldn’t load items" />
     )
-    expect(failed.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')).toBe('failed')
+    expect(
+      failed.querySelector('[data-empty-state-picture]')?.getAttribute('data-empty-state-picture')
+    ).toBe('failed')
   })
 
-  it('keeps raw error text behind a collapsible Details disclosure', () => {
-    render(
+  it('keeps raw error text redacted behind a collapsible Details disclosure outside the live region', () => {
+    const { container } = render(
       <EmptyState
         size="page"
         kind="failed"
         title="Couldn’t load this pull request"
         description="Nothing was lost."
         secondaryAction={{ label: 'Try again', retry: true }}
-        details="GraphQL error: HTTP 502 Bad Gateway"
+        details="GraphQL error: HTTP 502 Bad Gateway token=ghp_1234567890abcdef1234567890abcdef1234"
       />
     )
     expect(screen.queryByText(/HTTP 502 Bad Gateway/)).toBeNull()
     const toggle = screen.getByRole('button', { name: 'Details' })
+    expect(container.querySelector('[role="status"]')?.contains(toggle)).toBe(false)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('GraphQL error: HTTP 502 Bad Gateway')).toBeTruthy()
+    expect(screen.getByText(/HTTP 502 Bad Gateway/)).toBeTruthy()
+    expect(screen.queryByText(/ghp_1234567890abcdef1234567890abcdef1234/)).toBeNull()
   })
 
-  it('renders card, row, and menu sizes cleanly, keeping inline Try again only on failed menus', () => {
+  it('renders card, row, and menu sizes cleanly, supporting details on card and row and retry only on failed menus', () => {
     const onRetry = vi.fn()
     const { container: card } = render(
       <EmptyState
@@ -96,23 +112,30 @@ describe('EmptyState', () => {
         picture={<svg />}
         title="Couldn’t load SSH hosts"
         primaryAction={{ label: 'Try again', retry: true, onClick: onRetry }}
+        details="connect ECONNREFUSED"
       />
     )
     expect(card.querySelector('[data-empty-state-tile]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByText('connect ECONNREFUSED')).toBeTruthy()
     cleanup()
 
     render(
       <EmptyState
         size="row"
-        kind="first-use"
-        title="No files yet"
-        primaryAction={{ label: 'Add file' }}
+        kind="failed"
+        title="Couldn’t load recent calls"
+        description="This host needs an update."
+        details="host_needs_update"
+        primaryAction={{ label: 'Try again' }}
       />
     )
-    expect(screen.getByText('No files yet')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add file' })).toBeTruthy()
+    expect(screen.getByText('Couldn’t load recent calls')).toBeTruthy()
+    expect(screen.getByText('This host needs an update.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByText('host_needs_update')).toBeTruthy()
     cleanup()
 
     render(
@@ -138,8 +161,8 @@ describe('EmptyState', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
-  it('preserves RailPageEmptyState legacy alias props', () => {
-    render(
+  it('preserves RailPageEmptyState original centered look and aria-busy', () => {
+    const { container, rerender } = render(
       <RailPageEmptyState
         icon={<svg data-testid="legacy-icon" />}
         title="No projects"
@@ -147,9 +170,20 @@ describe('EmptyState', () => {
         actions={<button type="button">Connect</button>}
       />
     )
+    expect(
+      container.querySelector('[data-rail-page-empty-state]')?.getAttribute('aria-busy')
+    ).toBeNull()
     expect(screen.getByTestId('legacy-icon')).toBeTruthy()
     expect(screen.getByText('No projects')).toBeTruthy()
     expect(screen.getByText('Connect a GitHub project.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Connect' })).toBeTruthy()
+
+    rerender(
+      <RailPageEmptyState icon={<svg data-testid="legacy-icon" />} title="Loading projects" busy />
+    )
+    expect(container.querySelector('[data-rail-page-empty-state]')?.getAttribute('aria-busy')).toBe(
+      'true'
+    )
+    expect(screen.queryByTestId('legacy-icon')).toBeNull()
   })
 })

@@ -14,14 +14,39 @@ const t = ((_key: string, fallback: string, vars?: Record<string, unknown>) => {
 }) as Translate
 
 describe('describeLoadFailure', () => {
-  it('classifies all seven failure classes without leaking raw error strings into title or description', () => {
+  it('classifies structured codes and status codes without leaking raw text into title or description', () => {
     const cases: [unknown, LoadFailureClass, string][] = [
-      [new Error('ECONNRESET: read ECONNRESET'), 'unreachable', 'Couldn’t load GitHub work'],
-      [new Error('Request timed out after 15000ms (ETIMEDOUT)'), 'timeout', 'Couldn’t load GitHub work'],
-      [{ status: 401, message: 'Bad credentials' }, 'unauthenticated', 'Sign in to see GitHub work'],
-      [{ status: 403, message: 'Forbidden by token scope' }, 'forbidden', 'You don’t have access to GitHub work'],
-      [new Error('ENOENT: no such file or directory, open /tmp/x.jsonl'), 'not-found', 'Couldn’t load GitHub work'],
-      [{ status: 413, message: 'Payload too large' }, 'too-large', 'GitHub work is too large to show'],
+      [
+        { code: 'ECONNRESET', message: 'read ECONNRESET' },
+        'unreachable',
+        'Couldn’t load GitHub work'
+      ],
+      [
+        { code: 'ETIMEDOUT', message: 'Request timed out after 15000ms' },
+        'timeout',
+        'Couldn’t load GitHub work'
+      ],
+      [
+        { status: 401, message: 'Bad credentials' },
+        'unauthenticated',
+        'Sign in to see GitHub work'
+      ],
+      [
+        { status: 403, message: 'Forbidden by token scope' },
+        'forbidden',
+        'You don’t have access to GitHub work'
+      ],
+      [
+        { code: 'ENOENT', message: 'no such file or directory, open /tmp/x.jsonl' },
+        'not-found',
+        'Couldn’t load GitHub work'
+      ],
+      [
+        { status: 413, message: 'Payload too large' },
+        'too-large',
+        'GitHub work is too large to show'
+      ],
+      [{ status: 503, message: 'Service Unavailable' }, 'unreachable', 'Couldn’t load GitHub work'],
       [new Error('Unexpected JSON token at position 4'), 'generic', 'Couldn’t load GitHub work']
     ]
 
@@ -34,6 +59,91 @@ describe('describeLoadFailure', () => {
       expect(result.description).not.toContain('Bad credentials')
       expect(result.details).toBeTruthy()
     }
+  })
+
+  it('classifies collaboration, private-mode, and webhook structured codes', () => {
+    expect(describeLoadFailure({ code: 'NOT_SIGNED_IN' }, 'comments', t).failureClass).toBe(
+      'unauthenticated'
+    )
+    expect(describeLoadFailure({ code: 'EXPIRED' }, 'comments', t).failureClass).toBe('not-found')
+    expect(describeLoadFailure({ code: 'UNAVAILABLE' }, 'comments', t).failureClass).toBe(
+      'unreachable'
+    )
+    expect(describeLoadFailure({ code: 'RATE_LIMITED' }, 'comments', t).failureClass).toBe(
+      'unreachable'
+    )
+    expect(
+      describeLoadFailure(
+        { code: 'RUNTIME_UNAVAILABLE', message: 'Knotport runtime is unavailable.' },
+        'message',
+        t
+      ).failureClass
+    ).toBe('unreachable')
+    expect(describeLoadFailure({ code: 'webhook_not_found' }, 'recent calls', t).failureClass).toBe(
+      'not-found'
+    )
+    expect(describeLoadFailure({ code: 'host_offline' }, 'recent calls', t).failureClass).toBe(
+      'unreachable'
+    )
+  })
+
+  it('does not misclassify real-shaped errors on bare digits or loose keywords', () => {
+    expect(
+      describeLoadFailure(new Error('connect ECONNREFUSED 127.0.0.1:54013'), 'GitHub work', t)
+        .failureClass
+    ).toBe('unreachable')
+
+    expect(
+      describeLoadFailure(
+        new Error('listen EADDRINUSE: address already in use :::4040'),
+        'Knotport',
+        t
+      ).failureClass
+    ).toBe('generic')
+
+    expect(
+      describeLoadFailure(
+        new Error('GraphQL: API rate limit exceeded for user ID 4031234'),
+        'GitHub work',
+        t
+      ).failureClass
+    ).toBe('generic')
+
+    expect(
+      describeLoadFailure(new Error('Could not resolve host: github.com'), 'GitHub work', t)
+        .failureClass
+    ).toBe('unreachable')
+
+    expect(
+      describeLoadFailure(new Error('Node.js 24 or newer was not found.'), 'Knotport', t)
+        .failureClass
+    ).toBe('generic')
+
+    expect(
+      describeLoadFailure(new Error('The operation was aborted.'), 'GitHub work', t).failureClass
+    ).toBe('generic')
+
+    expect(
+      describeLoadFailure(new Error('Please design in the workspace first.'), 'GitHub work', t)
+        .failureClass
+    ).toBe('generic')
+
+    expect(
+      describeLoadFailure(new Error('Remote Knotport runtime is not connected.'), 'GitHub work', t)
+        .failureClass
+    ).toBe('unreachable')
+  })
+
+  it('keeps no-access titles using thing even when a failed title override is passed, and redacts secrets in details', () => {
+    const forbidden = describeLoadFailure(
+      { status: 403, message: 'Authorization: Bearer ghp_1234567890abcdef1234567890abcdef1234' },
+      'this pull request',
+      t,
+      { title: 'Couldn’t load this pull request' }
+    )
+    expect(forbidden.kind).toBe('no-access')
+    expect(forbidden.title).toBe('You don’t have access to this pull request')
+    expect(forbidden.details).not.toContain('ghp_1234567890abcdef1234567890abcdef1234')
   })
 
   it('respects title and genericDescription overrides while preserving details', () => {

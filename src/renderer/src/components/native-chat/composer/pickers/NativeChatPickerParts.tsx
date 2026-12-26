@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
 import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
   OVERLAY_TIER,
@@ -47,7 +48,6 @@ export function PickerStatus({
   return (
     <div
       data-picker-row=""
-      role="status"
       className={cn(
         'flex min-h-7.5 items-center justify-between gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
         className
@@ -58,13 +58,7 @@ export function PickerStatus({
         {content}
       </span>
       {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="shrink-0 cursor-pointer text-xs font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          {t('emptyState.retry', 'Try again')}
-        </button>
+        <EmptyStateRetryButton variant="link-quiet" size="inlineText" onClick={onRetry} />
       ) : null}
     </div>
   )

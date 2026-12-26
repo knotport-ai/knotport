@@ -10,7 +10,8 @@ export type EmptyStateSize = 'page' | 'card' | 'row' | 'menu'
 export type EmptyStateKind = 'first-use' | 'no-results' | 'all-done' | 'failed' | 'no-access'
 
 export type EmptyStateAction = {
-  label: string
+  /** Optional when `retry` is true (defaults to localized "Try again"). */
+  label?: string
   onClick?: () => void
   busy?: boolean
   /** Marks a retry action so it shows a reload icon that turns while retrying (hourglass under reduced motion). */
@@ -72,6 +73,40 @@ function RetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
   )
 }
 
+/**
+ * Shared retry button ("Try again") with turning reload icon (hourglass under reduced motion).
+ * Kept in `components/ui/EmptyState.tsx` so protected surfaces can reuse it without pulling
+ * `emptyState.retry` into `protected-copy-keys.json`.
+ */
+export function EmptyStateRetryButton({
+  busy,
+  onClick,
+  variant = 'secondary-pill',
+  size = 'sm',
+  label
+}: {
+  busy?: boolean
+  onClick?: () => void
+  variant?: 'secondary-pill' | 'ghost' | 'link-quiet' | 'outline'
+  size?: 'sm' | 'xs' | 'inlineText'
+  label?: string
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      size={size}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      onClick={onClick}
+    >
+      <RetryIcon busy={busy} />
+      <span>{label ?? t('emptyState.retry', 'Try again')}</span>
+    </Button>
+  )
+}
+
 function ActionButton({
   action,
   emphasis,
@@ -81,6 +116,8 @@ function ActionButton({
   emphasis: 'primary' | 'secondary'
   size: EmptyStateSize
 }): React.JSX.Element {
+  const t = useTranslate()
+  const resolvedLabel = action.label ?? (action.retry ? t('emptyState.retry', 'Try again') : '')
   const variant =
     action.tone === 'primary'
       ? 'default'
@@ -111,24 +148,31 @@ function ActionButton({
       className={size === 'card' ? 'shrink-0' : undefined}
     >
       {action.retry ? <RetryIcon busy={action.busy} /> : (action.icon ?? null)}
-      <span>{action.label}</span>
+      <span>{resolvedLabel}</span>
     </Button>
   )
 }
 
 function FailedDetailsDisclosure({
   details,
-  defaultOpen = false
+  defaultOpen = false,
+  align = 'center'
 }: {
   details: string
   defaultOpen?: boolean
+  align?: 'center' | 'start'
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(defaultOpen)
-  const label = t('emptyState.details', 'Details')
+  const toggleLabel = t('emptyState.details', 'Details')
 
   return (
-    <div className="mt-2 flex w-full max-w-md flex-col items-center">
+    <div
+      className={cn(
+        'flex w-full flex-col',
+        align === 'center' ? 'mt-2 max-w-md items-center' : 'mt-1.5 items-start'
+      )}
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -140,11 +184,10 @@ function FailedDetailsDisclosure({
         ) : (
           <ChevronRight className="size-3" aria-hidden />
         )}
-        <span>{label}</span>
+        <span>{toggleLabel}</span>
       </button>
       {open ? (
         <ErrorDetailsBlock
-          label={label}
           detailText={details}
           surface="inner"
           maxHeightClassName="max-h-28"
@@ -156,12 +199,28 @@ function FailedDetailsDisclosure({
 }
 
 /**
+ * Announces `no-results` once when transitioning into that kind rather than re-reading on every
+ * keystroke as the query text changes.
+ */
+function NoResultsKindAnnouncer(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="sr-only" aria-live="polite" aria-atomic="true">
+      {t('emptyState.menu.noResults', 'No results')}
+    </span>
+  )
+}
+
+/**
  * Shared empty, no-results, all-done, failed, and no-access state grown from RailPageEmptyState.
  *
  * - page: picture, title, description, up to two actions, optically centred near 40% height
  * - card: 40×40 tonal tile with 22px icon, title, optional ghost action at the end
  * - row: muted title at list row height, optional link at the end
  * - menu: one muted line (with optional inline Try again for failed pickers)
+ *
+ * Live regions cover only the title and description (never controls, Details, or Copy), and
+ * `no-results` announces once on kind entry instead of on every keystroke.
  */
 export function EmptyState({
   size = 'page',
@@ -181,6 +240,7 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
   const isNoResults = kind === 'no-results'
+  const showDetails = kind === 'failed' && Boolean(details)
   const surfaceStyle = surfaceVar
     ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React.CSSProperties accepts CSS custom properties at runtime
       ({ '--empty-state-surface': surfaceVar } as React.CSSProperties)
@@ -190,9 +250,6 @@ export function EmptyState({
     const inlineAction = kind === 'failed' ? (primaryAction ?? secondaryAction) : undefined
     return (
       <div
-        role={isNoResults ? undefined : 'status'}
-        aria-live={isNoResults ? 'polite' : undefined}
-        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="menu"
         data-empty-state-kind={kind}
@@ -202,7 +259,13 @@ export function EmptyState({
           className
         )}
       >
-        <span className="min-w-0 leading-4 [overflow-wrap:anywhere]">{title}</span>
+        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        <span
+          role={isNoResults ? undefined : 'status'}
+          className="min-w-0 leading-4 [overflow-wrap:anywhere]"
+        >
+          {title}
+        </span>
         {inlineAction ? (
           <ActionButton action={inlineAction} emphasis="secondary" size="menu" />
         ) : null}
@@ -214,21 +277,35 @@ export function EmptyState({
     const rowAction = primaryAction ?? secondaryAction
     return (
       <div
-        role={isNoResults ? undefined : 'status'}
-        aria-live={isNoResults ? 'polite' : undefined}
-        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="row"
         data-empty-state-kind={kind}
         className={cn(
-          'flex min-h-9 items-center justify-between gap-3 px-3 py-2 text-xs text-muted-foreground',
+          'flex min-h-9 flex-col justify-center px-3 py-2 text-xs text-muted-foreground',
           animate && 'empty-state-enter',
           flush && 'px-0',
           className
         )}
       >
-        <span className="min-w-0 leading-4 [overflow-wrap:anywhere]">{title}</span>
-        {rowAction ? <ActionButton action={rowAction} emphasis="secondary" size="row" /> : null}
+        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        <div className="flex items-center justify-between gap-3">
+          <div role={isNoResults ? undefined : 'status'} className="min-w-0">
+            <span className="leading-4 [overflow-wrap:anywhere]">{title}</span>
+            {description ? (
+              <p className="mt-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {rowAction ? <ActionButton action={rowAction} emphasis="secondary" size="row" /> : null}
+        </div>
+        {showDetails && details ? (
+          <FailedDetailsDisclosure
+            details={details}
+            defaultOpen={defaultDetailsOpen}
+            align="start"
+          />
+        ) : null}
       </div>
     )
   }
@@ -237,43 +314,50 @@ export function EmptyState({
     const cardAction = primaryAction ?? secondaryAction
     return (
       <div
-        role={isNoResults ? undefined : 'status'}
-        aria-live={isNoResults ? 'polite' : undefined}
-        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="card"
         data-empty-state-kind={kind}
         style={surfaceStyle}
         className={cn(
-          'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-surface-raised px-3.5 py-3 shadow-surface-raised',
+          'flex flex-col rounded-xl bg-surface-raised px-3.5 py-3 shadow-surface-raised',
           animate && 'empty-state-enter',
           className
         )}
       >
-        {picture ? (
-          <div
-            data-empty-state-tile=""
-            data-empty-state-picture={tone}
-            aria-hidden
-            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner [&_svg]:size-[22px]"
-          >
-            {picture}
-          </div>
-        ) : null}
-        <div className="min-w-[140px] flex-1">
-          <p className="text-[13px] leading-[18px] font-medium text-foreground [overflow-wrap:anywhere]">
-            {title}
-          </p>
-          {description ? (
-            <p className="mt-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]">
-              {description}
+        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {picture ? (
+            <div
+              data-empty-state-tile=""
+              data-empty-state-picture={tone}
+              aria-hidden
+              className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner [&_svg]:size-[22px]"
+            >
+              {picture}
+            </div>
+          ) : null}
+          <div role={isNoResults ? undefined : 'status'} className="min-w-[140px] flex-1">
+            <p className="text-[13px] leading-[18px] font-medium text-foreground [overflow-wrap:anywhere]">
+              {title}
             </p>
+            {description ? (
+              <p className="mt-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {cardAction ? (
+            <div className="ml-auto shrink-0">
+              <ActionButton action={cardAction} emphasis="secondary" size="card" />
+            </div>
           ) : null}
         </div>
-        {cardAction ? (
-          <div className="ml-auto shrink-0">
-            <ActionButton action={cardAction} emphasis="secondary" size="card" />
-          </div>
+        {showDetails && details ? (
+          <FailedDetailsDisclosure
+            details={details}
+            defaultOpen={defaultDetailsOpen}
+            align="start"
+          />
         ) : null}
       </div>
     )
@@ -281,9 +365,6 @@ export function EmptyState({
 
   return (
     <div
-      role={isNoResults ? undefined : 'status'}
-      aria-live={isNoResults ? 'polite' : undefined}
-      aria-atomic={isNoResults ? true : undefined}
       data-empty-state=""
       data-empty-state-size="page"
       data-empty-state-kind={kind}
@@ -295,6 +376,7 @@ export function EmptyState({
         className
       )}
     >
+      {isNoResults ? <NoResultsKindAnnouncer /> : null}
       <div className="min-h-4 flex-[2]" aria-hidden />
       <div className="flex w-full max-w-sm flex-col items-center">
         {picture ? (
@@ -306,14 +388,16 @@ export function EmptyState({
             {picture}
           </div>
         ) : null}
-        <p className="text-sm font-medium text-foreground text-balance [overflow-wrap:anywhere]">
-          {title}
-        </p>
-        {description ? (
-          <p className="mt-1.5 max-w-[34ch] text-xs leading-relaxed text-muted-foreground text-balance [overflow-wrap:anywhere]">
-            {description}
+        <div role={isNoResults ? undefined : 'status'} className="flex flex-col items-center">
+          <p className="text-sm font-medium text-foreground text-balance [overflow-wrap:anywhere]">
+            {title}
           </p>
-        ) : null}
+          {description ? (
+            <p className="mt-1.5 max-w-[34ch] text-xs leading-relaxed text-muted-foreground text-balance [overflow-wrap:anywhere]">
+              {description}
+            </p>
+          ) : null}
+        </div>
         {primaryAction || secondaryAction || actions ? (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {primaryAction ? (
@@ -325,7 +409,7 @@ export function EmptyState({
             {actions}
           </div>
         ) : null}
-        {kind === 'failed' && details ? (
+        {showDetails && details ? (
           <FailedDetailsDisclosure details={details} defaultOpen={defaultDetailsOpen} />
         ) : null}
       </div>
