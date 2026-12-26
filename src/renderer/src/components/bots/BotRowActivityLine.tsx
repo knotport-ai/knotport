@@ -63,17 +63,6 @@ export function useBotRowLine(
   const t = useTranslate()
   const links = home.externalConversations ?? NO_LINKS
   const chats = useBotOwnChats(bot.paused ? null : bot)
-  const pinnedBotChatIds = useAppStore((s) => s.pinnedBotChatIds)
-  const pinnedPaneKeys = useMemo(() => {
-    if (bot.paused || pinnedBotChatIds.length === 0) {
-      return undefined
-    }
-    const keys = new Set<string>()
-    for (const sessionId of pinnedBotChatIds) {
-      keys.add(chatPaneKey(sessionId))
-    }
-    return keys
-  }, [bot.paused, pinnedBotChatIds])
   const paneKeys = useMemo(
     () =>
       bot.paused
@@ -182,7 +171,6 @@ export function useBotRowLine(
       workers,
       needsYou: needsYou ?? published ?? undefined,
       itemsNeedingYou: listedItems ?? undefined,
-      pinnedPaneKeys,
       now
     },
     t

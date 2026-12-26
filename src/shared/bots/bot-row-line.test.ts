@@ -103,3 +103,65 @@ it('names no place for Home Chat activity', () => {
   const line: BotRowLine = { kind: 'activity', place: null, text: 'Failed', at: null }
   expect(botRowLineText(line, translateFrom('desktop', 'en'), waitTime)).toBe('Failed')
 })
+
+// Both apps' rows: the line's words and its time come from its newest chat, whichever list order it has.
+describe('a quiet bot’s line', () => {
+  type TimedRow = Row & { updatedAt: number; at: number; state?: 'working' | 'waiting' }
+  const timed: BotRowLineReader<TimedRow> = {
+    ...reader,
+    live: (row) => row.state !== undefined,
+    needsYou: (row) => row.state === 'waiting',
+    updatedAt: (row) => row.updatedAt,
+    at: (row) => row.at
+  }
+  const home = { paneKey: chatPaneKey('home'), status: 'Merged the notes', updatedAt: 900, at: 890 }
+  const dev = { paneKey: chatPaneKey('dev'), status: 'Pinned dev status', updatedAt: 100, at: 90 }
+  const notes = {
+    paneKey: chatPaneKey('notes'),
+    status: 'Filed the notes',
+    updatedAt: 950,
+    at: 940
+  }
+  const lineOf = (rows: TimedRow[]) =>
+    selectBotRowLine(
+      {
+        paused: false,
+        rows,
+        chatSessionId: 'home',
+        links: [],
+        chats: [
+          { paneKey: dev.paneKey, title: 'dev' },
+          { paneKey: notes.paneKey, title: 'Notes' }
+        ],
+        waits: [],
+        now: 1_000
+      },
+      timed
+    )
+
+  it('says its newest chat’s words with that chat’s time', () => {
+    expect(lineOf([dev, home])).toEqual({
+      kind: 'activity',
+      place: null,
+      text: home.status,
+      at: home.at
+    })
+    expect(lineOf([dev, notes, home])).toEqual({
+      kind: 'activity',
+      place: { source: null, label: 'Notes' },
+      text: notes.status,
+      at: notes.at
+    })
+  })
+
+  it('still says an older chat that asks or works first', () => {
+    expect(lineOf([{ ...dev, state: 'waiting' }, notes, home])).toMatchObject({
+      text: dev.status,
+      at: dev.at
+    })
+    expect(lineOf([dev, { ...home, updatedAt: 50, state: 'working' }, notes])).toMatchObject({
+      place: null,
+      text: home.status
+    })
+  })
+})
