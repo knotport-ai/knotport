@@ -54,6 +54,11 @@ class InProcessWorker<TRequest> {
       this.exit(1)
     } else if (!this.controls.hangsOn(request)) {
       setImmediate(() => {
+        // A stopped worker thread never reads the messages still waiting for it. Handlers here
+        // share module state across workers and tests, so a late one would act on the next test.
+        if (this.exited) {
+          return
+        }
         void Promise.resolve(this.handle(request)).then((response) => {
           if (!this.exited) {
             this.emit('message', response)
