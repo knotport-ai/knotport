@@ -2,6 +2,11 @@ import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  COMMENT_BODY_CLASS,
+  COMMENT_HEADER_CLASS,
+  COMMENT_SURFACE_CLASS
+} from '@/lib/source-control/review/comments/comment-surface-classes'
 
 // Why: same shades as the checks panel skeleton (#47812); bg-muted is the sidebar's own shade in light theme.
 const bar = 'block shrink-0 rounded bg-muted-foreground/15'
@@ -27,10 +32,7 @@ export function CommentAudienceFilterLoading(): React.JSX.Element {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        'grid grid-cols-3 rounded-lg border border-border/50 bg-background p-0.5',
-        fade
-      )}
+      className={cn('grid grid-cols-3 gap-0.5 rounded-lg bg-modal-tonal-surface-hover p-0.5', fade)}
     >
       {['w-8', 'w-12', 'w-9'].map((width) => (
         <div key={width} className="flex h-8 items-center justify-center">
@@ -46,17 +48,14 @@ export function CommentCardsLoading(): React.JSX.Element {
   return (
     <div aria-hidden="true" className={cn('flex min-w-0 flex-col gap-3', fade)}>
       {['w-3/5', 'w-2/5'].map((width) => (
-        <div
-          key={width}
-          className="min-w-0 overflow-hidden rounded-lg border border-border/40 bg-card shadow-xs"
-        >
-          <div className="flex min-w-0 items-center gap-2 border-b border-border/40 px-3 py-2">
+        <div key={width} className={COMMENT_SURFACE_CLASS}>
+          <div className={COMMENT_HEADER_CLASS}>
             <span className={cn(cardBar, 'size-5 rounded-full')} />
             <span className={cn(cardBar, 'h-2.5 w-20 max-w-1/2')} />
             {/* Why: reserves the reply button's 28px so the header keeps its loaded height. */}
-            <span className="ml-auto size-7 shrink-0" />
+            <span className="ms-auto size-7 shrink-0" />
           </div>
-          <div className="min-w-0 px-3 py-2 text-[13px] leading-relaxed">
+          <div className={cn(COMMENT_BODY_CLASS, 'text-[13px] leading-relaxed')}>
             <div className="flex h-[1lh] items-center">
               <span className={cn(cardBar, 'h-2.5 w-4/5')} />
             </div>

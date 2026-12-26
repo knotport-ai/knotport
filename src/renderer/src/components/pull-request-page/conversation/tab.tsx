@@ -251,7 +251,7 @@ export function ConversationTab({
           onReviewersRequested={onReviewersRequested}
           onMutated={onMutated}
         />
-        <aside className="col-span-full overflow-hidden rounded-lg border border-border/50 bg-card shadow-xs">
+        <aside className="col-span-full overflow-clip rounded-lg bg-surface-inner">
           <ChecksTab
             item={item}
             repoPath={repoPath}

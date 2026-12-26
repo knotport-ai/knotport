@@ -240,7 +240,8 @@ export function PRStatusStrip({
   const labelNode = <span className="min-w-0 truncate text-foreground">{label}</span>
 
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/60 bg-muted/30 px-6 text-[13px]">
+    // On the page under the tabs, without a band of its own; a hairline sets it off from the tab.
+    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/60 px-6 text-[13px]">
       <span className={cn('size-2 shrink-0', statusDotClass(dotTone))} aria-hidden />
       {tooltip ? (
         <Tooltip>
