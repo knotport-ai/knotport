@@ -8,6 +8,11 @@ import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
 import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import {
+  OVERLAY_TIER,
+  OverlayLayerContext,
+  useOverlayLayerZ
+} from '@/components/ui/overlay-layer-context'
 import { ComposerMenuClaimContext } from '../editor/composer-float-slot'
 
 /** The palette's width: wide enough for a command, its argument and a short description on one line. */
@@ -86,21 +91,14 @@ export function PickerListbox({
   const claimMenu = useContext(ComposerMenuClaimContext)
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const [faded, setFaded] = useState(false)
-  // Inside the launch setup (a popover or the new-tab menu's submenu), take the menu layer those overlays use.
-  const [inOverlay, setInOverlay] = useState(false)
+  // Inside the launch setup (a popover or the new-tab menu's submenu), stack over that overlay.
+  const layer = useOverlayLayerZ(OVERLAY_TIER.picker)
   const updateFade = useCallback(() => {
     const list = listbox.current
     setFaded(Boolean(list && list.scrollHeight - list.scrollTop - list.clientHeight > 1))
   }, [])
   useLayoutEffect(() => {
     setContainer(marker.current?.closest<HTMLElement>('.native-chat-appearance') ?? document.body)
-    setInOverlay(
-      Boolean(
-        marker.current?.closest(
-          '[data-slot="popover-content"], [data-slot="dropdown-menu-sub-content"]'
-        )
-      )
-    )
   }, [])
   // While open, the menu takes the space over the card from a chat's floating pill.
   useLayoutEffect(() => claimMenu?.(), [claimMenu])
@@ -157,10 +155,8 @@ export function PickerListbox({
             data-picker-palette=""
             data-focus-behavior="composer-suggestions"
             data-kubai-still=""
-            className={cn(
-              'knotport-popover-glass fixed top-0 left-0 flex flex-col overflow-hidden rounded-[14px] text-popover-foreground',
-              inOverlay ? 'z-[70]' : 'z-50'
-            )}
+            className="knotport-popover-glass fixed top-0 left-0 z-50 flex flex-col overflow-hidden rounded-[14px] text-popover-foreground"
+            style={layer.style}
           >
             <div
               ref={listbox}
@@ -172,9 +168,13 @@ export function PickerListbox({
                 faded && 'knotport-picker-fade'
               )}
             >
-              {children}
+              <OverlayLayerContext value={layer.z}>{children}</OverlayLayerContext>
             </div>
-            {footer ? <div ref={footerRef}>{footer}</div> : null}
+            {footer ? (
+              <div ref={footerRef}>
+                <OverlayLayerContext value={layer.z}>{footer}</OverlayLayerContext>
+              </div>
+            ) : null}
           </div>,
           container
         )}

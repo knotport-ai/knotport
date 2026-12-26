@@ -1,6 +1,6 @@
-import { useCallback, useContext } from 'react'
+import { useCallback } from 'react'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useOptionalConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { attemptEditorFileSave, confirmEditorUtf8Conversion } from './editor-file-save-attempt'
 import { getEditorSaveTargetFile } from '../queue/editor-save-target'
 
@@ -16,7 +16,7 @@ export function useEditorPanelSave({
   requestRenameForFile
 }: UseEditorPanelSaveParams) {
   // Why the bare context: panels rendered outside the provider (tests, isolated surfaces) just refuse.
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   const handleSaveForFile = useCallback(
     async (file: OpenFile | null, content: string): Promise<boolean> => {
       if (!file) {

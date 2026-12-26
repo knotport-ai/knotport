@@ -4,17 +4,17 @@ import { SECURITY_SURFACE_CLASS } from './security-surface'
 import { DIALOG_FADE_ONLY_CLASS, DIALOG_MOTION_CLASS, SCRIM_MOTION_CLASS } from './overlay-motion'
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Minus, XIcon } from 'lucide-react'
 import * as DialogPrimitive from 'radix-ui/dialog'
 
 import { usePortalContainer } from './portal-container-context'
+import { DialogContentCloseButton } from './dialog-parts'
+import { OVERLAY_TIER, OverlayLayerContext, useOverlayLayerZ } from './overlay-layer-context'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
 import {
   DialogLayoutContext,
   isUnifiedDialogSize,
@@ -46,6 +46,7 @@ function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.C
 
 function DialogOverlay({
   className,
+  style,
   scrim = 'default',
   recede = false,
   ...props
@@ -56,9 +57,12 @@ function DialogOverlay({
    *  whole window itself. */
   scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent' | 'file-preview'
 }) {
+  const layer = useOverlayLayerZ(OVERLAY_TIER.dialog, className, style)
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
+      // The toaster stacks over the topmost modal by this (body-overlay-attributes.ts).
+      data-overlay-layer={layer.z}
       data-recede={recede ? '' : undefined}
       data-preserve-background-detail={scrim === 'file-preview' ? '' : undefined}
       className={cn(
@@ -77,6 +81,7 @@ function DialogOverlay({
                   : 'bg-black/55',
         className
       )}
+      style={layer.style}
       {...props}
     />
   )
@@ -132,33 +137,6 @@ function isMediaSurface(surface: VariantProps<typeof dialogContentVariants>['sur
   return surface === 'media' || surface === 'media-gallery' || surface === 'media-canvas'
 }
 
-function DialogContentCloseButton({ variant }: { variant: 'close' | 'minimize' }) {
-  const t = useTranslate()
-  const label =
-    variant === 'minimize'
-      ? t('auto.components.ui.dialog.minimize', 'Minimize')
-      : t('auto.components.ui.dialog.f26c4baeda', 'Close')
-  const button = (
-    <DialogPrimitive.Close
-      data-slot="dialog-close"
-      className="absolute top-4 right-4 rounded-xs opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-    >
-      {variant === 'minimize' ? <Minus className="size-3.5" /> : <XIcon />}
-      <span className="sr-only">{label}</span>
-    </DialogPrimitive.Close>
-  )
-  return variant === 'minimize' ? (
-    <Tooltip>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  ) : (
-    button
-  )
-}
-
 const unifiedDialogSizeClass: Record<UnifiedDialogSize, string> = {
   confirm: 'sm:max-w-[420px]',
   form: 'sm:max-w-[480px]',
@@ -181,6 +159,7 @@ function DialogContent({
   phoneSheet = false,
   busy = false,
   initialFocus,
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> &
   VariantProps<typeof dialogContentVariants> & {
@@ -209,6 +188,7 @@ function DialogContent({
     [unified, busy, hasCloseButton]
   )
   const { onOpenAutoFocus, onPointerDownOutside, onInteractOutside } = props
+  const layer = useOverlayLayerZ(OVERLAY_TIER.dialog, className, style)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay
@@ -244,6 +224,7 @@ function DialogContent({
             'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none',
           className
         )}
+        style={layer.style}
         {...props}
         ref={focusScopeRef}
         onOpenAutoFocus={(event) => {
@@ -282,10 +263,12 @@ function DialogContent({
         }}
       >
         <OverlayFocusScope value={scope}>
-          <DialogLayoutContext.Provider value={layout}>
-            {children}
-            {hasCloseButton && !busy && <DialogContentCloseButton variant={closeButtonVariant} />}
-          </DialogLayoutContext.Provider>
+          <OverlayLayerContext value={layer.z}>
+            <DialogLayoutContext.Provider value={layout}>
+              {children}
+              {hasCloseButton && !busy && <DialogContentCloseButton variant={closeButtonVariant} />}
+            </DialogLayoutContext.Provider>
+          </OverlayLayerContext>
         </OverlayFocusScope>
       </DialogPrimitive.Content>
     </DialogPortal>

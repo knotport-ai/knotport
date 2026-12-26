@@ -1,7 +1,6 @@
-import { useContext } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  ConfirmationDialogContext,
+  useOptionalConfirmationDialog,
   type ConfirmationDialogOptions
 } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useAppStore } from '@/store'
@@ -13,8 +12,8 @@ export function useGroupLeaveCloseConfirm(): {
   confirmClose: (group: GroupConversationView) => Promise<boolean>
 } {
   const t = useTranslate()
-  // Why the bare context: rows rendered outside the provider (tests, isolated surfaces) just refuse.
-  const context = useContext(ConfirmationDialogContext)
+  // Why optional: rows rendered outside the provider (tests, isolated surfaces) just refuse.
+  const context = useOptionalConfirmationDialog()
   const confirm = (options: ConfirmationDialogOptions): Promise<boolean> =>
     context ? context(options) : Promise.resolve(false)
   const selfId = useAppStore((s) => s.knotportProfileAuthStatus?.cloud?.userId)

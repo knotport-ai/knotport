@@ -5,7 +5,7 @@ import * as HoverCardPrimitive from 'radix-ui/hover-card'
 import { useControllableState } from 'radix-ui/internal'
 import { cva, type VariantProps } from 'class-variance-authority'
 
-import { useInsidePopover } from './popover-layer-context'
+import { OVERLAY_TIER, OverlayLayerContext, useOverlayLayerZ } from './overlay-layer-context'
 import { usePortalContainer } from './portal-container-context'
 import { cn } from '@/lib/class-names'
 
@@ -124,10 +124,13 @@ function HoverCardContent({
   motion,
   align = 'center',
   sideOffset = 4,
+  style,
+  children,
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Content> &
   VariantProps<typeof hoverCardContentVariants>) {
-  const insidePopover = useInsidePopover()
+  // Opened from popover content (z-[60]) or a dialog, it stacks over that layer.
+  const layer = useOverlayLayerZ(OVERLAY_TIER.hoverCard, className, style)
   return (
     <HoverCardPrimitive.Portal
       data-slot="hover-card-portal"
@@ -141,13 +144,14 @@ function HoverCardContent({
         className={cn(
           variant !== 'peek' && variant !== 'status' && 'knotport-popover-glass',
           'z-50 origin-(--radix-hover-card-content-transform-origin) rounded-xl text-popover-foreground outline-hidden',
-          // Opened from popover content (z-[60]): stack over it, on the menu layer.
-          insidePopover && 'z-[70]',
           hoverCardContentVariants({ variant, motion }),
           className
         )}
+        style={layer.style}
         {...props}
-      />
+      >
+        <OverlayLayerContext value={layer.z}>{children}</OverlayLayerContext>
+      </HoverCardPrimitive.Content>
     </HoverCardPrimitive.Portal>
   )
 }

@@ -12,7 +12,14 @@ import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-sco
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { PortalContainerContext, usePortalContainer } from './portal-container-context'
 import { MENU_SURFACE_CLASS } from './menu-surface'
-import { PopoverLayerContext } from './popover-layer-context'
+import {
+  layerZ,
+  noDragStyle,
+  OVERLAY_TIER,
+  OverlayLayerContext,
+  useOverlayLayer,
+  useOverlayLayerZ
+} from './overlay-layer-context'
 
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
@@ -185,12 +192,13 @@ function PopoverContent({
   )
 
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(setContentRef)
+  const layer = useOverlayLayerZ(OVERLAY_TIER.popover, className, style)
 
   return (
     <PortalContainerContext value={container}>
       <PopoverPrimitive.Portal container={container ?? undefined}>
         <OverlayFocusScope value={scope}>
-          <PopoverLayerContext value>
+          <OverlayLayerContext value={layer.z}>
             <PopoverPrimitive.Content
               data-slot="popover-content"
               align={align}
@@ -205,12 +213,7 @@ function PopoverContent({
               )}
               ref={focusScopeRef}
               // Disable native dragging: titlebar drag regions intercept overlapping popover clicks regardless of z-index.
-              style={
-                {
-                  ...style,
-                  WebkitAppRegion: 'no-drag'
-                } as React.CSSProperties
-              }
+              style={noDragStyle(layer.style)}
               onWheel={handleConsumerWheel}
               onWheelCapture={handleConsumerWheelCapture}
               {...props}
@@ -219,10 +222,21 @@ function PopoverContent({
               }
               onEscapeKeyDown={(event) => handleImeOverlayEscape(event, props.onEscapeKeyDown)}
             />
-          </PopoverLayerContext>
+          </OverlayLayerContext>
         </OverlayFocusScope>
       </PopoverPrimitive.Portal>
     </PortalContainerContext>
+  )
+}
+
+/** Overlays that belong to a popover but render beside its content, so they outlive it (say a
+ *  confirmation that must survive the popover closing), stack as if opened from inside it. */
+function PopoverLayer({ children }: { children: React.ReactNode }) {
+  const parent = useOverlayLayer()
+  return (
+    <OverlayLayerContext value={layerZ(OVERLAY_TIER.popover, parent)}>
+      {children}
+    </OverlayLayerContext>
   )
 }
 
@@ -246,4 +260,4 @@ function PopoverArrow({
   )
 }
 
-export { Popover, PopoverAnchor, PopoverArrow, PopoverContent, PopoverTrigger }
+export { Popover, PopoverAnchor, PopoverArrow, PopoverContent, PopoverLayer, PopoverTrigger }

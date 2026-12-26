@@ -1,6 +1,6 @@
-import { useCallback, useContext } from 'react'
+import { useCallback } from 'react'
 import {
-  ConfirmationDialogContext,
+  useOptionalConfirmationDialog,
   type ConfirmationDialogContextValue
 } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { translate } from '@/i18n/i18n'
@@ -31,15 +31,14 @@ export async function confirmDiscardUnsavedDraft(
     ),
     description,
     confirmLabel: translate('auto.components.settings.Settings.65358016ea', 'Discard'),
-    confirmVariant: 'destructive',
-    aboveMenus: true
+    confirmVariant: 'destructive'
   })
 }
 
 export function useManageProjectsSettingsAction(
   hasUnsavedDraft: boolean
 ): (repoId: string | null) => void {
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   return useCallback(
     (repoId: string | null) => {
       void confirmDiscardUnsavedDraft(confirm, hasUnsavedDraft, 'projects').then((approved) => {
@@ -56,7 +55,7 @@ export function useManageHostsSettingsAction(
   hasUnsavedDraft: boolean,
   onBeforeOpen?: () => void
 ): () => void {
-  const confirm = useContext(ConfirmationDialogContext)
+  const confirm = useOptionalConfirmationDialog()
   return useCallback(() => {
     void confirmDiscardUnsavedDraft(confirm, hasUnsavedDraft, 'hosts').then((approved) => {
       if (approved) {

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
+import { OverlayLayerContext } from './overlay-layer-context'
 
 /**
  * Row styles shared by dropdown-menu.tsx and context-menu.tsx, in the spirit of menu-surface.ts.
@@ -11,7 +12,23 @@ export type MenuDensity = 'default' | 'compact' | 'comfortable' | 'sidebar'
 
 const MenuDensityContext = React.createContext<MenuDensity>('default')
 
-export const MenuDensityProvider = MenuDensityContext
+/** Around a menu's content: its rows take its density, and overlays opened from it (a submenu, a
+ *  prompt) stack above its layer. */
+export function MenuSurfaceProvider({
+  density,
+  layer,
+  children
+}: {
+  density: MenuDensity
+  layer: number
+  children: React.ReactNode
+}): React.JSX.Element {
+  return React.createElement(
+    MenuDensityContext,
+    { value: density },
+    React.createElement(OverlayLayerContext, { value: layer }, children)
+  )
+}
 
 /** A row's own density wins; otherwise it follows the nearest menu content. */
 export function useMenuDensity(density: MenuDensity | undefined): MenuDensity {

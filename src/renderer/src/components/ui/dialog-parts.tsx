@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Minus, XIcon } from 'lucide-react'
 import * as DialogPrimitive from 'radix-ui/dialog'
 
 import { cn } from '@/lib/class-names'
@@ -8,6 +8,35 @@ import { Button } from './button'
 import { Collapse } from './collapse'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsible'
 import { useDialogLayout } from './dialog-layout-context'
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
+
+/** DialogContent's own corner button: close, or minimize with its tooltip. */
+function DialogContentCloseButton({ variant }: { variant: 'close' | 'minimize' }) {
+  const t = useTranslate()
+  const label =
+    variant === 'minimize'
+      ? t('auto.components.ui.dialog.minimize', 'Minimize')
+      : t('auto.components.ui.dialog.f26c4baeda', 'Close')
+  const button = (
+    <DialogPrimitive.Close
+      data-slot="dialog-close"
+      className="absolute top-4 right-4 rounded-xs opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+    >
+      {variant === 'minimize' ? <Minus className="size-3.5" /> : <XIcon />}
+      <span className="sr-only">{label}</span>
+    </DialogPrimitive.Close>
+  )
+  return variant === 'minimize' ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  ) : (
+    button
+  )
+}
 
 /** The footer's Cancel: outline, closes the dialog, and is off while the dialog is busy. */
 function DialogCancel({
@@ -167,4 +196,4 @@ function DialogDisclosure({
   )
 }
 
-export { DialogCancel, DialogDisclosure, DialogError, DialogWarning }
+export { DialogCancel, DialogContentCloseButton, DialogDisclosure, DialogError, DialogWarning }

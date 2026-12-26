@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/index'
 import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoom-view'
 import { svgMarkupDataUri } from '../../../../../shared/file-preview/svg-document'
 import { PanZoomImageDialog } from '../document-images/PanZoomImageDialog'
+import { OverlayLayerContext } from '@/components/ui/overlay-layer-context'
 
 function readSvgImage(svg: string): { xml: string; size: PanZoomSize } | null {
   // HTML-serialized sanitized SVG can contain &nbsp;, which XML image documents reject.
@@ -27,17 +28,21 @@ export default function DiagramViewerModal(): React.JSX.Element {
   const closeModal = useAppStore((s) => s.closeModal)
   const svg = typeof modalData.svg === 'string' ? modalData.svg : ''
   const background = typeof modalData.background === 'string' ? modalData.background : undefined
+  // The layer the diagram was expanded from (use-mermaid-diagram-expand.ts).
+  const layer = typeof modalData.overlayLayer === 'number' ? modalData.overlayLayer : 0
   const image = useMemo(() => readSvgImage(svg), [svg])
   const url = useMemo(() => (image ? svgMarkupDataUri(image.xml) : null), [image])
 
   return (
-    <PanZoomImageDialog
-      open
-      onOpenChange={(open) => !open && closeModal()}
-      src={url}
-      size={image?.size}
-      title={t('auto.components.editor.DiagramViewerModal.title', 'Diagram')}
-      background={background}
-    />
+    <OverlayLayerContext value={layer}>
+      <PanZoomImageDialog
+        open
+        onOpenChange={(open) => !open && closeModal()}
+        src={url}
+        size={image?.size}
+        title={t('auto.components.editor.DiagramViewerModal.title', 'Diagram')}
+        background={background}
+      />
+    </OverlayLayerContext>
   )
 }
