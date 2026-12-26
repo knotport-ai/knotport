@@ -66,8 +66,6 @@ export default function ArtifactsPage({
   const t = useTranslate()
   const closePage = useAppStore((state) => state.closeArtifactsPage)
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
-  const openSettingsPage = useAppStore((state) => state.openSettingsPage)
-  const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
   const ownerHandle = useUcpOwnerHandle()
   const signedIn = authStatus?.state === 'connected'
   const { snapshot } = usePeople()
@@ -103,11 +101,6 @@ export default function ArtifactsPage({
   const [publishOpen, setPublishOpen] = useState(false)
   const [editingResource, setEditingResource] = useState<NetworkResource | null>(null)
   const [inspectingResource, setInspectingResource] = useState<NetworkResource | null>(null)
-
-  const openAccountSettings = useCallback((): void => {
-    openSettingsTarget({ pane: 'knotport-account', repoId: null })
-    openSettingsPage()
-  }, [openSettingsPage, openSettingsTarget])
 
   const loadMyArtifacts = useCallback((): void => {
     void mine.load()
@@ -267,7 +260,6 @@ export default function ArtifactsPage({
             api={spacesApi}
             signedIn={signedIn}
             viewerName={viewerName}
-            onOpenAccountSettings={openAccountSettings}
             refreshSignal={sharedRefreshSignal}
             onRefreshingChange={setLoadingShared}
             sharesPane={
@@ -284,7 +276,6 @@ export default function ArtifactsPage({
           <ArtifactsDiscoverTab
             signedIn={signedIn}
             refreshSignal={discoverRefreshSignal}
-            onOpenAccountSettings={openAccountSettings}
             onOpenShareLink={() => setShareLinkOpen(true)}
             onOpenPublish={openPublish}
             onAskBot={(query) => void askBotToSearchNetwork(query)}

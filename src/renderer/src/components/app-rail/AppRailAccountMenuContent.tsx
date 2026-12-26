@@ -139,7 +139,7 @@ export function AppRailAccountMenuContent({
             ? t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')
             : reconnect
               ? t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')
-              : t('appRail.signIn', 'Sign in')}
+              : t('appRail.signInOrCreateAccount', 'Sign in or create account')}
         </DropdownMenuItem>
       ) : null}
 

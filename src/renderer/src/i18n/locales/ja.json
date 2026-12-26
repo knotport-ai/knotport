@@ -1835,7 +1835,10 @@
       "removeAvatar": "写真を削除",
       "savingAvatar": "アバターを保存中…",
       "uploadAvatar": "アバターをアップロード",
-      "descriptionDesktop": "Knotport アカウントで作業を共有し、ほかのユーザーとチャットできます。"
+      "descriptionDesktop": "Knotport アカウントで作業を共有し、ほかのユーザーとチャットできます。",
+      "signInOrCreateTitle": "サインインまたは Knotport アカウントを作成",
+      "webChannelsTitle": "knotport.com または連携済みのチャネルでサインイン",
+      "webChannelsDescription": "ブラウザで Google、GitHub、Apple、またはメールを使って続行します。"
     },
     "skills": {
       "openSkillsLocalDescription": "Agentが読み込むスキルを確認し、ファイルを表示したり削除したりできます。"
@@ -12299,7 +12302,7 @@
           "localTitle": "LAN",
           "retrying": "再試行中",
           "relayCell": "リレーセル",
-          "relaySignInDetail": "このデスクトップを Knotport にサインインさせ、スマートフォンの通信を Knotport のサーバー経由でルーティングします。LAN ではアカウントは不要です。"
+          "relayAccountDetail": "この Wi-Fi の外では Knotport Gateway を使います。同じネットワーク内のペアリングにはアカウントは不要です。"
         },
         "MobilePairingSetupSection": {
           "title": "スマートフォンをペアリング",
@@ -12876,7 +12879,6 @@
           "account": "Knotport アカウント",
           "signOut": "サインアウト",
           "signInAgain": "再度サインインしてください",
-          "signIn": "Knotport にサインインする",
           "title": "Knotport アカウント",
           "searchDescription": "Artifacts と Knotport Gateway で使用されるアカウントにサインインまたはサインアウトします。",
           "managed": "一部の Knotport 設定はチームによって管理されています。",
@@ -15923,7 +15925,8 @@
           "reconnectTitle": "Knotport アカウントのセッションが期限切れになりました。",
           "reconnectBody": "もう一度サインインして Knotport Gateway を使用するか、LAN を使用して Tailscale または同じ Wi-Fi 経由でペアリングします。",
           "notEntitledTitle": "Knotport Gateway はこの Knotport アカウントには含まれていません。",
-          "rateLimitedBody": "Knotport Gateway が混雑しています。1 分待って再試行するか、LAN を使用して Tailscale または同じ Wi‑Fi 経由でペアリングしてください。"
+          "rateLimitedBody": "Knotport Gateway が混雑しています。1 分待って再試行するか、LAN を使用して Tailscale または同じ Wi‑Fi 経由でペアリングしてください。",
+          "signInHereBody": "サインインして Knotport Gateway を使うか、LAN で Tailscale または同じ Wi‑Fi 経由でペアリングします。"
         },
         "relayClockSkewMessage": {
           "message": "コンピューターの時計が約 {{seconds}} 秒ずれています。時刻の自動設定をオンにしてから、もう一度お試しください。"
@@ -19188,12 +19191,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "ブラウザでのサインインを待っています",
         "copyLink": "サインインリンクをコピー",
         "copied": "サインインリンクをコピーしました",
         "copyFailed": "リンクをコピーできませんでした。",
         "signingIn": "サインイン中…",
-        "cancel": "キャンセル"
+        "cancel": "キャンセル",
+        "finishInBrowser": "ブラウザで完了してください：サインインまたはアカウントを作成します。"
       },
       "plainSshTerminal": {
         "open": "SSH端末のみ",
@@ -23642,7 +23645,8 @@
       "collapse": "グループを折りたたむ",
       "title": "グループ",
       "mainRoom": "メインルーム",
-      "thread": "スレッド"
+      "thread": "スレッド",
+      "signInHint": "連絡先を含むグループにはアカウントが必要です。ボットだけのグループは今すぐ使えます。"
     },
     "mute": {
       "mute": "ミュート",
@@ -30292,8 +30296,8 @@
     "more": "その他",
     "navigationLabel": "アプリのナビゲーション",
     "pageRegion": "ページ",
-    "signIn": "サインイン",
-    "toolsLabel": "アプリのツール"
+    "toolsLabel": "アプリのツール",
+    "signInOrCreateAccount": "サインインまたはアカウント作成"
   },
   "chats": {
     "delete": {
@@ -31305,5 +31309,23 @@
   },
   "theme": {
     "darkMode": "ダークモード"
+  },
+  "accountInvite": {
+    "title": "Knotport にサインイン",
+    "reconnectTitle": "もう一度サインイン",
+    "hide": "アカウントカードを非表示",
+    "subtitle": "ローカルのボットはそのまま使えます。アカウントがあれば：",
+    "methods": "Google、Apple、GitHub またはメール",
+    "signInOrCreate": "サインインまたはアカウント作成",
+    "pill": "サインイン",
+    "pillTitle": "サインインまたは Knotport アカウントを作成",
+    "benefits": {
+      "peopleTitle": "連絡先とグループ",
+      "peopleDescription": "チームメイトやそのボットとチャット",
+      "phoneTitle": "どこでもスマートフォンから",
+      "phoneDescription": "外出先でも承認やボットへのメッセージ",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "AI で作ったツールを公開・検索"
+    }
   }
 }

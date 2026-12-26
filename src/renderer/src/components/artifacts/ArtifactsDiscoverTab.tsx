@@ -4,6 +4,7 @@ import { Link2, Loader2, Lock, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
+import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
 import { Button } from '@/components/ui/button'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
@@ -51,7 +52,6 @@ export function matchesDiscoverFilters(item: DiscoveryItem, filters: DiscoverFil
 export type ArtifactsDiscoverTabProps = {
   signedIn: boolean
   refreshSignal: number
-  onOpenAccountSettings: () => void
   onOpenShareLink: () => void
   onOpenPublish: () => void
   onAskBot: (query: string) => void
@@ -62,7 +62,6 @@ export type ArtifactsDiscoverTabProps = {
 export function ArtifactsDiscoverTab({
   signedIn,
   refreshSignal,
-  onOpenAccountSettings,
   onOpenShareLink,
   onOpenPublish,
   onAskBot,
@@ -182,15 +181,18 @@ export function ArtifactsDiscoverTab({
             'Discovering and searching shared content, stores, bookings, APIs, and skills on the Knotport Network requires a Knotport account.'
           )}
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" size="sm" onClick={onOpenAccountSettings}>
-            {t('auto.components.artifacts.ArtifactsPage.signIn', 'Sign in to Knotport')}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onOpenShareLink}>
+        <SignedOutAccountGuide align="center" showMethods className="mt-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-1"
+            onClick={onOpenShareLink}
+          >
             <Link2 className="size-3.5" aria-hidden />
             {t('artifacts.network.shareExternalAction', 'Share an OpenAI or Claude link')}
           </Button>
-        </div>
+        </SignedOutAccountGuide>
       </div>
     )
   }

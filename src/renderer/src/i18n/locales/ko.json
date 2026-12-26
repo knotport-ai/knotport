@@ -1844,7 +1844,10 @@
       "removeAvatar": "사진 제거",
       "savingAvatar": "아바타 저장 중…",
       "uploadAvatar": "아바타 업로드",
-      "descriptionDesktop": "Knotport 계정으로 작업을 공유하고 다른 사람과 채팅하세요."
+      "descriptionDesktop": "Knotport 계정으로 작업을 공유하고 다른 사람과 채팅하세요.",
+      "signInOrCreateTitle": "로그인하거나 Knotport 계정 만들기",
+      "webChannelsTitle": "knotport.com 또는 연결된 채널로 로그인",
+      "webChannelsDescription": "브라우저에서 Google, GitHub, Apple 또는 이메일로 계속하세요."
     },
     "skills": {
       "openSkillsLocalDescription": "에이전트가 불러오는 스킬을 둘러보고, 파일을 표시하거나 삭제하세요."
@@ -12410,7 +12413,7 @@
           "localTitle": "LAN",
           "retrying": "다시 시도 중",
           "relayCell": "릴레이 셀",
-          "relaySignInDetail": "이 데스크톱에서 Knotport에 로그인하고 휴대폰 연결을 Knotport 서버를 통해 전달합니다. LAN 연결에는 계정이 필요하지 않습니다."
+          "relayAccountDetail": "이 Wi-Fi 밖에서는 Knotport Gateway를 사용합니다. 같은 네트워크에서의 페어링은 계정 없이 작동합니다."
         },
         "MobilePairingSetupSection": {
           "title": "휴대폰 페어링",
@@ -12897,7 +12900,6 @@
           "account": "Knotport 계정",
           "signOut": "로그아웃",
           "signInAgain": "다시 로그인",
-          "signIn": "Knotport 로그인",
           "title": "Knotport 계정",
           "searchDescription": "아티팩트 및 Knotport Gateway에서 사용하는 계정에 로그인하거나 로그아웃합니다.",
           "managed": "팀에서 일부 Knotport 설정을 관리합니다.",
@@ -16072,7 +16074,8 @@
           "reconnectTitle": "Knotport 계정 세션이 만료되었습니다.",
           "reconnectBody": "Knotport Gateway를 사용하려면 다시 로그인하거나 LAN을 사용하여 Tailscale 또는 동일한 Wi-Fi를 통해 페어링하세요.",
           "notEntitledTitle": "이 Knotport 계정에는 Knotport Gateway가 포함되어 있지 않습니다.",
-          "rateLimitedBody": "Knotport Gateway가 사용 중입니다. 1분 정도 기다렸다가 다시 시도하거나, LAN을 사용해 Tailscale 또는 동일한 Wi‑Fi로 페어링하세요."
+          "rateLimitedBody": "Knotport Gateway가 사용 중입니다. 1분 정도 기다렸다가 다시 시도하거나, LAN을 사용해 Tailscale 또는 동일한 Wi‑Fi로 페어링하세요.",
+          "signInHereBody": "로그인하여 Knotport Gateway를 사용하거나, LAN으로 Tailscale 또는 같은 Wi‑Fi를 통해 페어링하세요."
         },
         "relayClockSkewMessage": {
           "message": "컴퓨터 시계가 약 {{seconds}}초 어긋나 있습니다. 자동 시간 설정을 켠 다음 다시 시도하세요."
@@ -19380,12 +19383,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "브라우저에서 로그인을 기다리는 중",
         "copyLink": "로그인 링크 복사",
         "copied": "로그인 링크를 복사했습니다",
         "copyFailed": "링크를 복사할 수 없습니다.",
         "signingIn": "로그인 중…",
-        "cancel": "취소"
+        "cancel": "취소",
+        "finishInBrowser": "브라우저에서 마무리하세요: 로그인하거나 계정을 만드세요."
       },
       "plainSshTerminal": {
         "open": "일반 SSH 터미널",
@@ -23957,7 +23960,8 @@
       "collapse": "그룹 축소",
       "title": "그룹",
       "mainRoom": "메인 방",
-      "thread": "스레드"
+      "thread": "스레드",
+      "signInHint": "사람이 포함된 그룹에는 계정이 필요합니다. 봇만 있는 그룹은 지금 바로 사용할 수 있습니다."
     },
     "mute": {
       "mute": "음소거",
@@ -31059,8 +31063,8 @@
     "more": "더 보기",
     "navigationLabel": "앱 탐색",
     "pageRegion": "페이지",
-    "signIn": "로그인",
-    "toolsLabel": "앱 도구"
+    "toolsLabel": "앱 도구",
+    "signInOrCreateAccount": "로그인 또는 계정 만들기"
   },
   "chats": {
     "delete": {
@@ -32073,5 +32077,23 @@
   },
   "theme": {
     "darkMode": "다크 모드"
+  },
+  "accountInvite": {
+    "title": "Knotport에 로그인",
+    "reconnectTitle": "다시 로그인",
+    "hide": "계정 카드 숨기기",
+    "subtitle": "로컬 봇은 계속 작동합니다. 계정이 있으면:",
+    "methods": "Google, Apple, GitHub 또는 이메일",
+    "signInOrCreate": "로그인 또는 계정 만들기",
+    "pill": "로그인",
+    "pillTitle": "로그인하거나 Knotport 계정 만들기",
+    "benefits": {
+      "peopleTitle": "연락처 및 그룹",
+      "peopleDescription": "팀원 및 팀원의 봇과 채팅",
+      "phoneTitle": "어디서나 휴대폰으로",
+      "phoneDescription": "이동 중에도 승인하고 봇에 메시지 보내기",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "AI로 만든 도구 게시 및 찾기"
+    }
   }
 }

@@ -314,3 +314,57 @@ describe('SidebarGroupsSection unified groups', () => {
     expect(screen.getByText('C UFishAI is now the group owner')).toBeTruthy()
   })
 })
+
+describe('SidebarGroupsSection empty state', () => {
+  function renderEmpty(): void {
+    render(
+      <ConfirmationDialogContext.Provider value={decline}>
+        <TooltipProvider>
+          <SidebarGroupsSection onOpenGroup={vi.fn()} />
+        </TooltipProvider>
+      </ConfirmationDialogContext.Provider>
+    )
+  }
+
+  it('says which groups need an account and signs in right there while signed out', () => {
+    mockGroups = []
+    const connect = vi.fn(async () => null)
+    useAppStore.setState({
+      connectCurrentKnotportProfile: connect,
+      knotportProfileAuthStatus: {
+        activeProfileId: 'default',
+        configured: true,
+        state: 'local',
+        persistence: 'none'
+      }
+    })
+    renderEmpty()
+
+    expect(screen.getByText('Create a group with people or bots')).toBeTruthy()
+    expect(
+      screen.getByText('Groups with people need an account. Bot-only groups work now.')
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in or create account' }))
+    expect(connect).toHaveBeenCalledOnce()
+    expect(useAppStore.getState().activeView).not.toBe('settings')
+  })
+
+  it('keeps the plain hint once signed in', () => {
+    mockGroups = []
+    useAppStore.setState({
+      knotportProfileAuthStatus: {
+        activeProfileId: 'default',
+        configured: true,
+        state: 'connected',
+        persistence: 'encrypted'
+      }
+    })
+    renderEmpty()
+
+    expect(screen.getByText('Create a group with people or bots')).toBeTruthy()
+    expect(
+      screen.queryByText('Groups with people need an account. Bot-only groups work now.')
+    ).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in or create account' })).toBeNull()
+  })
+})

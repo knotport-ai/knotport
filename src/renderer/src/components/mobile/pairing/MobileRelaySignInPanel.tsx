@@ -30,8 +30,8 @@ export function MobileRelaySignInPanel({
       ) : (
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
           {t(
-            'auto.components.settings.MobilePairingConnectionOptions.relaySignInDetail',
-            'Signs this desktop in to Knotport and routes the phone through Knotport’s servers. LAN does not need an account.'
+            'auto.components.settings.MobilePairingConnectionOptions.relayAccountDetail',
+            'Uses Knotport Gateway beyond this Wi-Fi. Same-network pairing works without an account.'
           )}
         </p>
       )}

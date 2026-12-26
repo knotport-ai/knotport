@@ -94,8 +94,8 @@ export function MobileRelayMintFailureNotice({
           )
         : signInPrompt === 'sign-in'
           ? t(
-              'auto.components.mobile.MobileRelayMintFailureNotice.signInBody',
-              'Sign in under Settings > Knotport Account to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi.'
+              'auto.components.mobile.MobileRelayMintFailureNotice.signInHereBody',
+              'Sign in to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi.'
             )
           : notEntitled
             ? t(

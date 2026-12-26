@@ -261,7 +261,7 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
         </TooltipProvider>
       )
       const button = await screen.findByRole('button', {
-        name: state === 'local' ? 'Sign in to Knotport' : 'Sign in again'
+        name: state === 'local' ? 'Sign in or create account' : 'Sign in again'
       })
       expect(signOut).not.toHaveBeenCalled()
       fireEvent.click(button)
@@ -269,6 +269,39 @@ describe('KnotportAccountSettingsPane profile editor and security', () => {
       expect(screen.queryByText('Add another account')).toBeNull()
     }
   )
+  it('explains what an account adds before sign-in and keeps every way to sign in', async () => {
+    const auth: KnotportProfileAuthStatus = {
+      activeProfileId: 'local-default',
+      configured: true,
+      state: 'local',
+      persistence: 'none'
+    }
+    const openPortal = vi.fn(async () => null)
+    Reflect.set(window.api.knotportProfiles, 'authStatus', async () => auth)
+    useAppStore.setState({
+      knotportProfileAuthStatus: auth,
+      connectCurrentKnotportProfile: vi.fn(async () => null),
+      openKnotportAccountPortal: openPortal
+    })
+    render(
+      <TooltipProvider>
+        <FixturePeople snapshot={readySnapshot([])}>
+          <KnotportAccountSettingsPane />
+        </FixturePeople>
+      </TooltipProvider>
+    )
+
+    expect(await screen.findByText('Sign in or create a Knotport account')).toBeTruthy()
+    expect(screen.getByText('People & groups')).toBeTruthy()
+    expect(screen.getByText('Your phone, anywhere')).toBeTruthy()
+    expect(screen.getByText('Knotport Network')).toBeTruthy()
+    expect(
+      screen.getByText('Continue in your browser with Google, GitHub, Apple, or email.')
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in or create account' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Open knotport.com' }))
+    expect(openPortal).toHaveBeenCalledWith('login')
+  })
   it('edits and saves profile fields, randomizes the glass avatar, and revokes remote sessions', async () => {
     act(() => {
       useAppStore.setState({

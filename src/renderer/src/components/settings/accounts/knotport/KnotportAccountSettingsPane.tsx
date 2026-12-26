@@ -10,6 +10,7 @@ import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { KnotportProfileSignOutConfirmDialog } from '../../../knotport-profiles/KnotportProfileSignOutConfirmDialog'
+import { AccountBenefitList } from '../../../knotport-profiles/signed-out/AccountBenefitList'
 import {
   KnotportSignInButton,
   KnotportSignInWaitNotice
@@ -222,6 +223,14 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
         ) : (
           <SettingsGroup bodyClassName="py-4">
             <KnotportAccountHeader
+              name={
+                authStatus?.state === 'local'
+                  ? t(
+                      'settings.knotportAccount.signInOrCreateTitle',
+                      'Sign in or create a Knotport account'
+                    )
+                  : undefined
+              }
               connected={false}
               line={
                 authStatus?.state === 'local' && authStatus.signedOutReason === 'account-deleted'
@@ -232,6 +241,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
                   : accountStatusCopy(authStatus?.state, undefined, t)
               }
             >
+              {canConnect ? <AccountBenefitList size="regular" className="basis-full" /> : null}
               <div
                 className="basis-full text-settings-detail text-muted-foreground"
                 title={t(
@@ -247,7 +257,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
               <KnotportSignInButton size="sm" disabled={!canConnect}>
                 {authStatus?.state === 'reconnect-required'
                   ? t('auto.components.settings.knotportAccount.signInAgain', 'Sign in again')
-                  : t('auto.components.settings.knotportAccount.signIn', 'Sign in to Knotport')}
+                  : t('accountInvite.signInOrCreate', 'Sign in or create account')}
               </KnotportSignInButton>
               <Button
                 size="sm"

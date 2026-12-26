@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FolderOpen, Loader2, Lock, Users } from 'lucide-react'
+import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -39,7 +40,6 @@ export function SharedWithMeTab({
   api,
   signedIn,
   viewerName,
-  onOpenAccountSettings,
   refreshSignal,
   onRefreshingChange,
   sharesPane = null
@@ -47,7 +47,6 @@ export function SharedWithMeTab({
   api: SharedSpacesApi | null
   signedIn: boolean
   viewerName: string | null
-  onOpenAccountSettings: () => void
   refreshSignal: number
   onRefreshingChange?: (busy: boolean) => void
   /** Scoped bot, folder and file shares, owned by the shares track and shown below the groups. */
@@ -69,11 +68,7 @@ export function SharedWithMeTab({
           'sharedSpaces.signedOut.detail',
           'Group invitations and shared files belong to your Knotport account.'
         )}
-        action={
-          <Button type="button" size="toolbar" className="mt-2" onClick={onOpenAccountSettings}>
-            {t('sharedSpaces.signIn', 'Sign in')}
-          </Button>
-        }
+        action={<SignedOutAccountGuide align="center" showMethods className="mt-2" />}
       />
     )
   }

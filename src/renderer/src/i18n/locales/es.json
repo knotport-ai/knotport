@@ -1877,7 +1877,10 @@
       "removeAvatar": "Quitar foto",
       "savingAvatar": "Guardando avatar…",
       "uploadAvatar": "Subir avatar",
-      "descriptionDesktop": "Comparte trabajo y chatea con otras personas con tu cuenta de Knotport."
+      "descriptionDesktop": "Comparte trabajo y chatea con otras personas con tu cuenta de Knotport.",
+      "signInOrCreateTitle": "Inicia sesión o crea una cuenta de Knotport",
+      "webChannelsTitle": "Inicia sesión mediante knotport.com o canales conectados",
+      "webChannelsDescription": "Continúa en tu navegador con Google, GitHub, Apple o correo electrónico."
     },
     "skills": {
       "openSkillsLocalDescription": "Explora los skills que cargan tus agentes, muestra sus archivos o elimínalos."
@@ -12582,7 +12585,7 @@
           "localTitle": "LAN",
           "retrying": "Reintentando",
           "relayCell": "celda de relevo",
-          "relaySignInDetail": "Inicia la sesión de este escritorio en Knotport y enruta el teléfono a través de los servidores de Knotport. LAN no necesita una cuenta."
+          "relayAccountDetail": "Usa Knotport Gateway fuera de esta red Wi-Fi. El emparejamiento en la misma red funciona sin cuenta."
         },
         "MobilePairingSetupSection": {
           "title": "Vincular un teléfono",
@@ -13151,7 +13154,6 @@
           "keywordCloud": "nube",
           "account": "cuenta Knotport",
           "signInAgain": "Iniciar sesión nuevamente",
-          "signIn": "Iniciar sesión en Knotport",
           "reconnectRequired": "Tu sesión expiró. Inicie sesión nuevamente para utilizar las funciones de la nube.",
           "unavailable": "El inicio de sesión de Knotport no está disponible en esta compilación.",
           "signedOut": "Inicie sesión para ampliar Knotport con funciones en la nube, incluidos Artifacts y Knotport Gateway.",
@@ -16307,7 +16309,8 @@
           "reconnectTitle": "Tu sesión de la cuenta de Knotport ha caducado.",
           "reconnectBody": "Inicia sesión de nuevo para usar Knotport Gateway, o usa LAN para emparejar mediante Tailscale o la misma red Wi‑Fi.",
           "notEntitledTitle": "Knotport Gateway no está incluido en esta cuenta de Knotport.",
-          "rateLimitedBody": "Knotport Gateway está ocupado. Espera un minuto y vuelve a intentarlo, o usa LAN para emparejar por Tailscale o la misma Wi‑Fi."
+          "rateLimitedBody": "Knotport Gateway está ocupado. Espera un minuto y vuelve a intentarlo, o usa LAN para emparejar por Tailscale o la misma Wi‑Fi.",
+          "signInHereBody": "Inicia sesión para usar Knotport Gateway, o usa LAN para emparejar mediante Tailscale o la misma red Wi‑Fi."
         },
         "relayClockSkewMessage": {
           "message": "El reloj de tu computadora está desfasado unos {{seconds}} segundos. Activa la hora automática y vuelve a intentarlo."
@@ -19671,12 +19674,12 @@
         "description": "Knotport ocultará los detalles de {{value0}} {{value1}} en este espacio de trabajo. El {{value0}} y la rama en {{value2}} no se modificarán."
       },
       "KnotportSignInProgress": {
-        "waiting": "Esperando el inicio de sesión en tu navegador",
         "copyLink": "Copiar enlace de inicio de sesión",
         "copied": "Enlace de inicio de sesión copiado",
         "copyFailed": "No se pudo copiar el enlace.",
         "signingIn": "Iniciando sesión…",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "finishInBrowser": "Termina en tu navegador: inicia sesión o crea una cuenta."
       },
       "AgentStateDot": {
         "working": "Trabajando",
@@ -25029,7 +25032,8 @@
       "collapse": "Contraer Grupos",
       "title": "Grupos",
       "mainRoom": "Sala principal",
-      "thread": "Hilo"
+      "thread": "Hilo",
+      "signInHint": "Los grupos con personas necesitan una cuenta. Los grupos solo de bots ya funcionan."
     },
     "mute": {
       "mute": "Silenciar",
@@ -31206,8 +31210,8 @@
     "more": "Más",
     "navigationLabel": "Navegación de la app",
     "pageRegion": "Página",
-    "signIn": "Iniciar sesión",
-    "toolsLabel": "Herramientas de la app"
+    "toolsLabel": "Herramientas de la app",
+    "signInOrCreateAccount": "Inicia sesión o crea una cuenta"
   },
   "chats": {
     "delete": {
@@ -32227,5 +32231,23 @@
   },
   "theme": {
     "darkMode": "Modo oscuro"
+  },
+  "accountInvite": {
+    "title": "Inicia sesión en Knotport",
+    "reconnectTitle": "Vuelve a iniciar sesión",
+    "hide": "Ocultar la tarjeta de cuenta",
+    "subtitle": "Los bots locales siguen funcionando. Una cuenta añade:",
+    "methods": "Google, Apple, GitHub o correo electrónico",
+    "signInOrCreate": "Inicia sesión o crea una cuenta",
+    "pill": "Iniciar sesión",
+    "pillTitle": "Inicia sesión o crea una cuenta de Knotport",
+    "benefits": {
+      "peopleTitle": "Personas y grupos",
+      "peopleDescription": "Chatea con compañeros y sus bots",
+      "phoneTitle": "Tu teléfono, en cualquier lugar",
+      "phoneDescription": "Aprueba y escribe a los bots desde cualquier sitio",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "Publica y encuentra herramientas creadas con IA"
+    }
   }
 }
