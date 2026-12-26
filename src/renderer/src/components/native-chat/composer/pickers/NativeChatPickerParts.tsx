@@ -27,23 +27,45 @@ const FADE_HEIGHT = 26
 
 export function PickerStatus({
   busy = false,
+  onRetry,
   className,
   children
 }: {
   busy?: boolean
+  /** Optional inline Try again action for failed pickers. */
+  onRetry?: () => void
   className?: string
-  children: React.ReactNode
+  children?: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
+  const content =
+    children !== undefined && children !== null && children !== ''
+      ? children
+      : !busy
+        ? t('emptyState.menu.noResults', 'No results')
+        : null
   return (
     <div
       data-picker-row=""
+      role="status"
       className={cn(
-        'flex min-h-7.5 items-center gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
+        'flex min-h-7.5 items-center justify-between gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
         className
       )}
     >
-      {busy ? <LoadingSpinner className="size-3.5" /> : null}
-      {children}
+      <span className="flex min-w-0 items-center gap-2">
+        {busy ? <LoadingSpinner className="size-3.5" /> : null}
+        {content}
+      </span>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="shrink-0 cursor-pointer text-xs font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          {t('emptyState.retry', 'Try again')}
+        </button>
+      ) : null}
     </div>
   )
 }

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { AlertCircle, Check, Copy } from 'lucide-react'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { AlertCircle } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -57,17 +58,7 @@ export function AgentCommandFailedDialog({
 }: AgentCommandFailedDialogProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const [copied, setCopied] = useState(false)
   const [fullOutput, setFullOutput] = useState<string | null>(null)
-  const copiedResetTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copiedResetTimerRef.current !== null) {
-        window.clearTimeout(copiedResetTimerRef.current)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (!open || !readFullOutput) {
@@ -110,23 +101,6 @@ export function AgentCommandFailedDialog({
       ? ''
       : (reason ?? `${detailsLabel}. ${error.split('\n')[0] ?? ''}`)
 
-  const handleCopy = useCallback(async () => {
-    try {
-      // Use Electron clipboard IPC because navigator.clipboard fails silently in Radix dialogs.
-      await window.api.ui.writeClipboardText(detailText)
-      setCopied(true)
-      if (copiedResetTimerRef.current !== null) {
-        window.clearTimeout(copiedResetTimerRef.current)
-      }
-      copiedResetTimerRef.current = window.setTimeout(() => {
-        copiedResetTimerRef.current = null
-        setCopied(false)
-      }, 1500)
-    } catch {
-      /* best-effort */
-    }
-  }, [detailText])
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent ref={contentRef} className="sm:max-w-xl" onCloseAutoFocus={onCloseAutoFocus}>
@@ -144,28 +118,7 @@ export function AgentCommandFailedDialog({
         </span>
         {/* Cap and wrap literal CLI output; min-w-0 prevents unbroken tokens widening the grid. */}
         {reason === null ? (
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-xs font-medium text-foreground">{detailsLabel}</p>
-            <div className="relative">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleCopy}
-                aria-label={
-                  copied
-                    ? t('auto.components.sidebar.AutoRenameFailedDialog.a23b22d16f', 'Copied')
-                    : t('auto.components.sidebar.AutoRenameFailedDialog.eab8b45238', 'Copy error')
-                }
-                className="absolute right-1.5 top-1.5 text-muted-foreground hover:text-foreground"
-              >
-                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              </Button>
-              <pre className="scrollbar-sleek max-h-[40vh] overflow-auto rounded-md bg-surface-raised shadow-surface-raised py-3 pl-3 pr-9 font-mono text-[11px] leading-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground">
-                {detailText}
-              </pre>
-            </div>
-          </div>
+          <ErrorDetailsBlock label={detailsLabel} detailText={detailText} surface="raised" />
         ) : null}
         {/* One right-aligned row that wraps as a unit; the default stacks full-width buttons when narrow.
             No buttons, no footer: an empty one leaves a dead band under the content. */}
