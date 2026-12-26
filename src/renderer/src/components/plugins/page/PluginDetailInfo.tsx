@@ -48,7 +48,7 @@ function ExternalLink({ url, label }: { url: string | null; label: string }) {
     <Button
       variant="link"
       size="xs"
-      className="-ml-1.5"
+      className="-ms-1.5"
       onClick={(event) => openAppHttpLink(url, { event })}
     >
       {label}
@@ -92,7 +92,8 @@ export function PluginDetailInfo({
           profileUrl={pluginAuthorGithubUrl(entry)}
         />
       ) : null}
-      <section className="mt-4 rounded-xl bg-surface-inner p-3.5 first:mt-0">
+      {/* The facts sit on the page's surface, their text in line with the author card's. */}
+      <section className="mt-5 px-3.5 first:mt-0">
         <h3 className="mb-2 text-2xs font-semibold text-muted-foreground">
           {t('auto.components.settings.PluginDetailPage.info', 'Info')}
         </h3>
@@ -158,7 +159,7 @@ export function PluginDetailInfo({
           />
         </PropertyBlock>
         {repository || readme ? (
-          <div className="mt-2 flex flex-col items-start border-t border-border/50 pt-2">
+          <div className="mt-3 flex flex-col items-start border-t border-settings-divider pt-2">
             <ExternalLink
               url={repository}
               label={t('auto.components.settings.PluginDetailPage.repository', 'Repository')}

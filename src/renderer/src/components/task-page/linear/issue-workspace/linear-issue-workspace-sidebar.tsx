@@ -8,6 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
 import type { TaskSourceContext } from '../../../../../../shared/work-items/task-source-context'
 import { LinearIssueProjectSelector } from './linear-issue-project-selector'
+import { LinearIssueSidebarGroup } from './linear-issue-sidebar-group'
 
 function LinearIssueWorkspaceAttachmentCard({
   label,
@@ -18,11 +19,10 @@ function LinearIssueWorkspaceAttachmentCard({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
-      <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
-        <span>{t('auto.components.LinearIssueWorkspace.workspaceSection', 'Workspace')}</span>
-      </div>
-      <div className="p-3">
+    <LinearIssueSidebarGroup
+      label={t('auto.components.LinearIssueWorkspace.workspaceSection', 'Workspace')}
+    >
+      <div>
         {label ? (
           <button
             type="button"
@@ -31,7 +31,7 @@ function LinearIssueWorkspaceAttachmentCard({
               'auto.components.LinearIssueWorkspace.openAttachedWorkspace',
               'Open workspace attached to issue'
             )}
-            className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <FolderOpen className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -42,7 +42,7 @@ function LinearIssueWorkspaceAttachmentCard({
           </div>
         )}
       </div>
-    </section>
+    </LinearIssueSidebarGroup>
   )
 }
 
@@ -60,7 +60,8 @@ export function LinearIssueWorkspaceSidebar({
   sourceContext?: TaskSourceContext | null
 }): React.JSX.Element {
   return (
-    <aside className="space-y-3 lg:sticky lg:top-6 lg:self-start">
+    // One fill for the whole sidebar; a hairline splits its groups.
+    <aside className="@container/linear-side divide-y divide-settings-divider overflow-clip rounded-xl bg-surface-inner lg:sticky lg:top-6 lg:self-start">
       <LinearIssueEditSection
         issue={issue}
         editState={editState}

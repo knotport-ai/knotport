@@ -12,6 +12,7 @@ function ContentCard({
   label,
   actions,
   flush = false,
+  plain = false,
   className,
   bodyClassName,
   children,
@@ -22,6 +23,8 @@ function ContentCard({
   actions?: React.ReactNode
   /** The children pad themselves, e.g. list rows or a body above a footer rule. */
   flush?: boolean
+  /** On the page's own surface: the label names a group and no tonal card follows. */
+  plain?: boolean
   /** Classes for the inset body, e.g. `flex-1` to fill a stretched section. */
   bodyClassName?: string
 }) {
@@ -44,8 +47,9 @@ function ContentCard({
       </div>
       <div
         className={cn(
-          'min-w-0 rounded-lg bg-surface-inner',
-          !flush && 'px-3 pt-[11px] pb-3',
+          'min-w-0',
+          !plain && 'rounded-lg bg-surface-inner',
+          !plain && !flush && 'px-3 pt-[11px] pb-3',
           bodyClassName
         )}
       >

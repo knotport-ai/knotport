@@ -47,7 +47,8 @@ export function AutomationDetailHealth({
   latestRun,
   now,
   runsUnavailable = false,
-  onOpenRun
+  onOpenRun,
+  plain = false
 }: {
   automation: Automation
   runs: AutomationRun[]
@@ -56,6 +57,8 @@ export function AutomationDetailHealth({
   latestRun: AutomationRun | undefined
   now: number
   onOpenRun?: (run: AutomationRun) => void
+  /** Rows on the page's own surface under the Status label, without the tonal card. */
+  plain?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -121,7 +124,7 @@ export function AutomationDetailHealth({
           <button
             type="button"
             onClick={() => onOpenRun(latestRun)}
-            className="-mx-1.5 -my-0.5 flex max-w-[calc(100%+0.75rem)] min-w-0 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="-mx-1.5 -my-0.5 flex max-w-[calc(100%+0.75rem)] min-w-0 rounded-md px-1.5 py-0.5 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {lastRunContent}
           </button>
@@ -154,6 +157,7 @@ export function AutomationDetailHealth({
     <AutomationPropertyCard
       title={t('auto.components.automations.AutomationDetail.statusTitle', 'Status')}
       properties={properties}
+      plain={plain}
     />
   )
 }

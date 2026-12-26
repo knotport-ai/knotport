@@ -348,7 +348,6 @@ src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx bor
 src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx border 3bc3d7a2f3e3:2
 src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx border 722c87b63b01
 src/components/github-item-dialog/discuss-item/conversation-tab-comment-group.tsx border be427437bc0c
-src/components/github-item-dialog/discuss-item/conversation-tab-pr-sidebar.tsx border 5b59f0fe8666
 src/components/github-item-dialog/discuss-item/conversation-tab-timeline.tsx border 42be4489892e
 src/components/github-item-dialog/edit-item-fields/gh-edit-section-assignees.tsx border b189b7032bb7
 src/components/github-item-dialog/edit-item-fields/gh-edit-section-assignees.tsx border b189b7032bb7:2
@@ -823,9 +822,7 @@ src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 
 src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 99a6d5efc555:2
 src/components/task-page/linear/issue-workspace/linear-issue-activity.tsx border 28755fb9cee8
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border 4ed2ca17dba6
-src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border b8107aa3bfa4
 src/components/task-page/linear/issue-workspace/linear-issue-sub-issues.tsx border 6378ba0d27d8
-src/components/task-page/linear/issue-workspace/linear-issue-workspace-sidebar.tsx border b8107aa3bfa4
 src/components/task-page/linear/issues/IssueBoard.tsx border 980908900155
 src/components/task-page/linear/issues/IssueBoardColumns.tsx border 1f1c1b41423b
 src/components/task-page/linear/issues/IssueBoardColumns.tsx border 382d009c8dbf
@@ -840,15 +837,10 @@ src/components/task-page/linear/item-drawer/linear-item-drawer-edit-chips-layout
 src/components/task-page/linear/item-drawer/linear-item-drawer-edit-controls.tsx border 4b7cecde4efb
 src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b079acf12bc2
 src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b189b7032bb7
-src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b8107aa3bfa4
-src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b8107aa3bfa4:2
 src/components/task-page/linear/item-drawer/linear-item-drawer-sheet.tsx border 79abbeb2ce17
 src/components/task-page/linear/projects/ProjectList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/projects/ProjectOverview.tsx border 04fc2c2c3d14
 src/components/task-page/linear/projects/linear-project-overview-content.tsx border a2c3da674159
-src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17
-src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17:2
-src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17:3
 src/components/task-page/linear/projects/linear-project-table-content.tsx border f6f5f5d54dbb
 src/components/task-page/linear/views/CustomViewList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/views/CustomViewProjects.tsx border 04fc2c2c3d14

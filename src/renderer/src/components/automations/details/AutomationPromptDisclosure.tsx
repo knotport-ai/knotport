@@ -7,7 +7,14 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 
-export function AutomationPromptDisclosure({ prompt }: { prompt: string }): React.JSX.Element {
+export function AutomationPromptDisclosure({
+  prompt,
+  plain = false
+}: {
+  prompt: string
+  /** The prompt on the page's own surface under its label, without the tonal card. */
+  plain?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const contentId = useId()
   const expandedRef = useRef(false)
@@ -71,7 +78,7 @@ export function AutomationPromptDisclosure({ prompt }: { prompt: string }): Reac
               aria-label={copyLabel}
               disabled={!canCopy}
               onClick={() => void copyText()}
-              className="-mr-1 size-5"
+              className="-me-1 size-5"
             >
               {copyStatus === 'copied' ? <Check /> : <Copy />}
             </Button>
@@ -82,11 +89,13 @@ export function AutomationPromptDisclosure({ prompt }: { prompt: string }): Reac
         </Tooltip>
       }
       flush
+      plain={plain}
     >
       {/* Why: 15px without the footer keeps the card on the page's 4px rhythm (20px lines). */}
       <div
         className={cn(
-          'relative min-w-0 px-3 pt-[11px]',
+          'relative min-w-0',
+          plain ? 'pt-0.5' : 'px-3 pt-[11px]',
           overflows || expanded ? 'pb-3' : 'pb-[15px]'
         )}
       >
@@ -109,7 +118,12 @@ export function AutomationPromptDisclosure({ prompt }: { prompt: string }): Reac
         ) : null}
       </div>
       {overflows || expanded ? (
-        <div className="mb-[3px] flex h-7 items-center border-t border-border/60 px-1.5">
+        <div
+          className={cn(
+            'mb-[3px] flex h-7 items-center',
+            plain ? '-ms-2' : 'border-t border-border/60 px-1.5'
+          )}
+        >
           <Button
             ref={toggleRef}
             type="button"

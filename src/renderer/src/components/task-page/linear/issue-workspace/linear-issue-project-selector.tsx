@@ -21,6 +21,7 @@ import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
 import type { LinearProjectSummary } from '../../../../../../shared/linear/project-types'
 import type { TaskSourceContext } from '../../../../../../shared/work-items/task-source-context'
 import { defaultScopeSource } from '@/runtime/hosts/selection/default-creation-host'
+import { LinearIssueSidebarGroup } from './linear-issue-sidebar-group'
 
 export function LinearIssueProjectSelector({
   issue,
@@ -125,15 +126,14 @@ export function LinearIssueProjectSelector({
   )
 
   return (
-    <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
-      <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
-        <span>{t('auto.components.LinearIssueWorkspace.b51276c8d6', 'Project')}</span>
-      </div>
+    <LinearIssueSidebarGroup
+      label={t('auto.components.LinearIssueWorkspace.b51276c8d6', 'Project')}
+    >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="m-3 flex min-h-9 w-[calc(100%-1.5rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <FolderKanban className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
@@ -164,7 +164,7 @@ export function LinearIssueProjectSelector({
                     type="button"
                     onClick={() => void handleSelectProject(project)}
                     disabled={savingProjectId !== null}
-                    className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-70"
+                    className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-70"
                   >
                     <span
                       className="size-2 shrink-0 rounded-full bg-muted"
@@ -192,6 +192,6 @@ export function LinearIssueProjectSelector({
           </div>
         </PopoverContent>
       </Popover>
-    </section>
+    </LinearIssueSidebarGroup>
   )
 }

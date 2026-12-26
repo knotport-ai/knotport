@@ -65,8 +65,9 @@ export function LinearProjectOverviewContent({
         </div>
       ) : presentation ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="min-w-0 space-y-4">
-            <section className="rounded-md border border-border/50 bg-muted/20 p-4">
+          {/* The main column sits on space; a hairline splits its groups. */}
+          <div className="min-w-0 divide-y divide-settings-divider">
+            <section className="pb-5">
               <div className="flex min-w-0 items-center gap-2">
                 <LinearProjectColorMark project={presentation} />
                 <h2 className="min-w-0 truncate text-base font-semibold text-foreground">
@@ -88,7 +89,7 @@ export function LinearProjectOverviewContent({
             </section>
 
             {progress !== null ? (
-              <section className="rounded-md border border-border/50 bg-muted/20 p-4">
+              <section className="py-5">
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span className="font-medium text-foreground">
                     {t('auto.components.linear.project.view.surfaces.563501f191', 'Progress')}
@@ -109,7 +110,7 @@ export function LinearProjectOverviewContent({
             ) : null}
 
             {milestones.length > 0 || resources.length > 0 || latestUpdate ? (
-              <section className="rounded-md border border-border/50 bg-muted/20 p-4">
+              <section className="py-5">
                 <h3 className="text-sm font-medium text-foreground">
                   {t('auto.components.linear.project.view.surfaces.5d99315fb8', 'Planning')}
                 </h3>
@@ -146,7 +147,7 @@ export function LinearProjectOverviewContent({
             ) : null}
           </div>
 
-          <aside className="min-w-0">
+          <aside className="min-w-0 self-start rounded-xl bg-surface-inner p-4">
             <PropertyBlock>
               <LinearProjectPropertyRow
                 label={t('auto.components.linear.project.view.surfaces.9ddb58edbd', 'Status')}
