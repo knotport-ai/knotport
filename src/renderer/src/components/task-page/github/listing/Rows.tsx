@@ -247,8 +247,8 @@ export function TaskPageGitHubRows({
                 ) : (
                   <Button
                     type="button"
-                    // Why: Open resumes an existing workspace — solid primary reads stronger than outline Start (new workspace).
-                    variant={attachedWorkspace ? 'default' : 'outline'}
+                    // Every row's action has one quiet weight; its label says whether it starts or opens.
+                    variant="secondary"
                     size="xs"
                     data-contextual-tour-target="tasks-start-workspace"
                     onClick={(event) => {

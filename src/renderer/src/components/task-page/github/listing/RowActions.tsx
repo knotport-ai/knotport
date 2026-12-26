@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, EllipsisVertical, ExternalLink, Plus } from 'lucide-react'
-import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   DropdownMenu,
@@ -26,20 +25,18 @@ export function PRRowActions({
 }): React.JSX.Element {
   const t = useTranslate()
   const [engaged, setEngaged] = useState<{ openOnMount: boolean } | null>(null)
+  // Every row's action has one quiet weight; its label says whether it starts or resumes.
   const primaryButton = (
     <Button
       type="button"
-      variant={attachedWorkspace ? 'default' : 'outline'}
+      variant="secondary"
       size="xs"
       data-contextual-tour-target="tasks-start-workspace"
       onClick={(event) => {
         event.stopPropagation()
         onOpenOrUse()
       }}
-      className={cn(
-        'min-w-[72px] gap-1 font-semibold',
-        attachedWorkspace ? 'shadow-xs' : 'bg-background/80'
-      )}
+      className="min-w-[72px]"
       aria-label={
         attachedWorkspace
           ? t('auto.components.TaskPage.67d881244c', 'Resume workspace attached to PR')
@@ -58,7 +55,7 @@ export function PRRowActions({
         {primaryButton}
         <Button
           type="button"
-          variant={attachedWorkspace ? 'default' : 'outline'}
+          variant="secondary"
           size="icon-xs"
           onPointerEnter={() => setEngaged({ openOnMount: false })}
           onFocus={() => setEngaged({ openOnMount: false })}
@@ -66,7 +63,6 @@ export function PRRowActions({
             event.stopPropagation()
             setEngaged({ openOnMount: true })
           }}
-          className={cn(attachedWorkspace ? 'shadow-xs' : 'bg-background/80')}
           aria-label={t('auto.components.TaskPage.7deb9e59a5', 'More PR actions')}
         >
           <ChevronDown className="size-3" />
@@ -81,10 +77,9 @@ export function PRRowActions({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            variant={attachedWorkspace ? 'default' : 'outline'}
+            variant="secondary"
             size="icon-xs"
             onClick={(event) => event.stopPropagation()}
-            className={cn(attachedWorkspace ? 'shadow-xs' : 'bg-background/80')}
             aria-label={t('auto.components.TaskPage.7deb9e59a5', 'More PR actions')}
           >
             <ChevronDown className="size-3" />
