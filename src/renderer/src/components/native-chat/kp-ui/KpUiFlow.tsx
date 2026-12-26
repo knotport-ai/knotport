@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import { readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
@@ -77,14 +79,30 @@ function FlowNode({
 }
 
 /** Boxes in lanes and what passes between them. The app places everything. */
-export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element | null {
+export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element {
+  const t = useTranslate()
   const { scope, words, decision } = useKpUiBlockScope()
   const [picked, pick] = useKpUiPick(node)
   const id = useId()
   const data = readKpUiFlow(node, scope)
   const { width, height, lanes, boxes } = layOutKpUiFlow(data)
   if (data.nodes.length === 0) {
-    return null
+    const label = readKpUiText(node, 'label', scope, words)
+    return (
+      <div
+        data-kp-ui="Flow"
+        className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+      >
+        {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
+          animate={false}
+          className="min-h-8 px-0 py-1"
+        />
+      </div>
+    )
   }
   const bound = node.p?.bind !== undefined
   const lit = new Set(

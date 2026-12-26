@@ -2,6 +2,9 @@ import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useMemo, useState } from 'react'
 import { UserPlus } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneWifiOff } from '@/components/icons/duotone-icons'
 import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
 import { SidebarPageHeader } from '@/components/sidebar/pages/SidebarPageHeader'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -80,6 +83,7 @@ function PeopleSection({
   people: People
   snapshot: Exclude<PeopleSnapshot, { kind: 'off' }>
 }): React.JSX.Element {
+  const t = useTranslate()
   const locale = useIntlLocale()
   const [opened, setOpened] = useState<Opened>(null)
   const [detailsContactId, setDetailsContactId] = useState<PersonId | null>(null)
@@ -140,7 +144,36 @@ function PeopleSection({
         </NoticeSlot>
         {snapshot.devicePendingReview && (!ready || contacts.length === 0) ? (
           <PeopleDevicePendingReviewNotice />
-        ) : !ready ? null : contacts.length === 0 ? (
+        ) : !ready ? (
+          snapshot.connection === 'disconnected' ? (
+            <div className="px-2.5 py-2">
+              <EmptyState
+                size="card"
+                kind="failed"
+                picture={<DuotoneWifiOff size={22} />}
+                title={t('emptyState.people.unreachable', 'Couldn’t reach Knotport')}
+                primaryAction={{
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  onClick: () => people.actions.refresh()
+                }}
+                surfaceVar="var(--worktree-sidebar)"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1 px-2.5 py-1" role="status" aria-busy="true">
+              {[68, 54, 76, 60, 72, 48].map((w, i) => (
+                <div key={i} className="flex items-center gap-2.5 rounded-lg px-2 py-2">
+                  <Skeleton className="size-7 shrink-0 rounded-full" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <Skeleton className="h-3" style={{ width: `${w}%` }} />
+                    <Skeleton className="h-2.5 w-2/5" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : contacts.length === 0 ? (
           <PeopleEmptyCard onAdd={() => setOpened('add')} />
         ) : (
           <BotSidebarVirtualRows

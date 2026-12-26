@@ -6,7 +6,9 @@ import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useKnownNoBot } from '@/lib/bot-known-no-bot'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { StartPageWireframe } from '@/components/ui/EmptyStateWireframes'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
 import { LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
 import { NativeChatPaneFileDropSurface } from '@/components/native-chat/attachments/intake/NativeChatPaneFileDropSurface'
@@ -66,20 +68,41 @@ export function StartPageChat({
           <div className="scrollbar-sleek min-h-0 flex-1 overflow-x-clip overflow-y-auto px-3 sm:px-4">
             <div className="mx-auto flex min-h-full w-full max-w-(--chat-content-max-width) flex-col gap-7 pt-6 pb-2">
               {!to && startSetup ? (
-                <div className="m-auto">
-                  <Button type="button" variant="secondary" size="sm" onClick={startSetup}>
-                    {t('quickTips.startSetup', 'Set up Knotport')}
-                  </Button>
+                <div className="m-auto flex flex-1 flex-col">
+                  <EmptyState
+                    size="page"
+                    kind="first-use"
+                    picture={<StartPageWireframe />}
+                    title={t('emptyState.startPage.noBots', 'No Bots yet')}
+                    description={t(
+                      'emptyState.startPage.noBotsDescription',
+                      'Create a Bot to start a conversation.'
+                    )}
+                    primaryAction={{
+                      label: t('quickTips.startSetup', 'Set up Knotport'),
+                      onClick: startSetup
+                    }}
+                    surfaceVar="var(--chat-canvas)"
+                  />
                 </div>
               ) : !to && knownNoBot ? (
-                <div className="flex flex-col items-start gap-3 px-2">
-                  <p className="text-xs text-muted-foreground">
-                    {t('start.noBot.text', 'Create a bot to start a conversation.')}
-                  </p>
-                  <Button type="button" size="sm" onClick={() => setNewBotOpen(true)}>
-                    <Plus />
-                    {t('bots.section.newBot', 'New bot')}
-                  </Button>
+                <div className="m-auto flex flex-1 flex-col">
+                  <EmptyState
+                    size="page"
+                    kind="first-use"
+                    picture={<StartPageWireframe />}
+                    title={t('emptyState.startPage.noBots', 'No Bots yet')}
+                    description={t(
+                      'emptyState.startPage.noBotsDescription',
+                      'Create a Bot to start a conversation.'
+                    )}
+                    primaryAction={{
+                      label: t('bots.section.newBot', 'New bot'),
+                      icon: <Plus className="size-3.5" aria-hidden />,
+                      onClick: () => setNewBotOpen(true)
+                    }}
+                    surfaceVar="var(--chat-canvas)"
+                  />
                 </div>
               ) : null}
               {preflight ? <div className="mt-auto">{preflight}</div> : null}
@@ -105,6 +128,31 @@ export function StartPageChat({
               </div>
             </div>
             <StartPageComposer to={to} bots={bots} composerRef={composerRef} />
+          </NativeChatDock>
+        ) : !startSetup && !knownNoBot ? (
+          <NativeChatDock keepFloatingTerminalTriggerClear>
+            <div className="px-3 pb-4 sm:px-4" role="status" aria-busy="true">
+              <div className="mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-2.5">
+                <div className="flex items-center gap-2.5 px-1">
+                  <div className="flex items-center gap-2 rounded-full bg-surface-raised px-2.5 py-1.5 shadow-surface-raised">
+                    <Skeleton className="size-5 rounded-full" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                  <Skeleton className="h-3 w-48" />
+                </div>
+                <div className="flex flex-col gap-3 rounded-2xl bg-surface-raised p-4 shadow-surface-raised">
+                  <Skeleton className="h-3.5 w-64" />
+                  <Skeleton className="h-3 w-40" />
+                  <div className="mt-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="size-7 rounded-md" />
+                      <Skeleton className="h-7 w-24 rounded-md" />
+                    </div>
+                    <Skeleton className="size-7 rounded-full" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </NativeChatDock>
         ) : null}
         {newBotOpen ? <LazyNewBotDialog open={newBotOpen} onOpenChange={setNewBotOpen} /> : null}

@@ -1,5 +1,7 @@
 import { useId, useState, type PointerEvent } from 'react'
 import { cn } from '@/lib/class-names'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   KP_UI_FIGURE_HEIGHT,
   type KpUiPaint
@@ -229,15 +231,35 @@ function PlotMarks({
 
 /** Lines over one pair of axes. Following the pointer, it reads every line at that place. */
 export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element {
+  const t = useTranslate()
   const { scope, words, set } = useKpUiBlockScope()
   const id = useId()
   const [hovered, setHovered] = useState<number | null>(null)
   const data = readKpUiPlot(node, scope)
+  const { x: spanX, y: spanY, series } = data
+  if (series.length === 0 || series.every((entry) => entry.points.length === 0)) {
+    const label =
+      readKpUiText(node, 'title', scope, words) ?? readKpUiText(node, 'label', scope, words)
+    return (
+      <div
+        data-kp-ui="Plot"
+        className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+      >
+        {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
+          animate={false}
+          className="min-h-8 px-0 py-1"
+        />
+      </div>
+    )
+  }
   const height = readKpUiNumber(node, 'height', KP_UI_FIGURE_HEIGHT, scope)
   const cell = readKpUiProp(node, 'scrub', scope)
   const shared = typeof cell === 'string' ? scope.get(cell) : null
   const at = hovered ?? (typeof shared === 'number' ? shared : null)
-  const { x: spanX, y: spanY, series } = data
   const base = height - BOTTOM
   const left = Math.max(28, ...data.yticks.map(({ label }) => kpUiTextWidth(label, TICK_SIZE) + 14))
   const right = WIDTH - 8

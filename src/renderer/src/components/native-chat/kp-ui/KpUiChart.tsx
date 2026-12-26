@@ -1,4 +1,6 @@
 import { cn } from '@/lib/class-names'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   KP_UI_CHART_TYPES,
   KP_UI_SIZES,
@@ -34,17 +36,39 @@ function Plot({ type, ...props }: KpUiPlotProps & { type: KpUiChartType }): Reac
   }
 }
 
-export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Element | null {
+export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Element {
+  const t = useTranslate()
   const { scope, words } = useKpUiBlockScope()
   const entrance = useKpUiEntrance()
+  const title = readKpUiText(node, 'title', scope, words)
   const points = readKpUiSeries(node, scope).map(({ label, value }) => ({
     label: kpUiChartLabel(label),
     value
   }))
   if (points.length === 0) {
-    return null
+    return (
+      <figure
+        data-kp-ui="Chart"
+        className={cn(
+          'm-0 flex min-w-0 grow flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5',
+          entrance
+        )}
+      >
+        {title ? (
+          <figcaption className="font-medium text-chat-foreground [overflow-wrap:anywhere]">
+            {title}
+          </figcaption>
+        ) : null}
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.kpUi.noChartData', 'No data for this chart')}
+          animate={false}
+          className="min-h-8 px-0 py-1"
+        />
+      </figure>
+    )
   }
-  const title = readKpUiText(node, 'title', scope, words)
   const format = readKpUiText(node, 'format', scope) ?? undefined
   const print = (value: number): string => formatKpUiNumber(value, format)
   const spoken = points.map(({ label, value }) => `${label} ${print(value)}`).join(', ')

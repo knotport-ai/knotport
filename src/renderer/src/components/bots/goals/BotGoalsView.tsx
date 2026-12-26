@@ -1,9 +1,11 @@
 // The panel's Goals list: what the bot keeps watching, what it proposes, and what it could take on.
 import { useTranslate } from '@/i18n/use-translate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGoalsSummary } from '../../../../../shared/bots/bot-goal-views'
 import type { BotUpNext } from '../../../../../shared/bots/bot-look-around'
-import { BotItemsReadFailed } from '../items/BotItemsReadFailed'
 import { BotUpNextSection } from '../BotUpNextSection'
 import { BotGoalCard } from './BotGoalCard'
 import { BotGoalSuggestionShelf } from './BotGoalSuggestionShelf'
@@ -75,7 +77,27 @@ export function BotGoalsView({
           {t('bots.goals.movedHint', 'Suggestions live here now, under Look around.')}
         </p>
       ) : null}
-      {failed ? <BotItemsReadFailed stale={read !== null} onRetry={retry} /> : null}
+      {failed ? (
+        <div className="px-2">
+          <EmptyState
+            size="card"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={22} />}
+            title={t('emptyState.bots.goalsLoadFailed', 'Couldn’t load goals')}
+            primaryAction={{
+              label: t('emptyState.retry', 'Try again'),
+              retry: true,
+              onClick: retry
+            }}
+          />
+        </div>
+      ) : null}
+      {!read && !failed ? (
+        <div className="flex flex-col gap-2 px-2 py-1" role="status" aria-busy="true">
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-1">
         {goals.map((goal) => (
           <BotGoalCard

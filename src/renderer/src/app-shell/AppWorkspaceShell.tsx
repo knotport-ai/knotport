@@ -22,6 +22,7 @@ import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
+import { RailPageSkeleton } from '@/components/ui/Skeleton'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
 import { ConversationPageSkeleton } from '../components/conversations/ConversationPageSkeleton'
@@ -374,7 +375,7 @@ export function AppWorkspaceShell(props: {
                     </TerminalWorkbenchContainer>
                   ) : null}
                   <TaskPageHost isActive={layout.activeView === 'tasks'} />
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<RailPageSkeleton />}>
                     <RecoverableRenderErrorBoundary
                       boundaryId={`page.${layout.activeView}`}
                       surface="page"
