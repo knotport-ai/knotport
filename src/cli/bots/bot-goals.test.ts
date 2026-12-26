@@ -3,6 +3,9 @@ import { makeTestBot } from '../../main/bots/bot.test-fixture'
 import { GOAL_CADENCE_DEFAULTS } from '../../shared/bots/bot-goal-cadence'
 import { REPEATED_FLAG_SEPARATOR } from '../arguments/args'
 import { BOT_GOAL_SPECS } from '../specs/bot-goal-specs'
+import { searchCommands } from '../discovery/command-search'
+import { COMMAND_SPECS } from '../specs'
+import { GOAL_LIMITS } from '../../shared/bots/bot-goals'
 import { goalCadenceFlags, goalProbesFlag } from './bot-goal-flags'
 import { BOT_GOAL_HANDLERS } from './bot-goals'
 
@@ -104,6 +107,21 @@ describe('the goal commands', () => {
     expect(Object.keys(BOT_GOAL_HANDLERS).toSorted()).toEqual(
       BOT_GOAL_SPECS.map(({ path }) => path.join(' ')).toSorted()
     )
+  })
+
+  it('say how long an intent may be wherever one is given', () => {
+    const usages = BOT_GOAL_SPECS.map(({ usage }) => usage).filter((usage) =>
+      usage.includes('--intent')
+    )
+    expect(usages).toHaveLength(3)
+    for (const usage of usages) {
+      expect(usage).toContain(`--intent <text (up to ${GOAL_LIMITS.intent} characters)>`)
+    }
+  })
+
+  it.each(['automation', 'watch', 'monitor'])('are found by searching help for %s', (query) => {
+    const found = searchCommands(COMMAND_SPECS, query, 'worker').map(({ command }) => command)
+    expect(found).toContain('bot goal create')
   })
 
   it('list a bot’s goals', async () => {

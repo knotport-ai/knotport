@@ -135,7 +135,7 @@ export function goalTriagePrompt(pack: GoalTriagePack, refs: GoalTriageRefs): st
     `- why: one sentence on why now, under ${GOAL_LIMITS.why} characters.`,
     `- ask: the message your owner would send you to do it, written as them, under ${GOAL_LIMITS.ask} characters.`,
     `- evidence: the findings it rests on, at least one.`,
-    '- urgency: urgent only when it blocks someone, has a deadline before the next digest, or only your owner can unblock it; otherwise digest.',
+    '- urgency: urgent only when its evidence includes a finding marked may_be_urgent and it blocks someone, has a deadline before the next digest, or only your owner can unblock it; otherwise digest.',
     canPrepare
       ? '- action: suggest; or, for a goal whose autonomy is not observe, draft_pr (code changes), doc_patch (documentation) or reply_draft (a reply to send later), which Knotport has prepared in a separate worktree first. Add "target" with the repository or place when the goal covers several.'
       : '- action: suggest.',
