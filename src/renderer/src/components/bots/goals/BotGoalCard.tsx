@@ -3,6 +3,8 @@
 import { useId, useState } from 'react'
 import { ChevronRight, Pause, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -124,7 +126,8 @@ function BotGoalBody({
   const t = useTranslate()
   const [raw, setRaw] = useState(false)
   const [ending, setEnding] = useState(false)
-  const { value: detail, failed } = useBotGoalDetail(bot, goal.id, true)
+  const { value: detail, failed, retry } = useBotGoalDetail(bot, goal.id, true)
+  const loading = detail === null && !failed
   // A look's suggestion is also a proposal; while it is listed as one, it is not shown twice.
   const suggested = new Set(upNext?.items.map((item) => suggestionTitleKey(item.title)))
   const proposals = (detail?.proposals ?? []).filter(
@@ -148,10 +151,36 @@ function BotGoalBody({
           {goal.intent}
         </p>
       )}
-      {failed ? (
-        <p className="text-xs text-muted-foreground">
-          {t('bots.goals.detailFailed', 'Could not read this goal.')}
-        </p>
+      {loading ? (
+        <div
+          className="flex flex-col gap-1.5 py-0.5"
+          role="status"
+          aria-busy="true"
+          aria-label={t('emptyState.goals.loadingGoal', 'Loading goal')}
+        >
+          <Skeleton className="h-3.5 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      ) : failed ? (
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={t('emptyState.goals.loadGoalFailed', 'Couldn’t load this goal')}
+          primaryAction={{
+            label: t('emptyState.retry', 'Try again'),
+            retry: true,
+            onClick: retry
+          }}
+        />
+      ) : presented.length === 0 &&
+        waiting.length === 0 &&
+        !upNext &&
+        past.length === 0 ? (
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.goals.noProposals', 'No proposals yet')}
+        />
       ) : null}
       {presented.length > 0 ? (
         <div className="divide-y divide-border">

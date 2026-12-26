@@ -37,6 +37,8 @@ export type EmptyStateProps = {
   animate?: boolean
   /** Optional surface CSS variable so the 38% duotone body blends cleanly over non-background containers. */
   surfaceVar?: string
+  /** Row size only: no side padding, so the title and action sit on the edges of list rows that pad their own content. */
+  flush?: boolean
   className?: string
 }
 
@@ -177,6 +179,7 @@ export function EmptyState({
   defaultDetailsOpen = false,
   animate = true,
   surfaceVar,
+  flush = false,
   className
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
@@ -221,6 +224,7 @@ export function EmptyState({
         className={cn(
           'flex min-h-9 items-center justify-between gap-3 px-3 py-2 text-xs text-muted-foreground',
           animate && 'empty-state-enter',
+          flush && 'px-0',
           className
         )}
       >
