@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadArea } from '@/components/ui/LoadArea'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -79,16 +82,56 @@ export function DocumentComments({
           </Button>
         </form>
       ) : null}
-      {comments.failed ? (
-        <p role="alert" className="text-settings-caption text-destructive">
-          {t('collaboration.documents.commentsUnavailable', 'Comments are unavailable.')}
-        </p>
-      ) : null}
-      {comments.loaded && !comments.failed && comments.items.length === 0 ? (
-        <p className="text-settings-caption text-muted-foreground">
-          {t('collaboration.documents.noComments', 'No comments yet.')}
-        </p>
-      ) : null}
+      <LoadArea
+        status={!comments.loaded && !comments.failed ? 'loading' : comments.failed && comments.items.length === 0 ? 'failed' : 'ready'}
+        loadingLabel={t('emptyState.documents.loadingComments', 'Loading comments')}
+        skeleton={
+          <div className="flex flex-col gap-3 py-1">
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-3 w-full" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-3 w-4/5" />
+            </div>
+          </div>
+        }
+        failed={
+          <EmptyState
+            size="row"
+            kind="failed"
+            title={t('emptyState.documents.commentsLoadFailed', 'Couldn’t load comments')}
+            primaryAction={{
+              label: t('emptyState.retry', 'Try again'),
+              retry: true,
+              onClick: () => void comments.retry()
+            }}
+          />
+        }
+        // Hidden while it holds nothing, so the first comment takes its place instead of a gap above it.
+        className="empty:hidden"
+      >
+        {comments.failed ? (
+          <EmptyState
+            size="row"
+            kind="failed"
+            title={t('emptyState.documents.commentsLoadFailed', 'Couldn’t load comments')}
+            primaryAction={{
+              label: t('emptyState.retry', 'Try again'),
+              retry: true,
+              onClick: () => void comments.retry()
+            }}
+          />
+        ) : null}
+        {comments.loaded && !comments.failed && comments.items.length === 0 ? (
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.documents.noComments', 'No comments yet')}
+          />
+        ) : null}
+      </LoadArea>
       <ul className="flex flex-col gap-4">
         {comments.items.map((comment) => {
           const quoted = comment.anchor ? quote(comment.anchor) : null

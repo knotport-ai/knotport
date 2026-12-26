@@ -13,6 +13,7 @@ export type DocumentCommentsState = {
   failed: boolean
   hasMore: boolean
   loadMore: () => Promise<void>
+  retry: () => Promise<void>
   post: (body: string, anchor: CollaborationDocumentAnchor | undefined) => Promise<boolean>
 }
 
@@ -83,5 +84,11 @@ export function useDocumentComments({
     [account, api, target]
   )
 
-  return { items, loaded, failed, hasMore: next !== null, loadMore, post }
+  const retry = useCallback(async (): Promise<void> => {
+    setLoaded(false)
+    setFailed(false)
+    await refresh(() => true)
+  }, [refresh])
+
+  return { items, loaded, failed, hasMore: next !== null, loadMore, retry, post }
 }
