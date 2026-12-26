@@ -68,14 +68,14 @@ function KanbanColumn({
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null)
 
   return (
-    // Cards carry attention color; keep the column neutral to avoid duplicate signaling.
+    // The Tasks board's column: one tint and a header row on space; the count is plain muted text.
     <section
       aria-label={label}
-      className="flex min-w-[264px] flex-1 flex-col rounded-xl border border-border/60 bg-muted/30"
+      className="flex min-w-[264px] flex-1 flex-col rounded-[10px] bg-settings-surface-subtle"
     >
       <header className="flex items-center gap-2 px-3 py-2">
         <span className="text-[11px] font-semibold text-muted-foreground">{label}</span>
-        <span className="ml-auto rounded-full bg-background px-1.5 text-[11px] tabular-nums text-muted-foreground">
+        <span className="ms-auto text-[11px] tabular-nums text-muted-foreground">
           {lane.indexes.length}
         </span>
       </header>
@@ -235,7 +235,7 @@ export function AgentKanbanBoard({
             })}
           </span>
           {headerActions || onClose ? (
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               {headerActions}
               {onClose ? (
                 <button

@@ -192,9 +192,6 @@ src/components/conversations/message-actions/ReportMessageDialog.tsx border a4b2
 src/components/conversations/private-copilot/PrivateCopilotSuggestionRow.tsx border 76791b4ac96d
 src/components/conversations/private-copilot/PrivateCopilotSuggestionRow.tsx ring-1 25c4f73e750a
 src/components/conversations/private-copilot/PrivateCopilotTray.tsx border aff3ce9aec23
-src/components/dashboard/board/AgentKanbanBoard.tsx border c0a13017f662
-src/components/dashboard/board/AgentKanbanCard.tsx border 0caf44600674
-src/components/dashboard/board/AgentKanbanCard.tsx ring-1 0f33f058ee20
 src/components/dashboard/rows/DashboardAgentRowTrailingControls.tsx border 561e6e24fed0
 src/components/dashboard/terminal-preview/AgentTerminalDialog.tsx border 6ab1ec488c44
 src/components/editor/check-details/panel/CheckRunAnnotations.tsx border 1b3e6631fc50
@@ -824,10 +821,6 @@ src/components/task-page/linear/issue-workspace/linear-issue-activity.tsx border
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border 4ed2ca17dba6
 src/components/task-page/linear/issue-workspace/linear-issue-sub-issues.tsx border 6378ba0d27d8
 src/components/task-page/linear/issues/IssueBoard.tsx border 980908900155
-src/components/task-page/linear/issues/IssueBoardColumns.tsx border 1f1c1b41423b
-src/components/task-page/linear/issues/IssueBoardColumns.tsx border 382d009c8dbf
-src/components/task-page/linear/issues/IssueBoardColumns.tsx border d1b406702985
-src/components/task-page/linear/issues/IssueBoardColumns.tsx ring-1 70d2547ced76
 src/components/task-page/linear/issues/IssueToolbar.tsx border a31458adda22
 src/components/task-page/linear/issues/task-page-linear-state-cell.tsx border 0de406c19ca1
 src/components/task-page/linear/issues/task-page-linear-state-cell.tsx ring-1 0de406c19ca1

@@ -202,9 +202,7 @@ export const AgentKanbanCard = memo(
     const t = useTranslate()
     useTranslation()
     // Tint only attention and done so scan-worthy outcomes retain distinct meaning.
-    const needsYou = card.bucket === 'attention'
     const displayState = dashboardCardDisplayState(card)
-    const isDone = displayState === 'done'
     // Prefer the conversation heading; otherwise use the worktree once and omit its duplicate footer.
     const heading = card.conversationName ?? card.worktreeName
     const worktreeInFooter = card.conversationName !== undefined
@@ -213,19 +211,14 @@ export const AgentKanbanCard = memo(
       <div
         // Stable view-transition names animate bucket moves; escape paneKey characters forbidden in custom-ident.
         style={{ viewTransitionName: `agentcard-${card.paneKey.replace(/[^a-zA-Z0-9]/g, '-')}` }}
-        className={cn(
-          'group flex w-full flex-col gap-1.5 rounded-lg border p-2.5 text-left transition-colors',
-          needsYou
-            ? 'border-agent-question/40 bg-agent-question/[0.06] hover:border-agent-question/60 hover:bg-agent-question/10'
-            : isDone
-              ? 'border-emerald-500/40 bg-emerald-500/[0.06] hover:border-emerald-500/60 hover:bg-emerald-500/10'
-              : 'border-border/60 bg-card hover:border-border hover:bg-accent/40'
-        )}
+        // Borderless card on the column's tint: the column names the bucket and the dot or the
+        // question shows the state, so hover only changes the fill.
+        className="group flex w-full flex-col gap-1.5 rounded-[10px] bg-surface-raised p-2.5 text-start shadow-surface-raised transition-colors hover:bg-list-row-hover"
       >
         <button
           type="button"
           onClick={() => onOpenTerminal(card)}
-          className="flex w-full flex-col gap-1.5 text-left focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex w-full flex-col gap-1.5 text-start focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <div className="flex w-full items-center gap-1.5">
             {/* Why: a bare <svg> flex item shrinks with the row. */}
@@ -240,7 +233,7 @@ export const AgentKanbanCard = memo(
             >
               {heading}
             </span>
-            {card.askSummary ? null : <AgentStateDot state={displayState} className="ml-auto" />}
+            {card.askSummary ? null : <AgentStateDot state={displayState} className="ms-auto" />}
           </div>
 
           {hasAgentCardLastMessages(card) ? (
@@ -252,7 +245,7 @@ export const AgentKanbanCard = memo(
           ) : null}
 
           {card.askSummary ? (
-            <div className="flex w-full items-start gap-1 rounded-md bg-agent-question/15 px-1.5 py-1 text-[11px] text-agent-question-text ring-1 ring-inset ring-agent-question/25">
+            <div className="flex w-full items-start gap-1 rounded-md bg-agent-question/15 px-1.5 py-1 text-[11px] text-agent-question-text">
               <AgentQuestionIcon className="mt-px size-3 shrink-0" />
               <span className="line-clamp-2">{card.askSummary}</span>
             </div>
@@ -273,7 +266,7 @@ export const AgentKanbanCard = memo(
               />
             </button>
             {subagentsOpen ? (
-              <div className="ml-1 flex flex-col gap-1 border-l border-border pl-2">
+              <div className="ms-1 flex flex-col gap-1 border-s border-border ps-2">
                 {card.subagents.map((subagent) => (
                   <div
                     key={subagent.id}
@@ -291,7 +284,7 @@ export const AgentKanbanCard = memo(
         <button
           type="button"
           onClick={() => onOpenTerminal(card)}
-          className="flex w-full items-center gap-2 rounded-md text-left text-[11px] text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex w-full items-center gap-2 rounded-md text-start text-[11px] text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Tooltip>
             <TooltipTrigger asChild>
@@ -315,7 +308,7 @@ export const AgentKanbanCard = memo(
           {worktreeInFooter ? <span className="truncate">{card.worktreeName}</span> : null}
           <ReviewPill card={card} />
           {displayTimestamp(card) > 0 ? (
-            <span className="ml-auto shrink-0 pl-1 tabular-nums">
+            <span className="ms-auto shrink-0 ps-1 tabular-nums">
               {formatStartedAgo(displayTimestamp(card), now, t)}
             </span>
           ) : null}

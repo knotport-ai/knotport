@@ -4,13 +4,52 @@ import { findLinearIssueWorkspaceAttachmentInIndex } from '@/lib/work-items/line
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { LinearPriorityIcon } from '@/components/task-page/linear/issues/linear-priority-icon'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { AvatarStack } from '@/components/ui/avatar-stack'
 import { BadgeOverflow } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { FolderOpen, ArrowRight, ExternalLink } from 'lucide-react'
 import { LinearStateCell } from './task-page-linear-state-cell'
 import { formatRelativeTime } from '../../task-page-source-context'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
+
+// The assignee closes the card's foot as a face; its name stays on hover and for screen readers.
+function LinearBoardAssignee({
+  assignee
+}: {
+  assignee: LinearIssue['assignee']
+}): React.JSX.Element {
+  const t = useTranslate()
+  if (!assignee) {
+    return <span>{t('auto.components.TaskPage.42a9160321', 'Unassigned')}</span>
+  }
+  return (
+    <AvatarStack
+      names={[assignee.displayName]}
+      avatars={[
+        assignee.avatarUrl ? (
+          <img
+            key="assignee"
+            src={assignee.avatarUrl}
+            alt=""
+            title={assignee.displayName}
+            className="size-4 shrink-0 rounded-full"
+          />
+        ) : (
+          <span
+            key="assignee"
+            title={assignee.displayName}
+            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-status-wash text-3xs text-badge-neutral"
+          >
+            {assignee.displayName.charAt(0).toUpperCase()}
+          </span>
+        )
+      ]}
+    />
+  )
+}
 export function TaskPageLinearIssueBoardColumns({
   model
 }: {
@@ -44,17 +83,18 @@ export function TaskPageLinearIssueBoardColumns({
           onDragOver={(event) => handleLinearBoardDragOver(section, event)}
           onDrop={(event) => void handleLinearBoardDrop(section, event)}
           className={cn(
-            'min-h-0 rounded-md border border-border/50 bg-muted/20 transition-[border-color,box-shadow]',
-            linearBoardDragOverKey === section.key && 'border-ring/70 ring-1 ring-ring/70'
+            // The Tasks board's column: one tint, a header row on space, no strip.
+            'min-h-0 rounded-[10px] bg-settings-surface-subtle transition-[background-color]',
+            linearBoardDragOverKey === section.key && 'bg-foreground/[0.07]'
           )}
         >
-          <div className="flex h-9 items-center justify-between border-b border-border/50 px-3">
+          <div className="flex h-9 items-center justify-between px-3">
             <span className="truncate text-xs font-medium text-foreground">{section.label}</span>
             <span className="text-[11px] text-muted-foreground tabular-nums">
               {section.issues.length}
             </span>
           </div>
-          <div className="space-y-2 p-2">
+          <div className="space-y-1.5 px-1.5 pb-2">
             {section.issues.map((issue) => {
               const selected = issue.id === selectedLinearIssueId
               const labels = issue.labels.slice(0, 2)
@@ -97,25 +137,23 @@ export function TaskPageLinearIssueBoardColumns({
                     }
                   }}
                   className={cn(
-                    'group/row cursor-pointer rounded-md border border-border/50 bg-background px-3 py-2 text-left transition hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                    // Borderless card on the column's tint; hover and selection only change the fill.
+                    'group/row flex cursor-pointer flex-col gap-1.5 rounded-[10px] bg-surface-raised px-2.5 pt-2 pb-2.5 text-start shadow-surface-raised outline-none transition-[background-color,opacity] hover:bg-list-row-hover focus-visible:ring-2 focus-visible:ring-ring/50',
                     linearStatusBoardEnabled && !updating && 'cursor-grab active:cursor-grabbing',
-                    selected && 'bg-accent',
+                    selected && 'bg-list-row-selected hover:bg-list-row-selected',
                     dragging && 'opacity-50',
                     updating && 'cursor-wait opacity-70'
                   )}
                 >
-                  <div className="flex min-w-0 items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                        {effectiveLinearDisplayProperties.has('priority') ? (
-                          <LinearPriorityIcon priority={issue.priority} className="size-3.5" />
-                        ) : null}
-                        <span className="truncate">{issue.identifier}</span>
-                      </div>
-                      <h3 className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
-                        {issue.title}
-                      </h3>
-                    </div>
+                  {/* Head row as on the Tasks board: the identifier top left, the tools top right. */}
+                  <div className="-my-0.5 flex min-w-0 items-center gap-1.5">
+                    {effectiveLinearDisplayProperties.has('priority') ? (
+                      <LinearPriorityIcon priority={issue.priority} className="size-3.5" />
+                    ) : null}
+                    <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
+                      {issue.identifier}
+                    </span>
+                    <span className="flex-1" />
                     <div className="flex shrink-0 items-center gap-1">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -178,42 +216,43 @@ export function TaskPageLinearIssueBoardColumns({
                       </Button>
                     </div>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                    {effectiveLinearDisplayProperties.has('state') ? (
-                      <LinearStateCell
-                        issue={issue}
-                        className="px-1.5 py-0.5"
-                        sourceContext={linearTaskSourceContext}
-                      />
-                    ) : null}
+                  <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
+                    {issue.title}
+                  </h3>
+                  <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                      {effectiveLinearDisplayProperties.has('state') ? (
+                        <LinearStateCell
+                          issue={issue}
+                          className="px-1.5 py-0.5"
+                          sourceContext={linearTaskSourceContext}
+                        />
+                      ) : null}
+                      {effectiveLinearDisplayProperties.has('team') ? (
+                        <span className="truncate">{teamLabel}</span>
+                      ) : null}
+                      {effectiveLinearDisplayProperties.has('updated') ? (
+                        <span>{formatRelativeTime(issue.updatedAt)}</span>
+                      ) : null}
+                      {attachedWorkspaceLabel ? (
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <FolderOpen className="size-3 shrink-0" />
+                          <span className="truncate">{attachedWorkspaceLabel}</span>
+                        </span>
+                      ) : null}
+                    </div>
                     {effectiveLinearDisplayProperties.has('assignee') ? (
-                      <span>
-                        {issue.assignee?.displayName ??
-                          t('auto.components.TaskPage.42a9160321', 'Unassigned')}
-                      </span>
-                    ) : null}
-                    {effectiveLinearDisplayProperties.has('team') ? (
-                      <span className="truncate">{teamLabel}</span>
-                    ) : null}
-                    {effectiveLinearDisplayProperties.has('updated') ? (
-                      <span>{formatRelativeTime(issue.updatedAt)}</span>
-                    ) : null}
-                    {attachedWorkspaceLabel ? (
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <FolderOpen className="size-3 shrink-0" />
-                        <span className="truncate">{attachedWorkspaceLabel}</span>
+                      <span className="shrink-0">
+                        <LinearBoardAssignee assignee={issue.assignee} />
                       </span>
                     ) : null}
                   </div>
                   {effectiveLinearDisplayProperties.has('labels') && issue.labels.length > 0 ? (
-                    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
                       {labels.map((label) => (
-                        <span
-                          key={label}
-                          className="max-w-[140px] truncate rounded-full border border-border/50 bg-muted/35 px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                        >
-                          {label}
-                        </span>
+                        <StatusBadge key={label} variant="tag" className="max-w-28">
+                          <span className="truncate">{label}</span>
+                        </StatusBadge>
                       ))}
                       <BadgeOverflow
                         variant="tag"
