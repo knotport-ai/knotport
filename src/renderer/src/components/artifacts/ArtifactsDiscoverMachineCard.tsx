@@ -135,8 +135,10 @@ export function ArtifactsDiscoverMachineCard({
     <div
       data-discover-resource-id={item.resource_id}
       data-discover-artifact={facts.identifier}
+      // The whole row opens Inspect through the Inspect button's stretched hit area; the other
+      // controls sit above it, so Copy, Ask my Bot, Negotiate and the chips keep their own clicks.
       className={cn(
-        'flex items-start justify-between gap-3 py-2.5 transition-colors hover:bg-accent/40',
+        'relative flex items-start justify-between gap-3 py-2.5 transition-colors hover:bg-accent/40',
         RAIL_PAGE_GUTTER_X
       )}
     >
@@ -168,7 +170,7 @@ export function ArtifactsDiscoverMachineCard({
             {item.owner_display_name ? ` · @${item.owner_display_name.replace(/^@/, '')}` : ''}
           </div>
         ) : null}
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        <div className="relative z-10 mt-1 flex w-fit max-w-full flex-wrap items-center gap-1">
           {facts.kinds.map((kind) => (
             <Badge key={kind} variant="compactMuted" data-discover-kind={kind}>
               {words.kinds[kind]}
@@ -197,6 +199,7 @@ export function ArtifactsDiscoverMachineCard({
           type="button"
           variant="ghost"
           size="xs"
+          className="relative z-10"
           onClick={() => onCopy(item.resource_id, item.canonical_uri)}
           aria-label={t('artifacts.network.copyUri', 'Copy address')}
         >
@@ -206,7 +209,13 @@ export function ArtifactsDiscoverMachineCard({
             <Copy className="size-3.5" aria-hidden />
           )}
         </Button>
-        <Button type="button" variant="ghost" size="xs" onClick={() => brief('help')}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="relative z-10"
+          onClick={() => brief('help')}
+        >
           <CopilotBotIcon className="size-3" aria-hidden />
           {t('artifacts.discover.askMyBot', 'Ask my Bot')}
         </Button>
@@ -214,6 +223,7 @@ export function ArtifactsDiscoverMachineCard({
           type="button"
           variant="secondary-pill"
           size="xs"
+          className="after:absolute after:inset-0"
           onClick={() => {
             const result = dispatchUcpDeepLink(item.canonical_uri)
             if (!result.ok && item.https_url) {
@@ -228,6 +238,7 @@ export function ArtifactsDiscoverMachineCard({
             type="button"
             variant="ghost"
             size="xs"
+            className="relative z-10"
             data-discover-negotiate=""
             onClick={() => (facts.version ? setNegotiating(true) : brief('negotiate'))}
           >
