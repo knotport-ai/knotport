@@ -1,6 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import { Smartphone, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
@@ -148,6 +151,9 @@ function PairedPhoneCard({
 export function PhonePairedDevicesTab({
   devices,
   loaded,
+  loadError = false,
+  retrying = false,
+  onRetry,
   revokingDeviceIds,
   hasOwnGateway = false,
   ownGatewayHost = null,
@@ -159,6 +165,9 @@ export function PhonePairedDevicesTab({
 }: {
   devices: readonly PairedMobileDevice[]
   loaded: boolean
+  loadError?: boolean
+  retrying?: boolean
+  onRetry?: () => void
   revokingDeviceIds: readonly string[]
   hasOwnGateway?: boolean
   ownGatewayHost?: string | null
@@ -199,14 +208,40 @@ export function PhonePairedDevicesTab({
             />
           ))}
         </ul>
+      ) : !loaded ? (
+        <div className="mt-3 flex flex-col gap-2" role="status" aria-busy="true">
+          <div className="flex items-center gap-2.5 rounded-[9px] bg-modal-tonal-surface px-2.5 py-2.5">
+            <Skeleton className="size-7 shrink-0 rounded-lg" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-3 w-44" />
+            </div>
+          </div>
+        </div>
+      ) : loadError ? (
+        <div className="mt-3">
+          <EmptyState
+            size="card"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={22} />}
+            title={t('emptyState.mobile.pairedPhonesFailed', 'Couldn’t load paired phones')}
+            primaryAction={
+              onRetry
+                ? {
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: retrying,
+                    onClick: onRetry
+                  }
+                : undefined
+            }
+            surfaceVar="var(--modal-tonal-surface)"
+            className="bg-modal-tonal-surface shadow-none"
+          />
+        </div>
       ) : (
         <p className="mt-3 rounded-[9px] bg-modal-tonal-surface px-2.5 py-3 text-xs text-muted-foreground">
-          {loaded
-            ? t(
-                'components.mobile.popover.noDevices',
-                'No phones are paired with this computer yet.'
-              )
-            : t('components.mobile.popover.loadingDevices', 'Loading paired phones…')}
+          {t('components.mobile.popover.noDevices', 'No phones are paired with this computer yet.')}
         </p>
       )}
       {footer}

@@ -8,6 +8,9 @@ import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '../../../ui/EmptyState'
+import { Skeleton } from '../../../ui/Skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 import { EphemeralVmRecipeRow, EphemeralVmRecipeRowSkeleton } from './EphemeralVmRecipeRow'
@@ -46,7 +49,14 @@ export function EphemeralVmsPane(): React.JSX.Element {
   const catalog = useCachedAsync(recipeCatalog, { host: 'local' }, () =>
     window.api.ephemeralVm.listRecipeCatalog()
   )
-  useLoadFailureToast(catalog.error, (error) =>
+  // Nothing read yet and the read failed: the failed state below says so and offers Try again.
+  const failedFirst = !catalog.loaded && catalog.error !== null
+  useEffect(() => {
+    if (catalog.error) {
+      console.error('[ephemeral-vms] listRecipeCatalog failed', catalog.error)
+    }
+  }, [catalog.error])
+  useLoadFailureToast(catalog.loaded ? catalog.error : null, (error) =>
     error instanceof Error
       ? error.message
       : t('auto.components.settings.EphemeralVmsPane.loadError', 'Could not load recipes.')
@@ -283,7 +293,7 @@ export function EphemeralVmsPane(): React.JSX.Element {
           </Button>
         </div>
 
-        <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
+        <div className="overflow-hidden rounded-settings-group bg-settings-surface">
           {catalog.loading && recipePlaces > 0 ? (
             <div className="divide-y divide-settings-divider">
               {Array.from({ length: recipePlaces }, (_, index) => (
@@ -293,12 +303,32 @@ export function EphemeralVmsPane(): React.JSX.Element {
                 {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
               </span>
             </div>
-          ) : recipes.length === 0 ? (
-            <div className="px-3 py-4 text-sm text-muted-foreground">
-              {isLoading
-                ? t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')
-                : t('auto.components.settings.EphemeralVmsPane.none', 'No recipes found yet.')}
+          ) : failedFirst ? (
+            <div className="p-3">
+              <EmptyState
+                size="card"
+                kind="failed"
+                picture={<DuotoneAlertTriangle size={22} />}
+                title={t('emptyState.cloudVm.recipesLoadFailed', 'Couldn’t load Cloud VM recipes')}
+                primaryAction={{
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: isLoading,
+                  onClick: () => void refresh()
+                }}
+              />
             </div>
+          ) : catalog.loading ? (
+            <div className="space-y-2 p-3" role="status" aria-busy="true">
+              <Skeleton className="h-10 w-full rounded-md" />
+              <Skeleton className="h-10 w-full rounded-md" />
+            </div>
+          ) : recipes.length === 0 ? (
+            <EmptyState
+              size="row"
+              kind="first-use"
+              title={t('emptyState.cloudVm.noRecipes', 'No Cloud VM recipes yet')}
+            />
           ) : (
             <div className="divide-y divide-settings-divider">
               {recipes.map(({ entry, recipe }) => (

@@ -3,9 +3,12 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Link2, Search, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { NetworkPublishedWireframe } from '@/components/ui/EmptyStateWireframes'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneAlertTriangle, DuotoneSearch } from '@/components/icons/duotone-icons'
 import { RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -192,37 +195,92 @@ export function ArtifactsMyTab({
   const subtypePills: readonly PublishSubtype[] =
     filter === 'content' ? CONTENT_SUBTYPES : filter === 'service' ? SERVICE_SUBTYPES : []
 
-  if (!loading && allRows.length === 0) {
+  if (loading && allRows.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-        {error ? (
-          <div className="mb-4 w-full max-w-sm" data-artifacts-my-offline="">
-            {noticeBanner}
-          </div>
-        ) : null}
-        <div className="flex size-10 items-center justify-center rounded-lg bg-surface-inner text-badge-neutral">
-          <KnotportNetworkIcon className="size-5" />
-        </div>
-        <h2 className="mt-3 text-sm font-semibold text-foreground">
-          {t('artifacts.network.emptyTitle', 'Nothing published yet')}
-        </h2>
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {t(
-            'artifacts.network.emptyDescription',
-            'Publish read-only content or a live service to Knotport Network, or save an OpenAI or Claude share link.'
+      <div className="flex min-h-0 flex-1 flex-col" role="status" aria-busy="true">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-2 border-b border-border py-2',
+            RAIL_PAGE_GUTTER_X
           )}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" size="sm" onClick={onOpenPublish}>
-            <Upload className="size-3.5" aria-hidden />
-            {t('artifacts.network.publishAction', 'Publish to Knotport Network')}
-          </Button>
-          <Button type="button" variant="secondary-pill" size="sm" onClick={onOpenShareLink}>
-            <Link2 className="size-3.5" aria-hidden />
-            {t('artifacts.network.shareExternalAction', 'Share an OpenAI or Claude link')}
-          </Button>
+        >
+          <Skeleton className="h-7 w-64 rounded-md" />
+          <div className="flex items-center gap-1.5">
+            {[32, 54, 56, 54, 42].map((w, i) => (
+              <Skeleton key={i} className="h-6 rounded-md" style={{ width: w }} />
+            ))}
+          </div>
+        </div>
+        <div className={cn('flex flex-1 flex-col divide-y divide-border/50', RAIL_PAGE_GUTTER_X)}>
+          {[68, 54, 76, 62, 70, 48, 60].map((w, i) => (
+            <div key={i} className="flex items-center justify-between gap-4 py-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Skeleton className="size-8 shrink-0 rounded-lg" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-3.5" style={{ width: `${w}%` }} />
+                  <Skeleton className="h-3 w-2/5" />
+                </div>
+              </div>
+              <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+              <Skeleton className="h-3 w-14 shrink-0" />
+            </div>
+          ))}
         </div>
       </div>
+    )
+  }
+
+  if (!loading && allRows.length === 0) {
+    if (error) {
+      return (
+        <div className="flex min-h-0 flex-1 flex-col" data-artifacts-my-offline="">
+          <EmptyState
+            size="page"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={48} />}
+            title={t(
+              'emptyState.network.publishedLoadFailed',
+              'Couldn’t load your published items'
+            )}
+            description={t(
+              'emptyState.network.publishedLoadFailedDescription',
+              'Nothing was lost; check your connection and try again.'
+            )}
+            secondaryAction={
+              onRetry
+                ? {
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    onClick: onRetry
+                  }
+                : undefined
+            }
+            details={error}
+          />
+        </div>
+      )
+    }
+    return (
+      <EmptyState
+        size="page"
+        kind="first-use"
+        picture={<NetworkPublishedWireframe />}
+        title={t('artifacts.network.emptyTitle', 'Nothing published yet')}
+        description={t(
+          'artifacts.network.emptyDescription',
+          'Publish read-only content or a live service to Knotport Network, or save an OpenAI or Claude share link.'
+        )}
+        primaryAction={{
+          label: t('artifacts.network.publishAction', 'Publish to Knotport Network'),
+          icon: <Upload className="size-3.5" aria-hidden />,
+          onClick: onOpenPublish
+        }}
+        secondaryAction={{
+          label: t('artifacts.network.shareExternalAction', 'Share an OpenAI or Claude link'),
+          icon: <Link2 className="size-3.5" aria-hidden />,
+          onClick: onOpenShareLink
+        }}
+      />
     )
   }
 
@@ -321,27 +379,33 @@ export function ArtifactsMyTab({
       </div>
 
       {noticeBanner}
-      <RailPageScroll className="flex-1 overflow-y-auto scrollbar-sleek">
+      <RailPageScroll className="flex flex-1 flex-col overflow-y-auto scrollbar-sleek">
         {leadingPane}
         {filteredRows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="text-xs text-muted-foreground">
-              {t('artifacts.network.noMatches', 'No published items match the current filter.')}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="mt-2"
-              onClick={() => {
+          <EmptyState
+            size="page"
+            kind="no-results"
+            picture={<DuotoneSearch size={48} />}
+            title={
+              query.trim()
+                ? t('emptyState.network.noMatchQuery', 'No published items match “{{query}}”', {
+                    query: query.trim()
+                  })
+                : t('emptyState.network.noMatchFilters', 'No published items match these filters')
+            }
+            description={t(
+              'emptyState.network.noMatchDescription',
+              'Clear the filters to see everything you published.'
+            )}
+            secondaryAction={{
+              label: t('artifacts.network.clearFilters', 'Clear filters'),
+              onClick: () => {
                 setQuery('')
                 setFilter('all')
                 setSubtypeFilter(null)
-              }}
-            >
-              {t('artifacts.network.clearFilters', 'Clear filters')}
-            </Button>
-          </div>
+              }
+            }}
+          />
         ) : (
           <div className="divide-y divide-border" data-artifacts-my-list="">
             {filteredRows.map(renderRow)}

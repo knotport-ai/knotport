@@ -57,6 +57,7 @@ export function RuntimeEnvironmentsPane({
   const {
     environments,
     isLoading,
+    loadFailed,
     detailsByEnvironmentId,
     setDetailsByEnvironmentId,
     mountedRef,
@@ -201,6 +202,9 @@ export function RuntimeEnvironmentsPane({
         <RuntimeServerListHeader />
         <RuntimeServerList
           environments={environments}
+          loading={isLoading}
+          loadFailed={loadFailed}
+          onRetryLoad={() => void loadEnvironments()}
           detailsByEnvironmentId={detailsByEnvironmentId}
           activeRuntimeEnvironmentId={settings.activeRuntimeEnvironmentId}
           remoteServerUpdates={remoteServerUpdates}

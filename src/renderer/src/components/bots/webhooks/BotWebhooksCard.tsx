@@ -3,6 +3,8 @@ import { botTarget } from '@/lib/bot-hosts'
 import { Plus, Webhook } from 'lucide-react'
 import type { IntegrationCardStatusTone } from '@/components/integrations/presentation/integration-card-shell'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
@@ -13,7 +15,7 @@ import { BotConnectorRowFrame } from '../BotConnectorRow'
 import type { BotConnectorTitle } from '../bot-connector-titles'
 import { BotHowToAsk, HOW_TO_ASK_ESCAPED } from '../BotHowToAsk'
 import { askBotInChat } from './ask-bot-in-chat'
-import { useBotWebhooks, WEBHOOK_AGO_TICK_MS } from './use-webhook-data'
+import { notifyWebhooksChanged, useBotWebhooks, WEBHOOK_AGO_TICK_MS } from './use-webhook-data'
 import { webhookSetUpDraft } from './use-webhooks-connector'
 import { WebhookHookRow } from './WebhookHookRow'
 import { signedOutConnectorFace } from '../knotport-cloud-sign-in'
@@ -70,6 +72,25 @@ export function BotWebhooksCard({
   const now = useNow(WEBHOOK_AGO_TICK_MS)
   const signedOut = useKnotportCloudSignedOut(bot.hostId)
   // Without webhooks on the cloud or this Knotport, or with none made yet, there is no row.
+  // Surface a real read failure so it does not silently look like no webhooks exist.
+  if (read.status === 'failed') {
+    if (read.error === 'host_needs_update' || read.error === 'webhooks_unavailable') {
+      return null
+    }
+    return (
+      <EmptyState
+        size="card"
+        kind="failed"
+        picture={<DuotoneAlertTriangle size={22} />}
+        title={t('emptyState.bots.webhooksLoadFailed', 'Couldn’t load webhooks')}
+        primaryAction={{
+          label: t('emptyState.retry', 'Try again'),
+          retry: true,
+          onClick: notifyWebhooksChanged
+        }}
+      />
+    )
+  }
   if (read.status !== 'ready' || read.value.length === 0) {
     return null
   }

@@ -2,6 +2,9 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import { NoticeSlot } from '../../../ui/notice-slot'
 import { SwapLabel } from '../../../ui/swap-label'
+import { EmptyState } from '../../../ui/EmptyState'
+import { Skeleton } from '../../../ui/Skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   refreshPairedMobileDevices,
@@ -13,12 +16,20 @@ import { confirmPairedDeviceRevocation } from '../../../mobile/pairing/confirm-p
 
 type MobilePairedDevicesSectionProps = {
   devices: readonly PairedMobileDevice[]
+  loading?: boolean
+  loadError?: boolean
+  retrying?: boolean
+  onRetry?: () => void
   hasQrCode: boolean
   onRevokeDevice: (deviceId: string) => void
 }
 
 export function MobilePairedDevicesSection({
   devices,
+  loading = false,
+  loadError = false,
+  retrying = false,
+  onRetry,
   hasQrCode,
   onRevokeDevice
 }: MobilePairedDevicesSectionProps): React.JSX.Element {
@@ -29,7 +40,28 @@ export function MobilePairedDevicesSection({
       <h3 className="mb-2 text-sm font-medium">
         {t('auto.components.settings.MobilePane.5f539ff331', 'Paired devices')}
       </h3>
-      {devices.length === 0 ? (
+      {loading && devices.length === 0 ? (
+        <div className="space-y-2 py-1" role="status" aria-busy="true">
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      ) : loadError && devices.length === 0 ? (
+        <EmptyState
+          size="card"
+          kind="failed"
+          picture={<DuotoneAlertTriangle size={22} />}
+          title={t('emptyState.mobile.pairedPhonesFailed', 'Couldn’t load paired phones')}
+          primaryAction={
+            onRetry
+              ? {
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: retrying,
+                  onClick: onRetry
+                }
+              : undefined
+          }
+        />
+      ) : devices.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           <SwapLabel
             active={hasQrCode ? 'scan' : 'none'}

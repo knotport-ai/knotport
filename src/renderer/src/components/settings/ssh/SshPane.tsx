@@ -6,6 +6,9 @@ import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { SshTargetList } from './targets/SshTargetList'
 import { SshTargetsEmptyState } from './targets/SshTargetsEmptyState'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { SshTargetDestructiveActions } from './targets/SshTargetDestructiveActions'
 import { SshHostsHeaderActions, SshHostsListToolbar } from './SshPaneToolbar'
 import { SshHostsHeaderPortal } from './ssh-hosts-header-slot'
@@ -35,7 +38,6 @@ import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { resolveSshHostRemoval } from '../../sidebar/host-lifecycle/ssh-host-remove-resolution'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { toSshExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useSshAddTargetIntent } from './targets/use-ssh-add-target-intent'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
@@ -46,6 +48,9 @@ type SshPaneProps = { addTargetIntentSignal?: number }
 export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Element {
   const t = useTranslate()
   const [targets, setTargets] = useState<SshTarget[]>([])
+  const [loadingTargets, setLoadingTargets] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [retryingLoad, setRetryingLoad] = useState(false)
   // Reuse globally hydrated SSH state instead of duplicate listeners and per-target IPC reads.
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
   const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
@@ -85,7 +90,10 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
   const setSshTargetsMetadata = useAppStore((s) => s.setSshTargetsMetadata)
 
   const loadTargets = useCallback(
-    async (opts?: { signal?: AbortSignal }) => {
+    async (opts?: { signal?: AbortSignal; retry?: boolean }) => {
+      if (opts?.retry && mountedRef.current) {
+        setRetryingLoad(true)
+      }
       try {
         const result = (await window.api.ssh.listTargets()) as SshTarget[]
         if (opts?.signal?.aborted || !mountedRef.current) {
@@ -93,11 +101,15 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
         }
         setTargets(result)
         setSshTargetsMetadata(result)
+        setLoadFailed(false)
       } catch {
         if (!opts?.signal?.aborted && mountedRef.current) {
-          toast.error(
-            translate('auto.components.settings.SshPane.f1fc50dad2', 'Failed to load SSH targets')
-          )
+          setLoadFailed(true)
+        }
+      } finally {
+        if (!opts?.signal?.aborted && mountedRef.current) {
+          setLoadingTargets(false)
+          setRetryingLoad(false)
         }
       }
     },
@@ -298,12 +310,38 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
               }
               onRemoveSelected={() => requestRemoveSelected(requestBulkRemove, requestRemove)}
             />
-            {targets.length === 0 ? (
+            {loadingTargets && targets.length === 0 ? (
+              <div className="space-y-2 py-2" role="status" aria-busy="true">
+                <Skeleton className="h-12 w-full rounded-lg" />
+                <Skeleton className="h-12 w-full rounded-lg" />
+              </div>
+            ) : loadFailed && targets.length === 0 ? (
+              <EmptyState
+                size="card"
+                kind="failed"
+                picture={<DuotoneAlertTriangle size={22} />}
+                title={t('emptyState.ssh.loadFailed', 'Couldn’t load SSH hosts')}
+                primaryAction={{
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: retryingLoad,
+                  onClick: () => void loadTargets({ retry: true })
+                }}
+              />
+            ) : targets.length === 0 ? (
               <SshTargetsEmptyState />
             ) : visibleTargets.length === 0 ? (
-              <p className="px-1 py-4 text-center text-xs text-muted-foreground">
-                {t('auto.components.settings.SshPane.noFilterMatch', 'No hosts match.')}
-              </p>
+              <EmptyState
+                size="row"
+                kind="no-results"
+                title={t('emptyState.ssh.noMatch', 'No SSH hosts match “{{query}}”', {
+                  query: filter.trim()
+                })}
+                primaryAction={{
+                  label: t('emptyState.clearSearch', 'Clear search'),
+                  onClick: () => changeFilter('')
+                }}
+              />
             ) : (
               <SshTargetList
                 targets={visibleTargets}

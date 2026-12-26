@@ -130,6 +130,9 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
           <PhonePairedDevicesTab
             devices={paired.devices}
             loaded={paired.loaded}
+            loadError={paired.loadError}
+            retrying={paired.retrying}
+            onRetry={paired.retryLoad}
             revokingDeviceIds={paired.revokingDeviceIds}
             hasOwnGateway={hasOwnGateway}
             ownGatewayHost={ownGatewayHost}

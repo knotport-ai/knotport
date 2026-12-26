@@ -1,6 +1,10 @@
 import { useCallback, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
+import { LoadArea, type LoadAreaStatus } from '@/components/ui/LoadArea'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { DuotoneAlertTriangle, DuotoneHistory } from '@/components/icons/duotone-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
@@ -37,6 +41,8 @@ export function DocumentHistory({
 }): React.JSX.Element {
   const t = useTranslate()
   const [revisions, setRevisions] = useState<CollaborationDocumentRevision[]>([])
+  const [loadStatus, setLoadStatus] = useState<LoadAreaStatus>('loading')
+  const [retrying, setRetrying] = useState(false)
   const [next, setNext] = useState<string | null>(null)
   const [name, setName] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -45,14 +51,38 @@ export function DocumentHistory({
   const refresh = useCallback(
     async (current: () => boolean): Promise<void> => {
       const result = await api.revisions(target, account)
-      if (current() && result.ok) {
+      if (!current()) {
+        return
+      }
+      if (result.ok) {
         setRevisions((known) => mergeRevisions(result.value.items, known))
         setNext((cursor) => cursor ?? result.value.nextCursor)
+        setLoadStatus('ready')
+      } else {
+        setLoadStatus((prev) => (prev === 'ready' ? 'ready' : 'failed'))
       }
     },
     [account, api, target]
   )
   useDocumentReviewRefresh(api, account, refresh)
+
+  const retryLoad = useCallback(() => {
+    setRetrying(true)
+    void api
+      .revisions(target, account)
+      .then((result) => {
+        if (result.ok) {
+          setRevisions((known) => mergeRevisions(result.value.items, known))
+          setNext((cursor) => cursor ?? result.value.nextCursor)
+          setLoadStatus('ready')
+        } else {
+          setLoadStatus('failed')
+        }
+      })
+      .finally(() => {
+        setRetrying(false)
+      })
+  }, [account, api, target])
 
   const save = async (): Promise<void> => {
     if (!name?.trim()) {
@@ -142,40 +172,76 @@ export function DocumentHistory({
           {error}
         </p>
       ) : null}
-      {revisions.length === 0 ? (
-        <p className="text-settings-caption text-muted-foreground">
-          {t('collaboration.documents.noVersions', 'No saved versions yet.')}
-        </p>
-      ) : null}
-      <ul className="-mx-1.5 flex flex-col">
-        {revisions.map((revision) => (
-          <li key={revision.revisionId}>
-            <button
-              type="button"
-              aria-pressed={previewId === revision.revisionId}
-              className={cn(
-                'grid w-full gap-0.5 rounded-md px-1.5 py-1.5 text-start outline-none hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                previewId === revision.revisionId && 'bg-muted/40'
-              )}
-              onClick={() => void open(revision)}
-            >
-              <span className="truncate text-settings-body font-medium">{revision.name}</span>
-              <span className="truncate text-settings-caption text-muted-foreground">
-                {[
-                  documentReviewTime(revision.createdAt),
-                  revision.createdByDisplayName ??
-                    t('collaboration.documents.deletedAuthor', 'Deleted account'),
-                  revision.restoredFromRevisionId
-                    ? t('collaboration.documents.restoredVersion', 'Restored')
-                    : null
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <LoadArea
+        status={revisions.length > 0 ? 'ready' : loadStatus}
+        skeleton={
+          <div className="space-y-2 py-1">
+            <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-9 w-4/5 rounded-md" />
+          </div>
+        }
+        failed={
+          <EmptyState
+            size="card"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={22} />}
+            title={t('emptyState.documents.versionsLoadFailed', 'Couldn’t load versions')}
+            primaryAction={{
+              label: t('emptyState.retry', 'Try again'),
+              retry: true,
+              busy: retrying,
+              onClick: retryLoad
+            }}
+          />
+        }
+      >
+        {revisions.length === 0 ? (
+          <EmptyState
+            size="card"
+            kind="first-use"
+            picture={<DuotoneHistory size={22} />}
+            title={t('emptyState.documents.noVersions', 'No versions yet')}
+            primaryAction={
+              canEdit
+                ? {
+                    label: t('collaboration.documents.saveVersion', 'Save version'),
+                    onClick: () => setName('')
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        <ul className="-mx-1.5 flex flex-col">
+          {revisions.map((revision) => (
+            <li key={revision.revisionId}>
+              <button
+                type="button"
+                aria-pressed={previewId === revision.revisionId}
+                className={cn(
+                  'grid w-full gap-0.5 rounded-md px-1.5 py-1.5 text-start outline-none hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  previewId === revision.revisionId && 'bg-muted/40'
+                )}
+                onClick={() => void open(revision)}
+              >
+                <span className="truncate text-settings-body font-medium">{revision.name}</span>
+                <span className="truncate text-settings-caption text-muted-foreground">
+                  {[
+                    documentReviewTime(revision.createdAt),
+                    revision.createdByDisplayName ??
+                      t('collaboration.documents.deletedAuthor', 'Deleted account'),
+                    revision.restoredFromRevisionId
+                      ? t('collaboration.documents.restoredVersion', 'Restored')
+                      : null
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </LoadArea>
       {next ? (
         <Button
           type="button"
