@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, Gauge, LoaderCircle, Tag, UserRound } from 'lucide-react'
+import { Gauge, LoaderCircle, Tag, UserRound } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -65,7 +65,6 @@ export function renderLinearIssuePropertiesLayout(
       <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
         <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
           <span>{t('auto.components.LinearItemDrawer.dd304de85a', 'Properties')}</span>
-          <ChevronDown className="size-3.5" />
         </div>
         <div className="space-y-1 p-3">
           <Popover>
@@ -294,7 +293,6 @@ export function renderLinearIssuePropertiesLayout(
       <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
         <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
           <span>{t('auto.components.LinearItemDrawer.64bfffc4dd', 'Labels')}</span>
-          <ChevronDown className="size-3.5" />
         </div>
         <div className="p-3">
           <Popover open={labelPopoverOpen} onOpenChange={setLabelPopoverOpen}>

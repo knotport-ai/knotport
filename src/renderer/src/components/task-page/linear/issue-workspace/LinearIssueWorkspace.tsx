@@ -95,6 +95,7 @@ function LinearIssueWorkspaceIssue({
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       <LinearIssueWorkspaceHeader
         issue={detail.displayed}
+        comments={detail.comments}
         issueLoading={detail.issueLoading}
         attachedWorkspace={attachedWorkspace !== null}
         variant={variant}
@@ -129,7 +130,6 @@ function LinearIssueWorkspaceIssue({
           </main>
           <LinearIssueWorkspaceSidebar
             issue={detail.displayed}
-            comments={detail.comments}
             editState={detail.editState}
             attachedWorkspaceLabel={attachedWorkspaceLabel}
             onOpenAttachedWorkspace={handleOpenOrUseIssue}

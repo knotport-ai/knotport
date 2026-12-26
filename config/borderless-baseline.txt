@@ -826,7 +826,6 @@ src/components/task-page/linear/issue-workspace/linear-issue-project-selector.ts
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border b8107aa3bfa4
 src/components/task-page/linear/issue-workspace/linear-issue-sub-issues.tsx border 6378ba0d27d8
 src/components/task-page/linear/issue-workspace/linear-issue-workspace-sidebar.tsx border b8107aa3bfa4
-src/components/task-page/linear/issue-workspace/linear-issue-workspace-sidebar.tsx border b8107aa3bfa4:2
 src/components/task-page/linear/issues/IssueBoard.tsx border 980908900155
 src/components/task-page/linear/issues/IssueBoardColumns.tsx border 1f1c1b41423b
 src/components/task-page/linear/issues/IssueBoardColumns.tsx border 382d009c8dbf

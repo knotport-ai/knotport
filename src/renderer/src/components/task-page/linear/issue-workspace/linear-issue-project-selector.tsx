@@ -128,7 +128,6 @@ export function LinearIssueProjectSelector({
     <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
       <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
         <span>{t('auto.components.LinearIssueWorkspace.b51276c8d6', 'Project')}</span>
-        <ChevronDown className="size-3.5" />
       </div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
