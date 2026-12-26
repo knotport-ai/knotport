@@ -23,12 +23,17 @@ import type { NativeChatMessageListHandle } from '../../messages/actions/use-nat
 import { focusNativeChatPromptCard } from '../../prompts/use-native-chat-prompt-card-focus'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 
+export type NativeChatFindCloseOptions = {
+  /** Whether closing restores focus held by the bar back to the chat; defaults to true. */
+  restoreFocus?: boolean
+}
+
 // Keep open state/query with the retained chat so reopen preserves its last search.
 export type NativeChatFind = {
   isOpen: boolean
   query: string
   setQuery: (query: string) => void
-  close: () => void
+  close: (options?: NativeChatFindCloseOptions) => void
   /** Opens the bar, or refocuses it when open; absent where the chat's find does not run. */
   open: ((returnFocusTo?: Element | null) => void) | undefined
   /** For the chat root's onKeyDownCapture: an Escape while open closes the bar. */
@@ -96,56 +101,60 @@ export function useNativeChatFind(
     return opened
   }, [isOpenedHere])
 
-  const close = useCallback(() => {
-    const root = rootRef.current
-    const active = root?.ownerDocument.activeElement ?? null
-    // Focus the user moved elsewhere stays there; only focus the bar held goes back.
-    const focusInBar =
-      active === null || active === root?.ownerDocument.body || barRef.current?.contains(active)
-    setIsOpen(false)
-    if (!focusInBar || !root) {
-      return
-    }
-    const previous = focusBeforeOpenRef.current
-    focusBeforeOpenRef.current = null
-    const foldKey = foldBeforeOpenRef.current
-    foldBeforeOpenRef.current = undefined
-    const usable =
-      previous?.isConnected && root.contains(previous) && !previous.closest('[hidden], [inert]')
-        ? previous
-        : null
-    // Restore an eligible prompt card, including one arriving during find, unless returning to a control inside it.
-    if (focusNativeChatPromptCard(root, usable)) {
-      return
-    }
-    if (usable) {
-      usable.focus({ preventScroll: true })
-      return
-    }
-    if (foldKey) {
-      restoreFocusFrame.current = requestAnimationFrame(() => {
-        const active = root.ownerDocument.activeElement
-        if (
-          !root.isConnected ||
-          (active && active !== root.ownerDocument.body && active !== root)
-        ) {
-          return
-        }
-        const toggle = root.querySelector<HTMLElement>(
-          `[data-native-chat-row-key="${CSS.escape(foldKey)}"] [data-native-chat-bot-fold-toggle]`
-        )
-        if (toggle) {
-          toggle.focus({ preventScroll: true })
-        } else if (!composerRef.current?.focus()) {
-          root.focus({ preventScroll: true })
-        }
-      })
-      return
-    }
-    if (!composerRef.current?.focus()) {
-      root.focus({ preventScroll: true })
-    }
-  }, [composerRef, rootRef, setIsOpen])
+  const close = useCallback(
+    (options?: NativeChatFindCloseOptions) => {
+      cancelAnimationFrame(restoreFocusFrame.current)
+      const root = rootRef.current
+      const active = root?.ownerDocument.activeElement ?? null
+      // Focus the user moved elsewhere stays there; only focus the bar held goes back.
+      const focusInBar =
+        active === null || active === root?.ownerDocument.body || barRef.current?.contains(active)
+      const previous = focusBeforeOpenRef.current
+      focusBeforeOpenRef.current = null
+      const foldKey = foldBeforeOpenRef.current
+      foldBeforeOpenRef.current = undefined
+      setIsOpen(false)
+      if (options?.restoreFocus === false || !focusInBar || !root) {
+        return
+      }
+      const usable =
+        previous?.isConnected && root.contains(previous) && !previous.closest('[hidden], [inert]')
+          ? previous
+          : null
+      // Restore an eligible prompt card, including one arriving during find, unless returning to a control inside it.
+      if (focusNativeChatPromptCard(root, usable)) {
+        return
+      }
+      if (usable) {
+        usable.focus({ preventScroll: true })
+        return
+      }
+      if (foldKey) {
+        restoreFocusFrame.current = requestAnimationFrame(() => {
+          const active = root.ownerDocument.activeElement
+          if (
+            !root.isConnected ||
+            (active && active !== root.ownerDocument.body && active !== root)
+          ) {
+            return
+          }
+          const toggle = root.querySelector<HTMLElement>(
+            `[data-native-chat-row-key="${CSS.escape(foldKey)}"] [data-native-chat-bot-fold-toggle]`
+          )
+          if (toggle) {
+            toggle.focus({ preventScroll: true })
+          } else if (!composerRef.current?.focus()) {
+            root.focus({ preventScroll: true })
+          }
+        })
+        return
+      }
+      if (!composerRef.current?.focus()) {
+        root.focus({ preventScroll: true })
+      }
+    },
+    [composerRef, rootRef, setIsOpen]
+  )
 
   const open = useCallback(
     (returnFocusTo = rootRef.current?.ownerDocument.activeElement) => {

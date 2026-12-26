@@ -20,7 +20,7 @@ export function TimelineLinkProvider({
       chatKey,
       searchOpen: isOpen,
       openSearch: open && (() => open()),
-      closeSearch: close
+      closeSearch: () => close()
     }),
     [chatKey, close, isOpen, link, open]
   )

@@ -37,7 +37,8 @@ function SplitNode({
   tabStrip,
   markdownAnnotationsEnabled,
   isTabDragActive,
-  hoveredTabInsertion
+  hoveredTabInsertion,
+  inPeekSheet = false
 }: {
   node: TabGroupLayoutNode
   nodePath: string
@@ -50,6 +51,7 @@ function SplitNode({
   markdownAnnotationsEnabled: boolean
   isTabDragActive: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
+  inPeekSheet?: boolean
 }): React.JSX.Element {
   const stage = useWindowStage(worktreeId)
   const setTabGroupSplitRatio = useAppStore((state) => state.setTabGroupSplitRatio)
@@ -69,7 +71,7 @@ function SplitNode({
         isFocused={isWorktreeActive && node.groupId === focusedGroupId}
         hasSplitGroups={hasSplitGroups}
         isTopEdge={edges.top}
-        stripOnGlass={edges.top && stripsReachWindowBar}
+        stripOnGlass={edges.top && stripsReachWindowBar && !inPeekSheet}
         tabStrip={tabStrip}
         markdownAnnotationsEnabled={markdownAnnotationsEnabled}
         reserveClosedExplorerToggleSpace={edges.top && edges.right && stripsReachWindowBar}
@@ -118,6 +120,7 @@ function SplitNode({
           markdownAnnotationsEnabled={markdownAnnotationsEnabled}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          inPeekSheet={inPeekSheet}
         />
       </div>
       {lifted ? null : (
@@ -129,6 +132,7 @@ function SplitNode({
             isHorizontal &&
             tabStrip === 'attached' &&
             stripsReachWindowBar &&
+            !inPeekSheet &&
             touchesTopEdge(node, edgesByGroupId)
           }
           // Hidden attached strips unmount; re-arm tab-row measurement when the workspace reveals.
@@ -162,6 +166,7 @@ function SplitNode({
           markdownAnnotationsEnabled={markdownAnnotationsEnabled}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          inPeekSheet={inPeekSheet || peek}
         />
       </StageSheet>
     </div>

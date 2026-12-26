@@ -98,7 +98,7 @@ export function TabGroupHeaderStrip({
   return (
     <div
       className={`flex shrink-0 items-stretch ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height) [--tab-strip-height:var(--split-tab-strip-height)]'}`}
-      data-tab-strip-band={stripOnGlass ? 'glass' : 'card'}
+      data-tab-strip-band={stripOnGlass && !lifted ? 'glass' : 'card'}
       style={paneSurface}
       data-tab-group-strip-id={groupId}
       data-worktree-id={worktreeId}
