@@ -3969,8 +3969,6 @@
         "c1d1600362": "Abrir en el navegador",
         "b6329379ca": "Iniciar nuevo espacio de trabajo",
         "054bf695cc": "Borrador",
-        "5b6b2af943": "Reintentando…",
-        "0c0de0fc0e": "No se pudieron cargar los issues de",
         "443f7dd928": "Merge",
         "a7396b05c6": "Checks",
         "f6fa3c97d0": "Revisores",
@@ -4079,7 +4077,6 @@
         "e4b29c5bcf": "Iniciar espacio de trabajo desde PR",
         "67d881244c": "Reanudar espacio de trabajo adjunto a PR",
         "6430594b18": "autor desconocido",
-        "0bfbf62f75": "Reintentar",
         "31f81cc334": "Actualizando trabajo de GitHub...",
         "bc46d8204e": "Selecciona un proyecto para abrirlo en GitHub",
         "d1132848f8": "Selecciona un proyecto de GitHub para abrirlo en GitHub",
@@ -4113,9 +4110,6 @@
         "linearEmptyHasWorktree": "Aún no hay tickets de Linear vinculados a un espacio de trabajo de Knotport. Inicia el trabajo desde un issue de Linear para verlo aquí.",
         "linearOpenAttachedWorkspace": "Abrir el espacio de trabajo vinculado a {{value0}}",
         "linearWorktreesColumn": "Espacios de trabajo",
-        "75a38d7df8": "Los datos de GitHub no están disponibles temporalmente. Su API puede estar caída, limitando las solicitudes o inaccesible. Vuelve a intentarlo en breve.",
-        "noGithubSourceDetected": "No se detectó ninguna fuente GitHub para",
-        "noGithubSourceDetectedHint": "puede que no tenga un remoto de GitHub o que no se haya podido determinar el origen.",
         "loadPageUnreachable": "La página {{value0}} está más allá de lo que la búsqueda de GitHub puede devolver.",
         "loadPageFailed": "No se pudo cargar la página {{value0}} desde GitHub.",
         "loadPageNoMoreResults": "No hay más resultados en la página {{value0}}.",
@@ -9145,8 +9139,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "Finalizar sesión {{value0}}",
           "2896a50f50": "Ir a la terminal {{value0}}",
-          "e26a60d9eb": "Sin sesiones.",
-          "39c53d6d74": "Cargando…",
           "5ed15e778c": "Reiniciar servicio",
           "3282db098c": "Finalizar todas las sesiones",
           "b3b1cc5708": "Actualizar",
@@ -9155,7 +9147,6 @@
           "8dbd96b463": "No se pudo finalizar la sesión.",
           "0735b7a586": "No se pudo cerrar la sesión; es posible que ya haya desaparecido.",
           "bfba05dccd": "Sesión finalizada.",
-          "c535cbdd09": "No se pudieron cargar las sesiones.",
           "0e07cc838b": "Administrar sesiones"
         },
         "McpConfigFileRow": {
@@ -9630,7 +9621,6 @@
           "6cb6eae14f": "No se pudo guardar el runtime.",
           "serverAlreadyPaired": "Este servidor ya está emparejado como {{value0}}; se actualizó su conexión.",
           "0c55a47480": "Se requieren nombre y código de emparejamiento.",
-          "e6410d72c3": "No se pudieron cargar los runtimes.",
           "6ef71985da": "Sin punto final",
           "ed3e3f069d": "Esto elimina el servidor guardado de Knotport. No cambia el host predeterminado para proyectos nuevos.",
           "d25f0688b1": "Eliminar",
@@ -9899,11 +9889,9 @@
           "b4ba0ce33d": "Destino actualizado",
           "4db9afce1c": "El puerto debe estar entre 1 y 65535",
           "0e5aa04161": "Se requiere un host o alias de configuración SSH",
-          "f1fc50dad2": "No se pudieron cargar destinos SSH",
           "0cda732f43": "La prueba de conexión falló",
           "syncedServerSingular": "Sincronización completada: {{count}} host",
           "syncedServerPlural": "Sincronización completada: {{count}} hosts",
-          "noFilterMatch": "Ningún host coincide.",
           "addHost": "Añadir host",
           "alreadyInSync": "~/.ssh/config ya está sincronizado"
         },
@@ -12484,7 +12472,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "No se pudieron cargar las recetas.",
           "copyError": "No se pudo copiar el prompt.",
           "skillDescription": "Configura, construye, autentica y valida recetas de entornos del repositorio.",
           "whatTitle": "Lo que la skill hace contigo",
@@ -12496,8 +12483,6 @@
           "copied": "Copiado",
           "recipes": "Recetas",
           "recipesHelp": "Las recetas de knotport.yaml y de los plugins activados aparecen aquí, listas para iniciar un espacio de trabajo.",
-          "checking": "Comprobando recetas…",
-          "none": "Aún no se han encontrado recetas.",
           "cloudVmSkillTitle": "Skill de configuración de VM en la nube",
           "cloudVmRefresh": "Actualizar recetas de VM en la nube",
           "setUpWithAgent": "Configurar con un agente",
@@ -20621,7 +20606,8 @@
         },
         "empty": {
           "title": "Iniciar un chat con {{value0}}",
-          "subtitle": "Pídale a {{value0}} que inspeccione el código, explique el resultado o realice un cambio."
+          "subtitle": "Pídale a {{value0}} que inspeccione el código, explique el resultado o realice un cambio.",
+          "defaultAgent": "el agente"
         }
       },
       "stop": "Detener el agente",
@@ -23578,7 +23564,6 @@
         "lastSeen": "Visto por última vez el {{date}}",
         "notConnectedYet": "Aún sin conectar",
         "noDevices": "Todavía no hay teléfonos emparejados con este ordenador.",
-        "loadingDevices": "Cargando teléfonos emparejados…",
         "gatewayConnected": "{{gateway}} · Conectado",
         "gatewayConnecting": "{{gateway}} · Conectando…",
         "getApp": "Obtener la app",
@@ -23599,7 +23584,6 @@
       "attention": "Te necesita",
       "working": "Working",
       "idle": "Idle",
-      "empty": "None",
       "done": "Finalizado"
     },
     "title": "Agents",
@@ -27941,8 +27925,6 @@
         "close": "Cerrar",
         "checking": "Comprobando Linear…",
         "retry": "Reintentar",
-        "install": "Knotport aún no está instalado en {{workspace}}. Un administrador de Linear lo instala una vez para todos.",
-        "installing": "Esperando la instalación…",
         "noInstallYet": "Knotport aún no está instalado allí.",
         "finish": "Listo",
         "title": "Agregar {{name}} a Linear",
@@ -28027,7 +28009,6 @@
         "close": "Cerrar",
         "checking": "Comprobando GitHub…",
         "retry": "Reintentar",
-        "installing": "Esperando la instalación o la aprobación de un propietario de la organización…",
         "finish": "Listo",
         "pushesAsYou": "{{name}} hace push del código desde este equipo con tus propias credenciales de git.",
         "addMore": "Agregar repositorios o una organización",
@@ -29731,7 +29712,6 @@
       "recentCalls": "Llamadas recientes",
       "showFewer": "Mostrar menos",
       "showAll": "Mostrar todo",
-      "noCalls": "Aún no hay llamadas.",
       "cancel": "Cancelar",
       "secret": {
         "saved": "Secreto de firma guardado",
@@ -31795,9 +31775,6 @@
     "composer": {
       "hint": "Haz una pregunta rápida o inicia una conversación."
     },
-    "noBot": {
-      "text": "Crea un bot para iniciar una conversación."
-    },
     "recipient": {
       "bots": "Bots",
       "change": "Enviar a {{name}}. Cambiar destinatario",
@@ -32321,7 +32298,6 @@
       "shareExternalAction": "Compartir un enlace de OpenAI o Claude",
       "searchMyPlaceholder": "Filtrar mis artefactos…",
       "clearSearch": "Borrar búsqueda",
-      "noMatches": "Ningún artefacto coincide con el filtro actual.",
       "clearFilters": "Limpiar filtros",
       "lanNodeBadge": "Nodo LAN",
       "publishedBadge": "Knotport Network",
@@ -32595,6 +32571,177 @@
       "phoneDescription": "Aprueba y escribe a los bots desde cualquier sitio",
       "networkTitle": "Knotport Network",
       "networkDescription": "Publica y encuentra herramientas creadas con IA"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "Sin agentes",
+      "noAgents": "Aún no hay agentes",
+      "noAgentsDescription": "Los agentes que inicies en cualquier espacio de trabajo aparecerán aquí por estado.",
+      "noMatchDescription": "Borra la búsqueda o los filtros para ver todos los agentes.",
+      "noMatchFilters": "Ningún agente coincide con estos filtros",
+      "noMatchQuery": "Ningún agente coincide con «{{query}}»"
+    },
+    "associatedTab": {
+      "startFailed": "No se pudo iniciar {{title}}",
+      "startFailedDescription": "El chat no se inició. Tu conversación no cambió."
+    },
+    "automations": {
+      "runsLoadFailed": "No se pudieron cargar las ejecuciones",
+      "runsLoadFailedDescription": "No se perdió nada; inténtalo de nuevo en un momento.",
+      "runsNoMatchDescription": "Limpia los filtros para ver todas las ejecuciones.",
+      "runsNoMatchFilters": "Ninguna ejecución coincide con estos filtros",
+      "runsNoMatchQuery": "Ninguna ejecución coincide con «{{query}}»"
+    },
+    "bots": {
+      "goalsLoadFailed": "No se pudieron cargar los objetivos",
+      "noApps": "Aún no hay apps",
+      "noAppsDescription": "Las apps que agregues a {{bot}} aparecerán aquí.",
+      "webhooksLoadFailed": "No se pudieron cargar los webhooks"
+    },
+    "browser": {
+      "sitePermissionsLoadFailed": "No se pudieron cargar los permisos del sitio"
+    },
+    "chat": {
+      "conversationNoun": "la conversación",
+      "loadFailed": "No se pudo cargar la conversación",
+      "loadFailedDescription": "No se pudo leer la transcripción; no se perdió nada.",
+      "openTerminal": "Abrir terminal"
+    },
+    "clearFilters": "Limpiar filtros",
+    "clearSearch": "Borrar búsqueda",
+    "cloudVm": {
+      "noRecipes": "Aún no hay recetas de VM en la nube",
+      "recipesLoadFailed": "No se pudieron cargar las recetas de VM en la nube"
+    },
+    "details": "Detalles",
+    "documents": {
+      "commentsLoadFailed": "No se pudieron cargar los comentarios",
+      "loadingComments": "Cargando comentarios",
+      "noComments": "Aún no hay comentarios",
+      "noVersions": "Aún no hay versiones",
+      "versionsLoadFailed": "No se pudieron cargar las versiones"
+    },
+    "failed": {
+      "forbidden": "Revisa los permisos de tu cuenta e inténtalo de nuevo.",
+      "generic": "No se perdió nada; inténtalo de nuevo en un momento.",
+      "notFound": "Es posible que se haya movido o eliminado. No se perdió nada.",
+      "timeout": "La solicitud tardó demasiado en responder. No se perdió nada; inténtalo de nuevo en un momento.",
+      "title": "No se pudo cargar {{thing}}",
+      "tooLarge": "Supera el límite de tamaño que Knotport puede mostrar aquí.",
+      "unauthenticated": "Vuelve a iniciar sesión para continuar. No se perdió nada.",
+      "unreachable": "Comprueba tu conexión e inténtalo de nuevo. No se perdió nada."
+    },
+    "github": {
+      "installDescription": "Instala la app de Knotport en GitHub para elegir repositorios.",
+      "itemLoadFailed": "No se pudo cargar este elemento",
+      "itemNoun": "este elemento",
+      "noRepositories": "Aún no hay repositorios",
+      "prLoadFailed": "No se pudo cargar este pull request",
+      "prNoun": "este pull request",
+      "repoIssuesLoadFailed": "No se pudieron cargar los issues de {{owner}}/{{repo}}",
+      "sourceNotFound": "No se encontró una fuente de GitHub para {{label}}",
+      "unreachable": "No se pudo conectar con GitHub",
+      "workEmpty": "Aún no hay trabajo de GitHub",
+      "workEmptyDescription": "Los issues y pull requests de tus proyectos seleccionados aparecerán aquí.",
+      "workLoadFailed": "No se pudo cargar el trabajo de GitHub",
+      "workNoMatch": "Ningún trabajo de GitHub coincide con «{{query}}»",
+      "workNoMatchDescription": "Cambia la búsqueda o bórrala.",
+      "workNoun": "el trabajo de GitHub"
+    },
+    "goals": {
+      "loadGoalFailed": "No se pudo cargar este objetivo",
+      "loadSignalsFailed": "No se pudieron cargar las señales",
+      "loadingGoal": "Cargando objetivo",
+      "loadingSignals": "Cargando señales",
+      "noProposals": "Aún no hay propuestas",
+      "noSignalsDescription": "Aquí solo aparecen novedades desde que comenzó este objetivo.",
+      "noSignalsTitle": "Aún no hay señales",
+      "noneTitle": "Aún no hay objetivos"
+    },
+    "kpUi": {
+      "noChartData": "Sin datos para este gráfico",
+      "noDiagramData": "Sin datos para este diagrama",
+      "noOptions": "Sin opciones",
+      "noRows": "Sin filas",
+      "selectPlaceholder": "Seleccionar…"
+    },
+    "linear": {
+      "noInstall": "Aún no está instalado en {{workspace}}",
+      "noInstallDescription": "Un administrador de Linear instala Knotport una vez para todos."
+    },
+    "mcpServers": {
+      "noneAddedDescription": "Los servidores que agregues desde el catálogo aparecerán aquí.",
+      "noneAddedTitle": "Aún no hay servidores agregados"
+    },
+    "menu": {
+      "noMatchesQuery": "Sin resultados para «{{query}}»",
+      "noResults": "Sin resultados"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "No se pudieron cargar los teléfonos vinculados"
+    },
+    "network": {
+      "noMatchDescription": "Limpia los filtros para ver todo lo que publicaste.",
+      "noMatchFilters": "Ningún elemento publicado coincide con estos filtros",
+      "noMatchQuery": "Ningún elemento publicado coincide con «{{query}}»",
+      "publishedLoadFailed": "No se pudieron cargar tus elementos publicados",
+      "publishedLoadFailedDescription": "No se perdió nada; comprueba tu conexión e inténtalo de nuevo."
+    },
+    "noAccess": {
+      "forbidden": "No tienes acceso a {{thing}}",
+      "signIn": "Inicia sesión para ver {{thing}}",
+      "tooLarge": "{{thing}} es demasiado grande para mostrarlo"
+    },
+    "nothingLost": "No se perdió nada.",
+    "people": {
+      "unreachable": "No se pudo conectar con Knotport"
+    },
+    "prPicker": {
+      "loadFailed": "No se pudieron cargar las opciones"
+    },
+    "retry": "Intentar de nuevo",
+    "servers": {
+      "empty": "Aún no hay servidores",
+      "loadFailed": "No se pudieron cargar los servidores"
+    },
+    "sessions": {
+      "empty": "Aún no hay sesiones",
+      "loadFailed": "No se pudieron cargar las sesiones"
+    },
+    "ssh": {
+      "loadFailed": "No se pudieron cargar los hosts SSH",
+      "noMatch": "Ningún host SSH coincide con «{{query}}»"
+    },
+    "startPage": {
+      "noBots": "Aún no hay Bots",
+      "noBotsDescription": "Crea un Bot para iniciar una conversación."
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "No se pudo iniciar Knotport",
+      "unavailableDescription": "El backend local está desactivado en esta compilación.",
+      "unavailableTitle": "Knotport no está disponible en esta ventana"
+    },
+    "web": {
+      "connectFailed": "No se pudo conectar con este servidor de Knotport",
+      "serverNoun": "este servidor de Knotport"
+    },
+    "webhooks": {
+      "callsLoadFailed": "No se pudieron cargar las llamadas recientes",
+      "loadingCalls": "Cargando llamadas recientes",
+      "noCalls": "Aún no hay llamadas"
+    },
+    "privateChat": {
+      "messageNoun": "el mensaje",
+      "sendFailed": "No se pudo enviar el mensaje",
+      "sendFailedDescription": "No se pudo enviar el mensaje. Inténtalo de nuevo."
+    }
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "Ingresa una URL o un código de vinculación de Knotport válido.",
+      "mixedContentWebSocket": "Esta página HTTPS no puede conectarse a un servidor Knotport ws:// sin cifrar. Abre el cliente web por HTTP o vincúlalo con un extremo wss://."
     }
   }
 }

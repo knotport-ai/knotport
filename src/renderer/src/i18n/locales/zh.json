@@ -4339,8 +4339,6 @@
         "c1d1600362": "在浏览器中打开",
         "b6329379ca": "启动新工作区",
         "054bf695cc": "草稿",
-        "5b6b2af943": "正在重试...",
-        "0c0de0fc0e": "无法加载议题，来源",
         "443f7dd928": "合并",
         "a7396b05c6": "检查项",
         "f6fa3c97d0": "评审人",
@@ -4449,7 +4447,6 @@
         "e4b29c5bcf": "从 PR 启动工作区",
         "67d881244c": "恢复关联 PR 的工作区",
         "6430594b18": "作者不详",
-        "0bfbf62f75": "重试",
         "31f81cc334": "正在刷新 GitHub 工作...",
         "bc46d8204e": "选择一个项目在 GitHub 中打开",
         "d1132848f8": "选择一个 GitHub 项目在 GitHub 中打开",
@@ -4483,9 +4480,6 @@
         "linearEmptyHasWorktree": "还没有关联到 Knotport 工作区的 Linear 工单，从 Linear 议题开始工作后会显示在这里",
         "linearOpenAttachedWorkspace": "打开关联到 {{value0}} 的工作区",
         "linearWorktreesColumn": "工作区",
-        "75a38d7df8": "GitHub 数据暂时不可用，其 API 可能已宕机、被限流或无法访问，请稍后重试",
-        "noGithubSourceDetected": "未检测到 GitHub 来源：",
-        "noGithubSourceDetectedHint": "它可能没有 GitHub 远程仓库，或来源无法解析",
         "loadPageUnreachable": "第 {{value0}} 页超出了 GitHub 搜索可返回的范围",
         "loadPageFailed": "无法从 GitHub 加载第 {{value0}} 页",
         "loadPageNoMoreResults": "第 {{value0}} 页没有更多结果",
@@ -9313,8 +9307,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "终止会话 {{value0}}",
           "2896a50f50": "前往终端 {{value0}}",
-          "e26a60d9eb": "没有会话",
-          "39c53d6d74": "加载中…",
           "5ed15e778c": "重新启动守护进程",
           "3282db098c": "终止所有会话",
           "b3b1cc5708": "刷新",
@@ -9323,7 +9315,6 @@
           "8dbd96b463": "无法终止会话",
           "0735b7a586": "无法终止会话——它可能已经消失了",
           "bfba05dccd": "终止会话",
-          "c535cbdd09": "无法加载会话",
           "0e07cc838b": "管理会话"
         },
         "McpConfigFileRow": {
@@ -9800,7 +9791,6 @@
           "6cb6eae14f": "无法保存运行时环境",
           "serverAlreadyPaired": "此服务器已作为 {{value0}} 配对，已更新其连接",
           "0c55a47480": "需要名称和配对代码",
-          "e6410d72c3": "无法加载运行时环境",
           "6ef71985da": "无终点",
           "ed3e3f069d": "这会从 Knotport 中移除已保存的服务器，不会更改新项目的默认主机",
           "d25f0688b1": "移除",
@@ -10069,11 +10059,9 @@
           "b4ba0ce33d": "目标已更新",
           "4db9afce1c": "端口必须介于 1 和 65535 之间",
           "0e5aa04161": "需要主机或 SSH 配置别名",
-          "f1fc50dad2": "无法加载 SSH 目标",
           "0cda732f43": "连接测试失败",
           "syncedServerSingular": "已同步 {{count}} 台服务器",
           "syncedServerPlural": "已同步 {{count}} 台服务器",
-          "noFilterMatch": "没有匹配的主机",
           "addHost": "添加主机",
           "alreadyInSync": "~/.ssh/config 已是最新同步状态"
         },
@@ -12687,7 +12675,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "无法加载环境模板",
           "copyError": "无法复制提示词",
           "skillDescription": "设置、构建、认证并验证仓库自带的环境模板",
           "whatTitle": "此技能会与你一起完成",
@@ -12699,8 +12686,6 @@
           "copied": "已复制",
           "recipes": "环境模板",
           "recipesHelp": "knotport.yaml 和已启用插件中的配方会显示在这里，可用于启动工作区",
-          "checking": "正在检查环境模板...",
-          "none": "还没有找到环境模板",
           "cloudVmSkillTitle": "云虚拟机设置技能",
           "cloudVmRefresh": "刷新云虚拟机环境模板",
           "setUpWithAgent": "用智能体设置",
@@ -20617,7 +20602,8 @@
         },
         "empty": {
           "title": "开始与 {{value0}} 聊天",
-          "subtitle": "让 {{value0}} 检查代码、解释输出或进行修改"
+          "subtitle": "让 {{value0}} 检查代码、解释输出或进行修改",
+          "defaultAgent": "该智能体"
         }
       },
       "stop": "停止代理",
@@ -23731,7 +23717,6 @@
         "lastSeen": "上次在线 {{date}}",
         "notConnectedYet": "尚未连接",
         "noDevices": "这台电脑还没有配对任何手机。",
-        "loadingDevices": "正在加载已配对的手机…",
         "gatewayConnected": "{{gateway}} · 已连接",
         "gatewayConnecting": "{{gateway}} · 正在连接…",
         "getApp": "获取应用",
@@ -23793,7 +23778,6 @@
       "attention": "需要你",
       "working": "工作中",
       "idle": "空闲",
-      "empty": "无",
       "done": "已完成"
     },
     "title": "代理",
@@ -30258,7 +30242,6 @@
       "recentCalls": "最近调用",
       "showFewer": "收起",
       "showAll": "显示全部",
-      "noCalls": "尚无调用",
       "cancel": "取消",
       "secret": {
         "saved": "签名密钥已保存",
@@ -30436,7 +30419,6 @@
         "close": "关闭",
         "checking": "正在检查 GitHub…",
         "retry": "重试",
-        "installing": "正在等待安装完成或组织所有者批准…",
         "finish": "完成",
         "pushesAsYou": "{{name}} 会使用你自己的 git 凭据从此电脑推送代码",
         "addMore": "添加仓库或组织",
@@ -30846,8 +30828,6 @@
         "close": "关闭",
         "checking": "正在检查 Linear…",
         "retry": "重试",
-        "install": "Knotport 尚未安装到 {{workspace}}。Linear 管理员只需为所有人安装一次",
-        "installing": "正在等待安装…",
         "noInstallYet": "Knotport 尚未安装到该工作区",
         "finish": "完成",
         "title": "将 {{name}} 添加到 Linear",
@@ -31547,7 +31527,6 @@
       "back": "返回",
       "resume": "继续“{{title}}”",
       "pause": "暂停“{{title}}”",
-      "detailFailed": "无法读取这个目标。",
       "forNextDigest": "还有 {{count}} 条留到下次摘要",
       "sources": "来源：{{sources}}",
       "viewRaw": "查看全部原始信号",
@@ -31590,10 +31569,8 @@
       "archived": "已归档",
       "evidence_one": "为什么？· {{count}} 条相关信号",
       "evidence_other": "为什么？· {{count}} 条相关信号",
-      "evidenceFailed": "无法读取这些信号。",
       "rawTitle": "“{{title}}”的信号",
       "rawDescription": "各个来源带来的信息，最新的在前。7–14 天没有新动静的信号会自动归档。",
-      "rawEmpty": "还没有内容。这里只显示目标开始之后的新消息。",
       "changeFailed": "无法更改这个目标，请重试。",
       "enableFailed": "无法启用这个目标，请重试。",
       "answerFailed": "无法发送你的答复，请重试。",
@@ -32656,9 +32633,6 @@
     "composer": {
       "hint": "有问题就问，或开始一段对话。"
     },
-    "noBot": {
-      "text": "创建一个 Bot 即可开始对话。"
-    },
     "recipient": {
       "bots": "Bots",
       "change": "发送给 {{name}}。更换收件人",
@@ -33283,7 +33257,6 @@
       "shareExternalAction": "分享 OpenAI 或 Claude 链接",
       "searchMyPlaceholder": "筛选我的发布…",
       "clearSearch": "清除搜索",
-      "noMatches": "没有匹配当前筛选条件的已发布内容。",
       "clearFilters": "清除筛选",
       "lanNodeBadge": "局域网节点",
       "publishedBadge": "Knotport Network",
@@ -33873,8 +33846,6 @@
       "commentOn": "评论“{{quote}}”",
       "commentGeneral": "评论此文档",
       "postComment": "评论",
-      "commentsUnavailable": "评论不可用。",
-      "noComments": "暂无评论。",
       "deletedAuthor": "已删除的账号",
       "jumpToComment": "显示“{{quote}}”",
       "commentedTextGone": "被评论的文字已删除。",
@@ -33896,7 +33867,6 @@
       "saveVersion": "保存版本",
       "versionName": "版本名称",
       "save": "保存",
-      "noVersions": "暂无已保存的版本。",
       "restoredVersion": "已恢复",
       "activePeople": "正在查看此文档的人",
       "someone": "某人",
@@ -34219,6 +34189,177 @@
       "phoneDescription": "外出时也能审批并给 Bot 发消息",
       "networkTitle": "Knotport Network",
       "networkDescription": "发布和发现 AI 构建的工具"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "无智能体",
+      "noAgents": "尚无智能体",
+      "noAgentsDescription": "在任意工作区中启动的智能体会按状态显示在这里。",
+      "noMatchDescription": "清除搜索或筛选以查看所有智能体。",
+      "noMatchFilters": "没有符合这些筛选条件的智能体",
+      "noMatchQuery": "没有与“{{query}}”匹配的智能体"
+    },
+    "associatedTab": {
+      "startFailed": "无法启动 {{title}}",
+      "startFailedDescription": "对话未能启动，你的聊天记录未受影响。"
+    },
+    "automations": {
+      "runsLoadFailed": "无法加载运行记录",
+      "runsLoadFailedDescription": "没有数据丢失，请稍后再试。",
+      "runsNoMatchDescription": "清除筛选以查看所有运行记录。",
+      "runsNoMatchFilters": "没有符合这些筛选条件的运行记录",
+      "runsNoMatchQuery": "没有与“{{query}}”匹配的运行记录"
+    },
+    "bots": {
+      "goalsLoadFailed": "无法加载目标",
+      "noApps": "尚无应用",
+      "noAppsDescription": "你为 {{bot}} 添加的应用会显示在这里。",
+      "webhooksLoadFailed": "无法加载 Webhook"
+    },
+    "browser": {
+      "sitePermissionsLoadFailed": "无法加载网站权限"
+    },
+    "chat": {
+      "conversationNoun": "对话",
+      "loadFailed": "无法加载对话",
+      "loadFailedDescription": "无法读取对话记录，没有内容丢失。",
+      "openTerminal": "打开终端"
+    },
+    "clearFilters": "清除筛选",
+    "clearSearch": "清除搜索",
+    "cloudVm": {
+      "noRecipes": "尚无云虚拟机配方",
+      "recipesLoadFailed": "无法加载云虚拟机配方"
+    },
+    "details": "详情",
+    "documents": {
+      "commentsLoadFailed": "无法加载评论",
+      "loadingComments": "正在加载评论",
+      "noComments": "尚无评论",
+      "noVersions": "尚无版本",
+      "versionsLoadFailed": "无法加载版本"
+    },
+    "failed": {
+      "forbidden": "请检查你的账号权限后重试。",
+      "generic": "没有数据丢失，请稍后再试。",
+      "notFound": "该内容可能已被移动或删除，没有数据丢失。",
+      "timeout": "请求响应超时。没有数据丢失，请稍后再试。",
+      "title": "无法加载{{thing}}",
+      "tooLarge": "已超出 Knotport 在此可显示的大小上限。",
+      "unauthenticated": "请重新登录以继续，没有数据丢失。",
+      "unreachable": "请检查网络连接后重试，没有数据丢失。"
+    },
+    "github": {
+      "installDescription": "在 GitHub 上安装 Knotport 应用以选择仓库。",
+      "itemLoadFailed": "无法加载此条目",
+      "itemNoun": "此条目",
+      "noRepositories": "尚无仓库",
+      "prLoadFailed": "无法加载此拉取请求",
+      "prNoun": "此拉取请求",
+      "repoIssuesLoadFailed": "无法加载 {{owner}}/{{repo}} 的议题",
+      "sourceNotFound": "找不到 {{label}} 对应的 GitHub 来源",
+      "unreachable": "无法连接 GitHub",
+      "workEmpty": "尚无 GitHub 工作项",
+      "workEmptyDescription": "所选项目中的议题和拉取请求将显示在这里。",
+      "workLoadFailed": "无法加载 GitHub 工作项",
+      "workNoMatch": "没有与“{{query}}”匹配的 GitHub 工作项",
+      "workNoMatchDescription": "更改或清除搜索条件。",
+      "workNoun": "GitHub 工作项"
+    },
+    "goals": {
+      "loadGoalFailed": "无法加载此目标",
+      "loadSignalsFailed": "无法加载信号",
+      "loadingGoal": "正在加载目标",
+      "loadingSignals": "正在加载信号",
+      "noProposals": "尚无提议",
+      "noSignalsDescription": "这里仅显示此目标开始后的新动态。",
+      "noSignalsTitle": "尚无信号",
+      "noneTitle": "尚无目标"
+    },
+    "kpUi": {
+      "noChartData": "此图表暂无数据",
+      "noDiagramData": "此图示暂无数据",
+      "noOptions": "无选项",
+      "noRows": "无数据行",
+      "selectPlaceholder": "请选择…"
+    },
+    "linear": {
+      "noInstall": "{{workspace}} 尚未安装",
+      "noInstallDescription": "由 Linear 管理员为所有人安装一次 Knotport 即可。"
+    },
+    "mcpServers": {
+      "noneAddedDescription": "从目录中添加的服务器会显示在这里。",
+      "noneAddedTitle": "尚未添加服务器"
+    },
+    "menu": {
+      "noMatchesQuery": "没有与“{{query}}”匹配的结果",
+      "noResults": "无结果"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "无法加载已配对手机"
+    },
+    "network": {
+      "noMatchDescription": "清除筛选以查看你发布的所有内容。",
+      "noMatchFilters": "没有符合这些筛选条件的已发布内容",
+      "noMatchQuery": "没有与“{{query}}”匹配的已发布内容",
+      "publishedLoadFailed": "无法加载你的已发布内容",
+      "publishedLoadFailedDescription": "没有数据丢失，请检查网络连接后重试。"
+    },
+    "noAccess": {
+      "forbidden": "你无权访问{{thing}}",
+      "signIn": "登录以查看{{thing}}",
+      "tooLarge": "{{thing}}过大，无法显示"
+    },
+    "nothingLost": "没有数据丢失。",
+    "people": {
+      "unreachable": "无法连接 Knotport"
+    },
+    "prPicker": {
+      "loadFailed": "无法加载选项"
+    },
+    "retry": "重试",
+    "servers": {
+      "empty": "尚无服务器",
+      "loadFailed": "无法加载服务器"
+    },
+    "sessions": {
+      "empty": "尚无会话",
+      "loadFailed": "无法加载会话"
+    },
+    "ssh": {
+      "loadFailed": "无法加载 SSH 主机",
+      "noMatch": "没有与“{{query}}”匹配的 SSH 主机"
+    },
+    "startPage": {
+      "noBots": "尚无 Bot",
+      "noBotsDescription": "创建一个 Bot 即可开始对话。"
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "无法启动 Knotport",
+      "unavailableDescription": "此构建版本已关闭本地后端。",
+      "unavailableTitle": "Knotport 在此窗口不可用"
+    },
+    "web": {
+      "connectFailed": "无法连接到此 Knotport 服务器",
+      "serverNoun": "此 Knotport 服务器"
+    },
+    "webhooks": {
+      "callsLoadFailed": "无法加载最近调用",
+      "loadingCalls": "正在加载最近调用",
+      "noCalls": "尚无调用"
+    },
+    "privateChat": {
+      "messageNoun": "消息",
+      "sendFailed": "无法发送消息",
+      "sendFailedDescription": "消息未能发送，请重试。"
+    }
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "请输入有效的 Knotport 配对 URL 或配对码。",
+      "mixedContentWebSocket": "此 HTTPS 页面无法连接到未加密的 ws:// Knotport 服务器。请通过 HTTP 打开网页端，或与 wss:// 端点配对。"
     }
   }
 }

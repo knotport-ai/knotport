@@ -1652,8 +1652,6 @@
         "0aa8525950": "Model",
         "0b65d3fb2c": "Search Linear projects...",
         "0b9b04f4b5": "Type or choose a user",
-        "0bfbf62f75": "Retry",
-        "0c0de0fc0e": "Couldn't load issues from",
         "0c8df28045": "Next page",
         "0cbf7e5cf3": "Linear task mode",
         "0eacf48491": "Loading…",
@@ -1700,7 +1698,6 @@
         "585dba2989": "Unable to open the workspace attached to this issue.",
         "592a55611b": "Try selecting more teams or refreshing; team filters apply to the current fetched issue set.",
         "5af6f0ae5b": "Select team",
-        "5b6b2af943": "Retrying…",
         "5d2d835467": "Ordering",
         "5d4fd69a6a": "Recently active in this pull request",
         "5ebff3a0aa": "None",
@@ -1727,7 +1724,6 @@
         "733b8f2421": "Linear / Views",
         "7437e340b4": "Failed to create issue.",
         "745ae567d4": "\"{{value0}}\" is not available for {{value1}}",
-        "75a38d7df8": "GitHub data is temporarily unavailable. Its API may be down, rate-limited, or unreachable. Please try again shortly.",
         "7698af5263": "Mine",
         "7753652524": "Resume",
         "7d08e8be0f": "Start",
@@ -1892,8 +1888,6 @@
         "memberCount_one": "{{count}} member",
         "memberCount_other": "{{count}} members",
         "noGitHubRepositoryContext": "No GitHub repository context available for this issue.",
-        "noGithubSourceDetected": "No GitHub source detected for",
-        "noGithubSourceDetectedHint": "it may have no GitHub remote, or the source could not be resolved.",
         "noMatchingIssuesLoaded": "No matching issues loaded.",
         "projectsFailedToLoad_one": "{{failed}} of {{count}} project failed to load",
         "projectsFailedToLoad_other": "{{failed}} of {{count}} projects failed to load",
@@ -8592,14 +8586,11 @@
           "untrackedRuntimeHint": "Knotport never received this VM’s details. Cleanup runs destroy with only instance ID {{instanceId}}; if it fails, delete the VM in your provider, then remove it from this list."
         },
         "EphemeralVmsPane": {
-          "checking": "Checking recipes...",
           "cloudVmRefresh": "Refresh Cloud VM recipes",
           "cloudVmSkillTitle": "Cloud VM setup skill",
           "copied": "Copied",
           "copy": "Copy",
           "copyError": "Could not copy the prompt.",
-          "loadError": "Could not load recipes.",
-          "none": "No recipes found yet.",
           "promptHint": "In any workspace, ask your agent:",
           "recipes": "Recipes",
           "recipesHelp": "Recipes from knotport.yaml and enabled plugins show up here, ready to launch a workspace on.",
@@ -8929,15 +8920,12 @@
           "2896a50f50": "Go to terminal {{value0}}",
           "3282db098c": "Kill all sessions",
           "33c2a1e1b4": "Kill session {{value0}}",
-          "39c53d6d74": "Loading…",
           "5ed15e778c": "Restart daemon",
           "7c4889a724": "Recover from a frozen or misbehaving terminal by killing sessions or restarting the underlying daemon.",
           "8dbd96b463": "Couldn’t kill session.",
           "a795a9552a": "Sessions",
           "b3b1cc5708": "Refresh",
-          "bfba05dccd": "Killed session.",
-          "c535cbdd09": "Couldn’t load sessions.",
-          "e26a60d9eb": "No sessions."
+          "bfba05dccd": "Killed session."
         },
         "McpConfigFileRow": {
           "b145eb6009": "env:",
@@ -10201,7 +10189,6 @@
           "d2e00809e4": "Switch",
           "disconnect": "Disconnect",
           "disconnectedServer": "Disconnected from {{value0}}.",
-          "e6410d72c3": "Failed to load runtime environments.",
           "ed3e3f069d": "This removes the saved server from Knotport. It does not change the default host for new projects.",
           "hostModelCapabilityMissing": "Host model support: update server for {{value0}}",
           "hostModelCapabilityProjectSetup": "project setup",
@@ -10560,10 +10547,8 @@
           "c0f1c80166": "No SSH targets configured.",
           "c2a69510e3": "Failed to remove target",
           "e95d5ae10e": "Connection failed",
-          "f1fc50dad2": "Failed to load SSH targets",
           "f495689b82": "Import failed",
           "f602009125": "Target added",
-          "noFilterMatch": "No hosts match.",
           "syncedServerPlural": "Synced {{count}} servers",
           "syncedServerSingular": "Synced {{count}} server"
         },
@@ -13212,7 +13197,6 @@
           "needsUpdate": "Needs update",
           "neverConnected": "Never connected",
           "newerThanApp": "Newer than this app (v{{version}})",
-          "noServers": "No servers",
           "notShared": "Not shared",
           "oneActiveLink": "1 active link",
           "overYourSsh": "Over your SSH connection",
@@ -20237,7 +20221,6 @@
         "finish": "Done",
         "finishInYourBrowser": "Finish in your browser…",
         "installApp": "Install app",
-        "installing": "Waiting for the install, or for an owner of the organization to approve…",
         "isOn": "{{name}} is on GitHub",
         "manage": "Manage",
         "new": "New",
@@ -21263,8 +21246,6 @@
         "copied": "Link copied.",
         "copyForAdmin": "Copy admin link",
         "finish": "Done",
-        "install": "Knotport is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.",
-        "installing": "Waiting for the install…",
         "isOn": "{{name}} is on Linear",
         "noInstallYet": "Knotport isn’t installed there yet.",
         "orLabel": "or add the label",
@@ -22854,7 +22835,6 @@
       "howToCallText": "Any tool or script can POST to a hook’s URL. Each hook starts one automation, and its results go wherever that automation sends them. To add one, tell {{bot}} <code>Set up a webhook that…</code>",
       "lastCallLower": "last call {{ago}}",
       "name": "Webhooks",
-      "noCalls": "No calls yet.",
       "noCallsLower": "no calls yet",
       "onlyWhen": "Only when",
       "orphanedNote": "{{bot}}’s Knotport no longer lists this automation, so calls aren’t run.",
@@ -23123,7 +23103,6 @@
       "back": "Back",
       "resume": "Resume {{title}}",
       "pause": "Pause {{title}}",
-      "detailFailed": "Could not read this goal.",
       "forNextDigest": "{{count}} more for the next digest",
       "sources": "Reads {{sources}}",
       "viewRaw": "View all raw signals",
@@ -23166,10 +23145,8 @@
       "archived": "archived",
       "evidence_one": "Why? · {{count}} linked signal",
       "evidence_other": "Why? · {{count}} linked signals",
-      "evidenceFailed": "Could not read these signals.",
       "rawTitle": "Signals for “{{title}}”",
       "rawDescription": "What its sources brought in, newest first. Signals are archived after 7–14 days without news.",
-      "rawEmpty": "Nothing yet. Only news since this goal began shows up here.",
       "changeFailed": "Could not change that goal. Try again.",
       "enableFailed": "Could not turn on that goal. Try again.",
       "answerFailed": "Could not send that answer. Try again.",
@@ -25875,7 +25852,8 @@
       "state": {
         "empty": {
           "subtitle": "Ask {{value0}} to inspect code, explain output, or make a change.",
-          "title": "Start a chat with {{value0}}"
+          "title": "Start a chat with {{value0}}",
+          "defaultAgent": "the agent"
         },
         "error": {
           "subtitle": "The transcript could not be read. Toggle back to the terminal to keep working.",
@@ -27925,7 +27903,6 @@
         "lastSeen": "Last seen {{date}}",
         "notConnectedYet": "Not connected yet",
         "noDevices": "No phones are paired with this computer yet.",
-        "loadingDevices": "Loading paired phones…",
         "gatewayConnected": "{{gateway}} · Connected",
         "gatewayConnecting": "{{gateway}} · Connecting…",
         "getApp": "Get the app",
@@ -28326,7 +28303,6 @@
     "bucket": {
       "attention": "Needs you",
       "done": "Done",
-      "empty": "None",
       "idle": "Idle",
       "working": "Working"
     },
@@ -34289,9 +34265,6 @@
     "composer": {
       "hint": "Send a quick question or start a conversation."
     },
-    "noBot": {
-      "text": "Create a bot to start a conversation."
-    },
     "recipient": {
       "bots": "Bots",
       "change": "Send to {{name}}. Change",
@@ -35983,7 +35956,6 @@
       "shareExternalAction": "Share an OpenAI or Claude link",
       "searchMyPlaceholder": "Filter my published…",
       "clearSearch": "Clear search",
-      "noMatches": "No published items match the current filter.",
       "clearFilters": "Clear filters",
       "lanNodeBadge": "LAN node",
       "publishedBadge": "Knotport Network",
@@ -36322,8 +36294,6 @@
       "commentOn": "Comment on “{{quote}}”",
       "commentGeneral": "Comment on the doc",
       "postComment": "Comment",
-      "commentsUnavailable": "Comments are unavailable.",
-      "noComments": "No comments yet.",
       "deletedAuthor": "Deleted account",
       "jumpToComment": "Show “{{quote}}”",
       "commentedTextGone": "The commented text was removed.",
@@ -36345,7 +36315,6 @@
       "saveVersion": "Save version",
       "versionName": "Version name",
       "save": "Save",
-      "noVersions": "No saved versions yet.",
       "restoredVersion": "Restored",
       "activePeople": "People in this doc",
       "someone": "Someone",
@@ -36622,9 +36591,7 @@
   "tauri": {
     "localRuntime": {
       "starting": "Starting Knotport…",
-      "failedTitle": "Local Knotport runtime unavailable",
-      "failedDescription": "Knotport could not start its local desktop backend.",
-      "retry": "Retry"
+      "failedDescription": "Knotport could not start its local desktop backend."
     }
   },
   "desktop": {
@@ -36900,6 +36867,177 @@
       "phoneDescription": "Approve and message bots on the go",
       "networkTitle": "Knotport Network",
       "networkDescription": "Publish and find AI-built tools"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "No agents",
+      "noAgents": "No agents yet",
+      "noAgentsDescription": "Agents you start in any workspace appear here by status.",
+      "noMatchDescription": "Clear the search or filters to see every agent.",
+      "noMatchFilters": "No agents match these filters",
+      "noMatchQuery": "No agents match “{{query}}”"
+    },
+    "associatedTab": {
+      "startFailed": "Couldn’t start {{title}}",
+      "startFailedDescription": "The chat didn’t start. Your conversation is unchanged."
+    },
+    "automations": {
+      "runsLoadFailed": "Couldn’t load runs",
+      "runsLoadFailedDescription": "Nothing was lost; try again in a moment.",
+      "runsNoMatchDescription": "Clear the filters to see every run.",
+      "runsNoMatchFilters": "No runs match these filters",
+      "runsNoMatchQuery": "No runs match “{{query}}”"
+    },
+    "bots": {
+      "goalsLoadFailed": "Couldn’t load goals",
+      "noApps": "No apps yet",
+      "noAppsDescription": "Apps you add to {{bot}} appear here.",
+      "webhooksLoadFailed": "Couldn’t load webhooks"
+    },
+    "browser": {
+      "sitePermissionsLoadFailed": "Couldn’t load site permissions"
+    },
+    "chat": {
+      "conversationNoun": "conversation",
+      "loadFailed": "Couldn’t load conversation",
+      "loadFailedDescription": "The transcript couldn’t be read; nothing was lost.",
+      "openTerminal": "Open terminal"
+    },
+    "clearFilters": "Clear filters",
+    "clearSearch": "Clear search",
+    "cloudVm": {
+      "noRecipes": "No Cloud VM recipes yet",
+      "recipesLoadFailed": "Couldn’t load Cloud VM recipes"
+    },
+    "details": "Details",
+    "documents": {
+      "commentsLoadFailed": "Couldn’t load comments",
+      "loadingComments": "Loading comments",
+      "noComments": "No comments yet",
+      "noVersions": "No versions yet",
+      "versionsLoadFailed": "Couldn’t load versions"
+    },
+    "failed": {
+      "forbidden": "Check your account permissions and try again.",
+      "generic": "Nothing was lost; try again in a moment.",
+      "notFound": "It may have been moved or removed. Nothing was lost.",
+      "timeout": "The request took too long to answer. Nothing was lost; try again in a moment.",
+      "title": "Couldn’t load {{thing}}",
+      "tooLarge": "It exceeds the size limit Knotport can display here.",
+      "unauthenticated": "Sign in again to continue. Nothing was lost.",
+      "unreachable": "Check your connection and try again. Nothing was lost."
+    },
+    "github": {
+      "installDescription": "Install the Knotport app on GitHub to pick repositories.",
+      "itemLoadFailed": "Couldn’t load this item",
+      "itemNoun": "this item",
+      "noRepositories": "No repositories yet",
+      "prLoadFailed": "Couldn’t load this pull request",
+      "prNoun": "this pull request",
+      "repoIssuesLoadFailed": "Couldn’t load issues from {{owner}}/{{repo}}",
+      "sourceNotFound": "Couldn’t find a GitHub source for {{label}}",
+      "unreachable": "Couldn’t reach GitHub",
+      "workEmpty": "No GitHub work yet",
+      "workEmptyDescription": "Issues and pull requests from your selected projects will appear here.",
+      "workLoadFailed": "Couldn’t load GitHub work",
+      "workNoMatch": "No GitHub work matches “{{query}}”",
+      "workNoMatchDescription": "Change the query or clear it.",
+      "workNoun": "GitHub work"
+    },
+    "goals": {
+      "loadGoalFailed": "Couldn’t load this goal",
+      "loadSignalsFailed": "Couldn’t load signals",
+      "loadingGoal": "Loading goal",
+      "loadingSignals": "Loading signals",
+      "noProposals": "No proposals yet",
+      "noSignalsDescription": "Only news since this goal began shows up here.",
+      "noSignalsTitle": "No signals yet",
+      "noneTitle": "No goals yet"
+    },
+    "kpUi": {
+      "noChartData": "No data for this chart",
+      "noDiagramData": "No data for this diagram",
+      "noOptions": "No options",
+      "noRows": "No rows",
+      "selectPlaceholder": "Select…"
+    },
+    "linear": {
+      "noInstall": "No install in {{workspace}} yet",
+      "noInstallDescription": "A Linear admin installs Knotport once for everyone."
+    },
+    "mcpServers": {
+      "noneAddedDescription": "Servers you add from the catalog appear here.",
+      "noneAddedTitle": "No servers added yet"
+    },
+    "menu": {
+      "noMatchesQuery": "No matches for “{{query}}”",
+      "noResults": "No results"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "Couldn’t load paired phones"
+    },
+    "network": {
+      "noMatchDescription": "Clear the filters to see everything you published.",
+      "noMatchFilters": "No published items match these filters",
+      "noMatchQuery": "No published items match “{{query}}”",
+      "publishedLoadFailed": "Couldn’t load your published items",
+      "publishedLoadFailedDescription": "Nothing was lost; check your connection and try again."
+    },
+    "noAccess": {
+      "forbidden": "You don’t have access to {{thing}}",
+      "signIn": "Sign in to see {{thing}}",
+      "tooLarge": "{{thing}} is too large to show"
+    },
+    "nothingLost": "Nothing was lost.",
+    "people": {
+      "unreachable": "Couldn’t reach Knotport"
+    },
+    "prPicker": {
+      "loadFailed": "Couldn’t load options"
+    },
+    "retry": "Try again",
+    "servers": {
+      "empty": "No servers yet",
+      "loadFailed": "Couldn’t load servers"
+    },
+    "sessions": {
+      "empty": "No sessions yet",
+      "loadFailed": "Couldn’t load sessions"
+    },
+    "ssh": {
+      "loadFailed": "Couldn’t load SSH hosts",
+      "noMatch": "No SSH hosts match “{{query}}”"
+    },
+    "startPage": {
+      "noBots": "No Bots yet",
+      "noBotsDescription": "Create a Bot to start a conversation."
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "Couldn’t start Knotport",
+      "unavailableDescription": "The local backend is turned off for this build.",
+      "unavailableTitle": "Knotport isn’t available in this window"
+    },
+    "web": {
+      "connectFailed": "Couldn’t connect to this Knotport server",
+      "serverNoun": "this Knotport server"
+    },
+    "webhooks": {
+      "callsLoadFailed": "Couldn’t load recent calls",
+      "loadingCalls": "Loading recent calls",
+      "noCalls": "No calls yet"
+    },
+    "privateChat": {
+      "messageNoun": "message",
+      "sendFailed": "Couldn’t send message",
+      "sendFailedDescription": "The message couldn’t be sent. Try again."
+    }
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "Enter a valid Knotport pairing URL or pairing code.",
+      "mixedContentWebSocket": "This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint."
     }
   }
 }

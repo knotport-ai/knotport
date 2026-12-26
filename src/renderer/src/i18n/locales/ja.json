@@ -3900,8 +3900,6 @@
         "c1d1600362": "ブラウザで開く",
         "b6329379ca": "新規ワークスペースを開始",
         "054bf695cc": "下書き",
-        "5b6b2af943": "再試行中…",
-        "0c0de0fc0e": "からの Issue を読み込めませんでした",
         "443f7dd928": "マージ",
         "a7396b05c6": "チェック",
         "f6fa3c97d0": "レビュアー",
@@ -4010,7 +4008,6 @@
         "e4b29c5bcf": "PR からワークスペースを開始する",
         "67d881244c": "PR に紐づくワークスペースを再開",
         "6430594b18": "作者不明",
-        "0bfbf62f75": "再試行",
         "31f81cc334": "GitHub の作業を更新しています…",
         "bc46d8204e": "GitHub で開くプロジェクトを 1 つ選択",
         "d1132848f8": "GitHub で開く GitHub プロジェクトを 1 つ選択",
@@ -4044,9 +4041,6 @@
         "linearEmptyHasWorktree": "Knotport ワークスペースにリンクされた Linear チケットはまだありません。Linear の Issue から作業を開始すると、ここに表示されます。",
         "linearOpenAttachedWorkspace": "{{value0}} にリンクされたワークスペースを開く",
         "linearWorktreesColumn": "ワークスペース",
-        "75a38d7df8": "GitHub のデータを一時的に取得できません。API の停止、レート制限、または到達不能が考えられます。しばらくしてから、もう一度お試しください。",
-        "noGithubSourceDetected": "GitHub のソースが見つかりませんでした:",
-        "noGithubSourceDetectedHint": "GitHub のリモートが設定されていないか、ソースを解決できなかった可能性があります。",
         "loadPageUnreachable": "ページ {{value0}} は GitHub 検索が返せる範囲を超えています。",
         "loadPageFailed": "GitHub からページ {{value0}} を読み込めませんでした。",
         "loadPageNoMoreResults": "ページ {{value0}} にはこれ以上結果がありません。",
@@ -8893,8 +8887,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "セッション {{value0}} を強制終了",
           "2896a50f50": "ターミナル {{value0}} に移動します",
-          "e26a60d9eb": "セッションはありません。",
-          "39c53d6d74": "読み込み中…",
           "5ed15e778c": "デーモンを再起動します",
           "3282db098c": "すべてのセッションを強制終了します",
           "b3b1cc5708": "更新",
@@ -8903,7 +8895,6 @@
           "8dbd96b463": "セッションを強制終了できませんでした。",
           "0735b7a586": "セッションを強制終了できませんでした。すでに消滅している可能性があります。",
           "bfba05dccd": "セッションが強制終了されました。",
-          "c535cbdd09": "セッションをロードできませんでした。",
           "0e07cc838b": "セッションの管理"
         },
         "McpConfigFileRow": {
@@ -9376,7 +9367,6 @@
           "6cb6eae14f": "実行環境の保存に失敗しました。",
           "serverAlreadyPaired": "このサーバーは {{value0}} としてペアリング済みです。接続情報を更新しました。",
           "0c55a47480": "名前とペアリングコードは必須です。",
-          "e6410d72c3": "ランタイム環境の読み込みに失敗しました。",
           "6ef71985da": "エンドポイントなし",
           "ed3e3f069d": "保存済みサーバーを Knotport から削除します。新規プロジェクトの既定ホストは変わりません。",
           "d25f0688b1": "削除",
@@ -9645,11 +9635,9 @@
           "b4ba0ce33d": "ターゲットが更新されました",
           "4db9afce1c": "ポートは 1 ～ 65535 でなければなりません",
           "0e5aa04161": "ホストまたは SSH 構成エイリアスが必要です",
-          "f1fc50dad2": "SSH ターゲットのロードに失敗しました",
           "0cda732f43": "接続テストに失敗しました",
           "syncedServerSingular": "{{count}} 台のサーバーを同期しました",
           "syncedServerPlural": "{{count}} 台のサーバーを同期しました",
-          "noFilterMatch": "一致するホストはありません。",
           "addHost": "ホストを追加",
           "alreadyInSync": "~/.ssh/config はすでに同期済みです"
         },
@@ -12201,7 +12189,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "レシピを読み込めませんでした。",
           "copyError": "プロンプトをコピーできませんでした。",
           "skillDescription": "リポジトリが所有する環境レシピをセットアップ、構築、認証、および検証します。",
           "whatTitle": "スキルが何をするのか、あなたと一緒に",
@@ -12213,8 +12200,6 @@
           "copied": "コピーしました",
           "recipes": "レシピ",
           "recipesHelp": "knotport.yaml と有効なプラグインのレシピがここに表示され、ワークスペースを起動できます。",
-          "checking": "レシピを確認中…",
-          "none": "レシピはまだ見つかりません。",
           "cloudVmSkillTitle": "クラウド VM セットアップスキル",
           "cloudVmRefresh": "クラウド VM レシピを更新",
           "setUpWithAgent": "Agent でセットアップ",
@@ -20139,7 +20124,8 @@
         },
         "empty": {
           "title": "{{value0}} とチャットを開始する",
-          "subtitle": "{{value0}} にコードの検査、出力の説明、または変更を依頼してください。"
+          "subtitle": "{{value0}} にコードの検査、出力の説明、または変更を依頼してください。",
+          "defaultAgent": "エージェント"
         }
       },
       "stop": "Agent を停止",
@@ -22890,7 +22876,6 @@
         "lastSeen": "最終接続 {{date}}",
         "notConnectedYet": "未接続",
         "noDevices": "このコンピュータとペアリングされたスマートフォンはまだありません。",
-        "loadingDevices": "ペアリング済みのスマートフォンを読み込み中…",
         "gatewayConnected": "{{gateway}} · 接続済み",
         "gatewayConnecting": "{{gateway}} · 接続中…",
         "getApp": "アプリを入手",
@@ -22911,7 +22896,6 @@
       "attention": "対応が必要",
       "working": "作業中",
       "idle": "アイドル",
-      "empty": "なし",
       "done": "完了"
     },
     "title": "Agent",
@@ -27145,8 +27129,6 @@
         "close": "閉じる",
         "checking": "Linear を確認中…",
         "retry": "再試行",
-        "install": "{{workspace}} にはまだ Knotport がインストールされていません。Linear の管理者が 1 回インストールすれば、全員が使えます。",
-        "installing": "インストールを待っています…",
         "noInstallYet": "Knotport はまだそこにインストールされていません。",
         "finish": "完了",
         "title": "{{name}} を Linear に追加",
@@ -27231,7 +27213,6 @@
         "close": "閉じる",
         "checking": "GitHub を確認中…",
         "retry": "再試行",
-        "installing": "インストール、または組織のオーナーによる承認を待っています…",
         "finish": "完了",
         "pushesAsYou": "{{name}} は、あなた自身の git ログインを使ってこのコンピュータからコードをプッシュします。",
         "addMore": "リポジトリまたは組織を追加",
@@ -28886,7 +28867,6 @@
       "recentCalls": "最近の呼び出し",
       "showFewer": "表示数を減らす",
       "showAll": "すべて表示",
-      "noCalls": "まだ呼び出しはありません。",
       "cancel": "キャンセル",
       "secret": {
         "saved": "署名シークレットを保存しました",
@@ -30873,9 +30853,6 @@
     "composer": {
       "hint": "気軽に質問したり、会話を始めたりできます。"
     },
-    "noBot": {
-      "text": "Bot を作成して会話を始めましょう。"
-    },
     "recipient": {
       "bots": "Bots",
       "change": "送信先は {{name}} です。送信先を変更",
@@ -31385,7 +31362,6 @@
       "shareExternalAction": "OpenAI または Claude のリンクを共有",
       "searchMyPlaceholder": "マイアーティファクトを絞り込む…",
       "clearSearch": "検索をクリア",
-      "noMatches": "現在のフィルターに一致するアーティファクトはありません。",
       "clearFilters": "フィルターをクリア",
       "lanNodeBadge": "LAN ノード",
       "publishedBadge": "Knotport Network",
@@ -31653,6 +31629,177 @@
       "phoneDescription": "外出先でも承認やボットへのメッセージ",
       "networkTitle": "Knotport Network",
       "networkDescription": "AI で作ったツールを公開・検索"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "エージェントなし",
+      "noAgents": "エージェントはまだありません",
+      "noAgentsDescription": "任意のワークスペースで開始したエージェントがステータス別にここに表示されます。",
+      "noMatchDescription": "すべてのエージェントを表示するには、検索またはフィルターをクリアしてください。",
+      "noMatchFilters": "これらのフィルターに一致するエージェントはありません",
+      "noMatchQuery": "「{{query}}」に一致するエージェントはありません"
+    },
+    "associatedTab": {
+      "startFailed": "{{title}} を開始できませんでした",
+      "startFailedDescription": "チャットを開始できませんでした。会話内容は変わっていません。"
+    },
+    "automations": {
+      "runsLoadFailed": "実行を読み込めませんでした",
+      "runsLoadFailedDescription": "データは失われていません。しばらくしてからもう一度お試しください。",
+      "runsNoMatchDescription": "すべての実行を表示するにはフィルターをクリアしてください。",
+      "runsNoMatchFilters": "これらのフィルターに一致する実行はありません",
+      "runsNoMatchQuery": "「{{query}}」に一致する実行はありません"
+    },
+    "bots": {
+      "goalsLoadFailed": "目標を読み込めませんでした",
+      "noApps": "アプリはまだありません",
+      "noAppsDescription": "{{bot}} に追加したアプリがここに表示されます。",
+      "webhooksLoadFailed": "Webhook を読み込めませんでした"
+    },
+    "browser": {
+      "sitePermissionsLoadFailed": "サイトの権限を読み込めませんでした"
+    },
+    "chat": {
+      "conversationNoun": "会話",
+      "loadFailed": "会話を読み込めませんでした",
+      "loadFailedDescription": "履歴を読み取れませんでした。データは失われていません。",
+      "openTerminal": "ターミナルを開く"
+    },
+    "clearFilters": "フィルターをクリア",
+    "clearSearch": "検索をクリア",
+    "cloudVm": {
+      "noRecipes": "クラウド VM レシピはまだありません",
+      "recipesLoadFailed": "クラウド VM レシピを読み込めませんでした"
+    },
+    "details": "詳細",
+    "documents": {
+      "commentsLoadFailed": "コメントを読み込めませんでした",
+      "loadingComments": "コメントを読み込み中",
+      "noComments": "コメントはまだありません",
+      "noVersions": "バージョンはまだありません",
+      "versionsLoadFailed": "バージョンを読み込めませんでした"
+    },
+    "failed": {
+      "forbidden": "アカウントの権限を確認して、もう一度お試しください。",
+      "generic": "データは失われていません。しばらくしてからもう一度お試しください。",
+      "notFound": "移動または削除された可能性があります。データは失われていません。",
+      "timeout": "応答に時間がかかりすぎました。データは失われていません。しばらくしてからもう一度お試しください。",
+      "title": "{{thing}} を読み込めませんでした",
+      "tooLarge": "Knotport がここで表示できるサイズ上限を超えています。",
+      "unauthenticated": "続行するにはもう一度サインインしてください。データは失われていません。",
+      "unreachable": "接続を確認して、もう一度お試しください。データは失われていません。"
+    },
+    "github": {
+      "installDescription": "リポジトリを選択するには GitHub に Knotport アプリをインストールしてください。",
+      "itemLoadFailed": "この項目を読み込めませんでした",
+      "itemNoun": "この項目",
+      "noRepositories": "リポジトリはまだありません",
+      "prLoadFailed": "このプルリクエストを読み込めませんでした",
+      "prNoun": "このプルリクエスト",
+      "repoIssuesLoadFailed": "{{owner}}/{{repo}} のイシューを読み込めませんでした",
+      "sourceNotFound": "{{label}} の GitHub ソースが見つかりませんでした",
+      "unreachable": "GitHub に接続できませんでした",
+      "workEmpty": "GitHub の作業はまだありません",
+      "workEmptyDescription": "選択したプロジェクトのイシューやプルリクエストがここに表示されます。",
+      "workLoadFailed": "GitHub の作業を読み込めませんでした",
+      "workNoMatch": "「{{query}}」に一致する GitHub の作業はありません",
+      "workNoMatchDescription": "検索条件を変更するか、クリアしてください。",
+      "workNoun": "GitHub の作業"
+    },
+    "goals": {
+      "loadGoalFailed": "この目標を読み込めませんでした",
+      "loadSignalsFailed": "シグナルを読み込めませんでした",
+      "loadingGoal": "目標を読み込み中",
+      "loadingSignals": "シグナルを読み込み中",
+      "noProposals": "提案はまだありません",
+      "noSignalsDescription": "この目標が始まってからの新着情報のみがここに表示されます。",
+      "noSignalsTitle": "シグナルはまだありません",
+      "noneTitle": "目標はまだありません"
+    },
+    "kpUi": {
+      "noChartData": "このグラフのデータがありません",
+      "noDiagramData": "この図のデータがありません",
+      "noOptions": "選択肢なし",
+      "noRows": "行がありません",
+      "selectPlaceholder": "選択…"
+    },
+    "linear": {
+      "noInstall": "{{workspace}} にまだインストールされていません",
+      "noInstallDescription": "Linear の管理者が全員のために一度だけ Knotport をインストールします。"
+    },
+    "mcpServers": {
+      "noneAddedDescription": "カタログから追加したサーバーがここに表示されます。",
+      "noneAddedTitle": "追加されたサーバーはまだありません"
+    },
+    "menu": {
+      "noMatchesQuery": "「{{query}}」に一致する項目はありません",
+      "noResults": "結果なし"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "ペアリング済みのスマートフォンを読み込めませんでした"
+    },
+    "network": {
+      "noMatchDescription": "公開したすべての項目を表示するにはフィルターをクリアしてください。",
+      "noMatchFilters": "これらのフィルターに一致する公開項目はありません",
+      "noMatchQuery": "「{{query}}」に一致する公開項目はありません",
+      "publishedLoadFailed": "公開した項目を読み込めませんでした",
+      "publishedLoadFailedDescription": "データは失われていません。接続を確認してもう一度お試しください。"
+    },
+    "noAccess": {
+      "forbidden": "{{thing}} へのアクセス権がありません",
+      "signIn": "{{thing}} を表示するにはサインインしてください",
+      "tooLarge": "{{thing}} は大きすぎるため表示できません"
+    },
+    "nothingLost": "データは失われていません。",
+    "people": {
+      "unreachable": "Knotport に接続できませんでした"
+    },
+    "prPicker": {
+      "loadFailed": "選択肢を読み込めませんでした"
+    },
+    "retry": "もう一度試す",
+    "servers": {
+      "empty": "サーバーはまだありません",
+      "loadFailed": "サーバーを読み込めませんでした"
+    },
+    "sessions": {
+      "empty": "セッションはまだありません",
+      "loadFailed": "セッションを読み込めませんでした"
+    },
+    "ssh": {
+      "loadFailed": "SSH ホストを読み込めませんでした",
+      "noMatch": "「{{query}}」に一致する SSH ホストはありません"
+    },
+    "startPage": {
+      "noBots": "Bot はまだありません",
+      "noBotsDescription": "会話を始めるには Bot を作成してください。"
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "Knotport を起動できませんでした",
+      "unavailableDescription": "このビルドではローカルバックエンドが無効になっています。",
+      "unavailableTitle": "このウィンドウでは Knotport を利用できません"
+    },
+    "web": {
+      "connectFailed": "この Knotport サーバーに接続できませんでした",
+      "serverNoun": "この Knotport サーバー"
+    },
+    "webhooks": {
+      "callsLoadFailed": "最近の呼び出しを読み込めませんでした",
+      "loadingCalls": "最近の呼び出しを読み込み中",
+      "noCalls": "呼び出しはまだありません"
+    },
+    "privateChat": {
+      "messageNoun": "メッセージ",
+      "sendFailed": "メッセージを送信できませんでした",
+      "sendFailedDescription": "メッセージを送信できませんでした。もう一度お試しください。"
+    }
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "有効な Knotport ペアリング URL またはペアリングコードを入力してください。",
+      "mixedContentWebSocket": "この HTTPS ページからは暗号化されていない ws:// の Knotport サーバーに接続できません。HTTP で Web クライアントを開くか、wss:// エンドポイントとペアリングしてください。"
     }
   }
 }

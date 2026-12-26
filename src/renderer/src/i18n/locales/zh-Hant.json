@@ -5125,8 +5125,6 @@
         "c1d1600362": "在瀏覽器中開啟",
         "b6329379ca": "啟動新工作區",
         "054bf695cc": "草稿",
-        "5b6b2af943": "正在重試…",
-        "0c0de0fc0e": "無法載入議題，來源",
         "443f7dd928": "合併",
         "a7396b05c6": "檢查項",
         "f6fa3c97d0": "審查人",
@@ -5235,7 +5233,6 @@
         "e4b29c5bcf": "從 PR 啟動工作區",
         "67d881244c": "恢復關聯 PR 的工作區",
         "6430594b18": "作者不詳",
-        "0bfbf62f75": "重試",
         "31f81cc334": "正在重新整理 GitHub 工作…",
         "bc46d8204e": "選擇一個專案在 GitHub 中開啟",
         "d1132848f8": "選擇一個 GitHub 專案在 GitHub 中開啟",
@@ -5261,9 +5258,6 @@
         "linearEmptyAttributeFilter": "沒有符合所選篩選條件的議題。請清除篩選條件或嘗試其他條件。",
         "linearEmptyUnfilteredScope": "此工作區範圍內沒有議題。請嘗試搜尋或調整團隊。",
         "linearFetchMore": "載入更多",
-        "75a38d7df8": "GitHub 資料暫時無法使用。其 API 可能已當機、受到速率限制或無法連線。請稍後重試。",
-        "noGithubSourceDetected": "未偵測到 GitHub 來源：",
-        "noGithubSourceDetectedHint": "它可能沒有 GitHub 遠端存放庫，或來源無法解析。",
         "loadPageUnreachable": "第 {{value0}} 頁超出了 GitHub 搜尋可回傳的範圍。",
         "loadPageFailed": "無法從 GitHub 載入第 {{value0}} 頁。",
         "loadPageNoMoreResults": "第 {{value0}} 頁沒有更多結果。",
@@ -10135,8 +10129,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "終止工作階段 {{value0}}",
           "2896a50f50": "前往終端機 {{value0}}",
-          "e26a60d9eb": "沒有工作階段。",
-          "39c53d6d74": "載入中…",
           "5ed15e778c": "重新啟動常駐程式",
           "3282db098c": "終止所有工作階段",
           "b3b1cc5708": "重新整理",
@@ -10145,7 +10137,6 @@
           "8dbd96b463": "無法終止工作階段。",
           "0735b7a586": "無法終止工作階段 — 它可能已經結束。",
           "bfba05dccd": "已終止工作階段。",
-          "c535cbdd09": "無法載入工作階段。",
           "0e07cc838b": "管理工作階段"
         },
         "McpConfigFileRow": {
@@ -10633,7 +10624,6 @@
           "6cb6eae14f": "無法儲存執行環境。",
           "serverAlreadyPaired": "此伺服器已配對為 {{value0}}；已更新其連線。",
           "0c55a47480": "需要名稱和配對碼。",
-          "e6410d72c3": "無法載入執行環境。",
           "6ef71985da": "無端點",
           "ed3e3f069d": "這會從 Knotport 中移除已儲存的伺服器，不會更改新專案的預設主機。",
           "d25f0688b1": "移除",
@@ -10897,11 +10887,9 @@
           "b4ba0ce33d": "目標已更新",
           "4db9afce1c": "連接埠必須介於 1 和 65535 之間",
           "0e5aa04161": "需要主機或 SSH 設定別名",
-          "f1fc50dad2": "無法載入 SSH 目標",
           "0cda732f43": "連線測試失敗",
           "syncedServerSingular": "已同步 {{count}} 臺伺服器",
           "syncedServerPlural": "已同步 {{count}} 臺伺服器",
-          "noFilterMatch": "沒有符合條件的主機。",
           "addHost": "新增主機",
           "alreadyInSync": "~/.ssh/config 已同步"
         },
@@ -13415,7 +13403,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "無法載入環境範本。",
           "copyError": "無法複製提示詞。",
           "skillDescription": "設定與建置存放庫內附的環境範本，並完成身分驗證及環境驗證。",
           "whatTitle": "此技能會與你一起完成",
@@ -13427,8 +13414,6 @@
           "copied": "已複製",
           "recipes": "環境範本",
           "recipesHelp": "knotport.yaml 和已啟用外掛中的環境範本會顯示在這裡，可用於啟動工作區。",
-          "checking": "正在檢查環境範本...",
-          "none": "還沒有找到環境範本。",
           "cloudVmSkillTitle": "雲端虛擬機器設定技能",
           "cloudVmRefresh": "重新整理雲端虛擬機器環境範本",
           "setUpWithAgent": "透過代理程式設定",
@@ -21529,7 +21514,8 @@
         },
         "empty": {
           "title": "開始與 {{value0}} 聊天",
-          "subtitle": "讓 {{value0}} 檢查程式碼、解釋輸出或進行修改。"
+          "subtitle": "讓 {{value0}} 檢查程式碼、解釋輸出或進行修改。",
+          "defaultAgent": "該代理"
         }
       },
       "stop": "停止代理程式",
@@ -24155,7 +24141,6 @@
         "lastSeen": "上次上線 {{date}}",
         "notConnectedYet": "尚未連線",
         "noDevices": "這台電腦尚未配對任何手機。",
-        "loadingDevices": "正在載入已配對的手機…",
         "gatewayConnected": "{{gateway}} · 已連線",
         "gatewayConnecting": "{{gateway}} · 正在連線…",
         "getApp": "取得 App",
@@ -24473,7 +24458,6 @@
       "attention": "需要你",
       "working": "工作中",
       "idle": "閒置",
-      "empty": "無",
       "done": "已完成"
     },
     "title": "代理程式",
@@ -27872,8 +27856,6 @@
         "close": "關閉",
         "checking": "正在檢查 Linear…",
         "retry": "重試",
-        "install": "Knotport 尚未安裝到 {{workspace}}。Linear 管理員只需為所有人安裝一次。",
-        "installing": "正在等待安裝…",
         "noInstallYet": "Knotport 尚未安裝到該處。",
         "finish": "完成",
         "title": "將 {{name}} 新增到 Linear",
@@ -27958,7 +27940,6 @@
         "close": "關閉",
         "checking": "正在檢查 GitHub…",
         "retry": "重試",
-        "installing": "正在等待安裝完成或組織擁有者核准…",
         "finish": "完成",
         "pushesAsYou": "{{name}} 會在這台電腦上使用你自己的 git 登入資訊推送程式碼。",
         "addMore": "新增存放庫或組織",
@@ -29532,7 +29513,6 @@
       "recentCalls": "最近呼叫",
       "showFewer": "顯示較少",
       "showAll": "顯示全部",
-      "noCalls": "還沒有呼叫。",
       "cancel": "取消",
       "secret": {
         "saved": "簽名金鑰已儲存",
@@ -30903,7 +30883,6 @@
       "back": "返回",
       "resume": "繼續「{{title}}」",
       "pause": "暫停「{{title}}」",
-      "detailFailed": "無法讀取這個目標。",
       "forNextDigest": "還有 {{count}} 則留到下次摘要",
       "sources": "來源：{{sources}}",
       "viewRaw": "查看全部原始訊號",
@@ -30946,10 +30925,8 @@
       "archived": "已封存",
       "evidence_one": "為什麼？· {{count}} 則相關訊號",
       "evidence_other": "為什麼？· {{count}} 則相關訊號",
-      "evidenceFailed": "無法讀取這些訊號。",
       "rawTitle": "「{{title}}」的訊號",
       "rawDescription": "各個來源帶來的資訊，最新的在前。7–14 天沒有新動靜的訊號會自動封存。",
-      "rawEmpty": "還沒有內容。這裡只顯示目標開始之後的新消息。",
       "changeFailed": "無法更改這個目標，請重試。",
       "enableFailed": "無法啟用這個目標，請重試。",
       "answerFailed": "無法傳送你的答覆，請重試。",
@@ -32091,9 +32068,6 @@
     "composer": {
       "hint": "有問題就問，或開始一段對話。"
     },
-    "noBot": {
-      "text": "建立 Bot 即可開始對話。"
-    },
     "recipient": {
       "bots": "Bots",
       "change": "傳送給 {{name}}。更換收件人",
@@ -32717,7 +32691,6 @@
       "shareExternalAction": "分享 OpenAI 或 Claude 連結",
       "searchMyPlaceholder": "篩選我的發佈…",
       "clearSearch": "清除搜尋",
-      "noMatches": "沒有符合目前篩選條件的已發佈內容。",
       "clearFilters": "清除篩選",
       "lanNodeBadge": "區域網路節點",
       "publishedBadge": "Knotport Network",
@@ -33242,6 +33215,177 @@
       "phoneDescription": "外出時也能核准並傳訊息給 Bot",
       "networkTitle": "Knotport Network",
       "networkDescription": "發布和探索 AI 打造的工具"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "無代理",
+      "noAgents": "還沒有代理",
+      "noAgentsDescription": "在任何工作區中啟動的代理會依狀態顯示在這裡。",
+      "noMatchDescription": "清除搜尋或篩選以檢視所有代理。",
+      "noMatchFilters": "沒有符合這些篩選條件的代理",
+      "noMatchQuery": "沒有與「{{query}}」相符的代理"
+    },
+    "associatedTab": {
+      "startFailed": "無法啟動 {{title}}",
+      "startFailedDescription": "對話未能啟動，你的聊天內容未受影響。"
+    },
+    "automations": {
+      "runsLoadFailed": "無法載入執行紀錄",
+      "runsLoadFailedDescription": "沒有資料遺失，請稍後再試。",
+      "runsNoMatchDescription": "清除篩選以檢視所有執行紀錄。",
+      "runsNoMatchFilters": "沒有符合這些篩選條件的執行紀錄",
+      "runsNoMatchQuery": "沒有與「{{query}}」相符的執行紀錄"
+    },
+    "bots": {
+      "goalsLoadFailed": "無法載入目標",
+      "noApps": "還沒有應用程式",
+      "noAppsDescription": "你為 {{bot}} 新增的應用程式會顯示在這裡。",
+      "webhooksLoadFailed": "無法載入 Webhook"
+    },
+    "browser": {
+      "sitePermissionsLoadFailed": "無法載入網站權限"
+    },
+    "chat": {
+      "conversationNoun": "對話",
+      "loadFailed": "無法載入對話",
+      "loadFailedDescription": "無法讀取對話紀錄，沒有內容遺失。",
+      "openTerminal": "開啟終端機"
+    },
+    "clearFilters": "清除篩選",
+    "clearSearch": "清除搜尋",
+    "cloudVm": {
+      "noRecipes": "還沒有雲端虛擬機配方",
+      "recipesLoadFailed": "無法載入雲端虛擬機配方"
+    },
+    "details": "詳細資訊",
+    "documents": {
+      "commentsLoadFailed": "無法載入留言",
+      "loadingComments": "正在載入留言",
+      "noComments": "還沒有留言",
+      "noVersions": "還沒有版本",
+      "versionsLoadFailed": "無法載入版本"
+    },
+    "failed": {
+      "forbidden": "請檢查你的帳號權限後再試一次。",
+      "generic": "沒有資料遺失，請稍後再試。",
+      "notFound": "該內容可能已被移動或移除，沒有資料遺失。",
+      "timeout": "請求回應逾時。沒有資料遺失，請稍後再試。",
+      "title": "無法載入{{thing}}",
+      "tooLarge": "已超出 Knotport 在此可顯示的大小上限。",
+      "unauthenticated": "請重新登入以繼續，沒有資料遺失。",
+      "unreachable": "請檢查網路連線後再試一次，沒有資料遺失。"
+    },
+    "github": {
+      "installDescription": "在 GitHub 上安裝 Knotport 應用程式以選擇儲存庫。",
+      "itemLoadFailed": "無法載入此項目",
+      "itemNoun": "此項目",
+      "noRepositories": "還沒有儲存庫",
+      "prLoadFailed": "無法載入此拉取請求",
+      "prNoun": "此拉取請求",
+      "repoIssuesLoadFailed": "無法載入 {{owner}}/{{repo}} 的議題",
+      "sourceNotFound": "找不到 {{label}} 對應的 GitHub 來源",
+      "unreachable": "無法連線至 GitHub",
+      "workEmpty": "還沒有 GitHub 工作項目",
+      "workEmptyDescription": "所選專案中的議題和拉取請求將顯示在這裡。",
+      "workLoadFailed": "無法載入 GitHub 工作項目",
+      "workNoMatch": "沒有與「{{query}}」相符的 GitHub 工作項目",
+      "workNoMatchDescription": "變更或清除搜尋條件。",
+      "workNoun": "GitHub 工作項目"
+    },
+    "goals": {
+      "loadGoalFailed": "無法載入此目標",
+      "loadSignalsFailed": "無法載入訊號",
+      "loadingGoal": "正在載入目標",
+      "loadingSignals": "正在載入訊號",
+      "noProposals": "還沒有提案",
+      "noSignalsDescription": "這裡僅顯示此目標開始後的新動態。",
+      "noSignalsTitle": "還沒有訊號",
+      "noneTitle": "還沒有目標"
+    },
+    "kpUi": {
+      "noChartData": "此圖表沒有資料",
+      "noDiagramData": "此圖示沒有資料",
+      "noOptions": "無選項",
+      "noRows": "無資料列",
+      "selectPlaceholder": "請選擇…"
+    },
+    "linear": {
+      "noInstall": "{{workspace}} 尚未安裝",
+      "noInstallDescription": "由 Linear 管理員為所有人安裝一次 Knotport 即可。"
+    },
+    "mcpServers": {
+      "noneAddedDescription": "從目錄中新增的伺服器會顯示在這裡。",
+      "noneAddedTitle": "尚未新增伺服器"
+    },
+    "menu": {
+      "noMatchesQuery": "沒有與「{{query}}」相符的結果",
+      "noResults": "沒有結果"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "無法載入已配對手機"
+    },
+    "network": {
+      "noMatchDescription": "清除篩選以檢視你發佈的所有內容。",
+      "noMatchFilters": "沒有符合這些篩選條件的已發佈項目",
+      "noMatchQuery": "沒有與「{{query}}」相符的已發佈項目",
+      "publishedLoadFailed": "無法載入你的已發佈項目",
+      "publishedLoadFailedDescription": "沒有資料遺失，請檢查網路連線後再試一次。"
+    },
+    "noAccess": {
+      "forbidden": "你沒有存取{{thing}}的權限",
+      "signIn": "登入以檢視{{thing}}",
+      "tooLarge": "{{thing}}過大，無法顯示"
+    },
+    "nothingLost": "沒有資料遺失。",
+    "people": {
+      "unreachable": "無法連線至 Knotport"
+    },
+    "prPicker": {
+      "loadFailed": "無法載入選項"
+    },
+    "retry": "重試",
+    "servers": {
+      "empty": "還沒有伺服器",
+      "loadFailed": "無法載入伺服器"
+    },
+    "sessions": {
+      "empty": "還沒有工作階段",
+      "loadFailed": "無法載入工作階段"
+    },
+    "ssh": {
+      "loadFailed": "無法載入 SSH 主機",
+      "noMatch": "沒有與「{{query}}」相符的 SSH 主機"
+    },
+    "startPage": {
+      "noBots": "還沒有 Bot",
+      "noBotsDescription": "建立一個 Bot 即可開始對話。"
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "無法啟動 Knotport",
+      "unavailableDescription": "此建置版本已關閉本機後端。",
+      "unavailableTitle": "Knotport 在此視窗中無法使用"
+    },
+    "web": {
+      "connectFailed": "無法連線到此 Knotport 伺服器",
+      "serverNoun": "此 Knotport 伺服器"
+    },
+    "webhooks": {
+      "callsLoadFailed": "無法載入近期呼叫",
+      "loadingCalls": "正在載入近期呼叫",
+      "noCalls": "還沒有呼叫"
+    },
+    "privateChat": {
+      "messageNoun": "訊息",
+      "sendFailed": "無法傳送訊息",
+      "sendFailedDescription": "訊息未能傳送，請再試一次。"
+    }
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "請輸入有效的 Knotport 配對 URL 或配對碼。",
+      "mixedContentWebSocket": "此 HTTPS 頁面無法連線到未加密的 ws:// Knotport 伺服器。請透過 HTTP 開啟網頁端，或與 wss:// 端點配對。"
     }
   }
 }
