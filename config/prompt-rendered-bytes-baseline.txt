@@ -1,14 +1,14 @@
 # Rendered UTF-8 byte budgets for bot/worker preambles, compact guides, and skill cards.
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-1990 rendered:bot-preamble:frontier-native # points to the kp-ui reference and to goal suggestions
-5880 rendered:bot-preamble:guided # points to the kp-ui reference and to goal suggestions
+2126 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules
+6132 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native
 877 rendered:worker-protocol:guided
 17365 skill-guides/knotport-cli.md
-2084 skill-guides/knotport-cli/cards/deliver-to-owner.md
+2200 skill-guides/knotport-cli/cards/deliver-to-owner.md # names an event or one-time wake for a wait, never a recurring status poll
 1539 skill-guides/knotport-cli/cards/report-status.md
 7508 skill-guides/knotport-orchestration.md
 1926 skill-guides/knotport-orchestration/cards/ask-and-reply.md

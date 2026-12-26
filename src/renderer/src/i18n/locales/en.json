@@ -21096,7 +21096,8 @@
         "done": "Done",
         "more": "More",
         "reviewPending": "Needs review",
-        "select": "Select {{title}}"
+        "select": "Select {{title}}",
+        "noWake": "No wake source"
       },
       "selected": "{{count}} selected",
       "snooze": {

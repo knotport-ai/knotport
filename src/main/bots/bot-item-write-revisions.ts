@@ -44,6 +44,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   sharedTaskViews: 'none',
   closes: 'none',
   usageLimitWaitUids: 'none',
+  checkBackCandidates: 'none',
+  prRepos: 'none',
   ownerCommentByRequest: 'none',
   latestEventId: 'none',
   olderDeliveries: 'none',
@@ -70,6 +72,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   recordWorkerReviews: 'none',
   usageLimitWait: 'uid',
   knotportComment: 'uid',
+  checkBack: 'uid',
+  prWatchNote: 'uid',
   routeRequest: 'all',
   // At a cap it moves the watch's item, which its arguments do not name.
   prWatchUpdate: 'all',

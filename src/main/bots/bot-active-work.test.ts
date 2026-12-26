@@ -24,6 +24,25 @@ const worker = (state: 'working' | 'unknown' | 'completed'): BotItemLinkView => 
   pr: null
 })
 
+const openPr = (state: 'open' | 'merged'): BotItemLinkView => {
+  const ref = 'acme/app#14'
+  const url = 'https://github.com/acme/app/pull/14'
+  return {
+    kind: 'pr',
+    ref,
+    pr: { shown: true, ref, number: 14, url, state, checks: null, review: null, checkedAt: null }
+  }
+}
+
+describe('a closed item whose pull request is still open', () => {
+  it('stays live work until the PR merges', () => {
+    const closed = makeTestBotItem(6, { status: 'done', links: [openPr('open')] })
+    expect(botActiveWorkSection([closed], []).text).toContain('#6 closed, PR still open')
+    const merged = makeTestBotItem(6, { status: 'done', links: [openPr('merged')] })
+    expect(botActiveWorkSection([merged], []).text).not.toContain('#6')
+  })
+})
+
 describe('an In progress item nothing runs for', () => {
   it('is idle with no live worker and no active wait, and not with either', () => {
     const items = [

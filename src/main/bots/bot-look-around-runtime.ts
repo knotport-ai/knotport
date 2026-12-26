@@ -105,8 +105,8 @@ function watchContinuedLooksOnce(runtime: KnotportRuntimeService): void {
     })
 }
 
-/** Looks, goals, Dream and usage-limit waits ride the host's automation scheduler: its minute tick,
- *  while it runs. */
+/** Looks, goals, Dream, usage-limit waits, item check-backs and pull request watches ride the host's
+ *  automation scheduler: its minute tick, while it runs. */
 export function bindLookAroundToAutomations(
   service: Pick<AutomationService, 'onTick'>,
   runtime: KnotportRuntimeService
@@ -134,5 +134,15 @@ export function bindLookAroundToAutomations(
     void Promise.resolve()
       .then(() => runtime.botItems.usageLimitTick(Date.now()))
       .catch((error: unknown) => console.warn('[bots] usage-limit tick failed', error))
+    // Items nothing will move hear from Knotport again; the ticker keeps its own quarter-hour pace.
+    if (enabled) {
+      void import('./bot-item-check-back-runtime')
+        .then(({ tickBotItemCheckBacks }) => tickBotItemCheckBacks(runtime))
+        .catch((error: unknown) => console.warn('[bots] item check-back tick failed', error))
+      // Watched pull requests are read at their own pace: a merge, close or failed check wakes the bot.
+      void import('./bot-pr-watch-runtime')
+        .then(({ tickBotPrWatches }) => tickBotPrWatches(runtime))
+        .catch((error: unknown) => console.warn('[bots] PR watch tick failed', error))
+    }
   }
 }

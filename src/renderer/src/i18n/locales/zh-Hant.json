@@ -28741,7 +28741,8 @@
         "done": "完成",
         "more": "更多",
         "reviewPending": "待檢閱",
-        "select": "選取 {{title}}"
+        "select": "選取 {{title}}",
+        "noWake": "無喚醒來源"
       },
       "selected": "已選取 {{count}} 個",
       "stale": {

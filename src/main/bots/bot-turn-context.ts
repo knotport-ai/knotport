@@ -23,7 +23,7 @@ import {
   type BotTurnGiven as Given,
   launchedBotTurnGiven
 } from './bot-turn-given'
-import { NO_BOT_CHAT_JOURNAL, ownerOpened } from './bot-turn-rows'
+import { NO_BOT_CHAT_JOURNAL, ownerOpened, turnCompacted } from './bot-turn-rows'
 import { writesHomeFile } from './bot-turn-source'
 import { quotedBotMemory, readBotHomeFiles } from './bot-preamble'
 import { BotMemoryLedgerStore } from './memory/ledger-store'
@@ -219,7 +219,9 @@ export function createBotTurnContext(
         const soul = wroteSoul ? await fs.readText(join(entry.folder, 'SOUL.md')) : null
         update(sessionId, {
           scannedThrough: scanned,
-          ...(wroteSoul ? { soul: fingerprint(soul) } : {})
+          ...(wroteSoul ? { soul: fingerprint(soul) } : {}),
+          // A compaction may drop what the other chats did: the next turn hears it again.
+          ...(turnCompacted(journal, turnId) ? { recentChats: null } : {})
         })
       })().catch(() => {})
     }

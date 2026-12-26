@@ -41,6 +41,8 @@ export type BotItemQuietDeliveryInput = {
   supersedes?: readonly string[]
   /** Whom the delivering chat acts for, kept on the close. */
   closedFor?: readonly BotRequestAsker[]
+  /** The pull requests the delivery names, linked in the same write. */
+  linkPrs?: readonly string[]
 }
 
 export type BotItemQuietDeliveryOutcome = BotItemWriteOutcome & {
@@ -75,6 +77,7 @@ export class BotItemQuietDelivery extends BotItemsEdits {
     const item = this.requireItem(uid)
     this.requireOwnerWrite(item, actor, quietDeliveryReopens(item))
     assertBotItemVersion(item, input.expectedVersion)
+    this.linkDeliveredPrs(item, input.linkPrs, actor, now)
     const facts = this.closeFacts(uid, item)
     if (botItemHoldsLocalWork(facts, input.revision?.maturity)) {
       throw new BotItemError(

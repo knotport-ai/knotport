@@ -29018,7 +29018,8 @@
         "done": "Concluído",
         "more": "Mais",
         "reviewPending": "Revisão pendente",
-        "select": "Selecionar {{title}}"
+        "select": "Selecionar {{title}}",
+        "noWake": "Sem fonte de ativação"
       },
       "snooze": {
         "back": "Voltar",

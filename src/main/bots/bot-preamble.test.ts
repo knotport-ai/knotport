@@ -83,8 +83,12 @@ describe('Layer 0 bot preamble contract', () => {
     expect(preamble).toContain('Needs you')
     // What must reach the owner, and what must not wait for them.
     expect(preamble).toContain(
-      'never Done: unapproved push/PR/merge/delete/outward act, sign-in, non-owner change, 2 failures, major choice (state minor ones).'
+      'never Done or chat alone: unapproved push/PR/merge/delete/outward act, sign-in, cost, non-owner change, 2 failures, major choice (state minor ones).'
     )
+    // Reversible local work needs no leave, and a promised update needs something that will wake it.
+    expect(preamble).toContain('Start reversible local work unasked.')
+    expect(preamble).toContain('waiting --note + a wake (automation, watch-pr; no polls)')
+    expect(preamble).toContain('Promise updates only a wake or worker starts.')
     expect(preamble).toContain('--supersedes <n>')
     expect(preamble).toContain(
       "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree."
@@ -203,7 +207,12 @@ describe('guided card inlining and cache-keying contract', () => {
     expect(guided.rules.startsWith(`${frontier.rules}\n`)).toBe(true)
     expect(guided.rules).toContain(startCard!.markdown.trim())
     expect(guided.rules).toContain(deliverCard!.markdown.trim())
-    expect(deliverCard!.markdown).toContain('`local-only` (unpushed) waits in Needs you')
+    expect(deliverCard!.markdown).toContain('It closes quietly only at `none` or `merged`')
+    expect(deliverCard!.markdown).toContain('Waiting is for others, never your owner')
+    // A wait with no event to wake it gets one reminder, never an automation that polls.
+    expect(guided.rules).toContain(
+      '`automations watch-pr` or `create --once --on <event>`, else one `create --once --by <time>`; never a recurring (`hourly`, cron) status poll.'
+    )
     expect(deliverCard!.markdown).toContain('while code awaits push, PR or merge approval')
     expect(frontier.rules).not.toContain(startCard!.markdown.trim())
     expect(frontier.rules).not.toContain(deliverCard!.markdown.trim())

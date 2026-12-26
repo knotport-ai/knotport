@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { OWNER_ACTS_FOR } from '../../shared/bots/bot-acts-for'
+import { botOwnerAsksOf } from '../../shared/bots/bot-owner-ask-text'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { readBotActiveWork } from './bot-active-work-read'
 import type { BotItemRecord } from './bot-items-schema'
@@ -14,6 +15,7 @@ import { botShareAsker } from './team-share/bot-share-chats'
 import { createBotTurnAudience } from './bot-turn-audience'
 import { createBotTurnContext } from './bot-turn-context'
 import { createBotTurnNotes } from './bot-turn-notes'
+import { noteBotUnansweredQuestion } from './bot-unanswered-question-note'
 
 const BOT = 'bot-1'
 const OWNER_CHAT = '11111111-1111-4111-8111-111111111111'
@@ -84,11 +86,8 @@ const runtime = () =>
     botWork: { listActive: async () => [] }
   }) as never
 
-async function turnText(
-  sessionId: string,
-  typedBy?: AgentJournalMessageItem['typedBy']
-): Promise<string> {
-  const notes = createBotTurnNotes({
+function makeNotes() {
+  return createBotTurnNotes({
     audience: createBotTurnAudience({
       getOrchestrationDb: () => db,
       listAutomationRuns: () => [],
@@ -117,6 +116,13 @@ async function turnText(
     // Each fixture chat is its own session.
     routeIdleItems: () => (chatId) => chatId
   })
+}
+
+async function turnText(
+  sessionId: string,
+  typedBy?: AgentJournalMessageItem['typedBy']
+): Promise<string> {
+  const notes = makeNotes()
   const context = createBotTurnContext(
     localBotHomeFilesystem,
     undefined,
@@ -184,4 +190,20 @@ it('names the typist of a message that is not whom the chat is for', async () =>
   // Kim in her own chat, and an unstamped message: the chat's own line, as before.
   expect(await turnText(TEAMMATE_CHAT, kim)).toContain('Messages here are from "Kim"')
   expect(await turnText(OWNER_CHAT)).not.toContain('not your owner')
+})
+
+// A question the last turn asked in chat alone reaches the owner's next turn once; a compaction makes the
+// chat hear again what it was told before.
+it('says an unanswered question once, and its notes again after the chat is compacted', async () => {
+  const notes = makeNotes()
+  noteBotUnansweredQuestion(OWNER_CHAT, botOwnerAsksOf('Which plan, A or B?'))
+  const first = await notes.turnNote(OWNER_CHAT, BOT)
+  expect(first?.text).toContain('you asked your owner "Which plan, A or B?" in this chat')
+  expect(first?.text).toContain('nothing is running')
+  first?.given()
+  const again = (await notes.turnNote(OWNER_CHAT, BOT))?.text ?? ''
+  expect(again).not.toContain('you asked your owner')
+  expect(again).not.toContain('nothing is running')
+  notes.forget(OWNER_CHAT)
+  expect((await notes.turnNote(OWNER_CHAT, BOT))?.text).toContain('nothing is running')
 })

@@ -28904,7 +28904,8 @@
         "done": "Marcar como hecho",
         "more": "Más",
         "reviewPending": "Por revisar",
-        "select": "Seleccionar {{title}}"
+        "select": "Seleccionar {{title}}",
+        "noWake": "Sin fuente de activación"
       },
       "selected": "{{count}} seleccionados",
       "stale": {

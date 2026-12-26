@@ -1,7 +1,7 @@
 // The live work a bot's owner turn hears of: items waiting on the owner, workers still running,
-// items in progress or waiting on something else, and finished work whose PR is still open. Built
-// from Items and the work record each time and never stored, so a closed item or a merged PR drops
-// out on its own. An In progress item nothing runs for gets a note to start it or say why it waits.
+// items in progress or waiting on something else, and finished work or closed items whose PR is still
+// open. Built from Items and the work record each time and never stored, so a merged PR drops out on
+// its own. An In progress item nothing runs for gets a note to start it or say why it waits.
 import { type BotItem, isBotItemSnoozed, isLiveBotItemWorker } from '../../shared/bots/bot-items'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { BotWorkerSummary } from '../../shared/bots/bot-work-list'
@@ -9,6 +9,7 @@ import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { BOT_KNOTPORT_CLI } from './bot-preamble'
 import { cleanBotWorkText } from './bot-work-turn-note'
+export { botIdleItemsNote } from './bot-idle-items-note'
 
 export const BOT_ACTIVE_WORK = { rows: 12, chars: 1_500, titleChars: 60, prsPerItem: 3 } as const
 /** The key of the section that says nothing is live. */
@@ -47,7 +48,7 @@ type ItemRead = Pick<
 > &
   Partial<Pick<BotItem, 'chat' | 'question'>>
 
-type BotItemInChat = {
+export type BotItemInChat = {
   number: number
   key: string
   chatId: string
@@ -58,8 +59,6 @@ type BotItemInChat = {
 
 /** A Needs you item, with its row as that chat's note lists it. */
 export type BotNeedsYouItem = BotItemInChat & { line: string }
-
-const IDLE_MEMO_MAX = 500
 
 /** A note for a turn, and what to record once the turn has it. */
 export type BotTurnNote = { text: string; given: () => void }
@@ -83,50 +82,6 @@ export function withNoteGiven<A extends unknown[]>(
   }
 }
 
-/** The note on idle items this chat hasn't heard of in their current state; null when none. `memo`
- *  holds, per chat, each idle item's state last said, recorded only once the note is delivered. */
-export function botIdleItemsNote(
-  memo: Map<string, Map<number, string>>,
-  sessionId: string,
-  idle: readonly BotItemInChat[],
-  sessionForChat: (chatId: string) => string | null
-): BotTurnNote | null {
-  const own = idle.filter((item) => sessionForChat(item.chatId) === sessionId)
-  const said = memo.get(sessionId) ?? new Map<number, string>()
-  // Delivery is not resolution. Repeat these decisions until the owning bot acts on them.
-  const reviews = own.filter((item) => item.review)
-  const unsaid = own.filter((item) => !item.review && said.get(item.number) !== item.key)
-  const fresh = unsaid.filter((item) => !item.dismissed).map((item) => item.number)
-  const dismissed = unsaid.filter((item) => item.dismissed).map((item) => `#${item.number}`)
-  if (unsaid.length === 0 && !reviews.length) {
-    return null
-  }
-  const itemArg = fresh.length === 1 ? String(fresh[0]) : '<n>'
-  const fix = `start the work, set Waiting with what wakes you, deliver it if it is finished, or ask only if you are blocked. If an agent already running in a terminal is doing it, hand it over with \`worker-start --terminal <handle> --item ${itemArg} --spec '...'\` so it counts.`
-  const reviewNote = reviews.length
-    ? `[Knotport: Review ${reviews.map((item) => `#${item.number} (${item.review?.kind === 'answer' ? 'owner answered' : 'worker finished'})`).join(', ')}. Read each item and check its result against done means. Finished: bot item deliver <n> --summary '...'. Not finished: start the next worker, or set Waiting. Set Needs you only if you can't go on without your owner. Dropped: bot item cancel <n> --reason '...'.]`
-    : ''
-  const idleNote =
-    fresh.length === 0
-      ? ''
-      : fresh.length === 1
-        ? `[Knotport: Item ${fresh[0]} is In progress but nothing is running for it: ${fix}]`
-        : `[Knotport: Items ${fresh.join(', ')} are In progress but nothing is running for them: ${fix}]`
-  // Said once per state, like the idle note, and never as a review: a dismissal owes the owner nothing.
-  const dismissedNote =
-    dismissed.length === 0
-      ? ''
-      : `[Knotport: ${dismissed.join(', ')}: Owner dismissed your question: proceed with your recommendation or drop it; do not ask again unless facts change.]`
-  const given = (): void => {
-    memo.delete(sessionId)
-    memo.set(sessionId, new Map(own.map((item) => [item.number, item.key])))
-    if (memo.size > IDLE_MEMO_MAX) {
-      memo.delete(memo.keys().next().value ?? '')
-    }
-  }
-  return { text: [reviewNote, dismissedNote, idleNote].filter(Boolean).join('\n'), given }
-}
-
 /** In progress with no live worker and no wait linked: nothing will move it on. */
 function nothingRuns(item: ItemRead): boolean {
   return (
@@ -141,6 +96,15 @@ function nothingRuns(item: ItemRead): boolean {
 
 const title = (text: string | null): string =>
   JSON.stringify(sliceAtCodeUnitLimit(cleanBotWorkText(text ?? ''), BOT_ACTIVE_WORK.titleChars))
+
+function hasOpenPr(item: Pick<BotItem, 'links'>): boolean {
+  return item.links.some(
+    (link) =>
+      (link.kind === 'pr' || link.kind === 'dispatch') &&
+      link.pr?.shown === true &&
+      OPEN_PR.has(link.pr.state)
+  )
+}
 
 function itemPrs(item: Pick<BotItem, 'links'>): string {
   const prs = item.links.flatMap((link) =>
@@ -232,7 +196,11 @@ export function botActiveWorkSection(
         (worker) =>
           worker.state === 'completed' && worker.pr !== null && OPEN_PR.has(worker.pr.state)
       )
-      .map((worker) => workerRow(worker, 'finished'))
+      .map((worker) => workerRow(worker, 'finished')),
+    // Closing an item never ends its pull request: one still open stays live work.
+    ...items
+      .filter((item) => item.status === 'done' && hasOpenPr(item))
+      .map((item) => itemRow(item, 'closed, PR still open'))
   ]
   if (rows.length === 0 && unread === 0) {
     return {

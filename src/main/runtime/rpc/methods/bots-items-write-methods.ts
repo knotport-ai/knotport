@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/rpc-contract/bots-items-params'
 
 import { botItemAskAdvice } from '../../../../shared/bots/bot-item-ask-advice'
+import { botItemNoWakeAdvice } from '../../../bots/bot-item-wake-advice'
 import {
   dispatchStarterBotId,
   linksOutsideLinkedChains
@@ -36,6 +37,7 @@ import { runtimeChatHost } from '../../../external-conversations/external-conver
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { checkBotItemCloseGuard } from './bots-items-close-guard'
 import { deliverBotItem } from './bots-items-deliver'
+import { armBotItemPrWatches } from './bots-items-delivery-prs'
 import {
   parseWritableItemLink,
   resolveItem,
@@ -55,7 +57,7 @@ const ADD = defineMethod({
 async function setItem(
   params: BotItemsSetParams,
   context: RpcContext,
-  host: Pick<BotItemSetInput, 'revision' | 'supersedes'> = {}
+  host: Pick<BotItemSetInput, 'revision' | 'supersedes' | 'linkPrs'> = {}
 ) {
   const writer = writerOf(params, context)
   const store = context.runtime.botItems.store()
@@ -127,7 +129,9 @@ async function setItem(
   const advice =
     status === 'needs_you' && result.eventId !== null && !ask?.delivery
       ? botItemAskAdvice({ comment, ask, intent })
-      : null
+      : status === 'waiting'
+        ? botItemNoWakeAdvice(result.item, writer.bot.name)
+        : null
   return advice ? { ...result, advice } : result
 }
 
@@ -263,6 +267,11 @@ const LINK = defineMethod({
       Date.now(),
       linkedAutomationFacts(context.runtime, links)
     )
+    // A linked pull request is watched for the item from the start.
+    const prs = links.flatMap((link) => (link.kind === 'pr' ? [link.ref] : []))
+    if (prs.length > 0) {
+      await armBotItemPrWatches(store, (await store.get(item.uid)) ?? item, prs)
+    }
     return writeResult(context, outcome, writer)
   }
 })

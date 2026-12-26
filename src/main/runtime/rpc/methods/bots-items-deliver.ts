@@ -1,18 +1,25 @@
-// `bots.items.deliver` (`bot item deliver`): the result handed over as the item's next revision. By default
-// it asks nothing and closes the item once its work clears. It asks the owner to accept it when they said so
-// (on the bot or the item), the bot says it must (`needsAcceptance`, with why) or the work is local-only; the
-// host writes that ask, so its Accept (which closes the item) and Request changes are never a bot's to grant or skip. The store
-// numbers the revision (bot-item-delivery-ledger.ts). How far the work got is what the bot says, else what
-// the item's linked PRs say, else unstated.
+// `bots.items.deliver` (`bot item deliver`): the result handed over as the item's next revision. It closes
+// the item quietly only when nothing is left for anyone: no open question or linked work, a summary that asks
+// nothing, and work with nothing to ship or already merged. Anything else asks the owner to check it, as does
+// their word (on the bot or the item) or the bot's (`needsAcceptance`, with why); the host writes that ask,
+// so its Accept (which closes the item) and Request changes are never a bot's to grant or skip. The owner's
+// own leave to close it once its work clears keeps the quiet path, but never over a question, asked with
+// `--ask` or in the summary's words (a review, an acceptance, a choice). Every check runs before anything is
+// written; the PRs the summary names are linked in the delivery's own write, and watched once it is in. The
+// store numbers the revision (bot-item-delivery-ledger.ts). How far the work got is what the bot says, else
+// what the item's linked PRs say, else unstated.
 import { BOT_ITEM_DELIVERY_MATURITY_ADVICE } from '../../../../shared/bots/bot-item-ask-advice'
 import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import {
   inferBotItemDeliveryMaturity,
   type BotItemDeliveryRevisionMark
 } from '../../../../shared/bots/bot-item-delivery-revision'
-import { hasBotItemOpenWork } from '../../../../shared/bots/bot-item-open-work'
 import {
-  DELIVERY_ASK_NOT_POSTED_ADVICE,
+  hasBotItemOpenWork,
+  type BotItemOpenWork
+} from '../../../../shared/bots/bot-item-open-work'
+import { botOwnerAsksOf, botTextSaysPushed } from '../../../../shared/bots/bot-owner-ask-text'
+import {
   deliveryOpenQuestionAdvice,
   deliveryOpenWorkAdvice,
   joinBotItemAdvice
@@ -36,6 +43,7 @@ import type { BotItemWriter } from './bots-items-caller'
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { readBotItemOpenWork } from './bots-items-close-guard'
 import { resolveSupersedes } from './bots-items-supersedes'
+import { armBotItemPrWatches, planDeliveryPrs } from './bots-items-delivery-prs'
 import {
   resolveItem,
   writeResult,
@@ -46,7 +54,7 @@ import {
 type SetBotItem = (
   params: BotItemsSetParams,
   context: RpcContext,
-  host: Pick<BotItemSetInput, 'revision' | 'supersedes'>
+  host: Pick<BotItemSetInput, 'revision' | 'supersedes' | 'linkPrs'>
 ) => Promise<BotItemWriteResult>
 
 type RevisionFacts = Omit<BotItemDeliveryRevisionMark, 'rev'>
@@ -82,7 +90,7 @@ export async function deliverBotItem(
   context: RpcContext,
   setItem: SetBotItem
 ): Promise<BotItemWriteResult> {
-  const { callerSessionId, retryRequest, expectedVersion, summary, ask, files } = params
+  const { callerSessionId, retryRequest, summary, ask, files } = params
   const { maturity, commit, branch } = params
   if (!summary.trim()) {
     throw new BotItemError(
@@ -92,24 +100,51 @@ export async function deliverBotItem(
   }
   const why = acceptanceReason(params)
   const writer = writerOf(params, context)
-  // The close guard's light link read: open PRs from workers, and each linked PR as last read.
   const { botItems } = context.runtime
   const store = botItems.store()
   const item = await resolveItem(store, params.item)
-  const rawLinks = await store.links(item.uid)
+  // Everything that can refuse the delivery is checked before anything is written: the version the bot
+  // read, that the item is its own, the items it replaces, and a pull request `pr-open` needs.
+  assertBotItemVersion(item, params.expectedVersion)
+  assertBotItemOwnerWrite(item, writer.actor, quietDeliveryReopens(item))
+  const replaced = await resolveSupersedes(context, params.supersedes, writer.actor, item)
+  const prs = await planDeliveryPrs(store, item, [summary, branch])
+  // The close guard's light link read, the delivery's new pull requests among the links.
+  const rawLinks = prs.links
   const links = rawLinks.length > 0 ? await botItems.join.readCloseGuardLinkViews(rawLinks) : []
+  const linkedPrs = rawLinks.flatMap((link) => (link.kind === 'pr' ? [link.ref] : []))
+  if (maturity === 'pr-open' && linkedPrs.length === 0 && prStates(links).length === 0) {
+    throw new BotItemError(
+      'invalid_argument',
+      `--maturity pr-open needs its pull request: name it in --summary (owner/repo#n or its link) or run \`knotport bot item link ${item.number} pr:<owner/repo#n>\` first. Nothing was delivered.`
+    )
+  }
   const stated = maturity ?? inferBotItemDeliveryMaturity(prStates(links))
   const revision: RevisionFacts = {
     ...(stated ? { maturity: stated } : {}),
     ...(commit ? { commit } : {}),
     ...(branch ? { branch } : {})
   }
-  const replaced = await resolveSupersedes(context, params.supersedes, writer.actor, item)
+  const host = {
+    revision,
+    ...replaced.write,
+    ...(prs.fresh.length > 0 ? { linkPrs: prs.fresh } : {})
+  }
   const facts = await store.closeFacts(item.uid)
-  const quiet =
+  // A question for the owner, asked or in the summary's own words, always waits for their answer: the
+  // owner's leave to close the item is for work that needs nothing more from them.
+  const asksOwner = Boolean(ask?.trim()) || botOwnerAsksOf(summary).length > 0
+  const mayClose =
     why === null &&
+    !asksOwner &&
     !botItemHoldsLocalWork(facts, stated) &&
     botItemClosesItself(facts, botItems.deliveriesClose(item.ownerBotId))
+  const openWork = mayClose ? await readBotItemOpenWork(context, links) : null
+  // The owner's own leave to close it once its work clears waits for that work instead of asking.
+  const quiet =
+    mayClose &&
+    (facts.autoClose === true ||
+      (!deliveryLeavesOwnerWork(params, stated) && !hasBotItemOpenWork(openWork!)))
   const result = quiet
     ? await deliverQuietly({
         params,
@@ -117,16 +152,16 @@ export async function deliverBotItem(
         writer,
         item,
         rawLinks,
-        links,
-        revision,
-        ...replaced.write
+        openWork: openWork!,
+        expectedVersion: params.expectedVersion,
+        ...host
       })
     : await setItem(
         {
           callerSessionId,
           retryRequest,
           item: params.item,
-          expectedVersion,
+          expectedVersion: params.expectedVersion,
           status: 'needs_you',
           intent: 'verify',
           // The reason sits with the bot's own words, so every client shows it.
@@ -138,17 +173,39 @@ export async function deliverBotItem(
           files
         },
         context,
-        { revision, ...replaced.write }
+        host
       )
+  // Watched once the write that linked them is in; a refused delivery watches nothing.
+  const watched = stated === 'pr-open' ? linkedPrs : prs.fresh
+  if (watched.length > 0) {
+    const written = (await store.get(item.uid)) ?? item
+    await armBotItemPrWatches(store, written, watched)
+  }
   // Work a worker did may be anywhere from this machine to merged: the owner should see which.
   const unstated =
     !stated && rawLinks.some((link) => link.kind === 'dispatch') && result.eventId !== null
   const advice = joinBotItemAdvice([
     result.advice ?? null,
     replaced.advice,
+    prs.advice,
     unstated ? BOT_ITEM_DELIVERY_MATURITY_ADVICE : null
   ])
   return advice ? { ...result, advice } : result
+}
+
+/** Something in the delivery is still the owner's to check or settle: it asks them, says the work was pushed
+ *  or sits on a branch, or the work is somewhere short of merged. */
+function deliveryLeavesOwnerWork(
+  { summary, ask, branch }: BotItemsDeliverParams,
+  stated: BotItemDeliveryRevisionMark['maturity'] | null
+): boolean {
+  if (ask?.trim() || botOwnerAsksOf(summary).length > 0) {
+    return true
+  }
+  if (stated === 'none' || stated === 'merged') {
+    return false
+  }
+  return stated !== null || Boolean(branch?.trim()) || botTextSaysPushed(summary)
 }
 
 /** Records the delivery and closes the item, unless its work or a question of the bot's is still open: then
@@ -159,25 +216,28 @@ async function deliverQuietly(delivery: {
   writer: BotItemWriter
   item: BotItemRecord
   rawLinks: readonly BotItemLinkRecord[]
-  links: readonly BotItemLinkView[]
+  openWork: BotItemOpenWork
+  expectedVersion: number | undefined
   revision: RevisionFacts
   supersedes?: string[]
+  linkPrs?: string[]
 }): Promise<BotItemWriteResult> {
-  const { params, context, writer, item, rawLinks, links, revision, supersedes } = delivery
+  const { params, context, writer, item, rawLinks, openWork, revision, supersedes } = delivery
+  const { linkPrs } = delivery
+  const { expectedVersion } = delivery
   const { botItems } = context.runtime
-  // Refuse a stale or foreign write before reading PRs or admitting files; the transaction checks again.
+  // Refuse a foreign write before admitting files; the transaction checks again.
   assertBotItemOwnerWrite(item, writer.actor, quietDeliveryReopens(item))
-  assertBotItemVersion(item, params.expectedVersion)
-  const openWork = await readBotItemOpenWork(context, links)
   const blocked = hasBotItemOpenWork(openWork)
   const attached = await admitBotItemFiles(context, item, params.summary, params.files)
   const { status, openQuestion, ...outcome } = await botItems.store().deliverQuietly(
     item.uid,
     {
-      ...(params.expectedVersion === undefined ? {} : { expectedVersion: params.expectedVersion }),
+      ...(expectedVersion === undefined ? {} : { expectedVersion }),
       summary: attached.text,
       revision,
       ...(supersedes ? { supersedes } : {}),
+      ...(linkPrs ? { linkPrs } : {}),
       ...(attached.images.length > 0 ? { images: attached.images } : {}),
       ...(attached.admittedFiles ? { admittedFiles: attached.admittedFiles } : {}),
       deliveriesClose: botItems.deliveriesClose(item.ownerBotId),
@@ -191,8 +251,7 @@ async function deliverQuietly(delivery: {
     status !== 'done' && blocked
       ? deliveryOpenWorkAdvice(item.number, openWork, botItemOpenWorkLines(openWork))
       : null,
-    openQuestion ? deliveryOpenQuestionAdvice(item.number, openQuestion) : null,
-    params.ask?.trim() ? DELIVERY_ASK_NOT_POSTED_ADVICE : null
+    openQuestion ? deliveryOpenQuestionAdvice(item.number, openQuestion) : null
   ])
   return advice ? { ...result, advice } : result
 }

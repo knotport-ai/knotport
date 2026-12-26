@@ -6,10 +6,12 @@ import { botItemEventId, type BotItemActor } from '../../../../shared/bots/bot-i
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../shared/bots/bot-item-note-runs'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../shared/bots/bot-item-mail-sender'
 import {
+  botCheckBackMailSession,
   botMailSession,
   botMailSessionStillCurrent,
   openBotMailSession
 } from '../../../bots/bot-mail-chat'
+import { BOT_ITEM_CHECK_BACK } from '../../../bots/bot-item-check-back'
 import { ownerCommentAttachmentBody } from '../../../bots/bot-item-comment-attachment-body'
 import { takeAdmittedCommentClaim } from '../../../bots/bot-item-comment-admitted-claims'
 import type { AgentJournalMessageItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -120,6 +122,16 @@ function isSameBotSelfEcho(botId: string, changes: BotItemMail['changes']): bool
   )
 }
 
+/** Knotport's check-backs alone: they go where the owner looks, never to a chat only in the background. */
+function isCheckBack(changes: BotItemMail['changes']): boolean {
+  return (
+    changes.length > 0 &&
+    changes.every(
+      ({ event }) => event.actor.kind === 'knotport' && event.actor.why === BOT_ITEM_CHECK_BACK
+    )
+  )
+}
+
 function leadActor(botId: string, changes: BotItemMail['changes']): BotItemActor | undefined {
   return (
     changes.find(({ event }) => event.actor.kind === 'owner')?.event.actor ??
@@ -154,7 +166,9 @@ export async function sendBotItemMail(
     return true
   }
   const selfEcho = isSameBotSelfEcho(bot.id, owed.changes)
-  let sessionId = await botMailSession(runtime, bot, owed.chatId)
+  let sessionId = isCheckBack(owed.changes)
+    ? await botCheckBackMailSession(runtime, bot, owed.chatId)
+    : await botMailSession(runtime, bot, owed.chatId)
   if (!selfEcho) {
     const expired = new Set<string>()
     const comment = owed.changes.find(

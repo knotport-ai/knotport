@@ -10,5 +10,6 @@ export const UNSET_BOT_SESSION_HOOKS: BotSessionHooks = {
   unansweredQuestionNote: async () => null,
   ownerOnlyChat: () => false,
   chatsOf: async () => [],
-  sendItemMail: async () => false
+  sendItemMail: async () => false,
+  turnEndedRows: () => {}
 }

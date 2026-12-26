@@ -32,6 +32,14 @@ export function ownerOpened(journal: AgentJournalTurnOpenerRows, turnId: string)
   )
 }
 
+/** The ended turn was a compaction, idle or asked for: what the chat was told before it may be gone. */
+export function turnCompacted(journal: AgentJournalTurnOpenerRows, turnId: string): boolean {
+  const turn = journal.items.findLast(({ body }) => body.kind === 'turn' && body.turnId === turnId)
+  const opener = turn?.body.kind === 'turn' ? turn.body.userItemId : undefined
+  const body = opener ? agentJournalTurnOpener(journal, opener)?.body : undefined
+  return body?.kind === 'message' && body.command?.name === 'compact'
+}
+
 /** When the ended turn was asked for; null when its row doesn't say. */
 export function turnOpenedAt(
   items: readonly AgentJournalRenderItem[],

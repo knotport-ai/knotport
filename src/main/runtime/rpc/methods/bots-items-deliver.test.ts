@@ -10,7 +10,8 @@ import { BOT_ITEM_COMMAND_SPECS as specs } from '../../../../cli/specs/bot-items
 import {
   BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
   BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
-  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY
+  BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
+  BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
 } from '../../../../shared/bot-runtime-capabilities'
 import {
   BOT_ITEM_DELIVERY_ACCEPT,
@@ -19,7 +20,9 @@ import {
   BOT_ITEM_LOCAL_ONLY_QUESTION
 } from '../../../../shared/bots/bot-item-delivery'
 import type { BotDeliveries } from '../../../../shared/bots/bot-delivery-policy'
+import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../../../shared/bots/bot-item-version-capability'
 import type { BotItemLinkView } from '../../../../shared/bots/bot-items'
+import lifecycleCases from '../../../../shared/i18n/locales/bot-item-lifecycle-cases-zh.json'
 import { callBotItemsOp } from '../../../bots/bot-items-ops'
 import { BotItemsStore } from '../../../bots/bot-items-store'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
@@ -29,6 +32,7 @@ import type * as CloseActsFor from './bots-items-close-acts-for'
 // `bot item deliver` from the CLI through the RPC method to the store, and the bot's own `done` and
 // `set --status done` refused on the way: the owner's acceptance gate as a bot meets it.
 
+const zh = lifecycleCases.botItemLifecycleCases
 const bot = { kind: 'bot', botId: 'builder', chatId: 'home' } as const
 const OWNER = { kind: 'owner' } as const
 /** The host's clock, pinned: every write in these tests happens at this moment. */
@@ -77,13 +81,18 @@ function harness(policy: { deliveries: BotDeliveries } = { deliveries: 'ask' }) 
     byNumber: async (n: number) => store.byNumber(n),
     get: async (uid: string) => store.get(uid),
     links: async (uid: string) => store.links(uid),
+    prRepos: async (botId: string) => callBotItemsOp(store, 'prRepos', [botId]),
     closeFacts: async (uid: string) => store.closeFacts(uid),
     deliverQuietly: async (...args: Parameters<BotItemsStore['deliverQuietly']>) =>
       callBotItemsOp(store, 'deliverQuietly', structuredClone(args)),
     set: async (...args: Parameters<BotItemsStore['set']>) =>
       callBotItemsOp(store, 'set', structuredClone(args)),
     close: async (...args: Parameters<BotItemsStore['close']>) =>
-      callBotItemsOp(store, 'close', structuredClone(args))
+      callBotItemsOp(store, 'close', structuredClone(args)),
+    link: async (...args: Parameters<BotItemsStore['link']>) =>
+      callBotItemsOp(store, 'link', structuredClone(args)),
+    prWatchArm: async (...args: Parameters<BotItemsStore['prWatchArm']>) =>
+      callBotItemsOp(store, 'prWatchArm', structuredClone(args))
   }
   // The item's links as the close guard's light read shows them, PR states included.
   const linked: { views: BotItemLinkView[] } = { views: [] }
@@ -380,10 +389,11 @@ it('refuses revision flags a host before the ledger would drop, and bad ones, be
 })
 
 it('stale-acceptance-after-new-revision: the bot’s Done is refused on v1’s acceptance once new work lands', async () => {
-  const { store, add, run, host, output } = harness()
+  const { store, add, run, host, output, linked } = harness()
   try {
     host.capabilities = LEDGER_HOST
     const uid = add('Fix the flaky test', [{ kind: 'dispatch', ref: 'ctx_1' }])
+    linked.views = [pullRequest('open')]
     await run('bot', 'item', 'deliver', '1', '--summary', 'Fixed.', '--maturity', 'pr-open')
     const v1 = store.get(uid)!.questionEvent!
     store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, OWNER, [], NOW, undefined, v1)
@@ -429,7 +439,8 @@ it('closes on delivery by default: one revision, no question and nothing for the
     expect(store.closeFacts(uid).revisions).toMatchObject([{ rev: 1, outcome: 'delivered' }])
     expect(store.events(uid, 0, 50).some((event) => event.data.to === 'needs_you')).toBe(false)
 
-    // --ask has nobody to ask: the bot hears it was dropped.
+    // A delivery that asks is the owner's to answer: it waits in Needs you, not closed.
+    await run('bot', 'item', 'set', '1', '--status', 'in-progress')
     await run(
       'bot',
       'item',
@@ -442,10 +453,9 @@ it('closes on delivery by default: one revision, no question and nothing for the
       '--maturity',
       'none'
     )
-    expect(output()).toMatchObject({ result: { advice: { codes: ['ask_not_posted'] } } })
-    expect(store.getStatus(uid)).toBe('done')
+    expect(store.getStatus(uid)).toBe('needs_you')
 
-    // The bot asks for acceptance again: the next delivery waits on it.
+    // The owner asks to accept every delivery: the next one waits on it too.
     policy.deliveries = 'ask'
     await run('bot', 'item', 'set', '1', '--status', 'in-progress')
     await run('bot', 'item', 'deliver', '1', '--summary', 'Third.', '--maturity', 'none')
@@ -513,10 +523,211 @@ it('--needs-acceptance asks with its why, and is refused without one before anyt
   }
 })
 
-it('keeps the item open over an open PR, out of Needs you, and says what is open', async () => {
+it('asks the owner to check a delivery over an open PR it links and watches, never back to In progress', async () => {
+  const { store, add, run, linked } = harness({ deliveries: 'close' })
+  try {
+    const uid = add('Fix the flaky test', [])
+    linked.views = [pullRequest('open')]
+    await run(
+      'bot',
+      'item',
+      'deliver',
+      '1',
+      '--summary',
+      'PR is up: https://github.com/fixture-labs/workbench/pull/12'
+    )
+    // The PR the summary names is linked before the delivery is weighed, and watched for the item.
+    expect(store.links(uid)).toContainEqual(
+      expect.objectContaining({ kind: 'pr', ref: 'fixture-labs/workbench#12' })
+    )
+    expect(store.prWatchByPr('fixture-labs/workbench#12')).toMatchObject([
+      { itemUid: uid, pausedReason: null }
+    ])
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+      ask: { intent: 'verify', delivery: true }
+    })
+    expect(store.closeFacts(uid).revisions).toMatchObject([
+      { rev: 1, maturity: 'pr-open', outcome: 'pending' }
+    ])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('refuses --maturity pr-open with no pull request named or linked, before anything is written', async () => {
+  const { store, add, run, host } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const uid = add('Open the PR', [])
+    await expect(
+      run('bot', 'item', 'deliver', '1', '--summary', 'Opened.', '--maturity', 'pr-open')
+    ).rejects.toMatchObject({ code: 'invalid_argument', message: expect.stringMatching(/pr-open/) })
+    expect(store.getStatus(uid)).toBe('working')
+    expect(store.closeFacts(uid).revisions).toEqual([])
+  } finally {
+    store.dispose()
+  }
+})
+
+it.each([
+  ['a summary that asks', ['--summary', 'Plan A, B or C below. Which one should I take?']],
+  ['a summary that asks in Chinese', ['--summary', zh.deliverAsk]],
+  ['a review asked of local work', ['--summary', zh.reviewLocal]],
+  [
+    'a review asked of local work, maturity none',
+    ['--summary', zh.reviewLocal, '--maturity', 'none']
+  ],
+  ['a preview to review, maturity none', ['--summary', zh.reviewPreview, '--maturity', 'none']],
+  [
+    'an English review ask',
+    ['--summary', 'Local changes ready for your review.', '--maturity', 'none']
+  ],
+  ['a choice between two', ['--summary', zh.choiceAB, '--maturity', 'none']],
+  ['work on a branch', ['--summary', 'Done.', '--branch', 'fix/flaky']],
+  ['pushed work', ['--summary', 'Pushed the fix.', '--maturity', 'pushed']]
+])('waits in Needs you (verify) for %s instead of closing', async (_label, flags) => {
+  const { store, add, run, host } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const uid = add('Plan the migration', [])
+    await run('bot', 'item', 'deliver', '1', ...flags)
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+      ask: { intent: 'verify', delivery: true }
+    })
+  } finally {
+    store.dispose()
+  }
+})
+
+it.each([
+  ['a review asked in the summary', ['--summary', zh.reviewLocal]],
+  ['a choice asked in the summary', ['--summary', zh.choiceAB, '--maturity', 'none']],
+  ['an explicit ask', ['--summary', 'Report written.', '--maturity', 'none', '--ask', 'Keep it?']]
+])('asks before closing an item the owner let the bot close, for %s', async (_label, flags) => {
+  const { store, add, run, host } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = QUIET_HOST
+    const uid = add('Plan the migration', [])
+    store.ownerAutoClose(uid, true, OWNER, NOW)
+    await run('bot', 'item', 'deliver', '1', ...flags)
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(store.viewRows([uid]).questions[uid]?.data).toMatchObject({
+      ask: { intent: 'verify', delivery: true }
+    })
+  } finally {
+    store.dispose()
+  }
+})
+
+it('refuses a delivery whose --supersedes names no delivery before linking or watching anything', async () => {
+  const { store, add, run, host } = harness({ deliveries: 'close' })
+  try {
+    host.capabilities = [...QUIET_HOST, BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY]
+    const uid = add('Fix the flaky test', [])
+    const before = store.get(uid)!.version
+    await expect(
+      run(
+        'bot',
+        'item',
+        'deliver',
+        '1',
+        '--summary',
+        'PR is up: https://github.com/fixture-labs/workbench/pull/12',
+        '--supersedes',
+        '9999'
+      )
+    ).rejects.toMatchObject({ code: 'not_found' })
+    expect(store.links(uid).filter((link) => link.kind === 'pr')).toEqual([])
+    expect(store.prWatchByPr('fixture-labs/workbench#12')).toEqual([])
+    expect(store.get(uid)).toMatchObject({ status: 'working', version: before })
+    expect(store.closeFacts(uid).revisions).toEqual([])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('links the pull request a delivery names in the same write, on the version the bot read', async () => {
+  const { store, add, run, linked, host } = harness({ deliveries: 'close' })
+  try {
+    const uid = add('Fix the flaky test', [])
+    host.capabilities = [...QUIET_HOST, BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY]
+    linked.views = [pullRequest('open')]
+    const summary = ['--summary', 'PR is up: https://github.com/fixture-labs/workbench/pull/12']
+    await expect(
+      run('bot', 'item', 'deliver', '1', ...summary, '--expected-version', '7')
+    ).rejects.toMatchObject({ code: 'item_changed' })
+    expect(store.links(uid).filter((link) => link.kind === 'pr')).toEqual([])
+    expect(store.prWatchByPr('fixture-labs/workbench#12')).toEqual([])
+    await run('bot', 'item', 'deliver', '1', ...summary, '--expected-version', '1')
+    expect(store.getStatus(uid)).toBe('needs_you')
+    expect(store.links(uid)).toContainEqual(
+      expect.objectContaining({ kind: 'pr', ref: 'fixture-labs/workbench#12' })
+    )
+    expect(store.prWatchByPr('fixture-labs/workbench#12')).toMatchObject([{ itemUid: uid }])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('links and watches only the pull request beside an issue the delivery labels and links', async () => {
+  const { store, add, run, linked } = harness({ deliveries: 'close' })
+  try {
+    const uid = add('Fix the flaky test', [])
+    linked.views = [pullRequest('open')]
+    await run('bot', 'item', 'deliver', '1', '--summary', zh.issueLinkedDelivery)
+    expect(store.links(uid).filter((link) => link.kind === 'pr')).toEqual([
+      expect.objectContaining({ ref: 'fixture-labs/workbench#56' })
+    ])
+    expect(store.prWatchByPr('fixture-labs/workbench#56')).toMatchObject([{ itemUid: uid }])
+    expect(store.prWatchByPr('fixture-labs/workbench#55')).toEqual([])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('links a pull request named by its repository alone once the bot links that repository', async () => {
+  const { store, add, run, linked } = harness({ deliveries: 'close' })
+  try {
+    const known = add('Earlier work', [])
+    store.link(known, [{ kind: 'pr', ref: 'fixture-labs/workbench-mobile#90' }], bot)
+    const uid = add('Phone task details', [])
+    linked.views = [pullRequest('open')]
+    await run('bot', 'item', 'deliver', '2', '--summary', 'Pushed and opened workbench-mobile #9.')
+    expect(store.links(uid)).toContainEqual(
+      expect.objectContaining({ kind: 'pr', ref: 'fixture-labs/workbench-mobile#9' })
+    )
+    expect(store.prWatchByPr('fixture-labs/workbench-mobile#9')).toMatchObject([{ itemUid: uid }])
+  } finally {
+    store.dispose()
+  }
+})
+
+it('tells the bot to link a pull request named by a repository it cannot place', async () => {
+  const { store, add, run, output } = harness()
+  try {
+    const uid = add('Phone task details', [])
+    await run('bot', 'item', 'deliver', '1', '--summary', 'Pushed and opened workbench-mobile #9.')
+    expect(store.links(uid).filter((link) => link.kind === 'pr')).toEqual([])
+    expect(output()).toMatchObject({
+      result: {
+        advice: {
+          codes: expect.arrayContaining(['unresolved_pr']),
+          tip: expect.stringMatching(/workbench-mobile #9[\s\S]*pr:<owner\/repo#n>/)
+        }
+      }
+    })
+  } finally {
+    store.dispose()
+  }
+})
+
+it('still closes quietly what the owner let the bot close once its work clears', async () => {
   const { store, add, run, linked, output } = harness({ deliveries: 'close' })
   try {
     const uid = add('Fix the flaky test', [])
+    store.ownerAutoClose(uid, true, OWNER, NOW)
     store.link(uid, [{ kind: 'pr', ref: 'fixture-labs/workbench#12' }], bot)
     linked.views = [pullRequest('open')]
     await run('bot', 'item', 'deliver', '1', '--summary', 'PR is up.')

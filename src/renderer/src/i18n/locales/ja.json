@@ -28084,7 +28084,8 @@
         "done": "完了",
         "more": "その他の操作",
         "reviewPending": "要確認",
-        "select": "{{title}} を選択"
+        "select": "{{title}} を選択",
+        "noWake": "起動元なし"
       },
       "selected": "{{count}} 件選択中",
       "stale": {

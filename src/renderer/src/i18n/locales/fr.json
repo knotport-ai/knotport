@@ -28631,7 +28631,8 @@
         "done": "Marquer comme terminé",
         "more": "Plus",
         "reviewPending": "À vérifier",
-        "select": "Sélectionner {{title}}"
+        "select": "Sélectionner {{title}}",
+        "noWake": "Aucune source de réveil"
       },
       "selected": "Sélection : {{count}}",
       "stale": {

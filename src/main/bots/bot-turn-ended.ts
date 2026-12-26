@@ -16,10 +16,14 @@ import type { Bot } from '../../shared/bot-types'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import type { BotItemMail } from './bot-items-schema'
-import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
+import type {
+  TurnEndedRows,
+  TurnEndedVerdict
+} from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import type { StructuredAgentSessionRequestFailure } from '../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { createBotIdleItemChatRouter } from './bot-idle-item-chat'
+import { turnCompacted } from './bot-turn-rows'
 import { noteBotGroupMemberReply } from './bot-group-latest'
 import { handleBotSessionUsageLimitTurnEnd } from './bot-session-provider-failover'
 
@@ -70,6 +74,13 @@ export type BotSessionHooks = {
   chatsOf: (bot: Bot, sessionId: string) => Promise<BotChatRow[]>
   /** Stores an owner item change's mail for its chat; true once nothing is owed. */
   sendItemMail: (mail: BotItemMail) => Promise<boolean>
+  /** A chat's turn ended, with its rows: a compaction makes its notes say again what they said, and an
+   *  owner turn that left something only the owner would notice gets one follow-up turn. */
+  turnEndedRows: (
+    sessionId: string,
+    turnId: string,
+    readItems: (since: number | null) => Promise<TurnEndedRows>
+  ) => void
 }
 
 export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHooks {
@@ -147,6 +158,24 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
     sendItemMail: async (mail) => {
       const { sendBotItemMail } = await import('../runtime/rpc/methods/bots-items-mail')
       return sendBotItemMail(runtime, mail)
+    },
+    turnEndedRows: (sessionId, turnId, readItems) => {
+      const record = readAgentSessionRecordStore()?.getRecord(sessionId)
+      const bot = record ? bots.byHome(record.location.workspaceId) : null
+      if (!bot) {
+        return
+      }
+      const owners = !isPeopleBotSession(runtime, sessionId) && audience(sessionId).kind === 'owner'
+      void readItems(null)
+        .then(async (journal) => {
+          if (turnCompacted(journal, turnId)) {
+            notes.forget(sessionId)
+          } else if (owners) {
+            const { selfCheckBotTurn } = await import('./bot-turn-self-check-runtime')
+            await selfCheckBotTurn(runtime, { sessionId, turnId, botId: bot.id, journal })
+          }
+        })
+        .catch((error: unknown) => console.warn('[bots] turn self-check failed', error))
     }
   }
 }

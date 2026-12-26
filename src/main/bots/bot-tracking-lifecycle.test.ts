@@ -34,7 +34,8 @@ it.each(['guided', 'frontier-native'] as const)(
         '--item <n>',
         'waiting --note',
         'needs-you --intent decision --comment --ask',
-        'never Done: unapproved push/PR/merge',
+        'never Done or chat alone: unapproved push/PR/merge',
+        'Start reversible local work unasked',
         'bot item deliver',
         '--supersedes <n>'
       ]) {
@@ -86,7 +87,7 @@ it('tracks one numbered commitment through dispatch, external wait, decision and
     store.set(uid, { status: 'needs_you', ask: botItemDeliveryAsk('Release notes ready.') }, actor)
     const question = store.get(uid)!.questionEvent!
     expect(store.getStatus(uid)).toBe('needs_you')
-    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, owner, [], Date.now(), undefined, question)
+    store.ownerComment(uid, BOT_ITEM_DELIVERY_ACCEPT, owner, [], undefined, undefined, question)
     expect(store.get(uid)).toMatchObject({
       status: 'done',
       number: 1,

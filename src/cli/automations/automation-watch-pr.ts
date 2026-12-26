@@ -74,10 +74,13 @@ function watchDeadline(flags: Flags, now: number): string {
 export function watchPrCreateFlags(flags: Flags, now: number, ciFinished: boolean): Flags {
   const pr = parseWatchedPr(getRequiredStringFlag(flags, 'pr'))
   const asked = getPresentStringFlag(flags, 'prompt')
+  const item = getPresentStringFlag(flags, 'item')
+  // Ready to merge is the owner's call: it goes on the item as Needs you, never into chat alone.
+  const ready = `If it is ready to merge, ask your owner on ${item ? `item ${item}` : 'its item'} with --status needs-you --intent verify; merge only when they ask.`
   // The default already reads it fresh, so only a caller's own prompt gets the deadline line.
   const prompt = asked
     ? `${asked}\n\n${deadlineLine(pr)}`
-    : `Pull request ${pr}: whether an event or the deadline woke you, read it fresh with gh (state, mergeable, checks, unresolved review threads), then say what it needs next.`
+    : `Pull request ${pr}: whether an event or the deadline woke you, read it fresh with gh (state, mergeable, checks, unresolved review threads), then say what it needs next. ${ready}`
   const created = new Map(flags)
   for (const own of ['pr', 'for']) {
     created.delete(own)
