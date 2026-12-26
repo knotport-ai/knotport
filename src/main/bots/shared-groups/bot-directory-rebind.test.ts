@@ -122,7 +122,7 @@ function setup(refusals: Record<string, Reason>, overrides: Partial<BotDirectory
       status: 'ok',
       value: await call({ baseUrl: BASE_URL, accessToken: 'synthetic-session' })
     }),
-    registerBots: vi.fn(async () => []),
+    registerBots: vi.fn(async () => ({ bots: [] })),
     hostRegistration: host,
     ...overrides
   })

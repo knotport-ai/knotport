@@ -19,6 +19,8 @@ export type BotChatIdentity = {
   showName?: boolean
   name: string
   src: string | null
+  /** Shown when `src` can't be drawn: the generated face of a bot whose picture came from elsewhere. */
+  fallbackSrc?: string | null
   fallback: string
   /** True when the bot renders the reactive Dawn Puff mascot instead of a Gaze face image. */
   dawnPuff?: boolean

@@ -10,10 +10,7 @@ import type {
   ConversationId,
   GroupBotMemberView
 } from '../../../../../shared/conversations/chat-view'
-import {
-  renderDirectBotAvatar,
-  resolveRemoteBotAvatarSrc
-} from '../../people/ContactChatSystemNotice'
+import { renderDirectBotAvatar, resolveRemoteBotAvatar } from '../../people/ContactChatSystemNotice'
 import { policySummary } from './conversation-bot-policy-model'
 import {
   ConversationBotPolicyEditor,
@@ -84,7 +81,7 @@ export function ConversationBotRow({
           className="-my-1 -ml-1 flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md py-1 pl-1 text-left outline-none focus-visible:bg-accent/60"
         >
           <span className="flex shrink-0">
-            {renderDirectBotAvatar(localBot, resolveRemoteBotAvatarSrc(member, localBot), name)}
+            {renderDirectBotAvatar(localBot, resolveRemoteBotAvatar(member, localBot), name)}
           </span>
           <span
             className={cn(

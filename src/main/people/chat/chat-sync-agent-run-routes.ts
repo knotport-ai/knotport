@@ -8,7 +8,7 @@ import {
   type BotAccessScope,
   type BotAvatarDescriptor,
   type ClaimedAgentRunSnapshot,
-  type RegisteredBotSnapshot
+  type RegisterBotsResponse
 } from '../../../shared/conversations/chat-wire'
 import {
   parseActiveAgentRunsResponse,
@@ -55,8 +55,8 @@ export function chatSyncAgentRunRoutes(call: HttpCall) {
     registerBots: async (
       auth: SyncAuth,
       body: RegisterBotsRequest
-    ): Promise<RegisteredBotSnapshot[]> =>
-      parseRegisterBotsResponse(await call(auth, 'POST', '/v1/cloud/bots/register', body)).bots,
+    ): Promise<RegisterBotsResponse> =>
+      parseRegisterBotsResponse(await call(auth, 'POST', '/v1/cloud/bots/register', body)),
 
     requestBotHostChallenge: async (
       auth: SyncAuth,

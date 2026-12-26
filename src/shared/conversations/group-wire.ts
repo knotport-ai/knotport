@@ -97,6 +97,16 @@ export const RegisteredBotSnapshotWire = lazyZodSchema(() =>
 )
 export type RegisteredBotSnapshot = z.infer<typeof RegisteredBotSnapshotWire>
 
+/** A server that takes bots' own pictures in their directory entries says so, with the largest picture
+ *  and the most picture bytes one request may carry. Servers that don't, send nothing. */
+export const BotPicturesWire = lazyZodSchema(() =>
+  z.object({
+    max_data_url_bytes: z.number().int().positive(),
+    max_request_bytes: z.number().int().positive()
+  })
+)
+export type BotPicturesCapability = z.infer<typeof BotPicturesWire>
+
 export const GroupInviteSnapshotWire = lazyZodSchema(() =>
   z.object({
     invite_id: z.string().min(1),
@@ -158,8 +168,14 @@ const GroupBotsListResponseWire = lazyZodSchema(() =>
   z.object({ bot_members: z.array(BotMemberSnapshotWire) })
 )
 const RegisterBotsResponseWire = lazyZodSchema(() =>
-  z.object({ device_id: z.string().min(1), bots: z.array(RegisteredBotSnapshotWire) })
+  z.object({
+    device_id: z.string().min(1),
+    bots: z.array(RegisteredBotSnapshotWire),
+    // Additive: a malformed field must not fail an otherwise valid registration.
+    bot_pictures: BotPicturesWire.nullish().catch(null)
+  })
 )
+export type RegisterBotsResponse = z.infer<typeof RegisterBotsResponseWire>
 const ListRegisteredBotsResponseWire = lazyZodSchema(() =>
   z.object({ bots: z.array(RegisteredBotSnapshotWire) })
 )
@@ -175,9 +191,8 @@ export const parseGroupInvitePreviewResponse = (v: unknown): GroupInvitePreviewS
   GroupInvitePreviewResponseWire.parse(v).invite
 export const parseGroupBotsListResponse = (v: unknown): BotMemberSnapshot[] =>
   GroupBotsListResponseWire.parse(v).bot_members
-export const parseRegisterBotsResponse = (
-  v: unknown
-): { device_id: string; bots: RegisteredBotSnapshot[] } => RegisterBotsResponseWire.parse(v)
+export const parseRegisterBotsResponse = (v: unknown): RegisterBotsResponse =>
+  RegisterBotsResponseWire.parse(v)
 export const parseListRegisteredBotsResponse = (v: unknown): RegisteredBotSnapshot[] =>
   ListRegisteredBotsResponseWire.parse(v).bots
 export const parseDeleteRegisteredBotResponse = (v: unknown): { bot_id: BotId; removed: boolean } =>

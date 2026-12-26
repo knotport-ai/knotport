@@ -10,10 +10,14 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
 import { personAvatarDescriptorOf } from '../../../../shared/conversations/people-account-wire'
+import { readAvatarDrawing } from '../../../../shared/avatars/drawing/animated-avatar'
+import { avatarPresetNameOf } from '../../../../shared/avatars/drawing/avatar-preset-reference'
 import { PersonAvatar } from '../people/PersonAvatar'
 import type { PersonFace } from '../people/people-view-model'
+import { AVATAR_PRESET_FILES } from './avatar-studio/avatar-preset-files'
 import { BotAvatar, BotAvatarTile } from './BotAvatar'
 import { botFaceSrc } from './bot-avatar-image'
+import { drawnAvatarStill } from './use-drawn-avatar'
 
 const MOSAIC_MEMBERS = 9
 const NO_PEOPLE: readonly GroupMosaicPersonTile[] = []
@@ -78,19 +82,46 @@ export function groupBotFaceSrc(
   return botFaceSrc(seed)
 }
 
-/** Resolves a synced group bot member's primary avatar image URL (uploaded picture when valid, else
- *  its Gaze 3D generated face). */
+const shippedDrawingStills = new Map<string, string | null>()
+
+/** A shipped drawing held still, as the owner's own app shows it at rest; null for a name this app
+ *  doesn't ship. */
+function shippedDrawingSrc(name: string): string | null {
+  let src = shippedDrawingStills.get(name)
+  if (src === undefined) {
+    const drawing = readAvatarDrawing(AVATAR_PRESET_FILES.get(name))
+    src = drawing ? drawnAvatarStill(drawing, 'idle') : null
+    shippedDrawingStills.set(name, src)
+  }
+  return src
+}
+
+type RemoteBotAvatar = Pick<GroupBotMemberView['avatarDescriptor'], 'source' | 'uploadedAsset'>
+
+/** The shipped drawing another person's bot shows, held still; null for any other picture. */
+export function remoteBotDrawingSrc(descriptor: RemoteBotAvatar | undefined): string | null {
+  const name =
+    descriptor?.source === 'uploaded' ? avatarPresetNameOf(descriptor.uploadedAsset) : null
+  return name ? shippedDrawingSrc(name) : null
+}
+
+/** The picture another person's bot shows: the shipped drawing its owner picked, or an image its
+ *  directory entry carries. Null when it shows its generated face. */
+export function remoteBotPictureSrc(descriptor: RemoteBotAvatar | undefined): string | null {
+  const drawing = remoteBotDrawingSrc(descriptor)
+  if (drawing || descriptor?.source !== 'uploaded') {
+    return drawing
+  }
+  const uploaded = descriptor.uploadedAsset?.trim()
+  return isDisplayableAvatarImageUrl(uploaded) ? uploaded : null
+}
+
+/** Resolves a synced group bot member's primary avatar image URL (its shared picture when this app
+ *  can draw it, else its Gaze 3D generated face). */
 export function groupBotAvatarSrc(
   botMember: Pick<GroupBotMemberView, 'botId' | 'avatarDescriptor'>
 ): string {
-  const uploaded =
-    botMember.avatarDescriptor.source === 'uploaded'
-      ? botMember.avatarDescriptor.uploadedAsset?.trim()
-      : null
-  if (isDisplayableAvatarImageUrl(uploaded)) {
-    return uploaded
-  }
-  return groupBotFaceSrc(botMember)
+  return remoteBotPictureSrc(botMember.avatarDescriptor) ?? groupBotFaceSrc(botMember)
 }
 
 /** Builds ordered bot tiles for a unified group, keeping local bots rich while rendering peer bots

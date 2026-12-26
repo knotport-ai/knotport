@@ -6,6 +6,7 @@ import type { SyncAuth } from '../../people/people-sync-client'
 import { registerLegacyDirectory } from './bot-directory-legacy-registration'
 import type { BotDirectoryRegistration } from './bot-directory-register-payload'
 import type { BotDirectorySyncDeps } from './bot-directory-sync-deps'
+import { directoryPictureAnswer } from './bot-picture-share'
 
 export type DirectoryPassInput = {
   deps: Pick<BotDirectorySyncDeps, 'preview' | 'hostRegistration' | 'registerBots'>
@@ -70,7 +71,8 @@ export async function registerDirectoryPass(
         renewed: latest.bots
           .filter((bot) => bot.owner_account_id === account && bot.host_online)
           .map((bot) => bot.bot_id),
-        canActivateHost: false
+        canActivateHost: false,
+        pictures: directoryPictureAnswer(latest.bots, latest.bot_pictures)
       }
     }
   }

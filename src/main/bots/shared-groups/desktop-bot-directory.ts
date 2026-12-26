@@ -4,6 +4,9 @@ import type { chatSyncClient } from '../../people/chat/chat-sync-client'
 import type { WithSyncAuth } from '../../people/people-service'
 import { getDesktopOwnerCommandSigner } from '../../security/owner-command-signer'
 import { enrolledMacDesktopOwner } from '../../startup/mac-desktop-owner-admission'
+import { createSharedBotPictures } from '../bot-shared-picture'
+import type { BotController } from '../bot-controller'
+import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
 import { installBotDirectoryRecovery } from './bot-directory-recovery'
 import { BotDirectorySync } from './bot-directory-sync'
 import {
@@ -34,10 +37,28 @@ export async function configureCanonicalBotHost(
   return true
 }
 
+/** The bots' pictures, made small by the host's image encoder. Node hosts have none, and their bots share
+ *  only a shipped drawing, or their face. */
+function sharedPicturesOf(
+  bots: () => Pick<BotController, 'readAvatarDrawing' | 'readAvatarImage'> | null | undefined
+) {
+  return createSharedBotPictures({
+    readDrawing: async (botId) => (await bots()?.readAvatarDrawing(botId)) ?? null,
+    readImage: async (botId) => (await bots()?.readAvatarImage(botId)) ?? null,
+    encodePng: (bytes, maxEdge) =>
+      getRuntimeDesktopSurface().encodeRepoIconPng?.(bytes, maxEdge) ?? null
+  })
+}
+
 export function createDesktopBotDirectory(options: {
   client: ReturnType<typeof chatSyncClient>
   profileDirectory?: string
   listBots: () => readonly Bot[]
+  /** Where the bots' saved pictures are read, to share a shipped drawing or a small copy with their groups. */
+  pictureBots?: () =>
+    | Pick<BotController, 'readAvatarDrawing' | 'readAvatarImage'>
+    | null
+    | undefined
   withAuth: WithSyncAuth
   getAccountId: () => string | null
   onRegisteredBotsChanged: () => void
@@ -74,6 +95,7 @@ export function createDesktopBotDirectory(options: {
   }
   const directory = new BotDirectorySync({
     listBots,
+    ...(options.pictureBots ? { sharedPictures: sharedPicturesOf(options.pictureBots) } : {}),
     withAuth: options.withAuth,
     registerBots: options.client.registerBots,
     isSignedIn: () => options.getAccountId() !== null,

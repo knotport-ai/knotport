@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BotIdSchema, UuidStringSchema } from './chat-view'
-import { RegisteredBotSnapshotWire } from './group-wire'
+import { BotPicturesWire, RegisteredBotSnapshotWire } from './group-wire'
 import { AccountIdSchema } from './people'
 
 export type BotHostOperation =
@@ -104,6 +104,7 @@ const BotHostSyncWire = lazyZodSchema(() =>
     refused_bot_ids: z.array(BotIdSchema),
     // Additive detail: a missing or malformed list must not fail an otherwise valid sync.
     refused_bots: RefusedBotsWire.optional().catch(undefined),
+    bot_pictures: BotPicturesWire.nullish().catch(null),
     legacy_claim: z
       .object({ receipt_id: UuidStringSchema, bot_ids: z.array(BotIdSchema).min(1) })
       .nullable()

@@ -10,7 +10,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import { botFaceSrc } from '../bots/bot-avatar-image'
 import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
-import { isDisplayableAvatarImageUrl } from '../bots/BotGroupMosaic'
+import { isDisplayableAvatarImageUrl, remoteBotDrawingSrc } from '../bots/BotGroupMosaic'
 import type { ForwardedAvatarDescriptor } from '../forward-message/forwarded-message-model'
 import { formatBotOwnerBadge } from './ContactChatMessageRow'
 import type { ContactView } from './people-view-model'
@@ -24,17 +24,44 @@ export function isDirectSystemNotice(message: MessageView): boolean {
   )
 }
 
+type DirectBotMember = NonNullable<DirectConversationView['botMembers']>[number]
+
 export function resolveRemoteBotAvatarSrc(
-  botMember: NonNullable<DirectConversationView['botMembers']>[number] | undefined,
+  botMember: DirectBotMember | undefined,
   localBot: Bot | undefined,
   fallbackBotId?: string
 ): string | null {
+  const drawing = remoteBotDrawingSrc(botMember?.avatarDescriptor)
+  if (drawing) {
+    return drawing
+  }
   if (
     botMember?.avatarDescriptor.source === 'uploaded' &&
     botMember.avatarDescriptor.uploadedAsset?.toLowerCase().startsWith('data:image/')
   ) {
     return botMember.avatarDescriptor.uploadedAsset
   }
+  return resolveRemoteBotFaceSrc(botMember, localBot, fallbackBotId)
+}
+
+/** A direct chat bot's picture, and the generated face shown when that picture can't be drawn. */
+export function resolveRemoteBotAvatar(
+  botMember: DirectBotMember | undefined,
+  localBot: Bot | undefined,
+  fallbackBotId?: string
+): { src: string | null; faceSrc: string | null } {
+  return {
+    src: resolveRemoteBotAvatarSrc(botMember, localBot, fallbackBotId),
+    faceSrc: resolveRemoteBotFaceSrc(botMember, localBot, fallbackBotId)
+  }
+}
+
+/** The generated face of a bot in a direct chat: what it shows when its picture can't be drawn. */
+export function resolveRemoteBotFaceSrc(
+  botMember: DirectBotMember | undefined,
+  localBot: Bot | undefined,
+  fallbackBotId?: string
+): string | null {
   if (botMember?.avatarDescriptor.seed?.trim()) {
     return botFaceSrc(botMember.avatarDescriptor.seed.trim())
   }
@@ -62,7 +89,7 @@ export function resolveDirectBotBadge(
 
 export function renderDirectBotAvatar(
   localBot: Bot | undefined,
-  remoteSrc: string | null,
+  remote: { src: string | null; faceSrc: string | null },
   botName: string,
   state: ChiefOfStaffAvatarState = 'idle'
 ): React.ReactNode {
@@ -70,7 +97,8 @@ export function renderDirectBotAvatar(
     <BotAvatar bot={localBot} reactiveState={state} className="size-6 rounded-[17%] text-2xs" />
   ) : (
     <BotAvatarTile
-      src={remoteSrc}
+      src={remote.src}
+      fallbackSrc={remote.faceSrc}
       fallback={botInitial(botName)}
       className="size-6 rounded-[17%] text-2xs"
     />
@@ -107,8 +135,11 @@ export function resolveDirectBotMessageMeta({
     person,
     t
   )
-  const remoteSrc = resolveRemoteBotAvatarSrc(botMember, localBot, message.senderBotId ?? undefined)
-  const customAvatar = renderDirectBotAvatar(localBot, remoteSrc, botName)
+  const customAvatar = renderDirectBotAvatar(
+    localBot,
+    resolveRemoteBotAvatar(botMember, localBot, message.senderBotId ?? undefined),
+    botName
+  )
   const uploadedUrl =
     botMember?.avatarDescriptor.source === 'uploaded' &&
     isDisplayableAvatarImageUrl(botMember.avatarDescriptor.uploadedAsset)
@@ -182,7 +213,7 @@ export function renderDirectSystemNotice({
       typeof message.metadata?.display_name === 'string' && message.metadata.display_name.trim()
         ? message.metadata.display_name.trim()
         : (botMember?.displayName ?? localBot?.name ?? (bodyBotName || 'Bot'))
-    const avatarSrc = resolveRemoteBotAvatarSrc(botMember, localBot, metaBotId)
+    const avatar = resolveRemoteBotAvatar(botMember, localBot, metaBotId)
     return (
       <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
         <span className="font-medium text-foreground/80">{actorName}</span>
@@ -191,7 +222,8 @@ export function renderDirectSystemNotice({
           <BotAvatar bot={localBot} className="size-4 shrink-0 rounded-[20%] text-[9px]" />
         ) : (
           <BotAvatarTile
-            src={avatarSrc}
+            src={avatar.src}
+            fallbackSrc={avatar.faceSrc}
             fallback={botInitial(botName)}
             className="size-4 shrink-0 rounded-[20%] text-[9px]"
           />
@@ -208,14 +240,15 @@ export function renderDirectSystemNotice({
       : undefined
     const localBot = metaBotId ? ownBots.find((b) => b.id === metaBotId) : undefined
     const botName = String(message.metadata?.display_name ?? botMember?.displayName ?? 'Bot')
-    const avatarSrc = resolveRemoteBotAvatarSrc(botMember, localBot, metaBotId)
+    const avatar = resolveRemoteBotAvatar(botMember, localBot, metaBotId)
     return (
       <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
         {localBot ? (
           <BotAvatar bot={localBot} className="size-4 shrink-0 rounded-[20%] text-[9px]" />
         ) : (
           <BotAvatarTile
-            src={avatarSrc}
+            src={avatar.src}
+            fallbackSrc={avatar.faceSrc}
             fallback={botInitial(botName)}
             className="size-4 shrink-0 rounded-[20%] text-[9px]"
           />

@@ -108,7 +108,7 @@ describe('OwnerCommandSigner with an unreadable device-signing-key.enc', () => {
       () => recovered,
       () => Date.parse('2026-01-01T00:00:00Z')
     )
-    const registerBots = vi.fn(async () => [])
+    const registerBots = vi.fn(async () => ({ bots: [] }))
     const directory = new BotDirectorySync({
       listBots: () => [makeTestBot({ id: 'test-bot' })],
       getAccountId: () => account,

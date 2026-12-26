@@ -1,14 +1,21 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { readAvatarDrawing } from '../../../../shared/avatars/drawing/animated-avatar'
 import { BotIdSchema, type GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
+import { resolveRemoteBotAvatarSrc } from '../people/ContactChatSystemNotice'
+import { AVATAR_PRESET_FILES } from './avatar-studio/avatar-preset-files'
 import {
   BotGroupMosaic,
+  groupBotAvatarSrc,
+  groupBotFaceSrc,
   groupMosaicBots,
   personFaceOf,
+  remoteBotDrawingSrc,
   type GroupMosaicRemoteBot
 } from './BotGroupMosaic'
+import { drawnAvatarStill } from './use-drawn-avatar'
 
 afterEach(cleanup)
 
@@ -225,5 +232,46 @@ describe('BotGroupMosaic', () => {
     fireEvent.error(img)
     const fallbackImg = container.querySelector<HTMLImageElement>('img')
     expect(fallbackImg?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/)
+  })
+})
+
+describe("another person's bot", () => {
+  const fox = drawnAvatarStill(readAvatarDrawing(AVATAR_PRESET_FILES.get('fox'))!, 'idle')
+
+  it('shows the shipped drawing its owner picked, in its group picture and its messages', () => {
+    const drawn = makeGroupBotMember('bot_fox', 'Fox', 'bot_fox', 'knotport-drawing:fox')
+    const plain = makeGroupBotMember('bot_face', 'Face')
+    expect(groupBotAvatarSrc(drawn)).toBe(fox)
+    expect(resolveRemoteBotAvatarSrc(drawn, undefined)).toBe(fox)
+
+    const { container } = render(<BotGroupMosaic members={groupMosaicBots([drawn, plain], [])} />)
+    expect([...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
+      fox,
+      groupBotFaceSrc(plain)
+    ])
+  })
+
+  it('shows its face for a drawing this app does not ship, or for anything else named like one', () => {
+    for (const asset of [
+      'knotport-drawing:unicorn',
+      'knotport-drawing:../fox',
+      'knotport-drawing:',
+      'fox'
+    ]) {
+      const member = makeGroupBotMember('bot_other', 'Other', 'seed-other', asset)
+      expect(remoteBotDrawingSrc(member.avatarDescriptor)).toBeNull()
+      expect(groupBotAvatarSrc(member)).toBe(groupBotFaceSrc(member))
+      expect(resolveRemoteBotAvatarSrc(member, undefined)).toBe(groupBotFaceSrc(member))
+    }
+    const generated = makeGroupBotMember('bot_generated', 'Generated')
+    generated.avatarDescriptor.uploadedAsset = 'knotport-drawing:fox'
+    expect(groupBotAvatarSrc(generated)).toBe(groupBotFaceSrc(generated))
+  })
+
+  it('still shows an image its directory entry carries', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo='
+    const member = makeGroupBotMember('bot_photo', 'Photo', 'bot_photo', png)
+    expect(remoteBotDrawingSrc(member.avatarDescriptor)).toBeNull()
+    expect(groupBotAvatarSrc(member)).toBe(png)
   })
 })
