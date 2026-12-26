@@ -2,6 +2,7 @@ import React from 'react'
 import { CalendarDays, FileText, FolderKanban, RefreshCw, UserRound } from 'lucide-react'
 
 import { Progress } from '@/components/ui/progress'
+import { PropertyBlock } from '@/components/ui/property-block'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { translateUnassignedLabel } from '@/i18n/unassigned-label'
 import type {
@@ -112,8 +113,9 @@ export function LinearProjectOverviewContent({
                 <h3 className="text-sm font-medium text-foreground">
                   {t('auto.components.linear.project.view.surfaces.5d99315fb8', 'Planning')}
                 </h3>
-                <div className="mt-3 grid gap-3 md:grid-cols-3">
+                <PropertyBlock columns={3} className="mt-3">
                   <LinearProjectMetadataList
+                    wide={false}
                     icon={<FolderKanban className="size-3.5" />}
                     label={t(
                       'auto.components.linear.project.view.surfaces.bb1405eff8',
@@ -122,6 +124,7 @@ export function LinearProjectOverviewContent({
                     items={milestones}
                   />
                   <LinearProjectMetadataList
+                    wide={false}
                     icon={<FileText className="size-3.5" />}
                     label={t(
                       'auto.components.linear.project.view.surfaces.c8db98b73b',
@@ -130,6 +133,7 @@ export function LinearProjectOverviewContent({
                     items={resources}
                   />
                   <LinearProjectMetadataList
+                    wide={false}
                     icon={<RefreshCw className="size-3.5" />}
                     label={t(
                       'auto.components.linear.project.view.surfaces.0a6a5a7dd6',
@@ -137,55 +141,59 @@ export function LinearProjectOverviewContent({
                     )}
                     items={latestUpdate ? [latestUpdate] : []}
                   />
-                </div>
+                </PropertyBlock>
               </section>
             ) : null}
           </div>
 
-          <aside className="min-w-0 space-y-3">
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.9ddb58edbd', 'Status')}
-              value={linearProjectUnknownText(presentation.status) ?? linearProjectBacklogLabel(t)}
-            />
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.f5ef24cf46', 'Health')}
-              value={linearProjectUnknownText(presentation.health) ?? linearProjectNoneLabel(t)}
-            />
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.3be47aed6f', 'Priority')}
-              value={linearProjectPriorityLabel(
-                presentation.priority,
-                presentation.priorityLabel,
-                t
-              )}
-            />
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.111bef9aa8', 'Lead')}
-              value={linearProjectUnknownText(presentation.lead) ?? translateUnassignedLabel()}
-              icon={<UserRound className="size-3.5" />}
-            />
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.3fb6473111', 'Start')}
-              value={linearProjectDateLabel(presentation.startDate, t, intlLocale)}
-              icon={<CalendarDays className="size-3.5" />}
-            />
-            <LinearProjectPropertyRow
-              label={t('auto.components.linear.project.view.surfaces.25a2196732', 'Target')}
-              value={linearProjectDateLabel(presentation.targetDate, t, intlLocale)}
-              icon={<CalendarDays className="size-3.5" />}
-            />
-            <LinearProjectMetadataList
-              label={t('auto.components.linear.project.view.surfaces.c5f79616c3', 'Teams')}
-              items={teams}
-            />
-            <LinearProjectMetadataList
-              label={t('auto.components.linear.project.view.surfaces.65bda65159', 'Members')}
-              items={members}
-            />
-            <LinearProjectMetadataList
-              label={t('auto.components.linear.project.view.surfaces.1748d3b9af', 'Labels')}
-              items={labels}
-            />
+          <aside className="min-w-0">
+            <PropertyBlock>
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.9ddb58edbd', 'Status')}
+                value={
+                  linearProjectUnknownText(presentation.status) ?? linearProjectBacklogLabel(t)
+                }
+              />
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.f5ef24cf46', 'Health')}
+                value={linearProjectUnknownText(presentation.health) ?? linearProjectNoneLabel(t)}
+              />
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.3be47aed6f', 'Priority')}
+                value={linearProjectPriorityLabel(
+                  presentation.priority,
+                  presentation.priorityLabel,
+                  t
+                )}
+              />
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.111bef9aa8', 'Lead')}
+                value={linearProjectUnknownText(presentation.lead) ?? translateUnassignedLabel()}
+                icon={<UserRound className="size-3.5" />}
+              />
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.3fb6473111', 'Start')}
+                value={linearProjectDateLabel(presentation.startDate, t, intlLocale)}
+                icon={<CalendarDays className="size-3.5" />}
+              />
+              <LinearProjectPropertyRow
+                label={t('auto.components.linear.project.view.surfaces.25a2196732', 'Target')}
+                value={linearProjectDateLabel(presentation.targetDate, t, intlLocale)}
+                icon={<CalendarDays className="size-3.5" />}
+              />
+              <LinearProjectMetadataList
+                label={t('auto.components.linear.project.view.surfaces.c5f79616c3', 'Teams')}
+                items={teams}
+              />
+              <LinearProjectMetadataList
+                label={t('auto.components.linear.project.view.surfaces.65bda65159', 'Members')}
+                items={members}
+              />
+              <LinearProjectMetadataList
+                label={t('auto.components.linear.project.view.surfaces.1748d3b9af', 'Labels')}
+                items={labels}
+              />
+            </PropertyBlock>
           </aside>
         </div>
       ) : (

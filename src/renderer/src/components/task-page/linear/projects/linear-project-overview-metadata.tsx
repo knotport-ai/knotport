@@ -1,7 +1,23 @@
 import React from 'react'
 
 import { Badge } from '@/components/ui/badge'
+import { PropertyBlockItem } from '@/components/ui/property-block'
 import { useTranslate } from '@/i18n/use-translate'
+
+function LinearProjectPropertyLabel({
+  icon,
+  label
+}: {
+  icon?: React.ReactNode
+  label: string
+}): React.JSX.Element {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5 align-top">
+      {icon}
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
 
 export function LinearProjectPropertyRow({
   label,
@@ -13,34 +29,29 @@ export function LinearProjectPropertyRow({
   icon?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-1 truncate text-sm text-foreground">{value}</div>
-    </div>
+    <PropertyBlockItem label={<LinearProjectPropertyLabel icon={icon} label={label} />} size="sm">
+      {value}
+    </PropertyBlockItem>
   )
 }
 
 export function LinearProjectMetadataList({
   icon,
   label,
-  items
+  items,
+  wide = true
 }: {
   icon?: React.ReactNode
   label: string
   items: string[]
+  /** Side by side with its siblings when false, e.g. the planning columns. */
+  wide?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="rounded-md border border-border/50 bg-muted/20 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-        {icon}
-        {label}
-      </div>
+    <PropertyBlockItem wide={wide} label={<LinearProjectPropertyLabel icon={icon} label={label} />}>
       {items.length > 0 ? (
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
           {items.map((item) => (
             <Badge key={item} variant="outline" className="max-w-full truncate">
               {item}
@@ -48,10 +59,10 @@ export function LinearProjectMetadataList({
           ))}
         </div>
       ) : (
-        <div className="mt-1 text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
           {t('auto.components.linear.project.view.surfaces.8bbecb2510', 'None')}
         </div>
       )}
-    </div>
+    </PropertyBlockItem>
   )
 }

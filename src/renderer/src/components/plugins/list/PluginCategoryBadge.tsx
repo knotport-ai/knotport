@@ -42,7 +42,7 @@ export function PluginCategoryBadges({
     return null
   }
   return (
-    <span className="flex flex-wrap justify-end gap-1">
+    <span className="flex flex-wrap gap-1">
       {kinds.map((kind) => (
         <KindBadge key={kind} entry={entry} kind={kind} />
       ))}

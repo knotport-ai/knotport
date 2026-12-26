@@ -5,6 +5,7 @@ import { Check, Copy, Package } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ArtifactEnvelope } from '../../../../../shared/network/artifact-envelope'
 import { resolvePublishTaxonomy } from '../../../../../shared/ucp/publish-taxonomy'
@@ -155,8 +156,6 @@ export function InspectorOverviewSection({
               </Badge>
             ))
           : null}
-        <Badge variant="outline">{getVisibilityLabel(resource.visibility_tier, t)}</Badge>
-        {settlement ? <Badge variant="outline">{settlement}</Badge> : null}
         <UcpCapabilityChips
           capabilities={resource.capabilities ?? []}
           offersUcp={
@@ -171,6 +170,15 @@ export function InspectorOverviewSection({
             : t('ucp.inspector.offline', 'Host offline')}
         </Badge>
       </div>
+
+      <PropertyBlock columns={3} data-inspector-facts="">
+        <PropertyBlockItem label={t('ucp.lens.visibility', 'Visibility')}>
+          {getVisibilityLabel(resource.visibility_tier, t)}
+        </PropertyBlockItem>
+        {settlement ? (
+          <PropertyBlockItem label={t('ucp.lens.terms', 'Terms')}>{settlement}</PropertyBlockItem>
+        ) : null}
+      </PropertyBlock>
 
       {envelope ? (
         <ArtifactLensView

@@ -20,6 +20,7 @@ import {
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -49,27 +50,49 @@ const KIND_GLYPHS: Record<ArtifactKind, LucideIcon> = {
   document: FileText
 }
 
+type RiskFact = { key: string; label: string; value: string }
+
 function RiskLine({ facts }: { facts: ArtifactDiscoveryFacts }): React.JSX.Element | null {
   const words = useArtifactLensWords()
   const access = { network: words.network, files: words.files, sideEffects: words.sideEffects }
-  const parts = [
-    facts.tier ? `${facts.tier} · ${words.tier[facts.tier]}` : null,
+  const items = [
     facts.declared.length > 0
-      ? `${words.declared}: ${facts.declared.map((key) => access[key]).join(', ')}`
+      ? {
+          key: 'declared',
+          label: words.declared,
+          value: facts.declared.map((key) => access[key]).join(', ')
+        }
       : null,
-    facts.sandboxed ? `${words.sandbox}: ${words.required}` : null,
-    facts.inputSchema ? `${words.input} ${facts.inputSchema}` : null,
-    facts.outputSchema ? `${words.output} ${facts.outputSchema}` : null
-  ].filter((part): part is string => Boolean(part))
-  if (parts.length === 0) {
+    facts.sandboxed ? { key: 'sandbox', label: words.sandbox, value: words.required } : null,
+    facts.inputSchema ? { key: 'input', label: words.input, value: facts.inputSchema } : null,
+    facts.outputSchema ? { key: 'output', label: words.output, value: facts.outputSchema } : null
+  ].filter((item): item is RiskFact => item !== null)
+  if (!facts.tier && items.length === 0) {
     return null
   }
   return (
-    <div
-      data-discover-risk-line={facts.tier ?? ''}
-      className="mt-1 truncate font-mono text-2xs text-muted-foreground tabular-nums"
-    >
-      {parts.join('  ·  ')}
+    <div data-discover-risk-line={facts.tier ?? ''} className="mt-1.5 flex flex-col gap-1.5">
+      {facts.tier ? (
+        <div className="font-mono text-2xs text-muted-foreground tabular-nums">
+          {`${facts.tier} · ${words.tier[facts.tier]}`}
+        </div>
+      ) : null}
+      {items.length > 0 ? (
+        <PropertyBlock columns={4} density="compact">
+          {items.map((item) => (
+            <PropertyBlockItem
+              key={item.key}
+              label={item.label}
+              data-discover-risk-fact={item.key}
+              size="xs"
+              tone="muted"
+              mono
+            >
+              {item.value}
+            </PropertyBlockItem>
+          ))}
+        </PropertyBlock>
+      ) : null}
     </div>
   )
 }

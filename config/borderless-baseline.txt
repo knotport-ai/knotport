@@ -874,8 +874,6 @@ src/components/task-page/linear/projects/linear-project-overview-content.tsx bor
 src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17
 src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17:2
 src/components/task-page/linear/projects/linear-project-overview-content.tsx border bc84d3712d17:3
-src/components/task-page/linear/projects/linear-project-overview-metadata.tsx border a9c3ab43be55
-src/components/task-page/linear/projects/linear-project-overview-metadata.tsx border a9c3ab43be55:2
 src/components/task-page/linear/projects/linear-project-table-content.tsx border f6f5f5d54dbb
 src/components/task-page/linear/views/CustomViewList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/views/CustomViewProjects.tsx border 04fc2c2c3d14
