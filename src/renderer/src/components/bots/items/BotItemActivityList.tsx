@@ -31,6 +31,7 @@ import {
   BotItemOwnFaceProvider
 } from './BotItemActivityCard'
 import { BOT_ITEM_ACTOR, BOT_ITEM_EVENT_BODY, BotItemEventCard } from './BotItemEventCard'
+import { isBotItemTextEdit } from './BotItemEditCard'
 import type { BotItemPendingComments } from '../../../../../shared/bots/bot-item-pending-comments'
 import { botItemPendingWordsBesideAnswers } from '../../../../../shared/bots/bot-item-sent-answers'
 import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
@@ -156,11 +157,14 @@ export function BotItemActivityList({
   pending,
   mirrored,
   quickReplies,
-  onRevealHistory
+  onRevealHistory,
+  footer
 }: {
   bot: Bot
   item: BotItem
   events: readonly BotItemEvent[]
+  /** Last on the rail, after every card: what the bot is doing now. */
+  footer?: React.ReactNode
   /** Comments sent from the box the host's read doesn't show yet: last, as they were sent. */
   onRevealHistory?: () => void
   pending?: BotItemPendingComments
@@ -252,7 +256,8 @@ export function BotItemActivityList({
     estimate:
       entry.kind === 'comment' || entry.kind === 'mirrored'
         ? COMMENT_HEIGHT
-        : entry.kind === 'event' || (entry.kind === 'worker' && entry.phase === 'started')
+        : (entry.kind === 'event' && !isBotItemTextEdit(entry.event)) ||
+            (entry.kind === 'worker' && entry.phase === 'started')
           ? LINE_HEIGHT
           : EVENT_HEIGHT,
     // The ask the item opens on and the one being answered hold what the owner picked.
@@ -381,6 +386,7 @@ export function BotItemActivityList({
         className="@container/item-activity relative flex flex-col before:absolute before:inset-y-2 before:left-[21.5px] before:w-px before:bg-foreground/[0.08]"
       >
         {slots}
+        {footer}
       </div>
       {shown.some((entry) => entry.kind !== 'worker' && entry.kind !== 'event') ||
       pending?.shown.length ? null : (

@@ -92,6 +92,10 @@ export async function writeResult(
     throw new BotItemError('not_found', 'The item is gone.')
   }
   runtime.botItems.numbers.saw(record.number)
+  if (eventId !== null) {
+    // The bot answered on the item: its answer shows in place of the bot being on it.
+    await runtime.botItems.handling?.botWrote(store, uid, writer.bot.id)
+  }
   runtime.botItems.changed([record])
   const [view] = await runtime.botItems.views([record])
   const [item] = botItemsForClient([view!], context)

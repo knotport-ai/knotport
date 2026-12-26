@@ -28620,7 +28620,12 @@
         "waitExpired": "等待 {{name}} 未喚醒即已過期",
         "waitCancelled": "等待 {{name}} 已取消",
         "openChat": "打開聊天",
-        "onPr": "PR #{{number}}"
+        "onPr": "PR #{{number}}",
+        "working": "正在處理…",
+        "edited": "已編輯",
+        "editBefore": "修改前",
+        "editAfter": "修改後",
+        "editCleared": "已清空"
       },
       "cancel": {
         "confirmMany": "取消 {{count}} 個",

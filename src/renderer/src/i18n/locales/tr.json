@@ -28038,7 +28038,12 @@
         "waitExpired": "{{name}} beklemesi uyanmadan sona erdi",
         "waitCancelled": "{{name}} beklemesi iptal edildi",
         "openChat": "Sohbeti aç",
-        "onPr": "PR #{{number}}"
+        "onPr": "PR #{{number}}",
+        "working": "Bunun üzerinde çalışıyor…",
+        "edited": "Düzenlendi",
+        "editBefore": "Önce",
+        "editAfter": "Sonra",
+        "editCleared": "Temizlendi"
       },
       "ask": {
         "notSentYet": "henüz gönderilmedi",

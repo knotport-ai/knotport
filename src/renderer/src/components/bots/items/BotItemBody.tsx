@@ -35,6 +35,8 @@ import { useNativeChatLinkActions } from '../../native-chat/links/actions/use-na
 import { BotItemLinkHomeContext } from './bot-item-link-resolution'
 import { BotItemDirectory } from './BotItemActivityCard'
 import { BotItemActivityList } from './BotItemActivityList'
+import { BotItemWorkingRow } from './BotItemWorkingRow'
+import { botItemShowsWorking } from '../../../../../shared/bots/bot-item-working'
 import { useBotItemSharedActivity } from './BotItemSharedActivity'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
 import { BotItemClampedText } from './BotItemClampedText'
@@ -106,6 +108,13 @@ export function BotItemBody({
     )
   const notes = useBotItemStatusNotes((_items, to, note) => setStatus(to, note))
   const pending = useBotItemPendingComments(viewBot, item.uid, view.events, item)
+  // A teammate's shared copy, a paused bot or a deleted item wakes no one.
+  const working = botItemShowsWorking({
+    item,
+    events: view.events,
+    sending: pending.shown.some((entry) => !entry.failed),
+    wakes: !deleted && !viewBot.itemsPeopleScope && !bot.paused
+  })
   const [activityMounted, setActivityMounted] = useState(false)
   const othersLast = parseBotItemEventId(item.othersLastEventId) ?? 0
   const owner = item.owner.botId
@@ -122,7 +131,8 @@ export function BotItemBody({
   const shared = useBotItemSharedActivity(bot, item, deleted)
   const follow = useBotTranscriptFollow({
     transcriptKey: item.uid,
-    itemCount: view.events.length + pending.shown.length + shared.questions.length,
+    itemCount:
+      view.events.length + pending.shown.length + shared.questions.length + (working ? 1 : 0),
     isWorking: false,
     isVisible: true,
     preserveReaderOnViewportResize: true
@@ -335,6 +345,7 @@ export function BotItemBody({
                                   pending={pending}
                                   quickReplies={quickReplies}
                                   onRevealHistory={leaveEnd}
+                                  footer={working ? <BotItemWorkingRow bot={bot} /> : null}
                                 />
                               </BotItemDirectory>
                             ) : null}

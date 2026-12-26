@@ -249,6 +249,8 @@ export async function sendBotItemMail(
       knotportAuthored: 'item-mail'
     })
     runtime.notifyMessageArrived(to, 'status')
+    // The owner's comment in it wakes the bot: its item shows the bot on it until that turn ends.
+    runtime.botItems?.handling?.mailed(owed, bot, { id, sessionId })
   }
   // The chat shows the change itself, naming who made it; the mail row stays hidden there. A change
   // made in the chat the mail lands in (Home, when the item's chat takes no mail) has its own row there.

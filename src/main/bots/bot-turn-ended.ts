@@ -51,10 +51,21 @@ export function botTurnEnded(
 
 /** A bot session's reply is final: raise its group room and note the reply there. */
 function botTurnReplied(runtime: KnotportRuntimeService, sessionId: string, turnId: string): void {
+  // However the turn ended, items whose owner comment it took are no longer being worked on.
+  runtime.botItems?.handling?.turnEnded(sessionId, (mailId) => botItemMailRead(runtime, mailId))
   markBotGroupRoomUnread(runtime, sessionId)
   void noteBotGroupMemberReply(runtime, sessionId, turnId).catch((error: unknown) =>
     console.warn('[bot-groups] could not note a reply for the sidebar', error)
   )
+}
+
+/** Whether the agent took an item mail whole: one that joins a turn already running is read by its end. */
+function botItemMailRead(runtime: KnotportRuntimeService, mailId: string): boolean {
+  try {
+    return runtime.getOrchestrationDb().getMessageById(mailId)?.read === 1
+  } catch {
+    return false
+  }
 }
 
 /** Bot session work the runtime base needs but only the whole runtime can do. */
@@ -121,6 +132,7 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
     turnReplied: (sessionId, turnId) => botTurnReplied(runtime, sessionId, turnId),
     // Failover decides first, so senders hear the request continues on another agent.
     requestFailed: (failure) => {
+      runtime.botItems?.handling?.failed(failure.sessionId)
       const done =
         failure.kind === 'turn' && failure.outcome === 'failure'
           ? observeBotFailure(failure.sessionId, failure.id)

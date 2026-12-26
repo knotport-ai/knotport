@@ -29031,7 +29031,12 @@
         "waitExpired": "等待 {{name}} 未唤醒即已过期",
         "waitCancelled": "等待 {{name}} 已取消",
         "openChat": "打开聊天",
-        "onPr": "PR #{{number}}"
+        "onPr": "PR #{{number}}",
+        "working": "正在处理…",
+        "edited": "已编辑",
+        "editBefore": "修改前",
+        "editAfter": "修改后",
+        "editCleared": "已清空"
       },
       "cancel": {
         "confirmMany": "取消 {{count}} 项",

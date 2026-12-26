@@ -28064,7 +28064,12 @@
         "waitExpired": "Warten {{name}} ist abgelaufen, ohne zu wecken",
         "waitCancelled": "Warten {{name}} wurde abgebrochen",
         "openChat": "Chat öffnen",
-        "onPr": "auf PR #{{number}}"
+        "onPr": "auf PR #{{number}}",
+        "working": "Arbeitet daran…",
+        "edited": "Bearbeitet",
+        "editBefore": "Vorher",
+        "editAfter": "Nachher",
+        "editCleared": "Geleert"
       },
       "cancel": {
         "confirmMany": "{{count}} abbrechen",

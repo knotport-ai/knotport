@@ -29325,7 +29325,12 @@
         "onPr": "PR #{{number}}",
         "reassignedFrom": "· смена исполнителя: {{from}} →",
         "reassignedTo": "· новый исполнитель:",
-        "startedAfterActor": "· запущено:"
+        "startedAfterActor": "· запущено:",
+        "working": "Работает над этим…",
+        "edited": "Изменено",
+        "editBefore": "Было",
+        "editAfter": "Стало",
+        "editCleared": "Очищено"
       },
       "cancel": {
         "confirmMany": "Отменить: {{count}}",

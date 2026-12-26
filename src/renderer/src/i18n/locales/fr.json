@@ -28533,7 +28533,12 @@
         "waitExpired": "L’attente {{name}} a expiré sans se réveiller",
         "waitCancelled": "L’attente {{name}} a été annulée",
         "openChat": "Ouvrir le chat",
-        "onPr": "sur la PR #{{number}}"
+        "onPr": "sur la PR #{{number}}",
+        "working": "Travaille dessus…",
+        "edited": "Modifié",
+        "editBefore": "Avant",
+        "editAfter": "Après",
+        "editCleared": "Effacé"
       },
       "cancel": {
         "confirmMany": "Annuler {{count}}",

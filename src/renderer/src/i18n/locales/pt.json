@@ -28913,7 +28913,12 @@
         "snoozed": "adiou isto até {{when}}",
         "snoozedBare": "adiou isto",
         "unsnoozed": "removeu o adiamento disto",
-        "snoozeEnded": "Voltou do adiamento antes da hora"
+        "snoozeEnded": "Voltou do adiamento antes da hora",
+        "working": "Trabalhando nisso…",
+        "edited": "Editado",
+        "editBefore": "Antes",
+        "editAfter": "Depois",
+        "editCleared": "Limpo"
       },
       "ask": {
         "notSentYet": "ainda não enviado",

@@ -50,6 +50,13 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
         context.runtime.dismissMobileNotification?.(notificationId)
       )
     }
+    const { handling } = botItems
+    if (eventId !== null && handling) {
+      // Its mail wakes the bot: the item shows the bot on it from this answer on, not once the mail lands.
+      const written = (await store.get(item.uid)) ?? item
+      const bot = context.runtime.bots.list().find((entry) => entry.id === written.ownerBotId)
+      handling.expect(written, eventId, bot)
+    }
     botItems.changed([item])
     // The comment is stored and its mail owed: the reply never waits on the chat taking it.
     void botItems

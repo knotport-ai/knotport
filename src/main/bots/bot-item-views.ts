@@ -14,6 +14,8 @@ export type BotItemViewDeps = {
     item: Pick<BotItemRecord, 'chatId' | 'ownerBotId' | 'source'>,
     startedIn?: string
   ) => BotItem['chat']
+  /** The owning bot is on the owner's latest comment, as the host tracks its turns. */
+  handling?: (item: BotItemRecord, bots: readonly Bot[]) => BotItem['handling']
 }
 
 export async function botItemViewsFromRows(
@@ -48,6 +50,7 @@ export async function botItemViewsFromRows(
         : undefined
     const { madeBy } = item
     const ownerName = nameOf(item.ownerBotId)
+    const handling = deps.handling?.(item, bots)
     return {
       uid: item.uid,
       number: item.number,
@@ -81,6 +84,7 @@ export async function botItemViewsFromRows(
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       closedAt: item.closedAt,
+      ...(handling ? { handling } : {}),
       ...rows.lineage?.[item.uid]
     }
   })

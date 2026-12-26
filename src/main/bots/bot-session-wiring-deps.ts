@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import type { BotLookAroundStore } from './bot-look-around-store'
@@ -30,8 +31,11 @@ export type BotSessionWiringDeps = {
   bots: Pick<BotController, 'endFirstRun' | 'memory'>
   /** The bot's chats as a turn end reads them. */
   chats: BotChatJournal
-  /** Which worker a turn's conversation handed its code work to. */
-  work: Pick<BotWorkRecord, 'turnNote' | 'handedOver' | 'turnEnded'>
+  /** Which worker a turn's conversation handed its code work to; told each message that starts a turn,
+   *  whole, so the item mail it carries is that turn's too. */
+  work: Pick<BotWorkRecord, 'turnNote' | 'turnEnded'> & {
+    handedOver: (sessionId: string, message: AgentJournalMessageItem) => void
+  }
   lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp' | 'lookTurnIsQuiet'>
   /** A turn ended: one that worked on another bot's request and left it unanswered tells that bot. */
   requestTurnEnded?: (sessionId: string, turnId: string, ended?: TurnEndedVerdict) => void
