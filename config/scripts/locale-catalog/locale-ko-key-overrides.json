@@ -5165,9 +5165,6 @@
   "auto.components.settings.MobileRelayBetaNotice.notice": {
     "ko": "Knotport Relay는 베타 버전입니다."
   },
-  "auto.components.settings.MobilePairingConnectionOptions.relaySignInDetail": {
-    "ko": "이 데스크톱에서 Knotport에 로그인하고 휴대폰 연결을 Knotport 서버를 통해 전달합니다. LAN 연결에는 계정이 필요하지 않습니다."
-  },
   "auto.components.settings.SshPassphraseDialog.ce4fdf7914": {
     "ko": "다음 연결 대상에 사용할 SSH 키의 암호 문구를 입력하세요:"
   },

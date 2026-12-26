@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { UserPlus } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
+import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
 import { SidebarPageHeader } from '@/components/sidebar/pages/SidebarPageHeader'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -34,37 +35,37 @@ function SignedOutPeopleSection(): React.JSX.Element {
   const reconnectRequired = useAppStore(
     (s) => s.knotportProfileAuthStatus?.state === 'reconnect-required'
   )
-  const openSignInSettings = (): void => {
-    const state = useAppStore.getState()
-    state.openSettingsTarget({ pane: 'knotport-account', repoId: null })
-    state.openSettingsPage()
-  }
+  const canSignIn = useAppStore(
+    (s) => s.knotportProfileAuthStatus?.configured === true && !s.knotportProfileSignInProgress
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <SidebarPageHeader summary={null}>
+        {/* Adding a person needs an account, so the button signs in first, in place. */}
         <Button
           type="button"
           variant="ghost"
           size="page-action"
+          disabled={!canSignIn}
+          onClick={() => void useAppStore.getState().connectCurrentKnotportProfile()}
           aria-label={
             reconnectRequired
               ? t('people.add.reconnectRequired', 'Sign in again to add a person')
               : t('people.add.signInRequired', 'Sign in to add a person')
           }
-          onClick={openSignInSettings}
         >
           <UserPlus aria-hidden />
         </Button>
       </SidebarPageHeader>
-      <button
-        type="button"
-        onClick={openSignInSettings}
-        className="mx-2 cursor-pointer rounded-lg px-1.5 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
-      >
-        {reconnectRequired
-          ? t('people.section.reconnectPrompt', 'Session expired — sign in again')
-          : t('people.section.signInPrompt', 'Sign in to add people and chat 1:1')}
-      </button>
+      <SignedOutAccountGuide
+        variant="secondary-pill"
+        className="px-3.5 py-1.5"
+        message={
+          reconnectRequired
+            ? t('people.section.reconnectPrompt', 'Session expired — sign in again')
+            : t('people.section.signInPrompt', 'Sign in to add people and chat 1:1')
+        }
+      />
     </div>
   )
 }

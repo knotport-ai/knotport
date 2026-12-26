@@ -490,7 +490,8 @@
       "collapse": "Свернуть «Группы»",
       "title": "Группы",
       "mainRoom": "Основная комната",
-      "thread": "Обсуждение"
+      "thread": "Обсуждение",
+      "signInHint": "Для групп с людьми нужна учётная запись. Группы только из ботов работают уже сейчас."
     },
     "mute": {
       "mute": "Без звука",
@@ -3044,7 +3045,10 @@
       "removeAvatar": "Удалить фото",
       "savingAvatar": "Сохранение аватара…",
       "uploadAvatar": "Загрузить аватар",
-      "descriptionDesktop": "Делитесь работой и общайтесь с людьми через аккаунт Knotport."
+      "descriptionDesktop": "Делитесь работой и общайтесь с людьми через аккаунт Knotport.",
+      "signInOrCreateTitle": "Войти или создать учётную запись Knotport",
+      "webChannelsTitle": "Вход через knotport.com или подключённые каналы",
+      "webChannelsDescription": "Продолжите в браузере через Google, GitHub, Apple или эл. почту."
     },
     "skills": {
       "openSkillsLocalDescription": "Просматривайте навыки, которые загружают ваши агенты, открывайте их файлы или удаляйте их."
@@ -13984,7 +13988,7 @@
           "localDescription": "Телефон должен быть в этой Wi‑Fi-сети или подключён через Tailscale. Учётная запись не нужна.",
           "retrying": "Повторная попытка",
           "relayCell": "Узел Relay",
-          "relaySignInDetail": "Выполняет вход этого компьютера в Knotport и направляет телефон через серверы Knotport. Для локальной сети учётная запись не нужна."
+          "relayAccountDetail": "За пределами этой сети Wi-Fi используется Knotport Gateway. Сопряжение в той же сети работает без учётной записи."
         },
         "MobilePairingSetupSection": {
           "title": "Сопрячь телефон",
@@ -14496,7 +14500,6 @@
           "account": "Учётная запись Knotport",
           "signOut": "Выйти",
           "signInAgain": "Войти снова",
-          "signIn": "Войти в Knotport",
           "title": "Учётная запись Knotport",
           "searchDescription": "Вход и выход из учётной записи для артефактов и Knotport Gateway.",
           "managed": "Некоторые настройки Knotport управляются вашей командой.",
@@ -17860,7 +17863,8 @@
           "reconnectTitle": "Срок сессии вашей учётной записи Knotport истёк.",
           "reconnectBody": "Войдите снова для использования Knotport Gateway или выберите LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi.",
           "notEntitledTitle": "Для этой учётной записи Knotport доступ к Knotport Gateway не предусмотрен.",
-          "rateLimitedBody": "Knotport Gateway занят. Подождите минуту и повторите попытку или используйте LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi."
+          "rateLimitedBody": "Knotport Gateway занят. Подождите минуту и повторите попытку или используйте LAN для сопряжения через Tailscale либо общую сеть Wi‑Fi.",
+          "signInHereBody": "Войдите, чтобы использовать Knotport Gateway, или выполните сопряжение по локальной сети через Tailscale или ту же сеть Wi‑Fi."
         },
         "relayClockSkewMessage": {
           "message": "Часы компьютера отклоняются примерно на {{seconds}} сек. Включите автоматическую настройку времени и повторите попытку."
@@ -21284,12 +21288,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "Ожидание входа в браузере",
         "copyLink": "Копировать ссылку входа",
         "copied": "Ссылка входа скопирована",
         "copyFailed": "Не удалось скопировать ссылку.",
         "signingIn": "Вход…",
-        "cancel": "Отмена"
+        "cancel": "Отмена",
+        "finishInBrowser": "Завершите в браузере: войдите или создайте учётную запись."
       },
       "plainSshTerminal": {
         "open": "Обычный терминал SSH",
@@ -32505,8 +32509,8 @@
     "more": "Ещё",
     "navigationLabel": "Навигация по приложению",
     "pageRegion": "Страница",
-    "signIn": "Войти",
-    "toolsLabel": "Инструменты приложения"
+    "toolsLabel": "Инструменты приложения",
+    "signInOrCreateAccount": "Войти или создать учётную запись"
   },
   "chats": {
     "delete": {
@@ -33613,5 +33617,23 @@
   },
   "theme": {
     "darkMode": "Тёмная тема"
+  },
+  "accountInvite": {
+    "title": "Войдите в Knotport",
+    "reconnectTitle": "Войти снова",
+    "hide": "Скрыть карточку учётной записи",
+    "subtitle": "Локальные боты продолжают работать. Учётная запись добавляет:",
+    "methods": "Google, Apple, GitHub или эл. почта",
+    "signInOrCreate": "Войти или создать учётную запись",
+    "pill": "Войти",
+    "pillTitle": "Войти или создать учётную запись Knotport",
+    "benefits": {
+      "peopleTitle": "Люди и группы",
+      "peopleDescription": "Общайтесь с коллегами и их ботами",
+      "phoneTitle": "Телефон — где угодно",
+      "phoneDescription": "Одобряйте и пишите ботам в пути",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "Публикуйте и находите инструменты, созданные ИИ"
+    }
   }
 }

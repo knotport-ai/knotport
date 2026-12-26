@@ -325,7 +325,7 @@ describe('ArtifactsPage unified with Knotport Network', () => {
   it('gates Discover behind Knotport sign-in while offering external link sharing, and queries discoverResources when signed in', async () => {
     const discoverMock = vi.fn().mockResolvedValue([makeDiscoveryItem()])
     const openSettingsPage = vi.fn()
-    const openSettingsTarget = vi.fn()
+    const connect = vi.fn(async () => null)
     useAppStore.setState({
       knotportProfileAuthStatus: {
         activeProfileId: 'profile_local',
@@ -334,7 +334,7 @@ describe('ArtifactsPage unified with Knotport Network', () => {
         persistence: 'none'
       },
       openSettingsPage,
-      openSettingsTarget
+      connectCurrentKnotportProfile: connect
     })
 
     renderPage({
@@ -344,13 +344,15 @@ describe('ArtifactsPage unified with Knotport Network', () => {
     })
 
     expect(document.querySelector('[data-artifacts-discover-gate]')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Sign in to Knotport' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in or create account' })).toBeTruthy()
+    expect(screen.getByText('Google, Apple, GitHub or email')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Share an OpenAI or Claude link' })).toBeTruthy()
     expect(discoverMock).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in to Knotport' }))
-    expect(openSettingsTarget).toHaveBeenCalledWith({ pane: 'knotport-account', repoId: null })
-    expect(openSettingsPage).toHaveBeenCalledTimes(1)
+    // Sign-in starts right here instead of detouring through Settings.
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in or create account' }))
+    expect(connect).toHaveBeenCalledTimes(1)
+    expect(openSettingsPage).not.toHaveBeenCalled()
 
     cleanup()
 

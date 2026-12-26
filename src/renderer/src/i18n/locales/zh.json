@@ -2053,7 +2053,10 @@
       "selfConfirmSendWait": "可在 {{seconds}} 秒后重新获取验证码。",
       "selfConfirmTitle": "确认此设备",
       "selfConfirmTrustedDeviceOnly": "暂时无法在此通过邮箱验证此设备，请在已信任的设备上确认。",
-      "descriptionDesktop": "通过你的 Knotport 账号分享工作并与他人聊天。"
+      "descriptionDesktop": "通过你的 Knotport 账号分享工作并与他人聊天。",
+      "signInOrCreateTitle": "登录或注册 Knotport 账户",
+      "webChannelsTitle": "通过 knotport.com 或已连接的渠道登录",
+      "webChannelsDescription": "在浏览器中使用 Google、GitHub、Apple 或电子邮件继续。"
     },
     "integrations": {
       "moreGitHostsTitle": "更多 Git 托管平台",
@@ -12785,7 +12788,7 @@
           "localTitle": "局域网",
           "retrying": "正在重试",
           "relayCell": "中继单元",
-          "relaySignInDetail": "将此桌面登录到 Knotport，并通过 Knotport 的服务器路由手机，LAN 无需账户"
+          "relayAccountDetail": "离开当前 Wi-Fi 时使用 Knotport 网关。同一网络内配对无需账户。"
         },
         "MobilePairingSetupSection": {
           "title": "配对手机",
@@ -13363,7 +13366,6 @@
           "account": "Knotport 账户",
           "signOut": "退出登录",
           "signInAgain": "重新登录",
-          "signIn": "登录 Knotport",
           "title": "Knotport 账户",
           "searchDescription": "登录或退出产物和 Knotport 网关使用的账户",
           "managed": "你的团队管理着部分 Knotport 设置",
@@ -16463,7 +16465,7 @@
           "rateLimitedBody": "Knotport 网关正忙，请等待一分钟再重试，或使用 LAN 通过 Tailscale 或同一 Wi‑Fi 配对",
           "computerLimitBody": "套餐的电脑数量已达上限。可在「网关」里申请更多，或使用局域网通过 Tailscale 或同一 Wi‑Fi 配对。",
           "signInTitle": "Knotport 网关需要 Knotport 账号。",
-          "signInBody": "在「设置 > Knotport 账号」登录后即可使用 Knotport 网关，或使用局域网通过 Tailscale 或同一 Wi‑Fi 配对。"
+          "signInHereBody": "登录即可使用 Knotport 网关，或使用局域网通过 Tailscale 或同一 Wi‑Fi 配对。"
         },
         "relayClockSkewMessage": {
           "message": "你的电脑时钟偏差约 {{seconds}} 秒。请开启自动设置时间，然后重试"
@@ -19735,12 +19737,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "正在等待在浏览器中登录",
         "copyLink": "复制登录链接",
         "copied": "已复制登录链接",
         "copyFailed": "无法复制链接",
         "signingIn": "正在登录…",
-        "cancel": "取消"
+        "cancel": "取消",
+        "finishInBrowser": "请在浏览器中完成：登录或注册账户。"
       },
       "plainSshTerminal": {
         "open": "纯 SSH 终端",
@@ -24557,7 +24559,8 @@
       "title": "群组",
       "emptyHint": "与联系人或 Bot 创建群组",
       "mainRoom": "主聊天室",
-      "thread": "话题"
+      "thread": "话题",
+      "signInHint": "包含联系人的群组需要账户。仅含 Bot 的群组现在就能用。"
     },
     "pin": {
       "pin": "固定",
@@ -31925,8 +31928,8 @@
     "more": "更多",
     "navigationLabel": "应用导航",
     "pageRegion": "页面",
-    "signIn": "登录",
-    "toolsLabel": "应用工具"
+    "toolsLabel": "应用工具",
+    "signInOrCreateAccount": "登录或注册"
   },
   "chats": {
     "delete": {
@@ -33746,7 +33749,6 @@
       "title": "登录以查看与你共享的内容",
       "detail": "群组邀请和共享文件属于你的 Knotport 账号。"
     },
-    "signIn": "登录",
     "unavailable": {
       "title": "共享文件和文档尚不可用",
       "detail": "你的 Knotport 服务器不提供此功能。没有共享或更改任何内容。"
@@ -33899,5 +33901,23 @@
   },
   "theme": {
     "darkMode": "深色模式"
+  },
+  "accountInvite": {
+    "title": "登录 Knotport",
+    "reconnectTitle": "重新登录",
+    "hide": "隐藏账户卡片",
+    "subtitle": "本地 Bot 照常工作。账户还能带来：",
+    "methods": "Google、Apple、GitHub 或电子邮件",
+    "signInOrCreate": "登录或注册",
+    "pill": "登录",
+    "pillTitle": "登录或注册 Knotport 账户",
+    "benefits": {
+      "peopleTitle": "联系人与群组",
+      "peopleDescription": "与队友及其 Bot 聊天",
+      "phoneTitle": "随时随地用手机",
+      "phoneDescription": "外出时也能审批并给 Bot 发消息",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "发布和发现 AI 构建的工具"
+    }
   }
 }

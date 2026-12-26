@@ -766,8 +766,8 @@
     "myCard": "My Card",
     "navigationLabel": "App navigation",
     "pageRegion": "Page",
-    "signIn": "Sign in",
-    "toolsLabel": "App tools"
+    "toolsLabel": "App tools",
+    "signInOrCreateAccount": "Sign in or create account"
   },
   "auto": {
     "App": {
@@ -1127,7 +1127,7 @@
         "copyFailed": "Could not copy the link.",
         "copyLink": "Copy sign-in link",
         "signingIn": "Signing in…",
-        "waiting": "Waiting for sign-in in your browser"
+        "finishInBrowser": "Finish in your browser: sign in or create an account."
       },
       "Landing": {
         "00cee697c1": "Run \"gh auth login\" in a terminal to connect your GitHub account.",
@@ -5628,13 +5628,13 @@
           "retrying": "Retrying…",
           "retryingBody": "Creating a new pairing code. This can take a moment over a remote connection.",
           "retryingTitle": "Retrying Knotport Gateway…",
-          "signInBody": "Sign in under Settings > Knotport Account to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi.",
           "signInTitle": "Knotport Gateway needs a Knotport account.",
           "title": "Couldn’t create a Knotport Gateway pairing code.",
           "unavailableBody": "Use LAN to pair over Tailscale or the same Wi‑Fi.",
           "unavailableTitle": "Knotport Gateway isn’t available on this desktop.",
           "useLan": "Use LAN",
-          "computerLimitBody": "Your plan’s computer limit is reached. Request more under Gateways, or use LAN to pair over Tailscale or the same Wi‑Fi."
+          "computerLimitBody": "Your plan’s computer limit is reached. Request more under Gateways, or use LAN to pair over Tailscale or the same Wi‑Fi.",
+          "signInHereBody": "Sign in to use Knotport Gateway, or use LAN to pair over Tailscale or the same Wi‑Fi."
         },
         "NetworkInterfacePicker": {
           "add-custom": "Add custom address…",
@@ -9020,12 +9020,12 @@
           "ready": "Ready",
           "reconnecting": "Reconnecting",
           "relayCell": "Relay cell",
-          "relaySignInDetail": "Signs this desktop in to Knotport and routes the phone through Knotport’s servers. LAN does not need an account.",
           "relayUnavailable": "Knotport Gateway isn’t available in this build. Use LAN.",
           "retrying": "Retrying",
           "signIn": "Sign in for Knotport Gateway",
           "signInAgain": "Sign in again",
-          "unavailable": "Unavailable"
+          "unavailable": "Unavailable",
+          "relayAccountDetail": "Uses Knotport Gateway beyond this Wi-Fi. Same-network pairing works without an account."
         },
         "MobilePairingSetupSection": {
           "generate": "Generate QR code",
@@ -12488,7 +12488,6 @@
           "reportingDetails": "Device reporting details",
           "reportingDisclosure": "The Devices view shows your Knotport version, release channel, device name, platform, update status, required plugins Knotport couldn’t install, and when the device last reported.",
           "searchDescription": "Sign in or out of the account used by Artifacts and Knotport Gateway.",
-          "signIn": "Sign in to Knotport",
           "signInAgain": "Sign in again",
           "signOut": "Sign out",
           "signedOut": "Sign in to use cloud features like Artifacts and Knotport Gateway.",
@@ -32208,7 +32207,8 @@
       "selfConfirmTitle": "Confirm this device",
       "selfConfirmTrustedDeviceOnly": "This device cannot be verified by email here yet. Confirm it from an already trusted device.",
       "descriptionDesktop": "Manage your profile, sign-in options and devices.",
-      "profileHint": "Choose how contacts and teammates see you."
+      "profileHint": "Choose how contacts and teammates see you.",
+      "signInOrCreateTitle": "Sign in or create a Knotport account"
     },
     "linkedAccounts": {
       "anotherAccount": "Another account",
@@ -33644,7 +33644,8 @@
       "expand": "Expand Groups",
       "mainRoom": "Main room",
       "thread": "Thread",
-      "title": "Groups"
+      "title": "Groups",
+      "signInHint": "Groups with people need an account. Bot-only groups work now."
     },
     "groupsSplit": {
       "resize": "Resize Groups and Bots"
@@ -36198,7 +36199,6 @@
       "title": "Sign in to see what is shared with you",
       "detail": "Group invitations and shared files belong to your Knotport account."
     },
-    "signIn": "Sign in",
     "unavailable": {
       "title": "Shared files and docs are not available yet",
       "detail": "Your Knotport server does not offer them. Nothing was shared or changed."
@@ -36583,5 +36583,23 @@
   },
   "theme": {
     "darkMode": "Dark mode"
+  },
+  "accountInvite": {
+    "title": "Sign in to Knotport",
+    "reconnectTitle": "Sign in again",
+    "hide": "Hide account card",
+    "subtitle": "Local bots keep working. An account adds:",
+    "methods": "Google, Apple, GitHub or email",
+    "signInOrCreate": "Sign in or create account",
+    "pill": "Sign in",
+    "pillTitle": "Sign in or create a Knotport account",
+    "benefits": {
+      "peopleTitle": "People & groups",
+      "peopleDescription": "Chat with teammates and their bots",
+      "phoneTitle": "Your phone, anywhere",
+      "phoneDescription": "Approve and message bots on the go",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "Publish and find AI-built tools"
+    }
   }
 }

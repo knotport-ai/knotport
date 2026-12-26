@@ -411,7 +411,8 @@
       "collapse": "Grupları daralt",
       "title": "Gruplar",
       "mainRoom": "Ana oda",
-      "thread": "İleti dizisi"
+      "thread": "İleti dizisi",
+      "signInHint": "Kişi içeren gruplar için hesap gerekir. Yalnızca bot içeren gruplar şimdi de çalışır."
     },
     "mute": {
       "mute": "Sessize al",
@@ -2644,7 +2645,10 @@
       "removeAvatar": "Fotoğrafı kaldır",
       "savingAvatar": "Avatar kaydediliyor…",
       "uploadAvatar": "Avatar yükle",
-      "descriptionDesktop": "Knotport hesabınızla çalışmalarınızı paylaşın ve kişilerle sohbet edin."
+      "descriptionDesktop": "Knotport hesabınızla çalışmalarınızı paylaşın ve kişilerle sohbet edin.",
+      "signInOrCreateTitle": "Oturum açın veya bir Knotport hesabı oluşturun",
+      "webChannelsTitle": "knotport.com veya bağlı kanallar üzerinden oturum açın",
+      "webChannelsDescription": "Tarayıcınızda Google, GitHub, Apple veya e-postayla devam edin."
     },
     "skills": {
       "openSkillsLocalDescription": "Ajanlarınızın yüklediği becerilere göz atın, dosyalarını gösterin veya silin."
@@ -13217,7 +13221,7 @@
           "localDescription": "Telefon bu Wi-Fi'de olmalı veya Tailscale üzerinden bağlanmalıdır. Hesap gerekmez.",
           "retrying": "Yeniden deneniyor",
           "relayCell": "Relay hücresi",
-          "relaySignInDetail": "Bu masaüstünde Knotport oturumu açar ve telefonu Knotport sunucuları üzerinden yönlendirir. LAN için hesap gerekmez."
+          "relayAccountDetail": "Bu Wi-Fi dışında Knotport Gateway kullanılır. Aynı ağda eşleştirme hesap olmadan çalışır."
         },
         "MobilePairingSetupSection": {
           "title": "Bir telefonu eşleştir",
@@ -13726,7 +13730,6 @@
           "account": "Knotport hesabı",
           "signOut": "Oturumu kapat",
           "signInAgain": "Tekrar oturum aç",
-          "signIn": "Knotport'da oturum aç",
           "title": "Knotport Hesabı",
           "searchDescription": "Artifact'ler ve Knotport Gateway tarafından kullanılan hesapta oturum açın veya kapatın.",
           "managed": "Knotport ayarlarının bir kısmı ekibiniz tarafından yönetiliyor.",
@@ -16895,7 +16898,8 @@
           "reconnectTitle": "Knotport hesap oturumunuzun süresi doldu.",
           "reconnectBody": "Knotport Gateway'i kullanmak için tekrar oturum açın veya Tailscale ya da aynı Wi-Fi üzerinden eşleştirmek için Yerel Ağı kullanın.",
           "notEntitledTitle": "Knotport Gateway bu Knotport hesabına dahil değil.",
-          "rateLimitedBody": "Knotport Gateway meşgul. Bir dakika bekleyip yeniden deneyin veya Tailscale ya da aynı Wi‑Fi üzerinden eşleştirmek için LAN kullanın."
+          "rateLimitedBody": "Knotport Gateway meşgul. Bir dakika bekleyip yeniden deneyin veya Tailscale ya da aynı Wi‑Fi üzerinden eşleştirmek için LAN kullanın.",
+          "signInHereBody": "Knotport Gateway'i kullanmak için oturum açın veya Tailscale ya da aynı Wi‑Fi üzerinden LAN ile eşleştirin."
         },
         "relayClockSkewMessage": {
           "message": "Bilgisayarınızın saati yaklaşık {{seconds}} saniye farklı. Otomatik saat ayarını açıp yeniden deneyin."
@@ -20188,12 +20192,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "Tarayıcınızda oturum açmanız bekleniyor",
         "copyLink": "Oturum açma bağlantısını kopyala",
         "copied": "Oturum açma bağlantısı kopyalandı",
         "copyFailed": "Bağlantı kopyalanamadı.",
         "signingIn": "Oturum açılıyor…",
-        "cancel": "İptal"
+        "cancel": "İptal",
+        "finishInBrowser": "Tarayıcınızda tamamlayın: oturum açın veya bir hesap oluşturun."
       },
       "plainSshTerminal": {
         "open": "Düz SSH terminali",
@@ -31006,8 +31010,8 @@
     "more": "Daha fazla",
     "navigationLabel": "Uygulamada gezinme",
     "pageRegion": "Sayfa",
-    "signIn": "Oturum aç",
-    "toolsLabel": "Uygulama araçları"
+    "toolsLabel": "Uygulama araçları",
+    "signInOrCreateAccount": "Oturum açın veya hesap oluşturun"
   },
   "chats": {
     "delete": {
@@ -32147,5 +32151,23 @@
   },
   "theme": {
     "darkMode": "Koyu mod"
+  },
+  "accountInvite": {
+    "title": "Knotport'ta oturum açın",
+    "reconnectTitle": "Tekrar oturum açın",
+    "hide": "Hesap kartını gizle",
+    "subtitle": "Yerel botlar çalışmaya devam eder. Bir hesap şunları ekler:",
+    "methods": "Google, Apple, GitHub veya e-posta",
+    "signInOrCreate": "Oturum açın veya hesap oluşturun",
+    "pill": "Oturum aç",
+    "pillTitle": "Oturum açın veya bir Knotport hesabı oluşturun",
+    "benefits": {
+      "peopleTitle": "Kişiler ve gruplar",
+      "peopleDescription": "Ekip arkadaşlarınız ve botlarıyla sohbet edin",
+      "phoneTitle": "Telefonunuz, her yerde",
+      "phoneDescription": "Hareket halindeyken onaylayın ve botlara mesaj gönderin",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "Yapay zekâyla oluşturulmuş araçları yayınlayın ve bulun"
+    }
   }
 }

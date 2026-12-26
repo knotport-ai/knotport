@@ -861,7 +861,8 @@
       "collapse": "Recolher grupos",
       "title": "Grupos",
       "mainRoom": "Sala principal",
-      "thread": "Thread"
+      "thread": "Thread",
+      "signInHint": "Grupos com pessoas precisam de uma conta. Grupos só com bots já funcionam."
     },
     "mute": {
       "mute": "Silenciar",
@@ -3562,7 +3563,10 @@
       "removeAvatar": "Remover foto",
       "savingAvatar": "Salvando avatar…",
       "uploadAvatar": "Enviar avatar",
-      "descriptionDesktop": "Compartilhe trabalho e converse com outras pessoas pela sua conta Knotport."
+      "descriptionDesktop": "Compartilhe trabalho e converse com outras pessoas pela sua conta Knotport.",
+      "signInOrCreateTitle": "Entrar ou criar uma conta do Knotport",
+      "webChannelsTitle": "Entre pelo knotport.com ou por canais conectados",
+      "webChannelsDescription": "Continue no navegador com Google, GitHub, Apple ou e-mail."
     },
     "skills": {
       "openSkillsLocalDescription": "Navegue pelos skills que seus agentes carregam, mostre os arquivos ou exclua-os."
@@ -8851,7 +8855,6 @@
           "account": "Conta do Knotport",
           "signOut": "Sair",
           "signInAgain": "Entrar novamente",
-          "signIn": "Entrar no Knotport",
           "title": "Conta do Knotport",
           "searchDescription": "Entre ou saia da conta usada por Artefatos e Knotport Gateway.",
           "managed": "Sua equipe gerencia algumas configurações do Knotport.",
@@ -9422,7 +9425,7 @@
           "localDescription": "O celular precisa estar neste Wi-Fi ou conectado via Tailscale. Nenhuma conta necessária.",
           "retrying": "Tentando novamente",
           "relayCell": "Célula do relay",
-          "relaySignInDetail": "Conecta este computador ao Knotport e encaminha a conexão do celular pelos servidores do Knotport. A rede local não precisa de conta."
+          "relayAccountDetail": "Usa o Knotport Gateway fora desta rede Wi-Fi. O pareamento na mesma rede funciona sem conta."
         },
         "PluginsSettingsSection": {
           "systemLabel": "Sistema de plugins",
@@ -18531,7 +18534,8 @@
           "reconnectTitle": "Sua sessão da conta Knotport expirou.",
           "reconnectBody": "Entre novamente para usar o Knotport Gateway, ou use a LAN para parear pelo Tailscale ou o mesmo Wi‑Fi.",
           "notEntitledTitle": "O Knotport Gateway não está incluído nesta conta Knotport.",
-          "rateLimitedBody": "O Knotport Gateway está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi."
+          "rateLimitedBody": "O Knotport Gateway está ocupado. Aguarde um minuto e tente novamente ou use a LAN para parear pelo Tailscale ou pela mesma rede Wi‑Fi.",
+          "signInHereBody": "Entre para usar o Knotport Gateway ou use a rede local para parear pelo Tailscale ou pela mesma rede Wi‑Fi."
         },
         "CustomNetworkAddressDialog": {
           "title": "Endereço de rede personalizado",
@@ -21355,12 +21359,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "Aguardando login no seu navegador",
         "copyLink": "Copiar link de login",
         "copied": "Link de login copiado",
         "copyFailed": "Não foi possível copiar o link.",
         "signingIn": "Entrando…",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "finishInBrowser": "Conclua no navegador: entre ou crie uma conta."
       },
       "plainSshTerminal": {
         "open": "Terminal SSH simples",
@@ -31627,8 +31631,8 @@
     "more": "Mais",
     "navigationLabel": "Navegação do app",
     "pageRegion": "Página",
-    "signIn": "Entrar",
-    "toolsLabel": "Ferramentas do app"
+    "toolsLabel": "Ferramentas do app",
+    "signInOrCreateAccount": "Entrar ou criar conta"
   },
   "chats": {
     "delete": {
@@ -32648,5 +32652,23 @@
   },
   "theme": {
     "darkMode": "Modo escuro"
+  },
+  "accountInvite": {
+    "title": "Entrar no Knotport",
+    "reconnectTitle": "Entrar novamente",
+    "hide": "Ocultar cartão da conta",
+    "subtitle": "Os bots locais continuam funcionando. Uma conta adiciona:",
+    "methods": "Google, Apple, GitHub ou e-mail",
+    "signInOrCreate": "Entrar ou criar conta",
+    "pill": "Entrar",
+    "pillTitle": "Entrar ou criar uma conta do Knotport",
+    "benefits": {
+      "peopleTitle": "Pessoas e grupos",
+      "peopleDescription": "Converse com colegas e os bots deles",
+      "phoneTitle": "Seu celular, em qualquer lugar",
+      "phoneDescription": "Aprove e envie mensagens aos bots em trânsito",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "Publique e encontre ferramentas criadas com IA"
+    }
   }
 }

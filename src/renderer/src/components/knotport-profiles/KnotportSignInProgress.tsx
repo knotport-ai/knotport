@@ -23,9 +23,15 @@ export function KnotportSignInButton({
   children,
   disabled,
   onConnected,
+  onStart,
+  onSettled,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, 'onClick' | 'type'> & {
   onConnected?: () => void
+  /** Runs when this button starts a sign-in. */
+  onStart?: () => void
+  /** Runs once the sign-in this button started ends, whether or not it connected. */
+  onSettled?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const connect = useAppStore((state) => state.connectCurrentKnotportProfile)
@@ -37,8 +43,13 @@ export function KnotportSignInButton({
       type="button"
       disabled={disabled || signingIn}
       onClick={() => {
+        onStart?.()
         void connect().then((result) => {
-          if (mountedRef.current && result?.status === 'connected') {
+          if (!mountedRef.current) {
+            return
+          }
+          onSettled?.()
+          if (result?.status === 'connected') {
             onConnected?.()
           }
         })
@@ -77,7 +88,10 @@ export function KnotportSignInWaitNotice({
       )}
     >
       <span className="pr-2">
-        {t('auto.components.KnotportSignInProgress.waiting', 'Waiting for sign-in in your browser')}
+        {t(
+          'auto.components.KnotportSignInProgress.finishInBrowser',
+          'Finish in your browser: sign in or create an account.'
+        )}
       </span>
       <span aria-hidden>·</span>
       <Button type="button" variant="link" size="xs" onClick={() => void copySignInLink(link)}>

@@ -27,6 +27,7 @@ import { SidebarModalHost } from './SidebarModalHost'
 import { SidebarBotsSection } from '@/components/bots/SidebarBotsSection'
 import { SidebarGroupsSection } from '@/components/bots/SidebarGroupsSection'
 import { SidebarPeopleSection } from '@/components/people/SidebarPeopleSection'
+import { SidebarAccountInvite } from '@/components/knotport-profiles/signed-out/SidebarAccountInvite'
 
 const AgentDashboardSidebarHost = lazyWithRetry(
   () => import('../dashboard/sidebar/AgentDashboardSidebarHost')
@@ -150,6 +151,7 @@ function Sidebar(_props: SidebarProps): React.JSX.Element {
                   groups={<SidebarGroupsSection onOpenGroup={noFollowUp} />}
                 />
               </SidebarContentViewport>
+              <SidebarAccountInvite />
             </div>
           )}
 

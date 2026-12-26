@@ -397,7 +397,8 @@
       "collapse": "收合群組",
       "title": "群組",
       "mainRoom": "主聊天室",
-      "thread": "討論串"
+      "thread": "討論串",
+      "signInHint": "包含聯絡人的群組需要帳戶。僅含 Bot 的群組現在就能使用。"
     },
     "pin": {
       "pin": "固定",
@@ -2839,7 +2840,10 @@
       "selfConfirmSendWait": "可在 {{seconds}} 秒後重新取得驗證碼。",
       "selfConfirmTitle": "確認此裝置",
       "selfConfirmTrustedDeviceOnly": "暫時無法在此透過電子郵件驗證此裝置，請在已信任的裝置上確認。",
-      "descriptionDesktop": "透過您的 Knotport 帳號分享工作並與他人聊天。"
+      "descriptionDesktop": "透過您的 Knotport 帳號分享工作並與他人聊天。",
+      "signInOrCreateTitle": "登入或註冊 Knotport 帳戶",
+      "webChannelsTitle": "透過 knotport.com 或已連結的管道登入",
+      "webChannelsDescription": "在瀏覽器中使用 Google、GitHub、Apple 或電子郵件繼續。"
     },
     "skills": {
       "openSkillsLocalDescription": "瀏覽代理程式載入的技能、顯示其檔案或將其刪除。"
@@ -13512,7 +13516,7 @@
           "localDescription": "手機必須連線至此 Wi‑Fi 或透過 Tailscale 連線。無需帳戶。",
           "retrying": "重試",
           "relayCell": "中繼單元",
-          "relaySignInDetail": "將這台電腦登入 Knotport，並透過 Knotport 的伺服器轉送手機連線。LAN 無需帳戶。"
+          "relayAccountDetail": "離開目前的 Wi-Fi 時使用 Knotport 閘道。同一網路內配對無需帳戶。"
         },
         "MobilePairingSetupSection": {
           "title": "配對手機",
@@ -14022,7 +14026,6 @@
           "account": "Knotport 帳戶",
           "signOut": "登出",
           "signInAgain": "重新登入",
-          "signIn": "登入 Knotport",
           "title": "Knotport 帳戶",
           "searchDescription": "登入或登出使用成品與 Knotport 閘道的帳戶。",
           "managed": "你的團隊管理部分 Knotport 設定。",
@@ -17160,7 +17163,7 @@
           "rateLimitedBody": "Knotport 閘道正忙。請等待一分鐘再重試，或使用 LAN 透過 Tailscale 或同一 Wi‑Fi 配對。",
           "computerLimitBody": "方案的電腦數量已達上限。可在「閘道」裡申請更多，或使用區域網路透過 Tailscale 或同一 Wi‑Fi 配對。",
           "signInTitle": "Knotport 閘道需要 Knotport 帳號。",
-          "signInBody": "在「設定 > Knotport 帳號」登入後即可使用 Knotport 閘道，或使用區域網路透過 Tailscale 或同一 Wi‑Fi 配對。"
+          "signInHereBody": "登入即可使用 Knotport 閘道，或使用區域網路透過 Tailscale 或同一 Wi‑Fi 配對。"
         },
         "relayClockSkewMessage": {
           "message": "你的電腦時鐘偏差約 {{seconds}} 秒。請開啟自動設定時間，然後重試。"
@@ -20412,12 +20415,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "等待在瀏覽器中完成登入",
         "copyLink": "複製登入連結",
         "copied": "已複製登入連結",
         "copyFailed": "無法複製連結。",
         "signingIn": "正在登入…",
-        "cancel": "取消"
+        "cancel": "取消",
+        "finishInBrowser": "請在瀏覽器中完成：登入或註冊帳戶。"
       },
       "plainSshTerminal": {
         "open": "純 SSH 終端機",
@@ -31356,8 +31359,8 @@
     "more": "更多",
     "navigationLabel": "應用程式導覽",
     "pageRegion": "頁面",
-    "signIn": "登入",
-    "toolsLabel": "應用程式工具"
+    "toolsLabel": "應用程式工具",
+    "signInOrCreateAccount": "登入或註冊"
   },
   "chats": {
     "delete": {
@@ -32924,5 +32927,23 @@
   },
   "theme": {
     "darkMode": "深色模式"
+  },
+  "accountInvite": {
+    "title": "登入 Knotport",
+    "reconnectTitle": "重新登入",
+    "hide": "隱藏帳戶卡片",
+    "subtitle": "本機 Bot 照常運作。帳戶還能帶來：",
+    "methods": "Google、Apple、GitHub 或電子郵件",
+    "signInOrCreate": "登入或註冊",
+    "pill": "登入",
+    "pillTitle": "登入或註冊 Knotport 帳戶",
+    "benefits": {
+      "peopleTitle": "聯絡人與群組",
+      "peopleDescription": "與隊友及其 Bot 聊天",
+      "phoneTitle": "隨時隨地用手機",
+      "phoneDescription": "外出時也能核准並傳訊息給 Bot",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "發布和探索 AI 打造的工具"
+    }
   }
 }

@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
+import { useSignedOutAccountReason } from '@/components/knotport-profiles/signed-out/signed-out-account-state'
 import { SidebarPageHeader } from '@/components/sidebar/pages/SidebarPageHeader'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
@@ -42,6 +44,7 @@ export function SidebarGroupsSection({
   const bots = useBots()
   const groups = useBotGroups()
   const { accountId, groups: unifiedGroups } = useUnifiedGroups()
+  const signedOut = useSignedOutAccountReason() !== null
   const pinnedGroupIds = useAppStore((s) => s.pinnedGroupIds)
   const orderedUnifiedGroups = useMemo(
     () => sortPinnedFirst(unifiedGroups, (group) => group.id, pinnedGroupIds),
@@ -128,9 +131,21 @@ export function SidebarGroupsSection({
           className="bot-sidebar-scrollbar relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pb-2 pl-1 [overflow-anchor:none]"
         >
           {total === 0 ? (
-            <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
-              {t('sidebar.groups.emptyHint', 'Create a group with people or bots')}
-            </p>
+            <div className="px-2.5 py-1.5">
+              <p className="text-xs text-muted-foreground">
+                {t('sidebar.groups.emptyHint', 'Create a group with people or bots')}
+              </p>
+              {signedOut ? (
+                <SignedOutAccountGuide
+                  variant="secondary-pill"
+                  className="mt-2"
+                  message={t(
+                    'sidebar.groups.signInHint',
+                    'Groups with people need an account. Bot-only groups work now.'
+                  )}
+                />
+              ) : null}
+            </div>
           ) : (
             <>
               {orderedUnifiedGroups.map((unified) => (

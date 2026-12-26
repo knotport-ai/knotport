@@ -411,7 +411,8 @@
       "collapse": "Gruppen einklappen",
       "title": "Gruppen",
       "mainRoom": "Hauptraum",
-      "thread": "Thread"
+      "thread": "Thread",
+      "signInHint": "Gruppen mit Personen brauchen ein Konto. Gruppen nur mit Bots funktionieren schon jetzt."
     },
     "mute": {
       "mute": "Stummschalten",
@@ -2642,7 +2643,10 @@
       "removeAvatar": "Foto entfernen",
       "savingAvatar": "Avatar wird gespeichert…",
       "uploadAvatar": "Avatar hochladen",
-      "descriptionDesktop": "Teile Arbeit und chatte mit anderen über dein Knotport-Konto."
+      "descriptionDesktop": "Teile Arbeit und chatte mit anderen über dein Knotport-Konto.",
+      "signInOrCreateTitle": "Anmelden oder ein Knotport-Konto erstellen",
+      "webChannelsTitle": "Über knotport.com oder verbundene Kanäle anmelden",
+      "webChannelsDescription": "Im Browser mit Google, GitHub, Apple oder E-Mail fortfahren."
     },
     "skills": {
       "openSkillsLocalDescription": "Durchsuche die Skills, die deine Agents laden, zeige ihre Dateien an oder lösche sie."
@@ -13205,7 +13209,7 @@
           "localDescription": "Das Smartphone muss mit diesem WLAN oder über Tailscale verbunden sein. Kein Konto erforderlich.",
           "retrying": "Erneuter Versuch",
           "relayCell": "Relay-Zelle",
-          "relaySignInDetail": "Meldet diesen Desktop bei Knotport an und leitet die Smartphone-Verbindung über die Server von Knotport. Für LAN ist kein Konto erforderlich."
+          "relayAccountDetail": "Nutzt Knotport Gateway außerhalb dieses WLANs. Kopplung im selben Netzwerk funktioniert ohne Konto."
         },
         "MobilePairingSetupSection": {
           "title": "Smartphone koppeln",
@@ -13714,7 +13718,6 @@
           "account": "Knotport-Konto",
           "signOut": "Abmelden",
           "signInAgain": "Erneut anmelden",
-          "signIn": "Bei Knotport anmelden",
           "title": "Knotport-Konto",
           "searchDescription": "Beim Konto für Artefakte und Knotport Gateway anmelden oder abmelden.",
           "managed": "Das Team verwaltet einige Knotport-Einstellungen.",
@@ -16886,7 +16889,8 @@
           "reconnectTitle": "Die Sitzung des Knotport-Kontos ist abgelaufen.",
           "reconnectBody": "Erneut anmelden, um Knotport Gateway zu nutzen, oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
           "notEntitledTitle": "Knotport Gateway ist in diesem Knotport-Konto nicht enthalten.",
-          "rateLimitedBody": "Knotport Gateway ist ausgelastet. Eine Minute warten und erneut versuchen oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln."
+          "rateLimitedBody": "Knotport Gateway ist ausgelastet. Eine Minute warten und erneut versuchen oder LAN verwenden, um über Tailscale oder dasselbe Wi‑Fi-Netzwerk zu koppeln.",
+          "signInHereBody": "Melden Sie sich an, um Knotport Gateway zu nutzen, oder koppeln Sie per LAN über Tailscale oder dasselbe WLAN."
         },
         "relayClockSkewMessage": {
           "message": "Die Uhr deines Computers geht um etwa {{seconds}} Sekunden falsch. Aktiviere die automatische Zeiteinstellung und versuche es erneut."
@@ -20179,12 +20183,12 @@
         }
       },
       "KnotportSignInProgress": {
-        "waiting": "Warten auf die Anmeldung im Browser",
         "copyLink": "Anmeldelink kopieren",
         "copied": "Anmeldelink kopiert",
         "copyFailed": "Der Link konnte nicht kopiert werden.",
         "signingIn": "Anmeldung läuft…",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "finishInBrowser": "Im Browser abschließen: anmelden oder ein Konto erstellen."
       },
       "plainSshTerminal": {
         "open": "Einfaches SSH-Terminal",
@@ -30683,8 +30687,8 @@
     "more": "Mehr",
     "navigationLabel": "App-Navigation",
     "pageRegion": "Seite",
-    "signIn": "Anmelden",
-    "toolsLabel": "App-Werkzeuge"
+    "toolsLabel": "App-Werkzeuge",
+    "signInOrCreateAccount": "Anmelden oder Konto erstellen"
   },
   "perfNotices": {
     "hiddenTabs": {
@@ -31716,5 +31720,23 @@
   },
   "theme": {
     "darkMode": "Dunkelmodus"
+  },
+  "accountInvite": {
+    "title": "Bei Knotport anmelden",
+    "reconnectTitle": "Erneut anmelden",
+    "hide": "Kontokarte ausblenden",
+    "subtitle": "Lokale Bots funktionieren weiter. Ein Konto bietet zusätzlich:",
+    "methods": "Google, Apple, GitHub oder E-Mail",
+    "signInOrCreate": "Anmelden oder Konto erstellen",
+    "pill": "Anmelden",
+    "pillTitle": "Anmelden oder ein Knotport-Konto erstellen",
+    "benefits": {
+      "peopleTitle": "Personen & Gruppen",
+      "peopleDescription": "Mit Teammitgliedern und ihren Bots chatten",
+      "phoneTitle": "Ihr Telefon, überall",
+      "phoneDescription": "Unterwegs freigeben und Bots schreiben",
+      "networkTitle": "Knotport Network",
+      "networkDescription": "KI-gebaute Tools veröffentlichen und finden"
+    }
   }
 }
