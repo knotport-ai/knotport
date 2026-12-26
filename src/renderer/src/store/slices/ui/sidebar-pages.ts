@@ -1,4 +1,5 @@
 import {
+  moveSidebarStar,
   normalizeSidebarStars,
   parseSidebarPage,
   removeSidebarStars,
@@ -15,7 +16,7 @@ export type UISliceSidebarPages = {
   /** Which of Bots, People and Groups the sidebar lists. */
   sidebarPage: SidebarPage
   setSidebarPage: (page: SidebarPage) => void
-  /** The favorites grid, in the order they were starred. */
+  /** The favorites grid, in the order they were starred or dragged into. */
   sidebarStars: readonly SidebarStarKey[]
   /** The stars the grid can draw; the rest point at something gone or not loaded. */
   resolvedSidebarStars: readonly SidebarStarKey[]
@@ -23,6 +24,8 @@ export type UISliceSidebarPages = {
   /** False when the grid is full and nothing changed. */
   toggleSidebarStar: (key: SidebarStarKey) => boolean
   removeSidebarStars: (...keys: SidebarStarKey[]) => void
+  /** Puts a tile where `target` is. False when nothing moved. */
+  moveSidebarStar: (key: SidebarStarKey, target: SidebarStarKey) => boolean
 }
 
 function readLocal(key: string): unknown {
@@ -70,6 +73,13 @@ export function createUiSidebarPageActions(set: UISliceSet, get: UISliceGet): UI
       if (next !== get().sidebarStars) {
         writeStars(next)
       }
+    },
+    moveSidebarStar: (key, target) => {
+      const next = moveSidebarStar(get().sidebarStars, key, target, get().resolvedSidebarStars)
+      if (next) {
+        writeStars(next)
+      }
+      return next !== null
     }
   }
 }

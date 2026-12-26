@@ -407,6 +407,15 @@
     "mute": {
       "mute": "靜音",
       "unmute": "取消靜音"
+    },
+    "star": {
+      "dragCancel": "已取消移動 {{name}}",
+      "dragEnd": "已將 {{name}} 放在第 {{position}} 個，共 {{total}} 個",
+      "dragOver": "{{name}} 位於第 {{position}} 個，共 {{total}} 個",
+      "dragStart": "已拿起 {{name}}",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "moved": "已將 {{name}} 移到第 {{position}} 個，共 {{total}} 個"
     }
   },
   "app": {

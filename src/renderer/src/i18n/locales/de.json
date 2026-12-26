@@ -416,6 +416,15 @@
     "mute": {
       "mute": "Stummschalten",
       "unmute": "Stummschaltung aufheben"
+    },
+    "star": {
+      "dragCancel": "Verschieben von {{name}} abgebrochen",
+      "dragEnd": "{{name}} an Position {{position}} von {{total}} abgelegt",
+      "dragOver": "{{name}} an Position {{position}} von {{total}}",
+      "dragStart": "{{name}} aufgenommen",
+      "moveLeft": "Nach links verschieben",
+      "moveRight": "Nach rechts verschieben",
+      "moved": "{{name}} an Position {{position}} von {{total}} verschoben"
     }
   },
   "app": {

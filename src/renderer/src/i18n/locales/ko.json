@@ -23962,6 +23962,15 @@
     "mute": {
       "mute": "음소거",
       "unmute": "음소거 해제"
+    },
+    "star": {
+      "dragCancel": "{{name}} 이동을 취소했습니다",
+      "dragEnd": "{{name}}을(를) {{total}}개 중 {{position}}번째 위치에 놓았습니다",
+      "dragOver": "{{name}}이(가) {{total}}개 중 {{position}}번째 위치에 있습니다",
+      "dragStart": "{{name}}을(를) 집었습니다",
+      "moveLeft": "왼쪽으로 이동",
+      "moveRight": "오른쪽으로 이동",
+      "moved": "{{name}}을(를) {{total}}개 중 {{position}}번째 위치로 이동했습니다"
     }
   },
   "editor": {

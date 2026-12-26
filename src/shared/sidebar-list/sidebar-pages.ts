@@ -50,6 +50,30 @@ export function toggleSidebarStar(
   return kept.length < SIDEBAR_STARS_MAX ? [...kept, key] : null
 }
 
+/**
+ * Puts the drawn star `key` where `target` is, as dragging a tile onto another does. `resolved` lists the stars on
+ * screen. One the grid can't draw keeps its place in the list, and the drawn ones fill the other places in their
+ * new order, so a star that loads again comes back between the same neighbours. Null when nothing moves.
+ */
+export function moveSidebarStar(
+  current: readonly SidebarStarKey[],
+  key: SidebarStarKey,
+  target: SidebarStarKey,
+  resolved: readonly SidebarStarKey[] = current
+): readonly SidebarStarKey[] | null {
+  const shown = new Set(resolved)
+  const drawn = current.filter((entry) => shown.has(entry))
+  const from = drawn.indexOf(key)
+  const to = drawn.indexOf(target)
+  if (from === -1 || to === -1 || from === to) {
+    return null
+  }
+  drawn.splice(from, 1)
+  drawn.splice(to, 0, key)
+  let next = 0
+  return current.map((entry) => (shown.has(entry) ? drawn[next++]! : entry))
+}
+
 export function removeSidebarStars(
   current: readonly SidebarStarKey[],
   keys: readonly SidebarStarKey[]

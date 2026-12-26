@@ -33679,6 +33679,15 @@
     "mute": {
       "mute": "Mute",
       "unmute": "Unmute"
+    },
+    "star": {
+      "dragCancel": "Cancelled moving {{name}}",
+      "dragEnd": "Dropped {{name}} at position {{position}} of {{total}}",
+      "dragOver": "{{name}} at position {{position}} of {{total}}",
+      "dragStart": "Picked up {{name}}",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moved": "Moved {{name}} to position {{position}} of {{total}}"
     }
   },
   "sourceControl": {

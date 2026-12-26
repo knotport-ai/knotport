@@ -25034,6 +25034,15 @@
     "mute": {
       "mute": "Silenciar",
       "unmute": "Reactivar notificaciones"
+    },
+    "star": {
+      "dragCancel": "Se canceló el movimiento de {{name}}",
+      "dragEnd": "Se soltó {{name}} en la posición {{position}} de {{total}}",
+      "dragOver": "{{name}} en la posición {{position}} de {{total}}",
+      "dragStart": "Se levantó {{name}}",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "moved": "Se movió {{name}} a la posición {{position}} de {{total}}"
     }
   },
   "rendererRecovery": {

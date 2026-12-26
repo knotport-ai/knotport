@@ -23647,6 +23647,15 @@
     "mute": {
       "mute": "ミュート",
       "unmute": "ミュートを解除"
+    },
+    "star": {
+      "dragCancel": "{{name}} の移動をキャンセルしました",
+      "dragEnd": "{{name}} を {{total}} 件中 {{position}} 番目にドロップしました",
+      "dragOver": "{{name}} は {{total}} 件中 {{position}} 番目です",
+      "dragStart": "{{name}} を持ち上げました",
+      "moveLeft": "左へ移動",
+      "moveRight": "右へ移動",
+      "moved": "{{name}} を {{total}} 件中 {{position}} 番目に移動しました"
     }
   },
   "editor": {

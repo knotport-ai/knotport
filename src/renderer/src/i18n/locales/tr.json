@@ -416,6 +416,15 @@
     "mute": {
       "mute": "Sessize al",
       "unmute": "Sesi aç"
+    },
+    "star": {
+      "dragCancel": "{{name}} öğesini taşıma iptal edildi",
+      "dragEnd": "{{name}}, {{total}} öğeden {{position}}. konuma bırakıldı",
+      "dragOver": "{{name}}, {{total}} öğeden {{position}}. konumda",
+      "dragStart": "{{name}} alındı",
+      "moveLeft": "Sola taşı",
+      "moveRight": "Sağa taşı",
+      "moved": "{{name}}, {{total}} öğeden {{position}}. konuma taşındı"
     }
   },
   "app": {
