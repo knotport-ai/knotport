@@ -48,11 +48,8 @@ function DialogOverlay({
   className,
   style,
   scrim = 'default',
-  recede = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
-  /** The app steps back while this overlay is open (body-overlay-attributes.ts). */
-  recede?: boolean
   /** `dark` hides the app behind full-window media; `none` leaves it to a surface that covers the
    *  whole window itself. */
   scrim?: 'default' | 'dark' | 'soft' | 'none' | 'consent' | 'file-preview'
@@ -63,7 +60,6 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       // The toaster stacks over the topmost modal by this (body-overlay-attributes.ts).
       data-overlay-layer={layer.z}
-      data-recede={recede ? '' : undefined}
       data-preserve-background-detail={scrim === 'file-preview' ? '' : undefined}
       className={cn(
         'fixed inset-0 z-50',
@@ -133,10 +129,6 @@ const dialogContentVariants = cva('', {
   defaultVariants: { density: 'default', surface: 'default' }
 })
 
-function isMediaSurface(surface: VariantProps<typeof dialogContentVariants>['surface']): boolean {
-  return surface === 'media' || surface === 'media-gallery' || surface === 'media-canvas'
-}
-
 const unifiedDialogSizeClass: Record<UnifiedDialogSize, string> = {
   confirm: 'sm:max-w-[420px]',
   form: 'sm:max-w-[480px]',
@@ -193,7 +185,6 @@ function DialogContent({
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay
         className={overlayClassName}
-        recede={!isMediaSurface(surface) && overlayScrim !== 'file-preview'}
         scrim={
           density === 'consent'
             ? 'consent'
