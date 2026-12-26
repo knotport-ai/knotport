@@ -154,6 +154,15 @@ export class OwnerCommandSigner {
     return proveAdmittedBotHostKey(this.canonicalKey, expectedHostKeyId, binding)
   }
 
+  /** Base64url Ed25519 signature over a `kp-ucp-mandate/v1` approval message, nothing else. */
+  signUcpMandate(message: Uint8Array): string {
+    const domain = Buffer.from('kp-ucp-mandate/v1\0', 'latin1')
+    if (!Buffer.from(message.subarray(0, domain.byteLength)).equals(domain)) {
+      throw new OwnerCommandSigningKeyError('Only a kp-ucp-mandate/v1 message is signed here')
+    }
+    return cryptoSign(null, message, this.loaded().privateKey).toString('base64url')
+  }
+
   signNearbyProof(payload: NearbySignedPayload): string {
     const { privateKey } = this.loaded()
     return cryptoSign(null, Buffer.from(JSON.stringify(payload)), privateKey).toString('base64url')

@@ -8,11 +8,15 @@ import {
   type ListProductsQuery,
   type ReserveInventoryResult
 } from './store-db-adapter'
+import { GrantSandboxScope, type GrantInvokeCall } from './resource-data-sandbox-grant'
 import {
   SandboxAuditLedger,
   buildAuthoritativeQuote,
   enforceSandboxLineItemBounds,
-  enforceSandboxScopeAndRate
+  enforceSandboxScopeAndRate,
+  requireSandboxStore,
+  resolveSandboxLimits,
+  type SandboxLimits
 } from './resource-data-sandbox-guards'
 import {
   ResourceSandboxError,
@@ -28,32 +32,21 @@ import {
 
 export * from './resource-data-sandbox-types'
 
-const DEFAULT_MAX_QTY_PER_LINE = 100
-const DEFAULT_MAX_LINE_ITEMS = 25
-const DEFAULT_MAX_CONCURRENT_RESERVATIONS = 3
-const DEFAULT_MAX_CATALOG_LIMIT = 50
-const DEFAULT_MAX_REQUESTS_PER_MINUTE = 60
-
 export class ResourceDataSandboxProxy {
-  private readonly maxQtyPerLine: number
-  private readonly maxLineItems: number
-  private readonly maxConcurrentReservations: number
-  private readonly maxCatalogLimit: number
-  private readonly maxRequestsPerMinute: number
+  private readonly limits: SandboxLimits
   private readonly nowFn: () => Date
   private readonly audit: SandboxAuditLedger
   private readonly rateWindowByRequester = new Map<string, number[]>()
   private readonly activeCheckoutsByBuyer = new Map<string, Set<string>>()
+  private readonly grantScope: GrantSandboxScope | null
 
   constructor(private readonly config: ResourceSandboxConfig) {
-    this.maxQtyPerLine = config.maxQuantityPerLine ?? DEFAULT_MAX_QTY_PER_LINE
-    this.maxLineItems = config.maxLineItemsPerCheckout ?? DEFAULT_MAX_LINE_ITEMS
-    this.maxConcurrentReservations =
-      config.maxConcurrentReservationsPerBuyer ?? DEFAULT_MAX_CONCURRENT_RESERVATIONS
-    this.maxCatalogLimit = config.maxCatalogPageLimit ?? DEFAULT_MAX_CATALOG_LIMIT
-    this.maxRequestsPerMinute = config.maxRequestsPerMinute ?? DEFAULT_MAX_REQUESTS_PER_MINUTE
+    this.limits = resolveSandboxLimits(config)
     this.nowFn = config.now ?? (() => new Date())
     this.audit = new SandboxAuditLedger(config.resourceId, this.nowFn, config.onAudit)
+    this.grantScope = config.grant
+      ? new GrantSandboxScope(config.grant, this.audit, this.nowFn)
+      : null
   }
 
   get resourceId(): string {
@@ -67,9 +60,9 @@ export class ResourceDataSandboxProxy {
   /** Tool: `ucp_catalog_query` — strictly read-only, bounded product search. */
   queryCatalog(caller: SandboxCallerContext, query: ListProductsQuery = {}): StoreProductPublic[] {
     this.enforceScopeAndRate(caller, 'catalog_query')
-    const products = this.config.adapter.listProducts({
+    const products = this.store().adapter.listProducts({
       ...query,
-      limit: Math.max(1, Math.min(this.maxCatalogLimit, query.limit ?? 20)),
+      limit: Math.max(1, Math.min(this.limits.maxCatalogLimit, query.limit ?? 20)),
       offset: Math.max(0, query.offset ?? 0)
     })
     this.audit.emit({
@@ -96,14 +89,13 @@ export class ResourceDataSandboxProxy {
       caller,
       operation: 'quote_create',
       items: args.items,
-      maxLineItems: this.maxLineItems,
-      maxQtyPerLine: this.maxQtyPerLine,
+      maxLineItems: this.limits.maxLineItems,
+      maxQtyPerLine: this.limits.maxQtyPerLine,
       audit: this.audit
     })
     const quote = buildAuthoritativeQuote({
       resourceId: this.config.resourceId,
-      adapter: this.config.adapter,
-      settlementPolicy: this.config.settlementPolicy,
+      ...this.store(),
       autoAcceptMaxAmount: this.config.autoAcceptMaxAmount,
       ...args
     })
@@ -136,28 +128,28 @@ export class ResourceDataSandboxProxy {
       caller,
       operation: 'checkout_reserve',
       items: args.items,
-      maxLineItems: this.maxLineItems,
-      maxQtyPerLine: this.maxQtyPerLine,
+      maxLineItems: this.limits.maxLineItems,
+      maxQtyPerLine: this.limits.maxQtyPerLine,
       audit: this.audit,
       checkoutId: args.checkoutId
     })
 
     const buyerSet = this.activeCheckoutsByBuyer.get(caller.requesterId) ?? new Set<string>()
-    if (!buyerSet.has(args.checkoutId) && buyerSet.size >= this.maxConcurrentReservations) {
+    if (!buyerSet.has(args.checkoutId) && buyerSet.size >= this.limits.maxConcurrentReservations) {
       this.audit.emit({
         requesterId: caller.requesterId,
         operation: 'checkout_reserve',
         outcome: 'denied',
         checkoutId: args.checkoutId,
-        detail: `Buyer exceeded concurrent reservation cap (${this.maxConcurrentReservations}).`
+        detail: `Buyer exceeded concurrent reservation cap (${this.limits.maxConcurrentReservations}).`
       })
       throw new ResourceSandboxError(
         'RESERVATION_CAP_EXCEEDED',
-        `Buyer "${caller.requesterId}" exceeded max ${this.maxConcurrentReservations} concurrent reservations.`
+        `Buyer "${caller.requesterId}" exceeded max ${this.limits.maxConcurrentReservations} concurrent reservations.`
       )
     }
 
-    const result = this.config.adapter.reserveInventory({
+    const result = this.store().adapter.reserveInventory({
       checkoutId: args.checkoutId,
       idempotencyKey: args.idempotencyKey,
       negotiationId: args.negotiationId ?? null,
@@ -207,7 +199,7 @@ export class ResourceDataSandboxProxy {
     const holdExpiresAt = new Date(
       this.nowFn().getTime() + (args.holdTtlMs ?? OWNER_APPROVAL_RESERVATION_TTL_MS)
     ).toISOString()
-    this.config.adapter.extendReservation(args.checkoutId, holdExpiresAt)
+    this.store().adapter.extendReservation(args.checkoutId, holdExpiresAt)
     const reason = args.reason ?? 'Waiting for store owner approval.'
     this.audit.emit({
       requesterId: caller.requesterId,
@@ -244,7 +236,7 @@ export class ResourceDataSandboxProxy {
   ): SandboxMockCompleteResult {
     this.enforceScopeAndRate(caller, 'checkout_commit', args.checkoutId)
     const decision = evaluateSettlementPolicy({
-      policy: this.config.settlementPolicy,
+      policy: this.store().settlementPolicy,
       totalMinor: args.totalMinor,
       autoAcceptMaxAmount: this.config.autoAcceptMaxAmount,
       hasCustomNegotiatedTerms: args.hasCustomNegotiatedTerms
@@ -256,7 +248,7 @@ export class ResourceDataSandboxProxy {
       })
     }
 
-    const order = this.config.adapter.commitReservation({
+    const order = this.store().adapter.commitReservation({
       checkoutId: args.checkoutId,
       idempotencyKey: args.idempotencyKey,
       negotiationId: args.negotiationId ?? null,
@@ -288,7 +280,7 @@ export class ResourceDataSandboxProxy {
 
   releaseCheckout(caller: SandboxCallerContext, checkoutId: string): number {
     this.enforceScopeAndRate(caller, 'checkout_release', checkoutId)
-    const released = this.config.adapter.releaseReservation(checkoutId)
+    const released = this.store().adapter.releaseReservation(checkoutId)
     this.activeCheckoutsByBuyer.get(caller.requesterId)?.delete(checkoutId)
     this.audit.emit({
       requesterId: caller.requesterId,
@@ -300,6 +292,24 @@ export class ResourceDataSandboxProxy {
     return released
   }
 
+  /** The grant this proxy is scoped to; a store-only proxy has none. */
+  get grant(): GrantSandboxScope {
+    if (!this.grantScope) {
+      throw new ResourceSandboxError('GRANT_INACTIVE', 'This sandbox is not scoped to a grant.')
+    }
+    return this.grantScope
+  }
+
+  /** A grantee's call: resource scope and rate first, then the grant's own bounds. */
+  admitGrantInvoke(caller: SandboxCallerContext, call: GrantInvokeCall): Record<string, unknown> {
+    this.enforceScopeAndRate(caller, 'grant_invoke')
+    return this.grant.admit(caller, call)
+  }
+
+  private store(): ReturnType<typeof requireSandboxStore> {
+    return requireSandboxStore(this.config)
+  }
+
   private enforceScopeAndRate(
     caller: SandboxCallerContext,
     operation: UcpAuditOperation,
@@ -309,7 +319,7 @@ export class ResourceDataSandboxProxy {
       expectedResourceId: this.config.resourceId,
       caller,
       operation,
-      maxRequestsPerMinute: this.maxRequestsPerMinute,
+      maxRequestsPerMinute: this.limits.maxRequestsPerMinute,
       nowMs: this.nowFn().getTime(),
       rateWindowByRequester: this.rateWindowByRequester,
       audit: this.audit,

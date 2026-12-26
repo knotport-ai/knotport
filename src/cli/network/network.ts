@@ -46,6 +46,7 @@ import {
   handleNetworkVersions,
   wantsArtifactPublish
 } from './network-artifact-publish'
+import { NETWORK_GRANT_HANDLERS } from './network-grants'
 import { NETWORK_NEGOTIATE_HANDLERS } from './network-negotiate'
 import { resolveCliPublishTaxonomy } from './network-publish-taxonomy'
 import { handleNetworkSpacePublish } from './network-space-publish'
@@ -270,5 +271,6 @@ export const NETWORK_HANDLERS: Record<string, CommandHandler> = {
   'network unpublish': handleNetworkUnpublish,
   'network space-publish': handleNetworkSpacePublish,
   'network versions': handleNetworkVersions,
-  ...NETWORK_NEGOTIATE_HANDLERS
+  ...NETWORK_NEGOTIATE_HANDLERS,
+  ...NETWORK_GRANT_HANDLERS
 }

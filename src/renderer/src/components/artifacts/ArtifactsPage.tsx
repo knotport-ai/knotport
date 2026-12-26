@@ -29,6 +29,7 @@ import {
   type ListSkillShares
 } from './use-published-elsewhere'
 import { ShareExternalLinkDialog } from './ShareExternalLinkDialog'
+import { OwnerPendingPane, ReceivedGrantsPane } from '@/components/ucp/grants/GrantPanels'
 import { ArtifactsMyTab } from './ArtifactsMyTab'
 import { ArtifactsDiscoverTab } from './ArtifactsDiscoverTab'
 import { usePeople } from '@/components/people/use-people'
@@ -254,6 +255,7 @@ export default function ArtifactsPage({
             }}
             onUnpublishResource={(resource) => void mine.unpublish(resource)}
             onRemoveExternalLink={(id) => void mine.removeExternalLink(id)}
+            leadingPane={signedIn ? <OwnerPendingPane refreshSignal={mineRefreshSignal} /> : null}
           />
         ) : shownTab === 'shared' ? (
           <SharedWithMeTab
@@ -263,12 +265,17 @@ export default function ArtifactsPage({
             refreshSignal={sharedRefreshSignal}
             onRefreshingChange={setLoadingShared}
             sharesPane={
-              canShare && accountId ? (
-                <ScopedSharesTab
-                  key={accountId}
-                  accountId={accountId}
-                  refreshSignal={sharedRefreshSignal}
-                />
+              signedIn ? (
+                <>
+                  <ReceivedGrantsPane refreshSignal={sharedRefreshSignal} />
+                  {canShare && accountId ? (
+                    <ScopedSharesTab
+                      key={accountId}
+                      accountId={accountId}
+                      refreshSignal={sharedRefreshSignal}
+                    />
+                  ) : null}
+                </>
               ) : null
             }
           />

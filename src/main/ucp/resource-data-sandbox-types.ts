@@ -14,6 +14,12 @@ export type SandboxErrorCode =
   | 'LINE_ITEM_BOUND_EXCEEDED'
   | 'RESERVATION_CAP_EXCEEDED'
   | 'OWNER_APPROVAL_REQUIRED'
+  | 'STORE_UNAVAILABLE'
+  | 'GRANT_INACTIVE'
+  | 'OPERATION_NOT_ALLOWED'
+  | 'INPUT_REJECTED'
+  | 'EGRESS_NOT_ALLOWED'
+  | 'QUOTA_EXHAUSTED'
 
 export class ResourceSandboxError extends Error {
   constructor(
@@ -32,6 +38,9 @@ export type UcpAuditOperation =
   | 'checkout_request_approval'
   | 'checkout_commit'
   | 'checkout_release'
+  | 'grant_invoke'
+  | 'grant_binding'
+  | 'grant_teardown'
 
 export type UcpAuditRecord = Readonly<{
   auditId: string
@@ -43,14 +52,30 @@ export type UcpAuditRecord = Readonly<{
   checkoutId?: string | null
   negotiationId?: string | null
   orderId?: string | null
+  grantId?: string | null
   totalMinor?: number | null
   detail: string
 }>
 
+/** One grant's bounds as the grantee's runtime enforces them, beside the server's own checks. */
+export type GrantSandboxTerms = {
+  grantId: string
+  status: string
+  expiresAt: string | null
+  accessMode: 'pull' | 'invoke' | 'both'
+  allowedOperations: readonly string[]
+  allowedEgressDomains: readonly string[]
+  remainingDailyQuota: number | null
+  remainingTotalQuota: number | null
+}
+
 export type ResourceSandboxConfig = {
   resourceId: string
-  adapter: StoreDbAdapter
-  settlementPolicy: SettlementPolicyInput
+  /** The store a seller's UCP tools read and reserve; absent for a grant-only proxy. */
+  adapter?: StoreDbAdapter
+  settlementPolicy?: SettlementPolicyInput
+  /** Set for a grantee's runtime binding: calls are admitted only within this grant. */
+  grant?: GrantSandboxTerms
   autoAcceptMaxAmount?: number | null
   maxQuantityPerLine?: number
   maxLineItemsPerCheckout?: number

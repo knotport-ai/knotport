@@ -15,12 +15,14 @@ import { ensureActiveKnotportProfile } from '../knotport-profiles/profile-index-
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { SyncAuth } from '../people/people-sync-client'
+import { resolveDesktopMandateDevice } from './desktop-ucp-mandate-device'
 import { LocalResourceBindingsStore } from './local-resource-bindings'
 import { createUcpCloudClient } from './ucp-cloud-client'
 import { UcpNotSignedInError, UcpService } from './ucp-service'
 
 const LOCAL_NODE_ID_FILE = 'ucp-local-node-id'
 const LOCAL_BINDINGS_DB_FILE = 'ucp-local-bindings.sqlite'
+const GRANTS_DIR = 'network-grants'
 const LOCAL_NODE_ID_PATTERN = /^nd-[a-z0-9]{6,12}$/
 
 function getOrCreateLocalNodeId(storageDir: string): string {
@@ -103,6 +105,8 @@ export function createDesktopUcpService(options?: {
     fetchImpl,
     bindings,
     resolveAuth: resolveDesktopUcpAuth,
+    resolveMandateDevice: resolveDesktopMandateDevice,
+    grantsDir: () => join(storageDir, GRANTS_DIR),
     resolvePublicBaseUrl: () => resolveDesktopUcpPublicBaseUrl() ?? '',
     resolveLocalNodeId: () => {
       if (!cachedLocalNodeId) {

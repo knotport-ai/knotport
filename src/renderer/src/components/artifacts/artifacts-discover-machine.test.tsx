@@ -13,10 +13,17 @@ import { DEFAULT_DISCOVER_FILTERS } from './ArtifactsDiscoverFilters'
 
 const handoff = vi.hoisted(() => ({ start: vi.fn().mockResolvedValue({ mode: 'bot_chat' }) }))
 vi.mock('../ucp/ucp-bot-handoff', () => ({ startBotWithNetworkResource: handoff.start }))
+const grants = vi.hoisted(() => ({
+  shareResolve: vi.fn(),
+  openNegotiation: vi.fn(),
+  connect: vi.fn()
+}))
+vi.mock('../ucp/grants/network-grant-rpc', () => ({ networkGrantRpc: grants }))
 
 afterEach(() => {
   cleanup()
   handoff.start.mockClear()
+  Object.values(grants).forEach((fn) => fn.mockReset())
 })
 
 function artifactItem(overrides: Partial<DiscoveryItem> = {}): DiscoveryItem {
@@ -81,8 +88,14 @@ describe('Discover machine-first cards', () => {
     const risk = card.querySelector('[data-discover-risk-line="R2"]')?.textContent ?? ''
     expect(risk).toContain('R2 · Runs sandboxed, declares no access')
     expect(risk).toContain('In sha256:cccccccccccc')
-    // Nothing to negotiate without a UCP offer.
-    expect(card.querySelector('[data-discover-negotiate]')).toBeNull()
+    // A published version can always be negotiated on typed, zero-amount terms.
+    expect(card.querySelector('[data-discover-negotiate]')).toBeTruthy()
+  })
+
+  it('keeps Negotiate off a listing that has neither a version nor a UCP offer', async () => {
+    renderTab([artifactItem({ latest_version_label: null })])
+    await waitFor(() => expect(document.querySelector('[data-discover-artifact]')).toBeTruthy())
+    expect(document.querySelector('[data-discover-negotiate]')).toBeNull()
   })
 
   it('briefs the Bot with the machine facts, and asks for a draft when negotiating', async () => {
@@ -97,8 +110,68 @@ describe('Discover machine-first cards', () => {
         intent: 'help'
       })
     )
+    grants.shareResolve.mockResolvedValue({
+      resource_id: 'res_pdf',
+      governance_mode: 'ask_every_time',
+      caller_can_auto_connect: false,
+      active_grant_id: null
+    })
     fireEvent.click(within(card).getByRole('button', { name: 'Negotiate' }))
+    // Negotiate opens the typed terms form; the Bot can still take it from there.
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Free · $0')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Let my Bot negotiate' }))
     expect(handoff.start).toHaveBeenLastCalledWith(expect.objectContaining({ intent: 'negotiate' }))
+  })
+
+  it('opens zero-amount terms for the listed version and waits for the owner', async () => {
+    renderTab([artifactItem()])
+    await waitFor(() => expect(document.querySelector('[data-discover-artifact]')).toBeTruthy())
+    grants.shareResolve.mockResolvedValue({
+      resource_id: 'res_pdf',
+      governance_mode: 'ask_every_time',
+      caller_can_auto_connect: false,
+      active_grant_id: null
+    })
+    grants.openNegotiation.mockResolvedValue({
+      created: true,
+      negotiation: { state: 'awaiting_signoff', grant_id: null, terms_sha256: 'ab'.repeat(32) }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Negotiate' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Pull and invoke' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(dialog.querySelector('[data-negotiate-waiting]')).toBeTruthy())
+    expect(grants.openNegotiation).toHaveBeenCalledWith('res_pdf', {
+      versionRef: '1.1.0',
+      accessMode: 'both',
+      quotaRequestsPerDay: 100,
+      quotaTotalRequests: null,
+      durationSeconds: 86_400,
+      dataRetention: 'unspecified',
+      priceMinor: 0
+    })
+    expect(grants.connect).not.toHaveBeenCalled()
+  })
+
+  it('connects at once when the owner policy issues the grant', async () => {
+    renderTab([artifactItem()])
+    await waitFor(() => expect(document.querySelector('[data-discover-artifact]')).toBeTruthy())
+    grants.shareResolve.mockResolvedValue({
+      resource_id: 'res_pdf',
+      governance_mode: 'auto_within_policy',
+      caller_can_auto_connect: true,
+      active_grant_id: null
+    })
+    grants.openNegotiation.mockResolvedValue({
+      created: true,
+      negotiation: { state: 'grant_issued', grant_id: 'grant_1', terms_sha256: 'cd'.repeat(32) }
+    })
+    grants.connect.mockResolvedValue({ grant: {}, installation: null, runtimeBinding: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Negotiate' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Connect' }))
+    await waitFor(() => expect(grants.connect).toHaveBeenCalledWith('grant_1'))
   })
 
   it('keeps the listing row for a page or store', async () => {
