@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import type { BrowserSessionProfile } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import {
@@ -251,8 +250,9 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
           size="card"
           kind="failed"
           picture={<DuotoneAlertTriangle size={22} />}
-          title={describeLoadFailure(loadError, searchEntry.title, t).title}
+          title={t('settings.browser.sitePermissions.loadFailed', 'Couldn’t load site permissions')}
           primaryAction={{
+            label: t('settings.browser.sitePermissions.tryAgain', 'Try again'),
             retry: true,
             busy: retrying,
             onClick: () => void retryLoad()

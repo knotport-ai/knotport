@@ -170,7 +170,9 @@ export function AutomationRunsTable({
           </div>
         ) : entries.length === 0 && filtered ? (
           (() => {
-            const searchOnly = Boolean(query) && !hasFilters
+            const hasQuery = Boolean(query)
+            const searchOnly = hasQuery && !hasFilters
+            const bothActive = hasQuery && hasFilters
             const clearAction = searchOnly
               ? (onClearSearch ?? onClearFilters)
                 ? {
@@ -180,7 +182,9 @@ export function AutomationRunsTable({
                 : undefined
               : onClearFilters
                 ? {
-                    label: t('emptyState.clearFilters', 'Clear filters'),
+                    label: bothActive
+                      ? t('emptyState.clearSearchAndFilters', 'Clear search and filters')
+                      : t('emptyState.clearFilters', 'Clear filters'),
                     onClick: onClearFilters
                   }
                 : undefined
@@ -202,10 +206,15 @@ export function AutomationRunsTable({
                         'emptyState.automations.runsNoMatchSearchDescription',
                         'Clear the search to see every run.'
                       )
-                    : t(
-                        'emptyState.automations.runsNoMatchDescription',
-                        'Clear the filters to see every run.'
-                      )
+                    : bothActive
+                      ? t(
+                          'emptyState.automations.runsNoMatchBothDescription',
+                          'Clear the search and filters to see every run.'
+                        )
+                      : t(
+                          'emptyState.automations.runsNoMatchDescription',
+                          'Clear the filters to see every run.'
+                        )
                 }
                 secondaryAction={clearAction}
               />

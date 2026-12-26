@@ -262,9 +262,9 @@ export function readKnownNoBot(): boolean {
   })
 }
 
-/** Whether no bot is known and at least one host's bot list read failed with no live read still pending. */
+/** Whether no bot is known and at least one host failed or is offline without ever answering, with no live read still pending. */
 export function readBotCatalogLoadFailed(): boolean {
-  let anyFailed = false
+  let anyFailedOrOfflinePending = false
   for (const id of hostIds) {
     const entry = entryOf(id)
     if (entry && entry.bots.length > 0) {
@@ -273,11 +273,11 @@ export function readBotCatalogLoadFailed(): boolean {
     if (entry?.state === 'live' && (entry.listed === 'pending' || entry.defaultBotsPending)) {
       return false
     }
-    if (entry?.listed === 'failed') {
-      anyFailed = true
+    if (entry?.listed === 'failed' || (entry?.listed === 'pending' && entry.state !== 'live')) {
+      anyFailedOrOfflinePending = true
     }
   }
-  return anyFailed
+  return anyFailedOrOfflinePending
 }
 
 export function readBotThreadReplies(hostId: ExecutionHostId): boolean {

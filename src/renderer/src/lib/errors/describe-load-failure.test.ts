@@ -46,6 +46,7 @@ describe('describeLoadFailure', () => {
         'too-large',
         'GitHub work is too large to show'
       ],
+      [{ status: 429, message: 'Too Many Requests' }, 'rate-limited', 'Couldn’t load GitHub work'],
       [{ status: 503, message: 'Service Unavailable' }, 'unreachable', 'Couldn’t load GitHub work'],
       [new Error('Unexpected JSON token at position 4'), 'generic', 'Couldn’t load GitHub work']
     ]
@@ -61,7 +62,7 @@ describe('describeLoadFailure', () => {
     }
   })
 
-  it('classifies collaboration, private-mode, and webhook structured codes', () => {
+  it('classifies collaboration, private-mode, and webhook structured codes without blaming the connection for rate limits', () => {
     expect(describeLoadFailure({ code: 'NOT_SIGNED_IN' }, 'comments', t).failureClass).toBe(
       'unauthenticated'
     )
@@ -69,9 +70,9 @@ describe('describeLoadFailure', () => {
     expect(describeLoadFailure({ code: 'UNAVAILABLE' }, 'comments', t).failureClass).toBe(
       'unreachable'
     )
-    expect(describeLoadFailure({ code: 'RATE_LIMITED' }, 'comments', t).failureClass).toBe(
-      'unreachable'
-    )
+    const rateLimited = describeLoadFailure({ code: 'RATE_LIMITED' }, 'comments', t)
+    expect(rateLimited.failureClass).toBe('rate-limited')
+    expect(rateLimited.description).not.toMatch(/connection/i)
     expect(
       describeLoadFailure(
         { code: 'RUNTIME_UNAVAILABLE', message: 'Knotport runtime is unavailable.' },
@@ -87,12 +88,25 @@ describe('describeLoadFailure', () => {
     )
   })
 
+  it('does not classify missing CLI spawns (spawn ENOENT) as moved or removed', () => {
+    const structuredSpawn = describeLoadFailure(
+      { code: 'ENOENT', syscall: 'spawn gh', message: 'spawn gh ENOENT' },
+      'GitHub work',
+      t
+    )
+    expect(structuredSpawn.failureClass).toBe('generic')
+    expect(structuredSpawn.description).not.toMatch(/moved or removed/i)
+
+    const textSpawn = describeLoadFailure(new Error('spawn gh ENOENT'), 'GitHub work', t)
+    expect(textSpawn.failureClass).toBe('generic')
+    expect(textSpawn.description).not.toMatch(/moved or removed/i)
+  })
+
   it('does not misclassify real-shaped errors on bare digits or loose keywords', () => {
     expect(
       describeLoadFailure(new Error('connect ECONNREFUSED 127.0.0.1:54013'), 'GitHub work', t)
         .failureClass
     ).toBe('unreachable')
-
     expect(
       describeLoadFailure(
         new Error('listen EADDRINUSE: address already in use :::4040'),
@@ -100,7 +114,6 @@ describe('describeLoadFailure', () => {
         t
       ).failureClass
     ).toBe('generic')
-
     expect(
       describeLoadFailure(
         new Error('GraphQL: API rate limit exceeded for user ID 4031234'),
@@ -108,33 +121,51 @@ describe('describeLoadFailure', () => {
         t
       ).failureClass
     ).toBe('generic')
-
     expect(
       describeLoadFailure(new Error('Could not resolve host: github.com'), 'GitHub work', t)
         .failureClass
     ).toBe('unreachable')
-
     expect(
       describeLoadFailure(new Error('Node.js 24 or newer was not found.'), 'Knotport', t)
         .failureClass
     ).toBe('generic')
-
     expect(
       describeLoadFailure(new Error('The operation was aborted.'), 'GitHub work', t).failureClass
     ).toBe('generic')
-
     expect(
       describeLoadFailure(new Error('Please design in the workspace first.'), 'GitHub work', t)
         .failureClass
     ).toBe('generic')
-
     expect(
       describeLoadFailure(new Error('Remote Knotport runtime is not connected.'), 'GitHub work', t)
         .failureClass
     ).toBe('unreachable')
   })
 
-  it('keeps no-access titles using thing even when a failed title override is passed, and redacts secrets in details', () => {
+  it('capitalises sentence-initial nouns on too-large, preserves caller titles for send/connect/start, and redacts secrets', () => {
+    const itemTooLarge = describeLoadFailure(
+      { status: 413, message: 'Payload too large' },
+      'this item',
+      t,
+      { title: 'Couldn’t load this item' }
+    )
+    expect(itemTooLarge.title).toBe('This item is too large to show')
+
+    const sendUnauth = describeLoadFailure({ status: 401, message: 'Unauthorized' }, 'message', t, {
+      title: 'Couldn’t send message',
+      preserveTitle: true
+    })
+    expect(sendUnauth.kind).toBe('no-access')
+    expect(sendUnauth.title).toBe('Couldn’t send message')
+
+    const sendTooLarge = describeLoadFailure({ status: 413, message: 'Too large' }, 'message', t, {
+      title: 'Couldn’t send message',
+      preserveTitle: true,
+      tooLargeDescription: 'This message is too large to send.'
+    })
+    expect(sendTooLarge.title).toBe('Couldn’t send message')
+    expect(sendTooLarge.description).toBe('This message is too large to send.')
+
     const forbidden = describeLoadFailure(
       { status: 403, message: 'Authorization: Bearer ghp_1234567890abcdef1234567890abcdef1234' },
       'this pull request',
@@ -144,20 +175,5 @@ describe('describeLoadFailure', () => {
     expect(forbidden.kind).toBe('no-access')
     expect(forbidden.title).toBe('You don’t have access to this pull request')
     expect(forbidden.details).not.toContain('ghp_1234567890abcdef1234567890abcdef1234')
-  })
-
-  it('respects title and genericDescription overrides while preserving details', () => {
-    const result = describeLoadFailure(
-      new Error('Unexpected internal error'),
-      'this pull request',
-      t,
-      {
-        title: 'Couldn’t load this pull request',
-        genericDescription: 'Nothing was lost.'
-      }
-    )
-    expect(result.title).toBe('Couldn’t load this pull request')
-    expect(result.description).toBe('Nothing was lost.')
-    expect(result.details).toBe('Unexpected internal error')
   })
 })

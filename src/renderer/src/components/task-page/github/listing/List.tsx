@@ -5,21 +5,13 @@ import { cn } from '@/lib/class-names'
 import {
   GITHUB_TASK_HEADER_SURFACE_CLASS,
   GITHUB_TASK_STICKY_ID_HEADER_CLASS,
-  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS,
-  GITHUB_TASK_STICKY_ID_CELL_CLASS,
-  GITHUB_TASK_STICKY_TITLE_CELL_CLASS
+  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS
 } from '../../task-page-source-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { TasksGitHubWireframe } from '@/components/ui/EmptyStateWireframes'
-import { Skeleton } from '@/components/ui/Skeleton'
-import {
-  DuotoneAlertTriangle,
-  DuotoneLockKeyhole,
-  DuotoneSearch
-} from '@/components/icons/duotone-icons'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
-import { getTaskPresetQuery } from '../../../../../../shared/work-items/task-preset-query'
+import { TaskPageGitHubEmptyState, TaskPageGitHubSkeleton } from './TaskPageGitHubEmptyState'
 import { TaskPageGitHubRows } from './Rows'
 import { PaginationBar } from '../../PaginationBar'
 import { TaskPageProjectsEmptyState } from '../../TaskPageProjectsEmptyState'
@@ -33,7 +25,6 @@ export function TaskPageGitHubList({
   const {
     selectedRepos,
     taskPickerGroups,
-    activeTaskPreset,
     githubEmptyState,
     appliedTaskSearch,
     handleResetGithubTaskSearch,
@@ -266,62 +257,10 @@ export function TaskPageGitHubList({
         ))}
 
         {showGitHubTaskSkeletons ? (
-          // Fill a typical viewport with shared Skeleton rows to avoid a height jump when results arrive.
-          <div
-            className="divide-y divide-border/40"
-            role="status"
-            aria-busy="true"
-            aria-label={t('emptyState.github.loadingWork', 'Loading GitHub work')}
-          >
-            {Array.from({
-              length: 12
-            }).map((_, i) => (
-              <div
-                key={i}
-                className={cn(
-                  'grid min-h-12 gap-3 rail-page-row-gutter py-2.5',
-                  githubTaskGridClass
-                )}
-              >
-                <div className={cn(GITHUB_TASK_STICKY_ID_CELL_CLASS, 'gap-1.5')}>
-                  <Skeleton shape="sm" className="size-4" />
-                  <Skeleton className="h-6 w-14" />
-                </div>
-                <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
-                  <Skeleton className="h-3.5 w-3/5" />
-                  <Skeleton className="mt-1.5 h-3 w-2/5" />
-                </div>
-                {!showPRManagementColumns ? (
-                  <div className="flex items-center">
-                    <Skeleton className="h-3 w-24" />
-                  </div>
-                ) : null}
-                {showPRManagementColumns ? (
-                  <>
-                    <div className="flex items-center">
-                      <Skeleton shape="pill" className="h-5 w-20" />
-                    </div>
-                    <div className="flex items-center">
-                      <Skeleton shape="pill" className="h-5 w-20" />
-                    </div>
-                    <div className="flex items-center">
-                      <Skeleton shape="pill" className="h-5 w-20" />
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex items-center">
-                    <Skeleton shape="pill" className="h-5 w-14" />
-                  </div>
-                )}
-                <div className="flex items-center">
-                  <Skeleton className="h-3 w-20" />
-                </div>
-                <div className="flex items-center justify-start lg:justify-end">
-                  <Skeleton className="h-7 w-16" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <TaskPageGitHubSkeleton
+            githubTaskGridClass={githubTaskGridClass}
+            showPRManagementColumns={showPRManagementColumns}
+          />
         ) : null}
 
         {!showGitHubTaskSkeletons &&
@@ -331,60 +270,14 @@ export function TaskPageGitHubList({
         !githubUnavailable &&
         failedCount === 0 &&
         unresolvedSourceRepos.length === 0 &&
-        perRepoSourceState.every((s) => !s.error)
-          ? (() => {
-              if (selectedRepos.length === 0) {
-                return (
-                  <EmptyState
-                    size="page"
-                    kind="first-use"
-                    picture={<TasksGitHubWireframe />}
-                    title={githubEmptyState.title}
-                    description={githubEmptyState.description}
-                  />
-                )
-              }
-              const trimmedSearch = appliedTaskSearch.trim()
-              const presetQuery = getTaskPresetQuery(activeTaskPreset).trim()
-              const hasCustomSearch = trimmedSearch.length > 0 && trimmedSearch !== presetQuery
-              if (hasCustomSearch) {
-                return (
-                  <EmptyState
-                    size="page"
-                    kind="no-results"
-                    picture={<DuotoneSearch size={48} />}
-                    title={t(
-                      'emptyState.github.workNoMatch',
-                      'No GitHub work matches “{{query}}”',
-                      {
-                        query: trimmedSearch
-                      }
-                    )}
-                    description={t(
-                      'emptyState.github.workNoMatchDescription',
-                      'Change the query or clear it.'
-                    )}
-                    secondaryAction={{
-                      label: t('emptyState.clearSearch', 'Clear search'),
-                      onClick: handleResetGithubTaskSearch
-                    }}
-                  />
-                )
-              }
-              return (
-                <EmptyState
-                  size="page"
-                  kind="first-use"
-                  picture={<TasksGitHubWireframe />}
-                  title={t('emptyState.github.workEmpty', 'No GitHub work yet')}
-                  description={t(
-                    'emptyState.github.workEmptyDescription',
-                    'Issues and pull requests from your selected projects will appear here.'
-                  )}
-                />
-              )
-            })()
-          : null}
+        perRepoSourceState.every((s) => !s.error) ? (
+          <TaskPageGitHubEmptyState
+            selectedRepoCount={selectedRepos.length}
+            githubEmptyState={githubEmptyState}
+            appliedTaskSearch={appliedTaskSearch}
+            onResetSearch={handleResetGithubTaskSearch}
+          />
+        ) : null}
 
         <TaskPageGitHubRows model={model} />
       </RailPageScroll>

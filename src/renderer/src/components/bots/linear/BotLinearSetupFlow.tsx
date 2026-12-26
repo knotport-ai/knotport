@@ -5,7 +5,6 @@ import { Copy, ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
-import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { readHostBots, updateBot } from '@/lib/bot-catalog'
@@ -79,7 +78,6 @@ export function BotLinearSetupFlow({
   // A workspace chosen from the picker, when several are linked.
   const [picked, setPicked] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [checkingInstall, setCheckingInstall] = useState(false)
   const view = useBotLinear(bot.hostId)
   // The sign-in this setup starts was for turning the bot on: once it links one workspace where Knotport is
   // installed, the bot turns on there with no second click.
@@ -322,15 +320,6 @@ export function BotLinearSetupFlow({
             {/* The label lives in the text above: inside a button, a long one pushed this off the dialog. */}
             <DialogFooter>
               {closeButton}
-              <EmptyStateRetryButton
-                variant="outline"
-                size="sm"
-                busy={checkingInstall}
-                onClick={() => {
-                  setCheckingInstall(true)
-                  void refreshBotLinear(bot.hostId).finally(() => setCheckingInstall(false))
-                }}
-              />
               <Button
                 variant="outline"
                 onClick={() => {

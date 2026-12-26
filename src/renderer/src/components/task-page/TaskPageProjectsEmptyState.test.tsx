@@ -243,49 +243,109 @@ describe('TaskPageGitHubList onboarding and synced row RepoMark badges', () => {
     expect(within(secondRow).getByText('kordi')).toBeTruthy()
   })
 
-  it('shows "No GitHub work yet" when a default preset query returns zero items', () => {
+  it('shows "No GitHub work yet" for issues, PR, and review presets even when activeTaskPreset is null', () => {
     const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
-    const model = createGitHubListModel({
-      repos: [repoA],
-      selectedRepos: [repoA],
-      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
-      activeTaskPreset: 'issues',
-      appliedTaskSearch: 'is:issue is:open',
-      filteredWorkItems: []
-    })
+    const cases: {
+      activeTaskPreset: TaskPageComposerActionsModel['activeTaskPreset']
+      appliedTaskSearch: string
+    }[] = [
+      { activeTaskPreset: 'issues', appliedTaskSearch: 'is:issue is:open' },
+      { activeTaskPreset: 'prs', appliedTaskSearch: 'is:pr is:open' },
+      { activeTaskPreset: 'review', appliedTaskSearch: 'review-requested:@me is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'review-requested:@me is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'assignee:@me is:issue is:open' }
+    ]
 
-    render(
-      <TooltipProvider>
-        <TaskPageGitHubList model={model} />
-      </TooltipProvider>
-    )
+    for (const testCase of cases) {
+      const model = createGitHubListModel({
+        repos: [repoA],
+        selectedRepos: [repoA],
+        taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+        activeTaskPreset: testCase.activeTaskPreset,
+        appliedTaskSearch: testCase.appliedTaskSearch,
+        filteredWorkItems: []
+      })
 
-    expect(screen.getByText('No GitHub work yet')).toBeTruthy()
-    expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+      render(
+        <TooltipProvider>
+          <TaskPageGitHubList model={model} />
+        </TooltipProvider>
+      )
+
+      expect(screen.getByText('No GitHub work yet')).toBeTruthy()
+      expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+      cleanup()
+    }
   })
 
-  it('shows no-results copy with Clear search when a custom search query returns zero items', () => {
+  it('distinguishes picker filters, free-text search, and combined search+filters with matching clear labels', () => {
     const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
     const handleResetGithubTaskSearch = vi.fn()
-    const model = createGitHubListModel({
-      repos: [repoA],
-      selectedRepos: [repoA],
-      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
-      activeTaskPreset: 'issues',
-      appliedTaskSearch: 'is:issue is:open author:mira',
-      handleResetGithubTaskSearch,
-      filteredWorkItems: []
-    })
 
+    // 1. Picker filter only -> "No GitHub work matches these filters" + "Clear filters"
     render(
       <TooltipProvider>
-        <TaskPageGitHubList model={model} />
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:pr is:open label:bug',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
       </TooltipProvider>
     )
-
-    expect(screen.getByText('No GitHub work matches “is:issue is:open author:mira”')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(screen.getByText('No GitHub work matches these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    // 2. Free text only -> "No GitHub work matches “...”" + "Clear search"
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:issue is:open regression',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.getByText('No GitHub work matches “is:issue is:open regression”')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(2)
+    cleanup()
+
+    // 3. Both picker filter and free text -> "Clear search and filters"
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:pr is:open label:bug regression',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
+      </TooltipProvider>
+    )
+    expect(
+      screen.getByText('No GitHub work matches “is:pr is:open label:bug regression”')
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(3)
   })
 
   it('shows the zero-sources copy when projects exist but none are selected', () => {

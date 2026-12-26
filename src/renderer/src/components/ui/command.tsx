@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { Command as CommandPrimitive, useCommandState } from 'cmdk'
+import { Command as CommandPrimitive } from 'cmdk'
 import { SearchIcon } from 'lucide-react'
 import * as DialogPrimitive from 'radix-ui/dialog'
 
@@ -312,27 +312,7 @@ function CommandList({
   )
 }
 
-function CommandEmpty({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  const t = useTranslate()
-  const search = useCommandState((state) => state.search)
-  const trimmed = typeof search === 'string' ? search.trim() : ''
-  const defaultContent = trimmed
-    ? t('emptyState.menu.noMatchesQuery', 'No matches for “{{query}}”', { query: trimmed })
-    : t('emptyState.menu.noResults', 'No results')
-  return (
-    <CommandPrimitive.Empty
-      data-slot="command-empty"
-      className={cn('py-6 text-center text-xs text-muted-foreground', className)}
-      {...props}
-    >
-      {children ?? defaultContent}
-    </CommandPrimitive.Empty>
-  )
-}
+import { CommandEmpty } from './command-empty'
 
 function CommandGroup({
   className,

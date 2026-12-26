@@ -1,6 +1,7 @@
 import { useId, useState, type PointerEvent } from 'react'
 import { cn } from '@/lib/class-names'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { KpUiArrivingPlaceholder } from './KpUiArrivingPlaceholder'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   KP_UI_FIGURE_HEIGHT,
@@ -242,16 +243,7 @@ export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element
     const label =
       readKpUiText(node, 'title', scope, words) ?? readKpUiText(node, 'label', scope, words)
     if (arriving) {
-      return (
-        <div
-          data-kp-ui="Plot"
-          data-kp-ui-arriving=""
-          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
-        >
-          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
-          <div style={{ height }} aria-hidden="true" />
-        </div>
-      )
+      return <KpUiArrivingPlaceholder kind="Plot" title={label} heightPx={height} />
     }
     return (
       <div

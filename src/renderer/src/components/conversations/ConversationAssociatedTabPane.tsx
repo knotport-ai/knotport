@@ -281,10 +281,7 @@ export function ConversationAssociatedTabPane({
               </NativeChatPaneLifetime>
             </NativeChatViewTabContext>
           ) : (
-            <AssociatedTabStartingState
-              title={tab.title}
-              onOpenInWorkspace={() => openAssociatedTabInWorkspace(tab)}
-            />
+            <AssociatedTabStartingState title={tab.title} />
           )}
         </div>
       </div>
@@ -292,17 +289,11 @@ export function ConversationAssociatedTabPane({
   )
 }
 
-function AssociatedTabStartingState({
-  title,
-  onOpenInWorkspace
-}: {
-  title: string
-  onOpenInWorkspace: () => void
-}): React.JSX.Element {
+function AssociatedTabStartingState({ title }: { title: string }): React.JSX.Element {
   const t = useTranslate()
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
       <div
         role="status"
         aria-busy="true"
@@ -313,10 +304,6 @@ function AssociatedTabStartingState({
           {t('conversations.associatedTab.startingSession', 'Starting {{title}}…', { title })}
         </span>
       </div>
-      <Button type="button" variant="secondary-pill" size="xs" onClick={onOpenInWorkspace}>
-        <Columns2 className="size-3" aria-hidden />
-        {t('conversations.associatedTab.openInWorkspace', 'Open in workspace')}
-      </Button>
     </div>
   )
 }

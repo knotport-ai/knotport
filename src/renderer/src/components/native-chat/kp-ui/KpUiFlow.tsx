@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { KpUiArrivingPlaceholder } from './KpUiArrivingPlaceholder'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
@@ -89,16 +90,7 @@ export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element
   if (data.nodes.length === 0) {
     const label = readKpUiText(node, 'label', scope, words)
     if (arriving) {
-      return (
-        <div
-          data-kp-ui="Flow"
-          data-kp-ui-arriving=""
-          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
-        >
-          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
-          <div className="min-h-36" aria-hidden="true" />
-        </div>
-      )
+      return <KpUiArrivingPlaceholder kind="Flow" title={label} />
     }
     return (
       <div

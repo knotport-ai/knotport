@@ -2,13 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
 import { useMountedRef } from '@/hooks/useMountedRef'
-import {
-  getPairedMobileDevicesSnapshot,
-  usePairedMobileDevices
-} from '../../mobile/paired-mobile-devices'
+import { getPairedMobileDevicesSnapshot } from '../../mobile/paired-mobile-devices'
 import { useMobilePairingDevicePolling } from '../../mobile/pairing/mobile-pairing-device-polling'
-import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-device-revocation'
 import { useMobilePairingOffer } from './pairing/use-mobile-pairing-offer'
+import { useMobilePanePairedDevices } from './use-mobile-pane-paired-devices'
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
 import { MobileGatewayPanel } from '../../mobile/MobileGatewayPanel'
 import { usePairingQrRequest } from '../../mobile/pairing-qr-request'
@@ -84,12 +81,13 @@ export function MobilePane(): React.JSX.Element {
   const mountedRef = useMountedRef()
   const {
     devices,
-    loaded: devicesLoaded,
-    error: devicesLoadError,
-    refresh: refreshDevices
-  } = usePairedMobileDevices({ refreshOnMount: false })
-  const [retryingDevices, setRetryingDevices] = useState(false)
-  const revokeDevice = useMobilePairedDeviceRevocation(refreshDevices)
+    devicesLoaded,
+    devicesLoadError,
+    retryingDevices,
+    loadDevices,
+    retryLoadDevices,
+    revokeDevice
+  } = useMobilePanePairedDevices()
 
   const invalidatePairingAddress = useCallback(() => invalidatePairing(), [invalidatePairing])
   useEffect(() => {
@@ -107,27 +105,6 @@ export function MobilePane(): React.JSX.Element {
     networkInterfaces,
     onSelectionInvalidated: invalidatePairingAddress
   })
-
-  const loadDevices = useCallback(async () => {
-    try {
-      await refreshDevices()
-    } catch {
-      // Store publishes `error: true` on failure; pairing stays usable while the error surfaces.
-    }
-  }, [refreshDevices])
-
-  const retryLoadDevices = useCallback(() => {
-    setRetryingDevices(true)
-    void refreshDevices({ force: true })
-      .catch(() => {
-        // Store publishes `error: true` on failure.
-      })
-      .finally(() => {
-        if (mountedRef.current) {
-          setRetryingDevices(false)
-        }
-      })
-  }, [mountedRef, refreshDevices])
 
   const loadNetworkInterfaces = useCallback(
     async (opts: { notifyOnError?: boolean } = {}) => {

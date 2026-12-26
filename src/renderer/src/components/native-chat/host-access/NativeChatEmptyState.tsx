@@ -1,7 +1,7 @@
 import { MessageSquare } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -69,8 +69,14 @@ export function NativeChatEmptyState({
       <div className="flex h-full min-h-0 w-full flex-col">
         <EmptyState
           size="page"
-          kind="failed"
-          picture={<DuotoneAlertTriangle size={48} />}
+          kind={failure.kind}
+          picture={
+            failure.kind === 'no-access' ? (
+              <DuotoneLockKeyhole size={48} />
+            ) : (
+              <DuotoneAlertTriangle size={48} />
+            )
+          }
           title={failure.title}
           description={retrying ? undefined : failure.description}
           primaryAction={

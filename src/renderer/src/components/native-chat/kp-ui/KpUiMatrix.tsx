@@ -1,5 +1,6 @@
 import { cn } from '@/lib/class-names'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { KpUiArrivingPlaceholder } from './KpUiArrivingPlaceholder'
 import { useTranslate } from '@/i18n/use-translate'
 import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import { readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
@@ -22,16 +23,7 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
   if (cols.length === 0) {
     const label = readKpUiText(node, 'label', scope, words)
     if (arriving) {
-      return (
-        <div
-          data-kp-ui="Matrix"
-          data-kp-ui-arriving=""
-          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
-        >
-          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
-          <div className="min-h-36" aria-hidden="true" />
-        </div>
-      )
+      return <KpUiArrivingPlaceholder kind="Matrix" title={label} />
     }
     return (
       <div

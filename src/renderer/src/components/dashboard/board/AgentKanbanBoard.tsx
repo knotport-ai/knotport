@@ -282,7 +282,7 @@ export function AgentKanbanBoard({
                 title={t('emptyState.agentBoard.allIdle', 'All agents are idle')}
                 description={t(
                   'emptyState.agentBoard.allIdleDescription',
-                  'Turn on Show idle in the board header to see them.'
+                  'Turn on “Show idle agents” in the board settings menu to see them.'
                 )}
               />
             ) : (
@@ -301,8 +301,10 @@ export function AgentKanbanBoard({
             0 ? (
             (() => {
               const trimmedQuery = query.trim()
+              const hasQuery = Boolean(trimmedQuery)
               const hasFilters = activeDashboardFilterCount(filters) > 0
-              const searchOnly = Boolean(trimmedQuery) && !hasFilters
+              const searchOnly = hasQuery && !hasFilters
+              const bothActive = hasQuery && hasFilters
               return (
                 <EmptyState
                   size="page"
@@ -332,7 +334,9 @@ export function AgentKanbanBoard({
                           onClick: () => setQuery('')
                         }
                       : {
-                          label: t('emptyState.clearFilters', 'Clear filters'),
+                          label: bothActive
+                            ? t('emptyState.clearSearchAndFilters', 'Clear search and filters')
+                            : t('emptyState.clearFilters', 'Clear filters'),
                           onClick: () => {
                             setQuery('')
                             setFilters(EMPTY_DASHBOARD_FILTERS)

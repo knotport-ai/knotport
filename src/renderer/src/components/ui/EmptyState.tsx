@@ -56,7 +56,7 @@ function pictureToneForKind(kind: EmptyStateKind): 'accent' | 'neutral' | 'faile
   }
 }
 
-function RetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
+export function EmptyStateRetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
   if (!busy) {
     return <RotateCw aria-hidden className="size-3.5" />
   }
@@ -73,23 +73,21 @@ function RetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
   )
 }
 
-/**
- * Shared retry button ("Try again") with turning reload icon (hourglass under reduced motion).
- * Kept in `components/ui/EmptyState.tsx` so protected surfaces can reuse it without pulling
- * `emptyState.retry` into `protected-copy-keys.json`.
- */
+/** Shared retry button ("Try again") with turning reload icon (hourglass under reduced motion). */
 export function EmptyStateRetryButton({
   busy,
   onClick,
   variant = 'secondary-pill',
   size = 'sm',
-  label
+  label,
+  className
 }: {
   busy?: boolean
   onClick?: () => void
-  variant?: 'secondary-pill' | 'ghost' | 'link-quiet' | 'outline'
+  variant?: 'default' | 'secondary-pill' | 'ghost' | 'link-quiet' | 'outline'
   size?: 'sm' | 'xs' | 'inlineText'
   label?: string
+  className?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -100,8 +98,9 @@ export function EmptyStateRetryButton({
       disabled={busy}
       aria-busy={busy || undefined}
       onClick={onClick}
+      className={className}
     >
-      <RetryIcon busy={busy} />
+      <EmptyStateRetryIcon busy={busy} />
       <span>{label ?? t('emptyState.retry', 'Try again')}</span>
     </Button>
   )
@@ -116,8 +115,6 @@ function ActionButton({
   emphasis: 'primary' | 'secondary'
   size: EmptyStateSize
 }): React.JSX.Element {
-  const t = useTranslate()
-  const resolvedLabel = action.label ?? (action.retry ? t('emptyState.retry', 'Try again') : '')
   const variant =
     action.tone === 'primary'
       ? 'default'
@@ -136,6 +133,20 @@ function ActionButton({
                 : 'link-quiet'
 
   const buttonSize = variant === 'link-quiet' ? 'inlineText' : size === 'page' ? 'sm' : 'xs'
+  const cardClass = size === 'card' ? 'shrink-0' : undefined
+
+  if (action.retry) {
+    return (
+      <EmptyStateRetryButton
+        variant={variant}
+        size={buttonSize}
+        busy={action.busy}
+        onClick={action.onClick}
+        label={action.label}
+        className={cardClass}
+      />
+    )
+  }
 
   return (
     <Button
@@ -145,10 +156,10 @@ function ActionButton({
       disabled={action.busy}
       aria-busy={action.busy || undefined}
       onClick={action.onClick}
-      className={size === 'card' ? 'shrink-0' : undefined}
+      className={cardClass}
     >
-      {action.retry ? <RetryIcon busy={action.busy} /> : (action.icon ?? null)}
-      <span>{resolvedLabel}</span>
+      {action.icon ?? null}
+      <span>{action.label ?? ''}</span>
     </Button>
   )
 }

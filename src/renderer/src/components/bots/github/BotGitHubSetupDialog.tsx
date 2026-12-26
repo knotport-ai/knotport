@@ -3,7 +3,6 @@ import { ExternalLink, Loader2, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { Button } from '@/components/ui/button'
-import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { refreshBotGitHub, useBotGitHub, useGitHubAwait } from '@/lib/bot-github-state'
@@ -42,11 +41,8 @@ import { GitHubTryItPreview } from './GitHubTryItPreview'
 
 import { GitHubSetupCorner, GitHubSignedInLine } from './github-setup-header'
 import { botGitHubSetupStep } from './github-setup-step'
-import {
-  GitHubFinishInBrowser,
-  GitHubInstalledRepositories,
-  useGitHubInstallTrip
-} from './github-install-trip'
+import { GitHubInstalledRepositories, useGitHubInstallTrip } from './github-install-trip'
+import { GitHubInstallStepBody } from './github-install-step'
 import { LinkedPeople } from './BotGitHubLinkedPeople'
 
 const GITHUB = { id: 'github', Icon: GitHubIcon } as const
@@ -80,7 +76,6 @@ function BotGitHubSetupFlow({
   const githubAwait = useGitHubAwait(bot.hostId)
   const awaiting = githubAwait === 'checking'
   const [saving, setSaving] = useState(false)
-  const [checkingInstall, setCheckingInstall] = useState(false)
   // A bot already on GitHub is done, unless a fresh sign-in needs its identity shown first.
   const on = record.turnedOn || (bot.github !== null && connect.status === 'idle')
   const step = botGitHubSetupStep(view, connect, on)
@@ -277,51 +272,14 @@ function BotGitHubSetupFlow({
         )
       case 'install':
         return (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {step.requested
-                ? t(
-                    'bots.github.connect.requested',
-                    'An owner of the organization has been asked to approve the Knotport app.'
-                  )
-                : t(
-                    'bots.github.connect.notInstalled',
-                    'The Knotport app is not on any of your repositories yet.'
-                  )}
-            </p>
-            {trip.inSystemBrowser ? (
-              <GitHubFinishInBrowser trip={trip} url={step.installUrl} />
-            ) : awaiting ? (
-              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                {t(
-                  'bots.github.setup.installing',
-                  'Waiting for the install, or for an owner of the organization to approve…'
-                )}
-              </p>
-            ) : null}
-            <DialogFooter>
-              {cancelButton}
-              {!trip.inSystemBrowser ? (
-                <EmptyStateRetryButton
-                  variant="outline"
-                  size="sm"
-                  busy={checkingInstall}
-                  onClick={() => {
-                    setCheckingInstall(true)
-                    void refreshBotGitHub(bot.hostId).finally(() => setCheckingInstall(false))
-                  }}
-                />
-              ) : null}
-              <Button
-                variant={step.requested ? 'outline' : 'default'}
-                onClick={() => trip.open(step.installUrl, [])}
-              >
-                {t('bots.github.setup.installApp', 'Install app')}
-                <ExternalLink />
-              </Button>
-            </DialogFooter>
-          </div>
+          <GitHubInstallStepBody
+            hostId={bot.hostId}
+            installUrl={step.installUrl}
+            requested={step.requested}
+            awaiting={awaiting}
+            trip={trip}
+            cancelButton={cancelButton}
+          />
         )
       case 'turn-on':
         return (

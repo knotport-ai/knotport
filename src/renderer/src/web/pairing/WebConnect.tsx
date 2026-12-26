@@ -106,7 +106,8 @@ export default function WebConnect({
       console.error('[web-connect] pairing failed', err)
       setConnectFailure(
         describeLoadFailure(err, t('emptyState.web.serverNoun', 'this Knotport server'), t, {
-          title: t('emptyState.web.connectFailed', 'Couldn’t connect to this Knotport server')
+          title: t('emptyState.web.connectFailed', 'Couldn’t connect to this Knotport server'),
+          preserveTitle: true
         })
       )
     } finally {

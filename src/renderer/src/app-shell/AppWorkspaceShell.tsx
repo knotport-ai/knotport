@@ -22,7 +22,7 @@ import Settings from '../components/settings/Settings'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
-import { DelayedPageFallback } from '@/components/ui/Skeleton'
+import { LazyPageBoundary } from './LazyPageBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
 import { ConversationPageSkeleton } from '../components/conversations/ConversationPageSkeleton'
@@ -375,20 +375,9 @@ export function AppWorkspaceShell(props: {
                     </TerminalWorkbenchContainer>
                   ) : null}
                   <TaskPageHost isActive={layout.activeView === 'tasks'} />
-                  <Suspense fallback={<DelayedPageFallback />}>
-                    <RecoverableRenderErrorBoundary
-                      boundaryId={`page.${layout.activeView}`}
-                      surface="page"
-                      resetKey={layout.activeView}
-                      title={t('auto.App.b7a714db1e', 'This page hit an error.')}
-                      description={t(
-                        'auto.App.03a14f6b5b',
-                        'Retry the page or navigate to another Knotport surface.'
-                      )}
-                    >
-                      <ActivePage layout={layout} />
-                    </RecoverableRenderErrorBoundary>
-                  </Suspense>
+                  <LazyPageBoundary activeView={layout.activeView}>
+                    <ActivePage layout={layout} />
+                  </LazyPageBoundary>
                   <SharedBotPendingPage />
                 </div>
                 {floatingWorkspace.showToggleButton && !capturingPluginShot ? (
