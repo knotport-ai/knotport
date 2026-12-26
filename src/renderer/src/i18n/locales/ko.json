@@ -28648,7 +28648,12 @@
         "waitExpired": "대기 {{name}}이(가) 깨어나지 않고 만료됨",
         "waitCancelled": "대기 {{name}}이(가) 취소됨",
         "openChat": "채팅 열기",
-        "onPr": "PR #{{number}}"
+        "onPr": "PR #{{number}}",
+        "working": "작업 중…",
+        "edited": "편집됨",
+        "editBefore": "변경 전",
+        "editAfter": "변경 후",
+        "editCleared": "지워짐"
       },
       "cancel": {
         "confirmMany": "{{count}}개 취소",

@@ -231,6 +231,11 @@ export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
     createdAt: z.number(),
     updatedAt: z.number(),
     closedAt: z.number().nullable(),
+    // Hosts before item handling send none: the bot is not shown working.
+    handling: salvagedOptional(
+      'handling',
+      z.looseObject({ since: z.number(), eventId: z.string() })
+    ),
     // Hosts before lineage send none.
     parentItemId: salvagedOptional('parentItemId', z.string()),
     parentRunId: salvagedOptional('parentRunId', z.string()),

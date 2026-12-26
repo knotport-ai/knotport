@@ -339,7 +339,13 @@ export type BotItem = {
   createdAt: number
   updatedAt: number
   closedAt: number | null
+  /** The owning bot is on the owner's latest comment: a turn it woke is queued or running.
+   *  Absent from older hosts. */
+  handling?: BotItemHandling
 } & BotItemLineage
+
+/** `eventId`: the owner's comment whose mail woke the bot; `since`: when it was stored. */
+export type BotItemHandling = { since: number; eventId: string }
 
 export const BOT_ITEM_STALE_DAY_CHOICES = [3, 5, 7, 14] as const
 export const BOT_ITEM_DEFAULT_STALE_DAYS = 5

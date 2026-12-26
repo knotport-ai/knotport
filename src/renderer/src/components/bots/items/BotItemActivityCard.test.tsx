@@ -107,9 +107,13 @@ it('labels each opened field of a two-field edit above its own before and after'
     fireEvent.click(toggle)
   }
   const blocks = ['title', 'done means'].map(
-    (label) => screen.getByText(label, { exact: true }).parentElement?.textContent
+    (field) =>
+      screen.getByRole('region', { name: `${fixtureCos.name} changed ${field}` }).textContent
   )
-  expect(blocks).toEqual(['titleFix BMerge fix B', 'done meansMergedMerged and tagged'])
+  expect(blocks).toEqual([
+    'Before: Fix BAfter: Merge fix B',
+    'Before: MergedAfter: Merged and tagged'
+  ])
 })
 
 it("shows Knotport's own status move as a plain row, not an avatar card", () => {

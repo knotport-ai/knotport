@@ -5,6 +5,7 @@ import { sessionRepliesInSlack } from '../external-conversations/external-conver
 import { botLinkedSkillsFolder } from '../bots/bot-skill-projects'
 import { botStructuredSessionWiring, type WiredBot } from '../bots/bot-structured-session-wiring'
 import { botChatJournal } from '../bots/bot-chat-reads'
+import { botWorkWithItemTurns } from '../bots/bot-item-handling'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { AdmittedMessage } from '../native-chat/agent-session-wire/host/structured-agent-session-host-types'
 import { isStructuredAttentionMuted } from './agent-session/lifecycle/structured-agent-session-mobile-attention'
@@ -109,7 +110,7 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
         botsAtInstall: this.store?.getBots?.() ?? [],
         bots: this.bots,
         chats: botChatJournal(),
-        work: this.botWork,
+        work: botWorkWithItemTurns(this.botWork, () => this.botItems?.handling),
         lookAround: this.lookAround,
         requestTurnEnded: (sessionId, turnId, ended) =>
           this.botSessions.turnEnded(sessionId, turnId, ended),

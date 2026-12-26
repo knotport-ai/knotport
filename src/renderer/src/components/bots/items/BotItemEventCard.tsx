@@ -1,8 +1,9 @@
 // One event in an item's Activity as a lightweight card-less row on the vertical timeline rail:
-// avatar or event glyph in the 20 px rail column, muted 12 px sentence, optional note or edit diff,
-// and timestamp. Keeps routine system events quiet so substantive comment/worker cards stand out.
-import { useContext, useState } from 'react'
-import { AlarmClockOff, ChevronRight, Link, Pencil, Plus, UserRoundPen } from 'lucide-react'
+// avatar or event glyph in the 20 px rail column, muted 12 px sentence, optional note,
+// and timestamp. Keeps routine system events quiet so substantive comment/worker cards stand out; a
+// text edit is a card of its own (BotItemEditCard).
+import { useContext } from 'react'
+import { AlarmClockOff, Link, Pencil, Plus, UserRoundPen } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
@@ -27,6 +28,7 @@ import { BotItemLinkedRefs } from './BotItemLinkedRefs'
 import { ItemWaitEndedLine, ItemWaitSetLine } from './ItemWaitLines'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
 import { flagChange, flagWords } from './bot-item-event-flags'
+import { BotItemEditCard, isBotItemTextEdit } from './BotItemEditCard'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 
 export const BOT_ITEM_ACTOR = 'font-medium text-foreground/80'
@@ -40,52 +42,6 @@ function str(value: unknown): string {
 function statusWord(value: unknown, t: Translate): string {
   const status = BOT_ITEM_STATUSES.find((entry) => entry === value)
   return status ? botItemStatusName(status, t) : str(value)
-}
-
-function fieldName(field: string, t: Translate): string {
-  return field === 'doneMeans'
-    ? t('bots.items.field.doneMeansLower', 'done means')
-    : field === 'description'
-      ? t('bots.items.field.description', 'description')
-      : t('bots.items.field.title', 'title')
-}
-
-function Diff({ from, to }: { from: string; to: string }): React.JSX.Element {
-  return (
-    <span className="mt-0.5 flex flex-col gap-px border-l-2 border-border pl-2">
-      {from ? <del className="text-muted-foreground">{from}</del> : null}
-      {to ? <span className="text-foreground">{to}</span> : null}
-    </span>
-  )
-}
-
-/** "changed done means ›": the before and after open on click, in the card's body. */
-function FieldChange({
-  by,
-  field,
-  open,
-  onToggle
-}: {
-  by: React.ReactNode
-  field: string
-  open: boolean
-  onToggle: () => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <span className="block">
-      {by}{' '}
-      <button
-        type="button"
-        aria-expanded={open}
-        className="inline-flex items-center gap-0.5 hover:text-foreground"
-        onClick={onToggle}
-      >
-        {t('bots.items.activity.changed', 'changed {{field}}', { field: fieldName(field, t) })}
-        <ChevronRight className={open ? 'size-3 rotate-90' : 'size-3'} />
-      </button>
-    </span>
-  )
 }
 
 function editedFields(data: BotItemEvent['data']): [string, unknown][] {
@@ -132,15 +88,11 @@ function EventBody({
   bot,
   actorName,
   event,
-  openFields,
-  onToggleField,
   statusGlyph = true
 }: {
   bot: Bot
   actorName: string
   event: BotItemEvent
-  openFields: ReadonlySet<string>
-  onToggleField: (field: string) => void
   /** Off where the row's own icon already shows the destination. */
   statusGlyph?: boolean
 }): React.JSX.Element | null {
@@ -152,24 +104,16 @@ function EventBody({
     case 'commented':
       return <>{str(data.text)}</>
     case 'edited':
+      // Only yes-or-no changes reach here, as sentences: a text edit has its own card.
       return (
         <>
           {editedFields(data).map(([field, change]) => {
-            // The owner's grant and the bot's declaration read as sentences, not diffs.
             const flag = flagChange(field, change)
             return flag ? (
               <span key={field}>
                 {by} {flagWords(flag, t)}
               </span>
-            ) : (
-              <FieldChange
-                key={field}
-                by={by}
-                field={field}
-                open={openFields.has(field)}
-                onToggle={() => onToggleField(field)}
-              />
-            )
+            ) : null
           })}
         </>
       )
@@ -304,35 +248,6 @@ function EventIcon({ event }: { event: BotItemEvent }): React.JSX.Element | null
   }
 }
 
-function EditDiffs({
-  event,
-  openFields
-}: {
-  event: BotItemEvent
-  openFields: ReadonlySet<string>
-}): React.JSX.Element[] {
-  const t = useTranslate()
-  const diffs =
-    event.kind === 'edited'
-      ? editedFields(event.data).filter(
-          ([field, change]) => openFields.has(field) && flagChange(field, change) === null
-        )
-      : []
-  return diffs.map(([field, change]) => {
-    const diff: { from?: unknown; to?: unknown } =
-      typeof change === 'object' && change !== null ? change : {}
-    // Each before and after under its field's name, so several read apart from their headings.
-    return (
-      <div key={field} className="mt-1 first:mt-0">
-        <div className="text-xs text-muted-foreground first-letter:uppercase">
-          {fieldName(field, t)}
-        </div>
-        <Diff from={str(diff.from)} to={str(diff.to)} />
-      </div>
-    )
-  })
-}
-
 export const BOT_ITEM_EVENT_BODY =
   'text-[12.5px] leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]'
 
@@ -347,9 +262,11 @@ export function BotItemEventCard({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const botNames = useContext(BotItemDirectory)
-  const [openFields, setOpenFields] = useState<ReadonlySet<string>>(() => new Set())
   if (event.kind === 'wait_ended' && !itemWaitEnded(event.data)) {
     return null
+  }
+  if (isBotItemTextEdit(event)) {
+    return <BotItemEditCard bot={bot} item={item} event={event} />
   }
   const name = eventActorName(event, item, botNames, t, bot)
   const knotport = event.actor.kind === 'knotport'
@@ -357,13 +274,6 @@ export function BotItemEventCard({
   const needsActorPrefix =
     !knotport &&
     (event.kind === 'wait_ended' || (event.kind === 'unsnoozed' && Boolean(event.data.early)))
-  const toggleField = (field: string): void => {
-    const next = new Set(openFields)
-    if (!next.delete(field)) {
-      next.add(field)
-    }
-    setOpenFields(next)
-  }
   return (
     <div
       data-item-activity-event=""
@@ -379,14 +289,7 @@ export function BotItemEventCard({
       <div className="min-w-0 flex-1 pt-px [overflow-wrap:anywhere]">
         {needsActorPrefix ? <b className={BOT_ITEM_ACTOR}>{name}</b> : null}
         {needsActorPrefix ? ' ' : null}
-        <EventBody
-          bot={bot}
-          actorName={name}
-          event={event}
-          openFields={openFields}
-          statusGlyph={!knotport}
-          onToggleField={toggleField}
-        />
+        <EventBody bot={bot} actorName={name} event={event} statusGlyph={!knotport} />
         {note && knotport ? `: ${note}` : null}
         {note && !knotport ? (
           <BotItemMarkdown
@@ -394,7 +297,6 @@ export function BotItemEventCard({
             className="mt-0.5 text-xs leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]"
           />
         ) : null}
-        <EditDiffs event={event} openFields={openFields} />
       </div>
       <span className="flex shrink-0 pt-px @max-[320px]/item-activity:basis-full @max-[320px]/item-activity:pl-7">
         <NativeChatMessageTimestamp

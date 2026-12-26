@@ -27967,7 +27967,12 @@
         "waitExpired": "待機 {{name}} は起動せずに期限切れになりました",
         "waitCancelled": "待機 {{name}} はキャンセルされました",
         "openChat": "チャットを開く",
-        "onPr": "PR #{{number}} の"
+        "onPr": "PR #{{number}} の",
+        "working": "対応中…",
+        "edited": "編集済み",
+        "editBefore": "変更前",
+        "editAfter": "変更後",
+        "editCleared": "クリア済み"
       },
       "cancel": {
         "confirmMany": "{{count}} 件をキャンセル",

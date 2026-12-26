@@ -28785,7 +28785,12 @@
         "waitExpired": "La espera {{name}} caducó sin activarse",
         "waitCancelled": "La espera {{name}} se canceló",
         "openChat": "Abrir chat",
-        "onPr": "en la PR #{{number}}"
+        "onPr": "en la PR #{{number}}",
+        "working": "Trabajando en esto…",
+        "edited": "Editado",
+        "editBefore": "Antes",
+        "editAfter": "Después",
+        "editCleared": "Vaciado"
       },
       "cancel": {
         "confirmMany": "Cancelar {{count}}",

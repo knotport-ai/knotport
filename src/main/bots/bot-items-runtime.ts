@@ -25,6 +25,7 @@ import { BotItemWriteRevisions } from './bot-item-write-revisions'
 import { BotItemsPeopleHost } from './bot-items-people-scope'
 import type { BotItemsHostDeps } from './bot-items-host-deps'
 import { BotItemChatSources } from './bot-item-chat-sources'
+import { BotItemHandling } from './bot-item-handling'
 
 export { type BotItemsHostDeps } from './bot-items-host-deps'
 
@@ -44,10 +45,14 @@ export class BotItemsHost extends BotItemChatSources {
   private mailAgain = false
   readonly ownerWatch = new BotItemOwnerWatch()
   readonly people: BotItemsPeopleHost
+  /** Which items a bot is working on for its owner's comment right now. */
+  readonly handling = new BotItemHandling((items) => this.notifyChanged(items))
+  private readonly sendMail: BotItemsHostDeps['sendMail']
 
   constructor(deps: BotItemsHostDeps) {
     super(deps)
     this.people = new BotItemsPeopleHost(deps.db)
+    this.sendMail = this.handling.sending(deps.sendMail)
     this.join = new BotItemLinkJoin(deps.workRuntime, deps.githubCache, deps.automations)
     const db = () => deps.workRuntime.getOrchestrationDb()
     this.workerLinks = new BotItemWorkerLinks({
@@ -155,6 +160,7 @@ export class BotItemsHost extends BotItemChatSources {
     this.stores.clear()
     this.ownerWatch.clear()
     this.people.ownerWatch.clear()
+    this.handling.clear()
   }
 
   /** These items changed: their bots' lists re-read just them, and one that is now In progress with
@@ -205,7 +211,7 @@ export class BotItemsHost extends BotItemChatSources {
     this.mailing ??= (async () => {
       while (this.mailAgain) {
         this.mailAgain = false
-        await sendOwedBotItemMailOnce(store, this.deps.sendMail, warn)
+        await sendOwedBotItemMailOnce(store, this.sendMail, warn)
       }
     })().finally(() => {
       this.mailing = null
@@ -268,7 +274,8 @@ export class BotItemsHost extends BotItemChatSources {
     return {
       join: this.join,
       bots: () => this.deps.bots(),
-      owningChat: (item, startedIn) => this.owningChat(item, startedIn)
+      owningChat: (item, startedIn) => this.owningChat(item, startedIn),
+      handling: (item, bots) => this.handling.of(item, bots)
     }
   }
 

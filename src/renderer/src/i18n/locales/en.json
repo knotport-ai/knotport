@@ -20884,7 +20884,12 @@
         "workerFailed": "Worker stopped:",
         "workerFinished": "Worker finished:",
         "workerStarted": "Worker started:",
-        "you": "You"
+        "you": "You",
+        "working": "Working on this…",
+        "edited": "Edited",
+        "editBefore": "Before",
+        "editAfter": "After",
+        "editCleared": "Cleared"
       },
       "ask": {
         "answerImagesLimit": "One answer can contain up to {{max}} images.",

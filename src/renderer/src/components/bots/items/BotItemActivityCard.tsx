@@ -159,7 +159,7 @@ type CardProps = {
   children?: React.ReactNode
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>
 
-const CARD_TONE_CLASSES: Record<BotItemActivityCardTone, string> = {
+export const CARD_TONE_CLASSES: Record<BotItemActivityCardTone, string> = {
   bot: 'bg-background shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-muted/65 dark:shadow-[0_1px_3px_rgba(0,0,0,0.35)]',
   owner:
     'bg-bot-item-owner-surface shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]',
