@@ -56,3 +56,18 @@ describe('WorkerThreadRequestQueue abortWhileQueuedOnly', () => {
     queue.dispose()
   })
 })
+
+describe('the in-process stand-in for a worker thread', () => {
+  it('drops the requests it had not started when it is stopped, as a worker thread does', async () => {
+    const handled: string[] = []
+    const { factory } = inProcessWorker<Request>((request) => {
+      handled.push(request.name)
+      return request
+    })
+    const worker = factory()
+    worker.postMessage({ id: 1, name: 'waiting' })
+    await worker.terminate()
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(handled).toEqual([])
+  })
+})
