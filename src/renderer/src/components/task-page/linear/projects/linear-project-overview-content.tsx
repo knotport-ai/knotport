@@ -53,7 +53,7 @@ export function LinearProjectOverviewContent({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4 scrollbar-sleek">
       {error ? (
-        <div className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </div>
       ) : null}
