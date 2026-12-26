@@ -247,7 +247,11 @@ export function ArtifactsMyTab({
   if (!loading && allRows.length === 0) {
     if (error) {
       return (
-        <div className="flex min-h-0 flex-1 flex-col" data-artifacts-my-offline="">
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          data-artifacts-my-error=""
+          data-artifacts-my-offline=""
+        >
           <EmptyState
             size="page"
             kind="failed"

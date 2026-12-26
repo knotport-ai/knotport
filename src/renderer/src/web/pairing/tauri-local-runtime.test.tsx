@@ -148,13 +148,15 @@ describe('Tauri local desktop runtime auto-connect', () => {
     render(<WebRoot shellComponent={FakeWorkspaceShell} />)
 
     await waitFor(() => {
-      expect(screen.getByText('Local Knotport runtime unavailable')).toBeTruthy()
+      expect(screen.getByText('Couldn’t start Knotport')).toBeTruthy()
     })
+    expect(screen.queryByText('Node.js 24 or newer was not found.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByText('Node.js 24 or newer was not found.')).toBeTruthy()
     expect(screen.queryByText(/Connect to Knotport/i)).toBeNull()
     expect(screen.queryByText(/Paste a pairing URL/i)).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('fake-workspace-shell')).toBeTruthy()
