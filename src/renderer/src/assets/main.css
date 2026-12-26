@@ -2469,9 +2469,13 @@ body[data-modal-overlay-open]
   background-color: var(--background);
 }
 
-/* The modal blur samples transparent pixels past the window edge; keep it over an opaque base. */
-:root[data-window-material] body:is([data-modal-overlay-open], [data-onboarding-overlay-open]) {
-  background-color: var(--background);
+/* The modal blur fades each region's outer edge toward what lies under it, which at the window edge
+   is the body. Under a modal the body is the shell frame's own opaque tone (the rail, title bar and
+   frame that meet the window edge), so the edge stays seamless over a window material, vibrancy and
+   the opaque themes alike; `--background` showed there as a pale rim. A theme image keeps its base. */
+:root:not([data-theme-background])
+  body:is([data-modal-overlay-open], [data-onboarding-overlay-open]) {
+  background-color: var(--shell-frame);
 }
 
 .workspace-sidebar-seam {
@@ -2736,9 +2740,10 @@ body[data-modal-overlay-open]
   background-color: transparent;
 }
 
+/* The opaque base under a modal, over the vibrancy rule above (see the window material rule). */
 :root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
   body:is([data-modal-overlay-open], [data-onboarding-overlay-open]) {
-  background-color: var(--background);
+  background-color: var(--shell-frame);
 }
 
 :root[data-sidebar-vibrancy='true']:not([data-theme-background], [data-reduce-effects])
@@ -2784,8 +2789,31 @@ body[data-modal-overlay-open]
   filter: var(--app-layout-modal-blur);
 }
 
+/* A modal's scrim (z-50 and up) covers the whole app. While one is open each region is its own
+   stacking context, so an in-app layer such as the fixed link bubble (z-60) or a diff comment
+   popover (z-1000) stays under the scrim, also where no blur draws those contexts (Reduce visual
+   effects, file previews). The window controls stay above it, like native chrome. */
+body:is([data-modal-overlay-open], [data-onboarding-overlay-open])
+  .app-layout
+  > :not(.window-controls) {
+  isolation: isolate;
+}
+
+/* A tooltip, menu or popover already open when a modal opened (body-overlay-attributes.ts) goes
+   under that modal's scrim with the rest of the app. Radix sets the wrapper's z-index inline. */
+[data-radix-popper-content-wrapper][data-beneath-modal] {
+  z-index: auto !important;
+}
+
 :root:not([data-reduce-effects])
-  body
+  body[data-modal-overlay-blur]
+  [data-radix-popper-content-wrapper][data-beneath-modal] {
+  filter: blur(2px);
+}
+
+/* A dialog under a newer one blurs too, at body level or in a chat surface's portal container. */
+:root:not([data-reduce-effects])
+  :is(body, body > [data-activity-portal-container])
   > :is(
     [data-slot='dialog-content'],
     [data-slot='command-dialog-content'],

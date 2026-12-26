@@ -31,21 +31,5 @@
   }
 }
 
-/* The app steps back 1.5% behind a centered dialog. The modal blur above it is the only blur. */
-.app-layout {
-  transition: scale 360ms var(--ease-out-strong);
-}
-
-body[data-modal-recede] .app-layout {
-  scale: 0.985;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-layout {
-    transition: none;
-  }
-
-  body[data-modal-recede] .app-layout {
-    scale: none;
-  }
-}
+/* The app stays full size behind a modal: scaling it in left a band of the bare window base along
+   every edge. The scrim and the modal blur (main.css) are the whole backdrop. */
