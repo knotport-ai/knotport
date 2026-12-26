@@ -1,8 +1,8 @@
 # Rendered UTF-8 byte budgets for bot/worker preambles, compact guides, and skill cards.
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-2126 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules
-6132 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls
+1986 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules
+5992 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native

@@ -56,18 +56,18 @@ const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
   darwin: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '82826923894047c70a50458e2cb7351f18881e97e6720d5e5eb771c33eeea89c',
-    'bot:claude:guided': '110359e5bbd5a25d6a7e850933ee3c07eb2f9d2c5e15ea64f5ff768c00e8208d',
-    'bot:codex:frontier-native': '2cffb26bd1f1a580c12384fa8498129d1388498374f08cda7a7e76ef1a09f2f0',
-    'bot:codex:guided': 'dc2a99f455dfc93a7bcb818d82602cad714be1492c3b2351857df85dd1249054'
+      'c84c52d601ba9e4700c8dbe2597fe86840ca7b021b801fe3f7105dc783faf499',
+    'bot:claude:guided': 'ecb696e28b31fa5922fc46235d944b8ab190d2f3941396a2284a763392825724',
+    'bot:codex:frontier-native': '9bf871acb041e8695a11c4b485a787cad0355fd4b22de6fba97c0e8c6a0ddf19',
+    'bot:codex:guided': 'de3e1c07ea128ae73964c618fe0e16373c4df4a07745a07cf4225d4b05723bfb'
   },
   win32: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '7d4536c899e79280c26e444ef6efe842106b94c1534007a759f0b581453322aa',
-    'bot:claude:guided': 'e290f112546c6c19f889b3b6f75864228eee7973873096b9aa857a61585a76ac',
-    'bot:codex:frontier-native': '655f5ae60649a345c8bef5a6b9e830c78ee77b713465aff415a7fe0cd36233e7',
-    'bot:codex:guided': '2151c90857d217e6b764104dc6515fabbff032dc4d015609fc379b253c698e15'
+      '965dc594613be28f4168d50e8c3470ada8a1ea9ae9139ca77dc190ba78cf07f1',
+    'bot:claude:guided': '48972f0116b40ae2b1dea7269f70407dba3e07ab13fa6716eff3026535a06813',
+    'bot:codex:frontier-native': '236dfbebc5fdbd2b79ec3986d94118e3c9d5564302b6d8023aad29d71366998c',
+    'bot:codex:guided': 'e7190c57d8f49f194325319b085b942761575227de29660078772761a0c9ba2f'
   }
 }
 
@@ -224,7 +224,7 @@ describe('harness profile preamble guidance', () => {
       const { botRulesSections, buildDispatchPreamble } = await load(realPlatform)
       const { workerProtocol } = await import('./worker-protocol-text')
       expect(botRulesSections('claude', harnessProfile).rules).toContain(
-        'worker specs and worker/bot messages in English; reply to your owner in their language.'
+        'worker specs and worker/bot messages in English; reply to your owner in theirs.'
       )
       const rule = 'Write ask, task-update and worker_done in English.'
       const protocol = workerProtocol(harnessProfile)
