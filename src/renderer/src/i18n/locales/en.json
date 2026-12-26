@@ -20241,7 +20241,8 @@
         "retry": "Try again",
         "titleOn": "{{name}} in GitHub",
         "tryIt": "Try it on any issue or PR",
-        "whoCanAsk": "Who can ask"
+        "whoCanAsk": "Who can ask",
+        "installing": "Waiting for the install, or for an owner of the organization to approve…"
       },
       "signOut": {
         "many": "{{bots}} answer on GitHub now. They stop until you sign in as @{{login}} again.",
@@ -21252,7 +21253,9 @@
         "retry": "Try again",
         "title": "Add {{name}} to Linear",
         "titleOn": "{{name}} in Linear",
-        "tryIt": "Try it on any Linear issue"
+        "tryIt": "Try it on any Linear issue",
+        "install": "Knotport is not installed in {{workspace}} yet. A Linear admin installs it once for everyone.",
+        "installing": "Waiting for the install…"
       },
       "signOut": {
         "many": "{{bots}} answer there now. They stop until you sign in to this workspace again.",
@@ -27910,7 +27913,8 @@
         "close": "Close",
         "pairTab": "Pair device",
         "pairedTab": "Paired ({{count}})",
-        "unpairedDeviceHint": "If this was your phone or another Knotport client, pair it again."
+        "unpairedDeviceHint": "If this was your phone or another Knotport client, pair it again.",
+        "pairedTabNoCount": "Paired"
       },
       "route": {
         "serviceBlocked": "Your team turned the gateway off.",
@@ -36876,27 +36880,26 @@
       "noAgentsDescription": "Agents you start in any workspace appear here by status.",
       "noMatchDescription": "Clear the search or filters to see every agent.",
       "noMatchFilters": "No agents match these filters",
-      "noMatchQuery": "No agents match “{{query}}”"
-    },
-    "associatedTab": {
-      "startFailed": "Couldn’t start {{title}}",
-      "startFailedDescription": "The chat didn’t start. Your conversation is unchanged."
+      "noMatchQuery": "No agents match “{{query}}”",
+      "allIdle": "All agents are idle",
+      "allIdleDescription": "Turn on Show idle in the board header to see them.",
+      "noMatchSearchDescription": "Clear the search to see every agent."
     },
     "automations": {
       "runsLoadFailed": "Couldn’t load runs",
       "runsLoadFailedDescription": "Nothing was lost; try again in a moment.",
       "runsNoMatchDescription": "Clear the filters to see every run.",
       "runsNoMatchFilters": "No runs match these filters",
-      "runsNoMatchQuery": "No runs match “{{query}}”"
+      "runsNoMatchQuery": "No runs match “{{query}}”",
+      "runsNoMatchSearchDescription": "Clear the search to see every run."
     },
     "bots": {
       "goalsLoadFailed": "Couldn’t load goals",
       "noApps": "No apps yet",
       "noAppsDescription": "Apps you add to {{bot}} appear here.",
-      "webhooksLoadFailed": "Couldn’t load webhooks"
-    },
-    "browser": {
-      "sitePermissionsLoadFailed": "Couldn’t load site permissions"
+      "webhooksLoadFailed": "Couldn’t load webhooks",
+      "goalsRefreshFailed": "Couldn’t refresh goals. Showing the last read.",
+      "loadingGoals": "Loading goals"
     },
     "chat": {
       "conversationNoun": "conversation",
@@ -36908,7 +36911,8 @@
     "clearSearch": "Clear search",
     "cloudVm": {
       "noRecipes": "No Cloud VM recipes yet",
-      "recipesLoadFailed": "Couldn’t load Cloud VM recipes"
+      "recipesLoadFailed": "Couldn’t load Cloud VM recipes",
+      "loadingRecipes": "Loading Cloud VM recipes"
     },
     "details": "Details",
     "documents": {
@@ -36916,7 +36920,9 @@
       "loadingComments": "Loading comments",
       "noComments": "No comments yet",
       "noVersions": "No versions yet",
-      "versionsLoadFailed": "Couldn’t load versions"
+      "versionsLoadFailed": "Couldn’t load versions",
+      "commentPostFailed": "Couldn’t post comment. Try again.",
+      "loadingVersions": "Loading versions"
     },
     "failed": {
       "forbidden": "Check your account permissions and try again.",
@@ -36929,10 +36935,8 @@
       "unreachable": "Check your connection and try again. Nothing was lost."
     },
     "github": {
-      "installDescription": "Install the Knotport app on GitHub to pick repositories.",
       "itemLoadFailed": "Couldn’t load this item",
       "itemNoun": "this item",
-      "noRepositories": "No repositories yet",
       "prLoadFailed": "Couldn’t load this pull request",
       "prNoun": "this pull request",
       "repoIssuesLoadFailed": "Couldn’t load issues from {{owner}}/{{repo}}",
@@ -36943,7 +36947,9 @@
       "workLoadFailed": "Couldn’t load GitHub work",
       "workNoMatch": "No GitHub work matches “{{query}}”",
       "workNoMatchDescription": "Change the query or clear it.",
-      "workNoun": "GitHub work"
+      "workNoun": "GitHub work",
+      "itemUnidentified": "Unable to identify this GitHub item. Open it again from Tasks.",
+      "loadingWork": "Loading GitHub work"
     },
     "goals": {
       "loadGoalFailed": "Couldn’t load this goal",
@@ -36962,10 +36968,6 @@
       "noRows": "No rows",
       "selectPlaceholder": "Select…"
     },
-    "linear": {
-      "noInstall": "No install in {{workspace}} yet",
-      "noInstallDescription": "A Linear admin installs Knotport once for everyone."
-    },
     "mcpServers": {
       "noneAddedDescription": "Servers you add from the catalog appear here.",
       "noneAddedTitle": "No servers added yet"
@@ -36975,14 +36977,17 @@
       "noResults": "No results"
     },
     "mobile": {
-      "pairedPhonesFailed": "Couldn’t load paired phones"
+      "pairedPhonesFailed": "Couldn’t load paired phones",
+      "loadingPairedPhones": "Loading paired phones"
     },
     "network": {
       "noMatchDescription": "Clear the filters to see everything you published.",
       "noMatchFilters": "No published items match these filters",
       "noMatchQuery": "No published items match “{{query}}”",
       "publishedLoadFailed": "Couldn’t load your published items",
-      "publishedLoadFailedDescription": "Nothing was lost; check your connection and try again."
+      "publishedLoadFailedDescription": "Nothing was lost; check your connection and try again.",
+      "loadingPublished": "Loading published items",
+      "noMatchSearchDescription": "Clear the search to see everything you published."
     },
     "noAccess": {
       "forbidden": "You don’t have access to {{thing}}",
@@ -36991,7 +36996,8 @@
     },
     "nothingLost": "Nothing was lost.",
     "people": {
-      "unreachable": "Couldn’t reach Knotport"
+      "unreachable": "Couldn’t reach Knotport",
+      "loading": "Loading people"
     },
     "prPicker": {
       "loadFailed": "Couldn’t load options"
@@ -36999,25 +37005,29 @@
     "retry": "Try again",
     "servers": {
       "empty": "No servers yet",
-      "loadFailed": "Couldn’t load servers"
+      "loadFailed": "Couldn’t load servers",
+      "loading": "Loading servers"
     },
     "sessions": {
       "empty": "No sessions yet",
-      "loadFailed": "Couldn’t load sessions"
+      "loadFailed": "Couldn’t load sessions",
+      "loading": "Loading sessions"
     },
     "ssh": {
       "loadFailed": "Couldn’t load SSH hosts",
-      "noMatch": "No SSH hosts match “{{query}}”"
+      "noMatch": "No SSH hosts match “{{query}}”",
+      "loading": "Loading SSH hosts"
     },
     "startPage": {
-      "noBots": "No Bots yet",
-      "noBotsDescription": "Create a Bot to start a conversation."
+      "noBots": "No bots yet",
+      "noBotsDescription": "Create a bot to start a conversation.",
+      "loadFailed": "Couldn’t load bots",
+      "loadFailedDescription": "Knotport couldn’t read your bots. Nothing was lost.",
+      "loadingBots": "Loading bots"
     },
     "tauri": {
       "backendNoun": "Knotport",
-      "failedTitle": "Couldn’t start Knotport",
-      "unavailableDescription": "The local backend is turned off for this build.",
-      "unavailableTitle": "Knotport isn’t available in this window"
+      "failedTitle": "Couldn’t start Knotport"
     },
     "web": {
       "connectFailed": "Couldn’t connect to this Knotport server",
@@ -37032,7 +37042,8 @@
       "messageNoun": "message",
       "sendFailed": "Couldn’t send message",
       "sendFailedDescription": "The message couldn’t be sent. Try again."
-    }
+    },
+    "loadingPage": "Loading page"
   },
   "web": {
     "connect": {

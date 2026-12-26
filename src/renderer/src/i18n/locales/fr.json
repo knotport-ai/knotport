@@ -23975,7 +23975,8 @@
         "close": "Fermer",
         "pairTab": "Appairer un appareil",
         "pairedTab": "Appairés ({{count}})",
-        "unpairedDeviceHint": "S’il s’agissait de votre téléphone ou d’un autre client Knotport, appairez-le à nouveau."
+        "unpairedDeviceHint": "S’il s’agissait de votre téléphone ou d’un autre client Knotport, appairez-le à nouveau.",
+        "pairedTabNoCount": "Jumelés"
       }
     }
   },
@@ -30247,7 +30248,9 @@
         "tryIt": "Essayez-le sur n’importe quelle issue Linear",
         "orLabel": "ou ajoutez le label",
         "actsOnHost": "Knotport agit au nom de cet utilisateur Linear depuis {{host}}.",
-        "actsAsYou": "Knotport agit en votre nom dans Linear depuis cet ordinateur."
+        "actsAsYou": "Knotport agit en votre nom dans Linear depuis cet ordinateur.",
+        "install": "Knotport n’est pas encore installé dans {{workspace}}. Un administrateur Linear l’installe une fois pour tout le monde.",
+        "installing": "En attente de l’installation…"
       },
       "whoCanAsk": {
         "outsiders": "Toute autre personne de {{workspace}} reçoit une réponse publique l’invitant à s’adresser à vous.",
@@ -30354,7 +30357,8 @@
         "repoCount_other": "{{count}} dépôts",
         "repoCount_many": "{{count}} dépôts",
         "finishInYourBrowser": "Terminez dans votre navigateur…",
-        "whoCanAsk": "Qui peut solliciter"
+        "whoCanAsk": "Qui peut solliciter",
+        "installing": "En attente de l’installation ou de l’approbation d’un propriétaire de l’organisation…"
       },
       "account": {
         "defaultBot": "Bot par défaut pour mes demandes",
@@ -32570,27 +32574,26 @@
       "noAgentsDescription": "Les agents que vous démarrez dans n’importe quel espace de travail apparaissent ici par statut.",
       "noMatchDescription": "Effacez la recherche ou les filtres pour afficher tous les agents.",
       "noMatchFilters": "Aucun agent ne correspond à ces filtres",
-      "noMatchQuery": "Aucun agent ne correspond à « {{query}} »"
-    },
-    "associatedTab": {
-      "startFailed": "Impossible de démarrer {{title}}",
-      "startFailedDescription": "La discussion n’a pas démarré. Votre conversation est inchangée."
+      "noMatchQuery": "Aucun agent ne correspond à « {{query}} »",
+      "allIdle": "Tous les agents sont inactifs",
+      "allIdleDescription": "Activez « Afficher les inactifs » dans l’en-tête du tableau pour les voir.",
+      "noMatchSearchDescription": "Effacez la recherche pour afficher tous les agents."
     },
     "automations": {
       "runsLoadFailed": "Impossible de charger les exécutions",
       "runsLoadFailedDescription": "Rien n’a été perdu ; réessayez dans un instant.",
       "runsNoMatchDescription": "Réinitialisez les filtres pour afficher toutes les exécutions.",
       "runsNoMatchFilters": "Aucune exécution ne correspond à ces filtres",
-      "runsNoMatchQuery": "Aucune exécution ne correspond à « {{query}} »"
+      "runsNoMatchQuery": "Aucune exécution ne correspond à « {{query}} »",
+      "runsNoMatchSearchDescription": "Effacez la recherche pour afficher toutes les exécutions."
     },
     "bots": {
       "goalsLoadFailed": "Impossible de charger les objectifs",
       "noApps": "Aucune application pour le moment",
       "noAppsDescription": "Les applications que vous ajoutez à {{bot}} apparaissent ici.",
-      "webhooksLoadFailed": "Impossible de charger les webhooks"
-    },
-    "browser": {
-      "sitePermissionsLoadFailed": "Impossible de charger les autorisations des sites"
+      "webhooksLoadFailed": "Impossible de charger les webhooks",
+      "goalsRefreshFailed": "Impossible d’actualiser les objectifs. Affichage de la dernière lecture.",
+      "loadingGoals": "Chargement des objectifs"
     },
     "chat": {
       "conversationNoun": "la conversation",
@@ -32602,7 +32605,8 @@
     "clearSearch": "Effacer la recherche",
     "cloudVm": {
       "noRecipes": "Aucune recette de VM cloud pour le moment",
-      "recipesLoadFailed": "Impossible de charger les recettes de VM cloud"
+      "recipesLoadFailed": "Impossible de charger les recettes de VM cloud",
+      "loadingRecipes": "Chargement des recettes de VM cloud"
     },
     "details": "Détails",
     "documents": {
@@ -32610,7 +32614,9 @@
       "loadingComments": "Chargement des commentaires",
       "noComments": "Aucun commentaire pour le moment",
       "noVersions": "Aucune version pour le moment",
-      "versionsLoadFailed": "Impossible de charger les versions"
+      "versionsLoadFailed": "Impossible de charger les versions",
+      "commentPostFailed": "Impossible de publier le commentaire. Réessayez.",
+      "loadingVersions": "Chargement des versions"
     },
     "failed": {
       "forbidden": "Vérifiez les autorisations de votre compte et réessayez.",
@@ -32623,10 +32629,8 @@
       "unreachable": "Vérifiez votre connexion et réessayez. Rien n’a été perdu."
     },
     "github": {
-      "installDescription": "Installez l’application Knotport sur GitHub pour choisir des dépôts.",
       "itemLoadFailed": "Impossible de charger cet élément",
       "itemNoun": "cet élément",
-      "noRepositories": "Aucun dépôt pour le moment",
       "prLoadFailed": "Impossible de charger cette pull request",
       "prNoun": "cette pull request",
       "repoIssuesLoadFailed": "Impossible de charger les issues de {{owner}}/{{repo}}",
@@ -32637,7 +32641,9 @@
       "workLoadFailed": "Impossible de charger le travail GitHub",
       "workNoMatch": "Aucun travail GitHub ne correspond à « {{query}} »",
       "workNoMatchDescription": "Modifiez la recherche ou effacez-la.",
-      "workNoun": "le travail GitHub"
+      "workNoun": "le travail GitHub",
+      "itemUnidentified": "Impossible d’identifier cet élément GitHub. Rouvrez-le depuis Tâches.",
+      "loadingWork": "Chargement des éléments GitHub"
     },
     "goals": {
       "loadGoalFailed": "Impossible de charger cet objectif",
@@ -32656,10 +32662,6 @@
       "noRows": "Aucune ligne",
       "selectPlaceholder": "Sélectionner…"
     },
-    "linear": {
-      "noInstall": "Pas encore installé dans {{workspace}}",
-      "noInstallDescription": "Un administrateur Linear installe Knotport une seule fois pour tout le monde."
-    },
     "mcpServers": {
       "noneAddedDescription": "Les serveurs que vous ajoutez depuis le catalogue apparaissent ici.",
       "noneAddedTitle": "Aucun serveur ajouté pour le moment"
@@ -32669,14 +32671,17 @@
       "noResults": "Aucun résultat"
     },
     "mobile": {
-      "pairedPhonesFailed": "Impossible de charger les téléphones associés"
+      "pairedPhonesFailed": "Impossible de charger les téléphones associés",
+      "loadingPairedPhones": "Chargement des téléphones jumelés"
     },
     "network": {
       "noMatchDescription": "Réinitialisez les filtres pour afficher tout ce que vous avez publié.",
       "noMatchFilters": "Aucun élément publié ne correspond à ces filtres",
       "noMatchQuery": "Aucun élément publié ne correspond à « {{query}} »",
       "publishedLoadFailed": "Impossible de charger vos éléments publiés",
-      "publishedLoadFailedDescription": "Rien n’a été perdu ; vérifiez votre connexion et réessayez."
+      "publishedLoadFailedDescription": "Rien n’a été perdu ; vérifiez votre connexion et réessayez.",
+      "loadingPublished": "Chargement des éléments publiés",
+      "noMatchSearchDescription": "Effacez la recherche pour afficher tout ce que vous avez publié."
     },
     "noAccess": {
       "forbidden": "Vous n’avez pas accès à {{thing}}",
@@ -32685,7 +32690,8 @@
     },
     "nothingLost": "Rien n’a été perdu.",
     "people": {
-      "unreachable": "Impossible de joindre Knotport"
+      "unreachable": "Impossible de joindre Knotport",
+      "loading": "Chargement des contacts"
     },
     "prPicker": {
       "loadFailed": "Impossible de charger les options"
@@ -32693,25 +32699,29 @@
     "retry": "Réessayer",
     "servers": {
       "empty": "Aucun serveur pour le moment",
-      "loadFailed": "Impossible de charger les serveurs"
+      "loadFailed": "Impossible de charger les serveurs",
+      "loading": "Chargement des serveurs"
     },
     "sessions": {
       "empty": "Aucune session pour le moment",
-      "loadFailed": "Impossible de charger les sessions"
+      "loadFailed": "Impossible de charger les sessions",
+      "loading": "Chargement des sessions"
     },
     "ssh": {
       "loadFailed": "Impossible de charger les hôtes SSH",
-      "noMatch": "Aucun hôte SSH ne correspond à « {{query}} »"
+      "noMatch": "Aucun hôte SSH ne correspond à « {{query}} »",
+      "loading": "Chargement des hôtes SSH"
     },
     "startPage": {
       "noBots": "Aucun Bot pour le moment",
-      "noBotsDescription": "Créez un Bot pour démarrer une conversation."
+      "noBotsDescription": "Créez un Bot pour démarrer une conversation.",
+      "loadFailed": "Impossible de charger les bots",
+      "loadFailedDescription": "Knotport n’a pas pu lire vos bots. Rien n’a été perdu.",
+      "loadingBots": "Chargement des bots"
     },
     "tauri": {
       "backendNoun": "Knotport",
-      "failedTitle": "Impossible de démarrer Knotport",
-      "unavailableDescription": "Le backend local est désactivé pour cette version.",
-      "unavailableTitle": "Knotport n’est pas disponible dans cette fenêtre"
+      "failedTitle": "Impossible de démarrer Knotport"
     },
     "web": {
       "connectFailed": "Impossible de se connecter à ce serveur Knotport",
@@ -32726,7 +32736,8 @@
       "messageNoun": "le message",
       "sendFailed": "Impossible d’envoyer le message",
       "sendFailedDescription": "Le message n’a pas pu être envoyé. Réessayez."
-    }
+    },
+    "loadingPage": "Chargement de la page"
   },
   "web": {
     "connect": {

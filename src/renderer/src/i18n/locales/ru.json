@@ -25416,7 +25416,8 @@
         "close": "Закрыть",
         "pairTab": "Подключить устройство",
         "pairedTab": "Сопряжённые ({{count}})",
-        "unpairedDeviceHint": "Если это был ваш телефон или другой клиент Knotport, создайте сопряжение заново."
+        "unpairedDeviceHint": "Если это был ваш телефон или другой клиент Knotport, создайте сопряжение заново.",
+        "pairedTabNoCount": "Подключённые"
       }
     }
   },
@@ -30486,7 +30487,9 @@
         "tryIt": "Попробуйте на любой задаче Linear",
         "orLabel": "или добавьте метку",
         "actsOnHost": "Knotport действует от имени этого пользователя Linear с {{host}}.",
-        "actsAsYou": "Knotport действует в Linear от вашего имени с этого компьютера."
+        "actsAsYou": "Knotport действует в Linear от вашего имени с этого компьютера.",
+        "install": "Knotport ещё не установлена в {{workspace}}. Администратор Linear устанавливает её один раз для всех.",
+        "installing": "Ожидание установки…"
       },
       "whoCanAsk": {
         "outsiders": "Все остальные в {{workspace}} получают публичный ответ с просьбой обратиться к вам.",
@@ -30594,7 +30597,8 @@
         "repoCount_few": "{{count}} репозитория",
         "repoCount_many": "{{count}} репозитория",
         "finishInYourBrowser": "Завершите в браузере…",
-        "whoCanAsk": "Кто может обращаться"
+        "whoCanAsk": "Кто может обращаться",
+        "installing": "Ожидание установки или одобрения владельцем организации…"
       },
       "account": {
         "defaultBot": "Бот по умолчанию для моих запросов",
@@ -33967,27 +33971,26 @@
       "noAgentsDescription": "Агенты, запущенные в любом рабочем пространстве, появятся здесь по статусу.",
       "noMatchDescription": "Очистите поиск или фильтры, чтобы увидеть всех агентов.",
       "noMatchFilters": "Ни один агент не соответствует этим фильтрам",
-      "noMatchQuery": "Нет агентов по запросу «{{query}}»"
-    },
-    "associatedTab": {
-      "startFailed": "Не удалось запустить {{title}}",
-      "startFailedDescription": "Чат не запустился. Ваша беседа не изменилась."
+      "noMatchQuery": "Нет агентов по запросу «{{query}}»",
+      "allIdle": "Все агенты бездействуют",
+      "allIdleDescription": "Включите «Показать неактивные» в шапке доски, чтобы увидеть их.",
+      "noMatchSearchDescription": "Очистите поиск, чтобы увидеть всех агентов."
     },
     "automations": {
       "runsLoadFailed": "Не удалось загрузить запуски",
       "runsLoadFailedDescription": "Ничего не потеряно; попробуйте ещё раз чуть позже.",
       "runsNoMatchDescription": "Сбросьте фильтры, чтобы увидеть все запуски.",
       "runsNoMatchFilters": "Ни один запуск не соответствует этим фильтрам",
-      "runsNoMatchQuery": "Нет запусков по запросу «{{query}}»"
+      "runsNoMatchQuery": "Нет запусков по запросу «{{query}}»",
+      "runsNoMatchSearchDescription": "Очистите поиск, чтобы увидеть все запуски."
     },
     "bots": {
       "goalsLoadFailed": "Не удалось загрузить цели",
       "noApps": "Приложений пока нет",
       "noAppsDescription": "Приложения, добавленные для {{bot}}, появятся здесь.",
-      "webhooksLoadFailed": "Не удалось загрузить вебхуки"
-    },
-    "browser": {
-      "sitePermissionsLoadFailed": "Не удалось загрузить разрешения сайтов"
+      "webhooksLoadFailed": "Не удалось загрузить вебхуки",
+      "goalsRefreshFailed": "Не удалось обновить цели. Показаны последние загруженные данные.",
+      "loadingGoals": "Загрузка целей"
     },
     "chat": {
       "conversationNoun": "беседу",
@@ -33999,7 +34002,8 @@
     "clearSearch": "Очистить поиск",
     "cloudVm": {
       "noRecipes": "Рецептов облачных ВМ пока нет",
-      "recipesLoadFailed": "Не удалось загрузить рецепты облачных ВМ"
+      "recipesLoadFailed": "Не удалось загрузить рецепты облачных ВМ",
+      "loadingRecipes": "Загрузка рецептов Cloud VM"
     },
     "details": "Подробности",
     "documents": {
@@ -34007,7 +34011,9 @@
       "loadingComments": "Загрузка комментариев",
       "noComments": "Комментариев пока нет",
       "noVersions": "Версий пока нет",
-      "versionsLoadFailed": "Не удалось загрузить версии"
+      "versionsLoadFailed": "Не удалось загрузить версии",
+      "commentPostFailed": "Не удалось отправить комментарий. Попробуйте снова.",
+      "loadingVersions": "Загрузка версий"
     },
     "failed": {
       "forbidden": "Проверьте права своей учётной записи и попробуйте снова.",
@@ -34020,10 +34026,8 @@
       "unreachable": "Проверьте подключение и попробуйте снова. Ничего не потеряно."
     },
     "github": {
-      "installDescription": "Установите приложение Knotport в GitHub, чтобы выбрать репозитории.",
       "itemLoadFailed": "Не удалось загрузить этот элемент",
       "itemNoun": "этот элемент",
-      "noRepositories": "Репозиториев пока нет",
       "prLoadFailed": "Не удалось загрузить этот pull request",
       "prNoun": "этот pull request",
       "repoIssuesLoadFailed": "Не удалось загрузить задачи из {{owner}}/{{repo}}",
@@ -34034,7 +34038,9 @@
       "workLoadFailed": "Не удалось загрузить задачи GitHub",
       "workNoMatch": "Нет задач GitHub по запросу «{{query}}»",
       "workNoMatchDescription": "Измените запрос или очистите поиск.",
-      "workNoun": "задачи GitHub"
+      "workNoun": "задачи GitHub",
+      "itemUnidentified": "Не удалось определить этот элемент GitHub. Откройте его снова из «Задач».",
+      "loadingWork": "Загрузка задач GitHub"
     },
     "goals": {
       "loadGoalFailed": "Не удалось загрузить эту цель",
@@ -34053,10 +34059,6 @@
       "noRows": "Нет строк",
       "selectPlaceholder": "Выбрать…"
     },
-    "linear": {
-      "noInstall": "Пока не установлено в {{workspace}}",
-      "noInstallDescription": "Администратор Linear устанавливает Knotport один раз для всех."
-    },
     "mcpServers": {
       "noneAddedDescription": "Серверы, добавленные из каталога, появятся здесь.",
       "noneAddedTitle": "Серверы ещё не добавлены"
@@ -34066,14 +34068,17 @@
       "noResults": "Нет результатов"
     },
     "mobile": {
-      "pairedPhonesFailed": "Не удалось загрузить привязанные телефоны"
+      "pairedPhonesFailed": "Не удалось загрузить привязанные телефоны",
+      "loadingPairedPhones": "Загрузка подключённых телефонов"
     },
     "network": {
       "noMatchDescription": "Сбросьте фильтры, чтобы увидеть все ваши публикации.",
       "noMatchFilters": "Нет публикаций, соответствующих этим фильтрам",
       "noMatchQuery": "Нет публикаций по запросу «{{query}}»",
       "publishedLoadFailed": "Не удалось загрузить ваши публикации",
-      "publishedLoadFailedDescription": "Ничего не потеряно; проверьте подключение и попробуйте снова."
+      "publishedLoadFailedDescription": "Ничего не потеряно; проверьте подключение и попробуйте снова.",
+      "loadingPublished": "Загрузка опубликованных элементов",
+      "noMatchSearchDescription": "Очистите поиск, чтобы увидеть все опубликованные элементы."
     },
     "noAccess": {
       "forbidden": "У вас нет доступа к {{thing}}",
@@ -34082,7 +34087,8 @@
     },
     "nothingLost": "Ничего не потеряно.",
     "people": {
-      "unreachable": "Не удалось связаться с Knotport"
+      "unreachable": "Не удалось связаться с Knotport",
+      "loading": "Загрузка контактов"
     },
     "prPicker": {
       "loadFailed": "Не удалось загрузить варианты"
@@ -34090,25 +34096,29 @@
     "retry": "Повторить попытку",
     "servers": {
       "empty": "Серверов пока нет",
-      "loadFailed": "Не удалось загрузить серверы"
+      "loadFailed": "Не удалось загрузить серверы",
+      "loading": "Загрузка серверов"
     },
     "sessions": {
       "empty": "Сеансов пока нет",
-      "loadFailed": "Не удалось загрузить сеансы"
+      "loadFailed": "Не удалось загрузить сеансы",
+      "loading": "Загрузка сеансов"
     },
     "ssh": {
       "loadFailed": "Не удалось загрузить SSH-хосты",
-      "noMatch": "Нет SSH-хостов по запросу «{{query}}»"
+      "noMatch": "Нет SSH-хостов по запросу «{{query}}»",
+      "loading": "Загрузка SSH-хостов"
     },
     "startPage": {
       "noBots": "Ботов пока нет",
-      "noBotsDescription": "Создайте бота, чтобы начать беседу."
+      "noBotsDescription": "Создайте бота, чтобы начать беседу.",
+      "loadFailed": "Не удалось загрузить ботов",
+      "loadFailedDescription": "Knotport не удалось загрузить список ботов. Ничего не потеряно.",
+      "loadingBots": "Загрузка ботов"
     },
     "tauri": {
       "backendNoun": "Knotport",
-      "failedTitle": "Не удалось запустить Knotport",
-      "unavailableDescription": "Локальный бэкенд отключён в этой сборке.",
-      "unavailableTitle": "Knotport недоступен в этом окне"
+      "failedTitle": "Не удалось запустить Knotport"
     },
     "web": {
       "connectFailed": "Не удалось подключиться к этому серверу Knotport",
@@ -34123,7 +34133,8 @@
       "messageNoun": "сообщение",
       "sendFailed": "Не удалось отправить сообщение",
       "sendFailedDescription": "Не удалось отправить сообщение. Попробуйте снова."
-    }
+    },
+    "loadingPage": "Загрузка страницы"
   },
   "web": {
     "connect": {

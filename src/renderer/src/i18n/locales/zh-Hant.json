@@ -24148,7 +24148,8 @@
         "close": "關閉",
         "pairTab": "配對裝置",
         "pairedTab": "已配對（{{count}}）",
-        "unpairedDeviceHint": "如果這是你的手機或其他 Knotport 用戶端，請重新配對。"
+        "unpairedDeviceHint": "如果這是你的手機或其他 Knotport 用戶端，請重新配對。",
+        "pairedTabNoCount": "已配對"
       },
       "gateways": {
         "service": {
@@ -27865,7 +27866,9 @@
         "tryIt": "在任意 Linear 議題上試試",
         "orLabel": "或新增標籤",
         "actsOnHost": "Knotport 會從 {{host}} 以該 Linear 使用者的身分操作。",
-        "actsAsYou": "Knotport 會從這台電腦以你的身分在 Linear 中操作。"
+        "actsAsYou": "Knotport 會從這台電腦以你的身分在 Linear 中操作。",
+        "install": "Knotport 尚未安裝到 {{workspace}}。Linear 管理員只需為所有人安裝一次。",
+        "installing": "正在等待安裝…"
       },
       "whoCanAsk": {
         "outsiders": "{{workspace}} 中的其他所有人會收到一則公開回覆，可藉此向你申請存取權限。",
@@ -27970,7 +27973,8 @@
         "allRepos": "所有存放庫",
         "repoCount_other": "{{count}} 個存放庫",
         "finishInYourBrowser": "請在瀏覽器中完成…",
-        "whoCanAsk": "誰可以提問"
+        "whoCanAsk": "誰可以提問",
+        "installing": "正在等待安裝完成或組織擁有者核准…"
       },
       "account": {
         "defaultBot": "處理我的請求的預設機器人",
@@ -33219,32 +33223,31 @@
   },
   "emptyState": {
     "agentBoard": {
-      "laneEmpty": "無代理",
-      "noAgents": "還沒有代理",
-      "noAgentsDescription": "在任何工作區中啟動的代理會依狀態顯示在這裡。",
-      "noMatchDescription": "清除搜尋或篩選以檢視所有代理。",
-      "noMatchFilters": "沒有符合這些篩選條件的代理",
-      "noMatchQuery": "沒有與「{{query}}」相符的代理"
-    },
-    "associatedTab": {
-      "startFailed": "無法啟動 {{title}}",
-      "startFailedDescription": "對話未能啟動，你的聊天內容未受影響。"
+      "laneEmpty": "沒有代理程式",
+      "noAgents": "還沒有代理程式",
+      "noAgentsDescription": "你在任何工作區啟動的代理程式都會依狀態顯示在這裡。",
+      "noMatchDescription": "清除搜尋或篩選條件以檢視所有代理程式。",
+      "noMatchFilters": "沒有符合這些篩選條件的代理程式",
+      "noMatchQuery": "沒有符合「{{query}}」的代理程式",
+      "allIdle": "所有代理程式均處於閒置狀態",
+      "allIdleDescription": "在看板頂部開啟「顯示閒置」即可檢視。",
+      "noMatchSearchDescription": "清除搜尋以檢視所有代理程式。"
     },
     "automations": {
       "runsLoadFailed": "無法載入執行紀錄",
       "runsLoadFailedDescription": "沒有資料遺失，請稍後再試。",
       "runsNoMatchDescription": "清除篩選以檢視所有執行紀錄。",
       "runsNoMatchFilters": "沒有符合這些篩選條件的執行紀錄",
-      "runsNoMatchQuery": "沒有與「{{query}}」相符的執行紀錄"
+      "runsNoMatchQuery": "沒有與「{{query}}」相符的執行紀錄",
+      "runsNoMatchSearchDescription": "清除搜尋以檢視所有執行紀錄。"
     },
     "bots": {
       "goalsLoadFailed": "無法載入目標",
       "noApps": "還沒有應用程式",
       "noAppsDescription": "你為 {{bot}} 新增的應用程式會顯示在這裡。",
-      "webhooksLoadFailed": "無法載入 Webhook"
-    },
-    "browser": {
-      "sitePermissionsLoadFailed": "無法載入網站權限"
+      "webhooksLoadFailed": "無法載入 Webhook",
+      "goalsRefreshFailed": "無法重新整理目標，目前顯示上次讀取的內容。",
+      "loadingGoals": "正在載入目標"
     },
     "chat": {
       "conversationNoun": "對話",
@@ -33256,7 +33259,8 @@
     "clearSearch": "清除搜尋",
     "cloudVm": {
       "noRecipes": "還沒有雲端虛擬機配方",
-      "recipesLoadFailed": "無法載入雲端虛擬機配方"
+      "recipesLoadFailed": "無法載入雲端虛擬機配方",
+      "loadingRecipes": "正在載入雲端 VM 方案"
     },
     "details": "詳細資訊",
     "documents": {
@@ -33264,23 +33268,23 @@
       "loadingComments": "正在載入留言",
       "noComments": "還沒有留言",
       "noVersions": "還沒有版本",
-      "versionsLoadFailed": "無法載入版本"
+      "versionsLoadFailed": "無法載入版本",
+      "commentPostFailed": "無法發佈留言，請重試。",
+      "loadingVersions": "正在載入版本"
     },
     "failed": {
       "forbidden": "請檢查你的帳號權限後再試一次。",
       "generic": "沒有資料遺失，請稍後再試。",
       "notFound": "該內容可能已被移動或移除，沒有資料遺失。",
       "timeout": "請求回應逾時。沒有資料遺失，請稍後再試。",
-      "title": "無法載入{{thing}}",
+      "title": "無法載入 {{thing}}",
       "tooLarge": "已超出 Knotport 在此可顯示的大小上限。",
       "unauthenticated": "請重新登入以繼續，沒有資料遺失。",
       "unreachable": "請檢查網路連線後再試一次，沒有資料遺失。"
     },
     "github": {
-      "installDescription": "在 GitHub 上安裝 Knotport 應用程式以選擇儲存庫。",
       "itemLoadFailed": "無法載入此項目",
       "itemNoun": "此項目",
-      "noRepositories": "還沒有儲存庫",
       "prLoadFailed": "無法載入此拉取請求",
       "prNoun": "此拉取請求",
       "repoIssuesLoadFailed": "無法載入 {{owner}}/{{repo}} 的議題",
@@ -33291,7 +33295,9 @@
       "workLoadFailed": "無法載入 GitHub 工作項目",
       "workNoMatch": "沒有與「{{query}}」相符的 GitHub 工作項目",
       "workNoMatchDescription": "變更或清除搜尋條件。",
-      "workNoun": "GitHub 工作項目"
+      "workNoun": "GitHub 工作項目",
+      "itemUnidentified": "無法識別此 GitHub 項目。請從「任務」中重新開啟。",
+      "loadingWork": "正在載入 GitHub 工作項目"
     },
     "goals": {
       "loadGoalFailed": "無法載入此目標",
@@ -33310,10 +33316,6 @@
       "noRows": "無資料列",
       "selectPlaceholder": "請選擇…"
     },
-    "linear": {
-      "noInstall": "{{workspace}} 尚未安裝",
-      "noInstallDescription": "由 Linear 管理員為所有人安裝一次 Knotport 即可。"
-    },
     "mcpServers": {
       "noneAddedDescription": "從目錄中新增的伺服器會顯示在這裡。",
       "noneAddedTitle": "尚未新增伺服器"
@@ -33323,14 +33325,17 @@
       "noResults": "沒有結果"
     },
     "mobile": {
-      "pairedPhonesFailed": "無法載入已配對手機"
+      "pairedPhonesFailed": "無法載入已配對手機",
+      "loadingPairedPhones": "正在載入已配對的手機"
     },
     "network": {
       "noMatchDescription": "清除篩選以檢視你發佈的所有內容。",
       "noMatchFilters": "沒有符合這些篩選條件的已發佈項目",
       "noMatchQuery": "沒有與「{{query}}」相符的已發佈項目",
       "publishedLoadFailed": "無法載入你的已發佈項目",
-      "publishedLoadFailedDescription": "沒有資料遺失，請檢查網路連線後再試一次。"
+      "publishedLoadFailedDescription": "沒有資料遺失，請檢查網路連線後再試一次。",
+      "loadingPublished": "正在載入已發佈項目",
+      "noMatchSearchDescription": "清除搜尋以檢視你發佈的所有項目。"
     },
     "noAccess": {
       "forbidden": "你沒有存取{{thing}}的權限",
@@ -33339,7 +33344,8 @@
     },
     "nothingLost": "沒有資料遺失。",
     "people": {
-      "unreachable": "無法連線至 Knotport"
+      "unreachable": "無法連線至 Knotport",
+      "loading": "正在載入聯絡人"
     },
     "prPicker": {
       "loadFailed": "無法載入選項"
@@ -33347,25 +33353,29 @@
     "retry": "重試",
     "servers": {
       "empty": "還沒有伺服器",
-      "loadFailed": "無法載入伺服器"
+      "loadFailed": "無法載入伺服器",
+      "loading": "正在載入伺服器"
     },
     "sessions": {
       "empty": "還沒有工作階段",
-      "loadFailed": "無法載入工作階段"
+      "loadFailed": "無法載入工作階段",
+      "loading": "正在載入工作階段"
     },
     "ssh": {
       "loadFailed": "無法載入 SSH 主機",
-      "noMatch": "沒有與「{{query}}」相符的 SSH 主機"
+      "noMatch": "沒有與「{{query}}」相符的 SSH 主機",
+      "loading": "正在載入 SSH 主機"
     },
     "startPage": {
-      "noBots": "還沒有 Bot",
-      "noBotsDescription": "建立一個 Bot 即可開始對話。"
+      "noBots": "還沒有機器人",
+      "noBotsDescription": "建立一個機器人以開始對話。",
+      "loadFailed": "無法載入機器人",
+      "loadFailedDescription": "Knotport 無法讀取你的機器人清單，沒有資料遺失。",
+      "loadingBots": "正在載入機器人"
     },
     "tauri": {
       "backendNoun": "Knotport",
-      "failedTitle": "無法啟動 Knotport",
-      "unavailableDescription": "此建置版本已關閉本機後端。",
-      "unavailableTitle": "Knotport 在此視窗中無法使用"
+      "failedTitle": "無法啟動 Knotport"
     },
     "web": {
       "connectFailed": "無法連線到此 Knotport 伺服器",
@@ -33380,7 +33390,8 @@
       "messageNoun": "訊息",
       "sendFailed": "無法傳送訊息",
       "sendFailedDescription": "訊息未能傳送，請再試一次。"
-    }
+    },
+    "loadingPage": "正在載入頁面"
   },
   "web": {
     "connect": {
