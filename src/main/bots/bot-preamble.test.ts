@@ -24,7 +24,7 @@ const VERBATIM_SECURITY_SENTENCES = [
 ] as const
 
 const ENGLISH_COORDINATION_RULE =
-  '- Write coordination rules, commit guidelines, worker specs and worker/bot messages in English; reply to your owner in their language.'
+  '- Write coordination and commit rules, worker specs and worker/bot messages in English; reply to your owner in theirs.'
 
 function utf8Bytes(text: string): number {
   return Buffer.byteLength(text, 'utf8')
@@ -74,7 +74,7 @@ describe('Layer 0 bot preamble contract', () => {
     })
 
     expect(preamble).toContain(
-      'You are Scout, a bot that runs in Knotport. Your home is the current folder. Trust context: owner.'
+      'You are Scout, a bot in Knotport. Your home is the current folder. Trust context: owner.'
     )
     for (const sentence of VERBATIM_SECURITY_SENTENCES) {
       expect(preamble).toContain(sentence)
@@ -93,12 +93,10 @@ describe('Layer 0 bot preamble contract', () => {
     expect(preamble).toContain(
       "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree."
     )
-    expect(preamble).toContain('For lasting work or commitments, not chat or quick errands,')
+    expect(preamble).toContain('For lasting work or commitments, not chat or errands,')
     expect(preamble).not.toContain('Code work, bug investigation included, goes to a worker')
-    expect(preamble).toContain(
-      `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`${BOT_KNOTPORT_CLI} skills list\``
-    )
-    expect(preamble).toContain(`${BOT_KNOTPORT_CLI} friction report`)
+    expect(preamble).toContain(`\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`skills list\``)
+    expect(preamble).toContain('`friction report`')
     expect(preamble).not.toContain('friction report --kind')
     expect(preamble).toContain(BOT_QUIET_MARKER)
     expect(preamble).not.toMatch(/harness|frontier-native/i)
@@ -165,9 +163,7 @@ describe('Layer 0 bot preamble contract', () => {
         const { block } = botRulesSections(agent, harnessProfile)
         const pointers = block.split('\n').filter((line) => line.includes('kp-ui'))
         expect(pointers).toHaveLength(1)
-        expect(pointers[0]).toContain(
-          `\`${BOT_KNOTPORT_CLI} skills get knotport-cli --reference kp-ui\``
-        )
+        expect(pointers[0]).toContain('`skills get knotport-cli --reference kp-ui`')
         expect(utf8Bytes(pointers[0]!)).toBeLessThanOrEqual(200)
         for (const heading of reference!.markdown.match(/^#.+$/gm) ?? []) {
           expect(block).not.toContain(heading)

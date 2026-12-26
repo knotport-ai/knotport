@@ -19,7 +19,7 @@ it('gives owner chats and running bots self-describing CLI discovery without a b
   expect(options.mcpServers).toBeUndefined()
   expect(options.tools).toBeUndefined()
   const searchDiscovery = `${BOT_KNOTPORT_CLI} help --search <words>`
-  const cardsDiscovery = `${BOT_KNOTPORT_CLI} skills list`
+  const cardsDiscovery = ' or `skills list`'
   expect(options.systemPrompt).toMatchObject({ append: expect.stringContaining(searchDiscovery) })
   const rules = botRulesBlock('claude')
   expect(rules).toContain(searchDiscovery)

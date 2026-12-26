@@ -42,6 +42,19 @@ function resetAllModules(modules) {
   }
 }
 
+// A reset module imports nothing until it runs again. Kept, an importer edge from an earlier file makes
+// registering a mock re-run the fixture that registers it, so the test and the mocks each get their own copy.
+function dropImportersNotLoaded(modules) {
+  for (const node of modules.idToModuleMap.values()) {
+    for (const id of node.importers) {
+      const importer = modules.getModuleById(id)
+      if (importer && !importer.evaluated && !importer.promise) {
+        node.importers.delete(id)
+      }
+    }
+  }
+}
+
 function trackTimers(state) {
   const real = { setTimeout, setInterval, clearTimeout, clearInterval }
   function trackedSetTimeout(callback, ms, ...args) {
@@ -100,6 +113,7 @@ function installOnce(mocker) {
       }
     }
     reset()
+    dropImportersNotLoaded(mocker.evaluatedModules)
   }
   const state = {
     pendingTimers: new Set(),
