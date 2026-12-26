@@ -81,13 +81,25 @@ function FlowNode({
 /** Boxes in lanes and what passes between them. The app places everything. */
 export function KpUiFlow({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words, decision } = useKpUiBlockScope()
+  const { scope, words, decision, arriving } = useKpUiBlockScope()
   const [picked, pick] = useKpUiPick(node)
   const id = useId()
   const data = readKpUiFlow(node, scope)
   const { width, height, lanes, boxes } = layOutKpUiFlow(data)
   if (data.nodes.length === 0) {
     const label = readKpUiText(node, 'label', scope, words)
+    if (arriving) {
+      return (
+        <div
+          data-kp-ui="Flow"
+          data-kp-ui-arriving=""
+          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+        >
+          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+          <div className="min-h-36" aria-hidden="true" />
+        </div>
+      )
+    }
     return (
       <div
         data-kp-ui="Flow"

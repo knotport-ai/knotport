@@ -90,15 +90,6 @@ export function RuntimeServerList({
   const t = useTranslate()
   const { api, pending, targets, resumingId, resume, reload } = managedCatalog
 
-  if (loading && environments.length === 0 && pending.length === 0) {
-    return (
-      <div className="space-y-2 py-1" role="status" aria-busy="true">
-        <Skeleton shape="lg" className="h-11 w-full" />
-        <Skeleton shape="lg" className="h-11 w-full" />
-      </div>
-    )
-  }
-
   if (loadFailed && environments.length === 0 && pending.length === 0) {
     return (
       <EmptyState
@@ -117,6 +108,20 @@ export function RuntimeServerList({
             : undefined
         }
       />
+    )
+  }
+
+  if (loading && environments.length === 0 && pending.length === 0) {
+    return (
+      <div
+        className="space-y-2 py-1"
+        role="status"
+        aria-busy="true"
+        aria-label={t('emptyState.servers.loading', 'Loading servers')}
+      >
+        <Skeleton shape="lg" className="h-11 w-full" />
+        <Skeleton shape="lg" className="h-11 w-full" />
+      </div>
     )
   }
 

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure, type DescribedLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { ChatVoiceAttachment } from '../../../../../shared/conversations/chat-attachments'
 import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -84,6 +85,7 @@ export function PrivateModeChatPane({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [sendFailure, setSendFailure] = useState<DescribedLoadFailure | null>(null)
   const { fingerprint, loadingFingerprint, verifyingKey, fingerprintError, handleVerifyKey } =
     usePrivateSafetyFingerprint({
       client,
@@ -185,6 +187,7 @@ export function PrivateModeChatPane({
     followLatestRef.current?.()
     setSending(true)
     setErrorBanner(null)
+    setSendFailure(null)
     try {
       if (trimmed) {
         const mentionsToSend = await botMentions.consumeAndEnsureMentionsForSend(trimmed)
@@ -217,19 +220,20 @@ export function PrivateModeChatPane({
         onStatusChange?.({ ...status, trustState: 'KEY_CHANGED' })
       } else {
         console.error('[private-mode] sendPrivateMessage failed', err)
-        const failure = describeLoadFailure(
-          err,
-          translate('emptyState.privateChat.messageNoun', 'message'),
-          translate,
-          {
-            title: translate('emptyState.privateChat.sendFailed', 'Couldn’t send message'),
-            genericDescription: translate(
-              'emptyState.privateChat.sendFailedDescription',
-              'The message couldn’t be sent. Try again.'
-            )
-          }
+        setSendFailure(
+          describeLoadFailure(
+            err,
+            translate('emptyState.privateChat.messageNoun', 'message'),
+            translate,
+            {
+              title: translate('emptyState.privateChat.sendFailed', 'Couldn’t send message'),
+              genericDescription: translate(
+                'emptyState.privateChat.sendFailedDescription',
+                'The message couldn’t be sent. Try again.'
+              )
+            }
+          )
         )
-        setErrorBanner(failure.description)
       }
     } finally {
       setSending(false)
@@ -308,14 +312,28 @@ export function PrivateModeChatPane({
           />
         </NoticeSlot>
 
-        <NoticeSlot open={Boolean(errorBanner)} className="shrink-0">
-          <div
-            role="alert"
-            data-private-mode-error=""
-            className="border-b border-border bg-destructive/10 px-4 py-1.5 text-xs text-destructive"
-          >
-            {errorBanner}
-          </div>
+        {/* The notice slot slides the failure open and shut; its slide is the only motion. */}
+        <NoticeSlot open={Boolean(sendFailure) || Boolean(errorBanner)} className="shrink-0">
+          {sendFailure ? (
+            <div data-private-mode-error="" className="border-b border-border px-2">
+              <EmptyState
+                size="row"
+                kind={sendFailure.kind}
+                animate={false}
+                title={sendFailure.title}
+                description={sendFailure.description}
+                details={sendFailure.details}
+              />
+            </div>
+          ) : errorBanner ? (
+            <div
+              role="alert"
+              data-private-mode-error=""
+              className="border-b border-border bg-destructive/10 px-4 py-1.5 text-xs text-destructive"
+            >
+              {errorBanner}
+            </div>
+          ) : null}
         </NoticeSlot>
 
         {floatingHeader}

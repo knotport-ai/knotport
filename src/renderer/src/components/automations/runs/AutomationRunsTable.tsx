@@ -40,8 +40,11 @@ export function AutomationRunsTable({
   loading,
   hasMore,
   filtered = false,
+  hasFilters = false,
   query = '',
   allFailed = false,
+  onRetry,
+  onClearSearch,
   onClearFilters,
   onLoadMore,
   onOpenRun,
@@ -51,8 +54,11 @@ export function AutomationRunsTable({
   loading: boolean
   hasMore: boolean
   filtered?: boolean
+  hasFilters?: boolean
   query?: string
   allFailed?: boolean
+  onRetry?: () => void
+  onClearSearch?: () => void
   onClearFilters?: () => void
   onLoadMore: () => void
   onOpenRun: (entry: AutomationRunsDashboardEntry) => void
@@ -111,11 +117,36 @@ export function AutomationRunsTable({
         >
           <AutomationRunTableHeaderCells withAutomation />
         </div>
-        {loading && entries.length === 0 ? (
+        {entries.length === 0 && allFailed ? (
+          <EmptyState
+            size="page"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={48} />}
+            title={t('emptyState.automations.runsLoadFailed', 'Couldn’t load runs')}
+            description={t(
+              'emptyState.automations.runsLoadFailedDescription',
+              'Nothing was lost; try again in a moment.'
+            )}
+            secondaryAction={
+              onRetry
+                ? {
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: loading,
+                    onClick: onRetry
+                  }
+                : undefined
+            }
+          />
+        ) : loading && entries.length === 0 ? (
           <div
             className="flex flex-1 flex-col divide-y divide-border/40 px-(--rail-page-gutter)"
             role="status"
             aria-busy="true"
+            aria-label={t(
+              'auto.components.automations.AutomationRunsDashboard.loading',
+              'Loading runs…'
+            )}
           >
             {[
               { id: 'r1', width: 62 },
@@ -137,42 +168,49 @@ export function AutomationRunsTable({
               </div>
             ))}
           </div>
-        ) : entries.length === 0 && allFailed ? (
-          <EmptyState
-            size="page"
-            kind="failed"
-            picture={<DuotoneAlertTriangle size={48} />}
-            title={t('emptyState.automations.runsLoadFailed', 'Couldn’t load runs')}
-            description={t(
-              'emptyState.automations.runsLoadFailedDescription',
-              'Nothing was lost; try again in a moment.'
-            )}
-          />
         ) : entries.length === 0 && filtered ? (
-          <EmptyState
-            size="page"
-            kind="no-results"
-            picture={<DuotoneSearch size={48} />}
-            title={
-              query
-                ? t('emptyState.automations.runsNoMatchQuery', 'No runs match “{{query}}”', {
-                    query
-                  })
-                : t('emptyState.automations.runsNoMatchFilters', 'No runs match these filters')
-            }
-            description={t(
-              'emptyState.automations.runsNoMatchDescription',
-              'Clear the filters to see every run.'
-            )}
-            secondaryAction={
-              onClearFilters
+          (() => {
+            const searchOnly = Boolean(query) && !hasFilters
+            const clearAction = searchOnly
+              ? (onClearSearch ?? onClearFilters)
+                ? {
+                    label: t('emptyState.clearSearch', 'Clear search'),
+                    onClick: onClearSearch ?? onClearFilters!
+                  }
+                : undefined
+              : onClearFilters
                 ? {
                     label: t('emptyState.clearFilters', 'Clear filters'),
                     onClick: onClearFilters
                   }
                 : undefined
-            }
-          />
+            return (
+              <EmptyState
+                size="page"
+                kind="no-results"
+                picture={<DuotoneSearch size={48} />}
+                title={
+                  query
+                    ? t('emptyState.automations.runsNoMatchQuery', 'No runs match “{{query}}”', {
+                        query
+                      })
+                    : t('emptyState.automations.runsNoMatchFilters', 'No runs match these filters')
+                }
+                description={
+                  searchOnly
+                    ? t(
+                        'emptyState.automations.runsNoMatchSearchDescription',
+                        'Clear the search to see every run.'
+                      )
+                    : t(
+                        'emptyState.automations.runsNoMatchDescription',
+                        'Clear the filters to see every run.'
+                      )
+                }
+                secondaryAction={clearAction}
+              />
+            )
+          })()
         ) : entries.length === 0 ? (
           <EmptyState
             size="page"

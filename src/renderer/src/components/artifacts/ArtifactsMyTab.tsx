@@ -3,8 +3,7 @@
 import { useMemo, useState } from 'react'
 import { AlertCircle, Link2, Search, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyState, EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { NetworkPublishedWireframe } from '@/components/ui/EmptyStateWireframes'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -173,11 +172,7 @@ export function ArtifactsMyTab({
     >
       <AlertCircle className="size-3.5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{notice}</span>
-      {onRetry ? (
-        <Button type="button" variant="ghost" size="xs" onClick={onRetry}>
-          {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}
-        </Button>
-      ) : null}
+      {onRetry ? <EmptyStateRetryButton busy={loading} onClick={onRetry} /> : null}
     </div>
   ) : null
 
@@ -197,7 +192,12 @@ export function ArtifactsMyTab({
 
   if (loading && allRows.length === 0) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col" role="status" aria-busy="true">
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        role="status"
+        aria-busy="true"
+        aria-label={t('emptyState.network.loadingPublished', 'Loading published items')}
+      >
         <div
           className={cn(
             'flex shrink-0 items-center gap-2 border-b border-border py-2',
@@ -400,30 +400,54 @@ export function ArtifactsMyTab({
       <RailPageScroll className="flex flex-1 flex-col overflow-y-auto scrollbar-sleek">
         {leadingPane}
         {filteredRows.length === 0 ? (
-          <EmptyState
-            size="page"
-            kind="no-results"
-            picture={<DuotoneSearch size={48} />}
-            title={
-              query.trim()
-                ? t('emptyState.network.noMatchQuery', 'No published items match “{{query}}”', {
-                    query: query.trim()
-                  })
-                : t('emptyState.network.noMatchFilters', 'No published items match these filters')
-            }
-            description={t(
-              'emptyState.network.noMatchDescription',
-              'Clear the filters to see everything you published.'
-            )}
-            secondaryAction={{
-              label: t('artifacts.network.clearFilters', 'Clear filters'),
-              onClick: () => {
-                setQuery('')
-                setFilter('all')
-                setSubtypeFilter(null)
-              }
-            }}
-          />
+          (() => {
+            const trimmedQuery = query.trim()
+            const hasFilters = filter !== 'all' || subtypeFilter !== null
+            const searchOnly = Boolean(trimmedQuery) && !hasFilters
+            return (
+              <EmptyState
+                size="page"
+                kind="no-results"
+                picture={<DuotoneSearch size={48} />}
+                title={
+                  trimmedQuery
+                    ? t('emptyState.network.noMatchQuery', 'No published items match “{{query}}”', {
+                        query: trimmedQuery
+                      })
+                    : t(
+                        'emptyState.network.noMatchFilters',
+                        'No published items match these filters'
+                      )
+                }
+                description={
+                  searchOnly
+                    ? t(
+                        'emptyState.network.noMatchSearchDescription',
+                        'Clear the search to see everything you published.'
+                      )
+                    : t(
+                        'emptyState.network.noMatchDescription',
+                        'Clear the filters to see everything you published.'
+                      )
+                }
+                secondaryAction={
+                  searchOnly
+                    ? {
+                        label: t('artifacts.network.clearSearch', 'Clear search'),
+                        onClick: () => setQuery('')
+                      }
+                    : {
+                        label: t('artifacts.network.clearFilters', 'Clear filters'),
+                        onClick: () => {
+                          setQuery('')
+                          setFilter('all')
+                          setSubtypeFilter(null)
+                        }
+                      }
+                }
+              />
+            )
+          })()
         ) : (
           <div className="divide-y divide-border" data-artifacts-my-list="">
             {filteredRows.map(renderRow)}

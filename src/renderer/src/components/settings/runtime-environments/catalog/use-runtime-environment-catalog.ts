@@ -2,11 +2,14 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type MutableRefObject,
   type SetStateAction
 } from 'react'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { extractRuntimeTransportDiagnostics } from '@/runtime/hosts/connections/runtime-status-probe-diagnostics'
@@ -69,6 +72,10 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
     }
   }, [detailsByEnvironmentId])
   const mountedRef = useMountedRef()
+  const environmentsCountRef = useRef(0)
+  useEffect(() => {
+    environmentsCountRef.current = environments.length
+  }, [environments.length])
 
   const load = useCallback(
     async (
@@ -163,6 +170,9 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
         console.error('[runtime-environments] list failed', error)
         if (mountedRef.current) {
           setLoadFailed(true)
+          if (environmentsCountRef.current > 0) {
+            toast.error(translate('emptyState.servers.loadFailed', 'Couldn’t load servers'))
+          }
         }
       } finally {
         if (mountedRef.current) {

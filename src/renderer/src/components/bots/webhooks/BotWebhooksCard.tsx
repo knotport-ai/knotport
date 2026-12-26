@@ -71,10 +71,15 @@ export function BotWebhooksCard({
   const read = useBotWebhooks(botTarget(bot), bot.id)
   const now = useNow(WEBHOOK_AGO_TICK_MS)
   const signedOut = useKnotportCloudSignedOut(bot.hostId)
-  // Without webhooks on the cloud or this Knotport, or with none made yet, there is no row.
-  // Surface a real read failure so it does not silently look like no webhooks exist.
+  // Without webhooks on the cloud or this Knotport, when the host is offline, or with none made
+  // yet, there is no row (bots without webhooks must not show a failure card whenever a host is
+  // offline). Surface unexpected read failures so they do not silently look like no webhooks exist.
   if (read.status === 'failed') {
-    if (read.error === 'host_needs_update' || read.error === 'webhooks_unavailable') {
+    if (
+      read.error === 'host_needs_update' ||
+      read.error === 'webhooks_unavailable' ||
+      read.error === 'host_offline'
+    ) {
       return null
     }
     return (

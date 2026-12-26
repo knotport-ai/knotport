@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   Select,
@@ -54,12 +53,9 @@ export function KpUiSelect({ node }: { node: KpUiElementNode }): React.JSX.Eleme
         </SelectTrigger>
         <SelectContent position="popper" className="max-h-72">
           {choices.length === 0 ? (
-            <EmptyState
-              size="menu"
-              kind="first-use"
-              title={t('emptyState.kpUi.noOptions', 'No options')}
-              animate={false}
-            />
+            <div className="px-3 py-2 text-xs text-muted-foreground">
+              {t('emptyState.kpUi.noOptions', 'No options')}
+            </div>
           ) : (
             choices.map((choice) => (
               <SelectItem

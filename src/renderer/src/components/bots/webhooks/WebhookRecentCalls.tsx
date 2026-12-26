@@ -74,11 +74,15 @@ export function WebhookRecentCalls({
           kind="failed"
           title={t('emptyState.webhooks.callsLoadFailed', 'Couldn’t load recent calls')}
           description={webhookErrorMessage(read.error, botName, target)}
-          primaryAction={{
-            label: t('emptyState.retry', 'Try again'),
-            retry: true,
-            onClick: () => notifyWebhooksChanged()
-          }}
+          primaryAction={
+            read.error === 'failed' || read.error === 'host_offline'
+              ? {
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  onClick: () => notifyWebhooksChanged()
+                }
+              : undefined
+          }
         />
       ) : read.status === 'ready' && calls.length === 0 ? (
         <EmptyState

@@ -179,6 +179,7 @@ export function AutomationsPageSurface({
             loading={runsDashboard.loading}
             hasMore={runsDashboard.hasMore}
             onLoadMore={runsDashboard.loadMore}
+            onRetry={() => setRunHistoryReloadToken((token) => token + 1)}
             now={relativeNow}
             worktreeForRun={(entry) =>
               resolveAutomationRunTarget(

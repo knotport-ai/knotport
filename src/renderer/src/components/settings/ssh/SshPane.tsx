@@ -1,5 +1,5 @@
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
@@ -88,6 +88,10 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
   const totalBySource = useMemo(() => countSshTargetsBySource(targets), [targets])
 
   const setSshTargetsMetadata = useAppStore((s) => s.setSshTargetsMetadata)
+  const targetsCountRef = useRef(0)
+  useEffect(() => {
+    targetsCountRef.current = targets.length
+  }, [targets.length])
 
   const loadTargets = useCallback(
     async (opts?: { signal?: AbortSignal; retry?: boolean }) => {
@@ -105,6 +109,9 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
       } catch {
         if (!opts?.signal?.aborted && mountedRef.current) {
           setLoadFailed(true)
+          if (targetsCountRef.current > 0) {
+            toast.error(t('emptyState.ssh.loadFailed', 'Couldn’t load SSH hosts'))
+          }
         }
       } finally {
         if (!opts?.signal?.aborted && mountedRef.current) {
@@ -113,7 +120,7 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
         }
       }
     },
-    [mountedRef, setSshTargetsMetadata]
+    [mountedRef, setSshTargetsMetadata, t]
   )
 
   useEffect(() => {
@@ -291,27 +298,34 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
       >
         {({ busyActionForTarget, requestRemove, requestBulkRemove }) => (
           <>
-            <SshHostsListToolbar
-              totalCount={targets.length}
-              visibleCount={visibleTargets.length}
-              selectedCount={selection.selected.size}
-              allVisibleSelected={visibleIds.every((id) => selection.selected.has(id))}
-              // Keep active filters clearable even when reload drops the list below the threshold.
-              showFilter={targets.length > SSH_TARGET_FILTER_THRESHOLD || filter !== ''}
-              filter={filter}
-              busy={[...selection.selected].some((id) => busyActionForTarget(id) === 'remove')}
-              testing={bulkTesting}
-              hiddenDeselectedCount={hiddenDeselected}
-              onFilterChange={changeFilter}
-              onSelectVisible={() => selection.setGroup(visibleIds, true)}
-              onClearSelection={selection.clear}
-              onTestSelected={() =>
-                void testMany(targets.filter((target) => selection.selected.has(target.id)))
-              }
-              onRemoveSelected={() => requestRemoveSelected(requestBulkRemove, requestRemove)}
-            />
+            {!(loadFailed && targets.length === 0) && !(loadingTargets && targets.length === 0) ? (
+              <SshHostsListToolbar
+                totalCount={targets.length}
+                visibleCount={visibleTargets.length}
+                selectedCount={selection.selected.size}
+                allVisibleSelected={visibleIds.every((id) => selection.selected.has(id))}
+                // Keep active filters clearable even when reload drops the list below the threshold.
+                showFilter={targets.length > SSH_TARGET_FILTER_THRESHOLD || filter !== ''}
+                filter={filter}
+                busy={[...selection.selected].some((id) => busyActionForTarget(id) === 'remove')}
+                testing={bulkTesting}
+                hiddenDeselectedCount={hiddenDeselected}
+                onFilterChange={changeFilter}
+                onSelectVisible={() => selection.setGroup(visibleIds, true)}
+                onClearSelection={selection.clear}
+                onTestSelected={() =>
+                  void testMany(targets.filter((target) => selection.selected.has(target.id)))
+                }
+                onRemoveSelected={() => requestRemoveSelected(requestBulkRemove, requestRemove)}
+              />
+            ) : null}
             {loadingTargets && targets.length === 0 ? (
-              <div className="space-y-2 py-2" role="status" aria-busy="true">
+              <div
+                className="space-y-2 py-2"
+                role="status"
+                aria-busy="true"
+                aria-label={t('emptyState.ssh.loading', 'Loading SSH hosts')}
+              >
                 <Skeleton shape="lg" className="h-12 w-full" />
                 <Skeleton shape="lg" className="h-12 w-full" />
               </div>

@@ -16,7 +16,11 @@ import { installWindowVisibilityInterval } from '@/lib/window-activity/window-vi
 import { AgentKanbanLaneCardList } from './AgentKanbanLaneCardList'
 import { AgentDashboardToolbar } from './AgentDashboardToolbar'
 import { AgentTerminalDialog } from '../terminal-preview/AgentTerminalDialog'
-import { EMPTY_DASHBOARD_FILTERS, type DashboardFilters } from './agent-board-filtering'
+import {
+  activeDashboardFilterCount,
+  EMPTY_DASHBOARD_FILTERS,
+  type DashboardFilters
+} from './agent-board-filtering'
 import './agent-board-transitions.css'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -270,40 +274,74 @@ export function AgentKanbanBoard({
         />
         <div className="scrollbar-sleek flex min-h-0 flex-1 overflow-x-auto p-3">
           {visibleCards.length === 0 ? (
-            <EmptyState
-              size="page"
-              kind="first-use"
-              picture={<DuotoneBot size={48} />}
-              title={t('emptyState.agentBoard.noAgents', 'No agents yet')}
-              description={t(
-                'emptyState.agentBoard.noAgentsDescription',
-                'Agents you start in any workspace appear here by status.'
-              )}
-            />
+            snapshot.cards.length > 0 ? (
+              <EmptyState
+                size="page"
+                kind="all-done"
+                picture={<DuotoneBot size={48} />}
+                title={t('emptyState.agentBoard.allIdle', 'All agents are idle')}
+                description={t(
+                  'emptyState.agentBoard.allIdleDescription',
+                  'Turn on Show idle in the board header to see them.'
+                )}
+              />
+            ) : (
+              <EmptyState
+                size="page"
+                kind="first-use"
+                picture={<DuotoneBot size={48} />}
+                title={t('emptyState.agentBoard.noAgents', 'No agents yet')}
+                description={t(
+                  'emptyState.agentBoard.noAgentsDescription',
+                  'Agents you start in any workspace appear here by status.'
+                )}
+              />
+            )
           ) : visibleBuckets.reduce((count, bucket) => count + lanes[bucket].indexes.length, 0) ===
             0 ? (
-            <EmptyState
-              size="page"
-              kind="no-results"
-              title={
-                query.trim()
-                  ? t('emptyState.agentBoard.noMatchQuery', 'No agents match “{{query}}”', {
-                      query: query.trim()
-                    })
-                  : t('emptyState.agentBoard.noMatchFilters', 'No agents match these filters')
-              }
-              description={t(
-                'emptyState.agentBoard.noMatchDescription',
-                'Clear the search or filters to see every agent.'
-              )}
-              secondaryAction={{
-                label: t('emptyState.clearFilters', 'Clear filters'),
-                onClick: () => {
-                  setQuery('')
-                  setFilters(EMPTY_DASHBOARD_FILTERS)
-                }
-              }}
-            />
+            (() => {
+              const trimmedQuery = query.trim()
+              const hasFilters = activeDashboardFilterCount(filters) > 0
+              const searchOnly = Boolean(trimmedQuery) && !hasFilters
+              return (
+                <EmptyState
+                  size="page"
+                  kind="no-results"
+                  title={
+                    trimmedQuery
+                      ? t('emptyState.agentBoard.noMatchQuery', 'No agents match “{{query}}”', {
+                          query: trimmedQuery
+                        })
+                      : t('emptyState.agentBoard.noMatchFilters', 'No agents match these filters')
+                  }
+                  description={
+                    searchOnly
+                      ? t(
+                          'emptyState.agentBoard.noMatchSearchDescription',
+                          'Clear the search to see every agent.'
+                        )
+                      : t(
+                          'emptyState.agentBoard.noMatchDescription',
+                          'Clear the search or filters to see every agent.'
+                        )
+                  }
+                  secondaryAction={
+                    searchOnly
+                      ? {
+                          label: t('emptyState.clearSearch', 'Clear search'),
+                          onClick: () => setQuery('')
+                        }
+                      : {
+                          label: t('emptyState.clearFilters', 'Clear filters'),
+                          onClick: () => {
+                            setQuery('')
+                            setFilters(EMPTY_DASHBOARD_FILTERS)
+                          }
+                        }
+                  }
+                />
+              )
+            })()
           ) : (
             /* Auto margins center the capped board and collapse during horizontal overflow. */
             <div className="mx-auto flex w-full max-w-[1280px] gap-3">

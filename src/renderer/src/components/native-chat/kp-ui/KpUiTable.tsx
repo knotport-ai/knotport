@@ -15,7 +15,7 @@ const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right ta
 
 export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Element | null {
   const t = useTranslate()
-  const { scope, words } = useKpUiBlockScope()
+  const { scope, words, arriving } = useKpUiBlockScope()
   const { columns, titled, rows } = readKpUiRows(node, scope, words)
   if (columns.length === 0) {
     return null
@@ -53,7 +53,7 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
           </thead>
         ) : null}
         <tbody>
-          {shown.length === 0 ? (
+          {!arriving && rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="p-0">
                 <EmptyState
@@ -94,7 +94,7 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
           })}
         </tbody>
       </table>
-      {shown.length === 0 && filter ? (
+      {!arriving && rows.length > 0 && shown.length === 0 && filter ? (
         <p className="px-3 py-1.5 text-xs text-chat-foreground-faint">
           {t('components.native-chat.visualBlock.noMatchingRows', 'No matching rows')}
         </p>

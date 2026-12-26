@@ -78,22 +78,45 @@ export function BotGoalsView({
         </p>
       ) : null}
       {failed ? (
-        <div className="px-2">
-          <EmptyState
-            size="card"
-            kind="failed"
-            picture={<DuotoneAlertTriangle size={22} />}
-            title={t('emptyState.bots.goalsLoadFailed', 'Couldn’t load goals')}
-            primaryAction={{
-              label: t('emptyState.retry', 'Try again'),
-              retry: true,
-              onClick: retry
-            }}
-          />
-        </div>
+        read !== null ? (
+          <div className="px-2">
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t(
+                'emptyState.bots.goalsRefreshFailed',
+                'Couldn’t refresh goals. Showing the last read.'
+              )}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                onClick: retry
+              }}
+            />
+          </div>
+        ) : (
+          <div className="px-2">
+            <EmptyState
+              size="card"
+              kind="failed"
+              picture={<DuotoneAlertTriangle size={22} />}
+              title={t('emptyState.bots.goalsLoadFailed', 'Couldn’t load goals')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                onClick: retry
+              }}
+            />
+          </div>
+        )
       ) : null}
-      {!read && !failed ? (
-        <div className="flex flex-col gap-2 px-2 py-1" role="status" aria-busy="true">
+      {!read && !failed && !offline ? (
+        <div
+          className="flex flex-col gap-2 px-2 py-1"
+          role="status"
+          aria-busy="true"
+          aria-label={t('emptyState.bots.loadingGoals', 'Loading goals')}
+        >
           <Skeleton shape="xl" className="h-14 w-full" />
           <Skeleton shape="xl" className="h-14 w-full" />
         </div>

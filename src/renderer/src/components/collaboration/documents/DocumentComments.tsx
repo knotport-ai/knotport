@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadArea } from '@/components/ui/LoadArea'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { isTextCutOff } from '@/components/ui/text-overflow'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -13,6 +15,39 @@ import { documentReviewTime } from './document-review'
 import { resolveDocumentAnchor } from './document-yjs'
 import type { DocumentCommentsState } from './use-document-comments'
 import { useDocumentMarkdown } from './use-document-markdown'
+
+/**
+ * A refused post, said in the two lines beside Comment. Two caption lines are a little taller than the
+ * button; the margins let them use the gaps above and below the row instead of growing it. A longer
+ * sentence stops at the second line: the status still holds every word, and the keyboard can then
+ * reach it to open the tooltip that shows all of it.
+ */
+function RefusedPostStatus({ children }: { children: string }): React.JSX.Element {
+  // Held outside the tooltip, which mounts the line again as it arms: the new line can take the focus back.
+  const [cutOff, setCutOff] = useState(false)
+  const [line, setLine] = useState<HTMLParagraphElement | null>(null)
+  // Each line the tooltip mounts, and each new sentence, is watched afresh; the watch answers at once.
+  useEffect(() => {
+    if (!line || typeof ResizeObserver === 'undefined') {
+      return undefined
+    }
+    const observer = new ResizeObserver(() => setCutOff(isTextCutOff(line)))
+    observer.observe(line)
+    return () => observer.disconnect()
+  }, [line, children])
+  return (
+    <OverflowTooltip content={children} side="top">
+      <p
+        ref={setLine}
+        role="status"
+        tabIndex={cutOff ? 0 : undefined}
+        className="-my-1 line-clamp-2 min-w-0 flex-1 self-center rounded-sm text-settings-caption break-words text-destructive outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        {children}
+      </p>
+    </OverflowTooltip>
+  )
+}
 
 export function DocumentComments({
   comments,
@@ -37,6 +72,10 @@ export function DocumentComments({
     return offsets ? markdown.slice(...offsets) || null : null
   }
   const target = anchor ? quote(anchor) : null
+  const postFailed = t(
+    'emptyState.documents.commentPostFailed',
+    'Couldn’t post comment. Try again.'
+  )
 
   const post = async (): Promise<void> => {
     setPosting(true)
@@ -67,23 +106,38 @@ export function DocumentComments({
                 : t('collaboration.documents.commentGeneral', 'Comment on the doc')
             }
             value={body}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              setBody(event.target.value)
+              if (comments.postFailed) {
+                comments.clearPostError()
+              }
+            }}
             maxLength={4000}
             className="min-h-16 resize-none"
           />
-          <Button
-            type="submit"
-            size="xs"
-            variant="ghost"
-            className="justify-self-end"
-            disabled={posting || !body.trim()}
-          >
-            {t('collaboration.documents.postComment', 'Comment')}
-          </Button>
+          {/* A refused post is said beside Comment, in the row Comment already takes, so nothing moves. */}
+          <div className="flex min-w-0 items-start justify-end gap-2">
+            {comments.postFailed ? <RefusedPostStatus>{postFailed}</RefusedPostStatus> : null}
+            <Button
+              type="submit"
+              size="xs"
+              variant="ghost"
+              className="justify-self-end"
+              disabled={posting || !body.trim()}
+            >
+              {t('collaboration.documents.postComment', 'Comment')}
+            </Button>
+          </div>
         </form>
       ) : null}
       <LoadArea
-        status={!comments.loaded && !comments.failed ? 'loading' : comments.failed && comments.items.length === 0 ? 'failed' : 'ready'}
+        status={
+          !comments.loaded && !comments.failed
+            ? 'loading'
+            : comments.failed && comments.items.length === 0
+              ? 'failed'
+              : 'ready'
+        }
         loadingLabel={t('emptyState.documents.loadingComments', 'Loading comments')}
         skeleton={
           <div className="flex flex-col gap-3 py-1">

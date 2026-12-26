@@ -89,7 +89,9 @@ function PullRequestPageItem({
     tab,
     setTab,
     details,
+    loading,
     error,
+    invalidOpenedItem,
     detailsLoaded,
     detailsPending,
     detailsCacheKey,
@@ -293,39 +295,52 @@ function PullRequestPageItem({
 
       <div className="flex min-h-0 flex-1 flex-col">
         {error ? (
-          (() => {
-            const failure = describeLoadFailure(
-              error,
-              t('emptyState.github.prNoun', 'this pull request'),
-              t,
-              {
-                title: t('emptyState.github.prLoadFailed', 'Couldn’t load this pull request'),
-                genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
-              }
-            )
-            return (
-              <EmptyState
-                size="page"
-                kind={failure.kind}
-                picture={
-                  failure.kind === 'no-access' ? (
-                    <DuotoneLockKeyhole size={48} />
-                  ) : (
-                    <DuotoneAlertTriangle size={48} />
-                  )
+          invalidOpenedItem ? (
+            <EmptyState
+              size="page"
+              kind="failed"
+              picture={<DuotoneAlertTriangle size={48} />}
+              title={t('emptyState.github.prLoadFailed', 'Couldn’t load this pull request')}
+              description={t(
+                'emptyState.github.itemUnidentified',
+                'Unable to identify this GitHub item. Open it again from Tasks.'
+              )}
+            />
+          ) : (
+            (() => {
+              const failure = describeLoadFailure(
+                error,
+                t('emptyState.github.prNoun', 'this pull request'),
+                t,
+                {
+                  title: t('emptyState.github.prLoadFailed', 'Couldn’t load this pull request'),
+                  genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
                 }
-                title={failure.title}
-                description={failure.description}
-                secondaryAction={{
-                  label: t('emptyState.retry', 'Try again'),
-                  retry: true,
-                  busy: detailsPending,
-                  onClick: invalidateCurrentDetailsCache
-                }}
-                details={failure.details}
-              />
-            )
-          })()
+              )
+              return (
+                <EmptyState
+                  size="page"
+                  kind={failure.kind}
+                  picture={
+                    failure.kind === 'no-access' ? (
+                      <DuotoneLockKeyhole size={48} />
+                    ) : (
+                      <DuotoneAlertTriangle size={48} />
+                    )
+                  }
+                  title={failure.title}
+                  description={failure.description}
+                  secondaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: loading,
+                    onClick: invalidateCurrentDetailsCache
+                  }}
+                  details={failure.details}
+                />
+              )
+            })()
+          )
         ) : (
           <PullRequestPageTabs
             tab={tab}

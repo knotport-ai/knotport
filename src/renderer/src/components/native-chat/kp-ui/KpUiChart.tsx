@@ -38,14 +38,36 @@ function Plot({ type, ...props }: KpUiPlotProps & { type: KpUiChartType }): Reac
 
 export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words } = useKpUiBlockScope()
+  const { scope, words, arriving } = useKpUiBlockScope()
   const entrance = useKpUiEntrance()
   const title = readKpUiText(node, 'title', scope, words)
+  const chartType = readKpUiChoice(node, 'type', KP_UI_CHART_TYPES, scope)
+  const heightClass =
+    chartType === 'sparkline' ? 'h-8' : HEIGHTS[readKpUiChoice(node, 'height', KP_UI_SIZES, scope)]
   const points = readKpUiSeries(node, scope).map(({ label, value }) => ({
     label: kpUiChartLabel(label),
     value
   }))
   if (points.length === 0) {
+    if (arriving) {
+      return (
+        <figure
+          data-kp-ui="Chart"
+          data-kp-ui-arriving=""
+          className={cn(
+            'm-0 flex min-w-0 grow flex-col gap-2.5 rounded-xl bg-foreground/4 p-3.5',
+            entrance
+          )}
+        >
+          {title ? (
+            <figcaption className="font-medium text-chat-foreground [overflow-wrap:anywhere]">
+              {title}
+            </figcaption>
+          ) : null}
+          <div className={cn('w-full', heightClass)} aria-hidden="true" />
+        </figure>
+      )
+    }
     return (
       <figure
         data-kp-ui="Chart"
@@ -91,11 +113,11 @@ export function KpUiChart({ node }: { node: KpUiElementNode }): React.JSX.Elemen
         className="flex min-w-0 flex-1 flex-col justify-center"
       >
         <Plot
-          type={readKpUiChoice(node, 'type', KP_UI_CHART_TYPES, scope)}
+          type={chartType}
           points={points}
           highlight={readKpUiText(node, 'highlight', scope)}
           print={print}
-          heightClass={HEIGHTS[readKpUiChoice(node, 'height', KP_UI_SIZES, scope)]}
+          heightClass={heightClass}
         />
       </div>
     </figure>

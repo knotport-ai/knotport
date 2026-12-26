@@ -172,10 +172,7 @@ function BotGoalBody({
             onClick: retry
           }}
         />
-      ) : presented.length === 0 &&
-        waiting.length === 0 &&
-        !upNext &&
-        past.length === 0 ? (
+      ) : presented.length === 0 && waiting.length === 0 && !upNext && past.length === 0 ? (
         <EmptyState
           size="row"
           kind="first-use"

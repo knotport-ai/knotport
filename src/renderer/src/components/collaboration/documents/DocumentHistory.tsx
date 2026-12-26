@@ -50,15 +50,23 @@ export function DocumentHistory({
 
   const refresh = useCallback(
     async (current: () => boolean): Promise<void> => {
-      const result = await api.revisions(target, account)
-      if (!current()) {
-        return
-      }
-      if (result.ok) {
-        setRevisions((known) => mergeRevisions(result.value.items, known))
-        setNext((cursor) => cursor ?? result.value.nextCursor)
-        setLoadStatus('ready')
-      } else {
+      try {
+        const result = await api.revisions(target, account)
+        if (!current()) {
+          return
+        }
+        if (result.ok) {
+          setRevisions((known) => mergeRevisions(result.value.items, known))
+          setNext((cursor) => cursor ?? result.value.nextCursor)
+          setLoadStatus('ready')
+        } else {
+          setLoadStatus((prev) => (prev === 'ready' ? 'ready' : 'failed'))
+        }
+      } catch (err) {
+        console.error('[document-history] revisions failed', err)
+        if (!current()) {
+          return
+        }
         setLoadStatus((prev) => (prev === 'ready' ? 'ready' : 'failed'))
       }
     },
@@ -78,6 +86,10 @@ export function DocumentHistory({
         } else {
           setLoadStatus('failed')
         }
+      })
+      .catch((err) => {
+        console.error('[document-history] retry revisions failed', err)
+        setLoadStatus('failed')
       })
       .finally(() => {
         setRetrying(false)
@@ -174,6 +186,7 @@ export function DocumentHistory({
       ) : null}
       <LoadArea
         status={revisions.length > 0 ? 'ready' : loadStatus}
+        loadingLabel={t('emptyState.documents.loadingVersions', 'Loading versions')}
         skeleton={
           <div className="space-y-2 py-1">
             <Skeleton className="h-9 w-full" />

@@ -619,6 +619,7 @@ src/components/settings/terminal/themes/WarpThemeImportModal.tsx border e537b655
 src/components/settings/terminal/themes/WarpThemeImportModal.tsx border e62d2667007b
 src/components/settings/updates/RemoteServerAboutRow.tsx border beb41e6976bc
 src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 42b5f2db6cb4
+src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 7322b29cf741
 src/components/settings/virtual-machines/runtimes/EphemeralVmCleanupStopDialog.tsx border 904121ba24e1
 src/components/settings/virtual-machines/runtimes/EphemeralVmRuntimesSection.tsx border f608b83323c7
 src/components/settings/workspace-cleanup/workspace-cleanup-rule-change-dialog.tsx border 8c779aa8803a

@@ -1,8 +1,10 @@
 // @protected-copy: saved site permission choices.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import type { BrowserSessionProfile } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import {
   BROWSER_SITE_PERMISSIONS,
@@ -110,8 +112,14 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
     profileId: string
     entries: BrowserSitePermissionEntry[]
   } | null>(null)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [retrying, setRetrying] = useState(false)
+  const mountedRef = useMountedRef()
+  const requestSeqRef = useRef(0)
+  const activeProfileIdRef = useRef(profileId)
+  useEffect(() => {
+    activeProfileIdRef.current = profileId
+  }, [profileId])
   const entries = loaded?.profileId === profileId ? loaded.entries : null
   const searchEntry = getBrowserSitePermissionsSearchEntry()
 
@@ -121,40 +129,65 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
   }, [fetchBrowserSessionProfiles])
 
   const retryLoad = useCallback(async (): Promise<void> => {
+    const requestedProfileId = profileId
+    const requestSeq = ++requestSeqRef.current
     setRetrying(true)
     try {
-      const nextEntries = await window.api.browser.sitePermissionsList({ profileId })
-      setLoaded({ profileId, entries: nextEntries })
-      setLoadFailed(false)
+      const nextEntries = await window.api.browser.sitePermissionsList({
+        profileId: requestedProfileId
+      })
+      if (
+        mountedRef.current &&
+        requestSeq === requestSeqRef.current &&
+        activeProfileIdRef.current === requestedProfileId
+      ) {
+        setLoaded({ profileId: requestedProfileId, entries: nextEntries })
+        setLoadError(null)
+      }
     } catch (err) {
       console.error('[browser-site-permissions] sitePermissionsList failed', err)
-      setLoadFailed(true)
+      if (
+        mountedRef.current &&
+        requestSeq === requestSeqRef.current &&
+        activeProfileIdRef.current === requestedProfileId
+      ) {
+        setLoadError(err)
+      }
     } finally {
-      setRetrying(false)
+      if (mountedRef.current && requestSeq === requestSeqRef.current) {
+        setRetrying(false)
+      }
     }
-  }, [profileId])
+  }, [mountedRef, profileId])
 
   useEffect(() => {
-    let disposed = false
-    setLoadFailed(false)
+    const requestedProfileId = profileId
+    const requestSeq = ++requestSeqRef.current
+    setLoadError(null)
+    setRetrying(false)
     void window.api.browser
-      .sitePermissionsList({ profileId })
+      .sitePermissionsList({ profileId: requestedProfileId })
       .then((nextEntries) => {
-        if (!disposed) {
-          setLoaded({ profileId, entries: nextEntries })
-          setLoadFailed(false)
+        if (
+          mountedRef.current &&
+          requestSeq === requestSeqRef.current &&
+          activeProfileIdRef.current === requestedProfileId
+        ) {
+          setLoaded({ profileId: requestedProfileId, entries: nextEntries })
+          setLoadError(null)
         }
       })
       .catch((err) => {
         console.error('[browser-site-permissions] sitePermissionsList failed', err)
-        if (!disposed) {
-          setLoadFailed(true)
+        if (
+          mountedRef.current &&
+          requestSeq === requestSeqRef.current &&
+          activeProfileIdRef.current === requestedProfileId
+        ) {
+          setLoadError(err)
         }
       })
-    return () => {
-      disposed = true
-    }
-  }, [profileId])
+  }, [mountedRef, profileId])
 
   const changeDecision = (origin: string, permission: BrowserSitePermissionKey, value: string) => {
     const writtenProfileId = profileId
@@ -203,22 +236,23 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
         ) : null}
       </div>
 
-      {entries === null && !loadFailed ? (
-        <div className="space-y-2 py-1" role="status" aria-busy="true">
+      {entries === null && loadError === null ? (
+        <div
+          className="space-y-2 py-1"
+          role="status"
+          aria-busy="true"
+          aria-label={searchEntry.title}
+        >
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-4/5" />
         </div>
-      ) : loadFailed && entries === null ? (
+      ) : loadError !== null && entries === null ? (
         <EmptyState
           size="card"
           kind="failed"
           picture={<DuotoneAlertTriangle size={22} />}
-          title={t(
-            'emptyState.browser.sitePermissionsLoadFailed',
-            'Couldn’t load site permissions'
-          )}
+          title={describeLoadFailure(loadError, searchEntry.title, t).title}
           primaryAction={{
-            label: t('emptyState.retry', 'Try again'),
             retry: true,
             busy: retrying,
             onClick: () => void retryLoad()

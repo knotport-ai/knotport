@@ -88,9 +88,13 @@ export function BotAppsList({
           kind="first-use"
           picture={<DuotonePlug size={44} />}
           title={t('emptyState.bots.noApps', 'No apps yet')}
-          description={t('emptyState.bots.noAppsDescription', 'Apps you add to {{bot}} appear here.', {
-            bot: bot.name
-          })}
+          description={t(
+            'emptyState.bots.noAppsDescription',
+            'Apps you add to {{bot}} appear here.',
+            {
+              bot: bot.name
+            }
+          )}
           primaryAction={{
             label: t('bots.apps.searchAll', 'Search all apps'),
             onClick: onBrowseAll

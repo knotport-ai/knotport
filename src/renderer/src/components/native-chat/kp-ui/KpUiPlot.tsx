@@ -232,14 +232,27 @@ function PlotMarks({
 /** Lines over one pair of axes. Following the pointer, it reads every line at that place. */
 export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words, set } = useKpUiBlockScope()
+  const { scope, words, set, arriving } = useKpUiBlockScope()
   const id = useId()
   const [hovered, setHovered] = useState<number | null>(null)
   const data = readKpUiPlot(node, scope)
   const { x: spanX, y: spanY, series } = data
+  const height = readKpUiNumber(node, 'height', KP_UI_FIGURE_HEIGHT, scope)
   if (series.every((entry) => entry.points.length === 0)) {
     const label =
       readKpUiText(node, 'title', scope, words) ?? readKpUiText(node, 'label', scope, words)
+    if (arriving) {
+      return (
+        <div
+          data-kp-ui="Plot"
+          data-kp-ui-arriving=""
+          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+        >
+          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+          <div style={{ height }} aria-hidden="true" />
+        </div>
+      )
+    }
     return (
       <div
         data-kp-ui="Plot"
@@ -256,7 +269,6 @@ export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element
       </div>
     )
   }
-  const height = readKpUiNumber(node, 'height', KP_UI_FIGURE_HEIGHT, scope)
   const cell = readKpUiProp(node, 'scrub', scope)
   const shared = typeof cell === 'string' ? scope.get(cell) : null
   const at = hovered ?? (typeof shared === 'number' ? shared : null)

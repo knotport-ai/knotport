@@ -35,10 +35,13 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   setTaskAccess: (deviceId: string, enabled: boolean) => void
   setRoutePolicy: (deviceId: string, routePolicy: PhoneRoutePolicy) => void
 } {
-  const { devices, error: snapshotError, refresh } = usePairedMobileDevices({ refreshOnMount: false })
+  const {
+    devices,
+    error: snapshotError,
+    refresh
+  } = usePairedMobileDevices({ refreshOnMount: false })
   const mountedRef = useMountedRef()
   const [loaded, setLoaded] = useState(false)
-  const [loadError, setLoadError] = useState(false)
   const [retrying, setRetrying] = useState(false)
   // The count the open popover started from; a larger count means a phone just paired with the code on screen.
   const [baseline, setBaseline] = useState<number | null>(null)
@@ -49,20 +52,13 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   const loadDevices = useCallback(
     async (opts: { force?: boolean } = {}): Promise<readonly PairedMobileDevice[]> => {
       try {
-        const next = await refresh(opts)
-        if (mountedRef.current) {
-          setLoadError(false)
-        }
-        return next
+        return await refresh(opts)
       } catch (err) {
         console.error('mobile.listDevices failed', err)
-        if (mountedRef.current) {
-          setLoadError(true)
-        }
         return getPairedMobileDevicesSnapshot()
       }
     },
-    [mountedRef, refresh]
+    [refresh]
   )
 
   const retryLoad = useCallback(() => {
@@ -193,7 +189,7 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   return {
     devices,
     loaded,
-    loadError: loadError || snapshotError,
+    loadError: snapshotError,
     retrying,
     retryLoad,
     revokingDeviceIds,

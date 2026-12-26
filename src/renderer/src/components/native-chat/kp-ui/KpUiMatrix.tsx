@@ -16,11 +16,23 @@ const ALL = new Set(['', 'all', 'any'])
 /** Things across, checks down. The picked column stands on one tint from top to bottom. */
 export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words, decision } = useKpUiBlockScope()
+  const { scope, words, decision, arriving } = useKpUiBlockScope()
   const [picked, pick] = useKpUiPick(node)
   const { cols, rows } = readKpUiMatrix(node, scope)
   if (cols.length === 0) {
     const label = readKpUiText(node, 'label', scope, words)
+    if (arriving) {
+      return (
+        <div
+          data-kp-ui="Matrix"
+          data-kp-ui-arriving=""
+          className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+        >
+          {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+          <div className="min-h-36" aria-hidden="true" />
+        </div>
+      )
+    }
     return (
       <div
         data-kp-ui="Matrix"

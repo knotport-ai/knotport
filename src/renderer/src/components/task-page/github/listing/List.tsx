@@ -19,6 +19,7 @@ import {
   DuotoneSearch
 } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { getTaskPresetQuery } from '../../../../../../shared/work-items/task-preset-query'
 import { TaskPageGitHubRows } from './Rows'
 import { PaginationBar } from '../../PaginationBar'
 import { TaskPageProjectsEmptyState } from '../../TaskPageProjectsEmptyState'
@@ -32,6 +33,8 @@ export function TaskPageGitHubList({
   const {
     selectedRepos,
     taskPickerGroups,
+    activeTaskPreset,
+    githubEmptyState,
     appliedTaskSearch,
     handleResetGithubTaskSearch,
     handleRefreshGithubTasks,
@@ -143,45 +146,45 @@ export function TaskPageGitHubList({
           <span />
         </div>
 
-        {tasksError ? (
-          (() => {
-            const failure = describeLoadFailure(
-              tasksError,
-              t('emptyState.github.workNoun', 'GitHub work'),
-              t,
-              {
-                title: t('emptyState.github.workLoadFailed', 'Couldn’t load GitHub work'),
-                genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
-              }
-            )
-            return (
-              <EmptyState
-                size="page"
-                kind={failure.kind}
-                picture={
-                  failure.kind === 'no-access' ? (
-                    <DuotoneLockKeyhole size={48} />
-                  ) : (
-                    <DuotoneAlertTriangle size={48} />
-                  )
+        {tasksError
+          ? (() => {
+              const failure = describeLoadFailure(
+                tasksError,
+                t('emptyState.github.workNoun', 'GitHub work'),
+                t,
+                {
+                  title: t('emptyState.github.workLoadFailed', 'Couldn’t load GitHub work'),
+                  genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
                 }
-                title={failure.title}
-                description={failure.description}
-                secondaryAction={{
-                  label: t('emptyState.retry', 'Try again'),
-                  retry: true,
-                  busy: githubListPending,
-                  onClick: handleRefreshGithubTasks
-                }}
-                details={failure.details}
-              />
-            )
-          })()
-        ) : null}
+              )
+              return (
+                <EmptyState
+                  size="page"
+                  kind={failure.kind}
+                  picture={
+                    failure.kind === 'no-access' ? (
+                      <DuotoneLockKeyhole size={48} />
+                    ) : (
+                      <DuotoneAlertTriangle size={48} />
+                    )
+                  }
+                  title={failure.title}
+                  description={failure.description}
+                  secondaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: githubListPending,
+                    onClick: handleRefreshGithubTasks
+                  }}
+                  details={failure.details}
+                />
+              )
+            })()
+          : null}
 
         {!tasksError && githubUnavailable ? (
           // Why: name the GitHub outage explicitly so an empty list isn't misread as a Knotport bug; takes priority over the count banner.
-          <div className="border-b border-border/50 bg-destructive/5">
+          <div className="border-b border-border/50">
             <EmptyState
               size="row"
               kind="failed"
@@ -217,10 +220,7 @@ export function TaskPageGitHubList({
             const err = s.error!
             // Why: Retry re-fetches force=true via the shared refresh nonce, invalidating any still-failing in-flight request first.
             return (
-              <div
-                key={`source-err-${s.repoId}`}
-                className="border-b border-border/50 bg-destructive/5"
-              >
+              <div key={`source-err-${s.repoId}`} className="border-b border-border/50">
                 <EmptyState
                   size="row"
                   kind="failed"
@@ -229,6 +229,7 @@ export function TaskPageGitHubList({
                     'Couldn’t load issues from {{owner}}/{{repo}}',
                     { owner: err.source.owner, repo: err.source.repo }
                   )}
+                  details={err.message}
                   primaryAction={{
                     label: t('emptyState.retry', 'Try again'),
                     retry: true,
@@ -266,7 +267,12 @@ export function TaskPageGitHubList({
 
         {showGitHubTaskSkeletons ? (
           // Fill a typical viewport with shared Skeleton rows to avoid a height jump when results arrive.
-          <div className="divide-y divide-border/40" role="status" aria-busy="true">
+          <div
+            className="divide-y divide-border/40"
+            role="status"
+            aria-busy="true"
+            aria-label={t('emptyState.github.loadingWork', 'Loading GitHub work')}
+          >
             {Array.from({
               length: 12
             }).map((_, i) => (
@@ -325,34 +331,60 @@ export function TaskPageGitHubList({
         !githubUnavailable &&
         failedCount === 0 &&
         unresolvedSourceRepos.length === 0 &&
-        perRepoSourceState.every((s) => !s.error) ? (
-          appliedTaskSearch.trim() ? (
-            <EmptyState
-              size="page"
-              kind="no-results"
-              picture={<DuotoneSearch size={48} />}
-              title={t('emptyState.github.workNoMatch', 'No GitHub work matches “{{query}}”', {
-                query: appliedTaskSearch.trim()
-              })}
-              description={t('emptyState.github.workNoMatchDescription', 'Change the query or clear it.')}
-              secondaryAction={{
-                label: t('emptyState.clearSearch', 'Clear search'),
-                onClick: handleResetGithubTaskSearch
-              }}
-            />
-          ) : (
-            <EmptyState
-              size="page"
-              kind="first-use"
-              picture={<TasksGitHubWireframe />}
-              title={t('emptyState.github.workEmpty', 'No GitHub work yet')}
-              description={t(
-                'emptyState.github.workEmptyDescription',
-                'Issues and pull requests from your selected projects will appear here.'
-              )}
-            />
-          )
-        ) : null}
+        perRepoSourceState.every((s) => !s.error)
+          ? (() => {
+              if (selectedRepos.length === 0) {
+                return (
+                  <EmptyState
+                    size="page"
+                    kind="first-use"
+                    picture={<TasksGitHubWireframe />}
+                    title={githubEmptyState.title}
+                    description={githubEmptyState.description}
+                  />
+                )
+              }
+              const trimmedSearch = appliedTaskSearch.trim()
+              const presetQuery = getTaskPresetQuery(activeTaskPreset).trim()
+              const hasCustomSearch = trimmedSearch.length > 0 && trimmedSearch !== presetQuery
+              if (hasCustomSearch) {
+                return (
+                  <EmptyState
+                    size="page"
+                    kind="no-results"
+                    picture={<DuotoneSearch size={48} />}
+                    title={t(
+                      'emptyState.github.workNoMatch',
+                      'No GitHub work matches “{{query}}”',
+                      {
+                        query: trimmedSearch
+                      }
+                    )}
+                    description={t(
+                      'emptyState.github.workNoMatchDescription',
+                      'Change the query or clear it.'
+                    )}
+                    secondaryAction={{
+                      label: t('emptyState.clearSearch', 'Clear search'),
+                      onClick: handleResetGithubTaskSearch
+                    }}
+                  />
+                )
+              }
+              return (
+                <EmptyState
+                  size="page"
+                  kind="first-use"
+                  picture={<TasksGitHubWireframe />}
+                  title={t('emptyState.github.workEmpty', 'No GitHub work yet')}
+                  description={t(
+                    'emptyState.github.workEmptyDescription',
+                    'Issues and pull requests from your selected projects will appear here.'
+                  )}
+                />
+              )
+            })()
+          : null}
 
         <TaskPageGitHubRows model={model} />
       </RailPageScroll>

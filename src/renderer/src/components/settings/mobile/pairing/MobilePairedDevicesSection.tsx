@@ -41,7 +41,12 @@ export function MobilePairedDevicesSection({
         {t('auto.components.settings.MobilePane.5f539ff331', 'Paired devices')}
       </h3>
       {loading && devices.length === 0 ? (
-        <div className="space-y-2 py-1" role="status" aria-busy="true">
+        <div
+          className="space-y-2 py-1"
+          role="status"
+          aria-busy="true"
+          aria-label={t('emptyState.mobile.loadingPairedPhones', 'Loading paired phones')}
+        >
           <Skeleton shape="lg" className="h-10 w-full" />
         </div>
       ) : loadError && devices.length === 0 ? (

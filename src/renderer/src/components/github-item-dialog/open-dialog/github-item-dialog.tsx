@@ -116,6 +116,7 @@ function GitHubItemDialogItem({
     details,
     loading,
     error,
+    invalidOpenedItem,
     detailsLoaded,
     displayWorkItem,
     addressedWorkItem,
@@ -246,44 +247,57 @@ function GitHubItemDialogItem({
 
       <div className="flex min-h-0 flex-1 flex-col">
         {error ? (
-          (() => {
-            const failure = describeLoadFailure(
-              error,
-              t('emptyState.github.itemNoun', 'this item'),
-              t,
-              {
-                title: t('emptyState.github.itemLoadFailed', 'Couldn’t load this item'),
-                genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
-              }
-            )
-            return (
-              <EmptyState
-                size="page"
-                kind={failure.kind}
-                picture={
-                  failure.kind === 'no-access' ? (
-                    <DuotoneLockKeyhole size={48} />
-                  ) : (
-                    <DuotoneAlertTriangle size={48} />
-                  )
+          invalidOpenedItem ? (
+            <EmptyState
+              size="page"
+              kind="failed"
+              picture={<DuotoneAlertTriangle size={48} />}
+              title={t('emptyState.github.itemLoadFailed', 'Couldn’t load this item')}
+              description={t(
+                'emptyState.github.itemUnidentified',
+                'Unable to identify this GitHub item. Open it again from Tasks.'
+              )}
+            />
+          ) : (
+            (() => {
+              const failure = describeLoadFailure(
+                error,
+                t('emptyState.github.itemNoun', 'this item'),
+                t,
+                {
+                  title: t('emptyState.github.itemLoadFailed', 'Couldn’t load this item'),
+                  genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
                 }
-                title={failure.title}
-                description={failure.description}
-                secondaryAction={{
-                  label: t('emptyState.retry', 'Try again'),
-                  retry: true,
-                  busy: loading || refreshing,
-                  onClick: () => {
-                    invalidateCurrentDetailsCache()
-                    if (canRefreshTask) {
-                      void refreshTask()
-                    }
+              )
+              return (
+                <EmptyState
+                  size="page"
+                  kind={failure.kind}
+                  picture={
+                    failure.kind === 'no-access' ? (
+                      <DuotoneLockKeyhole size={48} />
+                    ) : (
+                      <DuotoneAlertTriangle size={48} />
+                    )
                   }
-                }}
-                details={failure.details}
-              />
-            )
-          })()
+                  title={failure.title}
+                  description={failure.description}
+                  secondaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: loading || refreshing,
+                    onClick: () => {
+                      invalidateCurrentDetailsCache()
+                      if (canRefreshTask) {
+                        void refreshTask()
+                      }
+                    }
+                  }}
+                  details={failure.details}
+                />
+              )
+            })()
+          )
         ) : isIssuePage ? (
           <GitHubItemDialogIssueBody
             workItem={addressedWorkItem ?? workItem}

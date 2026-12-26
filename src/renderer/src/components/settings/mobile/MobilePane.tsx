@@ -85,10 +85,9 @@ export function MobilePane(): React.JSX.Element {
   const {
     devices,
     loaded: devicesLoaded,
-    error: devicesSnapshotError,
+    error: devicesLoadError,
     refresh: refreshDevices
   } = usePairedMobileDevices({ refreshOnMount: false })
-  const [devicesLoadError, setDevicesLoadError] = useState(false)
   const [retryingDevices, setRetryingDevices] = useState(false)
   const revokeDevice = useMobilePairedDeviceRevocation(refreshDevices)
 
@@ -112,29 +111,16 @@ export function MobilePane(): React.JSX.Element {
   const loadDevices = useCallback(async () => {
     try {
       await refreshDevices()
-      if (mountedRef.current) {
-        setDevicesLoadError(false)
-      }
     } catch {
-      // Device-list failure must not block pairing, but surface it instead of claiming zero phones.
-      if (mountedRef.current) {
-        setDevicesLoadError(true)
-      }
+      // Store publishes `error: true` on failure; pairing stays usable while the error surfaces.
     }
-  }, [mountedRef, refreshDevices])
+  }, [refreshDevices])
 
   const retryLoadDevices = useCallback(() => {
     setRetryingDevices(true)
     void refreshDevices({ force: true })
-      .then(() => {
-        if (mountedRef.current) {
-          setDevicesLoadError(false)
-        }
-      })
       .catch(() => {
-        if (mountedRef.current) {
-          setDevicesLoadError(true)
-        }
+        // Store publishes `error: true` on failure.
       })
       .finally(() => {
         if (mountedRef.current) {
@@ -299,8 +285,10 @@ export function MobilePane(): React.JSX.Element {
     void loadNetworkInterfaces()
   }, [loadNetworkInterfaces])
   useEffect(() => {
-    void loadDevices()
-  }, [loadDevices])
+    if (!devicesLoaded) {
+      void loadDevices()
+    }
+  }, [devicesLoaded, loadDevices])
 
   useMobileRelayMintRecovery({
     failure: allowsManagedRelay(routePolicy) ? relayMintFailure : null,
@@ -435,8 +423,8 @@ export function MobilePane(): React.JSX.Element {
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">
         <MobilePairedDevicesSection
           devices={devices}
-          loading={!devicesLoaded && !devicesLoadError && !devicesSnapshotError}
-          loadError={devicesLoadError || devicesSnapshotError}
+          loading={!devicesLoaded && !devicesLoadError}
+          loadError={devicesLoadError}
           retrying={retryingDevices}
           onRetry={retryLoadDevices}
           hasQrCode={hasQrCode}

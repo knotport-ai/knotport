@@ -11,9 +11,11 @@ export type DocumentCommentsState = {
   items: readonly CollaborationDocumentComment[]
   loaded: boolean
   failed: boolean
+  postFailed: boolean
   hasMore: boolean
   loadMore: () => Promise<void>
   retry: () => Promise<void>
+  clearPostError: () => void
   post: (body: string, anchor: CollaborationDocumentAnchor | undefined) => Promise<boolean>
 }
 
@@ -34,19 +36,29 @@ export function useDocumentComments({
   const [next, setNext] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [postFailed, setPostFailed] = useState(false)
 
   const refresh = useCallback(
     async (current: () => boolean): Promise<void> => {
-      const result = await api.comments(target, account)
-      if (!current()) {
-        return
-      }
-      setLoaded(true)
-      setFailed(!result.ok)
-      if (result.ok) {
-        const page = result.value
-        setItems((known) => mergeComments(page.items, known))
-        setNext((cursor) => cursor ?? page.nextCursor)
+      try {
+        const result = await api.comments(target, account)
+        if (!current()) {
+          return
+        }
+        setLoaded(true)
+        setFailed(!result.ok)
+        if (result.ok) {
+          const page = result.value
+          setItems((known) => mergeComments(page.items, known))
+          setNext((cursor) => cursor ?? page.nextCursor)
+        }
+      } catch (err) {
+        console.error('[document-comments] list failed', err)
+        if (!current()) {
+          return
+        }
+        setLoaded(true)
+        setFailed(true)
       }
     },
     [account, api, target]
@@ -57,32 +69,47 @@ export function useDocumentComments({
     if (!next) {
       return
     }
-    const result = await api.comments({ ...target, cursor: next }, account)
-    if (result.ok) {
-      setItems((known) => mergeComments(known, result.value.items))
-      setNext(result.value.nextCursor)
+    try {
+      const result = await api.comments({ ...target, cursor: next }, account)
+      if (result.ok) {
+        setItems((known) => mergeComments(known, result.value.items))
+        setNext(result.value.nextCursor)
+      }
+    } catch (err) {
+      console.error('[document-comments] loadMore failed', err)
     }
   }, [account, api, next, target])
 
   const post = useCallback(
     async (body: string, anchor: CollaborationDocumentAnchor | undefined): Promise<boolean> => {
-      const result = await api.addComment(
-        {
-          ...target,
-          body,
-          operationId: createNonSecureContextUuid(),
-          ...(anchor ? { anchor } : {})
-        },
-        account
-      )
-      setFailed(!result.ok)
-      if (result.ok) {
-        setItems((known) => mergeComments([result.value], known))
+      setPostFailed(false)
+      try {
+        const result = await api.addComment(
+          {
+            ...target,
+            body,
+            operationId: createNonSecureContextUuid(),
+            ...(anchor ? { anchor } : {})
+          },
+          account
+        )
+        setPostFailed(!result.ok)
+        if (result.ok) {
+          setItems((known) => mergeComments([result.value], known))
+        }
+        return result.ok
+      } catch (err) {
+        console.error('[document-comments] addComment failed', err)
+        setPostFailed(true)
+        return false
       }
-      return result.ok
     },
     [account, api, target]
   )
+
+  const clearPostError = useCallback(() => {
+    setPostFailed(false)
+  }, [])
 
   const retry = useCallback(async (): Promise<void> => {
     setLoaded(false)
@@ -90,5 +117,15 @@ export function useDocumentComments({
     await refresh(() => true)
   }, [refresh])
 
-  return { items, loaded, failed, hasMore: next !== null, loadMore, retry, post }
+  return {
+    items,
+    loaded,
+    failed,
+    postFailed,
+    hasMore: next !== null,
+    loadMore,
+    retry,
+    clearPostError,
+    post
+  }
 }

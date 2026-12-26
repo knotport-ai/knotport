@@ -1,8 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, Columns2, FileText, Globe, Loader2, TerminalSquare } from 'lucide-react'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer/editor/native-chat-composer-editor-owner'
@@ -186,7 +184,12 @@ export function ConversationAssociatedTabPane({
       >
         <Suspense
           fallback={
-            <div className="flex flex-1 flex-col gap-3 p-6" role="status" aria-busy="true">
+            <div
+              className="flex flex-1 flex-col gap-3 p-6"
+              role="status"
+              aria-busy="true"
+              aria-label={t('emptyState.loadingPage', 'Loading page')}
+            >
               <Skeleton className="h-4 w-48" />
               <Skeleton className="h-3 w-full" />
               <Skeleton className="h-3 w-5/6" />
@@ -278,7 +281,10 @@ export function ConversationAssociatedTabPane({
               </NativeChatPaneLifetime>
             </NativeChatViewTabContext>
           ) : (
-            <AssociatedTabStartingState title={tab.title} />
+            <AssociatedTabStartingState
+              title={tab.title}
+              onOpenInWorkspace={() => openAssociatedTabInWorkspace(tab)}
+            />
           )}
         </div>
       </div>
@@ -286,50 +292,31 @@ export function ConversationAssociatedTabPane({
   )
 }
 
-const ASSOCIATED_TAB_START_TIMEOUT_MS = 20_000
-
-function AssociatedTabStartingState({ title }: { title: string }): React.JSX.Element {
+function AssociatedTabStartingState({
+  title,
+  onOpenInWorkspace
+}: {
+  title: string
+  onOpenInWorkspace: () => void
+}): React.JSX.Element {
   const t = useTranslate()
-  const [attempt, setAttempt] = useState(0)
-  const [timedOut, setTimedOut] = useState(false)
-
-  useEffect(() => {
-    setTimedOut(false)
-    const timer = window.setTimeout(() => setTimedOut(true), ASSOCIATED_TAB_START_TIMEOUT_MS)
-    return () => window.clearTimeout(timer)
-  }, [attempt, title])
-
-  if (timedOut) {
-    return (
-      <EmptyState
-        size="page"
-        kind="failed"
-        picture={<DuotoneAlertTriangle size={48} />}
-        title={t('emptyState.associatedTab.startFailed', 'Couldn’t start {{title}}', { title })}
-        description={t(
-          'emptyState.associatedTab.startFailedDescription',
-          'The chat didn’t start. Your conversation is unchanged.'
-        )}
-        secondaryAction={{
-          label: t('emptyState.retry', 'Try again'),
-          retry: true,
-          onClick: () => setAttempt((n) => n + 1)
-        }}
-        surfaceVar="var(--chat-canvas)"
-      />
-    )
-  }
 
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground"
-    >
-      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-      <span>
-        {t('conversations.associatedTab.startingSession', 'Starting {{title}}…', { title })}
-      </span>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex items-center gap-2 text-xs text-muted-foreground"
+      >
+        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+        <span>
+          {t('conversations.associatedTab.startingSession', 'Starting {{title}}…', { title })}
+        </span>
+      </div>
+      <Button type="button" variant="secondary-pill" size="xs" onClick={onOpenInWorkspace}>
+        <Columns2 className="size-3" aria-hidden />
+        {t('conversations.associatedTab.openInWorkspace', 'Open in workspace')}
+      </Button>
     </div>
   )
 }

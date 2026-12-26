@@ -62,6 +62,7 @@ export function AutomationRunsDashboard({
   loading,
   hasMore,
   onLoadMore,
+  onRetry,
   now,
   onOpenRun,
   worktreeForRun
@@ -75,6 +76,7 @@ export function AutomationRunsDashboard({
   loading: boolean
   hasMore: boolean
   onLoadMore: () => void
+  onRetry?: () => void
   now: number
   onOpenRun: (entry: AutomationRunsDashboardEntry) => void
   worktreeForRun: (entry: AutomationRunsDashboardEntry) => Worktree | null
@@ -116,6 +118,8 @@ export function AutomationRunsDashboard({
     (failure) => hostKeys.length === 0 || hostKeys.includes(getAutomationRunsHostKey(failure.row))
   )
   const activeFilterCount = (status === 'all' ? 0 : 1) + (hostKeys.length > 0 ? 1 : 0)
+  const allFailed =
+    rows.length > 0 && visibleFailures.length === rows.length && visibleEntries.length === 0
 
   const toggleHost = (hostKey: string): void => {
     setHostKeys((current) =>
@@ -216,37 +220,45 @@ export function AutomationRunsDashboard({
       />
       <RailPageNotice>{notice}</RailPageNotice>
       <RailPageBody>
-        <div
-          className={cn('my-2 grid shrink-0 grid-cols-2 gap-2 md:grid-cols-4', RAIL_PAGE_GUTTER_X)}
-        >
-          <SummaryCard
-            label={t(
-              'auto.components.automations.AutomationRunsDashboard.successful24h',
-              'Successful · 24h'
+        {!allFailed ? (
+          <div
+            className={cn(
+              'my-2 grid shrink-0 grid-cols-2 gap-2 md:grid-cols-4',
+              RAIL_PAGE_GUTTER_X
             )}
-            value={counts.successful24h}
-          />
-          <SummaryCard
-            label={t(
-              'auto.components.automations.AutomationRunsDashboard.failed24h',
-              'Failed · 24h'
-            )}
-            value={counts.failed24h}
-          />
-          <SummaryCard
-            label={t(
-              'auto.components.automations.AutomationRunsDashboard.successful7d',
-              'Successful · 7d'
-            )}
-            value={counts.successful7d}
-          />
-          <SummaryCard
-            label={t('auto.components.automations.AutomationRunsDashboard.failed7d', 'Failed · 7d')}
-            value={counts.failed7d}
-          />
-        </div>
+          >
+            <SummaryCard
+              label={t(
+                'auto.components.automations.AutomationRunsDashboard.successful24h',
+                'Successful · 24h'
+              )}
+              value={counts.successful24h}
+            />
+            <SummaryCard
+              label={t(
+                'auto.components.automations.AutomationRunsDashboard.failed24h',
+                'Failed · 24h'
+              )}
+              value={counts.failed24h}
+            />
+            <SummaryCard
+              label={t(
+                'auto.components.automations.AutomationRunsDashboard.successful7d',
+                'Successful · 7d'
+              )}
+              value={counts.successful7d}
+            />
+            <SummaryCard
+              label={t(
+                'auto.components.automations.AutomationRunsDashboard.failed7d',
+                'Failed · 7d'
+              )}
+              value={counts.failed7d}
+            />
+          </div>
+        ) : null}
 
-        {visibleFailures.length > 0 ? (
+        {visibleFailures.length > 0 && !allFailed ? (
           <RailPageNotice>
             <div className="flex items-start gap-2 rounded-md bg-surface-inner px-3 py-2 text-xs text-foreground">
               <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
@@ -270,10 +282,11 @@ export function AutomationRunsDashboard({
           loading={loading}
           hasMore={hasMore}
           filtered={activeFilterCount > 0 || deferredQuery.trim() !== ''}
+          hasFilters={activeFilterCount > 0}
           query={deferredQuery.trim()}
-          allFailed={
-            rows.length > 0 && visibleFailures.length === rows.length && visibleEntries.length === 0
-          }
+          allFailed={allFailed}
+          onRetry={onRetry}
+          onClearSearch={() => setQuery('')}
           onClearFilters={() => {
             setStatus('all')
             setHostKeys([])

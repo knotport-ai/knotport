@@ -161,7 +161,12 @@ function PeopleSection({
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-1 px-2.5 py-1" role="status" aria-busy="true">
+            <div
+              className="flex flex-col gap-1 px-2.5 py-1"
+              role="status"
+              aria-busy="true"
+              aria-label={t('emptyState.people.loading', 'Loading people')}
+            >
               {[
                 { id: 'c1', width: 68 },
                 { id: 'c2', width: 54 },

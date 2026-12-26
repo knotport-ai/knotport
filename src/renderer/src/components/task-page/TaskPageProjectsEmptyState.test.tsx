@@ -242,4 +242,75 @@ describe('TaskPageGitHubList onboarding and synced row RepoMark badges', () => {
     expect(within(secondRow).getByText('#89')).toBeTruthy()
     expect(within(secondRow).getByText('kordi')).toBeTruthy()
   })
+
+  it('shows "No GitHub work yet" when a default preset query returns zero items', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [repoA],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      activeTaskPreset: 'issues',
+      appliedTaskSearch: 'is:issue is:open',
+      filteredWorkItems: []
+    })
+
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList model={model} />
+      </TooltipProvider>
+    )
+
+    expect(screen.getByText('No GitHub work yet')).toBeTruthy()
+    expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+  })
+
+  it('shows no-results copy with Clear search when a custom search query returns zero items', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const handleResetGithubTaskSearch = vi.fn()
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [repoA],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      activeTaskPreset: 'issues',
+      appliedTaskSearch: 'is:issue is:open author:mira',
+      handleResetGithubTaskSearch,
+      filteredWorkItems: []
+    })
+
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList model={model} />
+      </TooltipProvider>
+    )
+
+    expect(screen.getByText('No GitHub work matches “is:issue is:open author:mira”')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the zero-sources copy when projects exist but none are selected', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      githubEmptyState: {
+        title: 'No project sources selected',
+        description:
+          'Select at least one project source in the selector to show issues and pull requests.'
+      },
+      activeTaskPreset: 'issues',
+      appliedTaskSearch: 'is:issue is:open',
+      filteredWorkItems: []
+    })
+
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList model={model} />
+      </TooltipProvider>
+    )
+
+    expect(screen.getByText('No project sources selected')).toBeTruthy()
+    expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+  })
 })

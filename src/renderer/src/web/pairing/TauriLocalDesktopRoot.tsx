@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -77,23 +77,7 @@ export function TauriLocalDesktopRoot({
   }
 
   if (state.kind === 'disabled') {
-    return (
-      <div
-        className="flex min-h-dvh flex-col bg-background text-foreground"
-        data-tauri-local-runtime="disabled"
-      >
-        <EmptyState
-          size="page"
-          kind="no-access"
-          picture={<DuotoneLockKeyhole size={48} />}
-          title={t('emptyState.tauri.unavailableTitle', 'Knotport isn’t available in this window')}
-          description={t(
-            'emptyState.tauri.unavailableDescription',
-            'The local backend is turned off for this build.'
-          )}
-        />
-      </div>
-    )
+    return <div className="min-h-dvh bg-transparent" data-tauri-local-runtime="disabled" />
   }
 
   if (state.kind === 'starting') {
@@ -110,16 +94,34 @@ export function TauriLocalDesktopRoot({
     )
   }
 
+  const trimmedMessage = state.message.trim()
+  const knownStartMessage =
+    trimmedMessage.length > 0 &&
+    (trimmedMessage === t('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.') ||
+      trimmedMessage ===
+        t(
+          'desktop.bridgeTimeout',
+          'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
+        ) ||
+      trimmedMessage ===
+        t(
+          'desktop.invalidLoopback',
+          'Local Knotport runtime reported ready without valid loopback credentials.'
+        ) ||
+      /^Node\.js\s+\d+[^\n]*$/i.test(trimmedMessage))
+
   const failure = describeLoadFailure(
     state.message,
     t('emptyState.tauri.backendNoun', 'Knotport'),
     t,
     {
       title: t('emptyState.tauri.failedTitle', 'Couldn’t start Knotport'),
-      genericDescription: t(
-        'tauri.localRuntime.failedDescription',
-        'Knotport could not start its local desktop backend.'
-      )
+      genericDescription: knownStartMessage
+        ? trimmedMessage
+        : t(
+            'tauri.localRuntime.failedDescription',
+            'Knotport could not start its local desktop backend.'
+          )
     }
   )
 
@@ -139,7 +141,7 @@ export function TauriLocalDesktopRoot({
           retry: true,
           onClick: () => void boot(true)
         }}
-        details={failure.details}
+        details={knownStartMessage ? undefined : failure.details}
       />
     </div>
   )
