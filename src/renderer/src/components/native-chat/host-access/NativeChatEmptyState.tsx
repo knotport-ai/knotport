@@ -1,5 +1,8 @@
-import { MessageSquare, TriangleAlert } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -28,6 +31,8 @@ export function NativeChatEmptyState({
   agent,
   persona,
   action,
+  onRetry,
+  onOpenTerminal,
   retrying = false,
   status
 }: {
@@ -38,12 +43,64 @@ export function NativeChatEmptyState({
   agent?: NativeChatSession['agent']
   persona?: NativeChatPersona | null
   action?: React.ReactNode
+  onRetry?: () => void
+  onOpenTerminal?: () => void
   /** Structured reads retry automatically; show a loading failure without directing users back to a terminal. */
   retrying?: boolean
   /** Progress the chat is waiting on before it can start, e.g. its workspace being created. */
   status?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+
+  if (kind === 'error' && !headline) {
+    const failure = describeLoadFailure(
+      message,
+      t('emptyState.chat.conversationNoun', 'conversation'),
+      t,
+      {
+        title: t('emptyState.chat.loadFailed', 'Couldn’t load conversation'),
+        genericDescription: t(
+          'emptyState.chat.loadFailedDescription',
+          'The transcript couldn’t be read; nothing was lost.'
+        )
+      }
+    )
+    return (
+      <div className="flex h-full min-h-0 w-full flex-col">
+        <EmptyState
+          size="page"
+          kind="failed"
+          picture={<DuotoneAlertTriangle size={48} />}
+          title={failure.title}
+          description={retrying ? undefined : failure.description}
+          primaryAction={
+            onRetry
+              ? {
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: retrying,
+                  tone: 'secondary',
+                  onClick: onRetry
+                }
+              : undefined
+          }
+          secondaryAction={
+            onOpenTerminal
+              ? {
+                  label: t('emptyState.chat.openTerminal', 'Open terminal'),
+                  tone: 'ghost',
+                  onClick: onOpenTerminal
+                }
+              : undefined
+          }
+          actions={action}
+          details={retrying ? null : failure.details}
+          surfaceVar="var(--chat-canvas)"
+        />
+      </div>
+    )
+  }
+
   const shownPersona = kind === 'empty' ? persona : null
   const copy = shownPersona
     ? {
@@ -62,19 +119,13 @@ export function NativeChatEmptyState({
       icon={
         shownPersona ? (
           shownPersona.icon
+        ) : kind === 'error' ? (
+          <div data-empty-state-picture="failed" aria-hidden>
+            <DuotoneAlertTriangle size={44} />
+          </div>
         ) : (
-          <div
-            className={
-              kind === 'error'
-                ? 'flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
-                : 'flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground'
-            }
-          >
-            {kind === 'error' ? (
-              <TriangleAlert className="size-6" />
-            ) : (
-              <MessageSquare className="size-6" />
-            )}
+          <div className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <MessageSquare className="size-6" />
           </div>
         )
       }
@@ -190,7 +241,9 @@ function emptyStateCopy(
         )
       }
     case 'empty': {
-      const agentName = agent ? formatAgentTypeLabel(agent) : 'the agent'
+      const agentName = agent
+        ? formatAgentTypeLabel(agent)
+        : t('components.native-chat.state.empty.defaultAgent', 'the agent')
       return {
         title: t(
           'components.native-chat.state.empty.title',

@@ -8,6 +8,10 @@ import { findGithubIssueWorkspaceAttachment } from '@/lib/work-items/github/gith
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { GitHubItemDialogProps } from '../load-item-details/github-item-dialog-types'
 import { GitHubItemDialogIssueBody } from './github-item-dialog-issue-body'
@@ -45,6 +49,7 @@ function GitHubItemDialogItem({
   onReviewRequestsChange,
   onClose
 }: GitHubItemDialogProps): React.JSX.Element {
+  const t = useTranslate()
   const [localState, setLocalState] = useState<GitHubWorkItem['state']>(workItem?.state ?? 'open')
   const [localLabels, setLocalLabels] = useState<string[]>(workItem?.labels ?? [])
   const workItemId = workItem?.id
@@ -239,9 +244,46 @@ function GitHubItemDialogItem({
         />
       )}
 
-      <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         {error ? (
-          <div className="px-4 py-6 text-[12px] text-destructive">{error}</div>
+          (() => {
+            const failure = describeLoadFailure(
+              error,
+              t('emptyState.github.itemNoun', 'this item'),
+              t,
+              {
+                title: t('emptyState.github.itemLoadFailed', 'Couldn’t load this item'),
+                genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
+              }
+            )
+            return (
+              <EmptyState
+                size="page"
+                kind={failure.kind}
+                picture={
+                  failure.kind === 'no-access' ? (
+                    <DuotoneLockKeyhole size={48} />
+                  ) : (
+                    <DuotoneAlertTriangle size={48} />
+                  )
+                }
+                title={failure.title}
+                description={failure.description}
+                secondaryAction={{
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: loading || refreshing,
+                  onClick: () => {
+                    invalidateCurrentDetailsCache()
+                    if (canRefreshTask) {
+                      void refreshTask()
+                    }
+                  }
+                }}
+                details={failure.details}
+              />
+            )
+          })()
         ) : isIssuePage ? (
           <GitHubItemDialogIssueBody
             workItem={addressedWorkItem ?? workItem}

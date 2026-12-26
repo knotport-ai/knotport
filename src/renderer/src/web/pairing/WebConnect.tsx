@@ -15,6 +15,7 @@ import { parseWebPairingInput } from './web-pairing'
 import { WebRuntimeClient } from '../runtime/client/web-runtime-client'
 import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { readWebDeviceKeySupport } from '../runtime/security/web-device-key-support'
 import { webSessionPairingGuidance } from './web-pairing-security-guidance'
 
@@ -46,7 +47,12 @@ export default function WebConnect({
   const connect = async (): Promise<void> => {
     setError(null)
     if (!parsedOffer) {
-      setError('Enter a valid Knotport pairing URL or pairing code.')
+      setError(
+        t(
+          'web.connect.invalidPairingInput',
+          'Enter a valid Knotport pairing URL or pairing code.'
+        )
+      )
       return
     }
     if (parsedOffer.scope === 'mobile') {
@@ -60,7 +66,10 @@ export default function WebConnect({
     }
     if (isMixedContentWebSocket(parsedOffer.endpoint)) {
       setError(
-        'This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint.'
+        t(
+          'web.connect.mixedContentWebSocket',
+          'This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint.'
+        )
       )
       return
     }
@@ -94,7 +103,14 @@ export default function WebConnect({
       })
       onConnected()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      console.error('[web-connect] pairing failed', err)
+      const failure = describeLoadFailure(
+        err,
+        t('emptyState.web.serverNoun', 'this Knotport server'),
+        t,
+        { title: t('emptyState.web.connectFailed', 'Couldn’t connect to this Knotport server') }
+      )
+      setError(failure.description)
     } finally {
       client.close()
       setConnecting(false)

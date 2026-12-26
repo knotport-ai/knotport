@@ -2,6 +2,8 @@ import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
+import { translate } from '@/i18n/i18n'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { ChatVoiceAttachment } from '../../../../../shared/conversations/chat-attachments'
 import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -214,7 +216,20 @@ export function PrivateModeChatPane({
       if (err instanceof PrivateModeRpcError && err.code === 'KEY_CHANGED') {
         onStatusChange?.({ ...status, trustState: 'KEY_CHANGED' })
       } else {
-        setErrorBanner(err instanceof Error ? err.message : String(err))
+        console.error('[private-mode] sendPrivateMessage failed', err)
+        const failure = describeLoadFailure(
+          err,
+          translate('emptyState.privateChat.messageNoun', 'message'),
+          translate,
+          {
+            title: translate('emptyState.privateChat.sendFailed', 'Couldn’t send message'),
+            genericDescription: translate(
+              'emptyState.privateChat.sendFailedDescription',
+              'The message couldn’t be sent. Try again.'
+            )
+          }
+        )
+        setErrorBanner(failure.description)
       }
     } finally {
       setSending(false)

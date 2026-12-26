@@ -15,6 +15,9 @@ import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-a
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { PullRequestPageProps } from '../page-types'
 import { GitHubWorkItemTargetContext } from '@/components/github-item-dialog/load-item-details/github-work-item-target-context'
@@ -288,9 +291,41 @@ function PullRequestPageItem({
         />
       )}
 
-      <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         {error ? (
-          <div className="px-4 py-6 text-[12px] text-destructive">{error}</div>
+          (() => {
+            const failure = describeLoadFailure(
+              error,
+              t('emptyState.github.prNoun', 'this pull request'),
+              t,
+              {
+                title: t('emptyState.github.prLoadFailed', 'Couldn’t load this pull request'),
+                genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
+              }
+            )
+            return (
+              <EmptyState
+                size="page"
+                kind={failure.kind}
+                picture={
+                  failure.kind === 'no-access' ? (
+                    <DuotoneLockKeyhole size={48} />
+                  ) : (
+                    <DuotoneAlertTriangle size={48} />
+                  )
+                }
+                title={failure.title}
+                description={failure.description}
+                secondaryAction={{
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  busy: detailsPending,
+                  onClick: invalidateCurrentDetailsCache
+                }}
+                details={failure.details}
+              />
+            )
+          })()
         ) : (
           <PullRequestPageTabs
             tab={tab}
