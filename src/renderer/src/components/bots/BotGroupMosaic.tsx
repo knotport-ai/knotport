@@ -130,19 +130,40 @@ export function groupMosaicPeople(
     }))
 }
 
-/** A group's picture: Kordi's WeChat-style square tile grid inside a single rounded-square
- *  container — 1 member in 1×1, 2–4 members in 2×2, 5–9 members in 3×3 — with every tile strictly
- *  1:1 square and intact, or a single full rounded-square custom group image when `imageUrl` loads. */
-export function BotGroupMosaic({
-  members,
-  people = NO_PEOPLE,
+/** The class every mosaic tile's face takes, with that picture's `cell` corners, to fill its tile.
+ *  No border: the square draws no outlines, even around a face that shows only an initial. */
+export const AVATAR_MOSAIC_CELL_CLASS = 'aspect-square size-full rounded-[12%] border-0 text-[9px]'
+
+/** A face of a pair is the size of the whole square, centred in its half, which shows the face's
+ *  middle; its initial scales with the square. The Chief of Staff's drawn face sits left of centre,
+ *  so it moves right to keep both eyes in its half. */
+const PAIR_FACE_CLASS =
+  '@container h-full w-[calc(200%+1px)] shrink-0 [&>*]:text-[length:40cqw] [&>*]:leading-none [&>[data-tomorrow-avatar]]:translate-x-[12.5%]'
+
+/** One face of an `AvatarMosaic`, drawn with `AVATAR_MOSAIC_CELL_CLASS`. */
+export type AvatarMosaicTile = {
+  key: string
+  /** Who the face is, for a row that tells its faces apart. */
+  member?: string
+  face: React.ReactNode
+}
+
+/** Several avatars as one picture, in a single rounded square: 1 face whole; 2 faces as the square
+ *  split down the middle, each half filled by one face (the one pair style, which a discussion's
+ *  two bots use too); 3–4 faces in Kordi's WeChat-style 2×2 grid and 5–9 in 3×3, every tile 1:1
+ *  and intact. A single full rounded-square custom image replaces it when `imageUrl` loads. A
+ *  group's picture, and an item's when several take part in it. */
+export function AvatarMosaic({
+  tiles,
   imageUrl = null,
+  testId,
   className
 }: {
-  members: readonly GroupMosaicBotMember[]
-  people?: readonly GroupMosaicPersonTile[]
-  /** Optional custom group avatar image; overlays the tile grid when valid and loaded. */
+  /** In the order they fill the grid; only the first nine show. */
+  tiles: readonly AvatarMosaicTile[]
+  /** Optional custom image; overlays the tile grid when valid and loaded. */
   imageUrl?: string | null
+  testId?: string
   /** Sizes the square container; 36px by default. */
   className?: string
 }): React.JSX.Element {
@@ -152,32 +173,24 @@ export function BotGroupMosaic({
       ? imageUrl.trim()
       : null
 
-  type Tile =
-    | { kind: 'person'; key: string; person: GroupMosaicPersonTile }
-    | { kind: 'local-bot'; key: string; bot: GroupMosaicLocalBot }
-    | { kind: 'remote-bot'; key: string; bot: GroupMosaicRemoteBot }
-
-  const visible: Tile[] = [
-    ...people.map((person) => ({ kind: 'person' as const, key: `p:${person.id}`, person })),
-    ...members.map((member) =>
-      isRemoteBotMember(member)
-        ? { kind: 'remote-bot' as const, key: `rb:${member.id}`, bot: member }
-        : { kind: 'local-bot' as const, key: `b:${botRefKey(member)}`, bot: member }
-    )
-  ].slice(0, MOSAIC_MEMBERS)
-
+  const visible = tiles.slice(0, MOSAIC_MEMBERS)
   const count = visible.length
+  const pair = count === 2
   const columns = count <= 1 ? 1 : count <= 4 ? 2 : 3
-  const rows = columns
+  const rows = pair ? 1 : columns
 
   return (
     <span
       aria-hidden
-      data-testid="bot-group-mosaic"
+      data-testid={testId}
+      data-avatar-mosaic=""
       data-mosaic-grid={count === 0 ? 'empty' : `${columns}x${rows}`}
       className={cn(
-        'relative grid size-9 shrink-0 gap-px overflow-hidden rounded-[17%] bg-muted p-[2px]',
-        className
+        'relative grid size-9 shrink-0 gap-px overflow-hidden rounded-[17%]',
+        !pair && 'bg-muted p-[2px]',
+        className,
+        // A pair fills the square edge to edge: a grid's padding does not apply to it.
+        pair && 'p-0'
       )}
       style={
         count > 0
@@ -189,36 +202,27 @@ export function BotGroupMosaic({
       }
     >
       {count > 0 ? (
-        visible.map((tile) => (
-          <span
-            key={tile.key}
-            data-mosaic-tile=""
-            className="min-h-0 min-w-0 aspect-square size-full overflow-hidden rounded-[12%]"
-          >
-            {tile.kind === 'person' ? (
-              <PersonAvatar
-                face={tile.person.face}
-                name={tile.person.name}
-                cell
-                className="aspect-square size-full rounded-[12%] text-[9px]"
-              />
-            ) : tile.kind === 'local-bot' ? (
-              <BotAvatar
-                bot={tile.bot}
-                cell
-                className="aspect-square size-full rounded-[12%] text-[9px]"
-              />
-            ) : (
-              <BotAvatarTile
-                src={tile.bot.src}
-                fallbackSrc={tile.bot.fallbackSrc}
-                fallback={botInitial(tile.bot.name)}
-                cell
-                className="aspect-square size-full rounded-[12%] text-[9px]"
-              />
-            )}
-          </span>
-        ))
+        visible.map((tile) =>
+          pair ? (
+            <span
+              key={tile.key}
+              data-mosaic-tile=""
+              data-mosaic-member={tile.member}
+              className="flex min-h-0 min-w-0 justify-center overflow-hidden"
+            >
+              <span className={PAIR_FACE_CLASS}>{tile.face}</span>
+            </span>
+          ) : (
+            <span
+              key={tile.key}
+              data-mosaic-tile=""
+              data-mosaic-member={tile.member}
+              className="min-h-0 min-w-0 aspect-square size-full overflow-hidden rounded-[12%]"
+            >
+              {tile.face}
+            </span>
+          )
+        )
       ) : (
         <Users className="m-auto size-1/2 text-muted-foreground" />
       )}
@@ -233,5 +237,62 @@ export function BotGroupMosaic({
         />
       ) : null}
     </span>
+  )
+}
+
+/** A group's picture: its people, then its bots, as one `AvatarMosaic`, or a single full
+ *  rounded-square custom group image when `imageUrl` loads. */
+export function BotGroupMosaic({
+  members,
+  people = NO_PEOPLE,
+  imageUrl = null,
+  className
+}: {
+  members: readonly GroupMosaicBotMember[]
+  people?: readonly GroupMosaicPersonTile[]
+  /** Optional custom group avatar image; overlays the tile grid when valid and loaded. */
+  imageUrl?: string | null
+  /** Sizes the square container; 36px by default. */
+  className?: string
+}): React.JSX.Element {
+  const tiles: AvatarMosaicTile[] = [
+    ...people.map((person) => ({
+      key: `p:${person.id}`,
+      face: (
+        <PersonAvatar
+          face={person.face}
+          name={person.name}
+          cell
+          className={AVATAR_MOSAIC_CELL_CLASS}
+        />
+      )
+    })),
+    ...members.map((member) =>
+      isRemoteBotMember(member)
+        ? {
+            key: `rb:${member.id}`,
+            face: (
+              <BotAvatarTile
+                src={member.src}
+                fallbackSrc={member.fallbackSrc}
+                fallback={botInitial(member.name)}
+                cell
+                className={AVATAR_MOSAIC_CELL_CLASS}
+              />
+            )
+          }
+        : {
+            key: `b:${botRefKey(member)}`,
+            face: <BotAvatar bot={member} cell className={AVATAR_MOSAIC_CELL_CLASS} />
+          }
+    )
+  ]
+  return (
+    <AvatarMosaic
+      tiles={tiles}
+      imageUrl={imageUrl}
+      testId="bot-group-mosaic"
+      className={className}
+    />
   )
 }

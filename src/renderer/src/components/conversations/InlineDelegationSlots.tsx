@@ -11,7 +11,7 @@ import { isChiefOfStaffBot } from '../../../../shared/bots/chief-of-staff-policy
 import type { DelegationView } from '../../../../shared/conversations/chat-wire'
 import { BotAvatar, BotAvatarTile } from '../bots/BotAvatar'
 import type { ChiefOfStaffAvatarState } from '../bots/chief-of-staff-avatar'
-import { personFaceOf } from '../bots/BotGroupMosaic'
+import { AVATAR_MOSAIC_CELL_CLASS, personFaceOf } from '../bots/BotGroupMosaic'
 import { PersonAvatar } from '../people/PersonAvatar'
 import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
 import type { DelegationBotPhase } from './delegation-bot-run'
@@ -19,14 +19,15 @@ import type { DelegationParticipantDisplay, InlineDelegationActions } from './In
 
 export type InlineInputMode = null | 'ask_back' | 'complete' | 'decline'
 
-type ParticipantAvatarSize = 'xs' | 'sm' | 'message' | 'row' | 'item'
+type ParticipantAvatarSize = 'xs' | 'sm' | 'message' | 'row' | 'item' | 'cell'
 
 const PARTICIPANT_AVATAR_CLASS: Record<ParticipantAvatarSize, string> = {
   xs: 'size-3.5 rounded-[2.5px] border-0 text-3xs',
   sm: 'size-6 rounded-[4px] border-0 text-xs',
   message: 'size-6 rounded-[17%] border-0 text-2xs',
   row: 'size-4 text-[9px]',
-  item: 'size-5 text-2xs'
+  item: 'size-5 text-2xs',
+  cell: AVATAR_MOSAIC_CELL_CLASS
 }
 
 export function DelegationParticipantAvatar({
@@ -34,16 +35,18 @@ export function DelegationParticipantAvatar({
   size
 }: {
   participant: DelegationParticipantDisplay
-  /** `message` is a chat message sender's own size; `row` and `item` are those of the Items list and an open item. */
+  /** `message` is a chat message sender's own size; `row` and `item` are those of the Items list and an
+   *  open item; `cell` is one tile of an `AvatarMosaic`. */
   size: ParticipantAvatarSize
 }): React.JSX.Element {
   const bots = useBots(participant.kind === 'bot')
   const dimClass = PARTICIPANT_AVATAR_CLASS[size]
+  const cell = size === 'cell'
   if (participant.kind === 'bot') {
     // This computer's own bot draws the face its messages have, over the copy the chat carries.
     const localBot = bots.find((entry) => entry.id === participant.id)
     if (localBot) {
-      return <BotAvatar bot={localBot} className={dimClass} />
+      return <BotAvatar bot={localBot} cell={cell} className={dimClass} />
     }
     const face = generatedAvatar('gaze-3d', participant.avatarSeed ?? participant.id, false).src
     return (
@@ -51,6 +54,7 @@ export function DelegationParticipantAvatar({
         src={participant.avatarUrl ?? face}
         fallbackSrc={face}
         fallback={botInitial(participant.name)}
+        cell={cell}
         className={dimClass}
       />
     )
@@ -59,6 +63,7 @@ export function DelegationParticipantAvatar({
     <PersonAvatar
       face={personFaceOf(participant.id, participant.avatarUrl ?? null)}
       name={participant.name}
+      cell={cell}
       className={dimClass}
     />
   )

@@ -11,6 +11,7 @@ import {
   type ChatCounterpart
 } from '../../../../shared/bots/bot-chat-activity'
 import { BotAvatar, CarriedBotAvatar } from './BotAvatar'
+import { AVATAR_MOSAIC_CELL_CLASS, AvatarMosaic } from './BotGroupMosaic'
 import {
   BOT_SIDEBAR_ROW_GAP_CLASS,
   BOT_SIDEBAR_ROW_INSET_CLASS,
@@ -43,14 +44,21 @@ export function ChatActivityDot({
   )
 }
 
+/** A tile of a 2×2 counterparts' square is about 5px, so an initial shrinks to fit it; a pair's
+ *  halves scale theirs with the square. */
+const CELL_FACE = cn(AVATAR_MOSAIC_CELL_CLASS, 'text-[5px] leading-none')
+
 /** A counterpart's small face: a worker's agent, a bot's picture, a person's initials. */
 export function ChatCounterpartFace({
   counterpart,
-  hostId
+  hostId,
+  cell = false
 }: {
   counterpart: ChatCounterpart
   /** The host the chat's bot is on, whose bots a bot counterpart is. */
   hostId: string
+  /** One tile of an `AvatarMosaic`. */
+  cell?: boolean
 }): React.JSX.Element | null {
   if (counterpart.kind === 'worker') {
     if (!counterpart.agent) {
@@ -59,9 +67,46 @@ export function ChatCounterpartFace({
     return <AgentTypeIcon agentType={counterpart.agent} size={12} className="shrink-0" />
   }
   if (counterpart.kind === 'person') {
-    return <ConnectorAvatar avatarUrl={null} name={counterpart.name} className="size-3.5" />
+    return (
+      <ConnectorAvatar
+        avatarUrl={null}
+        name={counterpart.name}
+        className={cell ? CELL_FACE : 'size-3.5'}
+      />
+    )
   }
-  return <BotCounterpartFace botId={counterpart.botId} name={counterpart.name} hostId={hostId} />
+  return (
+    <BotCounterpartFace
+      botId={counterpart.botId}
+      name={counterpart.name}
+      hostId={hostId}
+      cell={cell}
+    />
+  )
+}
+
+/** Counterparts' faces at a line's end: one face alone, several stitched into one square of one
+ *  face's size, as a group's picture is. */
+export function ChatCounterpartFaces({
+  counterparts,
+  hostId
+}: {
+  counterparts: readonly ChatCounterpart[]
+  hostId: string
+}): React.JSX.Element | null {
+  const [only] = counterparts
+  if (counterparts.length < 2) {
+    return only ? <ChatCounterpartFace counterpart={only} hostId={hostId} /> : null
+  }
+  return (
+    <AvatarMosaic
+      className="size-3.5 p-px"
+      tiles={counterparts.map((counterpart) => ({
+        key: counterpartKey(counterpart),
+        face: <ChatCounterpartFace counterpart={counterpart} hostId={hostId} cell />
+      }))}
+    />
+  )
 }
 
 const BOT_FACE = 'size-3.5 shrink-0 text-3xs'
@@ -70,17 +115,20 @@ const BOT_FACE = 'size-3.5 shrink-0 text-3xs'
 function BotCounterpartFace({
   botId,
   name,
-  hostId
+  hostId,
+  cell
 }: {
   botId: string
   name: string
   hostId: string
+  cell: boolean
 }): React.JSX.Element {
   const bot = useBots().find((entry) => entry.id === botId && entry.hostId === hostId)
+  const className = cell ? CELL_FACE : BOT_FACE
   return bot ? (
-    <BotAvatar bot={bot} className={BOT_FACE} />
+    <BotAvatar bot={bot} cell={cell} className={className} />
   ) : (
-    <CarriedBotAvatar name={name} className={BOT_FACE} />
+    <CarriedBotAvatar name={name} className={className} />
   )
 }
 
@@ -113,14 +161,8 @@ export function BotChatActivityLine({
       {chatChild ? <span className={BOT_SIDEBAR_STATUS_SLOT_CLASS}>{dot}</span> : dot}
       <span className="min-w-0 truncate">{chatActivityText(t, activity)}</span>
       {faces.length > 0 ? (
-        <span aria-hidden className="flex shrink-0 items-center gap-0.5">
-          {faces.map((counterpart) => (
-            <ChatCounterpartFace
-              key={counterpartKey(counterpart)}
-              counterpart={counterpart}
-              hostId={hostId}
-            />
-          ))}
+        <span aria-hidden className="flex shrink-0 items-center">
+          <ChatCounterpartFaces counterparts={faces} hostId={hostId} />
         </span>
       ) : null}
     </span>

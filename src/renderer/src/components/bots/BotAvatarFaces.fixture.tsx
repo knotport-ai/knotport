@@ -110,6 +110,8 @@ function mosaic(count: number): React.JSX.Element {
   )
 }
 
+export const mosaicTwo = defineFixture({ width: 260, render: () => mosaic(2) })
+
 export const mosaicThree = defineFixture({ width: 260, render: () => mosaic(3) })
 
 export const mosaicEight = defineFixture({ width: 260, render: () => mosaic(8) })

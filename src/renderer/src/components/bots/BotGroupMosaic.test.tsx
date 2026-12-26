@@ -3,7 +3,12 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BotIdSchema, type GroupBotMemberView } from '../../../../shared/conversations/chat-view'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
-import { BotGroupMosaic, groupMosaicBots, personFaceOf } from './BotGroupMosaic'
+import {
+  BotGroupMosaic,
+  groupMosaicBots,
+  personFaceOf,
+  type GroupMosaicRemoteBot
+} from './BotGroupMosaic'
 
 afterEach(cleanup)
 
@@ -62,7 +67,54 @@ describe('BotGroupMosaic', () => {
     expect(tiles[0]!.className).toContain('aspect-square')
   })
 
-  it.each([2, 3, 4])(
+  it('renders 2 members as the square split into a left and a right half, each filled by one face', () => {
+    const { container } = render(
+      <BotGroupMosaic
+        people={[makePerson('acct_1', 'Ava')]}
+        members={[makeBot('bot_1', 'Finance')]}
+        className="size-7 p-px"
+      />
+    )
+    const root = container.querySelector<HTMLElement>('[data-testid="bot-group-mosaic"]')!
+    expect(root.getAttribute('data-mosaic-grid')).toBe('2x1')
+    expect(root.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
+    expect(root.style.gridTemplateRows).toBe('repeat(1, minmax(0, 1fr))')
+    // Edge to edge: no grid frame, and no padding even when the caller sizes one for a grid.
+    expect(root.className).not.toContain('bg-muted')
+    expect(root.classList.contains('p-px')).toBe(false)
+    expect(root.classList.contains('p-0')).toBe(true)
+
+    const halves = [...container.querySelectorAll<HTMLElement>('[data-mosaic-tile]')]
+    expect(halves).toHaveLength(2)
+    for (const half of halves) {
+      expect(half.className).toMatch(/justify-center overflow-hidden/)
+      // Each face is the whole square (both halves and the gap between them), cropped to its middle.
+      const box = half.firstElementChild!
+      expect(box.classList.contains('h-full')).toBe(true)
+      expect(box.classList.contains('w-[calc(200%+1px)]')).toBe(true)
+      expect(box.querySelector('img')).not.toBeNull()
+    }
+  })
+
+  it.each([2, 3])('draws %i faces that show only an initial without an outline', (count) => {
+    const members = Array.from({ length: count }, (_, i): GroupMosaicRemoteBot => ({
+      kind: 'remote-bot',
+      id: `bot_${i + 1}`,
+      name: `${'ABC'[i]}ot`,
+      src: null
+    }))
+    const { container } = render(<BotGroupMosaic members={members} />)
+    const faces = [...container.querySelectorAll<HTMLElement>('[data-mosaic-tile]')].map((tile) =>
+      tile.querySelector<HTMLElement>('.size-full')!
+    )
+    expect(faces.map((face) => face.textContent)).toEqual([...'ABC'].slice(0, count))
+    for (const face of faces) {
+      expect(face.classList.contains('border')).toBe(false)
+      expect(face.classList.contains('border-0')).toBe(true)
+    }
+  })
+
+  it.each([3, 4])(
     'renders %i members in a Kordi-style 2x2 grid of intact 1:1 tiles without overlap or stretching',
     (count) => {
       const members = Array.from({ length: count }, (_, i) =>

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { UnifiedGroupChatView } from '@/components/bots/UnifiedGroupChat'
 import { botFaceSrc } from '@/components/bots/bot-avatar-image'
+import { BotGroupMosaic } from '@/components/bots/BotGroupMosaic'
 import type { DelegationParticipantDisplay } from '../../conversations/InlineDelegationBlock'
 import { DiscussionPairAvatar } from './DiscussionPairAvatar'
 import {
@@ -39,7 +40,7 @@ afterEach(cleanup)
 
 function halvesOf(sender: DelegationParticipantDisplay, receiver: DelegationParticipantDisplay) {
   const { container } = render(<DiscussionPairAvatar sender={sender} receiver={receiver} />)
-  const square = container.querySelector('[data-discussion-pair-avatar]')!
+  const square = container.querySelector('[data-testid="discussion-pair-avatar"]')!
   return { square, halves: [...square.children] }
 }
 
@@ -72,7 +73,7 @@ it('is the size, shape and column of the avatar on the message above it', () => 
   const slot = container.querySelector(
     `[data-contact-message="${message.clientId}"]`
   )!.firstElementChild!
-  const square = container.querySelector('[data-discussion-pair-avatar]')!
+  const square = container.querySelector('[data-testid="discussion-pair-avatar"]')!
   expect(shapeOf(square)).toEqual(shapeOf(slot.firstElementChild!))
   expect(shapeOf(square)).toEqual(['rounded-[17%]', 'size-6'])
   expect(square.parentElement!.className).toBe(slot.className)
@@ -84,16 +85,37 @@ it('gives each bot half, drawn from a photo or its generated face', () => {
     bot('a', 'Finance', { avatarUrl: PHOTO }),
     bot('b', 'Marketing', { avatarSeed: 'seed' })
   )
-  expect(square.className).toContain('grid-cols-2')
+  expect(square.getAttribute('data-mosaic-grid')).toBe('2x1')
   expect(halves.map((half) => half.querySelector('img')?.getAttribute('src'))).toEqual([
     PHOTO,
     botFaceSrc('seed')
   ])
   for (const half of halves) {
-    // Whole and undistorted: the half only crops the message avatar's sides.
+    // Whole and undistorted: each face is the square's size, and the half only crops its sides.
     expect(half.className).toMatch(/justify-center overflow-hidden/)
-    expect(shapeOf(half.firstElementChild!)).toEqual(['rounded-[17%]', 'size-6'])
+    const box = half.firstElementChild!
+    expect(shapeOf(box)).toEqual(['h-full', 'w-[calc(200%+1px)]'])
+    expect(shapeOf(box.firstElementChild!)).toEqual(['rounded-[12%]', 'size-full'])
   }
+})
+
+it('is drawn as every pair is, so a two-member group of its size looks the same', () => {
+  const { square } = halvesOf(bot('a', 'Finance'), bot('b', 'Marketing'))
+  const group = render(
+    <BotGroupMosaic
+      members={[
+        { kind: 'remote-bot', id: 'a', name: 'Finance', src: null },
+        { kind: 'remote-bot', id: 'b', name: 'Marketing', src: null }
+      ]}
+      className="size-6"
+    />
+  ).container.querySelector('[data-avatar-mosaic]')!
+  const layoutOf = (picture: Element) => [
+    picture.className,
+    ...[...picture.children].flatMap((half) => [half.className, half.firstElementChild!.className])
+  ]
+  expect(square.hasAttribute('data-avatar-mosaic')).toBe(true)
+  expect(layoutOf(square)).toEqual(layoutOf(group))
 })
 
 it('falls back to the generated face, then to an initial', () => {

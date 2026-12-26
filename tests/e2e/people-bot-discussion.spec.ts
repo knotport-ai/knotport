@@ -514,7 +514,7 @@ test('an owner reads the turns under one card and sees it conclude in place', as
   // The two bots share one square, where and as large as the avatar of the message above.
   const boxOf = async (locator: ReturnType<typeof rowOf>) => (await locator.boundingBox())!
   const avatar = await boxOf(rowOf(ASK).locator('img').first())
-  const square = await boxOf(card.locator('[data-discussion-pair-avatar]'))
+  const square = await boxOf(card.locator('[data-testid="discussion-pair-avatar"]'))
   expect([square.width, square.height]).toEqual([24, 24])
   expect([square.x, square.width, square.height]).toEqual([avatar.x, avatar.width, avatar.height])
 
@@ -695,8 +695,12 @@ test.describe('the items panel of a group', () => {
     await expect(card).toContainText(`#3 ${TOPIC}`)
     const closed = page.locator('[data-delegation-panel-bucket="done"]')
     await expect(closed.locator('[data-delegation-panel-row]')).toContainText('#1')
-    await expect(row.locator('[data-participant="bot_ava"] img')).toBeVisible()
-    await expect(row.locator('[data-participant="bot_ben"] img')).toBeVisible()
+    // Both bots take part as one square split between them, in the place of one face.
+    const square = row.locator('[data-delegation-item-faces] [data-avatar-mosaic]')
+    await expect(square).toHaveCount(1)
+    await expect(square).toHaveAttribute('data-mosaic-grid', '2x1')
+    await expect(square.locator('[data-mosaic-member="bot_ava"] img')).toBeVisible()
+    await expect(square.locator('[data-mosaic-member="bot_ben"] img')).toBeVisible()
 
     await row.locator('[data-delegation-item-open]').click()
     const pane = page.locator('[data-delegation-item]')
