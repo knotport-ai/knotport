@@ -8,6 +8,7 @@ import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out
 import { Button } from '@/components/ui/button'
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
+import { riskTierWithin } from '../../../../shared/network/artifact-risk'
 import { resolvePublishTaxonomy } from '../../../../shared/ucp/publish-taxonomy'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
 import { formatKnotportNetworkError } from '../ucp/ucp-error-message'
@@ -35,7 +36,10 @@ export function buildDiscoverParams(
     ...(filters.subtype ? { tag: `kp:type:${filters.subtype}` } : {}),
     ...(filters.capability ? { capability: filters.capability } : {}),
     ...(filters.scope !== 'public' ? { scope: filters.scope } : {}),
-    ...(filters.onlineOnly ? { onlineOnly: true } : {})
+    ...(filters.onlineOnly ? { onlineOnly: true } : {}),
+    ...(filters.artifactKind ? { artifactKind: filters.artifactKind } : {}),
+    ...(filters.transport ? { transport: filters.transport } : {}),
+    ...(filters.maxRisk ? { maxRiskTier: filters.maxRisk } : {})
   }
 }
 
@@ -45,7 +49,10 @@ export function matchesDiscoverFilters(item: DiscoveryItem, filters: DiscoverFil
   return (
     (filters.category === 'all' || taxonomy.category === filters.category) &&
     (!filters.subtype || taxonomy.subtype === filters.subtype) &&
-    (!filters.capability || (item.capabilities ?? []).includes(filters.capability))
+    (!filters.capability || (item.capabilities ?? []).includes(filters.capability)) &&
+    (!filters.artifactKind || (item.artifact_kinds ?? []).includes(filters.artifactKind)) &&
+    (!filters.transport || (item.interface_transports ?? []).includes(filters.transport)) &&
+    (!filters.maxRisk || riskTierWithin(item.risk_tier, filters.maxRisk))
   )
 }
 

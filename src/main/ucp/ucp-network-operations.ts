@@ -17,6 +17,13 @@ import {
   type BuyerNegotiationItem,
   type BuyerUcpToolResult
 } from './buyer-ucp-tools'
+import {
+  ExternalInspectRefused,
+  inspectExternalUcp,
+  isExternalHttpsAddress,
+  type ExternalUcpInspection
+} from './external-ucp-inspect'
+import { createNetworkArtifactService } from './network-artifact-service'
 import type { UcpCloudClient } from './ucp-cloud-client'
 import type { UcpCloudCallAuth } from './ucp-cloud-commerce-client'
 
@@ -24,6 +31,8 @@ export type UcpCloudAccess = {
   cloud: UcpCloudClient
   resolveAuth: () => Promise<SyncAuth>
   resolveOptionalAuth: () => Promise<UcpCloudCallAuth>
+  /** The fetch anonymous reads of other sites and artifact uploads go through. */
+  fetchImpl?: typeof globalThis.fetch
 }
 
 /** A buyer or share-link failure the CLI and window show as is. */
@@ -87,6 +96,23 @@ function unwrap<T>(result: BuyerUcpToolResult<T>): { ok: true } & T {
   return result
 }
 
+async function inspectExternal(
+  access: UcpCloudAccess,
+  address: string,
+  includeDocuments?: boolean
+): Promise<ExternalUcpInspection> {
+  try {
+    return await inspectExternalUcp({ fetchImpl: access.fetchImpl ?? globalThis.fetch }, address, {
+      includeDocuments
+    })
+  } catch (error) {
+    if (error instanceof ExternalInspectRefused) {
+      throw new UcpOperationError(error.code, error.message)
+    }
+    throw error
+  }
+}
+
 const IS_ADDRESS = /^(?:knotport:\/\/|https:\/\/)/i
 
 /** A resource ID as given, or the ID a `knotport://` / HTTPS address resolves to. */
@@ -119,9 +145,20 @@ export function createUcpNetworkOperations(access: UcpCloudAccess) {
   })
 
   return {
-    /** Resolve, read the profile (anonymously off the Knotport origin), and intersect capabilities. */
-    inspect: async (args: { address: string; token?: string; requiredCapability?: string }) =>
-      unwrap(await buyer.ucp_inspect_resource(args)),
+    /** Resolve, read the profile (anonymously off the Knotport origin), and intersect capabilities;
+     *  a site outside Knotport is read from its well-known documents, with no credential. */
+    inspect: async (args: {
+      address: string
+      token?: string
+      requiredCapability?: string
+      includeDocuments?: boolean
+    }) =>
+      isExternalHttpsAddress(args.address)
+        ? inspectExternal(access, args.address, args.includeDocuments)
+        : unwrap(await buyer.ucp_inspect_resource(args)),
+
+    /** Machine artifacts: envelope preview, publish, and the immutable version history. */
+    artifacts: createNetworkArtifactService(access),
 
     startNegotiation: async (args: {
       address: string

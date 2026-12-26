@@ -13,6 +13,18 @@ afterEach(() => {
   cleanup()
 })
 
+/** No artifact versions and no share links, so a listing test never reaches the runtime. */
+const LISTING_ONLY = {
+  listVersions: vi.fn().mockResolvedValue({ versions: [] }),
+  getVersion: vi.fn(),
+  shareLinks: { list: vi.fn().mockResolvedValue([]), create: vi.fn(), revoke: vi.fn() }
+}
+
+/** Radix tabs switch on pointer down, not on click. */
+function openSection(name: string): void {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
+}
+
 const SAMPLE_RESOURCE: NetworkResource = {
   resource_id: 'res_coffee_01',
   owner_kind: 'account',
@@ -113,8 +125,10 @@ describe('UcpResourceInspectorDialog', () => {
       <I18nProvider>
         <UcpResourceInspectorDialog
           open
+          {...LISTING_ONLY}
           initialResource={SAMPLE_RESOURCE}
           isOwner
+          initialSection="activity"
           getResourceAnalytics={getAnalytics}
           verifyDomain={verifyDomain}
           onDelegateDnsToAgent={delegateDns}
@@ -141,6 +155,7 @@ describe('UcpResourceInspectorDialog', () => {
     })
 
     // Delegate DNS setup to Agent passes exact domain, CNAME, TXT verification token, and verify command
+    openSection('Access & terms')
     fireEvent.click(screen.getByRole('button', { name: 'Let Agent configure DNS' }))
     await waitFor(() => {
       expect(delegateDns).toHaveBeenCalledTimes(1)
@@ -188,12 +203,14 @@ describe('UcpResourceInspectorDialog', () => {
       <I18nProvider>
         <UcpResourceInspectorDialog
           open
+          {...LISTING_ONLY}
           initialResource={{
             ...SAMPLE_RESOURCE,
             custom_domain: null,
             custom_domain_status: 'none'
           }}
           isOwner
+          initialSection="activity"
           getResourceAnalytics={vi.fn().mockResolvedValue(emptyAnalytics)}
         />
       </I18nProvider>
@@ -206,6 +223,7 @@ describe('UcpResourceInspectorDialog', () => {
         )
       ).toBeTruthy()
     })
+    openSection('Access & terms')
     expect(screen.getByRole('button', { name: 'Add custom domain' })).toBeTruthy()
   })
 
@@ -232,6 +250,7 @@ describe('UcpResourceInspectorDialog', () => {
       <I18nProvider>
         <UcpResourceInspectorDialog
           open
+          {...LISTING_ONLY}
           initialResource={{
             ...SAMPLE_RESOURCE,
             resource_id: 'res_skill_01',
@@ -264,6 +283,7 @@ describe('UcpResourceInspectorDialog', () => {
       <I18nProvider>
         <UcpResourceInspectorDialog
           open
+          {...LISTING_ONLY}
           initialResource={SAMPLE_RESOURCE}
           isOwner
           getResourceAnalytics={vi.fn().mockResolvedValue(emptyAnalytics)}

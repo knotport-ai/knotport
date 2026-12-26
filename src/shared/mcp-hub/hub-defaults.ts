@@ -34,6 +34,7 @@ export const EXTERNAL_CLIENT_DEFAULT_MODES: Readonly<
   knotport_chat: 'ask_on_write',
   knotport_tasks: 'ask_on_write',
   knotport_collab: 'ask_on_write',
+  knotport_network: 'ask_on_write',
   host_mcp: 'off'
 }
 

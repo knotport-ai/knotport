@@ -47,6 +47,20 @@ describe('buildUcpResourceBotBrief', () => {
   })
 })
 
+describe('buildUcpResourceBotBrief negotiate', () => {
+  it('carries the artifact facts and asks for a draft the owner agrees to first', () => {
+    const brief = buildUcpResourceBotBrief({
+      title: 'PDF tools',
+      uri: 'knotport://owner/pdf-tools',
+      artifact: 'pdf-tools · wasm · @1.1.0 · sha256:3f9a1c0b2d4e · R2',
+      intent: 'negotiate'
+    })
+    expect(brief).toContain('artifact: pdf-tools · wasm · @1.1.0 · sha256:3f9a1c0b2d4e · R2')
+    expect(brief).toContain('only after I agree')
+    expect(brief).not.toContain('Tell me what it can do')
+  })
+})
+
 describe('buildNetworkSearchBotBrief', () => {
   it('quotes the query and asks before committing', () => {
     expect(buildNetworkSearchBotBrief('  blue mugs ')).toContain('"blue mugs"')

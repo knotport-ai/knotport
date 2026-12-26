@@ -30,7 +30,40 @@ type InspectManifestResult = {
   intersection: { capabilities?: Record<string, unknown> } & Record<string, unknown>
 }
 
-function formatManifest(result: InspectManifestResult): string {
+type ExternalInspectResult = {
+  kind: 'external'
+  origin: string
+  ucp: { status: string }
+  agentCard: { status: string }
+  summary: {
+    name?: string
+    capabilities: { name: string }[]
+    skills: { id: string }[]
+    endpoints: string[]
+  }
+}
+
+/** A site outside Knotport: what its well-known documents claim, labelled as its own words. */
+function formatExternalManifest(result: ExternalInspectResult): string {
+  const { summary } = result
+  return [
+    `Well-known documents of ${result.origin} (untrusted, as the site describes itself)`,
+    `UCP profile: ${result.ucp.status} | Agent card: ${result.agentCard.status}`,
+    ...(summary.name ? [`Name: ${summary.name}`] : []),
+    `Capabilities: ${summary.capabilities.map((entry) => entry.name).join(', ') || 'none'}`,
+    `Skills: ${summary.skills.map((entry) => entry.id).join(', ') || 'none'}`,
+    `Endpoints: ${summary.endpoints.join(', ') || 'none'}`
+  ].join('\n')
+}
+
+const isExternalResult = (
+  result: InspectManifestResult | ExternalInspectResult
+): result is ExternalInspectResult => 'kind' in result && result.kind === 'external'
+
+function formatManifest(result: InspectManifestResult | ExternalInspectResult): string {
+  if (isExternalResult(result)) {
+    return formatExternalManifest(result)
+  }
   const offered = Object.keys(result.manifest.ucp.capabilities)
   const shared = Object.keys(result.intersection.capabilities ?? {})
   return [
@@ -50,13 +83,19 @@ export const handleNetworkInspect: CommandHandler = async (ctx) => {
     )
   }
   const token = stringFlag(ctx, 'token')
-  if (booleanFlag(ctx, 'manifest')) {
+  // A site outside Knotport has no listing to resolve, only its well-known documents.
+  const external =
+    /^https:\/\//i.test(target) && !/^https:\/\/(?:www\.)?knotport\.com(?:[/?#]|$)/i.test(target)
+  if (booleanFlag(ctx, 'manifest') || external) {
     const capability = stringFlag(ctx, 'capability')
-    const response = await ctx.client.call<InspectManifestResult>('ucp.resources.inspect', {
-      address: target,
-      ...(token ? { token } : {}),
-      ...(capability ? { requiredCapability: capability } : {})
-    })
+    const response = await ctx.client.call<InspectManifestResult | ExternalInspectResult>(
+      'ucp.resources.inspect',
+      {
+        address: target,
+        ...(token ? { token } : {}),
+        ...(capability ? { requiredCapability: capability } : {})
+      }
+    )
     printResult(response, ctx.json, formatManifest)
     return
   }

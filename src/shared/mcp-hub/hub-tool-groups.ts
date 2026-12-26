@@ -16,6 +16,7 @@ export const HUB_TOOL_GROUPS = [
   'knotport_chat',
   'knotport_tasks',
   'knotport_collab',
+  'knotport_network',
   'host_mcp'
 ] as const
 
@@ -40,6 +41,7 @@ const GROUP_NAMES: Readonly<Record<HubToolGroup, string>> = {
   knotport_chat: 'Knotport chats',
   knotport_tasks: 'Knotport tasks',
   knotport_collab: 'Knotport Projects',
+  knotport_network: 'Knotport Network',
   host_mcp: 'Other MCP servers'
 }
 

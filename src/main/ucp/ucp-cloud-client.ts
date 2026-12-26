@@ -27,6 +27,7 @@ import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profi
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import type { SyncAuth } from '../people/people-sync-client'
 import { createUcpCloudCommerceMethods, type UcpCloudCallAuth } from './ucp-cloud-commerce-client'
+import { discoverSearchParams, type UcpDiscoverQuery } from './ucp-discover-query'
 import { fetchUcpProfileWith } from './ucp-profile-fetch'
 import {
   buildPublishResourceWirePayload,
@@ -70,17 +71,7 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json().catch(() => null)
 }
 
-export type UcpDiscoverQuery = {
-  q?: string
-  kind?: string
-  capability?: string
-  tag?: string
-  category?: string
-  scope?: 'public' | 'contacts' | 'groups' | 'all'
-  onlineOnly?: boolean
-  limit?: number
-  offset?: number
-}
+export type { UcpDiscoverQuery } from './ucp-discover-query'
 
 export type UcpCloudClient = ReturnType<typeof createUcpCloudClient>
 
@@ -212,34 +203,7 @@ export function createUcpCloudClient(fetchImpl: typeof globalThis.fetch = global
       auth: UcpCloudCallAuth,
       query: UcpDiscoverQuery = {}
     ): Promise<DiscoveryItem[]> => {
-      const params = new URLSearchParams()
-      if (query.q) {
-        params.set('q', query.q)
-      }
-      if (query.kind) {
-        params.set('kind', query.kind)
-      }
-      if (query.capability) {
-        params.set('capability', query.capability)
-      }
-      if (query.tag) {
-        params.set('tag', query.tag)
-      }
-      if (query.category) {
-        params.set('category', query.category)
-      }
-      if (query.scope) {
-        params.set('scope', query.scope)
-      }
-      if (query.onlineOnly) {
-        params.set('online_only', 'true')
-      }
-      if (query.limit !== undefined) {
-        params.set('limit', String(query.limit))
-      }
-      if (query.offset !== undefined) {
-        params.set('offset', String(query.offset))
-      }
+      const params = discoverSearchParams(query)
       const qs = params.size > 0 ? `?${params.toString()}` : ''
       return DiscoverEnvelopeWire.parse(await call(auth, 'GET', `/v1/network/discover${qs}`)).items
     },

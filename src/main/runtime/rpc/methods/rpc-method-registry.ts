@@ -102,6 +102,7 @@ import { CLIENT_UI_METHODS } from './client-state/client-ui'
 import { LOCAL_DESKTOP_PREFERENCE_METHODS } from './client-state/local-desktop-preferences'
 import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'
 import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
+import { NETWORK_ARTIFACT_METHODS } from './ucp/network-artifact-methods'
 import { UCP_METHODS } from './ucp/ucp-methods'
 import { COLLABORATION_BOT_OUTPUT_METHODS } from './collaboration/collaboration-bot-output-methods'
 import { SECURITY_DEVICE_AUTHORITY_METHODS } from './security/device-authority-methods'
@@ -212,6 +213,7 @@ const SERVICE_RPC_METHODS = [
   ...LOCAL_DESKTOP_PREFERENCE_METHODS,
   ...NATIVE_CHAT_METHODS,
   ...UCP_METHODS,
+  ...NETWORK_ARTIFACT_METHODS,
   ...COLLABORATION_BOT_OUTPUT_METHODS,
   ...P2P_METHODS,
   ...COS_METHODS,

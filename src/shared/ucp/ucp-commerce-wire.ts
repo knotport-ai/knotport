@@ -2,6 +2,7 @@
 // matching `knotport-server` Phase 7a & 7b (`docs/api-phase7a.md`, `docs/api-phase7b.md`).
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { discoveryArtifactFields } from '../network/artifact-registry-wire'
 import {
   CatalogSnapshotWire,
   CustomDomainStatusWire,
@@ -208,7 +209,8 @@ export const DiscoveryItemWire = lazyZodSchema(() =>
     host_online: z.boolean().optional().default(false),
     custom_domain: z.string().nullable().optional(),
     custom_domain_status: CustomDomainStatusWire.optional(),
-    metadata: z.record(z.string(), z.unknown()).optional()
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    ...discoveryArtifactFields()
   })
 )
 export type DiscoveryItem = z.infer<typeof DiscoveryItemWire>

@@ -275,6 +275,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   group(['ucp.'], async () => (await import('./ucp/ucp-methods')).UCP_METHODS),
   group(
+    ['network.envelope.', 'network.artifacts.', 'network.versions.'],
+    async () => (await import('./ucp/network-artifact-methods')).NETWORK_ARTIFACT_METHODS
+  ),
+  group(
     ['collaboration.'],
     async () =>
       (await import('./collaboration/collaboration-bot-output-methods'))

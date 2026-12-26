@@ -18,6 +18,7 @@ const NEEDS_NO_ACCOUNT: ReadonlySet<HubToolGroup> = new Set([
   'knotport_chat',
   'knotport_tasks',
   'knotport_collab',
+  'knotport_network',
   'host_mcp'
 ])
 

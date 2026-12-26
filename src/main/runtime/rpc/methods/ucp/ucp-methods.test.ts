@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -146,6 +146,20 @@ describe('ucp.resources.publish and update', () => {
       )
     ).rejects.toBeInstanceOf(ArtifactSharingDisabledError)
     expect(service.publishResource).not.toHaveBeenCalled()
+  })
+
+  it('refuses inline content that carries a credential before staging it', async () => {
+    const secret = ['ghp', '0123456789abcdefABCDEF0123456789abcd'].join('_')
+    await expect(
+      call('ucp.resources.publish', { ...PUBLISH, inlineContent: `token: ${secret}\n` })
+    ).rejects.toThrow(/preflight/)
+    expect(service.publishResource).not.toHaveBeenCalled()
+    expect(readdirSync(state.stagingDir)).toEqual([])
+  })
+
+  it('only warns about script in content this machine serves itself', async () => {
+    await call('ucp.resources.publish', { ...PUBLISH, inlineContent: '<script>go()</script>\n' })
+    expect(service.publishResource).toHaveBeenCalled()
   })
 
   it('stages inline content in the app staging folder, never the caller cwd', async () => {

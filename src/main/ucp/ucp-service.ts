@@ -49,6 +49,7 @@ export type UcpServiceDeps = {
   resolveAuth: () => Promise<SyncAuth>
   resolvePublicBaseUrl?: () => string
   resolveLocalNodeId?: () => string
+  fetchImpl?: typeof globalThis.fetch
 }
 
 export type PublishResourceWithBindingInput = UcpPublishResourceInput & {
@@ -296,8 +297,7 @@ export class UcpService {
   /** Buyer inspect and negotiation, share links and the seller's checkout read. */
   network(): UcpNetworkOperations {
     this.networkOperations ??= createUcpNetworkOperations({
-      cloud: this.deps.cloud,
-      resolveAuth: this.deps.resolveAuth,
+      ...this.deps,
       resolveOptionalAuth: () => this.resolveOptionalAuth()
     })
     return this.networkOperations

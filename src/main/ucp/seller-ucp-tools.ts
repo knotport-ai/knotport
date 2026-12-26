@@ -1,5 +1,6 @@
 // Seller-side UCP publishing helper and Zod schema so Bots and Agents can publish
-// Content (page/docs/files) or Services (store/booking/saas_api/skill_mcp) without manual UI clicks.
+// Content (page/docs/files) or Services (store/booking/saas_api/skill_mcp) without manual UI clicks,
+// and `network_publish`, which publishes anything as a machine artifact through the gated RPC.
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -22,10 +23,11 @@ import {
 } from '../../shared/ucp/ucp-resource-defaults'
 import type { NetworkResource, ResourceOwnerKind } from '../../shared/ucp/ucp-wire'
 import type { LocalResourceBinding } from './local-resource-bindings'
+import { NETWORK_PUBLISH_TOOL_DEFINITION } from './network-publish-tool'
 import { UcpCloudRequestError } from './ucp-cloud-client'
 import type { PublishResourceWithBindingInput, UcpService } from './ucp-service'
 
-export const SELLER_UCP_TOOL_NAMES = ['ucp_publish_resource'] as const
+export const SELLER_UCP_TOOL_NAMES = ['ucp_publish_resource', 'network_publish'] as const
 export type SellerUcpToolName = (typeof SELLER_UCP_TOOL_NAMES)[number]
 
 export const PublishResourceFromAgentArgsSchema = lazyZodSchema(() =>
@@ -61,7 +63,8 @@ export const SELLER_UCP_TOOL_DEFINITIONS = [
     description:
       'Publish a local file, store database, website, or tool directly to the Knotport Network and return its canonical knotport:// and https://knotport.com/ addresses.',
     inputSchema: PublishResourceFromAgentArgsSchema
-  }
+  },
+  NETWORK_PUBLISH_TOOL_DEFINITION
 ] as const
 
 export type SellerUcpToolError = {

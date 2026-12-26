@@ -9,6 +9,10 @@ export type UcpResourceBotBriefInput = {
   summary?: string | null
   capabilities?: readonly string[]
   ownerName?: string | null
+  /** The published version's machine facts, one line (kinds, version, digest, risk). */
+  artifact?: string | null
+  /** `negotiate` asks the Bot to draft a negotiation for the owner to check before it is sent. */
+  intent?: 'help' | 'negotiate'
 }
 
 const TAG = 'untrusted_network_resource'
@@ -35,7 +39,8 @@ export function buildUcpResourceBotBrief(input: UcpResourceBotBriefInput): strin
     ...(address ? [`address: ${address}`] : []),
     ...(input.httpsUrl ? [`link: ${fenceSafe(input.httpsUrl, 512)}`] : []),
     ...(input.summary ? [`summary: ${fenceSafe(input.summary, 600)}`] : []),
-    ...(capabilities.length > 0 ? [`capabilities: ${capabilities.join(', ')}`] : [])
+    ...(capabilities.length > 0 ? [`capabilities: ${capabilities.join(', ')}`] : []),
+    ...(input.artifact ? [`artifact: ${fenceSafe(input.artifact, 200)}`] : [])
   ]
   const inspect = address
     ? `Start with \`knotport network inspect ${address} --manifest --json\` to read what it offers.`
@@ -45,7 +50,9 @@ export function buildUcpResourceBotBrief(input: UcpResourceBotBriefInput): strin
     `<${TAG}>`,
     ...fields,
     `</${TAG}>`,
-    `${inspect} Tell me what it can do for me, and ask me before you start a negotiation, accept terms or do anything that commits me.`
+    input.intent === 'negotiate'
+      ? `${inspect} Then draft the lines and terms you would offer and show them to me; open the negotiation with \`knotport network negotiate start\` only after I agree, and leave any order for me to approve.`
+      : `${inspect} Tell me what it can do for me, and ask me before you start a negotiation, accept terms or do anything that commits me.`
   ].join('\n')
 }
 

@@ -9,10 +9,12 @@ import {
   resolvePublishTaxonomy,
   type ServiceDeliveryInterface
 } from '../../../../shared/ucp/publish-taxonomy'
+import { isArtifactDiscoveryItem } from '../../../../shared/network/artifact-discovery-facts'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
 import { getDeliveryInterfaceLabel, getPublishSubtypeShortLabel } from '../ucp/ucp-format'
 import { UcpCapabilityChips } from '../ucp/UcpCapabilityChips'
 import { openArtifactInBrowser } from './artifact-link-actions'
+import { ArtifactsDiscoverMachineCard } from './ArtifactsDiscoverMachineCard'
 
 const CARD_INTERFACE_CHIPS: readonly ServiceDeliveryInterface[] = ['skill', 'mcp', 'web']
 
@@ -34,19 +36,30 @@ export function discoveryOffersUcp(item: DiscoveryItem): boolean {
   )
 }
 
-export function ArtifactsDiscoverRow({
-  item,
-  copied,
-  onCopy,
-  activeCapability,
-  onSelectCapability
-}: {
+type DiscoverRowProps = {
   item: DiscoveryItem
   copied: boolean
   onCopy: (id: string, uri: string) => void
   activeCapability?: string | null
   onSelectCapability?: (capability: string) => void
-}): React.JSX.Element {
+}
+
+/** A versioned artifact gets the machine-first card; a page, store or booking keeps its listing row. */
+export function ArtifactsDiscoverRow(props: DiscoverRowProps): React.JSX.Element {
+  return isArtifactDiscoveryItem(props.item) ? (
+    <ArtifactsDiscoverMachineCard {...props} offersUcp={discoveryOffersUcp(props.item)} />
+  ) : (
+    <ListingDiscoverRow {...props} />
+  )
+}
+
+function ListingDiscoverRow({
+  item,
+  copied,
+  onCopy,
+  activeCapability,
+  onSelectCapability
+}: DiscoverRowProps): React.JSX.Element {
   const t = useTranslate()
   const handle = formatPublisherHandle(item)
   const taxonomy = resolvePublishTaxonomy(item)

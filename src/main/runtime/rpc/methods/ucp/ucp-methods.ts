@@ -1,4 +1,6 @@
-import { defineMethod } from '../../core'
+import { scanLocalPublishPreflight } from '../../../../network/preflight-local-publish'
+import { ArtifactPreflightBlockedError } from '../../../../ucp/network-artifact-service'
+import { defineMethod, InvalidArgumentError } from '../../core'
 import { currentUcpApprovalFollower } from '../../../../ucp/ucp-approval-runtime'
 import {
   networkStagingDir,
@@ -45,6 +47,10 @@ export const UCP_METHODS = [
     handler: async ({ inlineContent, ...params }, context) => {
       enforceNetworkPublishPolicy(context, 'ucp.resources.publish', params)
       enforceNetworkSharingPolicy(context, params.visibility_tier)
+      const preflight = await scanLocalPublishPreflight({ ...params, inlineContent })
+      if (!preflight.ok) {
+        throw new InvalidArgumentError(new ArtifactPreflightBlockedError(preflight).message)
+      }
       const localPathOrDsn = inlineContent
         ? await stageInlineNetworkContent(networkStagingDir(), params.resource_slug, inlineContent)
         : params.localPathOrDsn

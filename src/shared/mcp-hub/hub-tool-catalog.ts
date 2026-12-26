@@ -5,6 +5,7 @@ import { HUB_GITHUB_TOOLS } from './hub-github-tools'
 import { HUB_GOOGLE_TOOLS } from './hub-google-tools'
 import { HUB_KNOTPORT_TOOLS } from './hub-knotport-tools'
 import { HUB_LINEAR_TOOLS } from './hub-linear-tools'
+import { HUB_NETWORK_TOOLS } from './hub-network-tools'
 import type { HubToolGroup } from './hub-tool-groups'
 import type { HubToolSpec } from './hub-tool-spec'
 
@@ -13,7 +14,8 @@ export const HUB_TOOL_CATALOG: readonly HubToolSpec[] = [
   ...HUB_GITHUB_TOOLS,
   ...HUB_LINEAR_TOOLS,
   ...HUB_APPLE_TOOLS,
-  ...HUB_KNOTPORT_TOOLS
+  ...HUB_KNOTPORT_TOOLS,
+  ...HUB_NETWORK_TOOLS
 ]
 
 const BY_NAME: ReadonlyMap<string, HubToolSpec> = new Map(

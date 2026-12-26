@@ -130,7 +130,7 @@ export const MCP_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'auto lets the agent write without asking, and an apple- group opens data on this Mac, so both need your confirmation in an interactive terminal: --yes alone is refused elsewhere. You can also change them in Settings → Connections.',
       'auto on github also needs a --repo allowlist.',
-      'Groups: gmail, google_calendar, google_drive, github, linear, apple-calendar, apple-reminders, apple-contacts, knotport_chat, knotport_tasks, knotport_collab, host_mcp.'
+      'Groups: gmail, google_calendar, google_drive, github, linear, apple-calendar, apple-reminders, apple-contacts, knotport_chat, knotport_tasks, knotport_collab, knotport_network, host_mcp.'
     ],
     flagHelp: {
       repo: '--repo <owner/name>     A repository it may write to; repeatable',
