@@ -112,7 +112,7 @@ export function TaskPageLinearIssueTable({
               }
             }}
             className={cn(
-              'group/row grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rail-page-row-gutter py-2 text-left transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:grid-cols-[var(--linear-grid-template)]',
+              'group/row grid min-h-12 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rail-page-row-gutter py-2 text-start transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:grid-cols-[var(--linear-grid-template)]',
               LIST_TABLE_ROW_HIGHLIGHT_CLASS,
               selected && LIST_TABLE_ROW_SELECTED_CLASS
             )}
@@ -228,7 +228,7 @@ export function TaskPageLinearIssueTable({
             {effectiveLinearDisplayProperties.has('updated') ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div className="block min-w-0 truncate text-[12px] text-muted-foreground max-lg:!hidden">
+                  <div className="block min-w-0 truncate text-end text-[12px] text-muted-foreground tabular-nums max-lg:!hidden">
                     {formatRelativeTime(issue.updatedAt)}
                   </div>
                 </TooltipTrigger>

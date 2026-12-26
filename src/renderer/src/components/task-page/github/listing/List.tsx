@@ -130,7 +130,7 @@ export function TaskPageGitHubList({
           ) : (
             <span>{t('auto.components.TaskPage.154b0fa623', 'Status')}</span>
           )}
-          <span>{t('auto.components.TaskPage.f362667d55', 'Updated')}</span>
+          <span className="justify-end">{t('auto.components.TaskPage.f362667d55', 'Updated')}</span>
           <span />
         </div>
 

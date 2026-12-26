@@ -831,11 +831,9 @@ src/components/task-page/linear/item-drawer/linear-item-drawer-edit-controls.tsx
 src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b079acf12bc2
 src/components/task-page/linear/item-drawer/linear-item-drawer-edit-properties-layout.tsx border b189b7032bb7
 src/components/task-page/linear/item-drawer/linear-item-drawer-sheet.tsx border 79abbeb2ce17
-src/components/task-page/linear/projects/ProjectList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/projects/ProjectOverview.tsx border 04fc2c2c3d14
 src/components/task-page/linear/projects/linear-project-overview-content.tsx border a2c3da674159
 src/components/task-page/linear/projects/linear-project-table-content.tsx border f6f5f5d54dbb
-src/components/task-page/linear/views/CustomViewList.tsx border 04fc2c2c3d14
 src/components/task-page/linear/views/CustomViewProjects.tsx border 04fc2c2c3d14
 src/components/terminal-pane/errors/TerminalErrorToast.tsx border 4e7b45a4da14
 src/components/terminal-pane/titles/TerminalRecentImages.tsx border 55e8dee041bc

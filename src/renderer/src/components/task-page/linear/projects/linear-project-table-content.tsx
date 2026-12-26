@@ -66,6 +66,10 @@ function LinearProjectStatusBadge({
   )
 }
 
+/** The projects table's columns, shared by its header and rows so they can never drift apart. */
+export const LINEAR_PROJECT_TABLE_COLUMNS =
+  'grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px]'
+
 function LinearProjectTableSkeleton(): React.JSX.Element {
   return (
     <div className="divide-y divide-border/50">
@@ -73,7 +77,8 @@ function LinearProjectTableSkeleton(): React.JSX.Element {
         <div
           key={index}
           className={cn(
-            'grid gap-3 px-3 py-3 grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px]',
+            'grid gap-3 px-3 py-3',
+            LINEAR_PROJECT_TABLE_COLUMNS,
             LIST_TABLE_SPAN_TRACKS_CLASS
           )}
         >
@@ -164,7 +169,8 @@ export function LinearProjectTableContent({
               }
             }}
             className={cn(
-              'group/row grid min-h-12 cursor-pointer grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px] items-center gap-3 px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'group/row grid min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-start transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              LINEAR_PROJECT_TABLE_COLUMNS,
               LIST_TABLE_SPAN_TRACKS_CLASS,
               LIST_TABLE_ROW_HIGHLIGHT_CLASS,
               selected && LIST_TABLE_ROW_SELECTED_CLASS
@@ -207,7 +213,7 @@ export function LinearProjectTableContent({
             <span className="truncate text-[12px] text-muted-foreground">
               {linearProjectDateLabel(project.targetDate, t, intlLocale)}
             </span>
-            <span className="text-[12px] text-muted-foreground">
+            <span className="text-end text-[12px] text-muted-foreground tabular-nums">
               {typeof project.issueCount === 'number'
                 ? project.issueCount
                 : typeof project.scope === 'number'

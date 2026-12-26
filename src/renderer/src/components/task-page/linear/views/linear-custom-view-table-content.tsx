@@ -18,6 +18,10 @@ import {
   linearProjectWorkspaceLabel
 } from '../projects/linear-project-presentation'
 
+/** The custom views table's columns, shared by its header and rows so they can never drift apart. */
+export const LINEAR_CUSTOM_VIEW_TABLE_COLUMNS =
+  'grid-cols-[minmax(220px,1.5fr)_120px_120px_120px_130px_60px]'
+
 export type LinearCustomViewTableContentProps = {
   views: LinearCustomViewSummary[]
   loading: boolean
@@ -35,7 +39,8 @@ function LinearCustomViewTableSkeleton(): React.JSX.Element {
         <div
           key={index}
           className={cn(
-            'grid gap-3 px-3 py-3 grid-cols-[minmax(220px,1.5fr)_120px_120px_120px_130px_60px]',
+            'grid gap-3 px-3 py-3',
+            LINEAR_CUSTOM_VIEW_TABLE_COLUMNS,
             LIST_TABLE_SPAN_TRACKS_CLASS
           )}
         >
@@ -116,7 +121,8 @@ export function LinearCustomViewTableContent({
               }
             }}
             className={cn(
-              'group/row grid min-h-12 cursor-pointer grid-cols-[minmax(220px,1.5fr)_120px_120px_120px_130px_60px] items-center gap-3 px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'group/row grid min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-start transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              LINEAR_CUSTOM_VIEW_TABLE_COLUMNS,
               LIST_TABLE_SPAN_TRACKS_CLASS,
               LIST_TABLE_ROW_HIGHLIGHT_CLASS,
               selected && LIST_TABLE_ROW_SELECTED_CLASS
@@ -148,7 +154,7 @@ export function LinearCustomViewTableContent({
               {linearProjectUnknownText(view.owner ?? view.creator) ??
                 t('auto.components.linear.project.view.surfaces.20b9d09b7d', 'Unknown')}
             </span>
-            <span className="truncate text-[12px] text-muted-foreground">
+            <span className="truncate text-end text-[12px] text-muted-foreground tabular-nums">
               {view.updatedAt
                 ? linearProjectDateLabel(view.updatedAt, t, intlLocale)
                 : t('auto.components.linear.project.view.surfaces.20b9d09b7d', 'Unknown')}

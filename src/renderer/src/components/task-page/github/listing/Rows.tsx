@@ -230,7 +230,7 @@ export function TaskPageGitHubRows({
               )}
 
               <div
-                className="flex items-center text-2xs tabular-nums text-muted-foreground"
+                className="flex items-center justify-end text-2xs tabular-nums text-muted-foreground"
                 title={new Date(item.updatedAt).toLocaleString(intlLocale)}
               >
                 {formatRelativeTime(item.updatedAt)}
