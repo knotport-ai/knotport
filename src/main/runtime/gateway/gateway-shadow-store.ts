@@ -12,13 +12,13 @@ import {
   type GatewayChange,
   type GatewayCursor,
   type GatewayEventFrame,
-  type GatewaySnapshot,
-  type GatewayTask
+  type GatewaySnapshot
 } from '../../../shared/gateway/gateway-v1'
 import Database from '../../sqlite/sync-database'
 import { gatewayShadowSchema } from './gateway-shadow-schema'
 import { GatewayAlertOutbox } from './gateway-alert-outbox'
 import type { GatewayShadowScope } from './gateway-shadow'
+import { factKey, factOfRecord, recorded, type GatewayFact } from './gateway-shadow-facts'
 import {
   GatewayCommandLedger,
   commandReceiptChange,
@@ -26,14 +26,6 @@ import {
   type GatewayCommandFinish,
   type GatewayStartedTask
 } from './gateway-command-ledger'
-
-export type GatewayFact =
-  | { kind: 'task'; task: GatewayTask }
-  | { kind: 'attention'; attention: GatewayAttention }
-
-function factKey(fact: GatewayFact): string {
-  return JSON.stringify([fact.kind, fact.kind === 'task' ? fact.task.id : fact.attention.id])
-}
 
 export class GatewayShadowStore {
   private readonly db: Database
@@ -144,11 +136,7 @@ export class GatewayShadowStore {
           .prepare('SELECT record FROM gateway_projection WHERE scope = ?')
           .all(scope)
           .map((row) => {
-            const record = GatewayRecordSchema.parse(JSON.parse(String(row.record)))
-            const fact: GatewayFact =
-              record.kind === 'task'
-                ? { kind: 'task', task: record.task }
-                : { kind: 'attention', attention: record.attention }
+            const fact = factOfRecord(GatewayRecordSchema.parse(JSON.parse(String(row.record))))
             return [factKey(fact), fact] as const
           })
       )
@@ -164,7 +152,7 @@ export class GatewayShadowStore {
       for (const key of [...new Set([...current.keys(), ...prior.keys()])].sort()) {
         const before = prior.get(key)
         const after = current.get(key)
-        if (after && !isDeepStrictEqual(before, after)) {
+        if (after && !isDeepStrictEqual(before, recorded(after))) {
           this.put(scope, after, audience)
         } else if (before && !after) {
           this.remove(
@@ -255,13 +243,17 @@ export class GatewayShadowStore {
     // An attention's alert id survives revisions, temporary removals, and history pruning.
     // Every projection update still has its own ordered envelope id.
     const attentionIdentity = fact.kind === 'attention' ? this.attentionIdentity(id, eventId) : {}
-    const record = GatewayRecordSchema.parse({ ...fact, ...attentionIdentity, revision: sequence })
+    const record = GatewayRecordSchema.parse({
+      ...recorded(fact),
+      ...attentionIdentity,
+      revision: sequence
+    })
     this.db
       .prepare(`INSERT INTO gateway_projection (scope, kind, id, record) VALUES (?, ?, ?, ?)
         ON CONFLICT (scope, kind, id) DO UPDATE SET record = excluded.record`)
       .run(scope, record.kind, id, JSON.stringify(record))
     this.append(sequence, { type: 'upsert', record }, eventId)
-    if (this.alertsEnabled) {
+    if (this.alertsEnabled && !(fact.kind === 'attention' && fact.alert === false)) {
       this.alerts.enqueue(
         this.sourceGatewayId,
         eventId,

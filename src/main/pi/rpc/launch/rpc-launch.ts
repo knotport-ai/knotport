@@ -78,6 +78,7 @@ export function piRpcSessionlessEnvironment(env: Readonly<Record<string, string>
 }
 
 const PI_READ_TOOLS = ['read', 'grep', 'find', 'ls'] as const
+const PI_EDIT_TOOLS = [...PI_READ_TOOLS, 'edit', 'write'] as const
 // A limited run is refused any other tool selection, which could widen it.
 const PI_TOOL_SELECTION_FLAGS = [
   '--tools',
@@ -91,17 +92,23 @@ const PI_TOOL_SELECTION_FLAGS = [
   '--no-mcp'
 ]
 
-export type PiToolLimit = 'read' | 'none'
+export type PiToolLimit = 'read' | 'edit' | 'none'
 
 // A run limited to some tools also turns MCP off, which --no-mcp does from Pi 1.0.4.
 const PI_LIMITED_TOOLS_MINIMUM_VERSION = '1.0.4'
 
-/** A look reads only; a reply-only run has no tools. Null runs every tool Pi has. */
+/** A look reads only; a prep run also edits files; a reply-only run has no tools. Null runs every tool Pi has. */
 export function piToolLimit(
   readOnly: ReadOnlySessionMode | null,
   launchVersion: AgentCliVersionCheck
 ): PiToolLimit | null {
-  const tools = toolFreeSession(readOnly) ? 'none' : readOnly ? 'read' : null
+  const tools = toolFreeSession(readOnly)
+    ? 'none'
+    : readOnly === 'goal-prep'
+      ? 'edit'
+      : readOnly
+        ? 'read'
+        : null
   if (
     tools &&
     launchVersion.status === 'ready' &&
@@ -185,6 +192,7 @@ export function buildPiRpcLaunch(options: PiRpcLaunchOptions): ProviderProcessLa
       ...(options.skillDirs ?? []).flatMap((dir) => ['--skill', dir]),
       // Plain names replace the whole selection, a resumed session's included, and leave MCP tools undeclared.
       ...(options.tools === 'read' ? ['--tools', PI_READ_TOOLS.join(','), '--no-mcp'] : []),
+      ...(options.tools === 'edit' ? ['--tools', PI_EDIT_TOOLS.join(','), '--no-mcp'] : []),
       ...(options.tools === 'none' ? ['--no-tools', '--no-mcp'] : []),
       ...(options.backgroundWork ? ['--extension', options.backgroundWork.extension] : []),
       ...(options.botTools ? ['--extension', options.botTools.extension] : []),

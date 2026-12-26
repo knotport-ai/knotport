@@ -56,18 +56,18 @@ const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
   darwin: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '4f88e6d4218e49a83186f24f44d24cede821546507ba84cc7df42bb817bf146a',
-    'bot:claude:guided': '7bc6b019654a4c4d8a6b1f68aadbca4c6e29ca59eb19d3c7ea16d6546ef65d66',
-    'bot:codex:frontier-native': '49e9cb5e3f2e328267adcf200232b13f239873a14a32f14578037b95b3921122',
-    'bot:codex:guided': 'a1d4a9f2471e7a795f1b545dff262af5b6ed9b3dbbff3228e752247aacd4d30a'
+      '82826923894047c70a50458e2cb7351f18881e97e6720d5e5eb771c33eeea89c',
+    'bot:claude:guided': '110359e5bbd5a25d6a7e850933ee3c07eb2f9d2c5e15ea64f5ff768c00e8208d',
+    'bot:codex:frontier-native': '2cffb26bd1f1a580c12384fa8498129d1388498374f08cda7a7e76ef1a09f2f0',
+    'bot:codex:guided': 'dc2a99f455dfc93a7bcb818d82602cad714be1492c3b2351857df85dd1249054'
   },
   win32: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '9dbef8e634cd17e5481f3a7f2450967f19d0ecd950eb2ea817eccecb5c2b1107',
-    'bot:claude:guided': 'd4983fde26ea6e44bf872f7c5ffee51b6f13e14f0a0097814308b5af4ddfbeda',
-    'bot:codex:frontier-native': '52e08ac9199f1ff9d8be5213d72545e0a507c44521dea17647a6aa24ba100210',
-    'bot:codex:guided': '1a08df073e070d568ceb12473c760b2199113119190d933e292d0d7e59bfec2d'
+      '7d4536c899e79280c26e444ef6efe842106b94c1534007a759f0b581453322aa',
+    'bot:claude:guided': 'e290f112546c6c19f889b3b6f75864228eee7973873096b9aa857a61585a76ac',
+    'bot:codex:frontier-native': '655f5ae60649a345c8bef5a6b9e830c78ee77b713465aff415a7fe0cd36233e7',
+    'bot:codex:guided': '2151c90857d217e6b764104dc6515fabbff032dc4d015609fc379b253c698e15'
   }
 }
 

@@ -57,6 +57,7 @@ import { BotItemCloseNote } from './BotItemCloseNote'
 import { BotItemQuietDeliveryHint, botItemQuietDeliveryId } from './BotItemQuietDelivery'
 import { BotItemAssigneeRow, useBotItemHostOwnership } from './BotItemAssigneeMenu'
 import { BotItemChatLink } from './BotItemChatLink'
+import { BotItemOngoingGoalButton } from './BotItemOngoingGoal'
 import { useBotItemChatTarget } from './use-bot-item-chat-target'
 import { BOT_ITEM_GUTTER as GUTTER } from './bot-item-gutter'
 const NO_FOLDERS: never[] = []
@@ -279,6 +280,7 @@ export function BotItemBody({
                           {item.status === 'canceled' || item.status === 'done' ? (
                             <BotItemCloseNote item={item} />
                           ) : null}
+                          {deleted ? null : <BotItemOngoingGoalButton bot={bot} item={item} />}
                           {quietDelivery && !deleted ? (
                             <BotItemQuietDeliveryHint bot={bot} />
                           ) : null}

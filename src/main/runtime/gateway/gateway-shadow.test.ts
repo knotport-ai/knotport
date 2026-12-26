@@ -16,7 +16,8 @@ import { approvalReportId } from '../orchestration/workers/approvals/worker-appr
 import { GatewayShadow, type GatewayInformation } from './gateway-shadow'
 import { readGatewayOrchestration } from './gateway-shadow-sources'
 import { readGatewayBotItems } from './gateway-bot-item-source'
-import { GatewayShadowStore, type GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
+import { GatewayShadowStore } from './gateway-shadow-store'
 
 const work = (id: string, status: 'ready' | 'running'): GatewayFact => ({
   kind: 'task',
@@ -104,7 +105,7 @@ it('rebuilds from canonical items, work links, tasks and gates after a restart a
       new GatewayShadowStore(projectionPath),
       {
         orchestration: () => readGatewayOrchestration(taskPath, workPath),
-        botItems: () => readGatewayBotItems(itemPath, 20),
+        botItems: () => readGatewayBotItems(itemPath, 20, `${itemPath}-goals`),
         structuredPrompts: () => [],
         sharedBotApprovals: () => [],
         botChats: () => []

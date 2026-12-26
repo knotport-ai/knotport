@@ -76,6 +76,11 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
       fontScale={fontScale}
     />
   ),
+  // Goals are answered on the computer, or on the item a proposal rides on; here each card is the host's line.
+  goalConfirm: () => null,
+  goalSuggested: () => null,
+  goalDigest: () => null,
+  goalUrgent: () => null,
   toolAdded: (added, { timestamp, fontScale }) => (
     <MobileBotToolAddedCard added={added} timestamp={timestamp} fontScale={fontScale} />
   ),

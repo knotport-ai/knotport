@@ -11,6 +11,7 @@ import { BOT_SLACK_METHODS } from './bots-slack'
 import { BOT_LINEAR_METHODS } from './bots-linear'
 import { BOT_GITHUB_METHODS } from './bots-github'
 import { BOT_CONNECT_METHODS } from './bots-connect'
+import { BOT_GOAL_METHODS } from './bots-goals'
 import { BOT_LOOK_AROUND_METHODS } from './bots-look-around'
 import { BOT_MODEL_POLICY_METHODS } from './bots-model-policy'
 import { BOT_LAUNCH_CHOICES_METHOD } from './bots-launch-choices'
@@ -57,6 +58,7 @@ export const BOT_RPC_METHODS = [
   ...BOT_GITHUB_METHODS,
   ...BOT_CONNECT_METHODS,
   ...BOT_LOOK_AROUND_METHODS,
+  ...BOT_GOAL_METHODS,
   ...BOT_MODEL_POLICY_METHODS,
   BOT_LAUNCH_CHOICES_METHOD,
   ...BOT_WORK_METHODS,

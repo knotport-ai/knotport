@@ -6,6 +6,8 @@ import { callBotItemsOp, isBotItemsOp } from '../bot-items-ops'
 import { BotItemsStore } from '../bot-items-store'
 import { callBotWorkOp, isBotWorkOp } from '../bot-work-ops'
 import { BotWorkStore } from '../bot-work-store'
+import { callGoalStoreOp, isGoalStoreOp } from '../goals/goal-store-ops'
+import { GoalStore } from '../goals/goal-store'
 import { BotMemoryIndex, callBotMemoryIndexOp } from '../memory/memory-index'
 import type {
   BotsDbStoreName,
@@ -58,11 +60,24 @@ function openMemory(path: string): OpenStore {
   }
 }
 
+function openGoals(path: string): OpenStore {
+  const store = GoalStore.open(path)
+  return {
+    call: (op, args) =>
+      isGoalStoreOp(op)
+        ? { found: true, value: callGoalStoreOp(store, op, args) }
+        : { found: false },
+    shrinkMemory: () => store.shrinkMemory(),
+    dispose: () => store.dispose()
+  }
+}
+
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   items: openItems,
   work: openWork,
-  memory: openMemory
+  memory: openMemory,
+  goals: openGoals
 }
 
 const opened = new Map<string, OpenStore>()

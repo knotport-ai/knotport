@@ -2,6 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyRateLimitState } from '../../shared/agent-usage/rate-limits/rate-limit-state-factory'
+import type * as LedgerModule from '../providers/failover/provider-limit-ledger'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { chatSignedIn, listeningProvider } from './listening-provider'
 
@@ -19,6 +20,12 @@ const host = vi.hoisted(() => ({
       : { variable: 'TEST_AGENT', path: agent }
   )
 }))
+// The shared test worker keeps one module cache across files, so a ledger of this file's own keeps
+// other suites' recorded limits out.
+vi.mock('../providers/failover/provider-limit-ledger', async (original) => {
+  const ledger = await original<typeof LedgerModule>()
+  return { ...ledger, providerLimitLedger: new ledger.ProviderLimitLedger() }
+})
 vi.mock('../runtime/rpc/methods/bots-agent-choices', () => ({
   hostBotAgentMenu: async () => ({
     state: 'settled',

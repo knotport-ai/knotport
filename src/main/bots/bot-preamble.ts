@@ -33,7 +33,7 @@ export { BOT_FIRST_RUN_RULES, BOT_KNOTPORT_CLI, quotedBotHeartbeat }
 const BOT_TOOLS = [
   `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`${BOT_KNOTPORT_CLI} skills list\``,
   // Knotport's chat draws kp-ui blocks; how to write one stays in the CLI's bundled guide.
-  `Chat draws \`kp-ui\` blocks. For a what-if, trend, choice, plan or how-it-works, read \`${BOT_KNOTPORT_CLI} skills get knotport-cli --reference kp-ui\`; send one.`,
+  `For a what-if, trend, choice, plan or how-to, send \`kp-ui\` blocks: \`${BOT_KNOTPORT_CLI} skills get knotport-cli --reference kp-ui\`.`,
   // A bot's home is on this computer, so its agent's shell is native Windows here.
   ...(process.platform === 'win32'
     ? [
@@ -59,7 +59,7 @@ const BOT_BOUNDARY_RULES = (agent: BotAgent): string[] => [
     : []),
   "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers. Code: a worker worktree.",
   '- Write coordination rules, commit guidelines, worker specs and worker/bot messages in English; reply to your owner in their language.',
-  `- Silent reply: ${BOT_QUIET_MARKER}.${laterTurnRule(agent)}`,
+  `- Silent: ${BOT_QUIET_MARKER}.${laterTurnRule(agent)} Repeat ask: \`bot goal suggest\`.`,
   `- No secrets or credential asks. Friction: \`${BOT_KNOTPORT_CLI} friction report\`.`
 ]
 

@@ -10,6 +10,7 @@ import { SUGGESTION_SOURCES } from '../../shared/bots/bot-look-around'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-failures'
 import { backgroundRunSlept } from './bot-background-run'
+import { goalTriageSessionPrefix } from '../../shared/bots/bot-internal-session'
 
 export function lookAroundStoreFile(userDataPath: string): string {
   return join(userDataPath, 'bot-look-around.json')
@@ -73,7 +74,11 @@ const BotLookSchema = lazyZodSchema(() =>
         last: BotTidyUpSummarySchema.optional().catch(undefined),
         offeredAt: z.number().optional()
       })
+      .optional(),
+    goalRuns: z
+      .object({ runs: z.array(RunSchema), pastSessionIds: z.array(z.string()).optional() })
       .optional()
+      .catch(undefined)
   })
 )
 
@@ -132,7 +137,7 @@ export class BotLookAroundStore {
     return this.all().get(botId) ?? EMPTY_BOT_LOOK
   }
 
-  /** The bot whose look-around run this session is; null for any other session. */
+  /** The bot whose look-around or goal run this session is; null for any other session. */
   botOfLook(sessionId: string): string | null {
     return this.owners().look.get(sessionId) ?? null
   }
@@ -148,6 +153,9 @@ export class BotLookAroundStore {
       const tidyUp = new Map<string, string>()
       for (const [botId, state] of this.all()) {
         backgroundRunSessionIds(state).forEach((id) => look.set(id, botId))
+        if (state.goalRuns) {
+          backgroundRunSessionIds(state.goalRuns).forEach((id) => look.set(id, botId))
+        }
         if (state.tidyUp) {
           backgroundRunSessionIds(state.tidyUp).forEach((id) => tidyUp.set(id, botId))
         }
@@ -166,6 +174,10 @@ export class BotLookAroundStore {
     outcome: 'success' | 'failure',
     usageLimited = false
   ): boolean {
+    // A goal's own runs are never news: only what they propose reaches the owner.
+    if (sessionId.startsWith(goalTriageSessionPrefix)) {
+      return true
+    }
     const look = this.botOfLook(sessionId)
     const tidy = look === null ? this.botOfTidyUp(sessionId) : null
     const runs = look !== null ? this.get(look) : tidy !== null ? this.get(tidy).tidyUp : undefined

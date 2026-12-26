@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { SentSessionRequestSchema } from '../../../shared/native-chat/transcript/events/sent-session-request'
 import { storedRefusalReference } from './durable-rows/journal-storage-refusal-schema'
+import { storedBotGoalNotes } from './journal-storage-bot-goal-schema'
 import { storedBotSetupNotes } from './journal-storage-bot-setup-schema'
 
 const text = lazyZodSchema(() => z.string().optional())
@@ -305,6 +306,7 @@ export const storedBotStatusNotes = {
   botRequest: lazyZodSchema(() => storedBotRequestCard.optional()),
   sentSessionRequest: lazyZodSchema(() => SentSessionRequestSchema.optional()),
   ...storedBotSetupNotes,
+  ...storedBotGoalNotes,
   // Saved by builds that had bot take-over; still read so those chats open, as their plain text.
   workspaceRemoved: lazyZodSchema(() =>
     z.object({ botId: z.string(), name: z.string() }).optional()

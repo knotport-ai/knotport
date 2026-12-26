@@ -35,6 +35,7 @@ import {
   SettingsSubsectionHeader,
   SettingsSwitchRow
 } from '../form-controls/SettingsFormControls'
+import { BotGoalCadenceRows } from './BotGoalCadenceRows'
 import { useSaveOnClose } from './use-save-on-close'
 
 function isEvery(value: string): value is LookAroundEvery {
@@ -157,6 +158,7 @@ export function BotLookAroundSection({
             checked={setting.weekdaysOnly}
             onChange={() => change({ weekdaysOnly: !setting.weekdaysOnly })}
           />
+          <BotGoalCadenceRows bot={bot} />
           <div className="space-y-2 py-3">
             <Label htmlFor={`bot-look-for-${bot.id}`}>
               {t('settings.bots.lookAround.focus', 'Look for')}

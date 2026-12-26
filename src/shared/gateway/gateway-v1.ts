@@ -63,6 +63,34 @@ const commandStatus = () =>
     'outcomeUnknown'
   ])
 
+// What a `botItem` decision proposes, when it carries a proposal from one of the bot's goals. Display
+// facts only: the item stays what is answered, with one of `answers` sent as text or dismissed. Words
+// of the owner's own reach the bot and settle nothing. Codes stay open strings, so a newer host's
+// still parse.
+const proposal = () =>
+  z.object({
+    proposalId: id(),
+    goalId: id(),
+    goalTitle: z.string().max(80),
+    urgency: z.string().max(60),
+    evidenceCount: z.number().int().nonnegative(),
+    /** Its draft is ready to look at. */
+    prepared: z.boolean(),
+    /** Present and true when the host brought it without an alert: its goal is in its first week or
+     *  told not to alert, or another proposal of the same digest alerts for them all. A client lists
+     *  and counts it like any other and posts no notification of its own. */
+    quiet: z.boolean().optional(),
+    blastRadius: z.object({
+      where: z.object({ kind: z.string().max(60), label: z.string().max(240).optional() }),
+      reach: z.string().max(60),
+      onAccept: z.string().max(60)
+    }),
+    answers: z
+      .array(z.object({ response: z.string().max(60), text: z.string().min(1).max(160) }))
+      .max(8)
+  })
+export type GatewayProposal = z.infer<ReturnType<typeof proposal>>
+
 const attention = () =>
   z.discriminatedUnion('kind', [
     z.object({
@@ -109,7 +137,8 @@ const attention = () =>
           z.object({ kind: z.literal('chat'), botId: id(), sessionId: id() })
         ])
         .optional(),
-      expiresAt: time().optional()
+      expiresAt: time().optional(),
+      proposal: proposal().optional()
     }),
     z.object({
       ...attentionBase(),

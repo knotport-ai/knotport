@@ -12,7 +12,7 @@ export const dropdownMenuContentVariants = cva('', {
       comfortable: 'min-w-[11rem] p-2',
       sidebar: 'w-auto min-w-[144px] max-w-[200px] rounded-lg p-1'
     },
-    variant: { default: '', picker: 'p-0' }
+    variant: { default: '', picker: 'p-0', borderless: 'border-0' }
   },
   defaultVariants: { density: 'default', variant: 'default' }
 })

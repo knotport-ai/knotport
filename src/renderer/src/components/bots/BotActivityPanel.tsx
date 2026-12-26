@@ -9,6 +9,11 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { ChatWorkersActivity } from './ChatWorkersActivity'
 import { BotUpNextSection } from './BotUpNextSection'
+import { BOTS_GOALS_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import { botHostTakes } from './bot-host-capability'
+import { BotGoalsView } from './goals/BotGoalsView'
+import { BotPanelViewSwitcher } from './goals/BotPanelViewSwitcher'
+import { useBotPanelView } from './use-bot-panel-memory'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
 import { hiddenAutomationCardKeys, withoutHiddenAutomations } from './bot-automation-delete-hides'
@@ -16,7 +21,11 @@ import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
 import { updateBotReporting } from './bot-update-reporting'
 import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotPanelHeader } from './BotPanelHeader'
-import { BOT_PANEL_STICKY_HEADER_CLEARANCE, BotPanelStickyHeader } from './BotPanelStickyHeader'
+import {
+  BOT_PANEL_STICKY_HEADER_CLEARANCE,
+  BOT_PANEL_SWITCHER_CLEARANCE,
+  BotPanelStickyHeader
+} from './BotPanelStickyHeader'
 import {
   botAutomationCardRows,
   botNextRun,
@@ -149,6 +158,10 @@ function BotActivityTab({
     () => hiddenAutomationCardKeys(listedActivity, deletion.hidden),
     [listedActivity, deletion.hidden]
   )
+  // Not on an older host; a teammate never sees the owner's.
+  const hasGoals = !readOnly && botHostTakes(bot, BOTS_GOALS_RUNTIME_CAPABILITY)
+  const [storedView, setView] = useBotPanelView(bot.id)
+  const showsGoals = hasGoals && storedView === 'goals'
   const now = useBotNow(bot)
   const items = useBotItems(bot)
   const read = items.read
@@ -284,7 +297,7 @@ function BotActivityTab({
           offline={offline}
           readOnly={readOnly}
           filter={
-            list.read && (list.read.items.length > 0 || personPick) ? (
+            !showsGoals && list.read && (list.read.items.length > 0 || personPick) ? (
               <BotItemsFilterButton
                 items={list.items}
                 filter={filter}
@@ -294,49 +307,73 @@ function BotActivityTab({
             ) : null
           }
         />
+        {hasGoals ? (
+          <BotPanelViewSwitcher
+            bot={bot}
+            view={showsGoals ? 'goals' : 'items'}
+            onView={setView}
+            summary={activity.goals}
+          />
+        ) : null}
       </BotPanelStickyHeader>
-      {!readOnly && <ListeningReview bot={bot} />}
+      {!readOnly && !showsGoals && <ListeningReview bot={bot} />}
       {/* Items act for a teammate as for the owner; only the agent's settings stay the owner's. */}
-      <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
-        {list.read ? (
-          <BotItemsFilterChips filter={filter} onFilter={setFilter} people={personPick} />
-        ) : null}
-        {list.read && shownRead.refreshFailed ? (
-          <BotItemsReadFailed stale onRetry={shownRead.retry} />
-        ) : null}
-        {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
-        <BotItemsSection
-          bot={bot}
-          list={list}
-          seenEventId={seenAtOpen}
-          filter={filter}
-          onFilter={setFilter}
-          now={clock}
-          focusUid={returnTo}
-          onOpen={(item) => openItem(item.uid)}
-          botRead={shownRead}
-          asks={asks}
-          offline={offline}
-          focusFallback={scroll}
-          scroller={scroll}
-          personMark={personMark}
-          teammate={botPickedOther(pick, entries)?.label ?? null}
-        />
-        <BotLinkedReposSection bot={bot} offline={offline} readOnly={readOnly} />
-        <BotUpcomingSection
-          bot={bot}
-          rows={automationRows}
-          hiddenKeys={hiddenCardKeys}
-          deletion={deletion}
-          panelFallback={scroll}
-          upNext={activity.upNext?.state}
-          hasAutomations={activity.automations.length + activity.waits.length > 0}
-          hasConnectorNeed={hasConnectorNeed}
-          now={clock}
-        />
-        {activity.upNext ? (
-          <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
-        ) : null}
+      <fieldset
+        disabled={offline}
+        className={`contents ${hasGoals ? BOT_PANEL_SWITCHER_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
+      >
+        {showsGoals ? (
+          <BotGoalsView
+            bot={bot}
+            summary={activity.goals}
+            upNext={activity.upNext}
+            now={clock}
+            offline={offline}
+          />
+        ) : (
+          <>
+            {list.read ? (
+              <BotItemsFilterChips filter={filter} onFilter={setFilter} people={personPick} />
+            ) : null}
+            {list.read && shownRead.refreshFailed ? (
+              <BotItemsReadFailed stale onRetry={shownRead.retry} />
+            ) : null}
+            {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}
+            <BotItemsSection
+              bot={bot}
+              list={list}
+              seenEventId={seenAtOpen}
+              filter={filter}
+              onFilter={setFilter}
+              now={clock}
+              focusUid={returnTo}
+              onOpen={(item) => openItem(item.uid)}
+              botRead={shownRead}
+              asks={asks}
+              offline={offline}
+              focusFallback={scroll}
+              scroller={scroll}
+              personMark={personMark}
+              teammate={botPickedOther(pick, entries)?.label ?? null}
+            />
+            <BotLinkedReposSection bot={bot} offline={offline} readOnly={readOnly} />
+            <BotUpcomingSection
+              bot={bot}
+              rows={automationRows}
+              hiddenKeys={hiddenCardKeys}
+              deletion={deletion}
+              panelFallback={scroll}
+              upNext={activity.upNext?.state}
+              hasAutomations={activity.automations.length + activity.waits.length > 0}
+              hasConnectorNeed={hasConnectorNeed}
+              now={clock}
+            />
+            {/* With goals, what its looks suggest is under the default one. */}
+            {activity.upNext && !hasGoals ? (
+              <BotUpNextSection key={bot.id} bot={bot} upNext={activity.upNext} />
+            ) : null}
+          </>
+        )}
       </fieldset>
     </div>
   )

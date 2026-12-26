@@ -8,8 +8,9 @@ import {
 import { botItemWaitingAsk, botItemAskLine } from '../../../shared/bots/bot-item-question-answers'
 import { itemRecordOf, eventRecordOf, eventViewOf } from '../../bots/bot-items-rows'
 import { compactGatewayText } from './gateway-compact-text'
+import { readCarriedProposals } from './gateway-goal-proposals'
 import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
-import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
 
 const deliveryEvent = z.object({ text: z.string() })
 
@@ -28,7 +29,43 @@ function deliverySummary(data: unknown): string {
   return event.success ? compactGatewayText(visibleBotText(event.data.text), 240) : ''
 }
 
-export async function readGatewayBotItems(path: string, now: number): Promise<GatewayFact[]> {
+/** Every item with what it asks. An item's first question is its proposal's, when it carries one. */
+export async function readGatewayBotItems(
+  path: string,
+  now: number,
+  goalsPath: string
+): Promise<GatewayFact[]> {
+  const read = await readItemFacts(path, now)
+  // After the items: a proposal is stored before its item exists, so none is missed here.
+  const carried = await readCarriedProposals(goalsPath, [
+    ...new Set(read.flatMap(({ firstAskOf }) => (firstAskOf === undefined ? [] : [firstAskOf])))
+  ])
+  return read.map(({ fact, firstAskOf }) => {
+    const held = firstAskOf === undefined ? undefined : carried.get(firstAskOf)
+    if (!held || fact.kind !== 'attention' || fact.attention.kind !== 'decision') {
+      return fact
+    }
+    const { target } = fact.attention
+    if (target?.kind !== 'botItem' || target.botId !== held.botId) {
+      return fact
+    }
+    return {
+      ...fact,
+      attention: {
+        ...fact.attention,
+        ...(held.proposal ? { proposal: held.proposal } : {}),
+        // Nothing waits on the owner while its item closes. Still open, and no longer saying it is
+        // quiet, it would ring a phone that is connected.
+        ...(held.over ? { status: 'resolved' as const } : {})
+      },
+      ...(held.alerts ? {} : { alert: false as const })
+    }
+  })
+}
+
+type ItemFact = { fact: GatewayFact; firstAskOf?: string }
+
+async function readItemFacts(path: string, now: number): Promise<ItemFact[]> {
   return (
     (await readDatabase(path, (db) =>
       db
@@ -60,24 +97,26 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
           const id = `bot-item:${item.uid}`
           const title =
             compactGatewayText(visibleBotText(item.title), 160) || `Item #${item.number}`
-          const facts: GatewayFact[] = [
-            {
-              kind: 'task',
-              task: {
-                id,
-                title,
-                status: itemStatuses[item.status],
-                itemStatus: item.status,
-                itemVersion: item.version,
-                number: item.number,
-                botId: item.ownerBotId,
-                createdAt: item.createdAt,
-                ...(item.closedAt === null ? {} : { completedAt: item.closedAt })
-              }
+          const facts: ItemFact[] = []
+          const tell = (fact: GatewayFact, firstAskOf?: string): void => {
+            facts.push({ fact, ...(firstAskOf === undefined ? {} : { firstAskOf }) })
+          }
+          tell({
+            kind: 'task',
+            task: {
+              id,
+              title,
+              status: itemStatuses[item.status],
+              itemStatus: item.status,
+              itemVersion: item.version,
+              number: item.number,
+              botId: item.ownerBotId,
+              createdAt: item.createdAt,
+              ...(item.closedAt === null ? {} : { completedAt: item.closedAt })
             }
-          ]
+          })
           if (raw.delivery_id !== null && raw.delivery_id !== undefined) {
-            facts.push({
+            tell({
               kind: 'attention',
               attention: {
                 kind: 'information',
@@ -102,35 +141,39 @@ export async function readGatewayBotItems(path: string, now: number): Promise<Ga
           const ask = botItemWaitingAsk(item, events)
           if (ask) {
             const at = events.find((event) => event.id === ask.askId)?.at ?? item.createdAt
+            const first = events.find(({ data }) => data.ask !== undefined)
             for (const [index, answer] of ask.answers.entries()) {
               if (answer !== null) {
                 continue
               }
               const line = botItemAskLine(ask.askId, ask.shape, index)
-              facts.push({
-                kind: 'attention',
-                attention: {
-                  kind: 'decision',
-                  id: `bot-item-attention:${item.uid}:${parseBotItemEventId(ask.askId)}:line:${index}`,
-                  taskId: id,
-                  decisionType: 'needsYou',
-                  status:
-                    item.snoozedUntil !== null && item.snoozedUntil > now ? 'snoozed' : 'open',
-                  summary: compactGatewayText(visibleBotText(line.line), 240) || title,
-                  occurredAt: at,
-                  sourceRevision: line.id,
-                  target: {
-                    kind: 'botItem',
-                    botId: item.ownerBotId,
-                    itemUid: item.uid,
-                    questionId: ask.askId,
-                    questionLine: index
+              tell(
+                {
+                  kind: 'attention',
+                  attention: {
+                    kind: 'decision',
+                    id: `bot-item-attention:${item.uid}:${parseBotItemEventId(ask.askId)}:line:${index}`,
+                    taskId: id,
+                    decisionType: 'needsYou',
+                    status:
+                      item.snoozedUntil !== null && item.snoozedUntil > now ? 'snoozed' : 'open',
+                    summary: compactGatewayText(visibleBotText(line.line), 240) || title,
+                    occurredAt: at,
+                    sourceRevision: line.id,
+                    target: {
+                      kind: 'botItem',
+                      botId: item.ownerBotId,
+                      itemUid: item.uid,
+                      questionId: ask.askId,
+                      questionLine: index
+                    }
                   }
-                }
-              })
+                },
+                first?.id === ask.askId ? item.uid : undefined
+              )
             }
           } else if (item.status === 'needs_you') {
-            facts.push({
+            tell({
               kind: 'attention',
               attention: {
                 kind: 'decision',

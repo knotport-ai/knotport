@@ -10,6 +10,8 @@ import { useScrolledUnder } from '@/lib/list-interaction/use-scrolled-under'
  *  (12 + 44 + 10 px) with 8 px of air, not under it. A margin on the list rather than the scroller's scroll-padding,
  *  which would scroll the list back to the top whenever a header control takes focus. */
 export const BOT_PANEL_STICKY_HEADER_CLEARANCE = '[&_*]:scroll-mt-[74px]'
+/** The same with Items | Goals in the band: its 8 px gap and 24 px track more. */
+export const BOT_PANEL_SWITCHER_CLEARANCE = '[&_*]:scroll-mt-[106px]'
 
 export function revealFocusBelowBotPanelHeader(control: HTMLElement, row = control): void {
   const header = row

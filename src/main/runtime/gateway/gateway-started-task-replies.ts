@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { GatewayTaskSchema, GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
 import type Database from '../../sqlite/sync-database'
-import type { GatewayFact } from './gateway-shadow-store'
+import type { GatewayFact } from './gateway-shadow-facts'
 
 export function hasStartedReply(db: Database, sessionId: string): boolean {
   return !!db

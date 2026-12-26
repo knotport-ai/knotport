@@ -6323,7 +6323,8 @@
       "focusPlaceholder": "等我处理的 PR、#eng 中的问题、本周到期的议题",
       "focusDetail": "可选。留空则会查找任何等待你处理的事",
       "backToLookAround": "返回巡视",
-      "footer": "只读。每次巡视都会消耗你的智能体套餐额度"
+      "footer": "只读。每次巡视都会消耗你的智能体套餐额度",
+      "goalsFooter": "它的目标、摘要时间和免打扰时段在电脑上设置。"
     },
     "new": {
       "failed": "无法创建 bot",

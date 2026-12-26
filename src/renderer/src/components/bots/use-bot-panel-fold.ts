@@ -1,7 +1,7 @@
 // Which of a bot's panel cards its owner folded, remembered per bot and shared with the sidebar.
 import { useCallback, useSyncExternalStore } from 'react'
 
-// Items groups: the stored flag says the owner flipped the group's default.
+// Items groups and goals: the stored flag says the owner flipped the group's default.
 export type BotPanelFoldId =
   | 'automations'
   | 'repositories'
@@ -13,6 +13,7 @@ export type BotPanelFoldId =
   | 'items-snoozed'
   | 'items-stale'
   | 'items-closed'
+  | `goal:${string}`
 
 const FOLDS_KEY = 'knotport.bots.panelFolds'
 

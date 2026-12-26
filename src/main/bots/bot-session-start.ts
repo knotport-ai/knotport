@@ -23,6 +23,8 @@ export type BotSessionStart = {
    *  start never re-decides it or writes another agent into the bot. */
   scoped?: true
   message?: { text: string; clientMessageId: string; run?: BotRunFields }
+  /** The workspace it runs in; the bot's home when absent. */
+  worktree?: string
   /** Background work that cancels instead of installing the host once it is shutting down. */
   refuseDuringShutdown?: true
   /** True for non-owner or UCP confined turns; never escalates to YOLO/full-access. */

@@ -7,6 +7,7 @@ import {
 import { BOT_CHAT_GROUP_SPECS } from './bot-chat-group-specs'
 import { BOT_DELEGATION_SPECS } from './bot-delegation-specs'
 import { BOT_FALLBACK_SPECS } from './bot-fallback-specs'
+import { BOT_GOAL_SPECS } from './bot-goal-specs'
 import { BOT_MEMORY_SPECS } from './bot-memory-specs'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
@@ -17,6 +18,7 @@ const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.kno
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
   ...BOT_CHAT_GROUP_SPECS,
   ...BOT_FALLBACK_SPECS,
+  ...BOT_GOAL_SPECS,
   ...BOT_MEMORY_SPECS,
   {
     path: ['bot', 'create'],

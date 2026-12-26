@@ -16,6 +16,7 @@ import { resolveConfinedAcpPermission } from '../launch/acp-confinement'
 import type { ResolvedTurnToolPolicy } from '../../bots/shared-groups/non-owner-tool-policy'
 import type { AcpStructuredChild } from './children/acp-structured-child'
 import { acpAgentName } from './acp-structured-agent-definitions'
+import { acpReadOnlyPermission, type AcpReadOnlyMode } from './acp-read-only-run'
 import type { StructuredAgentLaunchPartResolver } from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import type { AgentChatPermissionChoice } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
@@ -24,6 +25,8 @@ type ToolFreeLaunch = {
   spec: AcpLaunchSpec
   toolFree?: { cwd: string }
   confinedPolicy?: ResolvedTurnToolPolicy
+  readOnly?: AcpReadOnlyMode
+  cwd?: string
 }
 type RunRequests = Required<Pick<AcpSessionRuntimeOptions, 'onPermission' | 'onRequest'>>
 
@@ -85,7 +88,8 @@ export function acpToolFreeRun<
 }
 
 /** A tool-free or confined run turns every permission request down and refuses every other request,
- *  since nobody is there to answer; a chat answers through its prompts. */
+ *  since nobody is there to answer; a look or prep run is answered from its own allow-list; a chat
+ *  answers through its prompts. */
 export function acpRunRequests(
   launch: ToolFreeLaunch,
   session: () => AcpStructuredChild | null,
@@ -97,6 +101,15 @@ export function acpRunRequests(
       onPermission: (request) => resolveConfinedAcpPermission(request, policy),
       onRequest: (method) => {
         throw new AcpRpcError(-32601, `${method} is unavailable in a confined session`)
+      }
+    }
+  }
+  const { readOnly, cwd } = launch
+  if (readOnly && !launch.toolFree) {
+    return {
+      onPermission: (request) => acpReadOnlyPermission(request, readOnly, cwd),
+      onRequest: (method) => {
+        throw new AcpRpcError(-32601, `${method} is unavailable in a run nobody is watching`)
       }
     }
   }

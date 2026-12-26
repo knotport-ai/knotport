@@ -70,6 +70,9 @@ export type BotLookState = BackgroundRuns & {
   /** When the owner last saw Up next; suggestions made after it count as new. */
   seenAt?: number
   tidyUp?: BotTidyUpState
+  /** The bot's goal runs (triage and prep). They read as looks do, but are no look: Up next and the
+   *  look schedule never count them. */
+  goalRuns?: BackgroundRuns
 }
 
 /** `key` is the suggestion's key (see `suggestionKey`); absent in a record from before links keyed it. */

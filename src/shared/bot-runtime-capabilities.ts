@@ -176,6 +176,10 @@ export const BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY = 'bots.item-quiet-deli
 // write. An older host drops the field and would leave them open, so the CLI refuses there.
 export const BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY = 'bots.item-supersedes.v1' as const
 
+// Host serves goals: bots.goals.*, bots.findings.* and bots.proposals.*. An older host has none of them, so a
+// client shows goals, and the CLI offers them, only where this is advertised.
+export const BOTS_GOALS_RUNTIME_CAPABILITY = 'bots.goals.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -220,5 +224,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_DISMISS_RUNTIME_CAPABILITY,
   BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY,
   BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
-  BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
+  BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY,
+  BOTS_GOALS_RUNTIME_CAPABILITY
 ] as const

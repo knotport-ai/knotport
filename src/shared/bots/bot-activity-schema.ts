@@ -145,6 +145,15 @@ const upNextSchema = lazyZodSchema(() =>
   })
 )
 
+const goalsSummarySchema = lazyZodSchema(() =>
+  z.looseObject({
+    active: z.number(),
+    proposals: z.number(),
+    newestProposalAt: salvagedOptional('newestProposalAt', z.number()),
+    suggestions: z.number()
+  })
+)
+
 const automationRowSchema = lazyZodSchema(() =>
   z.looseObject({
     key: z.string(),
@@ -166,7 +175,8 @@ export const BotActivityViewSchema = lazyZodSchema(() =>
     automations: salvagingArray(automationRowSchema),
     waits: salvagingArray(automationRowSchema),
     readAt: salvagedOptional('readAt', z.number()),
-    upNext: salvagedOptional('upNext', upNextSchema)
+    upNext: salvagedOptional('upNext', upNextSchema),
+    goals: salvagedOptional('goals', goalsSummarySchema)
   })
 )
 

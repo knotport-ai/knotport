@@ -1,3 +1,4 @@
+import { goalStoreFile } from '../../bots/goals/goal-store-file'
 import { prepareGatewayShadowPaths } from './gateway-shadow-paths'
 import { createHash } from 'node:crypto'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
@@ -113,7 +114,8 @@ export async function startGatewayShadow(runtime: GatewayShadowRuntime): Promise
     },
     {
       orchestration: () => worker.call('orchestration', taskFile, botWorkStoreFile(profile)),
-      botItems: () => worker.call('botItems', botItemsStoreFile(profile), Date.now()),
+      botItems: () =>
+        worker.call('botItems', botItemsStoreFile(profile), Date.now(), goalStoreFile(profile)),
       structuredPrompts: () => readGatewayOwnerPrompts(runtime, startedByPhone),
       sharedBotApprovals: () => readGatewaySharedBotApprovals(gatewayAlertAudience(runtime)),
       botChats: () =>

@@ -20,6 +20,7 @@ import type { ExternalConversationLink } from '../../shared/connectors/external-
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { latestLiveAgentStatusRowsByPaneKey } from '../../shared/agent-status/live-agent-status-rows'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
+import type { BotGoalsSummary } from '../../shared/bots/bot-goal-views'
 import type { BotUpNext } from '../../shared/bots/bot-look-around'
 import { lookAroundUpNext } from './bot-look-around-state'
 import { lookAroundDueAt, lookAroundNextAt } from './bot-look-around-schedule'
@@ -56,6 +57,8 @@ export type BotActivityHost = {
   pairedHandedAgents?: (bot: Bot) => Promise<readonly BotHandedAgentObservation[]>
   /** The bot's Up next; undefined while Look around is off. */
   upNext?: (bot: Bot) => BotUpNext | undefined
+  /** What its goals have open; absent where they are not shown. */
+  goals?: (bot: Bot) => Promise<BotGoalsSummary>
 }
 
 export function activityStatus(row: AgentStatusIpcPayload | undefined): BotActivityStatus | null {
@@ -235,7 +238,11 @@ export async function readBotActivity(
     sessionStatus: (sessionId) => activityStatus(rowByPaneKey.get(chatPaneKey(sessionId)))
   })
   const upNext = host.upNext?.(bot)
-  return { ...activity, readAt, ...(upNext ? { upNext } : {}) }
+  const goals = await host.goals?.(bot).catch((error: unknown) => {
+    console.error('[bots] failed to read goals for Activity:', error)
+    return undefined
+  })
+  return { ...activity, readAt, ...(upNext ? { upNext } : {}), ...(goals ? { goals } : {}) }
 }
 
 export function runtimeBotActivityHost(runtime: KnotportRuntimeService): BotActivityHost {
@@ -274,6 +281,7 @@ export function runtimeBotActivityHost(runtime: KnotportRuntimeService): BotActi
       const dueNow = !bot.paused && lookAroundDueAt(setting, state, now, false, selected) !== null
       return lookAroundUpNext(runtime.lookAround, bot, now, nextAt, dueNow)
     },
+    goals: (bot) => runtime.goals.summary(bot.id),
     automations: () => runtime.listAutomationsForScope().automations,
     automationRuns: (automationIds) => runtime.listAutomationRunsByAutomation(automationIds),
     recordedWorkers: async (creators) => {

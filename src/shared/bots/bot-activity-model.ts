@@ -13,6 +13,7 @@ import type { Bot } from '../bot-types'
 import type { OrchestrationSessionWorker } from '../orchestration-session-workers'
 import type { ExternalConversationLink } from '../connectors/external-conversation-link'
 import { externalConversationTitle } from '../external-conversation-title'
+import { automationRunDot, isLiveDot } from './bot-activity-dots'
 import { botAutomationRows, type BotAutomationRow } from './bot-automation-rows'
 import {
   botWorkerTool,
@@ -22,6 +23,7 @@ import {
   workerRowIsRunning
 } from './bot-activity-recorded-workers'
 import { handedAgentRows, type BotHandedAgentObservation } from './bot-activity-handed-agents'
+import type { BotGoalsSummary } from './bot-goal-views'
 import type { BotUpNext } from './bot-look-around'
 import { pendingWaits, waitDueAt } from '../automation-once'
 import { chatPaneKey } from '../agent-session/view/structured-agent-session-projection'
@@ -96,6 +98,8 @@ export type BotActivity = {
   waits: BotAutomationRow[]
   /** What the bot's looks found; absent while Look around is off. */
   upNext?: BotUpNext
+  /** What its goals have open; absent from older hosts and for a teammate. */
+  goals?: BotGoalsSummary
 }
 
 /** A worker the host recorded, with the chat or pane whose Dispatch started it. */
@@ -195,27 +199,6 @@ function sessionDot(entry: BotActivityStatus | null): AgentDotState | null {
   return entry ? agentRowDotState(entry.state, entry.workingMode) : null
 }
 
-/** The dot a run's own status draws, for a run row without a chat status to show. */
-export function automationRunDot(status: AutomationRunStatus): AgentDotState {
-  switch (getToneForAutomationRunStatus(status)) {
-    case 'running':
-      return 'working'
-    case 'succeeded':
-      return 'done'
-    case 'failed':
-      return 'failed'
-    case 'skipped':
-    case 'never':
-    case 'unknown':
-      return 'idle'
-  }
-}
-
-/** Still going, or waiting on someone: everything else is finished. */
-function isLive(dot: AgentDotState): boolean {
-  return dot === 'working' || dot === 'monitoring' || dot === 'blocked' || dot === 'waiting'
-}
-
 export function buildBotActivity(input: BotActivityInput): BotActivity {
   const automationById = new Map(input.automations.map((automation) => [automation.id, automation]))
   // Where work starts: the bot's sessions, its threads, and each automation run's own agent.
@@ -308,7 +291,7 @@ export function buildBotActivity(input: BotActivityInput): BotActivity {
     const running = getToneForAutomationRunStatus(run.status) === 'running'
     const chatDot = running && sessionId ? sessionDot(input.sessionStatus(sessionId)) : null
     const dot = running
-      ? chatDot && isLive(chatDot)
+      ? chatDot && isLiveDot(chatDot)
         ? chatDot
         : null
       : automationRunDot(run.status)
@@ -344,7 +327,7 @@ export function buildBotActivity(input: BotActivityInput): BotActivity {
       sessionId: link.sessionId,
       at: entry?.stateStartedAt ?? link.createdAt
     }
-    ;(isLive(row.dot) ? inProgress : completed).push(row)
+    ;(isLiveDot(row.dot) ? inProgress : completed).push(row)
   }
 
   return {
