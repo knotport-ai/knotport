@@ -4,6 +4,7 @@ import { findLinearIssueWorkspaceAttachmentInIndex } from '@/lib/work-items/line
 import { getWorktreeAttachmentLabel } from '@/lib/workspace/display/worktree-attachment-label'
 import { LinearPriorityIcon } from '@/components/task-page/linear/issues/linear-priority-icon'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { BadgeOverflow } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { FolderOpen, ArrowRight, ExternalLink } from 'lucide-react'
@@ -214,11 +215,11 @@ export function TaskPageLinearIssueBoardColumns({
                           {label}
                         </span>
                       ))}
-                      {issue.labels.length > labels.length ? (
-                        <span className="text-[10px] text-muted-foreground">
-                          +{issue.labels.length - labels.length}
-                        </span>
-                      ) : null}
+                      <BadgeOverflow
+                        variant="tag"
+                        focusable={false}
+                        hidden={issue.labels.slice(labels.length)}
+                      />
                     </div>
                   ) : null}
                 </div>

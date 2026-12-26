@@ -3,7 +3,9 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as Slot from 'radix-ui/slot'
 
 import { cn } from '@/lib/class-names'
-import { statusInk } from './status-badge'
+import { LazyTooltip } from './lazy-tooltip'
+import { statusBadgeVariants, statusInk } from './status-badge'
+import { TooltipContent } from './tooltip'
 
 const badgeVariants = cva(
   'inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3',
@@ -66,4 +68,48 @@ function Badge({
   )
 }
 
-export { Badge, badgeVariants }
+/**
+ * The "+N" after the first few tags. It names the tags it folds away in a tooltip and to screen
+ * readers, so none of them is lost. A focusable one is a keyboard stop of its own; inside a row
+ * or card that is itself the control, keep it out of the tab order and let the row open the full
+ * list. `tag` matches StatusBadge's tag look for rows whose tags use it.
+ */
+function BadgeOverflow({
+  hidden,
+  variant = 'compactMuted',
+  focusable = true
+}: {
+  hidden: readonly string[]
+  variant?: VariantProps<typeof badgeVariants>['variant'] | 'tag'
+  focusable?: boolean
+}) {
+  if (hidden.length === 0) {
+    return null
+  }
+  const names = hidden.join(', ')
+  const look =
+    variant === 'tag'
+      ? statusBadgeVariants({ variant: 'tag', tone: 'neutral' })
+      : badgeVariants({ variant })
+  const content = (
+    <>
+      <span className="tabular-nums">+{hidden.length}</span>
+      <span className="sr-only">: {names}</span>
+    </>
+  )
+  return (
+    <LazyTooltip content={<TooltipContent wrap="normal">{names}</TooltipContent>}>
+      {focusable ? (
+        <button type="button" data-slot="badge-overflow" className={cn(look, 'cursor-default')}>
+          {content}
+        </button>
+      ) : (
+        <span data-slot="badge-overflow" className={look}>
+          {content}
+        </span>
+      )}
+    </LazyTooltip>
+  )
+}
+
+export { Badge, BadgeOverflow, badgeVariants }

@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Badge } from '@/components/ui/badge'
+import { Badge, BadgeOverflow } from '@/components/ui/badge'
 import { PropertyBlockItem } from '@/components/ui/property-block'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -35,6 +35,9 @@ export function LinearProjectPropertyRow({
   )
 }
 
+// Names shown before the rest fold into a "+N" that names them.
+const METADATA_LIST_LIMIT = 4
+
 export function LinearProjectMetadataList({
   icon,
   label,
@@ -43,6 +46,7 @@ export function LinearProjectMetadataList({
 }: {
   icon?: React.ReactNode
   label: string
+  /** Every name; the first few show and the rest fold into a "+N". */
   items: string[]
   /** Side by side with its siblings when false, e.g. the planning columns. */
   wide?: boolean
@@ -52,11 +56,12 @@ export function LinearProjectMetadataList({
     <PropertyBlockItem wide={wide} label={<LinearProjectPropertyLabel icon={icon} label={label} />}>
       {items.length > 0 ? (
         <div className="flex flex-wrap gap-1.5 pt-0.5">
-          {items.map((item) => (
-            <Badge key={item} variant="outline" className="max-w-full truncate">
-              {item}
+          {items.slice(0, METADATA_LIST_LIMIT).map((item) => (
+            <Badge key={item} variant="outline" className="max-w-full" title={item}>
+              <span className="truncate">{item}</span>
             </Badge>
           ))}
+          <BadgeOverflow variant="outline" hidden={items.slice(METADATA_LIST_LIMIT)} />
         </div>
       ) : (
         <div className="text-sm text-muted-foreground">

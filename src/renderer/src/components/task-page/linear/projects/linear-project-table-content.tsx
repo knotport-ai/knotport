@@ -1,7 +1,7 @@
 import React from 'react'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { Badge, BadgeOverflow } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -23,6 +23,9 @@ import {
   linearProjectWorkspaceLabel,
   type LinearProjectPresentation
 } from './linear-project-presentation'
+
+// Labels a row shows before the rest fold into a "+N" that names them.
+const ROW_LABEL_LIMIT = 2
 
 export type LinearProjectTableContentProps = {
   projects: LinearProjectSummary[]
@@ -139,7 +142,8 @@ export function LinearProjectTableContent({
       {projects.map((project) => {
         const presentation = project as LinearProjectPresentation
         const selected = project.id === selectedProjectId
-        const labels = linearProjectMetadataLabels(presentation.labels, 2)
+        const allLabels = linearProjectMetadataLabels(presentation.labels, Number.POSITIVE_INFINITY)
+        const labels = allLabels.slice(0, ROW_LABEL_LIMIT)
         const workspace = linearProjectWorkspaceLabel(workspaceSelection, project.workspaceName)
         const progress = linearProjectProgressPercent(presentation)
         return (
@@ -180,6 +184,11 @@ export function LinearProjectTableContent({
                     {label}
                   </Badge>
                 ))}
+                <BadgeOverflow
+                  variant="compactOutline"
+                  focusable={false}
+                  hidden={allLabels.slice(ROW_LABEL_LIMIT)}
+                />
               </div>
             </div>
             <div className="min-w-0">

@@ -40,11 +40,11 @@ export function LinearProjectOverviewContent({
   const intlLocale = useIntlLocale()
   const presentation = project as LinearProjectPresentation | null
   const progress = presentation ? linearProjectProgressPercent(presentation) : null
-  const teams = linearProjectMetadataLabels(presentation?.teams, 4)
-  const labels = linearProjectMetadataLabels(presentation?.labels, 4)
-  const members = linearProjectMetadataLabels(presentation?.members, 4)
-  const milestones = linearProjectMetadataLabels(presentation?.milestones, 4)
-  const resources = linearProjectMetadataLabels(presentation?.resources, 4)
+  const teams = linearProjectMetadataLabels(presentation?.teams, Number.POSITIVE_INFINITY)
+  const labels = linearProjectMetadataLabels(presentation?.labels, Number.POSITIVE_INFINITY)
+  const members = linearProjectMetadataLabels(presentation?.members, Number.POSITIVE_INFINITY)
+  const milestones = linearProjectMetadataLabels(presentation?.milestones, Number.POSITIVE_INFINITY)
+  const resources = linearProjectMetadataLabels(presentation?.resources, Number.POSITIVE_INFINITY)
   const latestUpdate = linearProjectUnknownText(
     presentation?.latestUpdate ?? presentation?.lastUpdate
   )
