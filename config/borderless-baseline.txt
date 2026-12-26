@@ -887,8 +887,6 @@ src/components/ucp/CustomDomainSetupCard.tsx border 71669c3cd527
 src/components/ucp/CustomDomainSetupCard.tsx border 921a128ce381
 src/components/ucp/CustomDomainSetupCard.tsx border eeca6820c86d
 src/components/ucp/InlineUcpActivityBlock.tsx border 34e967dfebc6
-src/components/ucp/InspectorCustomDomainSection.tsx border 4ec71a843c77
-src/components/ucp/InspectorCustomDomainSection.tsx border e228a9432415
 src/components/ucp/PublishResourceAdvancedSection.tsx border 94a3ac1c645a
 src/components/ucp/PublishResourceDialog.tsx border 71669c3cd527
 src/components/ucp/PublishResourceFormSections.tsx border 374bbc257404
@@ -916,8 +914,6 @@ src/components/ucp/ResourceAnalyticsSection.tsx border 3fd1dcf70577
 src/components/ucp/ResourceAnalyticsSection.tsx border 4b577532c594
 src/components/ucp/ResourceAnalyticsSection.tsx border a3c9cb5ac975
 src/components/ucp/ResourceAnalyticsSection.tsx border ddcbe8643d75
-src/components/ucp/UcpResourceInspectorDialog.tsx border cfe10e753054
-src/components/ucp/UcpResourceInspectorDialog.tsx border ddcbe8643d75
 src/components/ucp/UcpResourceInspectorDialog.tsx border f1aa12628374
 src/components/ui/button.tsx border 0b5696e81673
 src/components/ui/button.tsx border 17ee19c0a05d

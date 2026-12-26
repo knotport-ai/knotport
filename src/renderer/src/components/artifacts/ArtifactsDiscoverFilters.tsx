@@ -13,11 +13,15 @@ import {
   type PublishSubtype
 } from '../../../../shared/ucp/publish-taxonomy'
 import { formatCapabilityLabel, getPublishSubtypeShortLabel } from '../ucp/ucp-format'
+import {
+  ArtifactsDiscoverMachineFilters,
+  type DiscoverMachineFilterState
+} from './ArtifactsDiscoverMachineFilters'
 
 export type DiscoverCategoryFilter = 'all' | PublishCategory
 export type DiscoverScope = 'public' | 'contacts' | 'groups' | 'all'
 
-export type DiscoverFilterState = {
+export type DiscoverFilterState = DiscoverMachineFilterState & {
   category: DiscoverCategoryFilter
   subtype: PublishSubtype | null
   scope: DiscoverScope
@@ -30,7 +34,10 @@ export const DEFAULT_DISCOVER_FILTERS: DiscoverFilterState = {
   subtype: null,
   scope: 'public',
   onlineOnly: false,
-  capability: null
+  capability: null,
+  artifactKind: null,
+  transport: null,
+  maxRisk: null
 }
 
 function Pill({
@@ -181,6 +188,7 @@ export function ArtifactsDiscoverFilters({
         >
           {t('artifacts.discover.onlineOnly', 'Online now')}
         </Pill>
+        <ArtifactsDiscoverMachineFilters filters={filters} onChange={set} />
       </div>
 
       {subtypePills.length > 0 || filters.capability ? (

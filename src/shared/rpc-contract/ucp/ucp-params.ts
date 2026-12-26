@@ -1,4 +1,9 @@
 import * as z from 'zod'
+import {
+  ARTIFACT_KINDS,
+  ARTIFACT_RISK_TIERS,
+  ARTIFACT_TRANSPORTS
+} from '../../network/artifact-envelope'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { UcpPublishResourceInputWire, UcpUpdateResourceInputWire } from '../../ucp/ucp-wire'
 
@@ -45,7 +50,18 @@ export const UcpDiscoverResourcesParams = lazyZodSchema(() =>
     scope: z.enum(['public', 'contacts', 'groups', 'all']).optional(),
     onlineOnly: z.boolean().optional(),
     limit: z.number().int().min(1).max(100).optional(),
-    offset: z.number().int().min(0).optional()
+    offset: z.number().int().min(0).optional(),
+    artifactKind: z.enum(ARTIFACT_KINDS).optional(),
+    transport: z.enum(ARTIFACT_TRANSPORTS).optional(),
+    inputSchemaHash: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
+    outputSchemaHash: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
+    maxRiskTier: z.enum(ARTIFACT_RISK_TIERS).optional()
   })
 )
 

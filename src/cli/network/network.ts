@@ -25,7 +25,6 @@ import {
   deriveSummaryFromContent,
   deriveTitleFromContent,
   DISCOVER_SCOPES,
-  formatDiscoveryList,
   formatPublishedSummary,
   formatResourceList,
   parseIntFlag,
@@ -40,6 +39,13 @@ import {
   handleNetworkUpdate,
   handleNetworkVerifyDomain
 } from './network-inspect'
+import {
+  artifactDiscoverParams,
+  formatArtifactDiscoveryList,
+  handleNetworkArtifactPublish,
+  handleNetworkVersions,
+  wantsArtifactPublish
+} from './network-artifact-publish'
 import { NETWORK_NEGOTIATE_HANDLERS } from './network-negotiate'
 import { resolveCliPublishTaxonomy } from './network-publish-taxonomy'
 import { handleNetworkSpacePublish } from './network-space-publish'
@@ -55,6 +61,9 @@ type PublishRpcResult = {
 }
 
 const handleNetworkPublish: CommandHandler = async (ctx) => {
+  if (wantsArtifactPublish(ctx)) {
+    return handleNetworkArtifactPublish(ctx)
+  }
   assertNotConfinedSession()
 
   const { resolvedContentFile, contentText, ...paths } = await resolvePublishInputs(ctx)
@@ -242,11 +251,12 @@ const handleNetworkDiscover: CommandHandler = async (ctx) => {
     ...(rawScope ? { scope: rawScope as 'public' | 'contacts' | 'groups' | 'all' } : {}),
     ...(onlineOnly ? { onlineOnly: true } : {}),
     ...(limit !== undefined ? { limit } : {}),
-    ...(offset !== undefined ? { offset } : {})
+    ...(offset !== undefined ? { offset } : {}),
+    ...artifactDiscoverParams(ctx)
   }
 
   const response = await ctx.client.call<DiscoveryItem[]>('ucp.resources.discover', params)
-  printResult(response, ctx.json, formatDiscoveryList)
+  printResult(response, ctx.json, formatArtifactDiscoveryList)
 }
 
 export const NETWORK_HANDLERS: Record<string, CommandHandler> = {
@@ -259,5 +269,6 @@ export const NETWORK_HANDLERS: Record<string, CommandHandler> = {
   'network verify-domain': handleNetworkVerifyDomain,
   'network unpublish': handleNetworkUnpublish,
   'network space-publish': handleNetworkSpacePublish,
+  'network versions': handleNetworkVersions,
   ...NETWORK_NEGOTIATE_HANDLERS
 }

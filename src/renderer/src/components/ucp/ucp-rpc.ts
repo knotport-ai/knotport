@@ -3,6 +3,11 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { botHostTarget } from '@/lib/bot-hosts'
 import type {
+  ArtifactKind,
+  ArtifactRiskTier,
+  ArtifactTransport
+} from '../../../../shared/network/artifact-envelope'
+import type {
   CatalogSnapshot,
   CheckoutSession,
   DiscoveryItem,
@@ -42,6 +47,9 @@ export type UcpDiscoverRpcParams = {
   onlineOnly?: boolean
   limit?: number
   offset?: number
+  artifactKind?: ArtifactKind
+  transport?: ArtifactTransport
+  maxRiskTier?: ArtifactRiskTier
 }
 
 export type UcpCheckoutDecisionResult = {

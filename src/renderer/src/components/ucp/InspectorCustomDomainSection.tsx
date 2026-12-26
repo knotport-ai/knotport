@@ -126,7 +126,7 @@ export function InspectorCustomDomainSection({
     return (
       <div
         data-custom-domain-public-pill=""
-        className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/25 px-2.5 py-1.5"
+        className="flex items-center justify-between gap-2 rounded-lg bg-surface-inner px-3 py-2"
       >
         <div className="flex min-w-0 items-center gap-1.5">
           <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -148,7 +148,7 @@ export function InspectorCustomDomainSection({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-dashed border-border px-2.5 py-2">
+    <div className="flex flex-col gap-2 rounded-lg bg-surface-inner px-3 py-2.5">
       {!addingDomain ? (
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">

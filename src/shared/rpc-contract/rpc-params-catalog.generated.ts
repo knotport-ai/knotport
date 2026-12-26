@@ -1240,6 +1240,13 @@ import {
   TerminalUpdateViewport
 } from './terminal/terminal-viewport-schemas-params'
 import {
+  NetworkArtifactPublishParams,
+  NetworkEnvelopeExtractParams,
+  NetworkVersionDeprecateParams,
+  NetworkVersionGetParams,
+  NetworkVersionsListParams
+} from './ucp/ucp-artifact-params'
+import {
   UcpCheckoutGetParams,
   UcpInspectResourceParams,
   UcpNegotiationCounterParams,
@@ -2335,8 +2342,13 @@ export const RPC_PARAMS_BY_METHOD = {
   'nativeChat.readSession': NativeChatSession,
   'nativeChat.subscribe': NativeChatSession,
   'nativeChat.unsubscribe': NativeChatUnsubscribe,
+  'network.artifacts.publish': NetworkArtifactPublishParams,
   'network.browserTunnel': BrowserNetworkTunnelAttachParams,
+  'network.envelope.extract': NetworkEnvelopeExtractParams,
   'network.portForward': NetworkPortForwardAttachParams,
+  'network.versions.deprecate': NetworkVersionDeprecateParams,
+  'network.versions.get': NetworkVersionGetParams,
+  'network.versions.list': NetworkVersionsListParams,
   'notifications.getMissedSince': NotificationGetMissedSinceParams,
   'notifications.pushCoverage': NotificationPushCoverageParams,
   'notifications.registerPush': NotificationRegisterPushParams,

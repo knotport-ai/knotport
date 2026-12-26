@@ -74,7 +74,10 @@ describe('hub tool catalog', () => {
       'apple_calendar_update',
       'apple_reminders_create',
       'apple_reminders_update',
-      'apple_reminders_complete'
+      'apple_reminders_complete',
+      'knotport_network_publish',
+      'knotport_network_unpublish',
+      'knotport_network_share_link'
     ])
   })
 

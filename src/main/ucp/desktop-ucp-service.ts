@@ -94,11 +94,13 @@ export function createDesktopUcpService(options?: {
   const storageDir = options?.userDataPath ?? getProfileUserDataPath()
   mkdirSync(storageDir, { recursive: true })
   const bindings = new LocalResourceBindingsStore(join(storageDir, LOCAL_BINDINGS_DB_FILE))
-  const cloud = createUcpCloudClient(options?.fetchImpl ?? mainSessionFetch)
+  const fetchImpl = options?.fetchImpl ?? mainSessionFetch
+  const cloud = createUcpCloudClient(fetchImpl)
   let cachedLocalNodeId: string | null = null
 
   return new UcpService({
     cloud,
+    fetchImpl,
     bindings,
     resolveAuth: resolveDesktopUcpAuth,
     resolvePublicBaseUrl: () => resolveDesktopUcpPublicBaseUrl() ?? '',

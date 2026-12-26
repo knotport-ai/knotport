@@ -4732,6 +4732,28 @@
       "count_other": "{{count}} running terminals"
     }
   },
+  "ucp": {
+    "artifact": {
+      "preflightScanned_one": "{{count}} text file read",
+      "preflightScanned_other": "{{count}} text files read"
+    },
+    "inspector": {
+      "shareLinkUses_one": "{{count}} use",
+      "shareLinkUses_other": "{{count}} uses"
+    },
+    "lens": {
+      "exports_one": "{{count}} export",
+      "exports_other": "{{count}} exports",
+      "operations_one": "{{count}} operation",
+      "operations_other": "{{count}} operations",
+      "skills_one": "{{count}} skill",
+      "skills_other": "{{count}} skills",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "tools_one": "{{count}} tool",
+      "tools_other": "{{count}} tools"
+    }
+  },
   "updates": {
     "failure": {
       "automaticInstallCheckpointFailed": "Knotport could not save the current window before restarting. Try installing the update again.",

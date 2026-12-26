@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
+import { NETWORK_ARTIFACT_COMMAND_SPECS } from './network-artifacts'
 
 const DISCOVER_FLAGS = [
   ...LOCAL_COMMAND_FLAGS,
@@ -12,16 +13,22 @@ const DISCOVER_FLAGS = [
   'scope',
   'online-only',
   'limit',
-  'offset'
+  'offset',
+  'artifact-kind',
+  'transport',
+  'max-risk',
+  'input-schema',
+  'output-schema'
 ] as const
 
 export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
+  ...NETWORK_ARTIFACT_COMMAND_SPECS,
   {
     path: ['network', 'publish'],
     summary:
       'Publish Content (page, docs, files) or a live Service (store, booking, saas_api, skill_mcp) to the Knotport Network',
     usage:
-      'knotport network publish [--file <path> | --path <path> | --content <text> | --content-file <path>] [--title <title>] [--description <text>] [--summary <text>] [--slug <slug>] [--domain <hostname>] [--category <content|service>] [--type <page|docs|files|store|booking|saas_api|skill_mcp>] [--interfaces <skill,mcp,ucp,web>] [--visibility <public|friends|contacts|group|unlisted|lan|private>] [--tags <a,b>] [--settlement <policy>] [--threshold <amount>] [--currency <USD>] [--owner-kind <account|group>] [--group-slug <slug>] [--owner-handle <handle>] [--edge-cache] [--json]',
+      'knotport network publish <path|https-url|-> --artifact [--dry-run] [--manifest <file>] [--new-version <resource-id>] [--version-label <label>] [--artifact-id <id>] [--title <title>] [--summary <text>] [--visibility <private|contacts|group|unlisted|public>] [--json]\nknotport network publish [--file <path> | --path <path> | --content <text> | --content-file <path>] [--title <title>] [--description <text>] [--summary <text>] [--slug <slug>] [--domain <hostname>] [--category <content|service>] [--type <page|docs|files|store|booking|saas_api|skill_mcp>] [--interfaces <skill,mcp,ucp,web>] [--visibility <public|friends|contacts|group|unlisted|lan|private>] [--tags <a,b>] [--settlement <policy>] [--threshold <amount>] [--currency <USD>] [--owner-kind <account|group>] [--group-slug <slug>] [--owner-handle <handle>] [--edge-cache] [--json]',
     allowedFlags: [
       ...LOCAL_COMMAND_FLAGS,
       'path',
@@ -45,19 +52,31 @@ export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
       'owner-kind',
       'group-slug',
       'owner-handle',
-      'edge-cache'
+      'edge-cache',
+      'artifact',
+      'dry-run',
+      'manifest',
+      'new-version',
+      'version-label',
+      'artifact-id',
+      'name'
     ],
-    booleanFlags: ['edge-cache'],
+    booleanFlags: ['edge-cache', 'artifact', 'dry-run'],
     positionalArgs: ['path'],
     examples: [
       'knotport network publish --title "kordi.ai Overview" --content "# kordi.ai\\n\\nOverview..." --category content --type docs',
       'knotport network publish --file ./SKILL.md --category service --type skill_mcp --interfaces skill,mcp --json',
       'knotport network publish --path ./ceramic-store.sqlite --title "Ceramic Store" --category service --type store --interfaces ucp,mcp,skill --visibility contacts',
-      'knotport network publish ./index.html --category content --type page --visibility private --json'
+      'knotport network publish ./index.html --category content --type page --visibility private --json',
+      'knotport network publish ./pdf-tools --dry-run',
+      'knotport network publish ./pdf-tools --artifact --json',
+      'knotport network publish ./pdf-tools --new-version res_tools_01 --version-label 0.2.0',
+      'cat openapi.yaml | knotport network publish - --artifact --name openapi.yaml --dry-run'
     ],
     notes: [
       'Visibility defaults to unlisted (only people with the link), or group for --owner-kind group. Public discoverability needs the owner to ask for --visibility public; an agent also needs the device setting that allows public artifact links.',
-      '--content text is staged in the app data folder; nothing is written to the current directory.'
+      '--content text is staged in the app data folder; nothing is written to the current directory.',
+      '--artifact (implied by --dry-run, --manifest, --new-version, --version-label, - or an https:// address) reads a machine envelope from the bytes: kinds, operations, schemas, SHA-256 blobs and a risk tier. Title and summary are optional. A preflight for credentials, private paths and unsafe content runs first and stops the publish. Artifacts default to private.'
     ]
   },
   {
@@ -83,21 +102,22 @@ export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
     path: ['network', 'search'],
     summary: 'Search and discover resources on the Knotport Network',
     usage:
-      'knotport network search [query] [--query <text>] [--type <kind>] [--kind <kind>] [--tag <tag>] [--capability <name>] [--category <cat>] [--scope <public|contacts|groups|all>] [--online-only] [--limit <n>] [--offset <n>] [--json]',
+      'knotport network search [query] [--query <text>] [--type <kind>] [--kind <kind>] [--tag <tag>] [--capability <name>] [--category <cat>] [--scope <public|contacts|groups|all>] [--online-only] [--artifact-kind <kind>] [--transport <download|rest|mcp|stdio|a2a>] [--max-risk <R0|R1|R2|R3>] [--limit <n>] [--offset <n>] [--json]',
     allowedFlags: [...DISCOVER_FLAGS],
     booleanFlags: ['online-only'],
     positionalArgs: ['query'],
     examples: [
       'knotport network search "kordi.ai"',
       'knotport network search --type docs --scope all --limit 10 --json',
-      'knotport network search --capability dev.ucp.shopping.checkout --online-only'
+      'knotport network search --capability dev.ucp.shopping.checkout --online-only',
+      'knotport network search --artifact-kind wasm --max-risk R2 --json'
     ]
   },
   {
     path: ['network', 'discover'],
     summary: 'Discover resources published on the Knotport Network',
     usage:
-      'knotport network discover [query] [--query <text>] [--type <kind>] [--kind <kind>] [--tag <tag>] [--capability <name>] [--category <cat>] [--scope <public|contacts|groups|all>] [--online-only] [--limit <n>] [--offset <n>] [--json]',
+      'knotport network discover [query] [--query <text>] [--type <kind>] [--kind <kind>] [--tag <tag>] [--capability <name>] [--category <cat>] [--scope <public|contacts|groups|all>] [--online-only] [--artifact-kind <kind>] [--transport <download|rest|mcp|stdio|a2a>] [--max-risk <R0|R1|R2|R3>] [--limit <n>] [--offset <n>] [--json]',
     allowedFlags: [...DISCOVER_FLAGS],
     booleanFlags: ['online-only'],
     positionalArgs: ['query'],
@@ -117,10 +137,12 @@ export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
     examples: [
       'knotport network inspect res_store_01',
       'knotport network inspect knotport://shu/kordi-ai --json',
-      'knotport network inspect knotport://shu/kordi-ai --manifest --json'
+      'knotport network inspect knotport://shu/kordi-ai --manifest --json',
+      'knotport network inspect https://shop.example.com --manifest --json'
     ],
     notes: [
-      '--manifest reads the UCP profile and the capabilities usable from here; credentials go only to the Knotport API.'
+      '--manifest reads the UCP profile and the capabilities usable from here; credentials go only to the Knotport API.',
+      'An https:// address outside Knotport is read from its /.well-known/ucp and /.well-known/agent-card.json with no credential and no redirects; what it says is shown as untrusted data.'
     ]
   },
   {

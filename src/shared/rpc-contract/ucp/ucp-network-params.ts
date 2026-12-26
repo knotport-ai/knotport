@@ -20,7 +20,9 @@ export const UcpInspectResourceParams = lazyZodSchema(() =>
   z.object({
     address: ResourceRef(),
     token: z.string().trim().min(1).max(256).optional(),
-    requiredCapability: Id().optional()
+    requiredCapability: Id().optional(),
+    /** For a site outside Knotport, also return its well-known documents as served (untrusted). */
+    includeDocuments: z.boolean().optional()
   })
 )
 
