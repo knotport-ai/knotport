@@ -64,7 +64,7 @@ export function SkillInstallOutcome({ result }: { result: SkillInstallResult }):
   return (
     <div className="space-y-3">
       <div
-        className="flex items-center gap-3 rounded-md border border-border p-3"
+        className="flex items-center gap-3 rounded-md bg-surface-inner p-3"
         role="status"
         aria-live="polite"
       >
@@ -139,14 +139,15 @@ export function SkillInstallReview({
       ))
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border border-border/70 bg-card/40 p-3.5">
+      {/* The review sits on the dialog itself; the target below is a labelled group under a hairline. */}
+      <div className="space-y-3">
         <SkillPackageChecklist
           items={checklistItemsFromVersion(version)}
           selectedIds={null}
           busy={busy}
         />
         {version.releaseNotes.trim() ? (
-          <p className="break-words whitespace-pre-wrap rounded-lg border border-border/40 bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
+          <p className="break-words whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
             <span className="font-semibold text-foreground">
               {t('auto.components.skills.SkillInstallReviewContent.releaseNotes', 'Release notes:')}
             </span>{' '}
@@ -156,7 +157,7 @@ export function SkillInstallReview({
         <SkillInstallRiskNotice summary={riskSummary} />
       </div>
 
-      <div className="space-y-3 rounded-xl border border-border/70 bg-card/40 p-3.5">
+      <div className="space-y-3 border-t border-settings-divider pt-4">
         <div className="text-[11px] font-semibold text-muted-foreground">
           {t(
             'auto.components.skills.SkillInstallReviewContent.targetHeader',
@@ -167,10 +168,7 @@ export function SkillInstallReview({
       </div>
 
       {hasConflict ? (
-        <section
-          className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5"
-          role="alert"
-        >
+        <section className="space-y-2 rounded-xl bg-destructive/10 p-3.5" role="alert">
           <div className="flex items-center gap-2 text-sm font-medium text-destructive">
             <AlertTriangle className="size-4 shrink-0" />{' '}
             {t(

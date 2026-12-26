@@ -41,7 +41,7 @@ export function SkillSharedLinksView({
 
   if (signIn) {
     return (
-      <section className="space-y-2 rounded-md border border-border p-3 text-xs">
+      <section className="space-y-2 rounded-md bg-surface-inner p-3 text-xs">
         <p>
           {t(
             'auto.components.skills.SkillSharedLinksView.signIn',
@@ -58,7 +58,7 @@ export function SkillSharedLinksView({
 
   if (error) {
     return (
-      <div className="space-y-2 rounded-md border border-border p-3 text-xs">
+      <div className="space-y-2 rounded-md bg-surface-inner p-3 text-xs">
         <p
           className={error.unsupported ? 'text-muted-foreground' : 'text-destructive'}
           role={error.unsupported ? 'status' : 'alert'}
@@ -79,7 +79,7 @@ export function SkillSharedLinksView({
 
   if (loading && shares.length === 0) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="py-3 text-xs text-muted-foreground">
         {t('auto.components.skills.SkillSharedLinksView.loading', 'Loading shared links…')}
       </p>
     )
@@ -87,7 +87,7 @@ export function SkillSharedLinksView({
 
   if (shares.length === 0) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="py-3 text-xs text-muted-foreground">
         {t(
           'auto.components.settings.shareSkills.noActiveLinks',
           'No active links. Publish a skill bundle from Skills to create one.'
@@ -98,7 +98,7 @@ export function SkillSharedLinksView({
 
   if (visible.length === 0) {
     return (
-      <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <p className="py-3 text-xs text-muted-foreground">
         {t('auto.components.skills.SkillSharedLinksView.noMatches', 'No links match this search.')}
       </p>
     )
@@ -112,7 +112,7 @@ export function SkillSharedLinksView({
           'Only people with a link can open it. Unshare a link to block future inspection and installs.'
         )}
       </p>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className="divide-y divide-border">
         {visible.map((share) => (
           <SkillSharedLinkRow
             key={share.id}

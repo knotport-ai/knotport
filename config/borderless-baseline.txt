@@ -712,12 +712,6 @@ src/components/skills/installation/SkillBundleInstallReview.tsx border ce3cb717e
 src/components/skills/installation/SkillInstallAgentPicker.tsx border d928f520757d
 src/components/skills/installation/SkillInstallManagementDialogContent.tsx border 2459693f0051
 src/components/skills/installation/SkillInstallManagementDialogContent.tsx border ddcbe8643d75
-src/components/skills/installation/SkillInstallReviewContent.tsx border 1a1a34faf5bd
-src/components/skills/installation/SkillInstallReviewContent.tsx border 1d56819dd119
-src/components/skills/installation/SkillInstallReviewContent.tsx border b93be50ad187
-src/components/skills/installation/SkillInstallReviewContent.tsx border bd01c4e4aaca
-src/components/skills/installation/SkillInstallReviewContent.tsx border bd01c4e4aaca:2
-src/components/skills/installation/SkillInstallRiskNotice.tsx border 4fbe0e100de3
 src/components/skills/installation/SkillPackageChecklist.tsx border d71e26ef2e1e
 src/components/skills/installation/SkillPackageChecklist.tsx border ddcbe8643d75
 src/components/skills/setup/LinearAgentSkillSetupPrompt.tsx border e263dfd9bf92
@@ -729,12 +723,6 @@ src/components/skills/sharing/SkillSharePackageSummary.tsx border 486ab58599f1
 src/components/skills/sharing/SkillSharePackageSummary.tsx border 822c51e14508
 src/components/skills/sharing/SkillShareReleaseNotesField.tsx border 4fe4ae2b9336
 src/components/skills/sharing/SkillSharedLinkRow.tsx border dbd54b8d613f
-src/components/skills/sharing/SkillSharedLinksView.tsx border 70a14d359206
-src/components/skills/sharing/SkillSharedLinksView.tsx border 70a14d359206:2
-src/components/skills/sharing/SkillSharedLinksView.tsx border d139dab9f9d4
-src/components/skills/sharing/SkillSharedLinksView.tsx border d139dab9f9d4:2
-src/components/skills/sharing/SkillSharedLinksView.tsx border d139dab9f9d4:3
-src/components/skills/sharing/SkillSharedLinksView.tsx border ddcbe8643d75
 src/components/source-control/BaseRefPicker.tsx border 496989cb31df
 src/components/sparse/SparseCheckoutPresetSelect.tsx border ca890cf7c6a9
 src/components/sparse/SparseSelectedDirectoryList.tsx border 2bc0c6ca202d
