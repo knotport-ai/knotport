@@ -1,5 +1,7 @@
 import React from 'react'
 import { ChevronDown, LoaderCircle, Pencil } from 'lucide-react'
+import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
+import { AvatarStack } from '@/components/ui/avatar-stack'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import type { GitHubAssignableUser } from '../../../../../shared/github/pull-requests/pull-request-types'
@@ -151,11 +153,18 @@ export function GHEditSectionAssigneesPill({
               {t('auto.components.GitHubItemDialog.c6f37a563d', '+ Assignee')}
             </span>
           ) : (
-            localAssignees.map((login) => (
-              <span key={login} className="text-[10px] text-muted-foreground">
-                {login}
-              </span>
-            ))
+            <AvatarStack
+              avatars={localAssignees.map((login) => (
+                <GitHubUserAvatar
+                  key={login}
+                  login={login}
+                  avatarUrl={repoAssignees.data.find((user) => user.login === login)?.avatarUrl}
+                  title={login}
+                  className="size-4"
+                />
+              ))}
+              names={localAssignees}
+            />
           )}
           {isPending ? (
             <LoaderCircle className="size-3 animate-spin text-muted-foreground" />

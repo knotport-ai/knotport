@@ -20,6 +20,7 @@ import {
   type LinearProjectPresentation
 } from './linear-project-presentation'
 import {
+  LinearProjectMemberList,
   LinearProjectMetadataList,
   LinearProjectPropertyRow
 } from './linear-project-overview-metadata'
@@ -42,7 +43,6 @@ export function LinearProjectOverviewContent({
   const progress = presentation ? linearProjectProgressPercent(presentation) : null
   const teams = linearProjectMetadataLabels(presentation?.teams, Number.POSITIVE_INFINITY)
   const labels = linearProjectMetadataLabels(presentation?.labels, Number.POSITIVE_INFINITY)
-  const members = linearProjectMetadataLabels(presentation?.members, Number.POSITIVE_INFINITY)
   const milestones = linearProjectMetadataLabels(presentation?.milestones, Number.POSITIVE_INFINITY)
   const resources = linearProjectMetadataLabels(presentation?.resources, Number.POSITIVE_INFINITY)
   const latestUpdate = linearProjectUnknownText(
@@ -185,9 +185,9 @@ export function LinearProjectOverviewContent({
                 label={t('auto.components.linear.project.view.surfaces.c5f79616c3', 'Teams')}
                 items={teams}
               />
-              <LinearProjectMetadataList
+              <LinearProjectMemberList
                 label={t('auto.components.linear.project.view.surfaces.65bda65159', 'Members')}
-                items={members}
+                members={presentation.members}
               />
               <LinearProjectMetadataList
                 label={t('auto.components.linear.project.view.surfaces.1748d3b9af', 'Labels')}
