@@ -85,6 +85,7 @@ export function MobilePane(): React.JSX.Element {
   const {
     devices,
     loaded: devicesLoaded,
+    error: devicesSnapshotError,
     refresh: refreshDevices
   } = usePairedMobileDevices({ refreshOnMount: false })
   const [devicesLoadError, setDevicesLoadError] = useState(false)
@@ -298,10 +299,8 @@ export function MobilePane(): React.JSX.Element {
     void loadNetworkInterfaces()
   }, [loadNetworkInterfaces])
   useEffect(() => {
-    if (!devicesLoaded) {
-      void loadDevices()
-    }
-  }, [devicesLoaded, loadDevices])
+    void loadDevices()
+  }, [loadDevices])
 
   useMobileRelayMintRecovery({
     failure: allowsManagedRelay(routePolicy) ? relayMintFailure : null,
@@ -436,8 +435,8 @@ export function MobilePane(): React.JSX.Element {
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">
         <MobilePairedDevicesSection
           devices={devices}
-          loading={!devicesLoaded && !devicesLoadError}
-          loadError={devicesLoadError}
+          loading={!devicesLoaded && !devicesLoadError && !devicesSnapshotError}
+          loadError={devicesLoadError || devicesSnapshotError}
           retrying={retryingDevices}
           onRetry={retryLoadDevices}
           hasQrCode={hasQrCode}

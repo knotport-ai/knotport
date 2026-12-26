@@ -35,7 +35,7 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   setTaskAccess: (deviceId: string, enabled: boolean) => void
   setRoutePolicy: (deviceId: string, routePolicy: PhoneRoutePolicy) => void
 } {
-  const { devices, refresh } = usePairedMobileDevices({ refreshOnMount: false })
+  const { devices, error: snapshotError, refresh } = usePairedMobileDevices({ refreshOnMount: false })
   const mountedRef = useMountedRef()
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState(false)
@@ -193,7 +193,7 @@ export function usePhonePairedDevices({ onDevicePaired }: { onDevicePaired: () =
   return {
     devices,
     loaded,
-    loadError,
+    loadError: loadError || snapshotError,
     retrying,
     retryLoad,
     revokingDeviceIds,
