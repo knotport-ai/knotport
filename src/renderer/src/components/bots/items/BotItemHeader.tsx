@@ -25,6 +25,7 @@ import {
   type BotItemStatus
 } from '../../../../../shared/bots/bot-items'
 import { BotItemLinkChips } from './BotItemLinkChips'
+import { BotItemUcpLinks } from './BotItemUcpLinks'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
 import { formatBotItemSnoozeTime } from './bot-item-snooze-time'
@@ -142,6 +143,7 @@ export function BotItemHeader({
         ) : null}
       </div>
       <BotItemLinkChips bot={bot} links={item.links} chat={displayChatTitle} />
+      <BotItemUcpLinks links={item.links} />
     </div>
   )
 }

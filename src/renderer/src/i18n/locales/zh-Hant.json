@@ -30694,7 +30694,7 @@
       "settingDescription": "代理程式在你建立的群組中何時發言。每個群組及其中的每位成員都可以變更。"
     },
     "negotiations": {
-      "heading": "協商",
+      "heading": "與他人",
       "waitingOnYou": "等待你處理",
       "answered": "已回答"
     },
@@ -31925,7 +31925,6 @@
       "online": "主機在線",
       "outOfStock": "缺貨",
       "startWithBot": "由 Bot 發起協商",
-      "startWithBotQueued": "已準備好與 {{title}} 協商",
       "title": "檢視 Knotport Network 資源"
     },
     "taxonomy": {

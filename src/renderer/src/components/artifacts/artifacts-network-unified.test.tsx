@@ -65,7 +65,11 @@ function renderPage(props: ArtifactsPageProps = {}) {
   return render(
     <I18nProvider>
       <TooltipProvider>
-        <ArtifactsPage {...props} />
+        <ArtifactsPage
+          listArtifacts={async () => ({ status: 'ok', value: { artifacts: [] } })}
+          listSkillShares={async () => ({ status: 'ok', value: [] })}
+          {...props}
+        />
       </TooltipProvider>
     </I18nProvider>
   )
@@ -373,7 +377,7 @@ describe('ArtifactsPage unified with Knotport Network', () => {
     })
 
     await waitFor(() => {
-      expect(discoverMock).toHaveBeenCalledWith({ limit: 30 })
+      expect(discoverMock).toHaveBeenCalledWith({ limit: 30, offset: 0 })
       expect(screen.getByText('Espresso Dial-In Dataset')).toBeTruthy()
     })
     expect(screen.getByText('@maya')).toBeTruthy()
@@ -480,9 +484,10 @@ describe('ArtifactsPage unified with Knotport Network', () => {
       })
     ]
 
+    const discover = vi.fn().mockResolvedValue(discoveredItems)
     renderPage({
       initialTab: 'discover',
-      discoverResources: vi.fn().mockResolvedValue(discoveredItems),
+      discoverResources: discover,
       listResources: vi.fn().mockResolvedValue(myResources)
     })
 
@@ -503,12 +508,23 @@ describe('ArtifactsPage unified with Knotport Network', () => {
     // Filter Discover by Services -> hides Content doc, keeps Store and legacy database (resolved to Skill & MCP).
     fireEvent.click(document.querySelector('[data-discover-filter="service"]')!)
     expect(screen.queryByText('Studio Handbook')).toBeNull()
+    await waitFor(() => {
+      expect(discover).toHaveBeenLastCalledWith({ limit: 30, offset: 0, category: 'service' })
+    })
     expect(screen.getByText('Ceramic Shop')).toBeTruthy()
     expect(screen.getByText('Legacy Inventory Tool')).toBeTruthy()
 
     // Narrow to Skill & MCP subtype -> shows legacy database item cleanly under Skill & MCP.
     fireEvent.click(document.querySelector('[data-discover-subtype-filter="skill_mcp"]')!)
     expect(screen.queryByText('Ceramic Shop')).toBeNull()
+    await waitFor(() => {
+      expect(discover).toHaveBeenLastCalledWith({
+        limit: 30,
+        offset: 0,
+        category: 'service',
+        tag: 'kp:type:skill_mcp'
+      })
+    })
     expect(screen.getByText('Legacy Inventory Tool')).toBeTruthy()
 
     // Switch to My published and filter by Services.

@@ -1,6 +1,6 @@
 // Projects pending `owner_approval` UCP checkouts into local Bot Items (`needs_you`)
-// mirroring `DelegationItemBridge`, so PR 7d can render inline approval cards and keep
-// right-panel Bot Items deduplicated via `item_links(kind = 'ucp_order', ref = checkout_id)`.
+// mirroring `DelegationItemBridge`; the item page draws the approval card from its
+// `item_links(kind = 'ucp_order', ref = checkout_id)` link, which also deduplicates Items.
 import type { BotId, ConversationId, ServerMessageId } from '../../shared/conversations/chat-view'
 import type { AccountId } from '../../shared/conversations/people'
 import type { CheckoutLineItem } from '../../shared/ucp/ucp-wire'
@@ -13,7 +13,12 @@ import {
 
 export type UcpApprovalBridgePorts = {
   items: SharedGroupBotItemsPort
-  findItemByCheckoutId: (checkoutId: string) => string | null
+  /** The open Item already linked to this checkout (`item_links` kind `ucp_order`), if any. */
+  findItemByCheckoutId: (
+    checkoutId: string,
+    botId: BotId,
+    scope: { accountId: AccountId; conversationId: ConversationId }
+  ) => Promise<string | null> | string | null
   ownerAccountId: () => AccountId | null
   resolveConversationInfo: (conversationId: ConversationId) => {
     kind: SharedGroupItemConversationKind
@@ -79,7 +84,10 @@ export class UcpApprovalBridge {
 
     let itemUid =
       this.itemUidByCheckout.get(input.checkoutId) ??
-      this.ports.findItemByCheckoutId(input.checkoutId)
+      (await this.ports.findItemByCheckoutId(input.checkoutId, input.botId, {
+        accountId: ownerAccountId,
+        conversationId: input.conversationId
+      }))
 
     const summaryLine = `${input.requesterDisplayName} requested an order on ${input.resourceTitle} (${formatMinorAmount(input.totalMinor, input.currency)})`
 
@@ -132,10 +140,16 @@ export class UcpApprovalBridge {
     reason?: string
   }): Promise<void> {
     const ownerAccountId = this.ports.ownerAccountId()
+    if (!ownerAccountId) {
+      return
+    }
     const itemUid =
       this.itemUidByCheckout.get(args.checkoutId) ??
-      this.ports.findItemByCheckoutId(args.checkoutId)
-    if (!ownerAccountId || !itemUid) {
+      (await this.ports.findItemByCheckoutId(args.checkoutId, args.botId, {
+        accountId: ownerAccountId,
+        conversationId: args.conversationId
+      }))
+    if (!itemUid) {
       return
     }
     const sessionId = await this.ports.resolveMemberSessionId(args.conversationId, args.botId)

@@ -1,12 +1,9 @@
-import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
-import { resolveUcpService } from '../../../../ucp/ucp-service-slot'
-import type { UcpService } from '../../../../ucp/ucp-service'
-import { botOfCaller, BOT_TOKEN_UNAUTHORIZED } from '../../../../bots/bot-of-caller'
+import { defineMethod } from '../../core'
+import { currentUcpApprovalFollower } from '../../../../ucp/ucp-approval-runtime'
 import {
-  enforceLiveConnectorPermission,
-  LiveConnectorPolicyError
-} from '../../../../context-adapters/live-connector-policy-gate'
-import { sessionCallerOf } from '../../../orchestration/addressing/orchestration-caller-identity'
+  networkStagingDir,
+  stageInlineNetworkContent
+} from '../../../../ucp/network-inline-staging'
 import {
   UcpApproveCheckoutParams,
   UcpDeclineCheckoutParams,
@@ -18,52 +15,25 @@ import {
   UcpStoreListProductsParams,
   UcpUpdateResourceParams
 } from '../../../../../shared/rpc-contract/ucp/ucp-params'
+import {
+  assertOwnerCheckoutDecisionCaller,
+  enforceNetworkPublishPolicy,
+  enforceNetworkSharingPolicy,
+  isNetworkSharingTeamBlocked
+} from './ucp-caller-gates'
+import { UCP_NETWORK_METHODS } from './ucp-network-methods'
+import { ucpService } from './ucp-service-access'
 
-async function ucpService(): Promise<UcpService> {
-  const installed = await resolveUcpService()
-  if (!installed) {
-    throw new Error('Knotport Network service is not available on this host.')
-  }
-  return installed
-}
-
-function enforceNetworkPublishPolicy(
-  context: RpcContext,
-  actionKind: string,
-  params: Record<string, unknown>
-): void {
-  if (context.agentBrokerChannel === true && !context.agentPrincipal) {
-    throw new InvalidArgumentError(BOT_TOKEN_UNAUTHORIZED)
-  }
-  const resolvedSessionId =
-    context.agentPrincipal?.sessionId ?? sessionCallerOf(context.orchestrationCaller)?.sessionId
-  const bot =
-    context.agentPrincipal !== undefined
-      ? { id: context.agentPrincipal.botId }
-      : resolvedSessionId && context.runtime.bots && context.runtime.lookAround
-        ? botOfCaller(context.runtime, resolvedSessionId, context.pairedDeviceId)
-        : null
-  if (!bot) {
-    return
-  }
-  try {
-    enforceLiveConnectorPermission({
-      botId: bot.id,
-      connector: 'network',
-      operation: 'write',
-      actionKind,
-      actsFor: context.agentPrincipal?.actsFor ?? 'owner',
-      tainted: context.agentPrincipal?.tainted === true,
-      ...(resolvedSessionId ? { originSessionId: resolvedSessionId } : {}),
-      payload: params,
-      replay: { method: actionKind, params }
-    })
-  } catch (error) {
-    if (error instanceof LiveConnectorPolicyError) {
-      throw new InvalidArgumentError(error.message)
-    }
-    throw error
-  }
+/** Settles the owner's Needs you Item for a decided checkout; the decision itself already stands. */
+async function settleApprovalItem(args: {
+  checkoutId: string
+  outcome: 'approved' | 'declined'
+  orderId?: string | null
+  reason?: string
+}): Promise<void> {
+  await currentUcpApprovalFollower()
+    ?.settle(args)
+    .catch(() => undefined)
 }
 
 export const UCP_METHODS = [
@@ -72,9 +42,16 @@ export const UCP_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: UcpPublishResourceParams,
-    handler: async (params, context) => {
+    handler: async ({ inlineContent, ...params }, context) => {
       enforceNetworkPublishPolicy(context, 'ucp.resources.publish', params)
-      return (await ucpService()).publishResource(params)
+      enforceNetworkSharingPolicy(context, params.visibility_tier)
+      const localPathOrDsn = inlineContent
+        ? await stageInlineNetworkContent(networkStagingDir(), params.resource_slug, inlineContent)
+        : params.localPathOrDsn
+      return (await ucpService()).publishResource({
+        ...params,
+        ...(localPathOrDsn ? { localPathOrDsn } : {})
+      })
     }
   }),
   defineMethod({
@@ -98,7 +75,15 @@ export const UCP_METHODS = [
     params: UcpUpdateResourceParams,
     handler: async ({ resourceId, patch }, context) => {
       enforceNetworkPublishPolicy(context, 'ucp.resources.update', { resourceId, patch })
-      return (await ucpService()).updateResource(resourceId, patch)
+      const service = await ucpService()
+      // While the team blocks sharing, a patch that leaves visibility alone is judged by the current one.
+      const visibility =
+        patch.visibility_tier ??
+        (isNetworkSharingTeamBlocked()
+          ? (await service.getResource(resourceId)).visibility_tier
+          : undefined)
+      enforceNetworkSharingPolicy(context, visibility)
+      return service.updateResource(resourceId, patch)
     }
   }),
   defineMethod({
@@ -145,14 +130,32 @@ export const UCP_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: UcpApproveCheckoutParams,
-    handler: async (params) => (await ucpService()).approveCheckout(params)
+    handler: async (params, context) => {
+      assertOwnerCheckoutDecisionCaller(context)
+      const decided = await (await ucpService()).approveCheckout(params)
+      await settleApprovalItem({
+        checkoutId: params.checkoutId,
+        outcome: 'approved',
+        orderId: decided.order?.order_id ?? decided.checkout.order_id
+      })
+      return decided
+    }
   }),
   defineMethod({
     name: 'ucp.checkouts.decline',
     permission: 'workspace',
     share: 'not-shared',
     params: UcpDeclineCheckoutParams,
-    handler: async (params) => (await ucpService()).declineCheckout(params)
+    handler: async (params, context) => {
+      assertOwnerCheckoutDecisionCaller(context)
+      const decided = await (await ucpService()).declineCheckout(params)
+      await settleApprovalItem({
+        checkoutId: params.checkoutId,
+        outcome: 'declined',
+        ...(params.reason ? { reason: params.reason } : {})
+      })
+      return decided
+    }
   }),
   defineMethod({
     name: 'ucp.store.listProducts',
@@ -168,5 +171,6 @@ export const UCP_METHODS = [
     share: 'not-shared',
     params: UcpResourceIdParams,
     handler: async ({ resourceId }) => (await ucpService()).exportCatalogSnapshot(resourceId)
-  })
+  }),
+  ...UCP_NETWORK_METHODS
 ] as const

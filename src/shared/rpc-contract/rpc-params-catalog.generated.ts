@@ -1222,6 +1222,16 @@ import {
   TerminalUpdateViewport
 } from './terminal/terminal-viewport-schemas-params'
 import {
+  UcpCheckoutGetParams,
+  UcpInspectResourceParams,
+  UcpNegotiationCounterParams,
+  UcpNegotiationDecisionParams,
+  UcpNegotiationRefParams,
+  UcpShareLinkCreateParams,
+  UcpShareLinkRevokeParams,
+  UcpStartNegotiationParams
+} from './ucp/ucp-network-params'
+import {
   UcpApproveCheckoutParams,
   UcpDeclineCheckoutParams,
   UcpDiscoverResourcesParams,
@@ -2631,13 +2641,24 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminalDaemon.severedStatus': null,
   'ucp.checkouts.approve': UcpApproveCheckoutParams,
   'ucp.checkouts.decline': UcpDeclineCheckoutParams,
+  'ucp.checkouts.get': UcpCheckoutGetParams,
+  'ucp.localNode.get': null,
+  'ucp.negotiations.accept': UcpNegotiationDecisionParams,
+  'ucp.negotiations.counter': UcpNegotiationCounterParams,
+  'ucp.negotiations.get': UcpNegotiationRefParams,
+  'ucp.negotiations.start': UcpStartNegotiationParams,
+  'ucp.negotiations.withdraw': UcpNegotiationDecisionParams,
   'ucp.resources.analytics': UcpResourceAnalyticsParams,
   'ucp.resources.archive': UcpResourceIdParams,
   'ucp.resources.discover': UcpDiscoverResourcesParams,
   'ucp.resources.get': UcpResourceIdParams,
+  'ucp.resources.inspect': UcpInspectResourceParams,
   'ucp.resources.list': null,
   'ucp.resources.publish': UcpPublishResourceParams,
   'ucp.resources.resolve': UcpResolveUriParams,
+  'ucp.resources.tokens.create': UcpShareLinkCreateParams,
+  'ucp.resources.tokens.list': UcpResourceIdParams,
+  'ucp.resources.tokens.revoke': UcpShareLinkRevokeParams,
   'ucp.resources.update': UcpUpdateResourceParams,
   'ucp.resources.verifyDomain': UcpResourceIdParams,
   'ucp.store.exportCatalogSnapshot': UcpResourceIdParams,

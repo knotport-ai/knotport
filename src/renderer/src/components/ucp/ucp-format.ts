@@ -256,3 +256,10 @@ export function buildPlaceholderUcpUri(params: {
   }
   return `knotport://${normalized || params.ownerHandle}/your-slug`
 }
+
+/** The last part of a UCP capability name (`dev.ucp.shopping.checkout` → `checkout`), for chips. */
+export function formatCapabilityLabel(capability: string): string {
+  const parts = capability.split('.')
+  const last = parts.findLast((part) => part.length > 0) ?? capability
+  return last.replace(/[_-]+/g, ' ')
+}

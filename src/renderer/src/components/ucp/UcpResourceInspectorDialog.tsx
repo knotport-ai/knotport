@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, Globe, Loader2, Package } from 'lucide-react'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { toast } from 'sonner'
+import { useAppStore } from '@/store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { closeUcpDeepLink, type UcpDeepLinkTarget } from '@/lib/ucp-deep-link'
 import { resolvePublishTaxonomy } from '../../../../shared/ucp/publish-taxonomy'
+import { resolvePublishedResourceAddresses } from '../../../../shared/ucp/ucp-resource-defaults'
 import type {
   NetworkResource,
   ResolvedResource,
@@ -38,6 +40,7 @@ import {
   getVisibilityLabel
 } from './ucp-format'
 import { ucpRpc } from './ucp-rpc'
+import { UcpCapabilityChips } from './UcpCapabilityChips'
 
 export type UcpResourceInspectorDialogProps = {
   open: boolean
@@ -57,15 +60,14 @@ export type UcpResourceInspectorDialogProps = {
   onStartWithBot?: (resolved: ResolvedResource) => void | Promise<void>
 }
 
+/** A resource the server sent without addresses shows none, rather than a guessed one that does not resolve. */
 function buildResolvedFromResource(resource: NetworkResource): ResolvedResource {
-  const canonicalUri = resource.canonical_uri ?? `knotport://u/${resource.resource_slug}`
-  const httpsUrl = resource.https_url ?? `https://knotport.com/u/${resource.resource_slug}`
-  const ucpProfileUrl = resource.ucp_profile_url ?? `${httpsUrl}/.well-known/ucp`
+  const addresses = resolvePublishedResourceAddresses(resource)
   return {
     resource,
-    canonical_uri: canonicalUri,
-    https_url: httpsUrl,
-    ucp_profile_url: ucpProfileUrl,
+    canonical_uri: addresses.canonicalUri ?? '',
+    https_url: addresses.httpsUrl ?? '',
+    ucp_profile_url: addresses.ucpProfileUrl ?? '',
     host_online: true,
     catalog_edge_cache: null
   }
@@ -86,6 +88,7 @@ export function UcpResourceInspectorDialog({
   onStartWithBot
 }: UcpResourceInspectorDialogProps): React.JSX.Element {
   const t = useTranslate()
+  const viewerAccountId = useAppStore((s) => s.knotportProfileAuthStatus?.cloud?.userId ?? null)
   const [loading, setLoading] = useState(!initialResource)
   const [error, setError] = useState<string | null>(null)
   const [resolved, setResolved] = useState<ResolvedResource | null>(() =>
@@ -106,7 +109,7 @@ export function UcpResourceInspectorDialog({
       setResolved(buildResolvedFromResource(initialResource))
       setLoading(false)
       setError(null)
-      setAnalyticsAllowed(true)
+      setAnalyticsAllowed(isOwner)
       return
     }
     if (!target) {
@@ -121,7 +124,7 @@ export function UcpResourceInspectorDialog({
         if (!cancelled) {
           setResolved(res)
           setLoading(false)
-          if (res.resource.custom_domain_verification_token || isOwner) {
+          if (isOwner || (viewerAccountId && res.resource.owner_account_id === viewerAccountId)) {
             setAnalyticsAllowed(true)
           }
         }
@@ -135,12 +138,13 @@ export function UcpResourceInspectorDialog({
     return () => {
       cancelled = true
     }
-  }, [initialResource, isOwner, open, resolveUri, t, target])
+  }, [initialResource, isOwner, open, resolveUri, t, target, viewerAccountId])
 
   const activeResource = resolved?.resource ?? null
   const resourceId = activeResource?.resource_id ?? null
+  // Ownership comes from the caller or the signed-in account, never from fields a listing happens to carry.
   const canManage =
-    isOwner || initialResource !== null || Boolean(activeResource?.custom_domain_verification_token)
+    isOwner || (viewerAccountId !== null && activeResource?.owner_account_id === viewerAccountId)
 
   const loadAnalytics = useCallback(
     async (id: string, days: AnalyticsWindowDays) => {
@@ -265,6 +269,14 @@ export function UcpResourceInspectorDialog({
                   {getSettlementPolicyLabel(activeResource.settlement_policy, t)}
                 </Badge>
               ) : null}
+              <UcpCapabilityChips
+                capabilities={activeResource.capabilities ?? []}
+                offersUcp={
+                  !taxonomy?.deliveryInterfaces.includes('ucp') &&
+                  (activeResource.capabilities ?? []).some((c) => c.startsWith('dev.ucp.'))
+                }
+                limit={8}
+              />
               <Badge variant={resolved.host_online ? 'secondary' : 'outline'}>
                 {resolved.host_online
                   ? t('ucp.inspector.online', 'Host online')
@@ -272,44 +284,53 @@ export function UcpResourceInspectorDialog({
               </Badge>
             </div>
 
-            <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-xs text-foreground">
-                  {resolved.canonical_uri}
-                </span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => void copyAddress('knotport', resolved.canonical_uri)}
-                  aria-label={t('ucp.common.copyKnotportUri', 'Copy knotport address')}
-                >
-                  {copiedKey === 'knotport' ? (
-                    <Check className="size-3.5" aria-hidden />
-                  ) : (
-                    <Copy className="size-3.5" aria-hidden />
-                  )}
-                </Button>
+            {resolved.canonical_uri ? (
+              <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-xs text-foreground">
+                    {resolved.canonical_uri}
+                  </span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => void copyAddress('knotport', resolved.canonical_uri)}
+                    aria-label={t('ucp.common.copyKnotportUri', 'Copy knotport address')}
+                  >
+                    {copiedKey === 'knotport' ? (
+                      <Check className="size-3.5" aria-hidden />
+                    ) : (
+                      <Copy className="size-3.5" aria-hidden />
+                    )}
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-2xs text-muted-foreground">
+                    {resolved.https_url}
+                  </span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => void copyAddress('https', resolved.https_url)}
+                    aria-label={t('ucp.common.copyHttpsUrl', 'Copy HTTPS address')}
+                  >
+                    {copiedKey === 'https' ? (
+                      <Check className="size-3.5" aria-hidden />
+                    ) : (
+                      <Copy className="size-3.5" aria-hidden />
+                    )}
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-2xs text-muted-foreground">
-                  {resolved.https_url}
-                </span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => void copyAddress('https', resolved.https_url)}
-                  aria-label={t('ucp.common.copyHttpsUrl', 'Copy HTTPS address')}
-                >
-                  {copiedKey === 'https' ? (
-                    <Check className="size-3.5" aria-hidden />
-                  ) : (
-                    <Copy className="size-3.5" aria-hidden />
-                  )}
-                </Button>
-              </div>
-            </div>
+            ) : (
+              <p className="text-xs text-muted-foreground" data-inspector-no-address="">
+                {t(
+                  'ucp.inspector.noAddress',
+                  'This resource has no address yet. Refresh after publishing finishes.'
+                )}
+              </p>
+            )}
 
             <InspectorCustomDomainSection
               resource={activeResource}
@@ -384,23 +405,9 @@ export function UcpResourceInspectorDialog({
           {resolved && onStartWithBot ? (
             <Button
               type="button"
+              data-inspector-start-with-bot=""
               onClick={() => {
                 void onStartWithBot(resolved)
-                handleOpenChange(false)
-              }}
-            >
-              <CopilotBotIcon className="size-3.5" aria-hidden />
-              {t('ucp.inspector.startWithBot', 'Start with Bot')}
-            </Button>
-          ) : resolved && !initialResource ? (
-            <Button
-              type="button"
-              onClick={() => {
-                toast.info(
-                  t('ucp.inspector.startWithBotQueued', 'Ready to negotiate with {{title}}', {
-                    title: resolved.resource.title
-                  })
-                )
                 handleOpenChange(false)
               }}
             >

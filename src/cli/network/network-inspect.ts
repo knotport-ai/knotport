@@ -1,5 +1,9 @@
-// CLI handlers for `knotport network inspect`, `verify-domain`, and `unpublish`.
-import { resolvePublishedResourceAddresses } from '../../shared/ucp/ucp-resource-defaults'
+// CLI handlers for `knotport network inspect`, `update`, `verify-domain`, and `unpublish`.
+import {
+  normalizeSettlementInput,
+  normalizeVisibilityInput,
+  resolvePublishedResourceAddresses
+} from '../../shared/ucp/ucp-resource-defaults'
 import type {
   NetworkResource,
   ResolvedResource,
@@ -11,10 +15,31 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import {
   assertNotConfinedSession,
+  booleanFlag,
   formatDomainVerification,
   formatInspectedResource,
+  parseTags,
+  parseThresholdMinor,
   stringFlag
 } from './network-format'
+
+type InspectManifestResult = {
+  canonicalUri: string
+  httpsUrl: string
+  manifest: { ucp: { version: string; capabilities: Record<string, unknown> } }
+  intersection: { capabilities?: Record<string, unknown> } & Record<string, unknown>
+}
+
+function formatManifest(result: InspectManifestResult): string {
+  const offered = Object.keys(result.manifest.ucp.capabilities)
+  const shared = Object.keys(result.intersection.capabilities ?? {})
+  return [
+    `UCP profile of ${result.canonicalUri} (${result.httpsUrl})`,
+    `Version: ${result.manifest.ucp.version}`,
+    `Offers: ${offered.length > 0 ? offered.join(', ') : 'no capabilities'}`,
+    `Usable from here: ${shared.length > 0 ? shared.join(', ') : 'none'}`
+  ].join('\n')
+}
 
 export const handleNetworkInspect: CommandHandler = async (ctx) => {
   const target = stringFlag(ctx, 'target') ?? stringFlag(ctx, 'id')
@@ -25,6 +50,16 @@ export const handleNetworkInspect: CommandHandler = async (ctx) => {
     )
   }
   const token = stringFlag(ctx, 'token')
+  if (booleanFlag(ctx, 'manifest')) {
+    const capability = stringFlag(ctx, 'capability')
+    const response = await ctx.client.call<InspectManifestResult>('ucp.resources.inspect', {
+      address: target,
+      ...(token ? { token } : {}),
+      ...(capability ? { requiredCapability: capability } : {})
+    })
+    printResult(response, ctx.json, formatManifest)
+    return
+  }
   const isAddress = /^(?:knotport:\/\/|https?:\/\/)/i.test(target)
   if (isAddress) {
     const response = await ctx.client.call<ResolvedResource>('ucp.resources.resolve', {
@@ -75,6 +110,61 @@ export const handleNetworkInspect: CommandHandler = async (ctx) => {
     },
     ctx.json,
     formatInspectedResource
+  )
+}
+
+/** Only the fields given change; visibility and settlement take the same names as publish. */
+export const handleNetworkUpdate: CommandHandler = async (ctx) => {
+  assertNotConfinedSession()
+  const resourceId = stringFlag(ctx, 'id')
+  if (!resourceId) {
+    throw new RuntimeClientError('invalid_argument', 'Missing required resource id.')
+  }
+  const rawVisibility = stringFlag(ctx, 'visibility')
+  const visibility = rawVisibility ? normalizeVisibilityInput(rawVisibility) : undefined
+  if (rawVisibility && !visibility) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Invalid --visibility "${rawVisibility}": expected public, friends, contacts, group, unlisted, lan, or private.`
+    )
+  }
+  const rawSettlement = stringFlag(ctx, 'settlement')
+  const settlement = rawSettlement ? normalizeSettlementInput(rawSettlement) : undefined
+  if (rawSettlement && !settlement) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Invalid --settlement "${rawSettlement}": expected owner_approval, auto_accept, or auto_accept_below_threshold.`
+    )
+  }
+  const title = stringFlag(ctx, 'title')
+  const summary = stringFlag(ctx, 'description') ?? stringFlag(ctx, 'summary')
+  const rawTags = stringFlag(ctx, 'tags')
+  const rawThreshold = stringFlag(ctx, 'threshold')
+  const patch = {
+    ...(title ? { title } : {}),
+    ...(summary !== undefined ? { summary } : {}),
+    ...(rawTags !== undefined ? { tags: parseTags(rawTags) } : {}),
+    ...(visibility ? { visibility_tier: visibility } : {}),
+    ...(settlement ? { settlement_policy: settlement } : {}),
+    ...(rawThreshold !== undefined
+      ? { auto_accept_max_amount: parseThresholdMinor(rawThreshold) }
+      : {})
+  }
+  if (Object.keys(patch).length === 0) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'Nothing to update: pass --title, --description, --tags, --visibility, --settlement, or --threshold.'
+    )
+  }
+  const response = await ctx.client.call<NetworkResource>('ucp.resources.update', {
+    resourceId,
+    patch
+  })
+  printResult(
+    response,
+    ctx.json,
+    (updated) =>
+      `Updated "${updated.title}" (${updated.resource_id}) | Visibility: ${updated.visibility_tier}`
   )
 }
 

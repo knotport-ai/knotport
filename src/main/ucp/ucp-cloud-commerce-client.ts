@@ -80,6 +80,59 @@ export function createUcpCloudCommerceMethods(call: UcpCloudCallFn) {
         )
       ),
 
+    /** The buyer's next offer (`/offers`); a seller manager counters through `/counter-offers`. */
+    submitNegotiationOffer: async (
+      auth: SyncAuth,
+      args: {
+        resourceId: string
+        negotiationId: string
+        clientOperationId: string
+        proposedLineItems: readonly Record<string, unknown>[]
+        messageText?: string
+        expectedVersion?: number
+      }
+    ): Promise<{ negotiation: NegotiationSession; events: NegotiationEvent[] }> =>
+      parseNegotiationResponse(
+        await call(
+          auth,
+          'POST',
+          `/ucp/v1/r/${enc(args.resourceId)}/negotiations/${enc(args.negotiationId)}/offers`,
+          {
+            client_operation_id: args.clientOperationId,
+            proposed_line_items: args.proposedLineItems,
+            ...(args.messageText !== undefined ? { message_text: args.messageText } : {}),
+            ...(args.expectedVersion !== undefined
+              ? { expected_version: args.expectedVersion }
+              : {})
+          }
+        )
+      ),
+
+    withdrawNegotiation: async (
+      auth: SyncAuth,
+      args: {
+        resourceId: string
+        negotiationId: string
+        clientOperationId: string
+        messageText?: string
+        expectedVersion?: number
+      }
+    ): Promise<{ negotiation: NegotiationSession; events: NegotiationEvent[] }> =>
+      parseNegotiationResponse(
+        await call(
+          auth,
+          'POST',
+          `/ucp/v1/r/${enc(args.resourceId)}/negotiations/${enc(args.negotiationId)}/withdraw`,
+          {
+            client_operation_id: args.clientOperationId,
+            ...(args.messageText !== undefined ? { message_text: args.messageText } : {}),
+            ...(args.expectedVersion !== undefined
+              ? { expected_version: args.expectedVersion }
+              : {})
+          }
+        )
+      ),
+
     createCheckout: async (
       auth: UcpCloudCallAuth,
       resourceId: string,

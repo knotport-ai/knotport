@@ -30759,7 +30759,7 @@
       "settingDescription": "Quand les agents prennent la parole dans un groupe que vous créez. Chaque groupe et chacun de ses membres peut modifier ce réglage."
     },
     "negotiations": {
-      "heading": "Négociations",
+      "heading": "Avec d'autres",
       "waitingOnYou": "En attente de votre réponse",
       "answered": "Répondu"
     },
@@ -31699,7 +31699,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

@@ -8,8 +8,8 @@ import {
   NetworkResourceWire,
   ResolvedResourceWire,
   ResourceAnalyticsWire,
-  UcpProfileWire,
   UnlistedTokenCreatedWire,
+  UnlistedTokenViewWire,
   VerifyCustomDomainResultWire,
   type DiscoveryItem,
   type MintUnlistedTokenInput,
@@ -20,12 +20,14 @@ import {
   type UcpPublishResourceInput,
   type UcpUpdateResourceInput,
   type UnlistedTokenCreated,
+  type UnlistedTokenView,
   type VerifyCustomDomainResult
 } from '../../shared/ucp/ucp-wire'
 import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profile-cloud-client'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import type { SyncAuth } from '../people/people-sync-client'
 import { createUcpCloudCommerceMethods, type UcpCloudCallAuth } from './ucp-cloud-commerce-client'
+import { fetchUcpProfileWith } from './ucp-profile-fetch'
 import {
   buildPublishResourceWirePayload,
   buildUpdateResourceWirePayload,
@@ -33,7 +35,6 @@ import {
 } from './ucp-cloud-wire-normalize'
 
 const REQUEST_TIMEOUT_MS = 15_000
-const PUBLIC_CANONICAL_ORIGIN = 'https://knotport.com'
 const enc = encodeURIComponent
 
 export class UcpCloudRequestError extends KnotportCloudRequestError {
@@ -52,6 +53,9 @@ const ResourceListEnvelopeWire = lazyZodSchema(() =>
   z.object({ resources: z.array(NetworkResourceWire) })
 )
 const DiscoverEnvelopeWire = lazyZodSchema(() => z.object({ items: z.array(DiscoveryItemWire) }))
+const TokenListEnvelopeWire = lazyZodSchema(() =>
+  z.object({ tokens: z.array(UnlistedTokenViewWire) })
+)
 
 function retryAfterHeader(response: Response): number | null {
   const seconds = Number(response.headers.get('retry-after'))
@@ -187,6 +191,11 @@ export function createUcpCloudClient(fetchImpl: typeof globalThis.fetch = global
         await call(auth, 'POST', `/v1/cloud/network/resources/${enc(resourceId)}/tokens`, input)
       ),
 
+    listUnlistedTokens: async (auth: SyncAuth, resourceId: string): Promise<UnlistedTokenView[]> =>
+      TokenListEnvelopeWire.parse(
+        await call(auth, 'GET', `/v1/cloud/network/resources/${enc(resourceId)}/tokens`)
+      ).tokens,
+
     revokeUnlistedToken: async (
       auth: SyncAuth,
       resourceId: string,
@@ -249,45 +258,24 @@ export function createUcpCloudClient(fetchImpl: typeof globalThis.fetch = global
       )
     },
 
-    fetchUcpProfile: async (
+    fetchUcpProfile: (
       auth: UcpCloudCallAuth,
       ucpProfileUrl: string,
       token?: string
-    ): Promise<UcpProfile> => {
-      const parsed = new URL(ucpProfileUrl)
-      // Rewrite canonical https://knotport.com URLs onto the configured server origin for local/dev hosts.
-      if (parsed.origin === PUBLIC_CANONICAL_ORIGIN) {
-        const targetOrigin = new URL(auth.baseUrl).origin
-        if (targetOrigin !== PUBLIC_CANONICAL_ORIGIN) {
-          const rewritten = new URL(`${parsed.pathname}${parsed.search}`, targetOrigin)
-          parsed.href = rewritten.href
-        }
-      }
-      if (token && !parsed.searchParams.has('token')) {
-        parsed.searchParams.set('token', token)
-      }
-      const headers: Record<string, string> = { accept: 'application/json' }
-      if (auth.accessToken) {
-        headers.authorization = `Bearer ${auth.accessToken}`
-      }
-      const response = await fetchImpl(parsed.toString(), {
-        method: 'GET',
-        headers,
-        redirect: 'error',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-      })
-      if (!response.ok) {
-        const rawBody = await readJson(response)
-        const { code, retryAfterSeconds } = parseServiceError(rawBody)
-        throw new UcpCloudRequestError(
-          response.status,
-          code ?? undefined,
-          retryAfterSeconds ?? retryAfterHeader(response),
-          parseServiceErrorMessage(rawBody)
-        )
-      }
-      return UcpProfileWire.parse(await readJson(response))
-    },
+    ): Promise<UcpProfile> =>
+      fetchUcpProfileWith(fetchImpl, {
+        auth,
+        ucpProfileUrl,
+        token,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        toError: (failure) =>
+          new UcpCloudRequestError(
+            failure.status,
+            failure.code,
+            failure.retryAfterSeconds,
+            failure.message
+          )
+      }),
 
     ...createUcpCloudCommerceMethods(call)
   }

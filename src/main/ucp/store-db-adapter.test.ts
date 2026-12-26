@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   StoreDbAdapter,
   StoreDbError,
-  createHmacCatalogSigner,
+  catalogSnapshotDigest,
   evaluateSettlementPolicy
 } from './store-db-adapter'
 
@@ -250,12 +250,12 @@ describe('StoreDbAdapter', () => {
       expect(negotiated.totalMinor).toBe(4200)
     }
 
-    const snapshot = store.exportSignedCatalogSnapshot(
-      'res_store_1',
-      createHmacCatalogSigner('kid_1', 'test-secret'),
-      now
-    )
-    expect(snapshot.signature.length).toBeGreaterThan(10)
+    const snapshot = store.exportCatalogSnapshot('res_store_1', now)
+    expect(snapshot.signature_status).toBe('unsigned')
+    expect(snapshot).not.toHaveProperty('signature')
+    const { content_digest: digest, signature_status: _status, ...payload } = snapshot
+    expect(digest).toBe(catalogSnapshotDigest(JSON.stringify(payload)))
+    expect(store.exportCatalogSnapshot('res_store_1', now).content_digest).toBe(digest)
     expect(JSON.stringify(snapshot)).not.toContain('min_negotiated_minor')
   })
 

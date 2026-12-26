@@ -23,18 +23,18 @@ import {
 } from './ucp-lan-resources'
 import type { SyncAuth } from '../people/people-sync-client'
 import type { LocalResourceBinding, LocalResourceBindingsStore } from './local-resource-bindings'
-import {
-  StoreDbAdapter,
-  createHmacCatalogSigner,
-  type CatalogSnapshotSigner,
-  type ListProductsQuery
-} from './store-db-adapter'
+import { StoreDbAdapter, type ListProductsQuery } from './store-db-adapter'
 import type { UcpCloudClient, UcpDiscoverQuery } from './ucp-cloud-client'
 import {
   createBuyerUcpTools,
   type BuyerUcpRequestSigner,
   type BuyerUcpToolkit
 } from './buyer-ucp-tools'
+import {
+  createUcpNetworkOperations,
+  resolveOptionalUcpAuth,
+  type UcpNetworkOperations
+} from './ucp-network-operations'
 
 export class UcpNotSignedInError extends Error {
   constructor(message = 'Sign in to Knotport to access Knotport Network cloud services.') {
@@ -49,7 +49,6 @@ export type UcpServiceDeps = {
   resolveAuth: () => Promise<SyncAuth>
   resolvePublicBaseUrl?: () => string
   resolveLocalNodeId?: () => string
-  createCatalogSigner?: (resourceId: string) => CatalogSnapshotSigner
 }
 
 export type PublishResourceWithBindingInput = UcpPublishResourceInput & {
@@ -60,6 +59,7 @@ export type PublishResourceWithBindingInput = UcpPublishResourceInput & {
 
 export class UcpService {
   private readonly storeAdapters = new Map<string, StoreDbAdapter>()
+  private networkOperations: UcpNetworkOperations | null = null
 
   constructor(private readonly deps: UcpServiceDeps) {}
 
@@ -276,11 +276,7 @@ export class UcpService {
   }
 
   exportCatalogSnapshot(resourceId: string): CatalogSnapshot {
-    const adapter = this.openStoreAdapter(resourceId)
-    const signer =
-      this.deps.createCatalogSigner?.(resourceId) ??
-      createHmacCatalogSigner(`kp_local_${resourceId.slice(0, 8)}`, resourceId)
-    return adapter.exportSignedCatalogSnapshot(resourceId, signer)
+    return this.openStoreAdapter(resourceId).exportCatalogSnapshot(resourceId)
   }
 
   /** Creates buyer-side UCP tools bound to this service's cloud client and auth resolver. */
@@ -297,6 +293,21 @@ export class UcpService {
     })
   }
 
+  /** Buyer inspect and negotiation, share links and the seller's checkout read. */
+  network(): UcpNetworkOperations {
+    this.networkOperations ??= createUcpNetworkOperations({
+      cloud: this.deps.cloud,
+      resolveAuth: this.deps.resolveAuth,
+      resolveOptionalAuth: () => this.resolveOptionalAuth()
+    })
+    return this.networkOperations
+  }
+
+  /** The node ID signed-out publishing uses, so the window previews the address it will get. */
+  localNodeId(): string | null {
+    return this.deps.resolveLocalNodeId?.() ?? null
+  }
+
   private openStoreAdapter(resourceId: string): StoreDbAdapter {
     const cached = this.storeAdapters.get(resourceId)
     if (cached) {
@@ -311,17 +322,7 @@ export class UcpService {
     return adapter
   }
 
-  private async resolveOptionalAuth(): Promise<SyncAuth | { baseUrl: string }> {
-    try {
-      return await this.deps.resolveAuth()
-    } catch {
-      const baseUrl = this.deps.resolvePublicBaseUrl?.()
-      if (!baseUrl) {
-        throw new Error(
-          'Knotport cloud account is not signed in and no public base URL is configured.'
-        )
-      }
-      return { baseUrl }
-    }
+  private resolveOptionalAuth(): Promise<SyncAuth | { baseUrl: string }> {
+    return resolveOptionalUcpAuth(this.deps.resolveAuth, this.deps.resolvePublicBaseUrl)
   }
 }

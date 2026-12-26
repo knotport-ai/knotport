@@ -30769,7 +30769,7 @@
       "settingDescription": "Cuándo hablan los agentes en un grupo que creas. Cada grupo y cada uno de sus miembros puede cambiarlo."
     },
     "negotiations": {
-      "heading": "Negociaciones",
+      "heading": "Con otras personas",
       "waitingOnYou": "Esperándote",
       "answered": "Respondido"
     },
@@ -31709,7 +31709,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

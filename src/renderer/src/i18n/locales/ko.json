@@ -30633,7 +30633,7 @@
       "settingDescription": "내가 만든 그룹에서 에이전트가 발언하는 시점입니다. 그룹과 그 안의 멤버마다 바꿀 수 있습니다."
     },
     "negotiations": {
-      "heading": "협상",
+      "heading": "다른 사람과",
       "waitingOnYou": "내 응답 대기 중",
       "answered": "답변함"
     },
@@ -31561,7 +31561,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

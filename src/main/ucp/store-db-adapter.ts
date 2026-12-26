@@ -11,6 +11,7 @@ import type {
 } from '../../shared/ucp/ucp-wire'
 import SyncDatabase from '../sqlite/sync-database'
 import { commitReservationInDb } from './store-db-commit'
+import { catalogSnapshotDigest } from './store-db-types'
 import {
   releaseCheckoutInTx,
   reserveInventoryInDb,
@@ -28,7 +29,6 @@ import {
   type VariantRow
 } from './store-db-schema'
 import type {
-  CatalogSnapshotSigner,
   CommitReservationInput,
   ListProductsQuery,
   ReserveInventoryInput,
@@ -218,11 +218,8 @@ export class StoreDbAdapter {
     }))
   }
 
-  exportSignedCatalogSnapshot(
-    resourceId: string,
-    signer: CatalogSnapshotSigner,
-    now: Date = new Date()
-  ): CatalogSnapshot {
+  /** The public catalog with its content digest; it carries no signature (see `catalogSnapshotDigest`). */
+  exportCatalogSnapshot(resourceId: string, now: Date = new Date()): CatalogSnapshot {
     const products = this.listProducts({ limit: 100, offset: 0 })
     const fulfillmentOptions = this.listFulfillmentOptions()
     const currency = products[0]?.variants[0]?.currency ?? fulfillmentOptions[0]?.currency ?? 'USD'
@@ -237,8 +234,8 @@ export class StoreDbAdapter {
     assertNoLocalPathExposure(unsignedPayload, 'catalog_snapshot')
     return {
       ...unsignedPayload,
-      key_id: signer.keyId,
-      signature: signer.sign(JSON.stringify(unsignedPayload))
+      content_digest: catalogSnapshotDigest(JSON.stringify(unsignedPayload)),
+      signature_status: 'unsigned'
     }
   }
 

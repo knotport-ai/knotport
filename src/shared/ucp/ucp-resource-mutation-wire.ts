@@ -58,6 +58,25 @@ export const UnlistedTokenCreatedWire = lazyZodSchema(() =>
 )
 export type UnlistedTokenCreated = z.infer<typeof UnlistedTokenCreatedWire>
 
+/** A share link as listed for its owner: never the token itself, which is shown once at creation. */
+export const UnlistedTokenViewWire = lazyZodSchema(() =>
+  z.object({
+    token_id: z.string().min(1),
+    resource_id: z.string().min(1),
+    label: z.string().optional().default(''),
+    can_read: z.boolean(),
+    can_negotiate: z.boolean(),
+    can_order: z.boolean(),
+    max_order_amount: z.number().int().min(0).nullable().optional().default(null),
+    max_uses: z.number().int().min(1).nullable().optional().default(null),
+    use_count: z.number().int().min(0).optional().default(0),
+    expires_at: z.string().nullable().optional().default(null),
+    revoked_at: z.string().nullable().optional().default(null),
+    created_at: z.string()
+  })
+)
+export type UnlistedTokenView = z.infer<typeof UnlistedTokenViewWire>
+
 export type MintUnlistedTokenInput = {
   label?: string
   can_read?: boolean

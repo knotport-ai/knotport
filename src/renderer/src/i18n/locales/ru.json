@@ -31924,7 +31924,7 @@
       "settingDescription": "Когда агенты говорят в созданной вами группе. Каждая группа и каждый её участник могут это изменить."
     },
     "negotiations": {
-      "heading": "Переговоры",
+      "heading": "С другими",
       "waitingOnYou": "Ждёт вас",
       "answered": "Есть ответ"
     },
@@ -33092,7 +33092,6 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
       "title": "Inspect UCP resource"
     },
     "list": {

@@ -1,5 +1,5 @@
 // Types, error class, HMAC catalog signer, and deterministic settlement policy evaluation for `StoreDbAdapter`.
-import { createHmac } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import {
   normalizeSettlementPolicy,
   type CatalogProductMedia,
@@ -150,18 +150,13 @@ export type SettlementEvaluationDecision = {
   reason: string
 }
 
-export type CatalogSnapshotSigner = {
-  keyId: string
-  sign: (canonicalPayload: string) => string
-}
-
-/** Deterministic HMAC-SHA256 signer helper for local edge catalog snapshot signing. */
-export function createHmacCatalogSigner(keyId: string, secret: string): CatalogSnapshotSigner {
-  return {
-    keyId,
-    sign: (canonicalPayload: string) =>
-      createHmac('sha256', secret).update(canonicalPayload).digest('base64url')
-  }
+/**
+ * SHA-256 of a catalog snapshot's canonical payload. Snapshots are unsigned until hosts hold real
+ * signing keys: the digest lets a reader detect a changed snapshot when it got the digest from a
+ * source it already trusts, and proves nothing about who produced the snapshot.
+ */
+export function catalogSnapshotDigest(canonicalPayload: string): string {
+  return `sha256:${createHash('sha256').update(canonicalPayload).digest('hex')}`
 }
 
 /** Evaluates Merchant-of-Record settlement policy deterministically in host code. */

@@ -1,32 +1,60 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link2, Loader2, Lock, Search, X } from 'lucide-react'
+// Discover: Knotport Network search with server-side filters and paging.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link2, Loader2, Lock, Upload } from 'lucide-react'
 import { toast } from 'sonner'
+import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
+import { RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
-import {
-  CONTENT_SUBTYPES,
-  resolvePublishTaxonomy,
-  SERVICE_SUBTYPES,
-  type PublishCategory,
-  type PublishSubtype
-} from '../../../../shared/ucp/publish-taxonomy'
+import { resolvePublishTaxonomy } from '../../../../shared/ucp/publish-taxonomy'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
 import { formatKnotportNetworkError } from '../ucp/ucp-error-message'
-import { getPublishSubtypeShortLabel } from '../ucp/ucp-format'
 import { ucpRpc, type UcpDiscoverRpcParams } from '../ucp/ucp-rpc'
+import {
+  ArtifactsDiscoverFilters,
+  DEFAULT_DISCOVER_FILTERS,
+  type DiscoverFilterState
+} from './ArtifactsDiscoverFilters'
 import { ArtifactsDiscoverRow } from './ArtifactsDiscoverRow'
 
-type DiscoverCategoryFilter = 'all' | PublishCategory
+export const DISCOVER_PAGE_SIZE = 30
+
+/** The search params for one page; a subtype is a taxonomy tag, which the server matches exactly. */
+export function buildDiscoverParams(
+  query: string,
+  filters: DiscoverFilterState,
+  offset: number
+): UcpDiscoverRpcParams {
+  return {
+    limit: DISCOVER_PAGE_SIZE,
+    offset,
+    ...(query ? { q: query } : {}),
+    ...(filters.category !== 'all' ? { category: filters.category } : {}),
+    ...(filters.subtype ? { tag: `kp:type:${filters.subtype}` } : {}),
+    ...(filters.capability ? { capability: filters.capability } : {}),
+    ...(filters.scope !== 'public' ? { scope: filters.scope } : {}),
+    ...(filters.onlineOnly ? { onlineOnly: true } : {})
+  }
+}
+
+/** The same filters applied to what came back, so a host that ignores one never shows rows outside it. */
+export function matchesDiscoverFilters(item: DiscoveryItem, filters: DiscoverFilterState): boolean {
+  const taxonomy = resolvePublishTaxonomy(item)
+  return (
+    (filters.category === 'all' || taxonomy.category === filters.category) &&
+    (!filters.subtype || taxonomy.subtype === filters.subtype) &&
+    (!filters.capability || (item.capabilities ?? []).includes(filters.capability))
+  )
+}
 
 export type ArtifactsDiscoverTabProps = {
   signedIn: boolean
   refreshSignal: number
   onOpenAccountSettings: () => void
   onOpenShareLink: () => void
+  onOpenPublish: () => void
+  onAskBot: (query: string) => void
   discoverResources?: (params?: UcpDiscoverRpcParams) => Promise<DiscoveryItem[]>
   onLoadingChange?: (loading: boolean) => void
 }
@@ -36,18 +64,23 @@ export function ArtifactsDiscoverTab({
   refreshSignal,
   onOpenAccountSettings,
   onOpenShareLink,
+  onOpenPublish,
+  onAskBot,
   discoverResources = ucpRpc.discoverResources,
   onLoadingChange
 }: ArtifactsDiscoverTabProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState<DiscoverCategoryFilter>('all')
-  const [subtypeFilter, setSubtypeFilter] = useState<PublishSubtype | null>(null)
+  const [filters, setFilters] = useState<DiscoverFilterState>(DEFAULT_DISCOVER_FILTERS)
   const [items, setItems] = useState<DiscoveryItem[]>([])
+  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  // A slower earlier search must not overwrite the answer to a newer one.
+  const requestSeq = useRef(0)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 200)
@@ -55,25 +88,50 @@ export function ArtifactsDiscoverTab({
   }, [query])
 
   const runDiscover = useCallback(
-    async (q: string) => {
+    async (q: string, active: DiscoverFilterState, offset: number) => {
       if (!signedIn) {
         return
       }
-      setLoading(true)
-      onLoadingChange?.(true)
-      setError(null)
+      const seq = ++requestSeq.current
+      const first = offset === 0
+      if (first) {
+        setLoading(true)
+        onLoadingChange?.(true)
+        setError(null)
+      } else {
+        setLoadingMore(true)
+      }
       try {
-        const params: UcpDiscoverRpcParams = {
-          limit: 30,
-          ...(q ? { q } : {})
+        const results = await discoverResources(buildDiscoverParams(q, active, offset))
+        if (seq !== requestSeq.current) {
+          return
         }
-        const results = await discoverResources(params)
-        setItems(Array.isArray(results) ? results : [])
+        const page = Array.isArray(results) ? results : []
+        setItems((prev) => {
+          if (first) {
+            return page
+          }
+          const seen = new Set(prev.map((item) => item.resource_id))
+          return [...prev, ...page.filter((item) => !seen.has(item.resource_id))]
+        })
+        setHasMore(page.length >= DISCOVER_PAGE_SIZE)
       } catch (err) {
-        setError(formatKnotportNetworkError(err, 'discover', t))
+        if (seq !== requestSeq.current) {
+          return
+        }
+        if (first) {
+          setError(formatKnotportNetworkError(err, 'discover', t))
+        } else {
+          toast.error(formatKnotportNetworkError(err, 'discover', t))
+        }
       } finally {
-        setLoading(false)
-        onLoadingChange?.(false)
+        if (seq === requestSeq.current) {
+          setLoading(false)
+          setLoadingMore(false)
+          if (first) {
+            onLoadingChange?.(false)
+          }
+        }
       }
     },
     [discoverResources, onLoadingChange, signedIn, t]
@@ -83,24 +141,13 @@ export function ArtifactsDiscoverTab({
     if (!signedIn) {
       return
     }
-    void runDiscover(debouncedQuery)
-  }, [debouncedQuery, refreshSignal, runDiscover, signedIn])
+    void runDiscover(debouncedQuery, filters, 0)
+  }, [debouncedQuery, filters, refreshSignal, runDiscover, signedIn])
 
-  const filteredItems = useMemo(() => {
-    if (categoryFilter === 'all' && !subtypeFilter) {
-      return items
-    }
-    return items.filter((item) => {
-      const taxonomy = resolvePublishTaxonomy(item)
-      if (categoryFilter !== 'all' && taxonomy.category !== categoryFilter) {
-        return false
-      }
-      if (subtypeFilter && taxonomy.subtype !== subtypeFilter) {
-        return false
-      }
-      return true
-    })
-  }, [categoryFilter, items, subtypeFilter])
+  const visibleItems = useMemo(
+    () => items.filter((item) => matchesDiscoverFilters(item, filters)),
+    [filters, items]
+  )
 
   const copyUri = (id: string, uri: string): void => {
     const write = window.api?.ui?.writeClipboardText
@@ -148,125 +195,20 @@ export function ArtifactsDiscoverTab({
     )
   }
 
-  const categoryPills: { id: DiscoverCategoryFilter; label: string }[] = [
-    { id: 'all', label: t('artifacts.network.filterAll', 'All') },
-    { id: 'content', label: t('artifacts.network.filterContent', 'Content') },
-    { id: 'service', label: t('artifacts.network.filterServices', 'Services') }
-  ]
-  const subtypePills: readonly PublishSubtype[] =
-    categoryFilter === 'content'
-      ? CONTENT_SUBTYPES
-      : categoryFilter === 'service'
-        ? SERVICE_SUBTYPES
-        : []
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className={cn(
-          'flex shrink-0 flex-col gap-1.5 border-b border-border py-2',
-          RAIL_PAGE_GUTTER_X
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-52 flex-1 sm:max-w-md">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  setDebouncedQuery(query.trim())
-                }
-              }}
-              placeholder={t(
-                'artifacts.discover.searchPlaceholder',
-                'Search by title, tag, or custom domain…'
-              )}
-              aria-label={t(
-                'artifacts.discover.searchPlaceholder',
-                'Search by title, tag, or custom domain…'
-              )}
-              density="compact"
-              inset="leadingIcon"
-              adornment="trailing"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  setDebouncedQuery('')
-                }}
-                aria-label={t('artifacts.network.clearSearch', 'Clear search')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-3" aria-hidden />
-              </button>
-            ) : null}
-          </div>
-
-          <div
-            className="flex flex-wrap items-center gap-1"
-            role="group"
-            data-discover-category-filters=""
-          >
-            {categoryPills.map((pill) => (
-              <button
-                key={pill.id}
-                type="button"
-                data-discover-filter={pill.id}
-                onClick={() => {
-                  setCategoryFilter(pill.id)
-                  setSubtypeFilter(null)
-                }}
-                aria-pressed={categoryFilter === pill.id}
-                className={cn(
-                  'h-6 rounded-md px-2 text-xs font-medium transition-colors',
-                  categoryFilter === pill.id
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-                )}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {subtypePills.length > 0 ? (
-          <div
-            className="flex flex-wrap items-center gap-1"
-            role="group"
-            data-discover-subtype-filters=""
-          >
-            {subtypePills.map((subtype) => {
-              const active = subtypeFilter === subtype
-              return (
-                <button
-                  key={subtype}
-                  type="button"
-                  data-discover-subtype-filter={subtype}
-                  onClick={() => setSubtypeFilter((prev) => (prev === subtype ? null : subtype))}
-                  aria-pressed={active}
-                  className={cn(
-                    'h-5 rounded-md px-2 text-2xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'bg-foreground/10 text-foreground'
-                      : 'text-badge-neutral hover:bg-accent/50 hover:text-foreground'
-                  )}
-                >
-                  {getPublishSubtypeShortLabel(subtype, t)}
-                </button>
-              )
-            })}
-          </div>
-        ) : null}
-      </div>
+      <ArtifactsDiscoverFilters
+        query={query}
+        onQueryChange={(next) => {
+          setQuery(next)
+          if (!next) {
+            setDebouncedQuery('')
+          }
+        }}
+        onSubmitQuery={() => setDebouncedQuery(query.trim())}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
 
       <RailPageScroll className="flex-1 overflow-y-auto scrollbar-sleek">
         {loading && items.length === 0 ? (
@@ -282,29 +224,71 @@ export function ArtifactsDiscoverTab({
               variant="secondary-pill"
               size="xs"
               className="mt-2.5"
-              onClick={() => void runDiscover(debouncedQuery)}
+              onClick={() => void runDiscover(debouncedQuery, filters, 0)}
             >
               {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}
             </Button>
           </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+        ) : visibleItems.length === 0 ? (
+          <div
+            className="flex flex-col items-center justify-center px-6 py-12 text-center"
+            data-artifacts-discover-empty=""
+          >
             <KnotportNetworkIcon className="size-5 text-muted-foreground" />
             <p className="mt-2 text-xs text-muted-foreground">
               {t('artifacts.discover.empty', 'No matching Knotport Network resources found.')}
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" variant="secondary-pill" size="xs" onClick={onOpenPublish}>
+                <Upload className="size-3" aria-hidden />
+                {t('artifacts.discover.publishSomething', 'Publish something')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => onAskBot(debouncedQuery)}
+              >
+                <CopilotBotIcon className="size-3" aria-hidden />
+                {t('artifacts.discover.askBot', 'Ask a Bot')}
+              </Button>
+            </div>
           </div>
         ) : (
-          <div className="divide-y divide-border" data-artifacts-discover-list="">
-            {filteredItems.map((item) => (
-              <ArtifactsDiscoverRow
-                key={item.resource_id}
-                item={item}
-                copied={copiedId === item.resource_id}
-                onCopy={copyUri}
-              />
-            ))}
-          </div>
+          <>
+            <div className="divide-y divide-border" data-artifacts-discover-list="">
+              {visibleItems.map((item) => (
+                <ArtifactsDiscoverRow
+                  key={item.resource_id}
+                  item={item}
+                  copied={copiedId === item.resource_id}
+                  onCopy={copyUri}
+                  activeCapability={filters.capability}
+                  onSelectCapability={(capability) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      capability: prev.capability === capability ? null : capability
+                    }))
+                  }
+                />
+              ))}
+            </div>
+            {hasMore ? (
+              <div className="flex justify-center py-3">
+                <Button
+                  type="button"
+                  variant="secondary-pill"
+                  size="xs"
+                  disabled={loadingMore}
+                  data-artifacts-discover-more=""
+                  onClick={() => void runDiscover(debouncedQuery, filters, items.length)}
+                >
+                  {loadingMore ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
+                  {t('artifacts.discover.loadMore', 'Load more')}
+                </Button>
+              </div>
+            ) : null}
+          </>
         )}
       </RailPageScroll>
     </div>

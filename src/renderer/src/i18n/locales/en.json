@@ -21199,6 +21199,11 @@
         "olderHint": "Dismisses deliveries whose chat has since settled a later one, without notifying the bot",
         "quietly": "Without notifying the bot",
         "some": "Dismiss {{count}} in Needs you"
+      },
+      "ucp": {
+        "loadingOrder": "Loading the order…",
+        "buyer": "A Knotport Network buyer",
+        "negotiation": "Knotport Network negotiation"
       }
     },
     "linear": {
@@ -21317,7 +21322,7 @@
     },
     "negotiations": {
       "answered": "Answered",
-      "heading": "Negotiations",
+      "heading": "With others",
       "waitingOnYou": "Waiting on you"
     },
     "new": {
@@ -34435,8 +34440,10 @@
       "online": "Host online",
       "outOfStock": "Out of stock",
       "startWithBot": "Start with Bot",
-      "startWithBotQueued": "Ready to negotiate with {{title}}",
-      "title": "Inspect Knotport Network resource"
+      "title": "Inspect Knotport Network resource",
+      "noAddress": "This resource has no address yet. Refresh after publishing finishes.",
+      "startWithBotCopied": "No Bot is set up yet, so the brief was copied. Paste it into an Agent chat.",
+      "startWithBotFailed": "Could not open a Bot chat."
     },
     "taxonomy": {
       "category": {
@@ -34632,6 +34639,10 @@
     "dns": {
       "briefCopied": "DNS setup brief copied — paste it into an Agent chat to configure DNS.",
       "copyFailed": "Could not copy the DNS setup brief."
+    },
+    "capabilities": {
+      "ucpTitle": "Takes orders over UCP",
+      "filterBy": "Show resources with {{capability}}"
     }
   },
   "ui": {
@@ -35555,7 +35566,25 @@
       "unpublishResource": "Unpublish resource",
       "copyLink": "Copy link",
       "openLink": "Open link",
-      "removeLink": "Remove link"
+      "removeLink": "Remove link",
+      "noAddressYet": "No address yet",
+      "filterArtifacts": "Artifacts",
+      "filterSkills": "Skills",
+      "managedInArtifacts": "Shared artifact. Manage it in Artifacts.",
+      "managedInSkills": "Shared Skill. Manage it in Skills.",
+      "artifactBadge": "Artifact",
+      "skillBadge": "Skill",
+      "readOnlyBadge": "View only",
+      "mineLoadFailed": "Couldn't reach Knotport Network. Showing only what this computer has saved.",
+      "unpublishConfirmTitle": "Unpublish \"{{title}}\"?",
+      "unpublishConfirmBody": "Its address and share links stop working and Bots stop answering for it. You can publish it again later.",
+      "unpublishConfirm": "Unpublish",
+      "removePublishedLinkTitle": "Remove \"{{title}}\"?",
+      "removePublishedLinkBody": "This link is also published on Knotport Network. Removing it unpublishes it there too.",
+      "removeLinkConfirm": "Remove and unpublish",
+      "elsewhereBothFailed": "Couldn't load your shared artifacts and Skills.",
+      "elsewhereArtifactsFailed": "Couldn't load your shared artifacts.",
+      "elsewhereSkillsFailed": "Couldn't load your shared Skills."
     },
     "shareLink": {
       "title": "Share external link",
@@ -35584,7 +35613,19 @@
       "loadFailed": "Couldn't load Knotport Network right now. Please try again.",
       "empty": "No matching Knotport Network resources found.",
       "onlineBadge": "Online",
-      "inspect": "Inspect"
+      "inspect": "Inspect",
+      "scopePublic": "Public",
+      "scopeContacts": "Contacts",
+      "scopeGroups": "Groups",
+      "scopeAll": "Everywhere",
+      "scopeLabel": "Where to search",
+      "onlineOnly": "Online now",
+      "capabilityFilter": "Offers {{capability}}",
+      "clearCapability": "Clear capability filter",
+      "publishSomething": "Publish something",
+      "askBot": "Ask a Bot",
+      "loadMore": "Load more",
+      "askBotCopied": "No Bot is set up yet, so the request was copied. Paste it into an Agent chat."
     }
   },
   "voice": {
