@@ -26,6 +26,13 @@ import {
 } from '../../../../shared/bots/bot-unread-replies'
 import { countBotReplies } from '../../../../shared/bots/bot-unread-replies.test-fixture'
 import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
+import {
+  boundary,
+  replyTurnRows,
+  say,
+  think,
+  tool
+} from '../../../../shared/agent-session/requests/structured-visible-reply.test-fixture'
 import { useBotReplyReceipts } from './use-bot-reply-receipts'
 
 function switchProfile(activeProfileId: string): void {
@@ -357,4 +364,43 @@ it('clears the quiet dot when the chat’s newest reply was one nobody asked for
   expect(mark()).toEqual({ count: 1, dot: true })
   act(() => observe(2))
   expect(mark()).toEqual({ count: 0, dot: false })
+})
+
+// #384: the newest reply's turn answered, then a wakeup after a reply boundary ended on the marker.
+function quietTailRead() {
+  const observedCursor = { epoch: 'epoch', sequence: 900 }
+  const observation = structuredAttentionReadObservation({
+    ...EMPTY_STRUCTURED_AGENT_SESSION,
+    cursor: observedCursor,
+    items: replyTurnRows([
+      { id: 'reply-1', rows: [say('Earlier answer.')] },
+      {
+        id: 'reply-2',
+        rows: [think, tool, say('Synthetic answer.'), boundary, tool, say('\n\nNO_REPLY')]
+      }
+    ])
+  })
+  return { sessionId, target: { kind: 'local' as const }, observedCursor, ...observation }
+}
+
+it('clears a reply a quiet wakeup trails in its turn when the chat is viewed', () => {
+  const { result } = mount(2)
+  expect(result.current).toBe(2)
+  act(() =>
+    emitAgentSubjectReads([paneKey], [{ subjectKey: paneKey, structured: quietTailRead() }])
+  )
+  expect(result.current).toBe(0)
+})
+
+it('clears that reply on an explicit Mark Read while the chat is open', () => {
+  const { result } = mount(2)
+  // What the open chat's attention bridge captures: its transcript is newer than the lit edge.
+  const stop = registerAgentSubjectReadCapture(paneKey, quietTailRead)
+  try {
+    expect(result.current).toBe(2)
+    act(() => useAppStore.getState().acknowledgeAgents([paneKey], undefined, 'explicit'))
+    expect(result.current).toBe(0)
+  } finally {
+    stop()
+  }
 })

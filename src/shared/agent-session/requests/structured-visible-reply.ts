@@ -11,14 +11,20 @@ import {
 import { readAgentJournalTurn } from '../lifecycle/records/agent-session-turn-record'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
 import { isQuietBotResult } from '../../bot-quiet-result'
+import { structuredAgentSessionTurnReply } from './structured-agent-session-turn-reply'
 
-/** A reply needs both a successful turn and its visible, non-quiet answer in this context. */
+/** A reply needs both a successful turn and its visible, non-quiet answer in this context. A bot's
+ *  quiet marker after its turn's answer is read as the unread count reads it: by the turn's reply. */
 export function structuredVisibleReply(items: readonly AgentJournalRenderItem[]) {
   const rows = agentSessionTranscriptRows(items)
   const commandTurns = commandTurnsOf(rows, undefined)
-  const answers = new Map<string, boolean>()
+  // 'quiet-tail': a turn-scoped marker came after the turn said something.
+  const answers = new Map<string, boolean | 'quiet-tail'>()
+  // Each turn's last row, so a quiet tail is read over that turn's rows alone.
+  const lastRows = new Map<string, number>()
   let currentTurn: string | undefined
-  for (const item of rows) {
+  for (let index = 0; index < rows.length; index += 1) {
+    const item = rows[index]!
     if (!isRootAgentJournalItem(item)) {
       continue
     }
@@ -41,20 +47,41 @@ export function structuredVisibleReply(items: readonly AgentJournalRenderItem[])
     ) {
       continue
     }
+    lastRows.set(owner, index)
     const prose = rootAssistantProse(item)
     if (prose.trim()) {
-      answers.set(owner, !isQuietBotResult(prose))
+      let said: boolean | 'quiet-tail' = !isQuietBotResult(prose)
+      if (!said && answers.get(owner) && item.turnScope?.kind === 'turn') {
+        said = 'quiet-tail'
+      }
+      answers.set(owner, said)
     }
   }
   for (let index = rows.length - 1; index >= 0; index -= 1) {
     const item = rows[index]!
-    if (answers.get(item.itemId) !== true) {
+    const said = answers.get(item.itemId)
+    if (!said) {
       continue
     }
     const turn = structuredAgentSessionRequestFromItem(item, undefined, () => false, commandTurns)
-    if (turn?.kind === 'turn' && turn.outcome === 'success' && turn.settledAt !== undefined) {
+    if (
+      turn?.kind === 'turn' &&
+      turn.outcome === 'success' &&
+      turn.settledAt !== undefined &&
+      (said === true ||
+        answeredBeforeMarker(rows.slice(index, lastRows.get(item.itemId)! + 1), item.itemId))
+    ) {
       return { observedTurnId: turn.id, observedTurnAt: turn.settledAt }
     }
   }
   return undefined
+}
+
+/** The answer a later step's marker trails, as structuredAgentSessionTurnReply finds it. */
+function answeredBeforeMarker(
+  turnRows: readonly AgentJournalRenderItem[],
+  turnItemId: string
+): boolean {
+  const { botProse } = structuredAgentSessionTurnReply(turnRows, turnItemId)
+  return botProse.trim() !== '' && !isQuietBotResult(botProse)
 }
