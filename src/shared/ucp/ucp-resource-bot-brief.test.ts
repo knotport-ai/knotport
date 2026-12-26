@@ -57,7 +57,19 @@ describe('buildUcpResourceBotBrief negotiate', () => {
     })
     expect(brief).toContain('artifact: pdf-tools · wasm · @1.1.0 · sha256:3f9a1c0b2d4e · R2')
     expect(brief).toContain('only after I agree')
+    expect(brief).toContain('knotport network negotiate open <resource-id> --access <mode>')
+    expect(brief).toContain('connect a grant only once it is issued')
     expect(brief).not.toContain('Tell me what it can do')
+  })
+
+  it('keeps the order flow for a listing without an artifact', () => {
+    const brief = buildUcpResourceBotBrief({
+      title: 'Ceramic store',
+      uri: 'knotport://owner/ceramic',
+      intent: 'negotiate'
+    })
+    expect(brief).toContain('knotport network negotiate start')
+    expect(brief).toContain('leave any order for me to approve')
   })
 })
 

@@ -1,10 +1,16 @@
 // Knotport Network for an attached agent: find and read listings (including sites outside Knotport
-// through their well-known documents), publish anything as a machine artifact, and start a
-// negotiation. Approving or declining an order is the owner's own decision and is never a tool.
+// through their well-known documents), publish anything as a machine artifact, negotiate typed
+// zero-amount terms, and list, connect or revoke grants. Approving terms, declining, changing the
+// governance policy or resuming a grant is the owner's own decision and is never a tool.
+import {
+  NetworkGrantConnectParams,
+  NetworkGrantRevokeParams,
+  NetworkGrantsListParams,
+  NetworkNegotiateParams
+} from '../rpc-contract/ucp/network-grant-params'
 import {
   UcpInspectResourceParams,
-  UcpShareLinkCreateParams,
-  UcpStartNegotiationParams
+  UcpShareLinkCreateParams
 } from '../rpc-contract/ucp/ucp-network-params'
 import { NetworkArtifactPublishParams } from '../rpc-contract/ucp/ucp-artifact-params'
 import {
@@ -79,12 +85,37 @@ export const HUB_NETWORK_TOOLS: readonly HubToolSpec[] = [
   }),
   network.write({
     name: 'knotport_network_negotiate',
-    method: 'ucp.negotiations.start',
-    params: () => UcpStartNegotiationParams,
-    title: 'Start a negotiation',
+    method: 'network.negotiations.negotiate',
+    params: () => NetworkNegotiateParams,
+    title: 'Negotiate typed terms',
     description:
-      "Propose lines and an intent to a listing's seller. The seller's owner answers; orders are approved by people, never by this tool.",
-    signedArg: 'intent',
-    summarize: named('Start a Knotport Network negotiation', 'address')
+      'Open, counter, accept, withdraw or read (status) a zero-amount negotiation for a published version: accessMode pull, invoke or both, plus optional quota, retention and duration; price is always 0. awaiting_signoff means the resource owner decides in Knotport: stop and check status later. Only grant_issued carries a grant.',
+    summarize: named('Negotiate Knotport Network terms', 'resourceId')
+  }),
+  network.read({
+    name: 'knotport_network_grants',
+    method: 'network.grants.list',
+    params: () => NetworkGrantsListParams,
+    title: 'List grants',
+    description:
+      'Grants you received (granted_to_me), issued (granted_by_me) or both, with status, pinned version, quota left and expiry.'
+  }),
+  network.write({
+    name: 'knotport_network_connect_grant',
+    method: 'network.grants.connect',
+    params: () => NetworkGrantConnectParams,
+    title: 'Connect a grant',
+    description:
+      'Connect an active grant: Knotport exchanges its short-lived token itself, installs pull files after checking every SHA-256, and binds invoke access through its sandbox. Never ask for or pass a token.',
+    summarize: named('Connect a Knotport Network grant', 'grantId')
+  }),
+  network.write({
+    name: 'knotport_network_revoke_grant',
+    method: 'network.grants.revoke',
+    params: () => NetworkGrantRevokeParams,
+    title: 'Revoke or pause a grant',
+    description:
+      'Stop a grant at once: revoke (final, removes what was installed) or mode pause (the issuer can resume). Give a short reason.',
+    summarize: named('Revoke a Knotport Network grant', 'grantId', 'reason')
   })
 ]

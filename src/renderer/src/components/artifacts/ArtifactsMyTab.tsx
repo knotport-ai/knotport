@@ -47,6 +47,8 @@ export type ArtifactsMyTabProps = {
   onEditResource: (resource: NetworkResource) => void
   onUnpublishResource: (resource: NetworkResource) => void
   onRemoveExternalLink: (id: string) => void
+  /** Sits above the list, such as the requests that wait for the owner's sign-off. */
+  leadingPane?: React.ReactNode
 }
 
 export function ArtifactsMyTab({
@@ -65,7 +67,8 @@ export function ArtifactsMyTab({
   onInspectResource,
   onEditResource,
   onUnpublishResource,
-  onRemoveExternalLink
+  onRemoveExternalLink,
+  leadingPane = null
 }: ArtifactsMyTabProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
@@ -319,6 +322,7 @@ export function ArtifactsMyTab({
 
       {noticeBanner}
       <RailPageScroll className="flex-1 overflow-y-auto scrollbar-sleek">
+        {leadingPane}
         {filteredRows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
             <p className="text-xs text-muted-foreground">

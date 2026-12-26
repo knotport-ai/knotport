@@ -33,6 +33,7 @@ import {
 import {
   createUcpNetworkOperations,
   resolveOptionalUcpAuth,
+  type UcpCloudAccess,
   type UcpNetworkOperations
 } from './ucp-network-operations'
 
@@ -50,7 +51,7 @@ export type UcpServiceDeps = {
   resolvePublicBaseUrl?: () => string
   resolveLocalNodeId?: () => string
   fetchImpl?: typeof globalThis.fetch
-}
+} & Pick<UcpCloudAccess, 'resolveMandateDevice' | 'grantsDir'>
 
 export type PublishResourceWithBindingInput = UcpPublishResourceInput & {
   /** Local-only SQLite path or artifact path; saved to `local_resource_bindings`, never sent to cloud. */

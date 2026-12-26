@@ -29,6 +29,11 @@ import type {
   VerifyCustomDomainResult
 } from '../../../../shared/ucp/ucp-wire'
 import type { CustomDomainAgentHandoffPayload } from './custom-domain-agent-handoff'
+import {
+  InspectorGovernancePanel,
+  InspectorIssuedGrants,
+  InspectorNegotiateButton
+} from './grants/GrantPanels'
 import { InspectorAccessSection } from './inspector/InspectorAccessSection'
 import { InspectorContractSection } from './inspector/InspectorContractSection'
 import { InspectorOverviewSection } from './inspector/InspectorOverviewSection'
@@ -289,6 +294,9 @@ export function UcpResourceInspectorDialog({
                 onCloseSurface={() => handleOpenChange(false)}
                 {...(shareLinks ? { shareLinks } : {})}
               />
+              {canManage && artifact.latest ? (
+                <InspectorGovernancePanel resourceId={resourceId} />
+              ) : null}
             </TabsContent>
             <TabsContent value="versions">
               <InspectorVersionsSection
@@ -299,6 +307,9 @@ export function UcpResourceInspectorDialog({
               />
             </TabsContent>
             <TabsContent value="activity">
+              {canManage && artifact.latest ? (
+                <InspectorIssuedGrants resourceId={resourceId} />
+              ) : null}
               {canManage || analyticsAllowed ? (
                 <ResourceAnalyticsSection
                   analytics={analytics}
@@ -324,6 +335,17 @@ export function UcpResourceInspectorDialog({
           <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
             {t('ucp.common.close', 'Close')}
           </Button>
+          {resolved && resourceId && !canManage && artifact.latest ? (
+            <InspectorNegotiateButton
+              target={{
+                resourceId,
+                title: activeResource?.title ?? resourceId,
+                identifier: artifact.envelope?.artifact_id ?? null,
+                versionLabel: artifact.latest.version_label,
+                artifactVersionId: artifact.latest.id
+              }}
+            />
+          ) : null}
           {resolved && onStartWithBot ? (
             <Button
               type="button"

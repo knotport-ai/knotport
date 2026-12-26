@@ -50,9 +50,11 @@ export function buildUcpResourceBotBrief(input: UcpResourceBotBriefInput): strin
     `<${TAG}>`,
     ...fields,
     `</${TAG}>`,
-    input.intent === 'negotiate'
-      ? `${inspect} Then draft the lines and terms you would offer and show them to me; open the negotiation with \`knotport network negotiate start\` only after I agree, and leave any order for me to approve.`
-      : `${inspect} Tell me what it can do for me, and ask me before you start a negotiation, accept terms or do anything that commits me.`
+    input.intent !== 'negotiate'
+      ? `${inspect} Tell me what it can do for me, and ask me before you start a negotiation, accept terms or do anything that commits me.`
+      : input.artifact
+        ? `${inspect} Then draft zero-amount terms (pull, invoke or both, a daily quota and a duration) and show them to me; open them with \`knotport network negotiate open <resource-id> --access <mode>\` only after I agree. If it waits for the owner's sign-off, stop there; connect a grant only once it is issued.`
+        : `${inspect} Then draft the lines and terms you would offer and show them to me; open the negotiation with \`knotport network negotiate start\` only after I agree, and leave any order for me to approve.`
   ].join('\n')
 }
 

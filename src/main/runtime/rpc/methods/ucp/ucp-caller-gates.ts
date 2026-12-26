@@ -35,13 +35,27 @@ export function actsForAgent(context: RpcContext): boolean {
   )
 }
 
+export const NETWORK_GRANT_DECISION_OWNER_ONLY =
+  'Only the owner approves terms, changes how requests are governed or resumes a grant, in the Knotport window or on their own phone.'
+
 /** Approving an order spends the owner's word, so only the owner's window or own phone may press it. */
-export function assertOwnerCheckoutDecisionCaller(context: RpcContext): void {
-  ownerOrOwnPhoneOnly(context, CHECKOUT_DECISION_OWNER_ONLY)
+export function assertOwnerCheckoutDecisionCaller(
+  context: RpcContext,
+  message: string = CHECKOUT_DECISION_OWNER_ONLY
+): void {
+  ownerOrOwnPhoneOnly(context, message)
   const kind = context.caller?.kind
   const ownerSurface = kind === 'desktop' || kind === 'paired-device'
   if (actsForAgent(context) || !ownerSurface) {
-    throw new InvalidArgumentError(CHECKOUT_DECISION_OWNER_ONLY)
+    throw new InvalidArgumentError(message)
+  }
+}
+
+/** The owner's own hand in any surface (window, phone or their terminal), never an agent's. */
+export function assertOwnerHandCaller(context: RpcContext, message: string): void {
+  ownerOrOwnPhoneOnly(context, message)
+  if (actsForAgent(context)) {
+    throw new InvalidArgumentError(message)
   }
 }
 

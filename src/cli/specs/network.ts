@@ -1,6 +1,7 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 import { NETWORK_ARTIFACT_COMMAND_SPECS } from './network-artifacts'
+import { NETWORK_GRANT_COMMAND_SPECS } from './network-grants'
 
 const DISCOVER_FLAGS = [
   ...LOCAL_COMMAND_FLAGS,
@@ -23,6 +24,7 @@ const DISCOVER_FLAGS = [
 
 export const NETWORK_COMMAND_SPECS: CommandSpec[] = [
   ...NETWORK_ARTIFACT_COMMAND_SPECS,
+  ...NETWORK_GRANT_COMMAND_SPECS,
   {
     path: ['network', 'publish'],
     summary:

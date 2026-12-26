@@ -1,6 +1,15 @@
 import { prefixRpcMethodGroup, type LazyRpcMethodGroup } from '../lazy-rpc-method-group'
 
 export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+  // Knotport Network typed terms, governance and grants.
+  prefixRpcMethodGroup(
+    ['network.negotiations.', 'network.governance.'],
+    async () => (await import('./ucp/network-negotiation-methods')).NETWORK_NEGOTIATION_METHODS
+  ),
+  prefixRpcMethodGroup(
+    ['network.grants.', 'network.share.'],
+    async () => (await import('./ucp/network-grant-methods')).NETWORK_GRANT_METHODS
+  ),
   prefixRpcMethodGroup(
     ['bots.', 'botShare.', 'sharedBots.', 'mcpServers.', 'webhooks.'],
     async () => (await import('./bot-rpc-methods')).BOT_RPC_METHODS,

@@ -8,6 +8,7 @@ import type {
 import { evaluateSettlementPolicy, type StoreDbAdapter } from './store-db-adapter'
 import {
   ResourceSandboxError,
+  type ResourceSandboxConfig,
   type SandboxCallerContext,
   type SandboxLineItemInput,
   type SandboxQuoteResult,
@@ -16,6 +17,35 @@ import {
 } from './resource-data-sandbox-types'
 
 const MAX_AUDIT_BUFFER = 500
+
+export type SandboxLimits = {
+  maxQtyPerLine: number
+  maxLineItems: number
+  maxConcurrentReservations: number
+  maxCatalogLimit: number
+  maxRequestsPerMinute: number
+}
+
+export function resolveSandboxLimits(config: ResourceSandboxConfig): SandboxLimits {
+  return {
+    maxQtyPerLine: config.maxQuantityPerLine ?? 100,
+    maxLineItems: config.maxLineItemsPerCheckout ?? 25,
+    maxConcurrentReservations: config.maxConcurrentReservationsPerBuyer ?? 3,
+    maxCatalogLimit: config.maxCatalogPageLimit ?? 50,
+    maxRequestsPerMinute: config.maxRequestsPerMinute ?? 60
+  }
+}
+
+/** The seller's store; a grant-only proxy has none and refuses store calls. */
+export function requireSandboxStore(
+  config: ResourceSandboxConfig
+): Required<Pick<ResourceSandboxConfig, 'adapter' | 'settlementPolicy'>> {
+  const { adapter, settlementPolicy } = config
+  if (!adapter || !settlementPolicy) {
+    throw new ResourceSandboxError('STORE_UNAVAILABLE', 'This sandbox has no store to read.')
+  }
+  return { adapter, settlementPolicy }
+}
 
 export class SandboxAuditLedger {
   private readonly buffer: UcpAuditRecord[] = []

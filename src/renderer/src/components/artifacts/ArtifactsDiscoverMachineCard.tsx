@@ -1,5 +1,7 @@
 // A Discover card for a versioned artifact. It leads with what a machine needs (kind, id, version,
-// digest, transports, risk and I/O) and keeps the publisher's title and summary second.
+// digest, transports, risk and I/O) and keeps the publisher's title and summary second. Negotiate
+// opens the typed terms form for the published version; the Bot can still negotiate from there.
+import { useState } from 'react'
 import {
   Binary,
   Blocks,
@@ -30,6 +32,7 @@ import {
 } from '../../../../shared/network/artifact-discovery-facts'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
 import { useArtifactLensWords } from '../ucp/artifact-lens/use-artifact-lens-words'
+import { NegotiateTermsDialog } from '../ucp/grants/NegotiateTermsDialog'
 import { startBotWithNetworkResource } from '../ucp/ucp-bot-handoff'
 import { UcpCapabilityChips } from '../ucp/UcpCapabilityChips'
 import { openArtifactInBrowser } from './artifact-link-actions'
@@ -91,6 +94,7 @@ export function ArtifactsDiscoverMachineCard({
   const transportLabel = useTransportLabel()
   const facts = readArtifactDiscoveryFacts(item)
   const Glyph = facts.kinds[0] ? KIND_GLYPHS[facts.kinds[0]] : Blocks
+  const [negotiating, setNegotiating] = useState(false)
   const brief = (intent: 'help' | 'negotiate'): void => {
     void startBotWithNetworkResource({
       title: item.title,
@@ -196,19 +200,32 @@ export function ArtifactsDiscoverMachineCard({
         >
           {t('artifacts.discover.inspect', 'Inspect')}
         </Button>
-        {offersUcp ? (
+        {offersUcp || facts.version ? (
           <Button
             type="button"
             variant="ghost"
             size="xs"
             data-discover-negotiate=""
-            onClick={() => brief('negotiate')}
+            onClick={() => (facts.version ? setNegotiating(true) : brief('negotiate'))}
           >
             <Handshake className="size-3" aria-hidden />
             {t('artifacts.discover.negotiate', 'Negotiate')}
           </Button>
         ) : null}
       </div>
+      {negotiating ? (
+        <NegotiateTermsDialog
+          open={negotiating}
+          onOpenChange={setNegotiating}
+          target={{
+            resourceId: item.resource_id,
+            title: item.title,
+            identifier: facts.identifier,
+            versionLabel: facts.version
+          }}
+          onAskBot={() => brief('negotiate')}
+        />
+      ) : null}
     </div>
   )
 }

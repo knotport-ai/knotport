@@ -24,6 +24,9 @@ import {
   type ExternalUcpInspection
 } from './external-ucp-inspect'
 import { createNetworkArtifactService } from './network-artifact-service'
+import { createNetworkGrantService } from './network-grant-service'
+import { createNetworkNegotiationService } from './network-negotiation-service'
+import type { MandateDevice } from './ucp-mandate-signer'
 import type { UcpCloudClient } from './ucp-cloud-client'
 import type { UcpCloudCallAuth } from './ucp-cloud-commerce-client'
 
@@ -33,6 +36,10 @@ export type UcpCloudAccess = {
   resolveOptionalAuth: () => Promise<UcpCloudCallAuth>
   /** The fetch anonymous reads of other sites and artifact uploads go through. */
   fetchImpl?: typeof globalThis.fetch
+  /** The confirmed device that signs an owner's approval of negotiated terms. */
+  resolveMandateDevice?: () => Promise<MandateDevice>
+  /** Where connected grants install their pinned files. */
+  grantsDir?: () => string
 }
 
 /** A buyer or share-link failure the CLI and window show as is. */
@@ -159,6 +166,19 @@ export function createUcpNetworkOperations(access: UcpCloudAccess) {
 
     /** Machine artifacts: envelope preview, publish, and the immutable version history. */
     artifacts: createNetworkArtifactService(access),
+
+    /** Typed zero-amount negotiation, governance policy and the owner's pending approvals. */
+    terms: createNetworkNegotiationService(access),
+
+    /** Grants: list, one-click connect, sandboxed invocation, pause, resume and revoke. */
+    grants: createNetworkGrantService({
+      ...access,
+      grantsDir:
+        access.grantsDir ??
+        (() => {
+          throw new UcpOperationError('grants_unavailable', 'This host cannot install grants.')
+        })
+    }),
 
     startNegotiation: async (args: {
       address: string
