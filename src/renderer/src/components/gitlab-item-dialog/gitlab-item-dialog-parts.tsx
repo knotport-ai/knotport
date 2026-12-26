@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { cn } from '@/lib/class-names'
+import { COMMENT_SURFACE_CLASS } from '@/lib/source-control/review/comments/comment-surface-classes'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
@@ -135,7 +136,7 @@ export function CommentCard({
   const intlLocale = useIntlLocale()
   const hasThread = Boolean(comment.threadId)
   return (
-    <div className="rounded-md border border-border/40 bg-muted/30 p-3">
+    <div className={cn(COMMENT_SURFACE_CLASS, 'p-3')}>
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           {comment.authorAvatarUrl ? (

@@ -6,6 +6,8 @@ import { LinearIssueCommentFooter } from '@/components/task-page/linear/item-dra
 import type { LinearLocalComment } from '@/components/task-page/linear/item-drawer/linear-item-drawer-types'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
+import { COMMENT_SURFACE_CLASS } from '@/lib/source-control/review/comments/comment-surface-classes'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatLinearIssueRelativeTime } from '@/components/task-page/linear/issue-workspace/linear-issue-workspace-text'
 import type { LinearComment, LinearIssue } from '../../../../../../shared/linear/issue-types'
@@ -137,7 +139,7 @@ export function LinearIssueActivity({
                     {formatLinearIssueRelativeTime(comment.createdAt, intlLocale)}
                   </span>
                 </div>
-                <div className="rounded-lg border border-border/60 bg-card px-4 py-3">
+                <div className={cn(COMMENT_SURFACE_CLASS, 'px-4 py-3')}>
                   <CommentMarkdown content={comment.body} className="text-[13px] leading-7" />
                 </div>
               </div>

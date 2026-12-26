@@ -348,10 +348,7 @@ src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx bor
 src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx border 3bc3d7a2f3e3
 src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx border 3bc3d7a2f3e3:2
 src/components/github-item-dialog/discuss-item/conversation-tab-activity.tsx border 722c87b63b01
-src/components/github-item-dialog/discuss-item/conversation-tab-comment-card.tsx border 6472c1e6eefc
-src/components/github-item-dialog/discuss-item/conversation-tab-comment-card.tsx border 7246cc0ad063
 src/components/github-item-dialog/discuss-item/conversation-tab-comment-group.tsx border be427437bc0c
-src/components/github-item-dialog/discuss-item/conversation-tab-description.tsx border 2316303bb519
 src/components/github-item-dialog/discuss-item/conversation-tab-pr-sidebar.tsx border 5b59f0fe8666
 src/components/github-item-dialog/discuss-item/conversation-tab-timeline.tsx border 42be4489892e
 src/components/github-item-dialog/edit-item-fields/gh-edit-section-assignees.tsx border b189b7032bb7
@@ -409,7 +406,6 @@ src/components/gitlab-item-dialog/gitlab-files-tab.tsx border 963211db4626
 src/components/gitlab-item-dialog/gitlab-files-tab.tsx border abe52fa759db
 src/components/gitlab-item-dialog/gitlab-files-tab.tsx border bf455b532f0a
 src/components/gitlab-item-dialog/gitlab-files-tab.tsx border d7c12596dfa8
-src/components/gitlab-item-dialog/gitlab-item-dialog-parts.tsx border aa514f1a727d
 src/components/gitlab-item-dialog/gitlab-item-dialog-parts.tsx border e706e014d295
 src/components/gitlab-item-dialog/gitlab-item-dialog-view.tsx border 7fa41a5cb116
 src/components/gitlab-item-dialog/gitlab-item-dialog-view.tsx border b2866519cb85
@@ -528,8 +524,6 @@ src/components/pull-request-page/checks/details.tsx border cd9e711eca62
 src/components/pull-request-page/checks/details.tsx border f69707d09461
 src/components/pull-request-page/checks/layouts.tsx border 4adf0fef9d4e
 src/components/pull-request-page/comments/reply-form.tsx border a85df4745b45
-src/components/pull-request-page/conversation/comment-card.tsx border 14678604177f
-src/components/pull-request-page/conversation/comment-card.tsx border 7246cc0ad063
 src/components/pull-request-page/conversation/comment-group.tsx border fd56a2d5c1a3
 src/components/pull-request-page/conversation/comments-list.tsx border 09a1be762c72
 src/components/pull-request-page/conversation/comments-list.tsx border 1d1cbfbf9804
@@ -561,19 +555,6 @@ src/components/right-sidebar/ai-vault/session-list/AiVaultSessionSubagents.tsx b
 src/components/right-sidebar/ai-vault/session-list/AiVaultSessionUnsavedNotice.tsx border a9cd6dcbd78c
 src/components/right-sidebar/ai-vault/session-list/ai-vault-session-row-display.tsx border 8cf97c413733
 src/components/right-sidebar/checks-panel/comments/comment-row.tsx border fe75ec8e511c
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 14ed9f636f05
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 14ed9f636f05:2
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 14ed9f636f05:3
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 363485cf5db7
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 363485cf5db7:2
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border 7499f7ceb23c
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border d56c52f87dd9
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border d56c52f87dd9:2
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border d6612dd8c658
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border d6eb6088b1be
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts border f058c659366a
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts ring-1 175aa0ccd201
-src/components/right-sidebar/checks-panel/comments/pr-comment-presentation.ts ring-1 175aa0ccd201:2
 src/components/right-sidebar/checks-panel/comments/review-comment-markdown.tsx border ed305f0c5a61
 src/components/right-sidebar/checks-panel/comments/right-panel-comment-composer.tsx border 63370132905b
 src/components/right-sidebar/checks-panel/presentation/active-content.tsx border 149bc15fa5c3
@@ -845,7 +826,6 @@ src/components/task-page/linear/issue-workspace/LinearIssueTextEditor.tsx border
 src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 99a6d5efc555
 src/components/task-page/linear/issue-workspace/LinearIssueWorkspace.tsx border 99a6d5efc555:2
 src/components/task-page/linear/issue-workspace/linear-issue-activity.tsx border 28755fb9cee8
-src/components/task-page/linear/issue-workspace/linear-issue-activity.tsx border 9b4ec2cfae73
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border 4ed2ca17dba6
 src/components/task-page/linear/issue-workspace/linear-issue-project-selector.tsx border b8107aa3bfa4
 src/components/task-page/linear/issue-workspace/linear-issue-sub-issues.tsx border 6378ba0d27d8
