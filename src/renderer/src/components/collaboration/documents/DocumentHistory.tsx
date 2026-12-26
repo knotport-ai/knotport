@@ -176,9 +176,9 @@ export function DocumentHistory({
         status={revisions.length > 0 ? 'ready' : loadStatus}
         skeleton={
           <div className="space-y-2 py-1">
-            <Skeleton className="h-9 w-full rounded-md" />
-            <Skeleton className="h-9 w-full rounded-md" />
-            <Skeleton className="h-9 w-4/5 rounded-md" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-4/5" />
           </div>
         }
         failed={

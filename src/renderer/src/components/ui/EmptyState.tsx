@@ -74,11 +74,11 @@ function RetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
 
 function ActionButton({
   action,
-  role,
+  emphasis,
   size
 }: {
   action: EmptyStateAction
-  role: 'primary' | 'secondary'
+  emphasis: 'primary' | 'secondary'
   size: EmptyStateSize
 }): React.JSX.Element {
   const variant =
@@ -91,14 +91,14 @@ function ActionButton({
           : action.tone === 'link'
             ? 'link-quiet'
             : size === 'page'
-              ? role === 'primary'
+              ? emphasis === 'primary'
                 ? 'default'
                 : 'secondary-pill'
               : size === 'card'
                 ? 'ghost'
                 : 'link-quiet'
 
-  const buttonSize = size === 'page' ? 'sm' : 'xs'
+  const buttonSize = variant === 'link-quiet' ? 'inlineText' : size === 'page' ? 'sm' : 'xs'
 
   return (
     <Button
@@ -108,10 +108,7 @@ function ActionButton({
       disabled={action.busy}
       aria-busy={action.busy || undefined}
       onClick={action.onClick}
-      className={cn(
-        variant === 'link-quiet' && 'h-auto px-0 py-0 text-xs font-medium',
-        size === 'card' && 'shrink-0'
-      )}
+      className={size === 'card' ? 'shrink-0' : undefined}
     >
       {action.retry ? <RetryIcon busy={action.busy} /> : (action.icon ?? null)}
       <span>{action.label}</span>
@@ -183,19 +180,19 @@ export function EmptyState({
   className
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
-  const liveProps =
-    kind === 'no-results'
-      ? { 'aria-live': 'polite' as const, 'aria-atomic': true }
-      : { role: 'status' as const }
+  const isNoResults = kind === 'no-results'
   const surfaceStyle = surfaceVar
-    ? ({ '--empty-state-surface': surfaceVar } as React.CSSProperties)
+    ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React.CSSProperties accepts CSS custom properties at runtime
+      ({ '--empty-state-surface': surfaceVar } as React.CSSProperties)
     : undefined
 
   if (size === 'menu') {
     const inlineAction = kind === 'failed' ? (primaryAction ?? secondaryAction) : undefined
     return (
       <div
-        {...liveProps}
+        role={isNoResults ? undefined : 'status'}
+        aria-live={isNoResults ? 'polite' : undefined}
+        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="menu"
         data-empty-state-kind={kind}
@@ -207,7 +204,7 @@ export function EmptyState({
       >
         <span className="min-w-0 leading-4 [overflow-wrap:anywhere]">{title}</span>
         {inlineAction ? (
-          <ActionButton action={inlineAction} role="secondary" size="menu" />
+          <ActionButton action={inlineAction} emphasis="secondary" size="menu" />
         ) : null}
       </div>
     )
@@ -217,7 +214,9 @@ export function EmptyState({
     const rowAction = primaryAction ?? secondaryAction
     return (
       <div
-        {...liveProps}
+        role={isNoResults ? undefined : 'status'}
+        aria-live={isNoResults ? 'polite' : undefined}
+        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="row"
         data-empty-state-kind={kind}
@@ -229,7 +228,7 @@ export function EmptyState({
         )}
       >
         <span className="min-w-0 leading-4 [overflow-wrap:anywhere]">{title}</span>
-        {rowAction ? <ActionButton action={rowAction} role="secondary" size="row" /> : null}
+        {rowAction ? <ActionButton action={rowAction} emphasis="secondary" size="row" /> : null}
       </div>
     )
   }
@@ -238,7 +237,9 @@ export function EmptyState({
     const cardAction = primaryAction ?? secondaryAction
     return (
       <div
-        {...liveProps}
+        role={isNoResults ? undefined : 'status'}
+        aria-live={isNoResults ? 'polite' : undefined}
+        aria-atomic={isNoResults ? true : undefined}
         data-empty-state=""
         data-empty-state-size="card"
         data-empty-state-kind={kind}
@@ -271,7 +272,7 @@ export function EmptyState({
         </div>
         {cardAction ? (
           <div className="ml-auto shrink-0">
-            <ActionButton action={cardAction} role="secondary" size="card" />
+            <ActionButton action={cardAction} emphasis="secondary" size="card" />
           </div>
         ) : null}
       </div>
@@ -280,7 +281,9 @@ export function EmptyState({
 
   return (
     <div
-      {...liveProps}
+      role={isNoResults ? undefined : 'status'}
+      aria-live={isNoResults ? 'polite' : undefined}
+      aria-atomic={isNoResults ? true : undefined}
       data-empty-state=""
       data-empty-state-size="page"
       data-empty-state-kind={kind}
@@ -314,10 +317,10 @@ export function EmptyState({
         {primaryAction || secondaryAction || actions ? (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {primaryAction ? (
-              <ActionButton action={primaryAction} role="primary" size="page" />
+              <ActionButton action={primaryAction} emphasis="primary" size="page" />
             ) : null}
             {secondaryAction ? (
-              <ActionButton action={secondaryAction} role="secondary" size="page" />
+              <ActionButton action={secondaryAction} emphasis="secondary" size="page" />
             ) : null}
             {actions}
           </div>

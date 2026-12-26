@@ -1,7 +1,7 @@
 // @protected-copy: drawn inside the security-surface setup dialog
 // The steps of "Add <bot> to Linear" inside its dialog: sign in, pick a workspace, install, turn on.
 import React, { useEffect, useState } from 'react'
-import { Copy, ExternalLink } from 'lucide-react'
+import { Copy, ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
@@ -335,7 +335,6 @@ export function BotLinearSetupFlow({
                 onClick: () => void refreshBotLinear(bot.hostId)
               }}
               surfaceVar="var(--dialog-surface)"
-              className="px-2 py-4"
             />
             <DialogFooter>{closeButton}</DialogFooter>
           </div>

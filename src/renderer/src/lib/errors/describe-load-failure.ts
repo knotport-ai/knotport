@@ -20,6 +20,18 @@ export type DescribedLoadFailure = {
   details: string | null
 }
 
+function extractStringProp(obj: object, key: string): string | null {
+  if (!(key in obj)) {
+    return null
+  }
+  const value: unknown = Reflect.get(obj, key)
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    return trimmed.length > 0 ? trimmed : null
+  }
+  return null
+}
+
 function extractRawErrorText(error: unknown): string | null {
   if (typeof error === 'string') {
     const trimmed = error.trim()
@@ -30,16 +42,11 @@ function extractRawErrorText(error: unknown): string | null {
     return trimmed.length > 0 ? trimmed : null
   }
   if (error && typeof error === 'object') {
-    const record = error as { message?: unknown; error?: unknown; code?: unknown }
-    if (typeof record.message === 'string' && record.message.trim()) {
-      return record.message.trim()
-    }
-    if (typeof record.error === 'string' && record.error.trim()) {
-      return record.error.trim()
-    }
-    if (typeof record.code === 'string' && record.code.trim()) {
-      return record.code.trim()
-    }
+    return (
+      extractStringProp(error, 'message') ??
+      extractStringProp(error, 'error') ??
+      extractStringProp(error, 'code')
+    )
   }
   return null
 }
@@ -48,12 +55,13 @@ function extractStatusCode(error: unknown): number | null {
   if (!error || typeof error !== 'object') {
     return null
   }
-  const record = error as { status?: unknown; statusCode?: unknown }
-  if (typeof record.status === 'number') {
-    return record.status
-  }
-  if (typeof record.statusCode === 'number') {
-    return record.statusCode
+  for (const key of ['status', 'statusCode']) {
+    if (key in error) {
+      const value: unknown = Reflect.get(error, key)
+      if (typeof value === 'number') {
+        return value
+      }
+    }
   }
   return null
 }

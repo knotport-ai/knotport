@@ -4,7 +4,6 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Command as CommandPrimitive, useCommandState } from 'cmdk'
 import { SearchIcon } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
 import * as DialogPrimitive from 'radix-ui/dialog'
 
 import { usePortalContainer } from './portal-container-context'

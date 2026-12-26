@@ -117,14 +117,21 @@ export function AutomationRunsTable({
             role="status"
             aria-busy="true"
           >
-            {[62, 74, 52, 68, 58, 70].map((w, i) => (
+            {[
+              { id: 'r1', width: 62 },
+              { id: 'r2', width: 74 },
+              { id: 'r3', width: 52 },
+              { id: 'r4', width: 68 },
+              { id: 'r5', width: 58 },
+              { id: 'r6', width: 70 }
+            ].map((row) => (
               <div
-                key={i}
+                key={row.id}
                 className={cn(AUTOMATION_RUNS_DASHBOARD_GRID_CLASS, 'items-center py-3.5')}
               >
                 <Skeleton className="h-3.5 w-20" />
-                <Skeleton className="h-3.5" style={{ width: `${w}%` }} />
-                <Skeleton className="h-5 w-16 rounded-full" />
+                <Skeleton className="h-3.5" style={{ width: `${row.width}%` }} />
+                <Skeleton shape="pill" className="h-5 w-16" />
                 <Skeleton className="h-3.5 w-24" />
                 <Skeleton className="h-3.5 w-12" />
               </div>

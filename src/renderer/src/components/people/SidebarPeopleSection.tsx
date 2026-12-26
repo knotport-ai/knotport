@@ -162,11 +162,18 @@ function PeopleSection({
             </div>
           ) : (
             <div className="flex flex-col gap-1 px-2.5 py-1" role="status" aria-busy="true">
-              {[68, 54, 76, 60, 72, 48].map((w, i) => (
-                <div key={i} className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-                  <Skeleton className="size-7 shrink-0 rounded-full" />
+              {[
+                { id: 'c1', width: 68 },
+                { id: 'c2', width: 54 },
+                { id: 'c3', width: 76 },
+                { id: 'c4', width: 60 },
+                { id: 'c5', width: 72 },
+                { id: 'c6', width: 48 }
+              ].map((row) => (
+                <div key={row.id} className="flex items-center gap-2.5 rounded-lg px-2 py-2">
+                  <Skeleton shape="pill" className="size-7 shrink-0" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <Skeleton className="h-3" style={{ width: `${w}%` }} />
+                    <Skeleton className="h-3" style={{ width: `${row.width}%` }} />
                     <Skeleton className="h-2.5 w-2/5" />
                   </div>
                 </div>

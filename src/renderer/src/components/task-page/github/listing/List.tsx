@@ -181,18 +181,19 @@ export function TaskPageGitHubList({
 
         {!tasksError && githubUnavailable ? (
           // Why: name the GitHub outage explicitly so an empty list isn't misread as a Knotport bug; takes priority over the count banner.
-          <EmptyState
-            size="row"
-            kind="failed"
-            title={t('emptyState.github.unreachable', 'Couldn’t reach GitHub')}
-            primaryAction={{
-              label: t('emptyState.retry', 'Try again'),
-              retry: true,
-              busy: githubListPending,
-              onClick: handleRefreshGithubTasks
-            }}
-            className="border-b border-border/50 bg-destructive/5"
-          />
+          <div className="border-b border-border/50 bg-destructive/5">
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t('emptyState.github.unreachable', 'Couldn’t reach GitHub')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: githubListPending,
+                onClick: handleRefreshGithubTasks
+              }}
+            />
+          </div>
         ) : null}
 
         {!tasksError && !githubUnavailable && failedCount > 0 ? (
@@ -216,45 +217,51 @@ export function TaskPageGitHubList({
             const err = s.error!
             // Why: Retry re-fetches force=true via the shared refresh nonce, invalidating any still-failing in-flight request first.
             return (
-              <EmptyState
+              <div
                 key={`source-err-${s.repoId}`}
-                size="row"
-                kind="failed"
-                title={t(
-                  'emptyState.github.repoIssuesLoadFailed',
-                  'Couldn’t load issues from {{owner}}/{{repo}}',
-                  { owner: err.source.owner, repo: err.source.repo }
-                )}
-                primaryAction={{
-                  label: t('emptyState.retry', 'Try again'),
-                  retry: true,
-                  busy: githubListPending || retryingSourceKeys.has(s.sourceKey),
-                  onClick: () => handleRetryIssuesFetch(s.sourceKey)
-                }}
                 className="border-b border-border/50 bg-destructive/5"
-              />
+              >
+                <EmptyState
+                  size="row"
+                  kind="failed"
+                  title={t(
+                    'emptyState.github.repoIssuesLoadFailed',
+                    'Couldn’t load issues from {{owner}}/{{repo}}',
+                    { owner: err.source.owner, repo: err.source.repo }
+                  )}
+                  primaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: githubListPending || retryingSourceKeys.has(s.sourceKey),
+                    onClick: () => handleRetryIssuesFetch(s.sourceKey)
+                  }}
+                />
+              </div>
             )
           })}
 
         {unresolvedSourceRepos.map((r) => (
           // Why: null-source repos (#9660) render empty like genuine zero — name the repo and offer Retry so a transient resolve blip is recoverable.
-          <EmptyState
+          <div
             key={`source-unresolved-${r.repoId}`}
-            size="row"
-            kind="failed"
-            title={t(
-              'emptyState.github.sourceNotFound',
-              'Couldn’t find a GitHub source for {{label}}',
-              { label: r.label }
-            )}
-            primaryAction={{
-              label: t('emptyState.retry', 'Try again'),
-              retry: true,
-              busy: githubListPending || retryingSourceKeys.has(r.sourceKey),
-              onClick: () => handleRetryIssuesFetch(r.sourceKey)
-            }}
             className="border-b border-border/50 bg-muted/40"
-          />
+          >
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t(
+                'emptyState.github.sourceNotFound',
+                'Couldn’t find a GitHub source for {{label}}',
+                { label: r.label }
+              )}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: githubListPending || retryingSourceKeys.has(r.sourceKey),
+                onClick: () => handleRetryIssuesFetch(r.sourceKey)
+              }}
+            />
+          </div>
         ))}
 
         {showGitHubTaskSkeletons ? (
@@ -271,8 +278,8 @@ export function TaskPageGitHubList({
                 )}
               >
                 <div className={cn(GITHUB_TASK_STICKY_ID_CELL_CLASS, 'gap-1.5')}>
-                  <Skeleton className="size-4 rounded-[4px]" />
-                  <Skeleton className="h-6 w-14 rounded-md" />
+                  <Skeleton shape="sm" className="size-4" />
+                  <Skeleton className="h-6 w-14" />
                 </div>
                 <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
                   <Skeleton className="h-3.5 w-3/5" />
@@ -286,25 +293,25 @@ export function TaskPageGitHubList({
                 {showPRManagementColumns ? (
                   <>
                     <div className="flex items-center">
-                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton shape="pill" className="h-5 w-20" />
                     </div>
                     <div className="flex items-center">
-                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton shape="pill" className="h-5 w-20" />
                     </div>
                     <div className="flex items-center">
-                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton shape="pill" className="h-5 w-20" />
                     </div>
                   </>
                 ) : (
                   <div className="flex items-center">
-                    <Skeleton className="h-5 w-14 rounded-full" />
+                    <Skeleton shape="pill" className="h-5 w-14" />
                   </div>
                 )}
                 <div className="flex items-center">
                   <Skeleton className="h-3 w-20" />
                 </div>
                 <div className="flex items-center justify-start lg:justify-end">
-                  <Skeleton className="h-7 w-16 rounded-md" />
+                  <Skeleton className="h-7 w-16" />
                 </div>
               </div>
             ))}

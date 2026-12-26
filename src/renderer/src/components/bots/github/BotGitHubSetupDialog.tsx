@@ -332,7 +332,6 @@ function BotGitHubSetupFlow({
                   onClick: () => void refreshBotGitHub(bot.hostId)
                 }}
                 surfaceVar="var(--dialog-surface)"
-                className="px-2 py-4"
               />
             )}
           </div>

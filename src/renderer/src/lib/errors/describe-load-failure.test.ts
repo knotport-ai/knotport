@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { classifyLoadFailure, describeLoadFailure } from './describe-load-failure'
+import { describeLoadFailure, type LoadFailureClass } from './describe-load-failure'
 import type { Translate } from '@/i18n/use-translate'
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub implementing the Translate signature used by describeLoadFailure
 const t = ((_key: string, fallback: string, vars?: Record<string, unknown>) => {
-  if (!vars) return fallback
+  if (!vars) {
+    return fallback
+  }
   return Object.entries(vars).reduce(
     (acc, [k, v]) => acc.replaceAll(`{{${k}}}`, String(v)),
     fallback
@@ -12,7 +15,7 @@ const t = ((_key: string, fallback: string, vars?: Record<string, unknown>) => {
 
 describe('describeLoadFailure', () => {
   it('classifies all seven failure classes without leaking raw error strings into title or description', () => {
-    const cases: Array<[unknown, ReturnType<typeof classifyLoadFailure>, string]> = [
+    const cases: [unknown, LoadFailureClass, string][] = [
       [new Error('ECONNRESET: read ECONNRESET'), 'unreachable', 'Couldn’t load GitHub work'],
       [new Error('Request timed out after 15000ms (ETIMEDOUT)'), 'timeout', 'Couldn’t load GitHub work'],
       [{ status: 401, message: 'Bad credentials' }, 'unauthenticated', 'Sign in to see GitHub work'],

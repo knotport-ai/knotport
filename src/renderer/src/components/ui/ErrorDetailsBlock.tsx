@@ -36,11 +36,9 @@ export function ErrorDetailsBlock({
 
   const handleCopy = useCallback(async () => {
     try {
-      if (window.api?.ui?.writeClipboardText) {
-        await window.api.ui.writeClipboardText(detailText)
-      } else {
-        await navigator.clipboard?.writeText(detailText)
-      }
+      await (window.api?.ui?.writeClipboardText
+        ? window.api.ui.writeClipboardText(detailText)
+        : navigator.clipboard?.writeText(detailText))
       setCopied(true)
       if (copiedResetTimerRef.current !== null) {
         window.clearTimeout(copiedResetTimerRef.current)

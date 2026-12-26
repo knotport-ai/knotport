@@ -42,7 +42,7 @@ export function MobilePairedDevicesSection({
       </h3>
       {loading && devices.length === 0 ? (
         <div className="space-y-2 py-1" role="status" aria-busy="true">
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton shape="lg" className="h-10 w-full" />
         </div>
       ) : loadError && devices.length === 0 ? (
         <EmptyState

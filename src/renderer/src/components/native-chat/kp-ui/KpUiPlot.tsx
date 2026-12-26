@@ -237,7 +237,7 @@ export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element
   const [hovered, setHovered] = useState<number | null>(null)
   const data = readKpUiPlot(node, scope)
   const { x: spanX, y: spanY, series } = data
-  if (series.length === 0 || series.every((entry) => entry.points.length === 0)) {
+  if (series.every((entry) => entry.points.length === 0)) {
     const label =
       readKpUiText(node, 'title', scope, words) ?? readKpUiText(node, 'label', scope, words)
     return (
@@ -251,7 +251,7 @@ export function KpUiPlot({ node }: { node: KpUiElementNode }): React.JSX.Element
           kind="first-use"
           title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
           animate={false}
-          className="min-h-8 px-0 py-1"
+          className="-mx-3 min-h-8"
         />
       </div>
     )

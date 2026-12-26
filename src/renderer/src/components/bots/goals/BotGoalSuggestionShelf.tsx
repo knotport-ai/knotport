@@ -125,7 +125,6 @@ export function BotGoalSuggestionShelf({
             ? ` ${t('bots.goals.suggesting', 'It is also looking for something it could take on.')}`
             : ''
         }`}
-        className="px-2 py-2"
       />
     )
   }

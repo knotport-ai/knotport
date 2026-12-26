@@ -1,4 +1,3 @@
-import { useTranslate } from '@/i18n/use-translate'
 import { Collapse } from '@/components/ui/collapse'
 import { cn } from '@/lib/class-names'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -207,7 +206,7 @@ export function KpUiTimeline({ node }: { node: KpUiElementNode }): React.JSX.Ele
           kind="first-use"
           title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
           animate={false}
-          className="min-h-8 px-0 py-1"
+          className="-mx-3 min-h-8"
         />
       </div>
     )

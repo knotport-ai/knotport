@@ -155,7 +155,6 @@ export function McpServersCatalog({
             onClick: onCustom
           }}
           surfaceVar="var(--dialog-surface)"
-          className="px-3 py-10"
         />
       )
     }

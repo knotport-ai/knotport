@@ -32,7 +32,7 @@ export function KpUiMatrix({ node }: { node: KpUiElementNode }): React.JSX.Eleme
           kind="first-use"
           title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
           animate={false}
-          className="min-h-8 px-0 py-1"
+          className="-mx-3 min-h-8"
         />
       </div>
     )

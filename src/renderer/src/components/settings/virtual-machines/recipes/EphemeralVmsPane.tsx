@@ -320,8 +320,8 @@ export function EphemeralVmsPane(): React.JSX.Element {
             </div>
           ) : catalog.loading ? (
             <div className="space-y-2 p-3" role="status" aria-busy="true">
-              <Skeleton className="h-10 w-full rounded-md" />
-              <Skeleton className="h-10 w-full rounded-md" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
             </div>
           ) : recipes.length === 0 ? (
             <EmptyState

@@ -312,8 +312,8 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
             />
             {loadingTargets && targets.length === 0 ? (
               <div className="space-y-2 py-2" role="status" aria-busy="true">
-                <Skeleton className="h-12 w-full rounded-lg" />
-                <Skeleton className="h-12 w-full rounded-lg" />
+                <Skeleton shape="lg" className="h-12 w-full" />
+                <Skeleton shape="lg" className="h-12 w-full" />
               </div>
             ) : loadFailed && targets.length === 0 ? (
               <EmptyState

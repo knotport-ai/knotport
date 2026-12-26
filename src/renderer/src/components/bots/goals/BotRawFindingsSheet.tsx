@@ -68,7 +68,6 @@ export function BotRawFindingsSheet({
                 retry: true,
                 onClick: retry
               }}
-              className="px-1 py-2"
             />
           ) : findings?.length === 0 ? (
             <EmptyState
@@ -79,7 +78,6 @@ export function BotRawFindingsSheet({
                 'emptyState.goals.noSignalsDescription',
                 'Only news since this goal began shows up here.'
               )}
-              className="px-1 py-3"
             />
           ) : (
             <ul>

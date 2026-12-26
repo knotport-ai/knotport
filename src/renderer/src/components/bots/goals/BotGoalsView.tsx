@@ -94,8 +94,8 @@ export function BotGoalsView({
       ) : null}
       {!read && !failed ? (
         <div className="flex flex-col gap-2 px-2 py-1" role="status" aria-busy="true">
-          <Skeleton className="h-14 w-full rounded-xl" />
-          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton shape="xl" className="h-14 w-full" />
+          <Skeleton shape="xl" className="h-14 w-full" />
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col gap-1">

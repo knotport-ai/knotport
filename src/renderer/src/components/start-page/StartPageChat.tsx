@@ -135,7 +135,7 @@ export function StartPageChat({
               <div className="mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-2.5">
                 <div className="flex items-center gap-2.5 px-1">
                   <div className="flex items-center gap-2 rounded-full bg-surface-raised px-2.5 py-1.5 shadow-surface-raised">
-                    <Skeleton className="size-5 rounded-full" />
+                    <Skeleton shape="pill" className="size-5" />
                     <Skeleton className="h-3 w-28" />
                   </div>
                   <Skeleton className="h-3 w-48" />
@@ -145,10 +145,10 @@ export function StartPageChat({
                   <Skeleton className="h-3 w-40" />
                   <div className="mt-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Skeleton className="size-7 rounded-md" />
-                      <Skeleton className="h-7 w-24 rounded-md" />
+                      <Skeleton className="size-7" />
+                      <Skeleton className="h-7 w-24" />
                     </div>
-                    <Skeleton className="size-7 rounded-full" />
+                    <Skeleton shape="pill" className="size-7" />
                   </div>
                 </div>
               </div>

@@ -204,24 +204,38 @@ export function ArtifactsMyTab({
             RAIL_PAGE_GUTTER_X
           )}
         >
-          <Skeleton className="h-7 w-64 rounded-md" />
+          <Skeleton className="h-7 w-64" />
           <div className="flex items-center gap-1.5">
-            {[32, 54, 56, 54, 42].map((w, i) => (
-              <Skeleton key={i} className="h-6 rounded-md" style={{ width: w }} />
+            {[
+              { id: 'c1', width: 32 },
+              { id: 'c2', width: 54 },
+              { id: 'c3', width: 56 },
+              { id: 'c4', width: 54 },
+              { id: 'c5', width: 42 }
+            ].map((chip) => (
+              <Skeleton key={chip.id} className="h-6" style={{ width: chip.width }} />
             ))}
           </div>
         </div>
         <div className={cn('flex flex-1 flex-col divide-y divide-border/50', RAIL_PAGE_GUTTER_X)}>
-          {[68, 54, 76, 62, 70, 48, 60].map((w, i) => (
-            <div key={i} className="flex items-center justify-between gap-4 py-3.5">
+          {[
+            { id: 'r1', width: 68 },
+            { id: 'r2', width: 54 },
+            { id: 'r3', width: 76 },
+            { id: 'r4', width: 62 },
+            { id: 'r5', width: 70 },
+            { id: 'r6', width: 48 },
+            { id: 'r7', width: 60 }
+          ].map((row) => (
+            <div key={row.id} className="flex items-center justify-between gap-4 py-3.5">
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Skeleton className="size-8 shrink-0 rounded-lg" />
+                <Skeleton shape="lg" className="size-8 shrink-0" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3.5" style={{ width: `${w}%` }} />
+                  <Skeleton className="h-3.5" style={{ width: `${row.width}%` }} />
                   <Skeleton className="h-3 w-2/5" />
                 </div>
               </div>
-              <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+              <Skeleton shape="pill" className="h-5 w-16 shrink-0" />
               <Skeleton className="h-3 w-14 shrink-0" />
             </div>
           ))}

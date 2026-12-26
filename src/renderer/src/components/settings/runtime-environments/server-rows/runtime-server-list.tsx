@@ -93,8 +93,8 @@ export function RuntimeServerList({
   if (loading && environments.length === 0 && pending.length === 0) {
     return (
       <div className="space-y-2 py-1" role="status" aria-busy="true">
-        <Skeleton className="h-11 w-full rounded-lg" />
-        <Skeleton className="h-11 w-full rounded-lg" />
+        <Skeleton shape="lg" className="h-11 w-full" />
+        <Skeleton shape="lg" className="h-11 w-full" />
       </div>
     )
   }

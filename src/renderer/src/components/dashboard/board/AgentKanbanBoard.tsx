@@ -91,7 +91,6 @@ function KanbanColumn({
             kind="first-use"
             title={t('emptyState.agentBoard.laneEmpty', 'No agents')}
             animate={false}
-            className="min-h-7 px-1 py-1.5 text-[11px]"
           />
         ) : (
           <AgentKanbanLaneCardList
