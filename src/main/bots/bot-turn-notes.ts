@@ -18,6 +18,7 @@ import { botMessageTypist } from './bot-typed-in-knotport'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_WORK_NOTE_TIMEOUT_MS } from './bot-work-record'
 import { botNeedsYouInChatNote } from './bot-needs-you-in-chat-note'
+import { botUnansweredQuestionNote } from './bot-unanswered-question-note'
 
 export type BotTurnNoteSources = {
   audience: (sessionId: string) => BotTurnAudience
@@ -39,9 +40,12 @@ export type BotTurnNotes = {
   /** What the bot's other chats did lately (the owner's chats only), with the live work of the
    *  turn's person, resent when either changes. */
   recentChats: (botId: string, sessionId: string) => Promise<BotRecentChatsSection | null>
-  /** Who is asking, when it isn't the owner; and the notes on an owner chat's own Needs you items and on
-   *  In progress items nothing runs for. Pending reviews repeat until the owning bot acts. */
+  /** Who is asking, when it isn't the owner; and the notes on an owner chat's own Needs you items, on a
+   *  question it asked in chat alone, and on In progress items nothing runs for. Pending reviews repeat
+   *  until the owning bot acts. */
   turnNote: BotTurnNoteRead
+  /** The chat was compacted: what it was told is said again on its next turn. */
+  forget: (sessionId: string) => void
 }
 
 /** Whose items a turn lists: only its own person's, the owner's turns included (his choice). */
@@ -66,6 +70,11 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
   const idleSaid = new Map<string, Map<number, string>>()
   const needsYouSaid = new Map<string, string>()
   return {
+    forget: (sessionId) => {
+      sections.delete(sessionId)
+      idleSaid.delete(sessionId)
+      needsYouSaid.delete(sessionId)
+    },
     // A stalled read never holds a message back: past the bound, this turn goes without it.
     recentChats: async (botId, sessionId) => {
       const audience = sources.audience(sessionId)
@@ -91,6 +100,11 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
         !automationRun && work?.needsYou && scope.ownerAsks
           ? botNeedsYouInChatNote(needsYouSaid, sessionId, work.needsYou)
           : null
+      // A question the last turn's self-check found asked in chat alone.
+      const unanswered =
+        !automationRun && scope.ownerAsks
+          ? botUnansweredQuestionNote(sessionId, work?.needsYou)
+          : null
       // Who asks: this message's typist when that isn't whom the chat is for, else the chat's person.
       const asker = botTurnAskerLine(
         audience,
@@ -99,7 +113,7 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
       const items = work?.idle
       const lookItems = clientMessageId && work?.idleLookItems?.length ? work.idleLookItems : null
       let idle: ReturnType<typeof botIdleItemsNote> = null
-      if (!needsYou && !work && !asker) {
+      if (!needsYou && !unanswered && !work && !asker) {
         return null
       }
       return {
@@ -120,10 +134,13 @@ export function createBotTurnNotes(sources: BotTurnNoteSources): BotTurnNotes {
             sources.isLookOpening?.(botId, sessionId, clientMessageId)
               ? lookAroundIdleItemFacts(lookItems)
               : null
-          return [needsYou?.text, idle?.text, lookFacts, asker].filter(Boolean).join('\n\n')
+          return [needsYou?.text, unanswered?.text, idle?.text, lookFacts, asker]
+            .filter(Boolean)
+            .join('\n\n')
         },
         given: () => {
           needsYou?.given()
+          unanswered?.given()
           idle?.given()
         }
       }

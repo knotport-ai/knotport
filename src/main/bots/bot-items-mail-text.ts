@@ -17,6 +17,7 @@ import {
   remapSentImagePromptMarkers
 } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { acceptanceNextLines, autoCloseGrant } from './bot-items-mail-acceptance'
+import { BOT_ITEM_CHECK_BACK, BOT_ITEM_PR_WATCH } from './bot-item-check-back'
 import { statusOf } from './bot-items-rows'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
@@ -151,9 +152,20 @@ export function botItemChangeMail(
   }
 }
 
+/** Why Knotport wrote this line itself to wake the bot (a check-back, or a watched pull request that
+ *  moved); null for any other event. */
+function knotportWhy(event: BotItemEventRecord): string | null {
+  const why = event.actor.kind === 'knotport' ? event.actor.why : null
+  return why === BOT_ITEM_CHECK_BACK || why === BOT_ITEM_PR_WATCH ? why : null
+}
+
 /** The comment fenced, then its images by number and host path: the chat shows them with this mail,
  *  and the paths stay for a mail that arrives as a pointer or to an agent without image input. */
 function commentWords(event: BotItemEventRecord, imagesBefore: number): string {
+  // Knotport's own check-back or pull request news is its voice, not quoted words.
+  if (knotportWhy(event)) {
+    return `:\n  [Knotport: ${str(event.data.text) ?? ''}]`
+  }
   const images = botItemCommentImages(event.data)
   const text = offsetSentImagePromptMarkers(str(event.data.text) ?? '', images.length, imagesBefore)
   const said = text.trim() ? `:\n${fenceQuotedText(text)}` : ''
@@ -242,6 +254,10 @@ export function botItemMailWithoutExpiredImages(
 function changeWords(event: BotItemEventRecord): string | null {
   switch (event.kind) {
     case 'commented': {
+      const why = knotportWhy(event)
+      if (why) {
+        return why === BOT_ITEM_PR_WATCH ? 'saw its pull request move' : 'checked back on it'
+      }
       if (!isAnswer(event)) {
         return 'commented'
       }

@@ -165,6 +165,8 @@ export type BotItemSetInput = {
   revision?: Omit<BotItemDeliveryRevisionMark, 'rev'>
   /** Set by the host, never a client's `set`: with a delivery ask, the items it replaces, by uid. */
   supersedes?: readonly string[]
+  /** Set by the host, never a client's `set`: a delivery's pull requests, linked in the same write. */
+  linkPrs?: readonly string[]
 }
 
 /** What a write did. */

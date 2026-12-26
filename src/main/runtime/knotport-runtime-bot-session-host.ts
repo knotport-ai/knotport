@@ -114,6 +114,8 @@ export abstract class KnotportRuntimeWithBotSessionHost extends KnotportRuntimeW
         requestTurnEnded: (sessionId, turnId, ended) =>
           this.botSessions.turnEnded(sessionId, turnId, ended),
         turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
+        turnEndedRows: (sessionId, turnId, readItems) =>
+          this.botSessions.turnEndedRows(sessionId, turnId, readItems),
         recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
         unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
         ownerOnlyChat: (sessionId) => this.botSessions.ownerOnlyChat(sessionId),

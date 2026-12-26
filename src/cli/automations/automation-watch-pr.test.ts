@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BOTS_ITEM_WAITING_CAPABILITY } from '../../shared/bot-runtime-capabilities'
 import { COMMAND_SPECS } from '../specs/index'
 import { normalizeCommandPositionals, parseArgs } from '../arguments/args'
 import { specPaths } from '../discovery/command-spec'
@@ -19,7 +20,10 @@ const OTHER_RULES = [
 const rules = (events: string[]) =>
   events.map((event) => ({ source: 'github', event, subject: PR }))
 
+let linked: unknown[] = []
+
 afterEach(() => {
+  linked = []
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -43,11 +47,16 @@ async function watchPr(argv: string[], host: Host = {}): Promise<Record<string, 
     githubEvents2: true,
     githubCiFinished: host.ciFinished ?? true
   }
-  const call = vi.fn(async (method: string, params?: Record<string, unknown>) =>
-    method === 'bots.list'
-      ? { result: listing }
-      : { result: { automation: { id: 'a1', ...params } } }
-  )
+  const replies: Record<string, unknown> = {
+    'bots.list': listing,
+    'status.get': { capabilities: [BOTS_ITEM_WAITING_CAPABILITY] },
+    'bots.items.show': { item: { number: 5, status: 'working', owner: { botId: 'bot-1' } } },
+    'bots.items.link': {}
+  }
+  const call = vi.fn(async (method: string, params?: Record<string, unknown>) => {
+    linked.push(...(method === 'bots.items.link' && !params?.check ? [params] : []))
+    return { result: replies[method] ?? { automation: { id: 'a1', ...params } } }
+  })
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the create path only calls client.call and reads isRemote.
   const client = { call, isRemote: false } as unknown as RuntimeClient
   vi.spyOn(process.stdout, 'write').mockReturnValue(true)
@@ -74,7 +83,18 @@ describe('automations watch-pr', () => {
     expect(params.name).toBe(`PR ${PR}`)
     expect(params.prompt).toMatch(/deadline woke you, read it fresh with gh/)
     expect(params.prompt).not.toMatch(/deadline came first/)
+    expect(params.prompt).toMatch(
+      /ready to merge, ask your owner on its item with --status needs-you --intent verify/
+    )
     expect(params.bot).toMatchObject({ botId: 'bot-1', resultsTo: 'chat' })
+  })
+
+  it('wakes the bot for its item with --item, asking the owner on that item when it is ready', async () => {
+    const params = await watchPr([PR, '--bot', 'ranger', '--item', '5'])
+    expect(params.prompt).toMatch(
+      /ask your owner on item 5 with --status needs-you --intent verify; merge only when they ask/
+    )
+    expect(linked).toEqual([expect.objectContaining({ item: '5', refs: ['automation:a1'] })])
   })
 
   it('waits on ci_passed and ci_failed where the Knotport Cloud does not send ci_finished', async () => {

@@ -29468,7 +29468,8 @@
         "done": "Готово",
         "more": "Ещё",
         "reviewPending": "Нужна проверка",
-        "select": "Выбрать {{title}}"
+        "select": "Выбрать {{title}}",
+        "noWake": "Нет источника пробуждения"
       },
       "selected": "Выбрано: {{count}}",
       "snooze": {

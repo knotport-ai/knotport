@@ -1,6 +1,7 @@
 // Where an agent's mail meant for one of its chats lands: that chat while it takes mail, else the Home
 // Chat of the person it was for, including the reports of workers a room member started once that
-// member's chat closes.
+// member's chat closes. Knotport's check-backs reach a chat only while it is open in a tab: one closed,
+// unreachable or running only in the background is where nobody looks, so they go to Home Chat.
 import type { Bot } from '../../shared/bot-types'
 import type { BotGroupMember } from '../../shared/bots/bot-group'
 import { isKnotportSessionId } from '../../shared/agent-session/identity/knotport-session-address'
@@ -11,6 +12,8 @@ import { botChatTakingMail, botChatTakingMailNow } from '../runtime/rpc/methods/
 import { runtimeBotChats } from './bot-chat-session'
 import { botHomeOfChat } from './bot-conversation-acts-for'
 import { botHome } from '../../shared/bots/bot-home-of'
+import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import { sessionTabPlaceCheck } from '../runtime/orchestration/mailbox/routing/structured-session-mail-address'
 
 /** The session mail for `chatId` reaches; its person's Home Chat once that chat takes none (a room
  *  deleted or left, a chat closed), so item changes and worker reports are never left without a reader. */
@@ -21,6 +24,21 @@ export async function botMailSession(
 ): Promise<string> {
   const original = await botChatTakingMail(runtime, bot, chatId)
   if (original) {
+    return original.sessionId
+  }
+  return botHomeMailSession(runtime, bot, botHomeOfChat(runtime, bot, chatId))
+}
+
+/** The session a check-back on an item of `chatId` reaches: that chat while it is open in a tab, else
+ *  its person's Home Chat. Other item mail keeps `botMailSession`'s routing. */
+export async function botCheckBackMailSession(
+  runtime: KnotportRuntimeService,
+  bot: Bot,
+  chatId: string
+): Promise<string> {
+  const original = await botChatTakingMail(runtime, bot, chatId)
+  const store = original ? readAgentSessionRecordStore() : null
+  if (original && store && sessionTabPlaceCheck(store)(original.sessionId) === 'tab') {
     return original.sessionId
   }
   return botHomeMailSession(runtime, bot, botHomeOfChat(runtime, bot, chatId))

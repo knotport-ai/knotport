@@ -36,7 +36,9 @@ describe('bots.items.link from another agent', () => {
       byNumber: async (n: number) => store.byNumber(n),
       get: async (id: string) => store.get(id),
       links: async (id: string) => store.links(id),
-      link: async (...args: Parameters<BotItemsStore['link']>) => store.link(...args)
+      link: async (...args: Parameters<BotItemsStore['link']>) => store.link(...args),
+      prWatchArm: async (...args: Parameters<BotItemsStore['prWatchArm']>) =>
+        store.prWatchArm(...args)
     }
     const link = BOT_ITEMS_WRITE_METHODS.find((method) => method.name === 'bots.items.link')!
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these runtime fields.
@@ -64,6 +66,16 @@ describe('bots.items.link from another agent', () => {
       'ctx_owner',
       'ctx_helper',
       'https://example.com/run'
+    ])
+    store.dispose()
+  })
+
+  it('watches a pull request it links for the item', async () => {
+    const { store, uid, call } = setup()
+    await call(['https://github.com/acme/app/pull/14'])
+    expect(store.links(uid).map((entry) => entry.ref)).toContain('acme/app#14')
+    expect(store.prWatchByPr('acme/app#14')).toEqual([
+      expect.objectContaining({ itemUid: uid, pausedReason: null })
     ])
     store.dispose()
   })

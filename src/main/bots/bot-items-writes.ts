@@ -17,8 +17,44 @@ import {
 } from './bot-items-input'
 import { reassignEventData, relativeFileLinkResolutions } from './bot-items-rows'
 import type { BotItemReassignOptions, BotItemReassignTarget } from './bot-items-schema'
-import { BotItemWorkerWrites } from './bot-item-worker-writes'
+import { BOT_ITEM_USAGE_LIMIT_WAIT, BotItemWorkerWrites } from './bot-item-worker-writes'
+import {
+  BOT_ITEM_CHECK_BACK,
+  BOT_ITEM_CHECK_BACKS,
+  BOT_ITEM_PR_WATCH,
+  type BotItemCheckBackCandidate
+} from './bot-item-check-back'
 export { BOT_ITEM_USAGE_LIMIT_WAIT } from './bot-item-worker-writes'
+
+// When the item last moved: its newest event other than Knotport's check-backs.
+const ACTIVE_AT = `(SELECT MAX(e.created_at) FROM item_events e WHERE e.item_uid = i.uid
+  AND COALESCE(json_extract(e.actor, '$.why'), '') <> ?)`
+const CHECKS_SINCE = `(SELECT COUNT(*) FROM item_events c WHERE c.item_uid = uid AND c.created_at >= active_at
+  AND json_extract(c.actor, '$.why') = ?)`
+/** How long after the item last moved its next check-back is due; NULL once none is left. */
+const dueAfter = (status: 'waiting' | 'working') =>
+  `CASE checks ${BOT_ITEM_CHECK_BACKS[status].map((after, n) => `WHEN ${n} THEN ${after}`).join(' ')} END`
+// Per open item nothing is moving: when it last moved and the check-backs since. Items an owner holds,
+// Knotport's own usage-limit waits and snoozed items are left out, and so is every item whose next
+// check-back is not due or that has none left, before the limit: those never crowd out one that is due.
+const CHECK_BACK_CANDIDATES_SQL = `SELECT uid, number, owner_bot_id, chat_id, status, active_at, checks FROM (
+  SELECT uid, number, owner_bot_id, chat_id, status, active_at, ${CHECKS_SINCE} AS checks
+  FROM (SELECT i.uid, i.number, i.owner_bot_id, i.chat_id, i.status, ${ACTIVE_AT} AS active_at
+    FROM items i LEFT JOIN item_events w ON w.id = i.wait_event
+    WHERE i.status IN ('waiting', 'working') AND i.assignee_kind IS NULL AND i.last_activity_at <= ?
+      AND (i.snoozed_until IS NULL OR i.snoozed_until <= ?)
+      AND (w.id IS NULL OR COALESCE(json_extract(w.actor, '$.why'), '') <> ?))
+  WHERE active_at <= ?)
+  WHERE ? - active_at >= CASE status WHEN 'waiting' THEN ${dueAfter('waiting')} ELSE ${dueAfter('working')} END
+  ORDER BY active_at LIMIT ?`
+const CHECK_BACK_STATE_SQL = `SELECT status, active_at, ${CHECKS_SINCE} AS checks FROM (
+  SELECT i.uid, i.status, ${ACTIVE_AT} AS active_at FROM items i WHERE i.uid = ?)`
+
+/** What a check-back was weighed on: written only while the item still stands there. */
+export type BotItemCheckBackExpected = Pick<
+  BotItemCheckBackCandidate,
+  'status' | 'activeAt' | 'checkBacks'
+>
 
 export class BotItemsWrites extends BotItemWorkerWrites {
   /** `images` were admitted and claimed on the host first; attachments alone make a comment. */
@@ -117,6 +153,79 @@ export class BotItemsWrites extends BotItemWorkerWrites {
         this.db.prepare(`UPDATE items SET reassign_event = ? WHERE uid = ?`).run(eventId, uid)
       }
       return { uid, eventId, ...(bot ? { previousOwnerBotId: item.ownerBotId } : {}) }
+    })
+  }
+
+  /** Knotport checking back on an item nothing moved: a line that mails the item's chat (Home once that
+   *  chat takes no mail, or only runs in the background), so its bot takes a turn on it. With `expected`,
+   *  written only if the item is still where the check-back was weighed: same status, not moved since,
+   *  no other check-back meanwhile; otherwise nothing is written. */
+  checkBack(
+    uid: string,
+    text: string,
+    now = Date.now(),
+    expected?: BotItemCheckBackExpected
+  ): BotItemWriteOutcome {
+    assertBotItemText('text', text)
+    return this.transaction(() => {
+      this.requireItem(uid)
+      if (expected) {
+        const row = this.db
+          .prepare(CHECK_BACK_STATE_SQL)
+          .get(BOT_ITEM_CHECK_BACK, BOT_ITEM_CHECK_BACK, uid)
+        if (
+          row?.status !== expected.status ||
+          Number(row.active_at) !== expected.activeAt ||
+          Number(row.checks) !== expected.checkBacks
+        ) {
+          return { uid, eventId: null, unchanged: true }
+        }
+      }
+      const actor = { kind: 'knotport', why: BOT_ITEM_CHECK_BACK } as const
+      return { uid, eventId: this.appendEvent(uid, 'commented', actor, { text }, true, now) }
+    })
+  }
+
+  /** Open items whose next check-back is due now, oldest first, with their check-backs since. */
+  checkBackCandidates(now: number, idleFor: number, limit = 200): BotItemCheckBackCandidate[] {
+    const before = now - idleFor
+    return this.db
+      .prepare(CHECK_BACK_CANDIDATES_SQL)
+      .all(
+        BOT_ITEM_CHECK_BACK,
+        BOT_ITEM_CHECK_BACK,
+        before,
+        now,
+        BOT_ITEM_USAGE_LIMIT_WAIT,
+        before,
+        now,
+        limit
+      )
+      .map((row) => ({
+        uid: String(row.uid),
+        number: Number(row.number),
+        ownerBotId: String(row.owner_bot_id),
+        chatId: String(row.chat_id),
+        status: row.status === 'waiting' ? 'waiting' : 'working',
+        activeAt: Number(row.active_at),
+        checkBacks: Number(row.checks)
+      }))
+  }
+
+  /** Knotport's word that a pull request the item watches moved (merged, closed, its checks failed): a line
+   *  that mails the item's chat, so its bot takes a turn on it. */
+  prWatchNote(
+    uid: string,
+    text: string,
+    prWatch: { pr: string; event: string },
+    now = Date.now()
+  ): BotItemWriteOutcome {
+    assertBotItemText('text', text)
+    return this.transaction(() => {
+      this.requireItem(uid)
+      const actor = { kind: 'knotport', why: BOT_ITEM_PR_WATCH } as const
+      const data = { text, prWatch }
+      return { uid, eventId: this.appendEvent(uid, 'commented', actor, data, true, now) }
     })
   }
 

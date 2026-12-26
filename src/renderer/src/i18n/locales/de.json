@@ -28182,7 +28182,8 @@
         "done": "Als erledigt markieren",
         "more": "Mehr",
         "reviewPending": "Prüfung nötig",
-        "select": "{{title}} auswählen"
+        "select": "{{title}} auswählen",
+        "noWake": "Keine Weckquelle"
       },
       "selected": "{{count}} ausgewählt",
       "stale": {

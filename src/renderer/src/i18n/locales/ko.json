@@ -28765,7 +28765,8 @@
         "done": "완료",
         "more": "더 보기",
         "reviewPending": "검토 필요",
-        "select": "{{title}} 선택"
+        "select": "{{title}} 선택",
+        "noWake": "깨울 트리거 없음"
       },
       "selected": "{{count}}개 선택됨",
       "stale": {

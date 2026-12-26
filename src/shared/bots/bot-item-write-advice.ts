@@ -8,12 +8,14 @@ export type BotItemWriteAdviceCode =
   | 'open_work'
   /** Delivered, but a question of the bot's own still waits on its owner. */
   | 'open_question'
-  /** `--ask` came with a delivery that asks nothing. */
-  | 'ask_not_posted'
+  /** A delivery named a repository's pull request without its owner, and no known repository says whose. */
+  | 'unresolved_pr'
   /** Added beside open items of the same chat that wait on the owner or were delivered. */
   | 'open_siblings'
   /** An item closed as superseded still has a PR, worker or wait open. */
   | 'superseded_open_work'
+  /** Set Waiting with nothing linked to wake the bot for it. */
+  | 'no_wake'
   | BotItemAskAdvice['codes'][number]
 
 export type BotItemWriteAdvice = {
@@ -64,11 +66,6 @@ export function deliveryOpenQuestionAdvice(number: number, question: string): Bo
     tip: `Delivered, but item ${number} still waits on your owner's answer to ${question}. If this result settles it, withdraw the question with \`knotport bot item set ${number} --status in-progress --comment 'Withdrawn: <why>'\`, then \`knotport bot item done ${number}\`.`,
     openQuestion: question
   }
-}
-
-export const DELIVERY_ASK_NOT_POSTED_ADVICE: BotItemWriteAdvice = {
-  codes: ['ask_not_posted'],
-  tip: "Your owner does not accept deliveries here, so --ask was not posted. If they must approve this result, deliver with --needs-acceptance --why '<why>'."
 }
 
 const SIBLINGS_NAMED = 5

@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import type { AgentJournalTypedBy } from '../../shared/agent-session/journal/agent-journal-typed-by'
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
-import { ownerOpened } from './bot-turn-rows'
+import { ownerOpened, turnCompacted } from './bot-turn-rows'
 
 function turnOpenedBy(typedBy: AgentJournalTypedBy): boolean {
   const items: AgentJournalRenderItem[] = [
@@ -31,4 +31,25 @@ it('counts the owner’s words, at the host or on their own device, and never a 
   expect(turnOpenedBy({ ...device, own: true })).toBe(true)
   expect(turnOpenedBy({ ...device, own: false })).toBe(false)
   expect(turnOpenedBy({ by: 'agent' })).toBe(false)
+})
+
+it('knows a compaction turn by its opener', () => {
+  const rows = (command?: { name: string }): AgentJournalRenderItem[] => [
+    {
+      itemId: 'u1',
+      revision: 1,
+      sequence: 1,
+      observedAt: 1,
+      body: { kind: 'message', role: 'user', blocks: [], ...(command ? { command } : {}) }
+    },
+    {
+      itemId: 't1',
+      revision: 1,
+      sequence: 2,
+      observedAt: 2,
+      body: { kind: 'turn', turnId: 'p1', state: 'completed', userItemId: 'u1' }
+    }
+  ]
+  expect(turnCompacted({ items: rows({ name: 'compact' }), openerIds: new Map() }, 'p1')).toBe(true)
+  expect(turnCompacted({ items: rows(), openerIds: new Map() }, 'p1')).toBe(false)
 })

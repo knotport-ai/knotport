@@ -18,6 +18,7 @@ import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { botItemActivityAt, type BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemRowGlyph } from '../../../../../shared/bots/bot-item-status-glyphs'
 import { botItemWaitLine, botItemWaitOf } from '../../../../../shared/bots/bot-item-wait-reason'
+import { botItemMovesOnItsOwn } from '../../../../../shared/bots/bot-item-wake'
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotRowHoverCard } from '../BotPanelRow'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
@@ -141,6 +142,11 @@ function BotItemRowView({
       : null
   const wait =
     fullWait && !compact && waitReason ? botItemWaitLine(waitReason, t, waitTime) : fullWait
+  // Waiting with nothing linked to wake its bot: only Knotport's check-back will.
+  const noWake =
+    item.status === 'waiting' && !botItemMovesOnItsOwn(item)
+      ? t('bots.items.row.noWake', 'No wake source')
+      : null
   const questionId = useId()
   const checkbox = selecting || selected
   const { rowRef, triggerRef, ...menu } = useMenuPointerExitClose<
@@ -251,10 +257,14 @@ function BotItemRowView({
                 {/* Needs you items name the concrete verification check or decision question right on the row. */}
                 {question ? <BotItemOwnerActionLine question={question} /> : null}
                 {/* A group's list names the chat a row is from on a quiet second line. */}
-                {wait || place ? (
+                {wait || place || noWake ? (
                   <span className="flex min-w-0 gap-1.5 text-xs leading-4 text-muted-foreground">
                     {wait ? <span className="min-w-0 truncate">{wait}</span> : null}
-                    {wait && place ? <span aria-hidden>·</span> : null}
+                    {wait && noWake ? <span aria-hidden>·</span> : null}
+                    {noWake ? (
+                      <span className="shrink-0 text-muted-foreground/80">{noWake}</span>
+                    ) : null}
+                    {(wait || noWake) && place ? <span aria-hidden>·</span> : null}
                     {place ? (
                       <span className="min-w-0 truncate" title={place}>
                         {place}

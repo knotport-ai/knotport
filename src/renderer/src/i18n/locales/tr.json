@@ -28129,7 +28129,8 @@
         "done": "Tamam",
         "more": "Daha fazla",
         "reviewPending": "İnceleme gerekiyor",
-        "select": "{{title}} öğesini seç"
+        "select": "{{title}} öğesini seç",
+        "noWake": "Uyandırma kaynağı yok"
       },
       "snooze": {
         "back": "Geri",

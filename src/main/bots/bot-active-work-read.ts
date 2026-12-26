@@ -24,6 +24,8 @@ export type BotActiveWorkReads<R extends Listed = BotItemRecord> = {
   ) => Promise<{ items: R[]; counts: Partial<Record<BotItem['status'], number>> }>
   views: (items: readonly R[]) => Promise<Shown[]>
   reviews?: () => Promise<R[]>
+  /** Items closed lately, shown only while a pull request of theirs is still open. */
+  closed?: () => Promise<R[]>
   workers: () => Promise<BotWorkerSummary[]>
 }
 
@@ -58,17 +60,23 @@ export function createBotActiveWorkReader() {
         })
         needsYou.push(...page.items)
       }
-      const [working, waiting, workers, reviews] = await Promise.all([
+      const [working, waiting, workers, reviews, closed] = await Promise.all([
         reads.items('working', WORKING_READ),
         reads.items('waiting', WORKING_READ),
         reads.workers(),
-        reads.reviews?.() ?? []
+        reads.reviews?.() ?? [],
+        reads.closed?.() ?? []
       ])
       const active = new Map(working.items.map((item) => [item.number, item]))
       for (const item of reviews) {
         active.set(item.number, item)
       }
-      const items = await reads.views([...needsYou, ...active.values(), ...waiting.items])
+      const items = await reads.views([
+        ...needsYou,
+        ...active.values(),
+        ...waiting.items,
+        ...closed
+      ])
       return botActiveWorkSection(items, workers, {
         // Items the reads left out still count toward "N more".
         unread:
@@ -145,6 +153,12 @@ export function readBotActiveWork(
           reviewsOnly: true,
           limit: -1
         })
+      ).items,
+    closed: async () =>
+      (
+        await runtime.botItems
+          .store()
+          .list({ botId, statuses: ['done'], ...people, limit: WORKING_READ })
       ).items,
     views: (items) => runtime.botItems.views(items),
     workers: async () => (scope.workers ? runtime.botWork.listActive(botId) : [])

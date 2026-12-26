@@ -4,6 +4,7 @@ import type { AutomationLabelTrigger } from '../automations/automation-wait-labe
 import { groupedBy } from '../collections/grouped-by'
 import type { CopyTranslate } from '../i18n/english-translate'
 import type { BotItem, BotItemLinkView } from './bot-items'
+import { botClauses, botProse } from './bot-readable-text'
 
 export type BotItemWaitGroup = 'person' | 'event' | 'dependency' | 'scheduled' | 'other' | 'missing'
 
@@ -16,12 +17,29 @@ type WaitReason = { group: BotItemWaitGroup; note: string; wakes: readonly BotIt
 
 const PERSON_EVENT =
   /^(?:github\.(?:review|review_comment)|slack\.(?:message|reaction)|gmail\.new_email)$/
-const PERSON_NOTE =
-  new RegExp(String.raw`\b(?:awaiting|pending|waiting (?:on|for))\b[^.!?]*\b(?:review|approval|sign[- ]off|feedback|reply|response|owner|confirmation)\b|\b(?:owner|teammate|reviewer)(?:['\u2019]s)?\s+(?:review|approval|feedback|reply|response|confirmation|verification)\b|\b(?:review|approval|feedback|reply|response) (?:from|by)\b|${recognition.botWait.personNote}`, 'i')
-const DEPENDENCY_NOTE =
-  new RegExp(String.raw`\bitem\s*#\d+|^\s*#\d+\b|\b(?:dependency|upstream)\b|\b(?:awaiting|waiting (?:on|for))\s+#\d+|${recognition.botWait.dependencyNote}`, 'i')
-const EVENT_NOTE =
-  new RegExp(String.raw`\b(?:CI|deploy(?:ment)?|workflow run|build (?:to |has )?(?:finish|pass|complete)|webhook)\b|${recognition.botWait.eventNote}`, 'i')
+const PERSON_NOTE = new RegExp(
+  String.raw`\b(?:awaiting|pending|waiting (?:on|for))\b[^.!?]*\b(?:review|approval|sign[- ]off|feedback|reply|response|owner|confirmation)\b|\b(?:owner|teammate|reviewer)(?:['\u2019]s)?\s+(?:review|approval|feedback|reply|response|confirmation|verification)\b|\b(?:review|approval|feedback|reply|response) (?:from|by)\b|${recognition.botWait.personNote}`,
+  'i'
+)
+// The owner is no outside party: what waits on their word is Needs you, where they see it.
+const OWNER_NOTE = new RegExp(
+  String.raw`\bwaiting (?:on|for) (?:the |my |your )?owner\b|\bowner(?:['\u2019]s)? (?:review|approval|decision|confirmation|sign[- ]off|go[- ]ahead|answer|reply|call|choice|merge|intervention|input)\b|\bowner (?:must|needs to|has to|should|is to) (?:pick|choose|decide|approve|review|confirm|merge|answer|sign off|weigh in|accept)\b|\bneeds? (?:the |my |your )?owner(?:['\u2019]s)? (?:intervention|input|decision|approval|review|answer|call|go[- ]ahead|sign[- ]off)\b|\b(?:awaiting|pending|waiting (?:on|for))\s+(?:you|your)\b|\byour (?:review|approval|decision|confirmation|sign[- ]off|go[- ]ahead|answer|reply|call|choice)\b|${recognition.botWait.ownerNote}`,
+  'i'
+)
+/** A clause about a later step ("then your approval will be requested", "which also needs owner
+ *  approval"), not what the item waits on now. */
+const LATER_CLAUSE = new RegExp(
+  String.raw`^\s*(?:then|which|that|and then|after(?:wards| that)?|later|once|when|before|so|followed by)\b|\bwill (?:be (?:requested|needed|asked)|need|request|ask)\b|\b(?:next|later) (?:step|phase|stage)\b|${recognition.botWait.laterClause}`,
+  'i'
+)
+const DEPENDENCY_NOTE = new RegExp(
+  String.raw`\bitem\s*#\d+|^\s*#\d+\b|\b(?:dependency|upstream)\b|\b(?:awaiting|waiting (?:on|for))\s+#\d+|${recognition.botWait.dependencyNote}`,
+  'i'
+)
+const EVENT_NOTE = new RegExp(
+  String.raw`\b(?:CI|deploy(?:ment)?|workflow run|build (?:to |has )?(?:finish|pass|complete)|webhook)\b|${recognition.botWait.eventNote}`,
+  'i'
+)
 const SCHEDULE_NOTE =
   /\b(?:wake|resets?|scheduled) (?:at|for|on)\b|\busage (?:limit )?resets?\b|\b(?:until|at)\s+(?:tomorrow|tonight|\d{1,2}:\d{2})\b|\bwait(?:ing)? (?:until|for) (?:tomorrow|tonight)\b/i
 
@@ -56,6 +74,14 @@ export function botItemWaitReason(
 ): WaitReason {
   const note = text?.trim() ?? ''
   return { group: waitGroup(note, wakes), note, wakes }
+}
+
+/** Whether a wait note waits on the owner's own word now, rather than on another person or an event: read
+ *  clause by clause, so a later step's approval or a report about the owner is no wait on them. */
+export function botItemWaitsOnOwner(note: string | null | undefined): boolean {
+  return botClauses(botProse(note ?? '')).some(
+    (clause) => OWNER_NOTE.test(clause) && !LATER_CLAUSE.test(clause)
+  )
 }
 
 export function botItemWaitOf(item: Pick<BotItem, 'wait' | 'links'>): WaitReason {

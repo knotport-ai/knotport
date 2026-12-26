@@ -20,7 +20,8 @@ import {
   type BotItemSetInput,
   type BotItemWriteOutcome
 } from './bot-items-input'
-import { BotItemSupersedes, itemRef } from './bot-item-supersedes'
+import { itemRef } from './bot-item-supersedes'
+import { BotItemDeliveryLinks } from './bot-item-delivery-links'
 import type { BotItemRecord } from './bot-items-schema'
 import { assertBotItemAcceptance, hasBotItemDeliverableEvidence } from './bot-item-acceptance'
 import { adoptBotItemLineage } from './bot-item-lineage-table'
@@ -31,7 +32,7 @@ export { assertBotItemVersion }
 
 type TextField = 'title' | 'description' | 'doneMeans'
 
-export class BotItemsEdits extends BotItemSupersedes {
+export class BotItemsEdits extends BotItemDeliveryLinks {
   private readonly archivedNumbers = this.db
     .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'legacy_people_items'")
     .get()
@@ -179,6 +180,7 @@ export class BotItemsEdits extends BotItemSupersedes {
         `Item ${item.number} waits on your owner's answer. It stays Needs you; put the wait in a comment.`
       )
     }
+    this.linkDeliveredPrs(item, changes.linkPrs, actor, now)
     const mail = mailsItemChat(item, actor)
     const fields: Partial<Record<TextField, { from: string | null; to: string | null }>> = {}
     for (const field of ['title', 'description', 'doneMeans'] as const) {
