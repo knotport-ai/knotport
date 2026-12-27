@@ -3,13 +3,14 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { setBotHostListing } from '@/lib/bot-catalog-snapshot'
+import { publishBots, setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { publishBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { useAppStore } from '@/store'
 import { ItemChip } from '@/components/native-chat/bot-items/NativeChatBotItemNoteRow'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { BotItemFilter } from '../../../../shared/bots/bot-item-groups'
+import { makeTestBot } from '../../../../shared/bots/bot.test-fixture'
 import { makeTestBotItem } from '../../../../shared/bots/bot-item.test-fixture'
 import { BotGroupItemsPanel } from './BotGroupItemsPanel'
 
@@ -36,14 +37,22 @@ const first = { id: 'a', name: 'Release bot', hostId: 'local', avatar: null, pau
 const second = { ...first, id: 'b', name: 'Docs bot' }
 let members = [first, second]
 let outside = 0
+let noItems = false
 let capturedFilter: BotItemFilter | undefined
 let capturedMembers: readonly { id: string; hostId: string }[] = []
 let paneBot: { id: string } | null = null
 // A function read keeps TS from narrowing paneBot after the test resets it.
 const currentPaneBot = (): { id: string } | null => paneBot
 
-vi.mock('@/lib/bot-catalog', () => ({ useBots: () => members, readBots: () => [] }))
-vi.mock('./BotGroupPanelHeader', () => ({ BotGroupPanelHeader: () => null }))
+const refreshBots = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/lib/bot-catalog', () => ({ useBots: () => members, readBots: () => [], refreshBots }))
+let headerState: string | undefined
+vi.mock('./BotGroupPanelHeader', () => ({
+  BotGroupPanelHeader: ({ membersState }: { membersState?: string }) => {
+    headerState = membersState
+    return null
+  }
+}))
 vi.mock('./items/BotItemPane', () => ({
   BotItemPane: ({ bot }: { bot: { id: string } }) => {
     paneBot = bot
@@ -62,7 +71,7 @@ vi.mock('./use-bot-group-items', () => ({
       working: 0,
       needs: [],
       stoppedForSignIn: [],
-      shown: [planned],
+      shown: noItems ? [] : [planned],
       openCounts: new Map(),
       botOf: () => first,
       // The planned row is the paired member's while it's read.
@@ -73,7 +82,7 @@ vi.mock('./use-bot-group-items', () => ({
           needs_you: [],
           working: [],
           waiting: [],
-          planned: [planned],
+          planned: noItems ? [] : [planned],
           snoozed: [],
           stale: [],
           closed: []
@@ -86,7 +95,10 @@ vi.mock('./use-bot-group-items', () => ({
   }
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  noItems = false
+})
 
 it('shows the all-clear when one member resumes in an otherwise idle group', () => {
   members = [first, second]
@@ -186,3 +198,90 @@ it('renders the Repositories section for linking 0..N repositories to the group'
   expect(screen.getByText('Repositories')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Link repository' })).toBeTruthy()
 })
+
+// Whether a group has members is what it saves, not which bots are read yet: a saved member still being
+// read loads, one that can't be read now says why (BotGroupItemsPanel.unread-members.test.tsx), and only a
+// group that saves none is empty.
+it('loads, and says nothing of no bots, while its saved member is still being read', () => {
+  pairedHost('live')
+  members = []
+  render(<BotGroupItemsPanel group={{ ...group, id: 'reading' }} />, { wrapper: TooltipProvider })
+  expect(screen.getByText('Loading items…')).toBeTruthy()
+  expect(screen.queryByText('No bots in this group yet')).toBeNull()
+  expect(screen.queryByText('Couldn’t load bots')).toBeNull()
+})
+
+it('says a group that saves no member has no bots', () => {
+  pairedHost('live')
+  members = [first, second]
+  render(<BotGroupItemsPanel group={{ ...group, id: 'none', members: [] }} />, {
+    wrapper: TooltipProvider
+  })
+  expect(screen.getByText('No bots in this group yet')).toBeTruthy()
+  expect(screen.queryByText('Loading items…')).toBeNull()
+})
+
+// The header counts only once every computer a member is on has read its bots: a local member read while
+// the paired computer of another still lists hands it `partial`, and that computer's answer `shown`.
+it('tells the header its counts wait while a member’s paired computer still lists its bots', () => {
+  pairedHost('live')
+  publishBots([makeTestBot({ id: first.id, name: first.name })], {
+    threadReplies: false,
+    webhooks: undefined
+  })
+  members = [first]
+  const mixed = {
+    ...group,
+    id: 'mixed',
+    members: [{ botId: 'a', sessionId: 'room-a' }],
+    remoteMembers: [remote]
+  }
+  render(<BotGroupItemsPanel group={mixed} />, { wrapper: TooltipProvider })
+  expect(headerState).toBe('partial')
+  act(() => {
+    publishBots(
+      [makeTestBot({ id: paired.id, name: paired.name })],
+      { threadReplies: false, webhooks: undefined },
+      'runtime:env-1'
+    )
+  })
+  expect(headerState).toBe('shown')
+})
+
+// Items of a member still being read aren't known: neither "no items" nor the all-clear until it is.
+it.each([
+  { items: 'none', empty: true, line: 'No items from this group yet' },
+  { items: 'only planned ones', empty: false, line: 'Nothing needs you' }
+])(
+  'says neither no items nor all clear while a member’s paired computer still lists its bots ($items)',
+  ({ empty, line }) => {
+    // Drop the paired computer so it comes back unread.
+    setBotHostListing({ hosts: [{ hostId: 'local', state: 'live' }], updateNeeded: [] })
+    pairedHost('live')
+    noItems = empty
+    const awake = { ...first, paused: false }
+    publishBots([makeTestBot({ id: awake.id, name: awake.name })], {
+      threadReplies: false,
+      webhooks: undefined
+    })
+    members = [awake]
+    const mixed = {
+      ...group,
+      id: `mixed-${empty}`,
+      members: [{ botId: 'a', sessionId: 'room-a' }],
+      remoteMembers: [remote]
+    }
+    render(<BotGroupItemsPanel group={mixed} />, { wrapper: TooltipProvider })
+    expect(headerState).toBe('partial')
+    expect(screen.queryByText(line)).toBeNull()
+    act(() => {
+      publishBots(
+        [makeTestBot({ id: paired.id, name: paired.name })],
+        { threadReplies: false, webhooks: undefined },
+        'runtime:env-1'
+      )
+    })
+    expect(headerState).toBe('shown')
+    expect(screen.getByText(line)).toBeTruthy()
+  }
+)

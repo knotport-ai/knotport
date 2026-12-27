@@ -366,17 +366,16 @@ export async function saveLegacyBotGroupChanges(args: {
 
 export function openCreatedGroup(group: BotGroup): void {
   useAppStore.getState().setSidebarPage('groups')
-  void openBotGroup(group).catch((error: unknown) =>
+  void openBotGroup(group).catch(() =>
     toast.error(
-      translate('bots.groups.createdNotOpened', 'Created “{{name}}”, but couldn’t open it.', {
+      translate('emptyState.bots.couldNotOpenNamedGroup', 'Couldn’t open {{name}}', {
         name: group.name
       }),
       {
         id: `bot-group-open:${group.id}`,
-        description: botErrorText(error),
         duration: 10000,
         action: {
-          label: translate('bots.groups.retryOpen', 'Retry'),
+          label: translate('emptyState.retry', 'Try again'),
           onClick: () => openCreatedGroup(group)
         }
       }

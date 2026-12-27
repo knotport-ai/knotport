@@ -1,0 +1,91 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
+import { BotGroupTranscriptLoadState } from './BotGroupTranscriptLoadState'
+import { BotItemUcpLinks, type BotItemUcpPorts } from './items/BotItemUcpLinks'
+import { BotShareOfflineRow } from './sharing/BotShareDialog'
+import { ComposioAppsErrorRow, ComposioSignInsErrorRow } from './composio/ComposioCatalogStates'
+
+describe('Bots empty, loading, and failure states', () => {
+  afterEach(() => {
+    cleanup()
+  })
+  it('renders SidebarBotsEmptyState with No bots yet title and real avatar faces', () => {
+    const onNewBot = vi.fn()
+    render(<SidebarBotsEmptyState onNewBot={onNewBot} />)
+    expect(screen.getByText('No bots yet')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'New bot' }))
+    expect(onNewBot).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows skeleton then sanitized failure with Try again in BotGroupTranscriptLoadState', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <BotGroupTranscriptLoadState error={null} loading onRetry={onRetry} />
+    )
+    expect(screen.getByRole('status', { name: 'Loading group…' })).toBeTruthy()
+
+    rerender(
+      <BotGroupTranscriptLoadState
+        error="ECONNREFUSED 127.0.0.1:4400"
+        loading={false}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.getByText('Couldn’t load this group')).toBeTruthy()
+    expect(screen.queryByText(/ECONNREFUSED/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('sanitizes BotItemUcpLinks checkout failure and retries cleanly', async () => {
+    const getCheckout = vi.fn(async () => {
+      throw new Error('upstream 502 raw stack detail')
+    })
+    const ports: BotItemUcpPorts = {
+      getCheckout,
+      getResource: vi.fn(),
+      approveCheckout: vi.fn(),
+      declineCheckout: vi.fn()
+    }
+    render(
+      <BotItemUcpLinks
+        links={[
+          {
+            kind: 'ucp_order',
+            ref: 'chk_123'
+          }
+        ]}
+        ports={ports}
+      />
+    )
+    await waitFor(() => {
+      expect(screen.getByText('Couldn’t load the order')).toBeTruthy()
+    })
+    expect(screen.queryByText(/upstream 502 raw stack detail/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => {
+      expect(getCheckout).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('uses Try again and hides raw error text in BotShareOfflineRow and Composio error rows', () => {
+    const onRetry = vi.fn()
+    render(
+      <div>
+        <BotShareOfflineRow error="raw network stack" onRetry={onRetry} />
+        <ComposioAppsErrorRow error="raw composio stack" onRetry={onRetry} />
+        <ComposioSignInsErrorRow botName="Ada" error="raw signins stack" onRetry={onRetry} />
+      </div>
+    )
+    expect(screen.getByText('Couldn’t check the share link')).toBeTruthy()
+    expect(screen.getByText('Couldn’t load Composio’s apps')).toBeTruthy()
+    expect(screen.getByText('Couldn’t load Ada’s sign-ins')).toBeTruthy()
+    expect(screen.queryByText(/raw network stack|raw composio stack|raw signins stack/)).toBeNull()
+    const retryButtons = screen.getAllByRole('button', { name: 'Try again' })
+    expect(retryButtons).toHaveLength(3)
+    fireEvent.click(retryButtons[0]!)
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+})

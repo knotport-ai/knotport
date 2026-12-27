@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
 import { BotAppLogo } from '../apps/BotAppRow'
-import { BotAppBrowserWait, BotAppOutcome } from '../apps/BotAppStepParts'
+import { BotAppBrowserWait } from '../apps/BotAppStepParts'
 import { openComposioPage, useComposioBot } from './composio-client'
 
 /**
@@ -55,35 +56,47 @@ export function ComposioSignInWait({
   }, [connected, seenWaiting, onDone])
   const logo = <BotAppLogo slug={app.slug} logo={app.logo} size="lg" />
   if (failed) {
+    const title = onChangeKey
+      ? t('bots.apps.couldNotConnect', 'Couldn’t connect {{app}}', { app: app.name })
+      : t('bots.apps.couldNotSignIn', 'Couldn’t sign in to {{app}}', { app: app.name })
+    const described = connectError
+      ? describeLoadFailure(connectError, app.name, t, {
+          title,
+          preserveTitle: true,
+          genericDescription: t(
+            'bots.composio.signInEnded',
+            'The sign-in was turned down, failed, or took too long.'
+          )
+        })
+      : null
     return (
-      <BotAppOutcome
-        logo={logo}
-        badge="failed"
-        title={
-          onChangeKey
-            ? t('bots.apps.couldNotConnect', 'Couldn’t connect {{app}}', { app: app.name })
-            : t('bots.apps.couldNotSignIn', 'Couldn’t sign in to {{app}}', { app: app.name })
-        }
-        line={
-          connectError ??
+      <EmptyState
+        size="page"
+        kind={described?.kind ?? 'failed'}
+        picture={logo}
+        title={title}
+        description={
+          described?.description ??
           t('bots.composio.signInEnded', 'The sign-in was turned down, failed, or took too long.')
         }
-        actions={
-          <>
-            <Button variant="ghost" size="sm" onClick={onClose}>
-              {t('bots.apps.close', 'Close')}
-            </Button>
-            {onChangeKey ? (
-              <Button size="sm" onClick={onChangeKey}>
-                {t('bots.composio.key.changeKey', 'Change key')}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={onRetry}>
-                {t('bots.composio.tryAgain', 'Try again')}
-              </Button>
-            )}
-          </>
+        details={described?.details ?? null}
+        primaryAction={
+          onChangeKey
+            ? {
+                label: t('bots.composio.key.changeKey', 'Change key'),
+                onClick: onChangeKey
+              }
+            : {
+                retry: true,
+                tone: 'secondary',
+                onClick: onRetry
+              }
         }
+        secondaryAction={{
+          label: t('bots.apps.close', 'Close'),
+          tone: 'ghost',
+          onClick: onClose
+        }}
       />
     )
   }

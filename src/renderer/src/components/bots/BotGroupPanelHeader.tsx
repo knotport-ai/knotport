@@ -33,6 +33,7 @@ const LazyBotGroupMembersDialog = lazy(() =>
 )
 import { BotPanelHostLine } from './BotPanelHostLine'
 import { BotRowLineText, useBotRowLine } from './BotRowActivityLine'
+import type { BotGroupMembersState } from './use-bot-group-members'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { useGroupLeaveCloseConfirm } from './use-group-leave-close-confirm'
 
@@ -74,6 +75,7 @@ export function BotGroupPanelHeader({
   group,
   unifiedGroup,
   members,
+  membersState = 'shown',
   needsYou,
   working,
   next,
@@ -83,6 +85,8 @@ export function BotGroupPanelHeader({
   group: BotGroup
   unifiedGroup?: GroupConversationView | null
   members: readonly Bot[]
+  /** Whether the group saves none, all its members are read, or some still load or couldn't be read. */
+  membersState?: BotGroupMembersState
   /** Every member's whole Needs you, as each one's own tab counts it. */
   needsYou: number
   working: number
@@ -182,6 +186,16 @@ export function BotGroupPanelHeader({
         <span className="hidden @max-[284px]:inline">{idle.short}</span>
       </>
     )
+  // Counts wait until every computer a member is on has read its bots; until then the line says what it is.
+  // Members that can't be read now are the panel's to say, so the line says nothing of them.
+  const counted = membersState === 'shown' || membersState === 'none'
+  const unread = membersState === 'unavailable'
+  const membersSentence =
+    members.length > 0 && membersState !== 'partial'
+      ? null
+      : membersState === 'reading' || membersState === 'partial'
+        ? t('emptyState.start.loadingBots', 'Loading bots')
+        : t('bots.groups.panel.noMembers', 'No bots in this group')
   const fullLine =
     needsYou > 0 && working > 0
       ? `${needs} · ${workingText}`
@@ -198,7 +212,7 @@ export function BotGroupPanelHeader({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={membersLabel}
+                aria-label={counted ? membersLabel : t('bots.groups.panel.members', 'Members')}
                 className="relative size-9 shrink-0 rounded-[9px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
               >
                 <BotGroupMosaic
@@ -215,7 +229,9 @@ export function BotGroupPanelHeader({
         </Tooltip>
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuLabel>
-            {t('bots.groups.panel.membersCount', 'Members {{count}}', { count: members.length })}
+            {counted
+              ? t('bots.groups.panel.membersCount', 'Members {{count}}', { count: members.length })
+              : t('bots.groups.panel.members', 'Members')}
           </DropdownMenuLabel>
           <div
             className="scrollbar-sleek overflow-y-auto"
@@ -238,11 +254,23 @@ export function BotGroupPanelHeader({
             </span>
           ) : null}
         </div>
-        <BotPanelHostLine hostId={group.hostId} offline={offline} title={fullLine}>
+        <BotPanelHostLine
+          hostId={group.hostId}
+          offline={offline}
+          title={unread ? undefined : (membersSentence ?? fullLine)}
+        >
           {(compact) =>
-            members.length > 0
-              ? line(compact)
-              : t('bots.groups.panel.noMembers', 'No bots in this group')
+            // Beside the host's name (compact) the line stands without a status; alone, an unseen word
+            // keeps its height.
+            unread ? (
+              compact ? null : (
+                <span aria-hidden className="invisible">
+                  {t('bots.groups.panel.members', 'Members')}
+                </span>
+              )
+            ) : (
+              (membersSentence ?? line(compact))
+            )
           }
         </BotPanelHostLine>
       </div>

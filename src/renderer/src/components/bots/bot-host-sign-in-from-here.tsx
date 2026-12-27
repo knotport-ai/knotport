@@ -1,6 +1,7 @@
 // Whether Sign in on <server> can start from this window, and what a server shows where it can't.
 import React from 'react'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -77,37 +78,46 @@ export function BotHostSignInBlocked({
   }
   if (why === 'unread') {
     return (
-      <div className="flex flex-col gap-1">
-        <p>
-          {t('bots.host.signIn.unread', 'Couldn’t read {{host}}’s Knotport sign-in.', { host })}
-        </p>
-        <Button
-          variant="outline"
-          size="xs"
-          className="self-start"
-          onClick={() => void refreshBotHostKnotportAccount(hostId)}
-        >
-          {t('bots.host.signIn.readAgain', 'Try again')}
-        </Button>
-      </div>
+      <EmptyState
+        size="card"
+        kind="failed"
+        title={t(
+          'emptyState.bots.hostSignInLoadFailed',
+          'Couldn’t load {{host}}’s Knotport sign-in',
+          {
+            host
+          }
+        )}
+        primaryAction={{
+          retry: true,
+          onClick: () => void refreshBotHostKnotportAccount(hostId)
+        }}
+      />
     )
   }
+  const failure = describeLoadFailure(why.cantSave, host, t, {
+    title: t('emptyState.bots.hostSignInLoadFailed', 'Couldn’t load {{host}}’s Knotport sign-in', {
+      host
+    }),
+    preserveTitle: true,
+    genericDescription: t(
+      'bots.host.notice.cantSaveNext',
+      'Unlock or set up a keychain on {{host}} and restart Knotport there, then sign it in here.',
+      { host }
+    )
+  })
   return (
-    <>
-      <p>
-        {t('bots.host.notice.cantSave', '{{host}} can’t save a Knotport sign-in: {{reason}}', {
-          host,
-          reason: why.cantSave
-        })}
-      </p>
-      <p>
-        {t(
-          'bots.host.notice.cantSaveNext',
-          'Unlock or set up a keychain on {{host}} and restart Knotport there, then sign it in here.',
-          { host }
-        )}
-      </p>
-    </>
+    <EmptyState
+      size="card"
+      kind={failure.kind}
+      title={failure.title}
+      description={failure.description}
+      details={failure.details}
+      primaryAction={{
+        retry: true,
+        onClick: () => void refreshBotHostKnotportAccount(hostId)
+      }}
+    />
   )
 }
 

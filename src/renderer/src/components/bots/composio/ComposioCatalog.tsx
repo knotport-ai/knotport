@@ -7,6 +7,11 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  ComposioAppsErrorRow,
+  ComposioAppsLoadingSkeleton,
+  ComposioSignInsErrorRow
+} from './ComposioCatalogStates'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { botToolErrorMessage } from '../bot-tools-client'
@@ -322,12 +327,11 @@ export function ComposioCatalog({
         </ToggleGroup>
       </div>
       {view.error ? (
-        <p className="text-xs text-muted-foreground">
-          {t('bots.composio.signInsUnread', 'Couldn’t read {{bot}}’s sign-ins. {{error}}', {
-            bot: botName,
-            error: view.error
-          })}
-        </p>
+        <ComposioSignInsErrorRow
+          botName={botName}
+          error={view.error}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
       ) : null}
       <ul className="flex flex-col">
         {signedIn.map(({ slug, connection }) => (
@@ -352,22 +356,12 @@ export function ComposioCatalog({
           />
         ))}
       </ul>
-      {filter === 'all' && listing.status === 'loading' ? (
-        <p role="status" className="py-2 text-xs text-muted-foreground">
-          {t('bots.composio.loading', 'Reading Composio’s apps…')}
-        </p>
-      ) : null}
+      {filter === 'all' && listing.status === 'loading' ? <ComposioAppsLoadingSkeleton /> : null}
       {filter === 'all' && listing.status === 'error' ? (
-        <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
-          <span>
-            {t('bots.composio.unread', 'Couldn’t load Composio’s apps. {{error}}', {
-              error: listing.message
-            })}
-          </span>
-          <Button size="xs" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
-            {t('bots.composio.checkAgain', 'Check again')}
-          </Button>
-        </div>
+        <ComposioAppsErrorRow
+          error={listing.message}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
       ) : null}
       {filter === 'all' &&
       listing.status === 'ready' &&

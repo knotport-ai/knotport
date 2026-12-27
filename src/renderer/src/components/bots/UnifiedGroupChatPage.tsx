@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
@@ -116,6 +119,7 @@ function UnifiedGroupChatRoom({
   visible: boolean
 }): React.JSX.Element | null {
   const chat = useUnifiedGroupChat(accountId, conversationId, visible)
+  const t = useTranslate()
   const localBots = useBots()
   const activeRuns = useChatAgentRuns(conversationId)
   const endedRuns = useChatEndedAgentRuns(conversationId)
@@ -169,7 +173,30 @@ function UnifiedGroupChatRoom({
   }, [accountId, chat.loadingInitial, conversationId, liveGroup])
 
   if (!liveGroup) {
-    return null
+    if (chat.loadingInitial) {
+      return (
+        <div
+          role="status"
+          aria-label={t('bots.groups.loadingGroup', 'Loading group…')}
+          className="flex h-full min-h-0 flex-1 flex-col justify-end gap-3 px-6 py-8"
+        >
+          <Skeleton className="h-12 w-3/5 rounded-xl" />
+          <Skeleton className="h-12 w-2/3 rounded-xl" />
+          <Skeleton className="h-10 w-full rounded-xl" />
+        </div>
+      )
+    }
+    return (
+      <EmptyState
+        size="page"
+        kind="failed"
+        title={t('emptyState.bots.groupDeleted', 'This group was deleted')}
+        description={t(
+          'emptyState.bots.groupDeletedDescription',
+          'You may have been removed, or the group was closed.'
+        )}
+      />
+    )
   }
 
   return (

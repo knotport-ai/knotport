@@ -4,6 +4,9 @@ import React from 'react'
 import type { BotRef } from '@/lib/bot-hosts'
 import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ComposioApp } from '../../../../../shared/composio/composio-apps'
 import {
@@ -178,23 +181,32 @@ export function ComposioCatalogList({
   const { listing, showMore } = useComposioApps(bot, search, attempt)
   if (listing.status === 'loading') {
     return (
-      <p role="status" className="px-2 py-3 text-xs text-muted-foreground">
-        {t('bots.composio.loading', 'Reading Composio’s apps…')}
-      </p>
+      <div
+        role="status"
+        aria-label={t('bots.composio.loading', 'Reading Composio’s apps…')}
+        className="space-y-2 px-2 py-2"
+      >
+        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-9 w-full rounded-lg" />
+      </div>
     )
   }
   if (listing.status === 'error') {
+    const failure = describeLoadFailure(
+      listing.message,
+      t('emptyState.bots.composioAppsNoun', 'Composio’s apps'),
+      t,
+      { title: t('emptyState.bots.composioAppsLoadFailed', 'Couldn’t load Composio’s apps') }
+    )
     return (
-      <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
-        <span>
-          {t('bots.composio.unread', 'Couldn’t load Composio’s apps. {{error}}', {
-            error: listing.message
-          })}
-        </span>
-        <Button size="xs" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
-          {t('bots.composio.checkAgain', 'Check again')}
-        </Button>
-      </div>
+      <EmptyState
+        size="row"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, onClick: () => setAttempt((value) => value + 1) }}
+      />
     )
   }
   const apps = listing.page.apps.map(fromCatalog(t))

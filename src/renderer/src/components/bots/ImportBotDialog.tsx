@@ -4,6 +4,9 @@ import React, { useState } from 'react'
 import { toast } from 'sonner'
 import { useManageHostsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
   DialogContent,
@@ -302,15 +305,52 @@ export function ImportBotDialog({
               : t('bots.import.fromExport', 'From export')}
           </button>
         ) : null}
+        {read.status === 'loading' ? (
+          <div
+            role="status"
+            aria-label={t('emptyState.bots.scanningImportBots', 'Checking this computer for bots')}
+            className="space-y-2 py-1"
+          >
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+        ) : null}
+        {read.status === 'failed'
+          ? (() => {
+              const failure = describeLoadFailure(
+                read.error,
+                t('emptyState.bots.importScanNoun', 'bots on this computer'),
+                t,
+                {
+                  title: t(
+                    'emptyState.bots.importScanFailed',
+                    'Couldn’t check this computer for bots'
+                  ),
+                  preserveTitle: true
+                }
+              )
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  primaryAction={{ retry: true, onClick: read.retry }}
+                  className="px-0"
+                />
+              )
+            })()
+          : null}
         {exporting ? (
           <div className="space-y-2">
             {nothingFound && read.status === 'ready' ? (
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  'bots.import.noneFoundNote',
-                  'No bots found in OpenClaw (~/.openclaw), Hermes (~/.hermes) or OpenBot.'
-                )}
-              </p>
+              <EmptyState
+                size="row"
+                kind="first-use"
+                title={t('emptyState.bots.noBotsToImport', 'No bots to import yet')}
+                className="px-0"
+              />
             ) : null}
             <ImportBotExportFields value={exported} onChange={setExported} />
             {notOnServer ? <p className="text-xs text-muted-foreground">{notOnServer}</p> : null}

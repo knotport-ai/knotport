@@ -53,9 +53,19 @@ function GroupRoomRow({
   const intlLocale = useIntlLocale()
   const open = record
     ? () => {
-        void openBotGroup(record)
-          .then(onOpen)
-          .catch((error: unknown) => toast.error(String(error)))
+        const tryOpen = (): void => {
+          void openBotGroup(record)
+            .then(onOpen)
+            .catch(() =>
+              toast.error(t('emptyState.bots.couldNotOpenGroup', 'Couldn’t open this group'), {
+                action: {
+                  label: t('emptyState.retry', 'Try again'),
+                  onClick: tryOpen
+                }
+              })
+            )
+        }
+        tryOpen()
       }
     : undefined
   return (

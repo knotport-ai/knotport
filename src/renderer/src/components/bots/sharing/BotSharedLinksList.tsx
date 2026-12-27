@@ -1,8 +1,12 @@
 // Settings → Shared links → Bots: one row per live bot link, with the same actions as its dialog.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Link2Off, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +20,6 @@ import { useBots } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botPackageName, type BotOwnedShare } from '../../../../../shared/bots/bot-share-status'
 import { BotAvatar } from '../BotAvatar'
-import { botShareErrorMessage } from './bot-share-error-copy'
 import { listBotShares } from './bot-share-rpc'
 import { BotShareFlow } from './BotShareFlow'
 import type { BotShareStart } from './use-bot-share-link'
@@ -102,44 +105,98 @@ export function BotSharedLinksList(): React.JSX.Element {
   const t = useTranslate()
   const bots = useBots()
   const [shares, setShares] = useState<BotOwnedShare[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [loading, setLoading] = useState(true)
   const [acting, setActing] = useState<{
     share: BotOwnedShare
     bot: Bot | null
     start: BotShareStart
   } | null>(null)
 
+  const latest = useRef(0)
+
+  // Stopping or changing a link reads the list again; only the newest read speaks.
   const load = useCallback(() => {
-    setError(null)
-    listBotShares().then(setShares, (cause: unknown) => setError(botShareErrorMessage(cause)))
+    const request = ++latest.current
+    setLoading(true)
+    listBotShares()
+      .then(
+        (next) => {
+          if (request === latest.current) {
+            setShares(next)
+            setError(null)
+          }
+        },
+        (cause: unknown) => {
+          console.error('[bot-share] shared links read failed', cause)
+          if (request === latest.current) {
+            setError(cause)
+          }
+        }
+      )
+      .finally(() => {
+        if (request === latest.current) {
+          setLoading(false)
+        }
+      })
   }, [])
   useEffect(load, [load])
 
-  if (error) {
+  if (error && !shares) {
+    const failure = describeLoadFailure(error, t('emptyState.bots.botLinksNoun', 'bot links'), t, {
+      title: t('emptyState.bots.botLinksLoadFailed', 'Couldn’t load bot links')
+    })
     return (
-      <p className="rounded-md bg-surface-inner p-3 text-xs text-destructive" role="alert">
-        {error}
-      </p>
+      <EmptyState
+        size="card"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, busy: loading, onClick: load }}
+      />
     )
   }
   if (!shares) {
     return (
-      <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
-        {t('bots.share.loadingLinks', 'Loading shared links…')}
-      </p>
+      <div
+        role="status"
+        aria-label={t('bots.share.loadingLinks', 'Loading shared links…')}
+        className="space-y-2"
+      >
+        <Skeleton className="h-11 w-full rounded-lg" />
+        <Skeleton className="h-11 w-full rounded-lg" />
+      </div>
     )
   }
+  // A refused read after one that answered keeps the rows it answered and says so once.
+  const refreshFailed = (
+    <NoticeSlot open={Boolean(error)}>
+      {error ? (
+        <p role="status" className="pb-2 text-xs text-muted-foreground">
+          {t(
+            'emptyState.bots.botLinksRefreshFailed',
+            'Couldn’t refresh bot links. Showing the last read.'
+          )}
+        </p>
+      ) : null}
+    </NoticeSlot>
+  )
   if (shares.length === 0) {
     return (
-      <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
-        {t('bots.share.noLinks', 'No bot links. Share a bot from its settings.')}
-      </p>
+      <>
+        {refreshFailed}
+        <p className="rounded-md bg-surface-inner p-3 text-xs text-badge-neutral">
+          {t('bots.share.noLinks', 'No bot links. Share a bot from its settings.')}
+        </p>
+      </>
     )
   }
   // Canonical links first; older builds' links stay listed, so nothing is stopped silently.
   const sorted = [...shares].sort((a, b) => Number(b.canonical) - Number(a.canonical))
   return (
     <>
+      {refreshFailed}
       <ul className="divide-y divide-border rounded-md bg-surface-inner">
         {sorted.map((share) => {
           const bot = bots.find((entry) => botPackageName(entry.id) === share.name) ?? null

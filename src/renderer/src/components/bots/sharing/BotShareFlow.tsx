@@ -342,6 +342,7 @@ function ShareBody({
           reread()
         }}
         onClose={onClose}
+        preparationShown
       />
     </>
   )

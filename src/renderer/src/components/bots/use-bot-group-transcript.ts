@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { BotRef } from '@/lib/bot-hosts'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
@@ -20,6 +20,8 @@ export function useBotGroupTranscript(
   setError: (message: string | null) => void
 ) {
   const [data, apply] = useReducer(reduceBotGroupTranscript, null)
+  const [retryCount, setRetryCount] = useState(0)
+  const [loading, setLoading] = useState(false)
   const earlier = useRef<ReturnType<typeof earlierBotGroupPage>>(null)
   const groupId = group?.id
   const hostId = group?.hostId
@@ -38,6 +40,7 @@ export function useBotGroupTranscript(
     let request = 0
     const read = () => {
       const current = ++request
+      setLoading(true)
       void readBotGroupTranscript(
         readRoom,
         roomData(),
@@ -51,6 +54,11 @@ export function useBotGroupTranscript(
           }
         })
         .catch((error: unknown) => !closed && setError(String(error)))
+        .finally(() => {
+          if (!closed && request === current) {
+            setLoading(false)
+          }
+        })
     }
     read()
     const stopListening = onBotsChanged(
@@ -67,7 +75,8 @@ export function useBotGroupTranscript(
       earlier.current = null
       stopListening()
     }
-  }, [apply, groupId, hostId, threadId, isVisible, setError])
+  }, [apply, groupId, hostId, threadId, isVisible, setError, retryCount])
   const loadEarlier = () => earlier.current?.(active)
-  return { data, apply, loadEarlier }
+  const retry = () => setRetryCount((count) => count + 1)
+  return { data, apply, loadEarlier, loading, retry }
 }

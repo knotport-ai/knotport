@@ -1,6 +1,9 @@
 import React from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Select,
   SelectContent,
@@ -184,7 +187,7 @@ export function GitHubAccountSettings({
   const view = useBotGitHub(hostId)
   const connect = useConnectorConnect(hostId, 'github')
 
-  if (view.status === 'off' || view.status === 'loading') {
+  if (view.status === 'off') {
     return null
   }
   const logins = view.status === 'ready' ? gitHubLinkedAccounts(view.github) : []
@@ -217,18 +220,36 @@ export function GitHubAccountSettings({
       }
     />
   )
-  if (view.status === 'failed') {
+  if (view.status === 'loading') {
     return (
       <section className="space-y-3">
         {header}
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {botGitHubErrorMessage(view.error, hostName)}
-          </p>
-          <Button size="sm" variant="outline" onClick={() => void refreshBotGitHub(hostId)}>
-            {t('bots.github.setup.retry', 'Try again')}
-          </Button>
+        <div
+          role="status"
+          aria-label={t('emptyState.bots.loadingGitHub', 'Loading GitHub')}
+          className="space-y-2"
+        >
+          <Skeleton className="h-11 w-full rounded-lg" />
         </div>
+      </section>
+    )
+  }
+  if (view.status === 'failed') {
+    const failure = describeLoadFailure(view.error, t('bots.github.account.title', 'GitHub'), t, {
+      title: t('emptyState.bots.githubLoadFailed', 'Couldn’t load GitHub'),
+      genericDescription: botGitHubErrorMessage(view.error, hostName)
+    })
+    return (
+      <section className="space-y-3">
+        {header}
+        <EmptyState
+          size="card"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, onClick: () => void refreshBotGitHub(hostId) }}
+        />
       </section>
     )
   }

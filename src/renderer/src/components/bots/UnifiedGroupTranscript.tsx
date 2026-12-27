@@ -2,7 +2,9 @@ import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native
 import { useBurstMotionMessages } from '../people/burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
 import { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
+import { DuotoneMessages } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ConversationTranscriptControl } from '@/lib/list-interaction/chat-transcript-window'
@@ -286,33 +288,46 @@ export function UnifiedGroupTranscript({
                 </Button>
               </div>
             ) : null}
-            <UnifiedGroupVirtualizedList
-              slots={virt.slots}
-              virtualized={virt.transcriptWindow.virtualized}
-              virtualItems={virt.transcriptWindow.virtualItems}
-              totalSize={virt.transcriptWindow.totalSize}
-              measureElement={virt.transcriptWindow.measureElement}
-              group={group}
-              accountId={accountId}
-              localBots={localBots}
-              visibleMessages={virt.visibleMessages}
-              delegations={delegations}
-              byTriggerMessageKey={virt.byTriggerMessageKey}
-              bottomRuns={virt.bottomRuns}
-              allActiveRunIds={virt.allActiveRunIds}
-              workingOrderByRunId={virt.workingOrderByRunId}
-              resolvedResetKey={virt.resolvedResetKey}
-              latestMessageKey={virt.latestMessageKey}
-              latestMessageBotId={virt.latestMessageBotId}
-              forwardAvatarDirectory={forwardAvatarDirectory}
-              mentionHints={mentionHints}
-              nowMs={nowMs}
-              highlightedMessageId={highlightedMessageId}
-              anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              rowHandlers={rowHandlers}
-            />
+            {virt.slots.length === 0 && !hasMore ? (
+              <EmptyState
+                size="page"
+                kind="first-use"
+                picture={<DuotoneMessages size={48} />}
+                title={t('emptyState.bots.noMessagesYet', 'No messages yet')}
+                description={t(
+                  'emptyState.bots.noMessagesGroupDescription',
+                  'Mention bots with @Name or @everyone to start.'
+                )}
+              />
+            ) : (
+              <UnifiedGroupVirtualizedList
+                slots={virt.slots}
+                virtualized={virt.transcriptWindow.virtualized}
+                virtualItems={virt.transcriptWindow.virtualItems}
+                totalSize={virt.transcriptWindow.totalSize}
+                measureElement={virt.transcriptWindow.measureElement}
+                group={group}
+                accountId={accountId}
+                localBots={localBots}
+                visibleMessages={virt.visibleMessages}
+                delegations={delegations}
+                byTriggerMessageKey={virt.byTriggerMessageKey}
+                bottomRuns={virt.bottomRuns}
+                allActiveRunIds={virt.allActiveRunIds}
+                workingOrderByRunId={virt.workingOrderByRunId}
+                resolvedResetKey={virt.resolvedResetKey}
+                latestMessageKey={virt.latestMessageKey}
+                latestMessageBotId={virt.latestMessageBotId}
+                forwardAvatarDirectory={forwardAvatarDirectory}
+                mentionHints={mentionHints}
+                nowMs={nowMs}
+                highlightedMessageId={highlightedMessageId}
+                anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                rowHandlers={rowHandlers}
+              />
+            )}
           </div>
         </div>
       </div>

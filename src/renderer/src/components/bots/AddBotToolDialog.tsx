@@ -1,3 +1,6 @@
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import React, { useEffect, useState } from 'react'
 import {
@@ -9,12 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotOwnTool, BotToolContext, BotToolDetails } from '../../../../shared/bot-tools'
-import {
-  botToolErrorMessage,
-  readBotToolContext,
-  readBotToolDetails,
-  saveBotTool
-} from './bot-tools-client'
+import { readBotToolContext, readBotToolDetails, saveBotTool } from './bot-tools-client'
 import { useBotTools } from './bot-tool-checks'
 import { BotToolEditor } from './BotToolEditor'
 import { useBotHostLabel } from './use-bot-host-label'
@@ -40,38 +38,73 @@ export function LoadedEditor({
   const [loaded, setLoaded] = useState<{ context: BotToolContext; saved?: BotToolDetails } | null>(
     null
   )
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
   const { hostId, id: botId } = bot
   const host = useBotHostLabel(hostId)
   useEffect(() => {
     let live = true
+    setLoading(true)
     void Promise.all([
       readBotToolContext({ hostId, id: botId }),
       name ? readBotToolDetails({ hostId, id: botId }, name) : undefined
-    ]).then(
-      ([context, saved]) => {
-        if (live) {
-          setLoaded({ context, saved })
+    ])
+      .then(
+        ([context, saved]) => {
+          if (live) {
+            setLoaded({ context, saved })
+            setError(null)
+          }
+        },
+        (caught: unknown) => {
+          if (live) {
+            setError(caught)
+          }
         }
-      },
-      (caught: unknown) => {
+      )
+      .finally(() => {
         if (live) {
-          setError(botToolErrorMessage(caught))
+          setLoading(false)
         }
-      }
-    )
+      })
     return () => {
       live = false
     }
-  }, [hostId, botId, name])
+  }, [hostId, botId, name, attempt])
   if (!loaded || view.status !== 'ready') {
+    const rawError = error ?? (view.status === 'error' ? view.message : null)
+    if (rawError) {
+      const failure = describeLoadFailure(
+        rawError,
+        t('emptyState.bots.toolDetailsNoun', 'tool details'),
+        t,
+        { title: t('emptyState.bots.toolDetailsLoadFailed', 'Couldn’t load tool details') }
+      )
+      return (
+        <EmptyState
+          size="card"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{
+            retry: true,
+            busy: loading,
+            onClick: () => setAttempt((count) => count + 1)
+          }}
+        />
+      )
+    }
     return (
-      <p className="text-xs text-muted-foreground" role="status">
-        {error ??
-          (view.status === 'error'
-            ? view.message
-            : t('settings.bots.tools.details.reading', 'Reading tool details…'))}
-      </p>
+      <div
+        role="status"
+        aria-label={t('settings.bots.tools.details.reading', 'Reading tool details…')}
+        className="space-y-2 py-2"
+      >
+        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-9 w-full rounded-lg" />
+      </div>
     )
   }
   const taken = new Set(

@@ -3,6 +3,8 @@ import React, { useState } from 'react'
 import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
+import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
+import { redactSecretLike } from '../../../../../shared/crash-reporting/crash-report-redaction'
 import { BotAppBrandLogo } from '../apps/BotAppBrandLogo'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -66,7 +68,7 @@ export function BotGoogleCard({
       <BotConnectorRowFrame
         icon={null}
         logo={<BotAppBrandLogo app={{ id: 'google', Icon: GoogleIcon }} />}
-        name={title ?? 'Google'}
+        name={title ?? t('bots.google.title', 'Google')}
         description={bot.googleAccounts?.join(', ')}
         status={{
           label:
@@ -78,10 +80,12 @@ export function BotGoogleCard({
         fix={{ label: t('bots.google.retryRead', 'Try again'), onClick: retry }}
         detail={{}}
       >
-        {view.status === 'failed' ? (
-          <p role="alert" className="text-xs text-muted-foreground">
-            {view.error}
-          </p>
+        {view.status === 'failed' && view.error ? (
+          <ErrorDetailsBlock
+            detailText={redactSecretLike(view.error)}
+            surface="inner"
+            maxHeightClassName="max-h-28"
+          />
         ) : null}
       </BotConnectorRowFrame>
     )

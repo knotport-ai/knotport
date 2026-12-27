@@ -11,6 +11,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { refreshBotGroups } from '@/lib/bot-group-list'
@@ -187,15 +188,32 @@ export function BotLinkedReposSection({
   )
 
   const count = resolved.entries.length
+  // Links the repository list can't name yet (still being read, or kept on another host), or a project
+  // not read yet, leave the total unknown: the header then has no count, and only a bot or group that
+  // links nothing says so.
+  const projectId = bot?.projectId?.trim()
+  const linkedIds = new Set([...resolved.projectRepoIds, ...resolved.directRepoIds])
+  const known =
+    (!projectId || projects.some((project) => project.id === projectId)) && count === linkedIds.size
+  const linksNothing = known && count === 0
+  const summary = known ? count : undefined
   if (count === 0) {
     return (
       <section data-bot-linked-repos="" className="flex flex-col">
         <BotPanelSectionHeader
           title={t('bots.repositories.title', 'Repositories')}
-          summary={count}
+          summary={summary}
           actions={linkPopover}
           actionsShown
         />
+        {linksNothing ? (
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.bots.noRepositoriesYet', 'No repositories yet')}
+            className="px-1"
+          />
+        ) : null}
       </section>
     )
   }
@@ -204,7 +222,7 @@ export function BotLinkedReposSection({
     <BotPanelSection
       title={t('bots.repositories.title', 'Repositories')}
       fold={fold}
-      summary={count}
+      summary={summary}
       actions={linkPopover}
       actionsShown={pickerOpen}
     >

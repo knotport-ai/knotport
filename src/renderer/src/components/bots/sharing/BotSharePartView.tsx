@@ -1,11 +1,12 @@
 // One part's exact text, as it goes out, with its flagged lines marked.
 import { useEffect, useState } from 'react'
 import { type BotRef, useStableBotRef } from '@/lib/bot-hosts'
-import { Loader2 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotSharePartFile } from '../../../../../shared/bots/bot-package'
-import { botShareErrorMessage } from './bot-share-error-copy'
 import { botShareFlagLabel } from './bot-share-flags'
 import { viewBotSharePart } from './bot-share-rpc'
 import { BotShareFlagNote } from './BotShareRows'
@@ -80,32 +81,63 @@ export function BotSharePartFiles({
   part: string
   showNames: boolean
 }): React.JSX.Element {
+  const t = useTranslate()
   const ref = useStableBotRef(bot)
   const [files, setFiles] = useState<BotSharePartFile[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true
     setFiles(null)
     setError(null)
-    viewBotSharePart(ref, candidateId, part).then(
-      (read) => current && setFiles(read),
-      (cause: unknown) => current && setError(botShareErrorMessage(cause))
-    )
+    setLoading(true)
+    viewBotSharePart(ref, candidateId, part)
+      .then(
+        (read) => current && setFiles(read),
+        (cause: unknown) => current && setError(cause)
+      )
+      .finally(() => {
+        if (current) {
+          setLoading(false)
+        }
+      })
     return () => {
       current = false
     }
-  }, [ref, candidateId, part])
+  }, [ref, candidateId, part, attempt])
 
   if (error) {
+    const failure = describeLoadFailure(error, t('emptyState.bots.filesNoun', 'these files'), t, {
+      title: t('emptyState.bots.shareFilesLoadFailed', 'Couldn’t load these files')
+    })
     return (
-      <p className="text-xs text-destructive" role="alert">
-        {error}
-      </p>
+      <EmptyState
+        size="card"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{
+          retry: true,
+          busy: loading,
+          onClick: () => setAttempt((count) => count + 1)
+        }}
+      />
     )
   }
   if (!files) {
-    return <Loader2 className="size-4 animate-spin text-muted-foreground" />
+    return (
+      <div
+        role="status"
+        aria-label={t('emptyState.bots.loadingFiles', 'Loading files')}
+        className="space-y-2 py-2"
+      >
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-24 w-full rounded-lg" />
+      </div>
+    )
   }
   return <BotShareFileList files={files} showNames={showNames} />
 }

@@ -39,6 +39,7 @@ import { pruneBotSidebarOlderChats } from './use-bot-sidebar-older-chats'
 import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 
@@ -190,7 +191,17 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
               {t('bots.options.noneMatch', 'No bots match these filters.')}
             </div>
           ) : rows.length === 0 ? (
-            hasRequests || !knownNoBot ? null : (
+            hasRequests ? null : !knownNoBot ? (
+              <div
+                role="status"
+                aria-label={t('emptyState.start.loadingBots', 'Loading bots')}
+                className="space-y-1.5 px-2 py-1"
+              >
+                <Skeleton className="h-9 w-full rounded-lg" />
+                <Skeleton className="h-9 w-full rounded-lg" />
+                <Skeleton className="h-9 w-full rounded-lg" />
+              </div>
+            ) : (
               <SidebarBotsEmptyState onNewBot={openNewBot} />
             )
           ) : (

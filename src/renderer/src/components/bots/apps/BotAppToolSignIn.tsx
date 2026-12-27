@@ -1,6 +1,8 @@
 // A catalog or by-URL tool's sign-in, as the Add step shows it: under way, or not finished.
 import React from 'react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { openBotHostPageOrSay } from '@/lib/bot-host-page'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -13,12 +15,7 @@ import {
   useBotToolHostSignIn,
   useBotToolSignIn
 } from '../bot-tools-client'
-import {
-  BotAppBrowserWait,
-  BotAppOutcome,
-  BotAppStepHeader,
-  BotAppStepHeading
-} from './BotAppStepParts'
+import { BotAppBrowserWait, BotAppStepHeader, BotAppStepHeading } from './BotAppStepParts'
 import type { CustomPhase } from './BotAppUrlStep'
 
 const FORM_BODY = 'px-6 pt-1 pb-6'
@@ -52,6 +49,17 @@ export function ToolSignInFailed({
       : failure === 'unavailable'
         ? t('bots.apps.cantReach', 'Can’t reach {{app}}', { app })
         : t('bots.apps.couldNotSignIn', 'Couldn’t sign in to {{app}}', { app })
+  const described = phase.error
+    ? describeLoadFailure(phase.error, app, t, {
+        title,
+        preserveTitle: true,
+        genericDescription: t(
+          'bots.apps.custom.failedLine',
+          '{{app}} is on {{bot}} but not signed in. Try again, or remove it in Settings › Tools.',
+          { app, bot: bot.name }
+        )
+      })
+    : null
   const line =
     failure === 'denied'
       ? t('bots.apps.accessNotAllowed', 'Access wasn’t allowed.')
@@ -59,7 +67,7 @@ export function ToolSignInFailed({
         ? t('bots.apps.signInExpired', 'The sign-in expired.')
         : unsupported || failure === 'unavailable' || failure === 'needs-update'
           ? null
-          : (phase.error ??
+          : (described?.description ??
             t(
               'bots.apps.custom.failedLine',
               '{{app}} is on {{bot}} but not signed in. Try again, or remove it in Settings › Tools.',
@@ -68,34 +76,33 @@ export function ToolSignInFailed({
   return (
     <>
       <BotAppStepHeader onClose={onClose} />
-      <BotAppOutcome
-        logo={logo}
-        badge="failed"
+      <EmptyState
+        size="page"
+        kind={described?.kind ?? 'failed'}
+        picture={logo}
         title={title}
-        line={line}
-        actions={
-          <>
-            <Button variant="ghost" size="sm" onClick={onClose}>
-              {t('bots.apps.close', 'Close')}
-            </Button>
-            {unsupported ? (
-              <Button
-                size="sm"
-                onClick={() =>
+        description={line}
+        details={described?.details ?? null}
+        primaryAction={
+          unsupported
+            ? {
+                label: t('bots.toolApp.removeNamed', 'Remove {{app}}', { app }),
+                onClick: () =>
                   void removeBotTool(bot, phase.name).then(onClose, (error: unknown) =>
                     onError(botToolErrorMessage(error))
                   )
-                }
-              >
-                {t('bots.toolApp.removeNamed', 'Remove {{app}}', { app })}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={onRetry}>
-                {t('bots.composio.tryAgain', 'Try again')}
-              </Button>
-            )}
-          </>
+              }
+            : {
+                retry: true,
+                tone: 'secondary',
+                onClick: onRetry
+              }
         }
+        secondaryAction={{
+          label: t('bots.apps.close', 'Close'),
+          tone: 'ghost',
+          onClick: onClose
+        }}
       />
     </>
   )

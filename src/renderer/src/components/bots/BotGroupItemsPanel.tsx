@@ -1,16 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { ListChecks } from 'lucide-react'
+import { DuotoneUsers } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { refreshBots } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
 import { useNow } from '@/lib/window-activity/use-now'
+import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
+import { getExecutionHostLabel } from '../../../../shared/execution-host/execution-host'
 import { botGroupSessionIds, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BOT_ITEM_GROUP_IDS, type BotItemFilter } from '../../../../shared/bots/bot-item-groups'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { BotGroupPanelHeader } from './BotGroupPanelHeader'
 import { BotLinkedReposSection } from './BotLinkedReposSection'
-import { useBotGroupMembers } from './use-bot-group-members'
+import {
+  useBotGroupMembers,
+  useBotGroupMembersAwayHost,
+  useBotGroupMembersState
+} from './use-bot-group-members'
+import { selectBotComputerLabel } from './use-bot-host-label'
 import { BotItemsFilterButton, botItemChatName } from './items/BotItemsFilter'
 import { renderBotGroupItemsAllClear } from './items/BotItemsAllClear'
 import { BotItemsList } from './items/BotItemsList'
@@ -45,6 +55,12 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
   const t = useTranslate()
   const [heldKey, setHeldKey] = useState<string | null>(null)
   const members = useBotGroupMembers(group, heldKey)
+  const membersState = useBotGroupMembersState(group, members)
+  const awayHost = useBotGroupMembersAwayHost(group, members)
+  const awayHostName = useAppStore((state) =>
+    awayHost ? selectBotComputerLabel(state, awayHost) : null
+  )
+  const [retryingBots, setRetryingBots] = useState(false)
   const [botIds, setBotIds] = useState<readonly string[] | null>(null)
   const [needsYouOnly, setNeedsYouOnly] = useState(false)
   const filter: BotItemFilter = useMemo(() => {
@@ -134,16 +150,68 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     }
   }, [group, t])
   // Offline says so elsewhere; the line leads the folded sections rather than trailing them.
+  // While one member is still being read it may have items: no empty or all-clear line until all are.
+  const membersKnown = membersState !== 'partial'
   const allClear =
     merged.ready &&
+    membersKnown &&
     rows &&
     !named &&
     !asking &&
     !merged.offline &&
     merged.list.groups.needs_you.length + merged.list.groups.working.length === 0
   const note = (): React.ReactNode => {
+    // Saved members whose records aren't read yet aren't "no bots": they load, or say they couldn't.
+    if (membersState === 'reading') {
+      return <BotItemsLoading />
+    }
+    if (membersState === 'unavailable') {
+      return (
+        <div className="px-3 py-4">
+          {/* Try again reads only connected computers: one away is named, with nothing to press. */}
+          {awayHostName ? (
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={
+                // A paired server with no name would be called by its id: say it as its own notice does.
+                awayHost && awayHostName === getExecutionHostLabel(awayHost)
+                  ? t(
+                      'auto.store.slices.runtime.status.runtimeHostUnreachable',
+                      "Can't reach Knotport server"
+                    )
+                  : t('settings.bots.group.offline', 'Can’t reach {{host}}', { host: awayHostName })
+              }
+            />
+          ) : (
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t('emptyState.startPage.loadFailed', 'Couldn’t load bots')}
+              primaryAction={{
+                retry: true,
+                busy: retryingBots,
+                onClick: () => {
+                  setRetryingBots(true)
+                  void refreshBots().finally(() => setRetryingBots(false))
+                }
+              }}
+            />
+          )}
+        </div>
+      )
+    }
     if (members.length === 0) {
-      return null
+      return (
+        <div className="px-3 py-4">
+          <EmptyState
+            size="card"
+            kind="first-use"
+            picture={<DuotoneUsers size={22} />}
+            title={t('emptyState.bots.noBotsInGroup', 'No bots in this group yet')}
+          />
+        </div>
+      )
     }
     if (merged.failedRetry && !merged.ready) {
       return <BotItemsReadFailed onRetry={merged.failedRetry} />
@@ -153,6 +221,9 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     }
     if (rows) {
       return null
+    }
+    if (!membersKnown) {
+      return <BotItemsLoading />
     }
     if (named) {
       return (
@@ -212,6 +283,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
             group={group}
             unifiedGroup={unifiedGroup}
             members={members}
+            membersState={membersState}
             needsYou={merged.needsYou + (fusedDelegations?.additionalNeedsYou ?? 0)}
             working={merged.working + (fusedDelegations?.additionalWorking ?? 0)}
             next={merged.next}
