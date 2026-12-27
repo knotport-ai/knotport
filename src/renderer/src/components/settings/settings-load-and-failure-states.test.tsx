@@ -62,7 +62,7 @@ describe('Settings empty, loading, and failure states', () => {
         hostReport={{
           state: 'ready',
           readAt: 1000,
-          report: { runs: [], nextRunAt: null }
+          report: { runs: [], nextRunAt: null, running: false }
         }}
         onRetry={onRetry}
       />
@@ -103,9 +103,9 @@ describe('Settings empty, loading, and failure states', () => {
       setAccess: vi.fn(),
       setManaged: vi.fn(),
       rename: vi.fn(),
-      plan: async () => ({ status: 'already_attached', agent: 'claude' }),
-      attach: async () => undefined,
-      detach: async () => undefined,
+      plan: vi.fn(),
+      attach: vi.fn(),
+      detach: vi.fn(),
       entry: vi.fn()
     }
     const { rerender } = render(<ExternalAgentsGroup agents={baseAgents} onAttach={onAttach} />)

@@ -59,7 +59,7 @@ export function RightSidebarPanelContent({
       // Bot panel rows open their hover cards outside this rect's left edge, covering nothing in it.
       data-right-sidebar-panel=""
     >
-      <LazyPageBoundary resetKey={effectiveTab}>
+      <LazyPageBoundary activeView={effectiveTab}>
         <Suspense
           fallback={
             effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : <DelayedPageFallback />

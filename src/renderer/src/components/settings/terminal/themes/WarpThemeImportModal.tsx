@@ -279,7 +279,7 @@ export function WarpThemeImportModal({
                       ? {
                           retry: true,
                           busy: loading,
-                          onClick: () => void handlePreviewSource('auto')
+                          onClick: () => void handlePreviewSource({ kind: 'auto' })
                         }
                       : undefined
                   }

@@ -5,6 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { GitConflictOperation } from '../../../../../../shared/git/status/git-status-types'
 import { ConflictSummaryCard } from './conflict-status-cards'
 import { EmptyState } from './empty-state'
+import { StatusRetryButton } from './status-retry-button'
 import { TooManyChangesBanner } from './too-many-changes-banner'
 import { useWslHostReadOutage } from '../../../wsl-host-stopped/use-stopped-wsl-host'
 import { WslHostStoppedNotice } from '../../../wsl-host-stopped/WslHostStoppedNotice'
@@ -120,7 +121,7 @@ export function SourceControlContentStatus({
                   title={failure.title}
                   description={failure.description}
                   details={showRawStatusError ? failure.details : null}
-                  primaryAction={{ retry: true, onClick: onRetryStatus }}
+                  actions={<StatusRetryButton key={worktreeId} onRetry={onRetryStatus} />}
                 />
               </div>
             )

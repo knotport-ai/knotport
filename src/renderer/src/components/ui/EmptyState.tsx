@@ -1,9 +1,12 @@
 import './empty-state.css'
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, Hourglass, RotateCw } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton, EmptyStateRetryIcon } from './EmptyStateRetryButton'
 import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
+
+export { EmptyStateRetryButton, EmptyStateRetryIcon }
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
@@ -55,56 +58,6 @@ function pictureToneForKind(kind: EmptyStateKind): 'accent' | 'neutral' | 'faile
     case 'no-results':
       return 'accent'
   }
-}
-
-export function EmptyStateRetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
-  if (!busy) {
-    return <RotateCw aria-hidden className="size-3.5" />
-  }
-  return (
-    <>
-      <span
-        aria-hidden
-        className="empty-state-retry-spinning inline-flex shrink-0 motion-reduce:hidden"
-      >
-        <RotateCw className="size-3.5" />
-      </span>
-      <Hourglass aria-hidden className="size-3.5 motion-safe:hidden" />
-    </>
-  )
-}
-
-/** Shared retry button ("Try again") with turning reload icon (hourglass under reduced motion). */
-export function EmptyStateRetryButton({
-  busy,
-  onClick,
-  variant = 'secondary-pill',
-  size = 'sm',
-  label,
-  className
-}: {
-  busy?: boolean
-  onClick?: () => void
-  variant?: 'default' | 'secondary-pill' | 'ghost' | 'link-quiet' | 'outline'
-  size?: 'sm' | 'xs' | 'inlineText'
-  label?: string
-  className?: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      disabled={busy}
-      aria-busy={busy || undefined}
-      onClick={onClick}
-      className={className}
-    >
-      <EmptyStateRetryIcon busy={busy} />
-      <span>{label ?? t('emptyState.retry', 'Try again')}</span>
-    </Button>
-  )
 }
 
 function ActionButton({
@@ -373,9 +326,12 @@ export function EmptyState({
               </p>
             ) : null}
           </div>
-          {cardAction ? (
-            <div className="ml-auto shrink-0">
-              <ActionButton action={cardAction} emphasis="secondary" size="card" />
+          {cardAction || actions ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {cardAction ? (
+                <ActionButton action={cardAction} emphasis="secondary" size="card" />
+              ) : null}
+              {actions}
             </div>
           ) : null}
         </div>

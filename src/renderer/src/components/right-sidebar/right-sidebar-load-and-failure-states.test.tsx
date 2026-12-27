@@ -36,13 +36,16 @@ describe('Right sidebar empty, loading, and failure states', () => {
   it('renders skeleton then sanitized error with Try again in CommitScopeFilesStatus and GitHistoryCommitFiles', () => {
     const onRetryScope = vi.fn()
     const { rerender } = render(
-      <CommitScopeFilesStatus files={{ status: 'loading' }} onRetry={onRetryScope} />
+      <CommitScopeFilesStatus
+        files={{ commitId: 'abc123', status: 'loading' }}
+        onRetry={onRetryScope}
+      />
     )
     expect(screen.getByRole('status', { name: 'Loading files…' })).toBeTruthy()
 
     rerender(
       <CommitScopeFilesStatus
-        files={{ status: 'error', error: 'fatal: bad object abc123' }}
+        files={{ commitId: 'abc123', status: 'error', error: 'fatal: bad object abc123' }}
         onRetry={onRetryScope}
       />
     )
