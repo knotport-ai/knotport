@@ -5,10 +5,10 @@ import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duo
 import { Button } from '@/components/ui/button'
 import { EmptyStateRetryButton, EmptyStateRetryIcon } from './EmptyStateRetryButton'
 import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
-
-export { EmptyStateRetryButton, EmptyStateRetryIcon }
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+
+export { EmptyStateRetryButton, EmptyStateRetryIcon }
 
 export type EmptyStateSize = 'page' | 'card' | 'row' | 'menu'
 export type EmptyStateKind = 'first-use' | 'no-results' | 'all-done' | 'failed' | 'no-access'
@@ -176,17 +176,6 @@ function NoResultsKindAnnouncer(): React.JSX.Element {
   )
 }
 
-/**
- * Shared empty, no-results, all-done, failed, and no-access state grown from RailPageEmptyState.
- *
- * - page: picture, title, description, up to two actions, optically centred near 40% height
- * - card: 40×40 tonal tile with 22px icon, title, optional ghost action at the end
- * - row: muted title at list row height, optional link at the end
- * - menu: one muted line (with optional inline Try again for failed pickers)
- *
- * Live regions cover only the title and description (never controls, Details, or Copy), and
- * `no-results` announces once on kind entry instead of on every keystroke.
- */
 function defaultPictureForKind(kind: EmptyStateKind, size: EmptyStateSize): React.ReactNode {
   if (size !== 'page' && size !== 'card') {
     return undefined
@@ -201,6 +190,17 @@ function defaultPictureForKind(kind: EmptyStateKind, size: EmptyStateSize): Reac
   return undefined
 }
 
+/**
+ * Shared empty, no-results, all-done, failed, and no-access state grown from RailPageEmptyState.
+ *
+ * - page: picture, title, description, up to two actions, optically centred near 40% height
+ * - card: 40×40 tonal tile with 22px icon, title, up to two actions (main + one other) at the end
+ * - row: muted title at list row height, optional single link at the end
+ * - menu: one muted line (with optional inline Try again for failed pickers)
+ *
+ * Live regions cover only the title and description (never controls, Details, or Copy), and
+ * `no-results` announces once on kind entry instead of on every keystroke.
+ */
 export function EmptyState({
   size = 'page',
   kind = 'first-use',
@@ -291,7 +291,7 @@ export function EmptyState({
   }
 
   if (size === 'card') {
-    const cardAction = primaryAction ?? secondaryAction
+    const hasActions = Boolean(primaryAction || secondaryAction || actions)
     return (
       <div
         data-empty-state=""
@@ -326,10 +326,13 @@ export function EmptyState({
               </p>
             ) : null}
           </div>
-          {cardAction || actions ? (
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              {cardAction ? (
-                <ActionButton action={cardAction} emphasis="secondary" size="card" />
+          {hasActions ? (
+            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
+              {primaryAction ? (
+                <ActionButton action={primaryAction} emphasis="primary" size="card" />
+              ) : null}
+              {secondaryAction ? (
+                <ActionButton action={secondaryAction} emphasis="secondary" size="card" />
               ) : null}
               {actions}
             </div>

@@ -56,17 +56,24 @@ describe('attaching an agent', () => {
     )
   })
 
-  it('shows why the host cannot attach it', async () => {
+  it('keeps raw attach-plan errors and secrets behind Details', async () => {
+    const fakeSecret = 'sk-reviewfake0123456789abcdefXYZ'
     host = fakeHost({
       'mcpHub.clients.attach': () => {
-        throw new Error('Cursor’s settings are not valid JSON.')
+        throw new Error(`hub refused attach plan: ${fakeSecret}`)
       }
     })
     renderConnections()
     fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
     const steps = await dialog()
     fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
-    expect(await steps.findByText('Cursor’s settings are not valid JSON.')).toBeTruthy()
+    expect(await steps.findByText('Couldn’t load the attach plan')).toBeTruthy()
+    expect(steps.getByText('Nothing was lost; try again in a moment.')).toBeTruthy()
+    expect(steps.queryByText(/hub refused attach plan/i)).toBeNull()
+    expect(steps.queryByText(new RegExp(fakeSecret))).toBeNull()
+    fireEvent.click(steps.getByRole('button', { name: 'Details' }))
+    expect(steps.queryByText(new RegExp(fakeSecret))).toBeNull()
+    expect(steps.getByText(/hub refused attach plan/i)).toBeTruthy()
     expect(steps.getByRole('button', { name: 'Add to Cursor' }).hasAttribute('disabled')).toBe(true)
   })
 })

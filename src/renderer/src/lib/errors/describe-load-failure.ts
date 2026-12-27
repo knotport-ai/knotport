@@ -27,6 +27,34 @@ function capitalizeSentenceStart(value: string): string {
 }
 
 /**
+ * Ensures caller-supplied title or description overrides never carry raw error text or secrets
+ * outside the collapsible Details disclosure.
+ */
+function curatedOverrideOrFallback(
+  candidate: string | undefined,
+  fallback: string,
+  rawDetails: string | null
+): string {
+  const trimmed = candidate?.trim()
+  if (!trimmed) {
+    return fallback
+  }
+  if (redactSecretLike(trimmed) !== trimmed) {
+    return fallback
+  }
+  if (rawDetails) {
+    const normalizedRaw = rawDetails.trim()
+    if (
+      normalizedRaw.length > 0 &&
+      (trimmed === normalizedRaw || (normalizedRaw.length >= 6 && trimmed.includes(normalizedRaw)))
+    ) {
+      return fallback
+    }
+  }
+  return trimmed
+}
+
+/**
  * Shared load-failure copy map: produces a calm, localized title ("Couldn’t load <thing>") and
  * one-sentence description without exposing raw server, CLI, or exception strings. Raw text is
  * redacted and returned only in `details` for the collapsible Details disclosure.
@@ -36,13 +64,13 @@ export function describeLoadFailure(
   thing: string,
   t: Translate,
   options?: {
-    /** Custom title override (e.g. "Couldn’t start Knotport"). */
+    /** Custom curated title override (e.g. "Couldn’t start Knotport"). Must never carry raw error text. */
     title?: string
     /** Keeps `options.title` for non-load contexts (send, connect, start) across all failure classes. */
     preserveTitle?: boolean
-    /** Custom generic description override (e.g. "Nothing was lost."). */
+    /** Custom curated description override (e.g. "Nothing was lost."). Must never carry raw error text. */
     genericDescription?: string
-    /** Custom description when `failureClass === 'too-large'` (e.g. send contexts). */
+    /** Custom curated description when `failureClass === 'too-large'` (e.g. send contexts). */
     tooLargeDescription?: string
   }
 ): DescribedLoadFailure {
@@ -50,8 +78,10 @@ export function describeLoadFailure(
   const rawDetails = extractRawErrorText(error)
   const details = rawDetails ? redactSecretLike(rawDetails) : null
 
-  const defaultTitle =
-    options?.title ?? t('emptyState.failed.title', 'Couldn’t load {{thing}}', { thing })
+  const fallbackTitle = t('emptyState.failed.title', 'Couldn’t load {{thing}}', { thing })
+  const defaultTitle = capitalizeSentenceStart(
+    curatedOverrideOrFallback(options?.title, fallbackTitle, rawDetails)
+  )
   const keepTitle = Boolean(options?.preserveTitle && options?.title)
 
   switch (failureClass) {
@@ -94,7 +124,9 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.signIn', 'Sign in to see {{thing}}', { thing }),
+          : capitalizeSentenceStart(
+              t('emptyState.noAccess.signIn', 'Sign in to see {{thing}}', { thing })
+            ),
         description: t(
           'emptyState.failed.unauthenticated',
           'Sign in again to continue. Nothing was lost.'
@@ -107,7 +139,9 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.forbidden', 'You don’t have access to {{thing}}', { thing }),
+          : capitalizeSentenceStart(
+              t('emptyState.noAccess.forbidden', 'You don’t have access to {{thing}}', { thing })
+            ),
         description: t(
           'emptyState.failed.forbidden',
           'Check your account permissions and try again.'
@@ -134,9 +168,11 @@ export function describeLoadFailure(
           : capitalizeSentenceStart(
               t('emptyState.noAccess.tooLarge', '{{thing}} is too large to show', { thing })
             ),
-        description:
-          options?.tooLargeDescription ??
+        description: curatedOverrideOrFallback(
+          options?.tooLargeDescription,
           t('emptyState.failed.tooLarge', 'It exceeds the size limit Knotport can display here.'),
+          rawDetails
+        ),
         details
       }
     case 'generic':
@@ -144,9 +180,11 @@ export function describeLoadFailure(
         failureClass,
         kind: 'failed',
         title: defaultTitle,
-        description:
-          options?.genericDescription ??
+        description: curatedOverrideOrFallback(
+          options?.genericDescription,
           t('emptyState.failed.generic', 'Nothing was lost; try again in a moment.'),
+          rawDetails
+        ),
         details
       }
   }

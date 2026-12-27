@@ -9,6 +9,7 @@ import KubaiGitBranch from 'kubai-icons-react/duotone/icons/git-branch'
 import KubaiGlobe from 'kubai-icons-react/duotone/icons/globe'
 import KubaiHistory from 'kubai-icons-react/duotone/icons/history'
 import KubaiInbox from 'kubai-icons-react/duotone/icons/inbox'
+import KubaiKeyRound from 'kubai-icons-react/duotone/icons/key-round'
 import KubaiListChecks from 'kubai-icons-react/duotone/icons/list-checks'
 import KubaiLockKeyhole from 'kubai-icons-react/duotone/icons/lock-keyhole'
 import KubaiMessagesSquare from 'kubai-icons-react/duotone/icons/messages-square'
@@ -53,6 +54,7 @@ export const DuotoneGitBranch = duotoneIcon(KubaiGitBranch)
 export const DuotoneGlobe = duotoneIcon(KubaiGlobe)
 export const DuotoneHistory = duotoneIcon(KubaiHistory)
 export const DuotoneInbox = duotoneIcon(KubaiInbox)
+export const DuotoneKeyRound = duotoneIcon(KubaiKeyRound)
 export const DuotoneListChecks = duotoneIcon(KubaiListChecks)
 export const DuotoneLockKeyhole = duotoneIcon(KubaiLockKeyhole)
 export const DuotoneMessages = duotoneIcon(KubaiMessagesSquare)

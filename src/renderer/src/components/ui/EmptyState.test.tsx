@@ -161,6 +161,24 @@ describe('EmptyState', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
+  it('renders both primary and secondary actions side by side on card size', () => {
+    const onRetry = vi.fn()
+    const onSecondary = vi.fn()
+    render(
+      <EmptyState
+        size="card"
+        kind="failed"
+        title="Couldn’t set up Ubuntu"
+        primaryAction={{ retry: true, onClick: onRetry }}
+        secondaryAction={{ label: 'Choose another computer', onClick: onSecondary }}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose another computer' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onSecondary).toHaveBeenCalledTimes(1)
+  })
+
   it('preserves RailPageEmptyState original centered look and aria-busy', () => {
     const { container, rerender } = render(
       <RailPageEmptyState

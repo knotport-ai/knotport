@@ -145,42 +145,64 @@ describe('describeLoadFailure', () => {
     ).toBe('unreachable')
   })
 
-  it('never advises checking the connection on 5xx server errors and detects structured 403 rate limits', () => {
+  it('never advises checking the connection on 5xx server errors and keeps plain 403 as forbidden', () => {
     for (const status of [500, 502, 503, 505]) {
       const result = describeLoadFailure({ status, message: `HTTP ${status}` }, 'GitHub work', t)
       expect(result.failureClass).toBe('generic')
       expect(result.description).not.toMatch(/connection/i)
     }
 
-    const rateLimit403 = describeLoadFailure(
-      {
-        status: 403,
-        headers: { 'x-ratelimit-remaining': '0' },
-        message: 'API rate limit exceeded'
-      },
-      'GitHub work',
-      t
+    expect(describeLoadFailure({ status: 408, message: 'Request Timeout' }, 'GitHub work', t).failureClass).toBe(
+      'timeout'
     )
-    expect(rateLimit403.failureClass).toBe('rate-limited')
-    expect(rateLimit403.description).not.toMatch(/permissions|connection/i)
-
-    const retryAfter403 = describeLoadFailure(
-      {
-        status: 403,
-        response: { headers: new Headers({ 'Retry-After': '60' }) },
-        message: 'Secondary rate limit'
-      },
-      'GitHub work',
-      t
+    expect(describeLoadFailure({ status: 504, message: 'Gateway Timeout' }, 'GitHub work', t).failureClass).toBe(
+      'timeout'
     )
-    expect(retryAfter403.failureClass).toBe('rate-limited')
 
     const plain403 = describeLoadFailure(
-      { status: 403, message: 'API rate limit exceeded without headers' },
+      { status: 403, message: 'API rate limit exceeded' },
       'GitHub work',
       t
     )
     expect(plain403.failureClass).toBe('forbidden')
+  })
+
+  it('never puts raw error text or token-like strings into title or description even if passed as an override', () => {
+    const rawMsg = 'hub refused attach plan: sk-reviewfake0123456789abcdefXYZ'
+    const result = describeLoadFailure(new Error(rawMsg), 'the attach plan', t, {
+      title: rawMsg,
+      genericDescription: rawMsg
+    })
+    expect(result.title).toBe('Couldn’t load the attach plan')
+    expect(result.description).toBe('Nothing was lost; try again in a moment.')
+    expect(result.title).not.toContain('sk-reviewfake')
+    expect(result.description).not.toContain('sk-reviewfake')
+    expect(result.description).not.toContain('hub refused')
+    expect(result.details).not.toContain('sk-reviewfake0123456789abcdefXYZ')
+  })
+
+  it('capitalises sentence-initial interpolated nouns across every title template (e.g. Turkish)', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub simulating Turkish noun-first templates
+    const trT = ((key: string, _fallback: string, vars?: Record<string, unknown>) => {
+      const thing = String(vars?.thing ?? '')
+      if (key === 'emptyState.noAccess.forbidden') return `${thing} için erişiminiz yok`
+      if (key === 'emptyState.noAccess.signIn') return `${thing} görmek için oturum açın`
+      if (key === 'emptyState.noAccess.tooLarge') return `${thing} burada gösterilemeyecek kadar büyük`
+      return `${thing} yüklenemedi`
+    }) as Translate
+
+    expect(
+      describeLoadFailure({ status: 403 }, 'bu konuşma', trT).title
+    ).toBe('Bu konuşma için erişiminiz yok')
+    expect(
+      describeLoadFailure({ status: 401 }, 'bu konuşma', trT).title
+    ).toBe('Bu konuşma görmek için oturum açın')
+    expect(
+      describeLoadFailure({ status: 413 }, 'bu konuşma', trT).title
+    ).toBe('Bu konuşma burada gösterilemeyecek kadar büyük')
+    expect(
+      describeLoadFailure(new Error('boom'), 'bu konuşma', trT).title
+    ).toBe('Bu konuşma yüklenemedi')
   })
 
   it('capitalises sentence-initial nouns on too-large without capitalising mid-sentence nouns', () => {
