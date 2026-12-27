@@ -2,6 +2,7 @@ import React from 'react'
 import { ChevronDown, LoaderCircle, Pencil } from 'lucide-react'
 import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
 import { AvatarStack } from '@/components/ui/avatar-stack'
+import { PropertyBlockItem } from '@/components/ui/property-block'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import type { GitHubAssignableUser } from '../../../../../shared/github/pull-requests/pull-request-types'
@@ -36,63 +37,66 @@ export function GHEditSectionAssigneesColumn({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <section className="min-w-0">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-        <span>{t('auto.components.GitHubItemDialog.83ac703dda', 'Assignees')}</span>
-        <Popover open={popoverOpen} onOpenChange={onPopoverOpenChange}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              disabled={isPending || repoAssignees.loading}
-              aria-label={t('auto.components.GitHubItemDialog.76adcf5fe2', 'Edit assignees')}
-              className="rounded p-0.5 text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:opacity-50"
-            >
-              {isPending ? (
-                <LoaderCircle className="size-3 animate-spin" />
+    <PropertyBlockItem
+      label={
+        <span className="flex items-center justify-between gap-2">
+          <span>{t('auto.components.GitHubItemDialog.83ac703dda', 'Assignees')}</span>
+          <Popover open={popoverOpen} onOpenChange={onPopoverOpenChange}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={isPending || repoAssignees.loading}
+                aria-label={t('auto.components.GitHubItemDialog.76adcf5fe2', 'Edit assignees')}
+                className="rounded p-0.5 text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:opacity-50"
+              >
+                {isPending ? (
+                  <LoaderCircle className="size-3 animate-spin" />
+                ) : (
+                  <Pencil className="size-3" />
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="popover-scroll-content scrollbar-sleek w-60 p-1" align="end">
+              {repoAssignees.error ? (
+                <div className="px-2 py-3 text-center text-[12px] text-destructive">
+                  {repoAssignees.error}
+                </div>
               ) : (
-                <Pencil className="size-3" />
-              )}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="popover-scroll-content scrollbar-sleek w-60 p-1" align="end">
-            {repoAssignees.error ? (
-              <div className="px-2 py-3 text-center text-[12px] text-destructive">
-                {repoAssignees.error}
-              </div>
-            ) : (
-              <div>
-                {repoAssignees.data.map((user) => (
-                  <button
-                    key={user.login}
-                    type="button"
-                    onClick={() => onToggle(user.login)}
-                    className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-[12px] hover:bg-accent"
-                  >
-                    <span
-                      className={cn(
-                        'flex size-3.5 items-center justify-center rounded-sm border',
-                        localAssignees.includes(user.login)
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-input'
-                      )}
+                <div>
+                  {repoAssignees.data.map((user) => (
+                    <button
+                      key={user.login}
+                      type="button"
+                      onClick={() => onToggle(user.login)}
+                      className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-[12px] hover:bg-accent"
                     >
-                      {localAssignees.includes(user.login) && checkIcon}
-                    </span>
-                    <span className="min-w-0 flex-1 text-left">
-                      <span className="block truncate">{user.login}</span>
-                      {user.name && (
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          {user.name}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
-      </div>
+                      <span
+                        className={cn(
+                          'flex size-3.5 items-center justify-center rounded-sm border',
+                          localAssignees.includes(user.login)
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-input'
+                        )}
+                      >
+                        {localAssignees.includes(user.login) && checkIcon}
+                      </span>
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="block truncate">{user.login}</span>
+                        {user.name && (
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {user.name}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+        </span>
+      }
+    >
       {localAssignees.length === 0 ? (
         <div className="text-[12px] text-muted-foreground">
           {t('auto.components.GitHubItemDialog.c67de9e2fe', 'No one assigned')}
@@ -120,7 +124,7 @@ export function GHEditSectionAssigneesColumn({
           })}
         </ul>
       )}
-    </section>
+    </PropertyBlockItem>
   )
 }
 

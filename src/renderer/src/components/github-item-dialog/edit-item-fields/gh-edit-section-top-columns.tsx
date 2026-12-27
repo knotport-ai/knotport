@@ -3,6 +3,7 @@ import { FolderKanban } from 'lucide-react'
 import type { GitHubAssignableUser } from '../../../../../shared/github/pull-requests/pull-request-types'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
 import type { TaskPageGitHubCloseAction } from '@/components/task-page/github/issue-status/task-page-github-status-actions'
+import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
 import { useTranslate } from '@/i18n/use-translate'
 import { GHEditSectionStatusPopover } from './gh-edit-section-status-popover'
 import { GHEditSectionAssigneesColumn } from './gh-edit-section-assignees'
@@ -75,11 +76,8 @@ export function GHEditSectionTopColumns({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <aside className="grid grid-cols-2 gap-x-6 gap-y-5 text-[13px] @3xl/edit:grid-cols-4">
-      <section className="min-w-0">
-        <div className="mb-2 text-[11px] font-semibold text-muted-foreground">
-          {t('auto.components.GitHubItemDialog.00ccdf9b5a', 'Status')}
-        </div>
+    <PropertyBlock columns={4}>
+      <PropertyBlockItem label={t('auto.components.GitHubItemDialog.00ccdf9b5a', 'Status')}>
         <GHEditSectionStatusPopover
           item={item}
           variant="sidebar"
@@ -100,7 +98,7 @@ export function GHEditSectionTopColumns({
           onBackFromDuplicate={onBackFromDuplicate}
           onOpenDuplicatePicker={onOpenDuplicatePicker}
         />
-      </section>
+      </PropertyBlockItem>
       <GHEditSectionAssigneesColumn
         localAssignees={localAssignees}
         repoAssignees={repoAssignees}
@@ -118,12 +116,12 @@ export function GHEditSectionTopColumns({
         onPopoverOpenChange={onLabelOpenChange}
         onToggle={onLabelToggle}
       />
-      {/* A narrow pane names the workspace once, beside the header's metadata (or in the board's bar). */}
-      <section className="hidden min-w-0 @3xl/edit:block">
-        {/* Keep the primary workspace action in the issue header; these columns show metadata. */}
-        <div className="mb-2 text-[11px] font-semibold text-muted-foreground">
-          {t('auto.components.GitHubItemDialog.2e4d806c92', 'Workspace')}
-        </div>
+      {/* The workspace action stays in the issue header; a narrow pane names the workspace there (or in the
+          board's bar), so the block shows it only once all four facts fit on one row. */}
+      <PropertyBlockItem
+        className="hidden @min-[44rem]/props:block"
+        label={t('auto.components.GitHubItemDialog.2e4d806c92', 'Workspace')}
+      >
         {attachedWorkspaceLabel ? (
           <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
             <FolderKanban className="size-3.5 shrink-0" />
@@ -134,7 +132,7 @@ export function GHEditSectionTopColumns({
             {t('auto.components.GitHubItemDialog.886a64b081', 'None yet')}
           </div>
         )}
-      </section>
-    </aside>
+      </PropertyBlockItem>
+    </PropertyBlock>
   )
 }

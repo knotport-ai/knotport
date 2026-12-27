@@ -76,7 +76,7 @@ export function GitHubItemDialogIssueBody({
       {/* Match header padding: this px-2 plus ConversationTab’s px-4 equals px-6. */}
       <div className="w-full px-2 py-6">
         {(canUseDetailsRepoContext || projectOrigin) && (
-          <div className="@container/edit mb-5 border-b border-border/60 px-4 pb-5">
+          <div className="mb-5 border-b border-border/60 px-4 pb-5">
             <GHEditSection
               item={displayWorkItem ?? workItem}
               acceptedRefresh={acceptedRefresh}
