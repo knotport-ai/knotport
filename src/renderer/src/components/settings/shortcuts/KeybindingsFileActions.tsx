@@ -35,7 +35,7 @@ function openFailureMessage(reason: string, t: Translate): string {
         'Couldn’t launch that editor for the keybindings file.'
       )
     default:
-      return t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file')
+      return t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.')
   }
 }
 
@@ -124,7 +124,13 @@ export function KeybindingsFileActions(): React.JSX.Element {
       })
     } catch {
       toast.error(
-        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file')
+        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.'),
+        {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void editKeybindingsInKnotport()
+          }
+        }
       )
     }
   }
@@ -147,11 +153,22 @@ export function KeybindingsFileActions(): React.JSX.Element {
         ownerHostId: LOCAL_EXECUTION_HOST_ID
       })
       if (!result.ok) {
-        toast.error(openFailureMessage(result.reason, t))
+        toast.error(openFailureMessage(result.reason, t), {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void openKeybindingsInExternalEditor(editorId)
+          }
+        })
       }
     } catch {
       toast.error(
-        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file')
+        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.'),
+        {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void openKeybindingsInExternalEditor(editorId)
+          }
+        }
       )
     }
   }

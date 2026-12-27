@@ -1,6 +1,6 @@
 // The agents outside Knotport that may use this computer's accounts, each with its own access.
 import { Plus } from 'lucide-react'
-import { DuotoneBot } from '@/components/icons/duotone-icons'
+import { DuotonePlug } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -31,8 +31,8 @@ export function ExternalAgentsGroup({
       wrapAction
       title={t('settings.connections.agents.title', 'External agents')}
       description={t(
-        'settings.connections.agents.description',
-        'Agents outside Knotport that use this computer’s accounts through it.'
+        'settings.connections.agents.empty',
+        'Let Claude Code, Codex or Cursor use the accounts on this computer. Reads work at once; every change waits for your approval here or on your phone. They never see a token.'
       )}
       action={
         remote ? undefined : (
@@ -59,16 +59,8 @@ export function ExternalAgentsGroup({
           <EmptyState
             size="card"
             kind="first-use"
-            picture={<DuotoneBot size={22} />}
+            picture={<DuotonePlug size={22} />}
             title={t('emptyState.settings.noExternalAgents', 'No external agents yet')}
-            primaryAction={
-              remote
-                ? undefined
-                : {
-                    label: t('settings.connections.agents.attachAny', 'Attach an agent'),
-                    onClick: onAttach
-                  }
-            }
           />
         </div>
       ) : (

@@ -16,7 +16,7 @@ export function isMicrophonePermissionDenied(error: unknown): boolean {
 }
 
 export function microphoneAccessErrorMessage(error: unknown): string {
-  const { name } = readMediaDeviceError(error)
+  const { name, message } = readMediaDeviceError(error)
   if (name === 'NotAllowedError' || name === 'SecurityError') {
     return translate(
       'auto.components.settings.VoiceMicrophoneSetting.permissionDenied',
@@ -29,5 +29,14 @@ export function microphoneAccessErrorMessage(error: unknown): string {
       'No microphone was found. Connect one, then try again.'
     )
   }
-  return translate('emptyState.settings.microphoneOpenFailed', 'Couldn’t open the microphone')
+  return message
+    ? translate(
+        'auto.components.settings.VoiceMicrophoneSetting.openFailedDetail',
+        'Could not open the microphone. {{value0}}',
+        { value0: message }
+      )
+    : translate(
+        'emptyState.failed.generic',
+        'Nothing was lost; try again in a moment.'
+      )
 }

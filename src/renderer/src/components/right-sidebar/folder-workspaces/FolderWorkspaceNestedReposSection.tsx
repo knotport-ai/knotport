@@ -133,6 +133,7 @@ export function FolderWorkspaceNestedReposSection({
                         title={failure.title}
                         description={failure.description}
                         details={failure.details}
+                        primaryAction={{ retry: true, onClick: () => void loadStatus() }}
                       />
                     )
                   })()

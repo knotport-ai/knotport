@@ -18,7 +18,33 @@ export function SshUnrestoredPortRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const [removing, setRemoving] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const mountedRef = useMountedRef()
+
+  const handleRetry = useCallback(async () => {
+    setRetrying(true)
+    try {
+      await window.api.ssh.addPortForward({
+        targetId,
+        localPort: forward.localPort,
+        remoteHost: forward.remoteHost,
+        remotePort: forward.remotePort,
+        label: forward.label
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    }
+    if (mountedRef.current) {
+      setRetrying(false)
+    }
+  }, [
+    forward.label,
+    forward.localPort,
+    forward.remoteHost,
+    forward.remotePort,
+    mountedRef,
+    targetId
+  ])
 
   const handleRemove = useCallback(
     async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -66,10 +92,12 @@ export function SshUnrestoredPortRow({
               t('emptyState.rightSidebar.portForwardNoun', 'this forward'),
               t,
               {
-                title: t(
-                  'emptyState.rightSidebar.portForwardFailed',
-                  'Couldn’t start this forward'
-                ),
+                title: forward.stopped
+                  ? t('emptyState.rightSidebar.portForwardStopped', 'This forward stopped')
+                  : t(
+                      'emptyState.rightSidebar.portForwardFailed',
+                      'Couldn’t start this forward'
+                    ),
                 preserveTitle: true
               }
             )
@@ -79,7 +107,11 @@ export function SshUnrestoredPortRow({
                 kind={failure.kind}
                 title={failure.title}
                 details={failure.details}
-                className="min-h-5"
+                primaryAction={{
+                  retry: true,
+                  busy: retrying,
+                  onClick: () => void handleRetry()
+                }}
               />
             )
           })()

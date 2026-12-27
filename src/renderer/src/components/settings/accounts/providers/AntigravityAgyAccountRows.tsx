@@ -156,7 +156,13 @@ export function AntigravityAgyAccountRows({
       />
     )
   }
-  if (error && (!state || (error.accountId === null && !currentCard))) {
+  if (error && state && error.accountId === null && !currentCard) {
+    cards.push(
+      <p key="error" className="text-xs">
+        <ActionError message={error.message} />
+      </p>
+    )
+  } else if (error && !state) {
     const failure = describeLoadFailure(
       error.message,
       t('emptyState.settings.agyAccountsNoun', 'agy accounts'),

@@ -206,13 +206,20 @@ export function WslCliRegistration({
           </div>
         </div>
 
-        {loadError && !status
+        {loadError
           ? (() => {
               const failure = describeLoadFailure(
                 loadError,
                 t('emptyState.settings.cliStatusNoun', 'CLI status'),
                 t,
-                { title: t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status') }
+                {
+                  title: status
+                    ? t(
+                        'emptyState.settings.cliStatusRefreshFailed',
+                        'Couldn’t refresh CLI status'
+                      )
+                    : t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')
+                }
               )
               return (
                 <EmptyState

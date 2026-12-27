@@ -22,6 +22,7 @@ type TaskFolderRepoCardProps = {
   defaultExpanded: boolean
   isPushing: boolean
   onPushAndPr: () => void
+  onRetry?: () => void
 }
 
 function diffLineClass(line: string): string {
@@ -61,7 +62,8 @@ export function TaskFolderRepoCard({
   onToggleInclude,
   defaultExpanded,
   isPushing,
-  onPushAndPr
+  onPushAndPr,
+  onRetry
 }: TaskFolderRepoCardProps): React.JSX.Element {
   const t = useTranslate()
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null)
@@ -191,6 +193,7 @@ export function TaskFolderRepoCard({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
+                  primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
                 />
               )
             })()

@@ -1,8 +1,9 @@
 import { useAppStore } from '@/store/index'
 import { Suspense } from 'react'
-import { LazyPageBoundary } from '@/app-shell/LazyPageBoundary'
+import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { DelayedPageFallback } from '@/components/ui/Skeleton'
+import { useTranslate } from '@/i18n/use-translate'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
@@ -45,6 +46,7 @@ export function RightSidebarPanelContent({
   focusVaultSearch,
   onVaultSearchFocusHandled
 }: RightSidebarPanelContentProps): React.JSX.Element {
+  const t = useTranslate()
   const activeView = useAppStore((state) => state.activeView)
   const isConversationChat = activeView === 'contact-chat' || activeView === 'group-chat'
   const isFolderWorkspace = useAppStore((state) =>
@@ -59,7 +61,13 @@ export function RightSidebarPanelContent({
       // Bot panel rows open their hover cards outside this rect's left edge, covering nothing in it.
       data-right-sidebar-panel=""
     >
-      <LazyPageBoundary activeView={effectiveTab}>
+      <RecoverableRenderErrorBoundary
+        boundaryId={`right-sidebar.${effectiveTab}`}
+        surface="right-sidebar"
+        resetKey={effectiveTab}
+        title={t('emptyState.rightSidebar.panelError', 'Couldn’t load this panel')}
+        description={t('emptyState.nothingLost', 'Nothing was lost.')}
+      >
         <Suspense
           fallback={
             effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : <DelayedPageFallback />
@@ -107,7 +115,7 @@ export function RightSidebarPanelContent({
           )}
           {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
         </Suspense>
-      </LazyPageBoundary>
+      </RecoverableRenderErrorBoundary>
     </div>
   )
 }

@@ -26,6 +26,7 @@ export function GitGraphDetails({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const [files, setFiles] = useState<GitHistoryCommitFilesState>({ status: 'loading' })
+  const [reloadCount, setReloadCount] = useState(0)
   const loadFiles = actions.loadCommitFiles
   useEffect(() => {
     let live = true
@@ -44,7 +45,7 @@ export function GitGraphDetails({
     return () => {
       live = false
     }
-  }, [item, loadFiles])
+  }, [item, loadFiles, reloadCount])
   const body = item.message.startsWith(item.subject)
     ? item.message.slice(item.subject.length).trim()
     : item.message
@@ -94,6 +95,7 @@ export function GitGraphDetails({
       <GitHistoryCommitFiles
         state={files}
         onOpenFile={(entry, event) => actions.openCommitFile(item, entry, event)}
+        onRetry={() => setReloadCount((count) => count + 1)}
       />
     </div>
   )

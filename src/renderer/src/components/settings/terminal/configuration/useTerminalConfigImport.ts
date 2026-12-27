@@ -18,6 +18,7 @@ export type UseTerminalConfigImportReturn = {
   applied: boolean
   applyError: string | null
   handleClick: (format: TerminalConfigImportFormat) => Promise<void>
+  handleRetryPreview?: () => Promise<void>
   handleChooseFile: () => Promise<void>
   handleApply: () => Promise<void>
   handleOpenChange: (open: boolean) => void
@@ -79,6 +80,10 @@ export function useTerminalConfigImport(
     await loadPreview(nextFormat, { kind: 'auto' })
   }
 
+  async function handleRetryPreview(): Promise<void> {
+    await loadPreview(format, { kind: 'auto' })
+  }
+
   async function handleChooseFile(): Promise<void> {
     setChoosingFile(true)
     try {
@@ -137,6 +142,7 @@ export function useTerminalConfigImport(
     applied,
     applyError,
     handleClick,
+    handleRetryPreview,
     handleChooseFile,
     handleApply,
     handleOpenChange

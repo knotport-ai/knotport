@@ -314,15 +314,21 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
       }
     )
     return (
-      <section className="scroll-mt-8" data-settings-section="temporary-vm-runtimes">
-        <EmptyState
-          size="row"
-          kind={failure.kind}
-          title={failure.title}
-          description={failure.description}
-          details={failure.details}
-          primaryAction={{ retry: true, busy: isLoading, onClick: () => void refresh() }}
-        />
+      <section
+        className="scroll-mt-8 overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised"
+        data-settings-section="temporary-vm-runtimes"
+      >
+        <CloudVmSetupGuide />
+        <div className="border-t border-settings-divider">
+          <EmptyState
+            size="row"
+            kind={failure.kind}
+            title={failure.title}
+            description={failure.description}
+            details={failure.details}
+            primaryAction={{ retry: true, busy: isLoading, onClick: () => void refresh() }}
+          />
+        </div>
       </section>
     )
   }

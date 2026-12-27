@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { DuotoneKeyRound } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
@@ -256,6 +256,10 @@ function BrowserPasswordsProfile({
               'settings.browser.passwords.profileDescription',
               'Saved logins for the {{profile}} profile. Knotport fills one only when you pick it under a sign-in field.',
               { profile: profileLabel }
+            )}{' '}
+            {t(
+              'settings.browser.passwords.empty',
+              'Knotport offers to save a login after you sign in. You can also bring them from another browser or a CSV file.'
             )}
           </p>
         </div>
@@ -335,12 +339,8 @@ function BrowserPasswordsProfile({
         <EmptyState
           size="card"
           kind="first-use"
-          picture={<DuotoneLockKeyhole size={22} />}
+          picture={<DuotoneKeyRound size={22} />}
           title={t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
-          primaryAction={{
-            label: t('settings.browser.passwords.import', 'Import'),
-            onClick: importCsv
-          }}
         />
       ) : null}
 

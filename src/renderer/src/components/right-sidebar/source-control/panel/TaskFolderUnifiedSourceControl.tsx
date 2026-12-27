@@ -384,6 +384,7 @@ export function TaskFolderUnifiedSourceControl({
               onPushAndPr={() =>
                 void handleSinglePushAndPr(focusedRepo.rootPath, focusedRepo.displayName)
               }
+              onRetry={() => void loadStatus()}
             />
           ) : (
             <div className="divide-y divide-border/50">
@@ -393,6 +394,7 @@ export function TaskFolderUnifiedSourceControl({
                   worktreeId={worktreeId}
                   repo={repo}
                   showIncludeToggle
+                  onRetry={() => void loadStatus()}
                   included={!excludedRoots[repo.rootPath]}
                   onToggleInclude={() => toggleExclude(repo.rootPath)}
                   defaultExpanded={repo.changes.length > 0}

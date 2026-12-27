@@ -27,6 +27,9 @@ import {
 import { useQuietPortScan } from '@/lib/workspace-ports/use-quiet-port-scan'
 import { LocalPortSection } from './local-port-section'
 import { LocalPortDetailsDialog } from './local-port-details-dialog'
+import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { PortScanErrorCard } from './PortScanErrorCard'
 import { SshForwardedPortsSection } from './ssh-forwarded-ports-section'
 import { SshPortForwardDialog, type PortForwardDialogState } from './ssh-port-forward-dialog'
@@ -56,6 +59,16 @@ export function LocalWorkspacePortsPanel({
   const activeWorktree = useActiveWorktree()
   // Use workspace repoId directly because folder workspaces have only a synthetic ID, not a repo row.
   const activeRepoId = activeWorktree?.repoId ?? null
+  const hostId = runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : null
+  const hostDisplayLabel = useAppStore((s) =>
+    hostId
+      ? selectExecutionHostDisplayLabel(s, hostId, { t })
+      : t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
+  )
+  const portScanUnsupported = Boolean(
+    (hostId && parseExecutionHostId(hostId)?.kind === 'ssh') ||
+      displayScan?.unavailableReason?.includes("Port detection isn't available")
+  )
   const settings = useAppStore((s) => s.settings)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const setRemoteBrowserPageHandle = useAppStore((s) => s.setRemoteBrowserPageHandle)
@@ -322,8 +335,9 @@ export function LocalWorkspacePortsPanel({
 
       {displayScan?.unavailableReason && (
         <PortScanErrorCard
-          hostLabel={displayScan.platform}
+          hostLabel={hostDisplayLabel}
           reason={displayScan.unavailableReason}
+          unsupported={portScanUnsupported}
           refreshing={refreshing}
           onRetry={() => void refresh()}
         />

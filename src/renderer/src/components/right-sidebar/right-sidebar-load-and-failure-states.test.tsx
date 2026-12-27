@@ -99,6 +99,23 @@ describe('Right sidebar empty, loading, and failure states', () => {
     fireEvent.click(retryButtons[1]!)
     expect(onRetryPorts).toHaveBeenCalledTimes(1)
     expect(onRetryVault).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    const onRetryUnsupported = vi.fn()
+    render(
+      <PortScanErrorCard
+        hostLabel="ssh-box"
+        reason="Port detection isn't available for direct SSH hosts yet."
+        unsupported
+        refreshing={false}
+        onRetry={onRetryUnsupported}
+      />
+    )
+    expect(screen.getByText('Port scanning isn’t available on ssh-box')).toBeTruthy()
+    expect(
+      screen.getByText("Port detection isn't available for direct SSH hosts yet.")
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 
   it('renders CompareUnavailable with Change Base Ref only for non-error statuses and both actions for errors', () => {

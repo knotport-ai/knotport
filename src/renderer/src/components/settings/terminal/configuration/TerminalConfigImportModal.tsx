@@ -28,6 +28,7 @@ type TerminalConfigImportModalProps = {
   choosingFile?: boolean
   onApply: () => void | Promise<void>
   onChooseFile: () => void | Promise<void>
+  onRetryPreview?: () => void | Promise<void>
   applied?: boolean
   applyError?: string | null
 }
@@ -113,6 +114,7 @@ export function TerminalConfigImportModal({
   choosingFile = false,
   onApply,
   onChooseFile,
+  onRetryPreview,
   applied = false,
   applyError = null
 }: TerminalConfigImportModalProps): React.JSX.Element {
@@ -269,6 +271,11 @@ export function TerminalConfigImportModal({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
+                  primaryAction={
+                    onRetryPreview
+                      ? { retry: true, busy: loading, onClick: () => void onRetryPreview() }
+                      : undefined
+                  }
                 />
               )
             })()

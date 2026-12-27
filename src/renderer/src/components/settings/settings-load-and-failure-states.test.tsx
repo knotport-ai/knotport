@@ -113,7 +113,9 @@ describe('Settings empty, loading, and failure states', () => {
 
     rerender(<ExternalAgentsGroup agents={{ ...baseAgents, clients: [] }} onAttach={onAttach} />)
     expect(screen.getByText('No external agents yet')).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Attach an agent' })[1]!)
+    const attachButtons = screen.getAllByRole('button', { name: 'Attach an agent' })
+    expect(attachButtons).toHaveLength(1)
+    fireEvent.click(attachButtons[0]!)
     expect(onAttach).toHaveBeenCalledTimes(1)
   })
 })

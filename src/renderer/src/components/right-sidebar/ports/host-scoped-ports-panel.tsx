@@ -20,6 +20,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { LocalPortSection } from './local-port-section'
 import { LocalPortDetailsDialog } from './local-port-details-dialog'
+import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { PortScanErrorCard } from './PortScanErrorCard'
 
 const HOST_SCOPED_PORT_SCAN_INTERVAL_MS = 30_000
@@ -117,7 +118,13 @@ export function HostScopedPortsPanel({
 
   const ports = useMemo(() => scan?.ports ?? [], [scan])
   const parsedHost = parseExecutionHostId(host.executionHostId)
-  const hostLabel = parsedHost?.kind === 'ssh' ? parsedHost.targetId : host.executionHostId
+  const hostLabel = useAppStore((s) =>
+    selectExecutionHostDisplayLabel(s, host.executionHostId, { t })
+  )
+  const portScanUnsupported = Boolean(
+    parsedHost?.kind === 'ssh' ||
+      scan?.unavailableReason?.includes("Port detection isn't available")
+  )
 
   return (
     <div className="flex flex-col h-full overflow-y-auto scrollbar-sleek">
@@ -149,6 +156,7 @@ export function HostScopedPortsPanel({
         <PortScanErrorCard
           hostLabel={hostLabel}
           reason={scan.unavailableReason}
+          unsupported={portScanUnsupported}
           refreshing={refreshing}
           onRetry={() => void refresh()}
         />

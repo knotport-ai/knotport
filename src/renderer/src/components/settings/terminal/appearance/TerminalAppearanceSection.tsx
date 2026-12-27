@@ -320,6 +320,7 @@ export function TerminalAppearanceSection({
             choosingFile={terminalConfigImport.choosingFile}
             onApply={terminalConfigImport.handleApply}
             onChooseFile={terminalConfigImport.handleChooseFile}
+            onRetryPreview={terminalConfigImport.handleRetryPreview}
             applied={terminalConfigImport.applied}
             applyError={terminalConfigImport.applyError}
           />
