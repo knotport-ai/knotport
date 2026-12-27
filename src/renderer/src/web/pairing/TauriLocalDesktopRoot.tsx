@@ -116,12 +116,10 @@ export function TauriLocalDesktopRoot({
     {
       title: t('emptyState.tauri.failedTitle', 'Couldn’t start Knotport'),
       preserveTitle: true,
-      genericDescription: knownStartMessage
-        ? trimmedMessage
-        : t(
-            'tauri.localRuntime.failedDescription',
-            'Knotport could not start its local desktop backend.'
-          )
+      genericDescription: t(
+        'tauri.localRuntime.failedDescription',
+        'Knotport could not start its local desktop backend.'
+      )
     }
   )
 
@@ -134,7 +132,7 @@ export function TauriLocalDesktopRoot({
         size="page"
         kind={failure.kind}
         title={failure.title}
-        description={failure.description}
+        description={knownStartMessage ? trimmedMessage : failure.description}
         secondaryAction={{
           label: t('emptyState.retry', 'Try again'),
           retry: true,

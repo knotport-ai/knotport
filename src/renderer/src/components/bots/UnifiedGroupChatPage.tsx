@@ -144,6 +144,30 @@ function UnifiedGroupChatRoom({
     [draftKey]
   )
   const liveGroup = initialGroup ? (chat.group ?? initialGroup) : null
+  const selfLeftRef = useRef(false)
+  const selfLeft =
+    liveGroup?.members.some(
+      (member) => member.accountId === accountId && member.membershipState === 'left'
+    ) ?? false
+  // Set in an effect, not while rendering, so React Compiler keeps this component compiled.
+  useEffect(() => {
+    if (selfLeft) {
+      selfLeftRef.current = true
+    }
+  }, [selfLeft])
+
+  useEffect(() => {
+    if (!liveGroup && !chat.loadingInitial && selfLeftRef.current) {
+      const state = useAppStore.getState()
+      if (
+        state.activeView === 'group-chat' &&
+        state.activeGroupChat?.accountId === accountId &&
+        state.activeGroupChat.conversationId === conversationId
+      ) {
+        state.closeGroupChatTab({ accountId, conversationId })
+      }
+    }
+  }, [accountId, chat.loadingInitial, conversationId, liveGroup])
 
   useEffect(() => {
     if (!liveGroup) {
