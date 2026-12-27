@@ -65,10 +65,6 @@ export function LocalWorkspacePortsPanel({
       ? selectExecutionHostDisplayLabel(s, hostId, { t })
       : t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
   )
-  const portScanUnsupported = Boolean(
-    (hostId && parseExecutionHostId(hostId)?.kind === 'ssh') ||
-      displayScan?.unavailableReason?.includes("Port detection isn't available")
-  )
   const settings = useAppStore((s) => s.settings)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const setRemoteBrowserPageHandle = useAppStore((s) => s.setRemoteBrowserPageHandle)
@@ -161,6 +157,10 @@ export function LocalWorkspacePortsPanel({
 
   // Scope WorkspacePortScanner's shared 30s results instead of starting another poll loop.
   const displayScan = isVisible && scanKey ? (scansByKey[scanKey] ?? null) : null
+  const portScanUnsupported = Boolean(
+    (hostId && parseExecutionHostId(hostId)?.kind === 'ssh') ||
+    displayScan?.unavailableReason?.includes("Port detection isn't available")
+  )
   const hasDisplayScan = displayScan !== null
   const firstScanRequestedKeyRef = useRef<string | null>(null)
   const { pending: firstScanPending, scan: scanFirstView } = useQuietPortScan()

@@ -214,10 +214,7 @@ export function WslCliRegistration({
                 t,
                 {
                   title: status
-                    ? t(
-                        'emptyState.settings.cliStatusRefreshFailed',
-                        'Couldn’t refresh CLI status'
-                      )
+                    ? t('emptyState.settings.cliStatusRefreshFailed', 'Couldn’t refresh CLI status')
                     : t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')
                 }
               )

@@ -220,11 +220,9 @@ export function CompareUnavailable({
           size="card"
           kind="first-use"
           picture={<DuotoneGitBranch size={22} />}
-          title={t(
-            'emptyState.rightSidebar.compareNoMergeBase',
-            'No common history with {{ref}}',
-            { ref: summary.baseRef }
-          )}
+          title={t('emptyState.rightSidebar.compareNoMergeBase', 'No common history with {{ref}}', {
+            ref: summary.baseRef
+          })}
           description={t(
             'emptyState.rightSidebar.compareNoMergeBaseDescription',
             'Pick a base branch that shares history with this branch.'
@@ -242,11 +240,9 @@ export function CompareUnavailable({
           size="card"
           kind="first-use"
           picture={<DuotoneGitBranch size={22} />}
-          title={t(
-            'emptyState.rightSidebar.compareInvalidBase',
-            'Base ref {{ref}} wasn’t found',
-            { ref: summary.baseRef }
-          )}
+          title={t('emptyState.rightSidebar.compareInvalidBase', 'Base ref {{ref}} wasn’t found', {
+            ref: summary.baseRef
+          })}
           description={t(
             'emptyState.rightSidebar.compareInvalidBaseDescription',
             'Choose another base ref to compare against.'
@@ -264,10 +260,7 @@ export function CompareUnavailable({
           size="card"
           kind="first-use"
           picture={<DuotoneGitBranch size={22} />}
-          title={t(
-            'emptyState.rightSidebar.compareUnbornHead',
-            'No commits on this branch yet'
-          )}
+          title={t('emptyState.rightSidebar.compareUnbornHead', 'No commits on this branch yet')}
           description={t(
             'emptyState.rightSidebar.compareUnbornHeadDescription',
             'Make a first commit to compare changes against {{ref}}.',

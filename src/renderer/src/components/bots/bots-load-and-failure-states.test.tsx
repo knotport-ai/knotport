@@ -97,7 +97,7 @@ describe('Bots empty, loading, and failure states', () => {
       <BotWslSetupCard
         state={{
           phase: 'failed',
-          distro: { name: 'Ubuntu', state: 'stopped', version: 2, isDefault: true },
+          distro: { name: 'Ubuntu', state: 'stopped', version: 2, environmentId: null },
           message: 'wsl exited with code 1',
           detail: 'token=sk-reviewfake0123456789abcdefXYZ'
         }}

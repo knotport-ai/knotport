@@ -94,10 +94,7 @@ export function SshUnrestoredPortRow({
               {
                 title: forward.stopped
                   ? t('emptyState.rightSidebar.portForwardStopped', 'This forward stopped')
-                  : t(
-                      'emptyState.rightSidebar.portForwardFailed',
-                      'Couldn’t start this forward'
-                    ),
+                  : t('emptyState.rightSidebar.portForwardFailed', 'Couldn’t start this forward'),
                 preserveTitle: true
               }
             )

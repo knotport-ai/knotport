@@ -35,6 +35,8 @@ export type UnifiedGroupChatState = {
   loadingEarlier: boolean
   hasMore: boolean
   error: string | null
+  loadError: unknown
+  reloadHistory: () => void
   send: ConversationSend
   retry: RetryUnsentMessage
   discard: (clientId: ClientMessageId) => void

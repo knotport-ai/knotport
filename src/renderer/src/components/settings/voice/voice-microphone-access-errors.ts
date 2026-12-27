@@ -35,8 +35,5 @@ export function microphoneAccessErrorMessage(error: unknown): string {
         'Could not open the microphone. {{value0}}',
         { value0: message }
       )
-    : translate(
-        'emptyState.failed.generic',
-        'Nothing was lost; try again in a moment.'
-      )
+    : translate('emptyState.failed.generic', 'Nothing was lost; try again in a moment.')
 }

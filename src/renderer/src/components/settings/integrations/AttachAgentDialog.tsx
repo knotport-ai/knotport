@@ -270,7 +270,10 @@ export function AttachAgentDialog({
               t('emptyState.settings.attachPlanNoun', 'the attach plan'),
               t,
               {
-                title: t('emptyState.settings.attachPlanLoadFailed', 'Couldn’t load the attach plan')
+                title: t(
+                  'emptyState.settings.attachPlanLoadFailed',
+                  'Couldn’t load the attach plan'
+                )
               }
             )
             return (

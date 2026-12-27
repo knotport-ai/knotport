@@ -261,7 +261,6 @@
       },
       "lastReadAgo": "Last read {{time}}",
       "launchesUse": "New agy launches use this account",
-      "loadFailed": "Couldn't load agy accounts",
       "loading": "Loading accounts…",
       "location": "Location",
       "locationGlobal": "global",
@@ -278,7 +277,6 @@
       "projectPlaceholder": "my-project-id",
       "refresh": "Refresh accounts",
       "remove": "Remove",
-      "retry": "Retry",
       "runAgy": "Run agy on this host to sign in",
       "saveShort": "Save",
       "saved": "Saved Google account",
@@ -6450,7 +6448,6 @@
             "openInApp": "Open in {{app}}"
           },
           "FileExplorerTreeStatus": {
-            "c76693e456": "Could not load files for this workspace:",
             "ce03835e1f": "No files in this workspace"
           },
           "GitHistoryCommitContextMenu": {
@@ -6583,7 +6580,6 @@
             "ddbe58d74e": "Forwarded",
             "de349d4560": "opens {{value0}}",
             "e740075063": "Remove",
-            "f59c783b7a": "Port scan unavailable on {{value0}}: {{value1}}",
             "f9528da632": "Stop Process",
             "fe2730d050": "Copy {{value0}}",
             "localPortInUse": "Port {{port}} is already in use. Choose a different local port.",
@@ -6680,7 +6676,6 @@
             "9339382454": "Unstage all",
             "9484270f45": "Generating title & description…",
             "94c42b252e": "MD",
-            "97d8b03cdf": "Branch compare failed",
             "97e7124eac": "Could not refresh Source Control. Try again.",
             "989f3d5e34": "Restore file",
             "995c5e67ec": "Review setup needs attention.",
@@ -6710,7 +6705,6 @@
             "b355e740b2": "Stop generating {{value0}} details",
             "b3c8f1a902": "Filter files by name",
             "b656381c18": "Delete note",
-            "b6922abb13": "Unable to load branch compare.",
             "b75cb1fd0c": "Committing changes…",
             "b82e9f3c12": "View as tree",
             "b8c2e1a904": "{{value0}} → {{value1}}",
@@ -6872,7 +6866,6 @@
             "scopeCompareTo": "Compare to {{ref}}",
             "scopeFileCount_one": "{{count}} file",
             "scopeFileCount_other": "{{count}} files",
-            "scopeFilesFailed": "Couldn't load files.",
             "scopeFilterCommits": "Filter commits",
             "scopeLoadingCommits": "Loading commits…",
             "scopeLoadingFiles": "Loading files…",
@@ -6988,7 +6981,6 @@
                 "7440d09d2c": "Start conversation",
                 "74c6885b8a": "More comment actions",
                 "751f7c6e5c": "Showing first 100 comments per source",
-                "755be805f6": "No comments",
                 "7f793b571d": "Drag to resize checks",
                 "87cd07c69a": "This branch has conflicts that must be resolved",
                 "8987d5a3dd": "Resolved",
@@ -7661,9 +7653,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "Couldn't start: {{value0}}",
-                  "4c119f5e2a": "Not started yet",
-                  "b817a96fcf": "Stopped: {{value0}}"
+                  "4c119f5e2a": "Not started yet"
                 }
               }
             }
@@ -8258,7 +8248,6 @@
           "5dae812f50": "Refresh",
           "6f894ef9c2": "Show in Finder",
           "71e5d9feae": "Show in file manager",
-          "7baec27029": "Failed to load CLI status.",
           "7f2747f7dd": "is not currently visible on PATH for this shell.",
           "8671e406f0": "Cancel",
           "9a5f8a4568": "Remove",
@@ -8867,9 +8856,7 @@
           "9e24c0e858": "Open in Cursor",
           "ad58206841": "Edit file in Knotport",
           "c322555264": "Reveal in file manager",
-          "c5886a31cc": "Failed to open external editor.",
-          "cdf794f46d": "Keybindings file is not available.",
-          "dd532a01ce": "Failed to open keybindings in Knotport."
+          "cdf794f46d": "Keybindings file is not available."
         },
         "LinearAgentSkillGuide": {
           "addAccess": "Add access",
@@ -10165,7 +10152,6 @@
           "df142657a5": "Not used yet",
           "legacyEncryption": "Last used with older encryption. Update Knotport where this link is used.",
           "linkName": "Link · {{value0}}",
-          "noActiveLinks": "No active links.",
           "olderPairingMethod": "Uses an older pairing method. Update Knotport on the device that uses this link.",
           "revoke": "Revoke",
           "sshAccessCaveat": "Revoking a link also revokes links made in terminals it opened. Anyone with a terminal on this computer, over SSH or through a link, can still pair again."
@@ -10528,7 +10514,6 @@
           "88bfbf1a9c": "No sparse presets saved for this repository.",
           "8b64731aaf": "+{{value0}} more",
           "8deb7024ab": "Loading sparse presets...",
-          "92c08ccae3": "Sparse presets could not be loaded.",
           "9d3c087fc0": "1 directory",
           "a7bcf206b1": "Deleting",
           "ba9ad2d4cd": "Updated date unknown",
@@ -11004,7 +10989,6 @@
           "allowAccess": "Allow access",
           "label": "Microphone",
           "noMicrophoneFound": "No microphone was found. Connect one, then try again.",
-          "openFailed": "Could not open the microphone.",
           "openFailedDetail": "Could not open the microphone. {{value0}}",
           "openedSystemSettings": "Opened macOS Privacy & Security. Grant microphone access, then try again.",
           "permissionDenied": "Microphone access is blocked. Grant it in your system settings, then try again.",
@@ -11074,7 +11058,6 @@
           "0307677bb9": "Checking WSL CLI registration...",
           "119fef6cd2": "Target path:",
           "1dbb0377d9": "Existing launcher target:",
-          "26b4b3b00f": "Failed to load WSL CLI status.",
           "290bfff3ab": "Register",
           "4598b18464": "Removing...",
           "4c4a9178a3": "Registering...",
@@ -20583,7 +20566,6 @@
       "composerPlaceholder": "Message the group, @ to mention a bot",
       "copyInviteLink": "Copy invite link",
       "create": "Create",
-      "createdNotOpened": "Created “{{name}}”, but couldn’t open it.",
       "deleteConfirm": "Delete group",
       "deleteDescription": "Its bots are not deleted.",
       "deleteGroup": "Delete group",
@@ -20677,7 +20659,6 @@
       "renameThreadMenu": "Rename thread",
       "renameThreadNeedsHostUpdate": "Update Knotport on {{host}} to rename threads.",
       "replyToValue": "Reply to {{value0}}",
-      "retryOpen": "Retry",
       "roleAdmin": "Admin",
       "roleOwner": "Owner",
       "sameComputer": "Bots in a group must be on the same computer.",
@@ -20712,7 +20693,8 @@
       "groupChat": "Group chat",
       "untitled": "Group chat",
       "invitedVerb": "invited",
-      "queuePosition": "Queue {{position}}"
+      "queuePosition": "Queue {{position}}",
+      "loadingMessages": "Loading messages…"
     },
     "handToBot": {
       "agents": "Its {{n}} agents keep running and work for the bot.",
@@ -20765,11 +20747,9 @@
         "cancel": "Cancel",
         "copied": "Link copied.",
         "copyLink": "Copy link",
-        "readAgain": "Try again",
         "start": "Sign in on {{host}}",
         "trust": "Anyone paired to {{host}} can use its account’s connectors.",
         "unconfigured": "Knotport on {{host}} was built without Knotport Cloud sign-in. Install Knotport’s release build there to sign it in.",
-        "unread": "Couldn’t read {{host}}’s Knotport sign-in.",
         "updateFirst": "Update Knotport on {{host}}, then sign it in from here.",
         "waiting": "Approve in Knotport’s browser for {{host}}. Check the page shows {{code}}.",
         "waitingFirst": "Log in with the Knotport account {{host}} should use, in Knotport’s browser for {{host}}. Check the page shows {{code}}."
@@ -21405,13 +21385,11 @@
         "cancel": "Cancel",
         "chooseAnother": "Choose another computer",
         "connecting": "Connecting",
-        "details": "Details",
         "failedGeneric": "Knotport’s server didn’t start in the distro. Details say what stopped it.",
         "failedTitle": "Couldn’t set up {{distro}}",
         "findingAgents": "Looking for agents in {{distro}}",
         "installing": "Installing Knotport’s server in ~/.knotport-remote",
         "installingHint": "The first time also downloads its Linux Node runtime.",
-        "retry": "Retry",
         "starting": "Starting {{distro}}",
         "subtitle": "About a minute the first time. Your Windows files and other distros aren’t touched.",
         "title": "Setting up {{distro}} as a host",
@@ -21592,7 +21570,6 @@
     "section": {
       "collapse": "Collapse Bots",
       "collapseAll": "Collapse all bots",
-      "emptyCardTitle": "Your AI teammate",
       "expand": "Expand Bots",
       "newBot": "New bot",
       "scrollLeft": "Scroll left · {{amount}} hidden",
@@ -23943,7 +23920,8 @@
     "unassigned": "Unassigned",
     "undo": "Undo",
     "loading": "Loading…",
-    "add": "Add"
+    "add": "Add",
+    "back": "Back"
   },
   "components": {
     "RepositoryBrowserProfileSection": {
@@ -26950,12 +26928,10 @@
           "chatsFailed_one": "1 chat couldn't be deleted",
           "chatsFailed_other": "{{count}} chats couldn't be deleted",
           "deleted": "Deleted",
-          "empty": "Cleanup hasn't run yet.",
           "failed": "Failed · {{count}}",
           "failedCount": "{{count}} failed",
           "kept": "Kept · {{count}}",
           "keptCount": "{{count}} kept",
-          "loadFailed": "Couldn't load activity: {{error}}",
           "notListed_one": "1 more kept workspace is not listed.",
           "notListed_other": "{{count}} more kept workspaces are not listed.",
           "nothingRemoved": "Nothing to clean",
@@ -27094,7 +27070,6 @@
           "unchanged": "Delete unchanged workspaces",
           "unchangedDescription": "No commits beyond the default branch and no edits."
         },
-        "rulesLoadFailed": "Couldn't load this host's cleanup rules: {{error}}",
         "runFailed": "Couldn't run cleanup.",
         "search": {
           "activityDescription": "What each cleanup run removed and kept.",
@@ -28923,10 +28898,8 @@
       "back": "Back to {{path}}",
       "combinedSearchExplanation": "Search covers files present on disk.",
       "emptyFolder": "No files in this folder",
-      "folderLoadError": "Could not load this folder:",
       "full": "Repository root",
       "label": "Explorer root",
-      "retry": "Retry",
       "scopeDetails": "About sparse checkout scope",
       "scopeExplanation": "The folder picker changes what you see, not which files are checked out. Repository root includes the checked-out root and ancestor files.",
       "sparseStatus": "Sparse checkout"
@@ -31532,7 +31505,6 @@
         "hostMcp": "Your MCP servers",
         "hostMcpAndMore": "Your MCP servers, {{rest}}",
         "hostMcpManage": "Manage",
-        "hostMcpNone": "None on this host yet",
         "hostMcpOffForAgent": "All host servers are off for {{agent}}",
         "hostMcpWorkspaceOnly": "Host servers are limited to specific workspaces",
         "plugin": "Plugin",
@@ -31563,7 +31535,6 @@
           "delegateDetail": "Dispatch tracked handoffs and questions to specialist bots."
         }
       },
-      "noBotsOnComputer": "No bots on this computer yet.",
       "appConnections": {
         "title": "App connections",
         "description": "Sign in to Google, GitHub, and Linear once on this computer, then set each bot's access in its panel. A bot's own Slack app is set up there too.",
@@ -31627,7 +31598,6 @@
         "keywordExtension": "extension",
         "keywordPassword": "password manager",
         "keywordUnpacked": "unpacked",
-        "loadError": "Could not start: {{error}}",
         "loadUnpacked": "Load unpacked…",
         "options": "Options",
         "profileDescription": "Extensions turned on here run in tabs that use the {{profile}} profile.",
@@ -32675,7 +32645,6 @@
       "savedInline": "Profile content saved locally.",
       "savedToast": "Profile card saved",
       "scanButton": "Scan local agent files",
-      "scanFailed": "Could not scan local agent markdown files on this machine.",
       "scanningButton": "Scanning…",
       "searchDescription": "Scan local agent markdown files (AGENTS.md, CLAUDE.md, SOUL.md, MEMORY.md) to build your Knotport Profile Card.",
       "sectionTitle": "Profile Card",
@@ -33468,7 +33437,6 @@
       "description": "Accounts, agents and MCP servers this computer shares.",
       "discovered": {
         "description": "Found in your agents’ own settings. Knotport reads these files and never changes them. Sharing one adds a copy to the shared MCP servers above, for every bot.",
-        "empty": "No MCP servers found in your agents’ settings.",
         "foundIn": "Found in {{agents}}",
         "inAgents": "In {{count}} agents",
         "project": "Project: {{names}}",
@@ -34279,7 +34247,6 @@
     "pathsUnavailable": "Could not read this folder. Type the path instead.",
     "removePath": "Remove {{name}}",
     "repositoryRoot": "Repository root",
-    "retryLoad": "Retry loading presets",
     "save": "Save preset",
     "saveFailed": "Could not save the preset. Try again.",
     "search": "Find a preset…",
@@ -36980,7 +36947,10 @@
       "shareNoun": "the share",
       "sharedBotLoadFailed": "Couldn’t load this shared bot",
       "sharedBotLoadFailedDescription": "Check the link, then try again.",
-      "sharedBotNoun": "this shared bot"
+      "sharedBotNoun": "this shared bot",
+      "messagesLoadFailed": "Couldn’t load messages",
+      "messagesNoun": "messages",
+      "noGoogleAccounts": "No Google accounts yet"
     },
     "chat": {
       "conversationNoun": "this conversation",
@@ -37143,13 +37113,22 @@
       "portForwardFailed": "Couldn’t start this forward",
       "portForwardNoun": "this forward",
       "portsNoun": "ports",
-      "portsScanFailed": "Couldn’t scan ports on {{value0}}",
+      "portsScanFailed": "Couldn’t scan ports on {{host}}",
       "repoReadFailed": "Couldn’t read {{repo}}",
       "sessionsLoadFailed": "Couldn’t load sessions",
       "sessionsLoadFailedDescription": "Your saved sessions were not changed.",
       "sessionsNoun": "sessions",
       "workspaceNoun": "this workspace",
-      "workspaceReadFailed": "Couldn’t read this workspace"
+      "workspaceReadFailed": "Couldn’t read this workspace",
+      "compareInvalidBase": "Base ref {{ref}} wasn’t found",
+      "compareInvalidBaseDescription": "Choose another base ref to compare against.",
+      "compareNoMergeBase": "No common history with {{ref}}",
+      "compareNoMergeBaseDescription": "Pick a base branch that shares history with this branch.",
+      "compareUnbornHead": "No commits on this branch yet",
+      "compareUnbornHeadDescription": "Make a first commit to compare changes against {{ref}}.",
+      "panelError": "Couldn’t load this panel",
+      "portForwardStopped": "This forward stopped",
+      "portsScanUnavailable": "Port scanning isn’t available on {{host}}"
     },
     "settings": {
       "accountsLoadFailed": "Couldn’t load accounts",
@@ -37185,7 +37164,7 @@
       "keybindingsLaunchFailed": "Couldn’t launch that editor for the keybindings file.",
       "keybindingsNotAbsolute": "Couldn’t open the keybindings file because its path isn’t absolute.",
       "keybindingsNotFound": "Couldn’t open the keybindings file because it wasn’t found.",
-      "keybindingsOpenFailed": "Couldn’t open the keybindings file",
+      "keybindingsOpenFailed": "Couldn’t open the keybindings file.",
       "loadingActiveLinks": "Loading active links",
       "loadingActivity": "Loading activity",
       "loadingAttachPlan": "Loading attach plan",
@@ -37218,7 +37197,9 @@
       "sparsePresetsNoun": "sparse presets",
       "sshHostsLoadFailed": "Couldn’t load SSH hosts",
       "warpThemesLoadFailed": "Couldn’t load Warp themes",
-      "warpThemesNoun": "Warp themes"
+      "warpThemesNoun": "Warp themes",
+      "cliStatusRefreshFailed": "Couldn’t refresh CLI status",
+      "skillsNoun": "skills"
     },
     "start": {
       "loadingBots": "Loading bots",

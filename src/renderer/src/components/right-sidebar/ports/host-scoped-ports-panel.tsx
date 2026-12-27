@@ -15,7 +15,11 @@ import type {
   WorkspacePort,
   WorkspacePortHostScanResult
 } from '../../../../../shared/workspace/ports/workspace-ports'
-import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  normalizeExecutionHostId,
+  parseExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { LocalPortSection } from './local-port-section'
@@ -118,12 +122,17 @@ export function HostScopedPortsPanel({
 
   const ports = useMemo(() => scan?.ports ?? [], [scan])
   const parsedHost = parseExecutionHostId(host.executionHostId)
+  const normalizedHostId = normalizeExecutionHostId(host.executionHostId)
   const hostLabel = useAppStore((s) =>
-    selectExecutionHostDisplayLabel(s, host.executionHostId, { t })
+    normalizedHostId
+      ? selectExecutionHostDisplayLabel(s, normalizedHostId, { t })
+      : parsedHost?.kind === 'ssh'
+        ? parsedHost.targetId
+        : host.executionHostId
   )
   const portScanUnsupported = Boolean(
     parsedHost?.kind === 'ssh' ||
-      scan?.unavailableReason?.includes("Port detection isn't available")
+    scan?.unavailableReason?.includes("Port detection isn't available")
   )
 
   return (

@@ -152,12 +152,14 @@ describe('describeLoadFailure', () => {
       expect(result.description).not.toMatch(/connection/i)
     }
 
-    expect(describeLoadFailure({ status: 408, message: 'Request Timeout' }, 'GitHub work', t).failureClass).toBe(
-      'timeout'
-    )
-    expect(describeLoadFailure({ status: 504, message: 'Gateway Timeout' }, 'GitHub work', t).failureClass).toBe(
-      'timeout'
-    )
+    expect(
+      describeLoadFailure({ status: 408, message: 'Request Timeout' }, 'GitHub work', t)
+        .failureClass
+    ).toBe('timeout')
+    expect(
+      describeLoadFailure({ status: 504, message: 'Gateway Timeout' }, 'GitHub work', t)
+        .failureClass
+    ).toBe('timeout')
 
     const plain403 = describeLoadFailure(
       { status: 403, message: 'API rate limit exceeded' },
@@ -185,24 +187,30 @@ describe('describeLoadFailure', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub simulating Turkish noun-first templates
     const trT = ((key: string, _fallback: string, vars?: Record<string, unknown>) => {
       const thing = String(vars?.thing ?? '')
-      if (key === 'emptyState.noAccess.forbidden') return `${thing} için erişiminiz yok`
-      if (key === 'emptyState.noAccess.signIn') return `${thing} görmek için oturum açın`
-      if (key === 'emptyState.noAccess.tooLarge') return `${thing} burada gösterilemeyecek kadar büyük`
+      if (key === 'emptyState.noAccess.forbidden') {
+        return `${thing} için erişiminiz yok`
+      }
+      if (key === 'emptyState.noAccess.signIn') {
+        return `${thing} görmek için oturum açın`
+      }
+      if (key === 'emptyState.noAccess.tooLarge') {
+        return `${thing} burada gösterilemeyecek kadar büyük`
+      }
       return `${thing} yüklenemedi`
     }) as Translate
 
-    expect(
-      describeLoadFailure({ status: 403 }, 'bu konuşma', trT).title
-    ).toBe('Bu konuşma için erişiminiz yok')
-    expect(
-      describeLoadFailure({ status: 401 }, 'bu konuşma', trT).title
-    ).toBe('Bu konuşma görmek için oturum açın')
-    expect(
-      describeLoadFailure({ status: 413 }, 'bu konuşma', trT).title
-    ).toBe('Bu konuşma burada gösterilemeyecek kadar büyük')
-    expect(
-      describeLoadFailure(new Error('boom'), 'bu konuşma', trT).title
-    ).toBe('Bu konuşma yüklenemedi')
+    expect(describeLoadFailure({ status: 403 }, 'bu konuşma', trT).title).toBe(
+      'Bu konuşma için erişiminiz yok'
+    )
+    expect(describeLoadFailure({ status: 401 }, 'bu konuşma', trT).title).toBe(
+      'Bu konuşma görmek için oturum açın'
+    )
+    expect(describeLoadFailure({ status: 413 }, 'bu konuşma', trT).title).toBe(
+      'Bu konuşma burada gösterilemeyecek kadar büyük'
+    )
+    expect(describeLoadFailure(new Error('boom'), 'bu konuşma', trT).title).toBe(
+      'Bu konuşma yüklenemedi'
+    )
   })
 
   it('capitalises sentence-initial nouns on too-large without capitalising mid-sentence nouns', () => {

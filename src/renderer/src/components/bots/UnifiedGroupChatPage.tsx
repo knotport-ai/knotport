@@ -200,8 +200,7 @@ function UnifiedGroupChatRoom({
           )}
           secondaryAction={{
             label: t('common.back', 'Back'),
-            onClick: () =>
-              useAppStore.getState().closeGroupChatTab({ accountId, conversationId })
+            onClick: () => useAppStore.getState().closeGroupChatTab({ accountId, conversationId })
           }}
         />
       )
