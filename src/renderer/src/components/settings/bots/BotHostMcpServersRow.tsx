@@ -4,6 +4,8 @@ import React, { useState } from 'react'
 import { Plug } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,7 +25,7 @@ import { mcpAgentLabel, mcpAgentProblemText, mcpServerTitle } from '../mcp-serve
 function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()
   const target = useStableMcpTarget(botTarget(bot))
-  const { list } = useMcpServers(target)
+  const { list, error, refreshing, refresh } = useMcpServers(target)
   const agentId = normalizeMcpAgentId(bot.agent)
   const agentProblem = list?.agentProblems?.[agentId] ?? list?.agentProblems?.[bot.agent]
 
@@ -45,8 +47,27 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
     )
   }
 
+  if (!list && error) {
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>{t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')}</span>
+        <EmptyStateRetryButton
+          variant="link-quiet"
+          size="inlineText"
+          busy={refreshing}
+          onClick={refresh}
+        />
+      </span>
+    )
+  }
+
   if (!list) {
-    return <span className="block truncate text-xs text-muted-foreground" />
+    return (
+      <Skeleton
+        className="mt-1 h-3 w-36"
+        aria-label={t('settings.mcpServers.loading', 'Reading MCP servers…')}
+      />
+    )
   }
 
   // Only servers enabled for this bot's agent AND enabled outside specific workspaces (later === true).
@@ -62,7 +83,7 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
   if (names.length > 0) {
     text = names.join(', ')
   } else if (list.servers.length === 0) {
-    text = t('settings.bots.tools.hostMcpNone', 'None on this host yet')
+    text = t('emptyState.settings.noMcpServers', 'No MCP servers yet')
   } else if (agentAllowed.length === 0) {
     text = t('settings.bots.tools.hostMcpOffForAgent', 'All host servers are off for {{agent}}', {
       agent: mcpAgentLabel(agentId)

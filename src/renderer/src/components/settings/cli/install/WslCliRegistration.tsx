@@ -5,6 +5,8 @@ import type { CliInstallStatus } from '../../../../../../shared/cli/cli-install-
 import { useWindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
   DialogContent,
@@ -16,7 +18,6 @@ import {
 import { Label } from '../../../ui/label'
 import { Switch } from '../../../ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatCliUserFacingDetail } from '@/lib/cli/cli-user-facing-detail'
 
@@ -29,6 +30,7 @@ export function WslCliRegistration({
 }: WslCliRegistrationProps): React.JSX.Element | null {
   const t = useTranslate()
   const [status, setStatus] = useState<CliInstallStatus | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [loading, setLoading] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<'install' | 'remove' | null>(null)
@@ -46,17 +48,11 @@ export function WslCliRegistration({
         )
         if (mountedRef.current) {
           setStatus(next)
+          setLoadError(null)
         }
       } catch (error) {
         if (mountedRef.current) {
-          toast.error(
-            error instanceof Error
-              ? formatCliUserFacingDetail(error.message)
-              : translate(
-                  'auto.components.settings.WslCliRegistration.26b4b3b00f',
-                  'Failed to load WSL CLI status.'
-                )
-          )
+          setLoadError(error)
         }
       } finally {
         if (mountedRef.current) {
@@ -209,6 +205,32 @@ export function WslCliRegistration({
             />
           </div>
         </div>
+
+        {loadError && !status
+          ? (() => {
+              const failure = describeLoadFailure(
+                loadError,
+                t('emptyState.settings.cliStatusNoun', 'CLI status'),
+                t,
+                { title: t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status') }
+              )
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  primaryAction={{
+                    retry: true,
+                    busy: loading,
+                    onClick: () => void refreshStatus(true)
+                  }}
+                  className="px-0"
+                />
+              )
+            })()
+          : null}
 
         {status?.commandPath ? (
           <p className="text-xs text-muted-foreground">

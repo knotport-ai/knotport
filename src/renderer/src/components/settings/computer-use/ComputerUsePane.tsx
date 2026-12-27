@@ -15,6 +15,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { computerUsePurpose } from '@/lib/computer-use-purpose'
 import { Switch } from '../../ui/switch'
+import { ComputerUseLoadErrorCard } from './ComputerUseLoadErrorCard'
 import { cn } from '@/lib/class-names'
 import { PERMISSIONS } from './computer-use-permissions'
 import { ComputerUseSkillSetupPanel } from './ComputerUseSkillSetupPanel'
@@ -94,13 +95,11 @@ function ComputerUseSetup(): React.JSX.Element {
   const access = useCachedAsync(computerUseAccess, { host: 'local' }, () =>
     window.api.computerUsePermissions.getStatus()
   )
-  useLoadFailureToast(access.error, (error) =>
-    error instanceof Error
-      ? error.message
-      : t(
-          'auto.components.settings.ComputerUsePane.2168fa5ab0',
-          'Could not load Computer Use permissions'
-        )
+  // Nothing read yet and the read failed: the failed card says so. With permissions on screen they
+  // stay, and a toast says the read failed.
+  const failedFirst = !access.loaded && access.error !== null
+  useLoadFailureToast(access.loaded ? access.error : null, () =>
+    t('auto.components.settings.ComputerUsePane.2168fa5ab0', 'Could not load Computer Use permissions')
   )
   const states = access.data?.permissions ?? NO_PERMISSIONS
   const helperUnavailableReason = access.data?.helperUnavailableReason ?? null
@@ -286,7 +285,13 @@ function ComputerUseSetup(): React.JSX.Element {
 
   return (
     <div className="space-y-3">
-      {isMac ? (
+      {isMac && failedFirst ? (
+        <ComputerUseLoadErrorCard
+          error={access.error}
+          loading={loading}
+          onRetry={() => void refresh()}
+        />
+      ) : isMac ? (
         <SettingsGroup
           title={summaryTitle}
           description={summaryDescription}

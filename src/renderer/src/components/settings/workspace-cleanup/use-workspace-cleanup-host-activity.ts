@@ -68,6 +68,7 @@ export function useWorkspaceCleanupHostActivity(
   previewRules: (rules: WorkspaceCleanupRules) => Promise<WorkspaceCleanupPreview>
   /** Makes a preview of rules that were just saved the page's matches, instead of scanning them again. */
   adoptPreview: (rules: WorkspaceCleanupRules, preview: WorkspaceCleanupPreview) => void
+  reloadActivity: () => void
 } {
   const t = useTranslate()
   const environmentId = runtimeTargetEnvironmentId(owner)
@@ -223,6 +224,7 @@ export function useWorkspaceCleanupHostActivity(
       asked.current += 1
       setAnswer({ ownerKey, rulesKey: JSON.stringify(savedRules), revision, preview })
       setLastPreview(preview)
-    }
+    },
+    reloadActivity: () => setRevision((value) => value + 1)
   }
 }

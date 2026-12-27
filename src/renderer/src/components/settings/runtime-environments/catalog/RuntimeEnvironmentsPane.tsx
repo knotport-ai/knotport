@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { NoticeSlot } from '@/components/ui/notice-slot'
@@ -58,6 +59,8 @@ export function RuntimeEnvironmentsPane({
     environments,
     isLoading,
     loadFailed,
+    known: environmentsKnown,
+    wslHostsKnown,
     detailsByEnvironmentId,
     setDetailsByEnvironmentId,
     mountedRef,
@@ -159,6 +162,16 @@ export function RuntimeEnvironmentsPane({
     void loadEnvironments()
     void managedCatalog.reload().catch(() => {})
   }
+  // Try again on the SSH hosts reads everything again, and stays busy until both reads answer.
+  const [rereadingHosts, setRereadingHosts] = useState(false)
+  const rereadHosts = (): void => {
+    setRereadingHosts(true)
+    void Promise.allSettled([loadEnvironments(), managedCatalog.reload()]).then(() => {
+      if (mountedRef.current) {
+        setRereadingHosts(false)
+      }
+    })
+  }
 
   const confirmSwitch = (): void => {
     const value = pendingSwitchValue
@@ -244,17 +257,24 @@ export function RuntimeEnvironmentsPane({
         />
       </div>
 
+      {/* The notice slot slides the failure open and shut; its slide is the only motion. */}
       <NoticeSlot open={managedCatalog.loadFailed} className="mb-0">
-        <p className="pb-3 text-xs text-destructive">
-          {t(
-            'auto.components.settings.managedServers.loadFailed',
-            'Knotport couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.'
-          )}
-        </p>
+        <div className="pb-3">
+          <EmptyState
+            size="row"
+            kind="failed"
+            animate={false}
+            title={t('emptyState.settings.sshHostsLoadFailed', 'Couldn’t load SSH hosts')}
+            description={t('emptyState.nothingLost', 'Nothing was lost.')}
+            primaryAction={{ retry: true, busy: rereadingHosts, onClick: rereadHosts }}
+          />
+        </div>
       </NoticeSlot>
 
       {/* Why gated on the managed API: WSL hosts, like managed servers, need the desktop. */}
-      {managedCatalog.api ? <WslHostsSection onChanged={reloadAll} /> : null}
+      {managedCatalog.api ? (
+        <WslHostsSection onChanged={reloadAll} listKnown={wslHostsKnown} />
+      ) : null}
 
       <EphemeralVmRuntimesSection />
 

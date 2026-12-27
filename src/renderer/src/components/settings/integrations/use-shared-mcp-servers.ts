@@ -18,13 +18,16 @@ const keyOf = (bot: BotRef, server: SharedServer): string => `${bot.id}:${server
 export type SharedMcpServers = {
   /** Null until read, and for a host that keeps no list. */
   servers: readonly McpServerView[] | null
+  error: string | null
+  refreshing: boolean
+  refresh: () => void
   isPending: (bot: BotRef, server: SharedServer) => boolean
   /** Turns one server on or off for one bot; the others keep theirs. */
   setForBot: (bot: BotRef, server: SharedServer, on: boolean) => Promise<void>
 }
 
 export function useSharedMcpServers(target: RuntimeClientTarget): SharedMcpServers {
-  const { list } = useMcpServers(useStableMcpTarget(target))
+  const { list, error, refreshing, refresh } = useMcpServers(useStableMcpTarget(target))
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set())
   const setForBot = useCallback(
     async (bot: BotRef, server: SharedServer, on: boolean): Promise<void> => {
@@ -52,9 +55,12 @@ export function useSharedMcpServers(target: RuntimeClientTarget): SharedMcpServe
   return useMemo(
     () => ({
       servers: list?.servers ?? null,
+      error,
+      refreshing,
+      refresh,
       isPending: (bot, server) => pending.has(keyOf(bot, server)),
       setForBot
     }),
-    [list, pending, setForBot]
+    [list, error, refreshing, refresh, pending, setForBot]
   )
 }

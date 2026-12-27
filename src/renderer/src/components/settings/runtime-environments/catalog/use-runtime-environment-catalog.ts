@@ -16,6 +16,7 @@ import { extractRuntimeTransportDiagnostics } from '@/runtime/hosts/connections/
 import { useAppStore } from '@/store/index'
 import {
   isListedRemoteServer,
+  isWslHostRuntimeEnvironment,
   type PublicKnownRuntimeEnvironment
 } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -25,6 +26,13 @@ type RuntimeEnvironmentCatalog = {
   environments: PublicKnownRuntimeEnvironment[]
   isLoading: boolean
   loadFailed: boolean
+  /** Whether the list is known: not from mount until a read answers, and not again after a refusal. */
+  known: boolean
+  /**
+   * Whether "no WSL hosts" can be said: the list is known and this page's newest answer lists none either.
+   * The store also takes another page's late answer, which can empty it after this page's newer one.
+   */
+  wslHostsKnown: boolean
   detailsByEnvironmentId: Record<string, RuntimeHostDetails>
   setDetailsByEnvironmentId: Dispatch<SetStateAction<Record<string, RuntimeHostDetails>>>
   mountedRef: MutableRefObject<boolean>
@@ -54,6 +62,8 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
   )
   const [isLoading, setIsLoading] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [known, setKnown] = useState(false)
+  const [answeredWslHost, setAnsweredWslHost] = useState(false)
   const [detailsByEnvironmentId, setDetailsByEnvironmentId] = useState<
     Record<string, RuntimeHostDetails>
   >(() => Object.fromEntries(lastSettledDetails))
@@ -77,24 +87,49 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
     environmentsCountRef.current = environments.length
   }, [environments.length])
 
+  // Every read counts; only the newest one speaks for the screen and the log, so a slow older answer
+  // or refusal can't undo a newer one. Each step after an await checks again. An older answer still
+  // reaches the store in the order it lands, as the store's other readers expect; if a newer answer
+  // was already there, the list on screen is now older than it, so it is no longer known.
+  const latestRead = useRef(0)
+  const knownRead = useRef(0)
+
   const load = useCallback(
     async (
       verified: { environmentId: string; runtimeStatus: RuntimeStatus } | undefined,
       force: boolean
     ): Promise<void> => {
+      const read = ++latestRead.current
+      const newest = (): boolean => read === latestRead.current
+      const shown = (): boolean => newest() && mountedRef.current
       if (mountedRef.current) {
         setIsLoading(true)
       }
       try {
         const nextEnvironments = await window.api.runtimeEnvironments.list()
-        if (mountedRef.current) {
-          setLoadFailed(false)
-        }
         const visibleEnvironments = nextEnvironments.filter(isListedRemoteServer)
         // Prune removed servers from store status so they cannot linger in sidebar pickers.
         useAppStore.getState().setRuntimeEnvironments(nextEnvironments)
+        if (!newest()) {
+          if (read < knownRead.current) {
+            knownRead.current = 0
+            if (mountedRef.current) {
+              setKnown(false)
+            }
+          }
+          return
+        }
+        knownRead.current = read
+        if (mountedRef.current) {
+          setLoadFailed(false)
+          setKnown(true)
+          setAnsweredWslHost(nextEnvironments.some(isWslHostRuntimeEnvironment))
+        }
         if (verified) {
           await useAppStore.getState().readRuntimeHostStatusSnapshots()
+          if (!newest()) {
+            return
+          }
         }
         if (mountedRef.current) {
           setDetailsByEnvironmentId((current) => {
@@ -131,9 +166,12 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
                   ...(force ? { force: true as const } : {})
                 })
                 const runtimeStatus = unwrapRuntimeRpcResult<RuntimeStatus>(response)
+                if (!newest()) {
+                  return
+                }
                 // Publish manual refreshes to sidebar pickers as well as Settings.
                 await useAppStore.getState().readRuntimeHostStatusSnapshots()
-                if (!mountedRef.current) {
+                if (!shown()) {
                   return
                 }
                 setDetailsByEnvironmentId((current) => ({
@@ -149,8 +187,11 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
               } catch (error) {
                 // Record null status so sidebar pickers distinguish unreachable from unprobed.
                 const remoteControl = extractRuntimeTransportDiagnostics(error)
+                if (!newest()) {
+                  return
+                }
                 await useAppStore.getState().readRuntimeHostStatusSnapshots()
-                if (!mountedRef.current) {
+                if (!shown()) {
                   return
                 }
                 setDetailsByEnvironmentId((current) => ({
@@ -167,15 +208,20 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
             })
         )
       } catch (error) {
+        if (!newest()) {
+          return
+        }
         console.error('[runtime-environments] list failed', error)
+        knownRead.current = 0
         if (mountedRef.current) {
           setLoadFailed(true)
+          setKnown(false)
           if (environmentsCountRef.current > 0) {
             toast.error(translate('emptyState.servers.loadFailed', 'Couldn’t load servers'))
           }
         }
       } finally {
-        if (mountedRef.current) {
+        if (shown()) {
           setIsLoading(false)
         }
       }
@@ -197,6 +243,8 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
     environments,
     isLoading,
     loadFailed,
+    known,
+    wslHostsKnown: known && !answeredWslHost,
     detailsByEnvironmentId,
     setDetailsByEnvironmentId,
     mountedRef,

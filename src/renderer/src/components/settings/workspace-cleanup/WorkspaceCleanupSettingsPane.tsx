@@ -3,6 +3,7 @@ import { getResourceManagerSearch } from './resource-manager-search'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { WorkspaceCleanupRulesErrorCard } from './workspace-cleanup-rules-error-card'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -87,7 +88,8 @@ export function WorkspaceCleanupSettingsPane({
     retryPreview,
     runRules,
     previewRules,
-    adoptPreview
+    adoptPreview,
+    reloadActivity
   } = useWorkspaceCleanupHostActivity(owner, botRuleOnly ? null : rules, supportsBotWorkspaces)
   const matches = useMemo(() => summarizeMatches(preview), [preview])
   const [pending, setPending] = useState<{
@@ -135,22 +137,7 @@ export function WorkspaceCleanupSettingsPane({
     )
   }
   if (hostRules.state === 'error') {
-    return (
-      <p className="px-1 text-sm text-muted-foreground">
-        {t(
-          'components.settings.workspaceCleanup.rulesLoadFailed',
-          "Couldn't load this host's cleanup rules: {{error}}",
-          { error: hostRules.message }
-        )}{' '}
-        <button
-          type="button"
-          onClick={reload}
-          className="underline decoration-muted-foreground/50 underline-offset-4 hover:text-foreground"
-        >
-          {t('components.settings.workspaceCleanup.retry', 'Try again')}
-        </button>
-      </p>
-    )
+    return <WorkspaceCleanupRulesErrorCard message={hostRules.message} onRetry={reload} />
   }
   if (!rules || (botRuleOnly && !supportsBotWorkspaces)) {
     return null
@@ -424,7 +411,9 @@ export function WorkspaceCleanupSettingsPane({
           }}
         />
       ) : null}
-      {showActivity ? <WorkspaceCleanupActivitySection hostReport={hostReport} /> : null}
+      {showActivity ? (
+        <WorkspaceCleanupActivitySection hostReport={hostReport} onRetry={reloadActivity} />
+      ) : null}
       {changeDialog}
       <WorkspaceCleanupRuleChangeDialog
         request={runNow.confirming}

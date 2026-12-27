@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Minus, Pencil, Plus, RotateCcw, ListCollapse, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { SettingsInsetGroup } from '@/components/bots/settings-view/BotSettingsRows'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -135,19 +138,46 @@ export function BotMemoryHistory({
   const t = useTranslate()
   // Days are named as of the load.
   const [loaded, setLoaded] = useState<{ rows: BotMemoryHistoryView[]; now: Date } | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [retrying, setRetrying] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   // An Undo writes a row even when the file it reads back is byte for byte the same.
   const [undone, setUndone] = useState(0)
+  const [retryCount, setRetryCount] = useState(0)
+  const hasLoadedRef = useRef(false)
+  useEffect(() => {
+    hasLoadedRef.current = loaded !== null
+  }, [loaded])
 
   useEffect(() => {
     let current = true
+    setRetrying(true)
     load()
-      .then((rows) => current && setLoaded({ rows, now: new Date() }))
-      .catch((error: unknown) => current && toast.error(botErrorMessage(error)))
+      .then((rows) => {
+        if (current) {
+          setLoaded({ rows, now: new Date() })
+          setLoadError(null)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!current) {
+          return
+        }
+        if (hasLoadedRef.current) {
+          toast.error(botErrorMessage(error))
+        } else {
+          setLoadError(error)
+        }
+      })
+      .finally(() => {
+        if (current) {
+          setRetrying(false)
+        }
+      })
     return () => {
       current = false
     }
-  }, [load, version, undone])
+  }, [load, version, undone, retryCount])
 
   const undoRow = async (id: string): Promise<void> => {
     try {
@@ -166,15 +196,49 @@ export function BotMemoryHistory({
     await onChanged()
   }
 
+  if (loaded === null && loadError !== null) {
+    const failure = describeLoadFailure(
+      loadError,
+      t('emptyState.settings.historyNoun', 'history'),
+      t,
+      { title: t('emptyState.settings.historyLoadFailed', 'Couldn’t load history') }
+    )
+    return (
+      <EmptyState
+        size="row"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{
+          retry: true,
+          busy: retrying,
+          onClick: () => setRetryCount((count) => count + 1)
+        }}
+      />
+    )
+  }
+
   if (loaded === null) {
-    return null
+    return (
+      <div
+        role="status"
+        aria-label={t('emptyState.settings.loadingHistory', 'Loading history')}
+        className="space-y-2 py-1"
+      >
+        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-9 w-full rounded-lg" />
+      </div>
+    )
   }
   const { rows, now } = loaded
   if (rows.length === 0) {
     return (
-      <p className="px-1 text-xs text-muted-foreground">
-        {t('settings.bots.memoryHistory.empty', 'No changes yet.')}
-      </p>
+      <EmptyState
+        size="row"
+        kind="first-use"
+        title={t('emptyState.settings.noChangesYet', 'No changes yet')}
+      />
     )
   }
 

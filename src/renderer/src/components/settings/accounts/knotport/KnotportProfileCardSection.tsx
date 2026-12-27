@@ -7,9 +7,11 @@ import {
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Textarea } from '@/components/ui/textarea'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   LOCAL_PROFILE_CARD_MAX_BIO,
@@ -134,13 +136,37 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       </div>
 
       <NoticeSlot open={Boolean(editor.scanError)}>
-        {editor.scanError ? (
-          <div data-settings-row="" className="py-3">
-            <p role="alert" className="text-xs text-destructive">
-              {editor.scanError}
-            </p>
-          </div>
-        ) : null}
+        {editor.scanError
+          ? (() => {
+              const failure = describeLoadFailure(
+                editor.scanError,
+                t('emptyState.settings.agentMarkdownNoun', 'agent markdown files'),
+                t,
+                {
+                  title: t(
+                    'emptyState.settings.agentMarkdownLoadFailed',
+                    'Couldn’t load agent markdown files'
+                  )
+                }
+              )
+              return (
+                <div data-settings-row="">
+                  <EmptyState
+                    size="row"
+                    kind={failure.kind}
+                    title={failure.title}
+                    description={failure.description}
+                    details={failure.details}
+                    primaryAction={{
+                      retry: true,
+                      busy: editor.isScanning,
+                      onClick: () => void editor.handleScan()
+                    }}
+                  />
+                </div>
+              )
+            })()
+          : null}
       </NoticeSlot>
 
       <NoticeSlot open={editor.sources !== null}>

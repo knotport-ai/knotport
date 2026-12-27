@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { KeyRound, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -80,23 +85,40 @@ function BrowserPasswordsProfile({
     neverOrigins: [],
     loadedAt: null
   })
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<BrowserPasswordEntryFormStart | null>(null)
   const editRequest = useRef(0)
+  const mountedRef = useMountedRef()
 
+  // Why no `finally`: React Compiler skips a component that has one, and this read must stay
+  // memoized, since `window.api` can hand out a new object on every render.
   const refresh = useCallback(async () => {
-    const [status, entries, neverOrigins] = await Promise.all([
-      api.getStatus({ browserProfileId }),
-      api.list({ browserProfileId }),
-      api.listNever({ browserProfileId })
-    ])
-    setView({
-      status,
-      entries: entries ?? [],
-      neverOrigins: neverOrigins ?? [],
-      loadedAt: Date.now()
-    })
-  }, [api, browserProfileId])
+    setLoading(true)
+    try {
+      const [status, entries, neverOrigins] = await Promise.all([
+        api.getStatus({ browserProfileId }),
+        api.list({ browserProfileId }),
+        api.listNever({ browserProfileId })
+      ])
+      if (mountedRef.current) {
+        setView({
+          status,
+          entries: entries ?? [],
+          neverOrigins: neverOrigins ?? [],
+          loadedAt: Date.now()
+        })
+        setLoadError(null)
+        setLoading(false)
+      }
+    } catch (error) {
+      if (mountedRef.current) {
+        setLoadError(error)
+        setLoading(false)
+      }
+    }
+  }, [api, browserProfileId, mountedRef])
 
   useEffect(() => {
     void refresh()
@@ -274,21 +296,52 @@ function BrowserPasswordsProfile({
         reauthMethod={view.status?.reauthMethod ?? null}
       />
 
-      {ready && view.entries.length === 0 ? (
-        <div className="flex items-start gap-3 py-2">
-          <KeyRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <div className="space-y-0.5">
-            <p className="text-sm">
-              {t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'settings.browser.passwords.empty',
-                'Knotport offers to save a login after you sign in. You can also bring them from another browser or a CSV file.'
-              )}
-            </p>
-          </div>
+      {view.loadedAt === null && loadError ? (
+        (() => {
+          const failure = describeLoadFailure(
+            loadError,
+            t('emptyState.settings.savedPasswordsNoun', 'saved passwords'),
+            t,
+            {
+              title: t(
+                'emptyState.settings.savedPasswordsLoadFailed',
+                'Couldn’t load saved passwords'
+              )
+            }
+          )
+          return (
+            <EmptyState
+              size="row"
+              kind={failure.kind}
+              title={failure.title}
+              description={failure.description}
+              details={failure.details}
+              primaryAction={{ retry: true, busy: loading, onClick: () => void refresh() }}
+            />
+          )
+        })()
+      ) : view.loadedAt === null && !unavailableReason ? (
+        <div
+          role="status"
+          aria-label={t('emptyState.settings.loadingSavedPasswords', 'Loading saved passwords')}
+          className="space-y-2 py-1"
+        >
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
         </div>
+      ) : null}
+
+      {ready && view.entries.length === 0 ? (
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneLockKeyhole size={22} />}
+          title={t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
+          primaryAction={{
+            label: t('settings.browser.passwords.import', 'Import'),
+            onClick: importCsv
+          }}
+        />
       ) : null}
 
       {ready && view.entries.length > 0 ? (

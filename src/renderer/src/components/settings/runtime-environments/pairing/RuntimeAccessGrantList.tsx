@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/class-names'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -126,10 +128,22 @@ export function RuntimeAccessGrantList({
         </h3>
       </div>
 
-      {grants.length === 0 && isLoading ? null : grants.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {t('auto.components.settings.RuntimeAccessGrantList.noActiveLinks', 'No active links.')}
-        </p>
+      {grants.length === 0 && isLoading ? (
+        <div
+          role="status"
+          aria-label={t('emptyState.settings.loadingActiveLinks', 'Loading active links')}
+          className="space-y-2 py-1"
+        >
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      ) : grants.length === 0 ? (
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.settings.noActiveLinks', 'No active links yet')}
+          className="px-0"
+        />
       ) : (
         // Why: links pile up over time; past 3 the list scrolls under a fixed heading. Up to 3
         // always show in full, even when notices make their rows taller than the cap.

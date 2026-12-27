@@ -1,4 +1,6 @@
-import { Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
+import { Eye, Save, UserPlus } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   AntigravityAccountState,
@@ -154,25 +156,22 @@ export function AntigravityAgyAccountRows({
       />
     )
   }
-  if (error && state && error.accountId === null && !currentCard) {
-    cards.push(
-      <p key="error" className="text-xs">
-        <ActionError message={error.message} />
-      </p>
+  if (error && (!state || (error.accountId === null && !currentCard))) {
+    const failure = describeLoadFailure(
+      error.message,
+      t('emptyState.settings.agyAccountsNoun', 'agy accounts'),
+      t,
+      { title: t('emptyState.settings.agyAccountsLoadFailed', 'Couldn’t load agy accounts') }
     )
-  } else if (error && !state) {
     cards.push(
-      <AccountCard
+      <EmptyState
         key="error"
-        title={t('accounts.antigravity.loadFailed', "Couldn't load agy accounts")}
-        attention
-        detail={<ActionError message={error.message} />}
-        actions={
-          <Button size="xs" variant="ghost-muted" disabled={busy} onClick={() => run('List')}>
-            <RefreshCw />
-            {t('accounts.antigravity.retry', 'Retry')}
-          </Button>
-        }
+        size="row"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, busy, onClick: () => run('List') }}
       />
     )
   } else if (loading && currentCardPlaces !== 0) {

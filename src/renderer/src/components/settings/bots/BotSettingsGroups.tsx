@@ -6,6 +6,7 @@ import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSet
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHostBots } from '@/lib/bot-catalog'
 import { useBotHostKnotportAccount } from '@/lib/bot-host-knotport-account'
@@ -106,11 +107,19 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
 }
 
 /** The computer's bots, each opening its settings in place of this list. */
-function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JSX.Element | null {
+function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
   const t = useTranslate()
   const bots = useHostBots(computer.hostId)
   if (bots.length === 0) {
-    return null
+    return (
+      <SettingsInsetGroup>
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.start.noBots', 'No bots yet')}
+        />
+      </SettingsInsetGroup>
+    )
   }
   return (
     <SettingsInsetGroup>

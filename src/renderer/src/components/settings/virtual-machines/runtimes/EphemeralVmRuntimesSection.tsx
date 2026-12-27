@@ -2,6 +2,8 @@ import { RefreshCw } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { EphemeralVmRuntimeRecord } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { EPHEMERAL_VM_CLEANUP_STOPPED_ERROR } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-destroy-result'
 import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
@@ -90,16 +92,15 @@ async function readVisibleRuntimes(): Promise<EphemeralVmRuntimeRecord[]> {
 export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   const t = useTranslate()
   const list = useCachedAsync(visibleRuntimes, { host: 'local' }, readVisibleRuntimes)
-  const loadFailure = (error: unknown): string =>
-    error instanceof Error
-      ? error.message
-      : t(
-          'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
-          'Couldn’t load Cloud VM runtimes.'
-        )
-  useLoadFailureToast(list.error, loadFailure)
+  const loadFailure = (): string =>
+    t(
+      'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
+      'Couldn’t load Cloud VM runtimes.'
+    )
   const { refresh, recheck, reads } = list
   const runtimes = list.data ?? NO_RUNTIMES
+  // With no runtimes to show, the failed row below says it instead.
+  useLoadFailureToast(runtimes.length > 0 ? list.error : null, loadFailure)
   const isLoading = list.loading || list.refreshing
   // The read after which a quiet recheck failed; any later one that succeeds makes up for it.
   const [failedAfterRead, setFailedAfterRead] = useState<number | null>(null)
@@ -138,9 +139,9 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
     }
     try {
       await reread()
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
-        toast.error(loadFailure(error))
+        toast.error(loadFailure())
       }
     }
   }
@@ -301,7 +302,29 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
 
   const hasRuntimes = runtimes.length > 0
   if (!hasRuntimes) {
-    return null
+    if (list.error === null) {
+      return null
+    }
+    const failure = describeLoadFailure(
+      list.error,
+      t('emptyState.settings.cloudVmRuntimesNoun', 'Cloud VM runtimes'),
+      t,
+      {
+        title: t('emptyState.settings.cloudVmRuntimesLoadFailed', 'Couldn’t load Cloud VM runtimes')
+      }
+    )
+    return (
+      <section className="scroll-mt-8" data-settings-section="temporary-vm-runtimes">
+        <EmptyState
+          size="row"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, busy: isLoading, onClick: () => void refresh() }}
+        />
+      </section>
+    )
   }
   return (
     <section

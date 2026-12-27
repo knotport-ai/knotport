@@ -1,7 +1,9 @@
 // A bot's SOUL.md editor and MEMORY.md panel, read from its home on the computer that runs it.
-import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import type { BotRef } from '@/lib/bot-hosts'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostLabel } from '../../bots/use-bot-host-label'
@@ -24,34 +26,52 @@ function BotHomeFileBody({
   const t = useTranslate()
   const offline = useBotHostOffline(home.bot.hostId)
   const host = useBotHostLabel(home.bot.hostId)
+  const [retrying, setRetrying] = useState(false)
+  const handleRetry = (): void => {
+    setRetrying(true)
+    void file.refresh().finally(() => setRetrying(false))
+  }
   if (file.disk !== null) {
     return children({ ...file, disk: file.disk })
   }
   if (file.readError && offline && host) {
     // The view already says it can't reach the host; the transport error adds nothing.
     return (
-      <p className="px-1 text-xs text-muted-foreground">
-        {t('bots.settingsView.unreadOffline', '{{file}} opens once {{host}} is back.', {
+      <EmptyState
+        size="row"
+        kind="failed"
+        title={t('emptyState.settings.cantReachHost', 'Couldn’t reach {{host}}', { host })}
+        description={t('bots.settingsView.unreadOffline', '{{file}} opens once {{host}} is back.', {
           file: name,
           host
         })}
-      </p>
+        primaryAction={{ retry: true, busy: retrying, onClick: handleRetry }}
+      />
     )
   }
   if (file.readError) {
+    const failure = describeLoadFailure(file.readError, name, t, {
+      title: t('emptyState.settings.fileLoadFailed', 'Couldn’t load {{file}}', { file: name })
+    })
     return (
-      <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-        {file.readError}
-        <Button variant="ghost" size="xs" onClick={() => void file.refresh()}>
-          {t('settings.bots.retry', 'Retry')}
-        </Button>
-      </div>
+      <EmptyState
+        size="row"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, busy: retrying, onClick: handleRetry }}
+      />
     )
   }
   return (
-    <div className="flex min-h-24 items-center justify-center gap-2 text-xs text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" />
-      {t('bots.settingsView.reading', 'Reading {{file}}…', { file: name })}
+    <div
+      role="status"
+      aria-label={t('bots.settingsView.reading', 'Reading {{file}}…', { file: name })}
+      className="space-y-2 py-2"
+    >
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="h-20 w-full rounded-lg" />
     </div>
   )
 }

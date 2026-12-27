@@ -4,6 +4,8 @@ import type {
   TerminalConfigImportPreview
 } from '../../../../../../shared/terminal/appearance/terminal-config-import-preview'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
   DialogContent,
@@ -204,7 +206,33 @@ export function TerminalConfigImportModal({
                 </p>
               )}
 
-              {!applied && applyError && <p className="text-xs text-red-500">{applyError}</p>}
+              {!applied && applyError
+                ? (() => {
+                    const failure = describeLoadFailure(
+                      applyError,
+                      t('emptyState.settings.settingsNoun', 'settings'),
+                      t,
+                      {
+                        title: t(
+                          'emptyState.settings.importSettingsFailed',
+                          'Couldn’t import settings'
+                        ),
+                        preserveTitle: true
+                      }
+                    )
+                    return (
+                      <EmptyState
+                        size="row"
+                        kind={failure.kind}
+                        title={failure.title}
+                        description={failure.description}
+                        details={failure.details}
+                        primaryAction={{ retry: true, onClick: () => void onApply() }}
+                        className="px-0"
+                      />
+                    )
+                  })()
+                : null}
 
               {!applied && preview.unsupportedKeys.length > 0 && (
                 <div>
@@ -225,7 +253,27 @@ export function TerminalConfigImportModal({
               )}
             </div>
           ) : preview.error ? (
-            <p className="text-xs text-red-500">{preview.error}</p>
+            (() => {
+              const failure = describeLoadFailure(
+                preview.error,
+                t('emptyState.settings.settingsNoun', 'settings'),
+                t,
+                {
+                  title: t('emptyState.settings.importSettingsFailed', 'Couldn’t import settings'),
+                  preserveTitle: true
+                }
+              )
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  className="px-0"
+                />
+              )
+            })()
           ) : (
             <p className="text-xs text-muted-foreground">{copy.notFound}</p>
           )}

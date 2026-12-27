@@ -1,7 +1,10 @@
 // The MCP servers the agents on this computer already have. Knotport reads their files and never
 // writes them; sharing one goes through Knotport's own list and the grant table.
 import { RefreshCw } from 'lucide-react'
+import { DuotonePlug } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { hubCollisions } from '../../../../../shared/mcp-hub/hub-collision-rules'
@@ -59,10 +62,22 @@ export function DiscoveredMcpGroup({
     >
       {remote || (failed && answer === null) ? (
         <ConnectionsUnavailable remote={remote} />
+      ) : answer === null ? (
+        <div
+          role="status"
+          aria-label={t(
+            'emptyState.settings.loadingDiscoveredMcp',
+            'Scanning for local MCP servers'
+          )}
+          className="space-y-2 py-2"
+        >
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
       ) : (
         <>
           {hint}
-          {answer?.unreadable.length ? (
+          {answer.unreadable.length ? (
             <p data-settings-row="" className="py-3 text-sm text-badge-neutral">
               {t(
                 'settings.connections.discovered.unreadable',
@@ -72,14 +87,25 @@ export function DiscoveredMcpGroup({
             </p>
           ) : null}
           {empty ? (
-            <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
-              {t(
-                'settings.connections.discovered.empty',
-                'No MCP servers found in your agents’ settings.'
-              )}
-            </p>
+            <div className="py-2">
+              <EmptyState
+                size="card"
+                kind="first-use"
+                picture={<DuotonePlug size={22} />}
+                title={t('emptyState.settings.noDiscoveredMcp', 'No MCP servers found yet')}
+                primaryAction={
+                  remote
+                    ? undefined
+                    : {
+                        label: t('settings.connections.discovered.rescan', 'Rescan'),
+                        busy: scanning,
+                        onClick: discovered.rescan
+                      }
+                }
+              />
+            </div>
           ) : null}
-          {answer?.servers.map((server) => (
+          {answer.servers.map((server) => (
             <DiscoveredMcpRow
               key={server.key}
               server={server}
@@ -87,7 +113,7 @@ export function DiscoveredMcpGroup({
               onShare={(target, on) => discovered.share(server.key, target, on)}
             />
           ))}
-          {answer?.claudeCloud.map((name) => {
+          {answer.claudeCloud.map((name) => {
             const connectorId = sharedFor(name)
             return (
               <ClaudeCloudRow

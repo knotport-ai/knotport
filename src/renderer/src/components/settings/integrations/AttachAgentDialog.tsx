@@ -13,9 +13,11 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { errorMessage } from '../../../../../shared/errors/error-message'
 import type { HubAttachAnswer } from '../../../../../shared/mcp-hub/hub-client-views'
 import type { HubToolGroup } from '../../../../../shared/mcp-hub/hub-tool-groups'
@@ -142,6 +144,9 @@ export function AttachAgentDialog({
   const [agent, setAgent] = useState(initialAgent)
   const [plan, setPlan] = useState<HubAttachAnswer | null>(null)
   const [managed, setManaged] = useState<ReadonlySet<HubToolGroup>>(() => new Set())
+  const [planError, setPlanError] = useState<unknown>(null)
+  const [loadingPlan, setLoadingPlan] = useState(false)
+  const [planRetryCount, setPlanRetryCount] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const agentName = agent ? mcpAgentLabel(agent) : ''
@@ -150,6 +155,7 @@ export function AttachAgentDialog({
   const showPlan = (next: string): void => {
     setAgent(next)
     setPlan(null)
+    setPlanError(null)
     setError(null)
     setManaged(new Set())
   }
@@ -160,22 +166,30 @@ export function AttachAgentDialog({
       return undefined
     }
     let current = true
-    read({ agent }).then(
-      (answer) => {
-        if (current) {
-          setPlan(answer)
+    setLoadingPlan(true)
+    read({ agent })
+      .then(
+        (answer) => {
+          if (current) {
+            setPlan(answer)
+            setPlanError(null)
+          }
+        },
+        (reason: unknown) => {
+          if (current) {
+            setPlanError(reason)
+          }
         }
-      },
-      (reason: unknown) => {
+      )
+      .finally(() => {
         if (current) {
-          setError(errorMessage(reason))
+          setLoadingPlan(false)
         }
-      }
-    )
+      })
     return () => {
       current = false
     }
-  }, [agent, read])
+  }, [agent, read, planRetryCount])
 
   const attach = (): void => {
     if (!agent) {
@@ -249,8 +263,43 @@ export function AttachAgentDialog({
               }
             />
           )
-        ) : error ? null : (
-          <LoadingSpinner className="mx-auto my-6 size-5" />
+        ) : planError ? (
+          (() => {
+            const failure = describeLoadFailure(
+              planError,
+              t('emptyState.settings.attachPlanNoun', 'the attach plan'),
+              t,
+              {
+                title: t(
+                  'emptyState.settings.attachPlanLoadFailed',
+                  'Couldn’t load the attach plan'
+                )
+              }
+            )
+            return (
+              <EmptyState
+                size="card"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: loadingPlan,
+                  onClick: () => setPlanRetryCount((count) => count + 1)
+                }}
+              />
+            )
+          })()
+        ) : (
+          <div
+            role="status"
+            aria-label={t('emptyState.settings.loadingAttachPlan', 'Loading attach plan')}
+            className="space-y-2 py-2"
+          >
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
         )}
         {error ? <DialogError>{error}</DialogError> : null}
         <DialogFooter>

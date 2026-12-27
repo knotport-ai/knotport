@@ -11,6 +11,8 @@ import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { browserExtensionFailureMessage } from './browser-extension-failure-message'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { Label } from '../../../ui/label'
 import { Skeleton, SkeletonLine, SkeletonText } from '../../../ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
@@ -22,6 +24,7 @@ import { useRememberedRowCount } from '../../section-layout/use-remembered-row-c
 import { Switch } from '@/components/ui/switch'
 import { getBrowserExtensionsSearchEntry } from './browser-extensions-search'
 import { BrowserExtensionsWebStoreInstall } from './BrowserExtensionsWebStoreInstall'
+import { BrowserExtensionsRefreshNotice } from './BrowserExtensionsRefreshNotice'
 
 type BrowserExtensionsSectionProps = {
   profileId: string
@@ -98,13 +101,26 @@ function ExtensionRow({
           </p>
         ) : null}
         {unsupported ? <p className="text-2xs text-muted-foreground">{unsupported}</p> : null}
-        {extension.loadError ? (
-          <p className="text-2xs break-words text-destructive">
-            {t('settings.browser.extensions.loadError', 'Could not start: {{error}}', {
-              error: extension.loadError
-            })}
-          </p>
-        ) : null}
+        {extension.loadError
+          ? (() => {
+              const failure = describeLoadFailure(extension.loadError, extension.name, t, {
+                title: t('emptyState.settings.extensionStartFailed', 'Couldn’t start {{name}}', {
+                  name: extension.name
+                }),
+                preserveTitle: true
+              })
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  className="px-0 py-1"
+                />
+              )
+            })()
+          : null}
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {extension.heldUpdateVersion ? (
@@ -187,7 +203,8 @@ export function BrowserExtensionsSection({
   const {
     data: result,
     loaded,
-    loading
+    loading,
+    error
   } = useCachedAsync(
     extensionLists,
     { host: 'local', key: profileId },
@@ -293,6 +310,8 @@ export function BrowserExtensionsSection({
           onFinished={() => setRevision((value) => value + 1)}
         />
       ) : null}
+      {/* A refused refresh keeps the last list, or its empty line, and says so once. */}
+      <BrowserExtensionsRefreshNotice open={enabled && loaded && error !== null} />
       {enabled && (loading ? rememberedRows === 0 : active && extensions.length === 0) ? (
         <p className="text-xs text-muted-foreground">
           {loading ? <SkeletonText>{emptyText}</SkeletonText> : emptyText}
