@@ -14,10 +14,10 @@ import {
   Handshake,
   Package,
   Plug,
-  Sparkles,
   type LucideIcon
 } from 'lucide-react'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
+import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
@@ -39,11 +39,11 @@ import { UcpCapabilityChips } from '../ucp/UcpCapabilityChips'
 import { openArtifactInBrowser } from './artifact-link-actions'
 import { useTransportLabel } from './ArtifactsDiscoverMachineFilters'
 
-const KIND_GLYPHS: Record<ArtifactKind, LucideIcon> = {
+const KIND_GLYPHS: Record<ArtifactKind, LucideIcon | typeof KnotportSkillsIcon> = {
   wasm: Cpu,
   binary: Binary,
   bundle: Package,
-  skill: Sparkles,
+  skill: KnotportSkillsIcon,
   dataset: Database,
   schema: Braces,
   mcp: Plug,
