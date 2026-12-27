@@ -71,7 +71,7 @@ function BotHomeFileBody({
       className="space-y-2 py-2"
     >
       <Skeleton className="h-4 w-48" />
-      <Skeleton className="h-20 w-full rounded-lg" />
+      <Skeleton className="h-20 w-full" />
     </div>
   )
 }

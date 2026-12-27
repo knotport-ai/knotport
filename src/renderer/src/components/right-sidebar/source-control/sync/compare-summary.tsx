@@ -107,7 +107,7 @@ export function CompareSummary({
             title={failure.title}
             details={failure.details}
             primaryAction={{ retry: true, onClick: onRetry }}
-            className="min-h-7 px-0 py-0.5"
+            className="min-h-7"
           />
         </div>
         <CompareSummaryToolbarButton

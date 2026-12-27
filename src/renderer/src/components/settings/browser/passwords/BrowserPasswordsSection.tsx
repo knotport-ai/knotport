@@ -326,8 +326,8 @@ function BrowserPasswordsProfile({
           aria-label={t('emptyState.settings.loadingSavedPasswords', 'Loading saved passwords')}
           className="space-y-2 py-1"
         >
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : null}
 

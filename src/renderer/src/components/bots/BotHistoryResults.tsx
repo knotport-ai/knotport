@@ -234,7 +234,6 @@ export function BotHistoryResults({
                   }
                 : undefined
             }
-            className="px-2 py-1"
           />
         ) : (
           <p className={NOTE}>

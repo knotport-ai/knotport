@@ -135,7 +135,7 @@ export function BotSharePartFiles({
         className="space-y-2 py-2"
       >
         <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-24 w-full rounded-lg" />
+        <Skeleton className="h-24 w-full" />
       </div>
     )
   }

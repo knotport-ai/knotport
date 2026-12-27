@@ -49,8 +49,8 @@ function ReceiveLoadingDialog(): React.JSX.Element {
           aria-label={t('emptyState.bots.loadingSharedBot', 'Loading shared bot')}
           className="space-y-3 py-2"
         >
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-20 w-full" />
         </div>
       </DialogContent>
     </Dialog>

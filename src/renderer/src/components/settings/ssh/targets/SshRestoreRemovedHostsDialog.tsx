@@ -85,7 +85,6 @@ export function SshRestoreRemovedHostsDialog({
             size="row"
             kind="failed"
             title={t('emptyState.settings.removedHostsLoadFailed', 'Couldn’t load removed hosts')}
-            className="px-0"
           />
         ) : (
           <div className="scrollbar-sleek max-h-32 overflow-y-auto rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">

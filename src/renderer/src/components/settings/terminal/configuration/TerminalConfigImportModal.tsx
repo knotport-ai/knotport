@@ -228,7 +228,6 @@ export function TerminalConfigImportModal({
                         description={failure.description}
                         details={failure.details}
                         primaryAction={{ retry: true, onClick: () => void onApply() }}
-                        className="px-0"
                       />
                     )
                   })()
@@ -270,7 +269,6 @@ export function TerminalConfigImportModal({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
-                  className="px-0"
                 />
               )
             })()

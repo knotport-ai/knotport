@@ -35,8 +35,8 @@ export function BotGroupTranscriptLoadState({
       aria-label={t('bots.groups.loadingGroup', 'Loading group…')}
       className="space-y-3 py-6"
     >
-      <Skeleton className="h-12 w-3/5 rounded-xl" />
-      <Skeleton className="h-12 w-2/3 rounded-xl" />
+      <Skeleton className="h-12 w-3/5" />
+      <Skeleton className="h-12 w-2/3" />
     </div>
   )
 }

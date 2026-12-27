@@ -79,7 +79,7 @@ export function SshUnrestoredPortRow({
                 kind={failure.kind}
                 title={failure.title}
                 details={failure.details}
-                className="min-h-5 px-0 py-0.5 text-[11px]"
+                className="min-h-5"
               />
             )
           })()

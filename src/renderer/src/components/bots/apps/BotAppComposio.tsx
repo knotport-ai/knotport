@@ -186,8 +186,8 @@ export function ComposioCatalogList({
         aria-label={t('bots.composio.loading', 'Reading Composio’s apps…')}
         className="space-y-2 px-2 py-2"
       >
-        <Skeleton className="h-9 w-full rounded-lg" />
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
       </div>
     )
   }

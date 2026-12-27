@@ -31,7 +31,6 @@ export function ComposioSignInsErrorRow({
       description={failure.description}
       details={failure.details}
       primaryAction={{ retry: true, onClick: onRetry }}
-      className="px-0"
     />
   )
 }
@@ -44,8 +43,8 @@ export function ComposioAppsLoadingSkeleton(): React.JSX.Element {
       aria-label={t('bots.composio.loading', 'Reading Composio’s apps…')}
       className="space-y-2 py-2"
     >
-      <Skeleton className="h-9 w-full rounded-lg" />
-      <Skeleton className="h-9 w-full rounded-lg" />
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
     </div>
   )
 }
@@ -72,7 +71,6 @@ export function ComposioAppsErrorRow({
       description={failure.description}
       details={failure.details}
       primaryAction={{ retry: true, onClick: onRetry }}
-      className="px-0"
     />
   )
 }

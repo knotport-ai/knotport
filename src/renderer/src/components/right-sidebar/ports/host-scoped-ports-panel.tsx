@@ -158,8 +158,8 @@ export function HostScopedPortsPanel({
           aria-label={t('auto.components.right.sidebar.PortsPanel.0d63d94db3', 'Scanning...')}
           className="space-y-2 px-3 py-3"
         >
-          <Skeleton className="h-9 w-full rounded-lg" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
         </div>
       ) : ports.length === 0 ? (
         <div className="flex flex-col items-center justify-center flex-1 px-4 text-center text-muted-foreground">

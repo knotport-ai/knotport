@@ -197,9 +197,9 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
                 aria-label={t('emptyState.start.loadingBots', 'Loading bots')}
                 className="space-y-1.5 px-2 py-1"
               >
-                <Skeleton className="h-9 w-full rounded-lg" />
-                <Skeleton className="h-9 w-full rounded-lg" />
-                <Skeleton className="h-9 w-full rounded-lg" />
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-9 w-full" />
               </div>
             ) : (
               <SidebarBotsEmptyState onNewBot={openNewBot} />

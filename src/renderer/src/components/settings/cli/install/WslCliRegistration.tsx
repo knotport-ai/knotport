@@ -226,7 +226,6 @@ export function WslCliRegistration({
                     busy: loading,
                     onClick: () => void refreshStatus(true)
                   }}
-                  className="px-0"
                 />
               )
             })()

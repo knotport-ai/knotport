@@ -180,9 +180,9 @@ function UnifiedGroupChatRoom({
           aria-label={t('bots.groups.loadingGroup', 'Loading group…')}
           className="flex h-full min-h-0 flex-1 flex-col justify-end gap-3 px-6 py-8"
         >
-          <Skeleton className="h-12 w-3/5 rounded-xl" />
-          <Skeleton className="h-12 w-2/3 rounded-xl" />
-          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-12 w-3/5" />
+          <Skeleton className="h-12 w-2/3" />
+          <Skeleton className="h-10 w-full" />
         </div>
       )
     }

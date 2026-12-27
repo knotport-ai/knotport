@@ -311,8 +311,8 @@ export function ImportBotDialog({
             aria-label={t('emptyState.bots.scanningImportBots', 'Checking this computer for bots')}
             className="space-y-2 py-1"
           >
-            <Skeleton className="h-9 w-full rounded-lg" />
-            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
           </div>
         ) : null}
         {read.status === 'failed'
@@ -337,7 +337,6 @@ export function ImportBotDialog({
                   description={failure.description}
                   details={failure.details}
                   primaryAction={{ retry: true, onClick: read.retry }}
-                  className="px-0"
                 />
               )
             })()
@@ -349,7 +348,6 @@ export function ImportBotDialog({
                 size="row"
                 kind="first-use"
                 title={t('emptyState.bots.noBotsToImport', 'No bots to import yet')}
-                className="px-0"
               />
             ) : null}
             <ImportBotExportFields value={exported} onChange={setExported} />

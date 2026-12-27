@@ -191,7 +191,6 @@ export function TaskFolderRepoCard({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
-                  className="px-3 py-1 text-2xs"
                 />
               )
             })()

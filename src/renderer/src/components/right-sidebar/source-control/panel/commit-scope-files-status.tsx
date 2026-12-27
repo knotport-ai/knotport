@@ -25,7 +25,7 @@ export function CommitScopeFilesStatus({
         )}
         className="px-4 py-1.5"
       >
-        <Skeleton className="h-4 w-40 rounded" />
+        <Skeleton className="h-4 w-40" />
       </div>
     )
   }

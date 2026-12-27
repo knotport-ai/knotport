@@ -229,7 +229,7 @@ export function GitHubAccountSettings({
           aria-label={t('emptyState.bots.loadingGitHub', 'Loading GitHub')}
           className="space-y-2"
         >
-          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full" />
         </div>
       </section>
     )

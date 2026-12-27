@@ -297,8 +297,8 @@ export function AttachAgentDialog({
             aria-label={t('emptyState.settings.loadingAttachPlan', 'Loading attach plan')}
             className="space-y-2 py-2"
           >
-            <Skeleton className="h-9 w-full rounded-lg" />
-            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
           </div>
         )}
         {error ? <DialogError>{error}</DialogError> : null}

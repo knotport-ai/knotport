@@ -133,7 +133,6 @@ export function FolderWorkspaceNestedReposSection({
                         title={failure.title}
                         description={failure.description}
                         details={failure.details}
-                        className="px-0 py-0 text-2xs"
                       />
                     )
                   })()

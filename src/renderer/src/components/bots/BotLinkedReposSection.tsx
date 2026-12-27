@@ -211,7 +211,6 @@ export function BotLinkedReposSection({
             size="row"
             kind="first-use"
             title={t('emptyState.bots.noRepositoriesYet', 'No repositories yet')}
-            className="px-1"
           />
         ) : null}
       </section>

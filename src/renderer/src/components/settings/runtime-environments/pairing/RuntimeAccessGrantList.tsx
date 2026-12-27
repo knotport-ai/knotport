@@ -134,15 +134,14 @@ export function RuntimeAccessGrantList({
           aria-label={t('emptyState.settings.loadingActiveLinks', 'Loading active links')}
           className="space-y-2 py-1"
         >
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : grants.length === 0 ? (
         <EmptyState
           size="row"
           kind="first-use"
           title={t('emptyState.settings.noActiveLinks', 'No active links yet')}
-          className="px-0"
         />
       ) : (
         // Why: links pile up over time; past 3 the list scrolls under a fixed heading. Up to 3

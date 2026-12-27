@@ -97,7 +97,7 @@ function CommitFilesBody({
         aria-label={t('emptyState.rightSidebar.loadingFiles', 'Loading files')}
         className="py-1.5 pl-9 pr-3"
       >
-        <Skeleton className="h-4 w-36 rounded" />
+        <Skeleton className="h-4 w-36" />
       </div>
     )
   }
@@ -117,7 +117,6 @@ function CommitFilesBody({
         description={failure.description}
         details={failure.details}
         primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
-        className="py-1 pl-9 pr-3 text-[11px]"
       />
     )
   }

@@ -309,8 +309,8 @@ export function SparsePresetSettingsSection({
               )}
               className="space-y-2 py-2"
             >
-              <Skeleton className="h-9 w-full rounded-lg" />
-              <Skeleton className="h-9 w-full rounded-lg" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
             </div>
           )
         ) : sortedPresets.length === 0 && !draft ? (

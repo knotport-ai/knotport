@@ -226,8 +226,8 @@ export function BotMemoryHistory({
         aria-label={t('emptyState.settings.loadingHistory', 'Loading history')}
         className="space-y-2 py-1"
       >
-        <Skeleton className="h-9 w-full rounded-lg" />
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
       </div>
     )
   }

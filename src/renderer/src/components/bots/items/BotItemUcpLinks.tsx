@@ -81,7 +81,7 @@ function BotItemUcpOrder({
         aria-busy="true"
         aria-label={t('bots.items.ucp.loadingOrder', 'Loading the order…')}
       >
-        <Skeleton className="my-1 h-6 w-44 rounded" />
+        <Skeleton className="my-1 h-6 w-44" />
       </div>
     )
   }
@@ -101,7 +101,6 @@ function BotItemUcpOrder({
           description={failure.description}
           details={failure.details}
           primaryAction={{ retry: true, busy: retrying, onClick: () => void load() }}
-          className="px-0 py-1 text-2xs"
         />
       </div>
     )

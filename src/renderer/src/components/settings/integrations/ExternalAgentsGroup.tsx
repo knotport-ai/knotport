@@ -51,8 +51,8 @@ export function ExternalAgentsGroup({
           aria-label={t('emptyState.settings.loadingExternalAgents', 'Loading external agents')}
           className="space-y-2 py-2"
         >
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : clients.length === 0 ? (
         <div className="py-2">

@@ -141,7 +141,7 @@ export function LinearAccountSettings({
           aria-label={t('emptyState.bots.loadingLinear', 'Loading Linear')}
           className="space-y-2"
         >
-          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full" />
         </div>
       </section>
     )

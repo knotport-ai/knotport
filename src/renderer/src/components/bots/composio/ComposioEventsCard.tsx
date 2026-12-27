@@ -126,7 +126,7 @@ export function ComposioEventsCardView({
                   description={failure.description}
                   details={failure.details}
                   primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
-                  className="mt-1 px-0 py-1"
+                  className="mt-1"
                 />
               )
             })()

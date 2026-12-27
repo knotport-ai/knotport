@@ -71,8 +71,8 @@ export function DiscoveredMcpGroup({
           )}
           className="space-y-2 py-2"
         >
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ) : (
         <>

@@ -116,7 +116,6 @@ function ExtensionRow({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
-                  className="px-0 py-1"
                 />
               )
             })()

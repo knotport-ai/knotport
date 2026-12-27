@@ -73,8 +73,8 @@ export function BotSidebarList({
         aria-label={t('bots.chats.loading', 'Loading chats…')}
         className="space-y-1.5 px-1 py-1"
       >
-        <Skeleton className="h-5 w-36 rounded" />
-        <Skeleton className="h-5 w-28 rounded" />
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-5 w-28" />
       </div>
     )
   }
@@ -89,7 +89,7 @@ export function BotSidebarList({
             : t('emptyState.bots.chatsLoadFailed', 'Couldn’t load chats')
         }
         primaryAction={{ retry: true, onClick: chatTree.retry }}
-        className="min-h-7 px-1 py-1 text-2xs"
+        className="min-h-7"
       />
     ) : null
   if (chatTree.chats.length > 0) {
@@ -121,7 +121,7 @@ export function BotSidebarList({
           size="row"
           kind="first-use"
           title={t('emptyState.bots.noChatsYet', 'No chats yet')}
-          className="min-h-7 px-1 py-1 text-2xs"
+          className="min-h-7"
         />
       )
     )
