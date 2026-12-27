@@ -1,5 +1,6 @@
 import React from 'react'
 import { ArrowUp, RefreshCw, Settings2, type LucideIcon } from 'lucide-react'
+import { DuotoneGitBranch } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -207,10 +208,76 @@ export function CompareUnavailable({
   onRetry: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const changeBaseRefAllowed =
-    summary.status === 'invalid-base' ||
-    summary.status === 'no-merge-base' ||
-    summary.status === 'error'
+  const changeBaseAction = {
+    label: t('auto.components.right.sidebar.SourceControl.476b77745b', 'Change Base Ref'),
+    onClick: onChangeBaseRef
+  }
+
+  if (summary.status === 'no-merge-base') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t(
+            'emptyState.rightSidebar.compareNoMergeBase',
+            'No common history with {{ref}}',
+            { ref: summary.baseRef }
+          )}
+          description={t(
+            'emptyState.rightSidebar.compareNoMergeBaseDescription',
+            'Pick a base branch that shares history with this branch.'
+          )}
+          primaryAction={changeBaseAction}
+        />
+      </div>
+    )
+  }
+
+  if (summary.status === 'invalid-base') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t(
+            'emptyState.rightSidebar.compareInvalidBase',
+            'Base ref {{ref}} wasn’t found',
+            { ref: summary.baseRef }
+          )}
+          description={t(
+            'emptyState.rightSidebar.compareInvalidBaseDescription',
+            'Choose another base ref to compare against.'
+          )}
+          primaryAction={changeBaseAction}
+        />
+      </div>
+    )
+  }
+
+  if (summary.status === 'unborn-head') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t(
+            'emptyState.rightSidebar.compareUnbornHead',
+            'No commits on this branch yet'
+          )}
+          description={t(
+            'emptyState.rightSidebar.compareUnbornHeadDescription',
+            'Make a first commit to compare changes against {{ref}}.',
+            { ref: summary.baseRef }
+          )}
+          primaryAction={{ retry: true, onClick: onRetry }}
+        />
+      </div>
+    )
+  }
 
   const failure = describeLoadFailure(summary.errorMessage ?? null, summary.baseRef, t, {
     title: t('emptyState.rightSidebar.compareFailed', 'Couldn’t compare with {{ref}}', {
@@ -228,18 +295,7 @@ export function CompareUnavailable({
         description={failure.description}
         details={failure.details}
         primaryAction={{ retry: true, onClick: onRetry }}
-        secondaryAction={
-          changeBaseRefAllowed
-            ? {
-                label: t(
-                  'auto.components.right.sidebar.SourceControl.476b77745b',
-                  'Change Base Ref'
-                ),
-                tone: 'ghost',
-                onClick: onChangeBaseRef
-              }
-            : undefined
-        }
+        secondaryAction={{ ...changeBaseAction, tone: 'ghost' }}
       />
     </div>
   )

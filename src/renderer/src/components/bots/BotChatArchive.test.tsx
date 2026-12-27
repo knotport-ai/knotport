@@ -246,6 +246,8 @@ describe('History › Archived', () => {
     )
     await waitFor(() => expect(screen.queryByText('Old plan')).toBeNull())
     expect(screen.getByText('No chats match these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await screen.findByText('Ended draft')
   })
 
   it('keeps an archived chat restorable when a search finds it', async () => {

@@ -78,6 +78,8 @@ export function useUnifiedGroupChat(
   const [loadingInitial, setLoadingInitial] = useState(() => initialCached === null)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [reloadCount, setReloadCount] = useState(0)
   const loadingEarlierRef = useRef(false)
   const hasLoadedOlderRef = useRef(false)
   const tailPagingRef = useRef<{ hasMore: boolean; nextBeforeSequence: number | null }>({
@@ -139,9 +141,11 @@ export function useUnifiedGroupChat(
             setTailMessages([])
           }
           setError(chatErrorSentence(res.error))
+          setLoadError(res.error)
           return
         }
         setError(null)
+        setLoadError(null)
         setLoadedGroup((prev) => shareStructure(prev, res.value.conversation))
         setTailMessages((prev) => shareStructure(prev, res.value.messages))
         store.setCachedGroupHistory(conversationId, res.value)
@@ -154,17 +158,25 @@ export function useUnifiedGroupChat(
           setNextBeforeSeq(res.value.nextBeforeSequence)
         }
       },
-      () => {
+      (caught: unknown) => {
         if (!cancelled) {
           setLoadingInitial(false)
           setError(chatErrorSentence({ kind: 'unreachable' }))
+          setLoadError(caught ?? { code: 'UNAVAILABLE' })
         }
       }
     )
     return () => {
       cancelled = true
     }
-  }, [store, conversationId, ready, convRevision])
+  }, [store, conversationId, ready, convRevision, reloadCount])
+
+  const reloadHistory = useCallback(() => {
+    setError(null)
+    setLoadError(null)
+    setLoadingInitial(true)
+    setReloadCount((count) => count + 1)
+  }, [])
 
   useConversationReadCursor(store.api, conversationId, visible && windowFocused, summary)
 
@@ -298,6 +310,8 @@ export function useUnifiedGroupChat(
     loadingEarlier,
     hasMore,
     error,
+    loadError,
+    reloadHistory,
     loadEarlier,
     hasOlderLoaded: olderBySeq.size > 0,
     trimOlderHistory

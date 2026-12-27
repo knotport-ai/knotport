@@ -7,8 +7,9 @@ import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSet
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { useTranslate } from '@/i18n/use-translate'
-import { useHostBots } from '@/lib/bot-catalog'
+import { useHostBots, useHostBotsListed } from '@/lib/bot-catalog'
 import { useBotHostKnotportAccount } from '@/lib/bot-host-knotport-account'
 import { useBotHostNeedsBot } from '@/lib/bot-host-page'
 import { botHostNeedsBotMessage } from '@/components/bots/bot-host-copy'
@@ -107,9 +108,29 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
 }
 
 /** The computer's bots, each opening its settings in place of this list. */
-function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
+function ComputerBots({
+  computer,
+  needsBot = false
+}: {
+  computer: BotSettingsComputer
+  needsBot?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const bots = useHostBots(computer.hostId)
+  const listed = useHostBotsListed(computer.hostId)
+  if (!computer.local && !listed && bots.length === 0) {
+    return (
+      <SettingsInsetGroup>
+        <div
+          role="status"
+          aria-label={t('emptyState.start.loadingBots', 'Loading bots')}
+          className="space-y-2 p-3"
+        >
+          <Skeleton className="h-8 w-full" />
+        </div>
+      </SettingsInsetGroup>
+    )
+  }
   if (bots.length === 0) {
     return (
       <SettingsInsetGroup>
@@ -117,6 +138,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
           size="row"
           kind="first-use"
           title={t('emptyState.start.noBots', 'No bots yet')}
+          description={needsBot ? botHostNeedsBotMessage(computer.name) : undefined}
         />
       </SettingsInsetGroup>
     )
@@ -218,13 +240,8 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
   const needsBot = useBotHostNeedsBot(computer.hostId)
   return (
     <SettingsGroup icon={Server} title={host} detail={useServerAccountLine(computer)}>
-      {needsBot ? (
-        <p role="status" className="text-settings-detail text-muted-foreground">
-          {botHostNeedsBotMessage(host)}
-        </p>
-      ) : null}
       <ServerEnableRow hostId={computer.hostId} host={host} />
-      <ComputerBots computer={computer} />
+      <ComputerBots computer={computer} needsBot={needsBot} />
       <PairedHostServerAccessSwitches hostId={computer.hostId} />
     </SettingsGroup>
   )
@@ -260,17 +277,10 @@ function LocalPairedServers(): React.JSX.Element | null {
 
 /** This computer's group: its bots and paired server access; app connections live in Integrations. */
 function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
-  const t = useTranslate()
-  const bots = useHostBots(computer.hostId)
   const email = useAppStore((state) => state.knotportProfileAuthStatus?.cloud?.email ?? null)
   return (
     <SettingsGroup icon={Laptop} title={computer.name} detail={email}>
       <ComputerBots computer={computer} />
-      {bots.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t('settings.bots.noBotsOnComputer', 'No bots on this computer yet.')}
-        </p>
-      ) : null}
       <LocalPairedServers />
     </SettingsGroup>
   )

@@ -56,6 +56,9 @@ export type UnifiedGroupChatViewProps = {
   onDraftChange?: (draft: string) => void
   nowMs?: number
   hasMore?: boolean
+  loadingInitial?: boolean
+  loadError?: unknown
+  onRetryLoad?: () => void
   loadingEarlier?: boolean
   onLoadEarlier?: () => void
   hasOlderLoaded?: boolean

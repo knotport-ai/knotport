@@ -74,6 +74,9 @@ export function UnifiedGroupChatView({
   onDraftChange,
   nowMs,
   hasMore = false,
+  loadingInitial = false,
+  loadError = null,
+  onRetryLoad,
   loadingEarlier = false,
   onLoadEarlier,
   hasOlderLoaded = false,
@@ -272,6 +275,9 @@ export function UnifiedGroupChatView({
                 delegations={activeThread ? NO_DELEGATIONS : delegations}
                 nowMs={nowMs}
                 hasMore={activeThread ? false : hasMore}
+                loadingInitial={activeThread ? false : loadingInitial}
+                loadError={activeThread ? null : loadError}
+                onRetryLoad={activeThread ? undefined : onRetryLoad}
                 loadingEarlier={loadingEarlier}
                 onLoadEarlier={onLoadEarlier}
                 highlightedMessageId={interactions.highlightedMessageId}

@@ -6,6 +6,7 @@ import { BotGroupTranscriptLoadState } from './BotGroupTranscriptLoadState'
 import { BotItemUcpLinks, type BotItemUcpPorts } from './items/BotItemUcpLinks'
 import { BotShareOfflineRow } from './sharing/BotShareDialog'
 import { ComposioAppsErrorRow, ComposioSignInsErrorRow } from './composio/ComposioCatalogStates'
+import { BotWslSetupCard } from './BotWslSetupCard'
 
 describe('Bots empty, loading, and failure states', () => {
   afterEach(() => {
@@ -87,5 +88,29 @@ describe('Bots empty, loading, and failure states', () => {
     expect(retryButtons).toHaveLength(3)
     fireEvent.click(retryButtons[0]!)
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders both Try again and Choose another computer on BotWslSetupCard failure', () => {
+    const onRetry = vi.fn()
+    const onChooseAnother = vi.fn()
+    render(
+      <BotWslSetupCard
+        state={{
+          phase: 'failed',
+          distro: { name: 'Ubuntu', state: 'stopped', version: 2, isDefault: true },
+          message: 'wsl exited with code 1',
+          detail: 'token=sk-reviewfake0123456789abcdefXYZ'
+        }}
+        onCancel={() => undefined}
+        onRetry={onRetry}
+        onChooseAnother={onChooseAnother}
+      />
+    )
+    expect(screen.getByText('Couldn’t set up Ubuntu')).toBeTruthy()
+    expect(screen.queryByText(/sk-reviewfake/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose another computer' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onChooseAnother).toHaveBeenCalledTimes(1)
   })
 })

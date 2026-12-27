@@ -6,6 +6,7 @@ import { CommitScopeFilesStatus } from './source-control/panel/commit-scope-file
 import { GitHistoryCommitFiles } from './source-control/sync/git-history-commit-files'
 import { PortScanErrorCard } from './ports/PortScanErrorCard'
 import { AiVaultLoadErrorState } from './ai-vault/panel/AiVaultLoadErrorState'
+import { CompareUnavailable } from './source-control/sync/compare-summary'
 
 describe('Right sidebar empty, loading, and failure states', () => {
   afterEach(() => {
@@ -98,5 +99,70 @@ describe('Right sidebar empty, loading, and failure states', () => {
     fireEvent.click(retryButtons[1]!)
     expect(onRetryPorts).toHaveBeenCalledTimes(1)
     expect(onRetryVault).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders CompareUnavailable with Change Base Ref only for non-error statuses and both actions for errors', () => {
+    const onChangeBaseRef = vi.fn()
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <CompareUnavailable
+        summary={{
+          baseRef: 'origin/main',
+          baseOid: null,
+          compareRef: 'HEAD',
+          headOid: 'abc',
+          mergeBase: null,
+          changedFiles: 0,
+          status: 'no-merge-base'
+        }}
+        onChangeBaseRef={onChangeBaseRef}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.getByText('No common history with origin/main')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change Base Ref' }))
+    expect(onChangeBaseRef).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <CompareUnavailable
+        summary={{
+          baseRef: 'origin/missing',
+          baseOid: null,
+          compareRef: 'HEAD',
+          headOid: 'abc',
+          mergeBase: null,
+          changedFiles: 0,
+          status: 'invalid-base'
+        }}
+        onChangeBaseRef={onChangeBaseRef}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.getByText('Base ref origin/missing wasn’t found')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+
+    rerender(
+      <CompareUnavailable
+        summary={{
+          baseRef: 'origin/main',
+          baseOid: null,
+          compareRef: 'HEAD',
+          headOid: 'abc',
+          mergeBase: null,
+          changedFiles: 0,
+          status: 'error',
+          errorMessage: 'fatal: git diff failed'
+        }}
+        onChangeBaseRef={onChangeBaseRef}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.getByText('Couldn’t compare with origin/main')).toBeTruthy()
+    expect(screen.queryByText(/fatal: git diff failed/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change Base Ref' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onChangeBaseRef).toHaveBeenCalledTimes(2)
   })
 })

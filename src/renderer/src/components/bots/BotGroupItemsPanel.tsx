@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import { ListChecks } from 'lucide-react'
-import { DuotoneUsers } from '@/components/icons/duotone-icons'
+import { DuotoneBot } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { LazyBotGroupMembersDialog } from './lazy-bot-dialogs'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { refreshBots } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -53,6 +54,7 @@ function botNames(bots: readonly Bot[], t: Translate): string {
 
 export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.Element {
   const t = useTranslate()
+  const [managingMembers, setManagingMembers] = useState(false)
   const [heldKey, setHeldKey] = useState<string | null>(null)
   const members = useBotGroupMembers(group, heldKey)
   const membersState = useBotGroupMembersState(group, members)
@@ -207,8 +209,12 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
           <EmptyState
             size="card"
             kind="first-use"
-            picture={<DuotoneUsers size={22} />}
+            picture={<DuotoneBot size={22} />}
             title={t('emptyState.bots.noBotsInGroup', 'No bots in this group yet')}
+            primaryAction={{
+              label: t('bots.groups.manageMembers', 'Manage members'),
+              onClick: () => setManagingMembers(true)
+            }}
           />
         </div>
       )
@@ -362,6 +368,15 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
           </fieldset>
         </div>
       )}
+      {managingMembers ? (
+        <Suspense fallback={null}>
+          <LazyBotGroupMembersDialog
+            group={unifiedGroup ? undefined : group}
+            unifiedGroup={unifiedGroup ?? undefined}
+            onClose={() => setManagingMembers(false)}
+          />
+        </Suspense>
+      ) : null}
     </BotGroupFacePicturesContext.Provider>
   )
 }

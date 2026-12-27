@@ -111,9 +111,22 @@ function ConnectPanel({ target }: { target: RuntimeClientTarget }): React.JSX.El
   const signInOpens = useGoogleSignInOpens(target)
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium">
-        {t('bots.google.appAdded', 'Your team’s Google app is added')}
-      </p>
+      <EmptyState
+        size="card"
+        kind="first-use"
+        picture={<GoogleIcon className="size-5" />}
+        title={t('emptyState.bots.noGoogleAccounts', 'No Google accounts yet')}
+        description={t('bots.google.appAdded', 'Your team’s Google app is added')}
+        primaryAction={
+          signInOpens && signIn.state.kind !== 'waiting'
+            ? {
+                label: t('bots.google.connect', 'Connect Google'),
+                busy: choices.length === 0,
+                onClick: () => void signIn.connect(choices)
+              }
+            : undefined
+        }
+      />
       <GoogleServicePicker value={choices} onChange={setChoices} />
       {signIn.state.kind === 'waiting' ? (
         <GoogleSignInWaiting
@@ -121,22 +134,9 @@ function ConnectPanel({ target }: { target: RuntimeClientTarget }): React.JSX.El
           onCancel={signIn.cancel}
           onNewApp={setup.newApp}
         />
-      ) : (
-        <div className="space-y-2">
-          {signIn.state.kind === 'failed' ? (
-            <GoogleSignInFailed error={signIn.state.error} onNewApp={setup.newApp} />
-          ) : null}
-          {signInOpens ? (
-            <Button
-              size="sm"
-              disabled={choices.length === 0}
-              onClick={() => void signIn.connect(choices)}
-            >
-              {t('bots.google.connect', 'Connect Google')}
-            </Button>
-          ) : null}
-        </div>
-      )}
+      ) : signIn.state.kind === 'failed' ? (
+        <GoogleSignInFailed error={signIn.state.error} onNewApp={setup.newApp} />
+      ) : null}
       {setup.notices}
     </div>
   )

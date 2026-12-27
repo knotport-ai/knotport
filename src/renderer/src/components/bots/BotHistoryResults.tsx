@@ -51,7 +51,8 @@ export function useBotHistory(
   bot: Bot,
   chats: BotChatTreeChat[],
   query: string,
-  pick: BotChatPersonPick
+  pick: BotChatPersonPick,
+  onClearPersonPick?: () => void
 ) {
   const [history, setHistory] = useState<'all' | 'archive' | 'ended'>('all')
   const [steps, setSteps] = useState(0)
@@ -151,7 +152,9 @@ export function useBotHistory(
   const hasActiveFilter = history !== 'all' || person !== undefined
   const clearFilters = useCallback((): void => {
     setHistory('all')
-  }, [])
+    setSteps(0)
+    onClearPersonPick?.()
+  }, [onClearPersonPick])
   return {
     history,
     setHistory,
@@ -226,14 +229,10 @@ export function BotHistoryResults({
             size="row"
             kind="no-results"
             title={t('emptyState.bots.noChatsMatchFilters', 'No chats match these filters')}
-            primaryAction={
-              results.history !== 'all'
-                ? {
-                    label: t('emptyState.clearFilters', 'Clear filters'),
-                    onClick: clearFilters
-                  }
-                : undefined
-            }
+            primaryAction={{
+              label: t('emptyState.clearFilters', 'Clear filters'),
+              onClick: clearFilters
+            }}
           />
         ) : (
           <p className={NOTE}>

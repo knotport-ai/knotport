@@ -11,6 +11,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { capBotWorkspaceLines } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { botChatViewer } from './bot-chat-viewer'
+import { openBotChats } from './open-bot-chats'
 import { BotSidebarChats } from './BotSidebarChats'
 import type { BotChatTree } from './use-bot-chat-tree'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
@@ -80,17 +81,23 @@ export function BotSidebarList({
   }
   const recovery =
     chatTree.state === 'failed' || chatTree.refreshFailed || chatTree.tabsUnavailable ? (
-      <EmptyState
-        size="row"
-        kind="failed"
-        title={
-          chatTree.tabsUnavailable
-            ? t('bots.chats.tabsUnavailable', "Couldn't refresh tabs.")
-            : t('emptyState.bots.chatsLoadFailed', 'Couldn’t load chats')
-        }
-        primaryAction={{ retry: true, onClick: chatTree.retry }}
-        className="min-h-7"
-      />
+      <div className="space-y-0.5">
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={
+            chatTree.tabsUnavailable
+              ? t('bots.chats.tabsUnavailable', "Couldn't refresh tabs.")
+              : t('emptyState.bots.chatsLoadFailed', 'Couldn’t load chats')
+          }
+          primaryAction={{ retry: true, onClick: chatTree.retry }}
+        />
+        <div className="px-3 pb-1">
+          <Button variant="link" size="inlineText" onClick={() => openBotChats(bot)}>
+            {t('bots.chats.all', 'All chats')}
+          </Button>
+        </div>
+      </div>
     ) : null
   if (chatTree.chats.length > 0) {
     return (
@@ -114,17 +121,19 @@ export function BotSidebarList({
       </>
     )
   }
-  if (workspaces.length === 0 || !showUnassigned) {
+  if (workspaces.length === 0) {
     return (
       recovery ?? (
         <EmptyState
           size="row"
           kind="first-use"
           title={t('emptyState.bots.noChatsYet', 'No chats yet')}
-          className="min-h-7"
         />
       )
     )
+  }
+  if (!showUnassigned) {
+    return recovery
   }
   const capped = capBotWorkspaceLines(workspaces, activeLine)
   const shown = showAllWorkspaces ? workspaces : capped.visible

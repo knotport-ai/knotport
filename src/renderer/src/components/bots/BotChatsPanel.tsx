@@ -108,7 +108,8 @@ export function BotChatsTab({
     const frame = requestAnimationFrame(() => field.current?.focus())
     return () => cancelAnimationFrame(frame)
   }, [selected, target])
-  const results = useBotHistory(bot, chats, query, pick)
+  const clearPersonPick = (): void => setPick({ kind: 'everyone' })
+  const results = useBotHistory(bot, chats, query, pick, clearPersonPick)
   const { history, setHistory, setSteps, searching } = results
   const searchLabel = own
     ? t('bots.chats.searchOwn', 'Search your chats')

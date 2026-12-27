@@ -388,7 +388,7 @@ export function BotGroupChat({
             isWorking={working}
             canSend={Boolean(group)}
             onStop={() => stop()}
-            notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
+            notices={data && error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
           />
         </NativeChatDock>
       </NativeChatSurface>
