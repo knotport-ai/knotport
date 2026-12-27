@@ -131,9 +131,9 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.tooLarge', '{{thing}} is too large to show', {
-              thing: capitalizeSentenceStart(thing)
-            }),
+          : capitalizeSentenceStart(
+              t('emptyState.noAccess.tooLarge', '{{thing}} is too large to show', { thing })
+            ),
         description:
           options?.tooLargeDescription ??
           t('emptyState.failed.tooLarge', 'It exceeds the size limit Knotport can display here.'),

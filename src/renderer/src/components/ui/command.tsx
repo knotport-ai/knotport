@@ -16,6 +16,7 @@ import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { useImeTextFieldProps } from '@/lib/text-input/ime/ime-text-field'
 import { isCommandInputCaretKey } from '@/lib/keyboard/command-input-caret-keys'
 import { DialogOverlay } from '@/components/ui/dialog'
+import { CommandEmpty } from './command-empty'
 import { pill } from './command-input-clear-button'
 import { observeCommandPaletteScrollbarGutter } from './command-palette-gutter'
 import {
@@ -311,8 +312,6 @@ function CommandList({
     />
   )
 }
-
-import { CommandEmpty } from './command-empty'
 
 function CommandGroup({
   className,

@@ -9,7 +9,6 @@ import {
 } from '../../task-page-source-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { TaskPageGitHubEmptyState, TaskPageGitHubSkeleton } from './TaskPageGitHubEmptyState'
 import { TaskPageGitHubRows } from './Rows'
@@ -152,13 +151,6 @@ export function TaskPageGitHubList({
                 <EmptyState
                   size="page"
                   kind={failure.kind}
-                  picture={
-                    failure.kind === 'no-access' ? (
-                      <DuotoneLockKeyhole size={48} />
-                    ) : (
-                      <DuotoneAlertTriangle size={48} />
-                    )
-                  }
                   title={failure.title}
                   description={failure.description}
                   secondaryAction={{

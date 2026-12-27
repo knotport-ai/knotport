@@ -1,6 +1,7 @@
 import './empty-state.css'
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight, Hourglass, RotateCw } from 'lucide-react'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
 import { useTranslate } from '@/i18n/use-translate'
@@ -233,6 +234,20 @@ function NoResultsKindAnnouncer(): React.JSX.Element {
  * Live regions cover only the title and description (never controls, Details, or Copy), and
  * `no-results` announces once on kind entry instead of on every keystroke.
  */
+function defaultPictureForKind(kind: EmptyStateKind, size: EmptyStateSize): React.ReactNode {
+  if (size !== 'page' && size !== 'card') {
+    return undefined
+  }
+  const iconSize = size === 'page' ? 48 : 22
+  if (kind === 'no-access') {
+    return <DuotoneLockKeyhole size={iconSize} />
+  }
+  if (kind === 'failed') {
+    return <DuotoneAlertTriangle size={iconSize} />
+  }
+  return undefined
+}
+
 export function EmptyState({
   size = 'page',
   kind = 'first-use',
@@ -250,6 +265,7 @@ export function EmptyState({
   className
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
+  const resolvedPicture = picture !== undefined ? picture : defaultPictureForKind(kind, size)
   const isNoResults = kind === 'no-results'
   const showDetails = kind === 'failed' && Boolean(details)
   const surfaceStyle = surfaceVar
@@ -337,14 +353,14 @@ export function EmptyState({
       >
         {isNoResults ? <NoResultsKindAnnouncer /> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {picture ? (
+          {resolvedPicture ? (
             <div
               data-empty-state-tile=""
               data-empty-state-picture={tone}
               aria-hidden
               className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner [&_svg]:size-[22px]"
             >
-              {picture}
+              {resolvedPicture}
             </div>
           ) : null}
           <div role={isNoResults ? undefined : 'status'} className="min-w-[140px] flex-1">
@@ -390,13 +406,13 @@ export function EmptyState({
       {isNoResults ? <NoResultsKindAnnouncer /> : null}
       <div className="min-h-4 flex-[2]" aria-hidden />
       <div className="flex w-full max-w-sm flex-col items-center">
-        {picture ? (
+        {resolvedPicture ? (
           <div
             data-empty-state-picture={tone}
             aria-hidden
             className="mb-3.5 flex items-center justify-center"
           >
-            {picture}
+            {resolvedPicture}
           </div>
         ) : null}
         <div role={isNoResults ? undefined : 'status'} className="flex flex-col items-center">

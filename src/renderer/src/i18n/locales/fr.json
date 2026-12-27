@@ -32712,7 +32712,7 @@
     "noAccess": {
       "forbidden": "Vous n’avez pas accès à {{thing}}",
       "signIn": "Connectez-vous pour voir {{thing}}",
-      "tooLarge": "{{thing}} est trop volumineux pour être affiché"
+      "tooLarge": "Impossible d’afficher {{thing}} : taille trop élevée"
     },
     "nothingLost": "Rien n’a été perdu.",
     "people": {

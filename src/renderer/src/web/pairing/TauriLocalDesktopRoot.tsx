@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -134,13 +133,6 @@ export function TauriLocalDesktopRoot({
       <EmptyState
         size="page"
         kind={failure.kind}
-        picture={
-          failure.kind === 'no-access' ? (
-            <DuotoneLockKeyhole size={48} />
-          ) : (
-            <DuotoneAlertTriangle size={48} />
-          )
-        }
         title={failure.title}
         description={failure.description}
         secondaryAction={{

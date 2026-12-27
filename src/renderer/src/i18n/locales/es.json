@@ -32722,7 +32722,7 @@
     "noAccess": {
       "forbidden": "No tienes acceso a {{thing}}",
       "signIn": "Inicia sesión para ver {{thing}}",
-      "tooLarge": "{{thing}} es demasiado grande para mostrarlo"
+      "tooLarge": "Demasiado grande para mostrar {{thing}}"
     },
     "nothingLost": "No se perdió nada.",
     "people": {

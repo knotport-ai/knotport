@@ -32537,7 +32537,7 @@
       "loadingGoals": "Hedefler yükleniyor"
     },
     "chat": {
-      "conversationNoun": "konuşmayı",
+      "conversationNoun": "bu konuşma",
       "loadFailed": "Konuşma yüklenemedi",
       "loadFailedDescription": "Konuşma dökümü okunamadı; hiçbir veri kaybolmadı.",
       "openTerminal": "Terminali aç"
@@ -32572,9 +32572,9 @@
     },
     "github": {
       "itemLoadFailed": "Bu öğe yüklenemedi",
-      "itemNoun": "bu öğeyi",
+      "itemNoun": "bu öğe",
       "prLoadFailed": "Bu pull request yüklenemedi",
-      "prNoun": "bu pull request’i",
+      "prNoun": "bu pull request",
       "repoIssuesLoadFailed": "{{owner}}/{{repo}} sorunları yüklenemedi",
       "sourceNotFound": "{{label}} için GitHub kaynağı bulunamadı",
       "unreachable": "GitHub’a ulaşılamadı",
@@ -32583,7 +32583,7 @@
       "workLoadFailed": "GitHub işleri yüklenemedi",
       "workNoMatch": "“{{query}}” ile eşleşen GitHub işi yok",
       "workNoMatchDescription": "Sorguyu değiştirin veya temizleyin.",
-      "workNoun": "GitHub işlerini",
+      "workNoun": "GitHub işleri",
       "itemUnidentified": "Bu GitHub öğesi tanımlanamadı. Görevler bölümünden tekrar açın.",
       "loadingWork": "GitHub öğeleri yükleniyor",
       "workNoMatchFilters": "Bu filtrelerle eşleşen GitHub öğesi yok",
@@ -32670,7 +32670,7 @@
     },
     "web": {
       "connectFailed": "Bu Knotport sunucusuna bağlanılamadı",
-      "serverNoun": "bu Knotport sunucusunu"
+      "serverNoun": "bu Knotport sunucusu"
     },
     "webhooks": {
       "callsLoadFailed": "Son çağrılar yüklenemedi",
@@ -32678,7 +32678,7 @@
       "noCalls": "Henüz çağrı yok"
     },
     "privateChat": {
-      "messageNoun": "mesajı",
+      "messageNoun": "mesaj",
       "sendFailed": "Mesaj gönderilemedi",
       "sendFailedDescription": "Mesaj gönderilemedi. Tekrar deneyin.",
       "tooLarge": "Bu mesaj gönderilemeyecek kadar büyük."

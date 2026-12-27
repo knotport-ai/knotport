@@ -47,7 +47,10 @@ describe('describeLoadFailure', () => {
         'GitHub work is too large to show'
       ],
       [{ status: 429, message: 'Too Many Requests' }, 'rate-limited', 'Couldn’t load GitHub work'],
-      [{ status: 503, message: 'Service Unavailable' }, 'unreachable', 'Couldn’t load GitHub work'],
+      [{ status: 500, message: 'Internal Server Error' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 502, message: 'Bad Gateway' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 503, message: 'Service Unavailable' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 504, message: 'Gateway Timeout' }, 'timeout', 'Couldn’t load GitHub work'],
       [new Error('Unexpected JSON token at position 4'), 'generic', 'Couldn’t load GitHub work']
     ]
 
@@ -142,14 +145,62 @@ describe('describeLoadFailure', () => {
     ).toBe('unreachable')
   })
 
-  it('capitalises sentence-initial nouns on too-large, preserves caller titles for send/connect/start, and redacts secrets', () => {
+  it('never advises checking the connection on 5xx server errors and detects structured 403 rate limits', () => {
+    for (const status of [500, 502, 503, 505]) {
+      const result = describeLoadFailure({ status, message: `HTTP ${status}` }, 'GitHub work', t)
+      expect(result.failureClass).toBe('generic')
+      expect(result.description).not.toMatch(/connection/i)
+    }
+
+    const rateLimit403 = describeLoadFailure(
+      {
+        status: 403,
+        headers: { 'x-ratelimit-remaining': '0' },
+        message: 'API rate limit exceeded'
+      },
+      'GitHub work',
+      t
+    )
+    expect(rateLimit403.failureClass).toBe('rate-limited')
+    expect(rateLimit403.description).not.toMatch(/permissions|connection/i)
+
+    const retryAfter403 = describeLoadFailure(
+      {
+        status: 403,
+        response: { headers: new Headers({ 'Retry-After': '60' }) },
+        message: 'Secondary rate limit'
+      },
+      'GitHub work',
+      t
+    )
+    expect(retryAfter403.failureClass).toBe('rate-limited')
+
+    const plain403 = describeLoadFailure(
+      { status: 403, message: 'API rate limit exceeded without headers' },
+      'GitHub work',
+      t
+    )
+    expect(plain403.failureClass).toBe('forbidden')
+  })
+
+  it('capitalises sentence-initial nouns on too-large without capitalising mid-sentence nouns', () => {
     const itemTooLarge = describeLoadFailure(
       { status: 413, message: 'Payload too large' },
-      'this item',
+      'this conversation',
       t,
-      { title: 'Couldn’t load this item' }
+      { title: 'Couldn’t load conversation' }
     )
-    expect(itemTooLarge.title).toBe('This item is too large to show')
+    expect(itemTooLarge.title).toBe('This conversation is too large to show')
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub implementing Translate for non-English mid-sentence template
+    const ruT = ((_key: string, _fallback: string, vars?: Record<string, unknown>) =>
+      `Слишком большой размер, чтобы показать ${String(vars?.thing ?? '')}`) as Translate
+    const midSentenceTooLarge = describeLoadFailure(
+      { status: 413, message: 'Payload too large' },
+      'эту беседу',
+      ruT
+    )
+    expect(midSentenceTooLarge.title).toBe('Слишком большой размер, чтобы показать эту беседу')
 
     const sendUnauth = describeLoadFailure({ status: 401, message: 'Unauthorized' }, 'message', t, {
       title: 'Couldn’t send message',

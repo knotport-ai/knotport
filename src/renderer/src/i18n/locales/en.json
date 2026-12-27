@@ -36933,7 +36933,7 @@
       "loadingGoals": "Loading goals"
     },
     "chat": {
-      "conversationNoun": "conversation",
+      "conversationNoun": "this conversation",
       "loadFailed": "Couldn’t load conversation",
       "loadFailedDescription": "The transcript couldn’t be read; nothing was lost.",
       "openTerminal": "Open terminal"

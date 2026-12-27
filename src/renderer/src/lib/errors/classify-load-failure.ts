@@ -55,6 +55,49 @@ function extractErrorCode(error: unknown): string | null {
   return null
 }
 
+function readHeader(headers: unknown, name: string): string | null {
+  if (!headers) {
+    return null
+  }
+  if (typeof headers === 'object' && 'get' in headers && typeof headers.get === 'function') {
+    const value: unknown = headers.get(name)
+    return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
+  }
+  if (!isRecord(headers)) {
+    return null
+  }
+  const lower = name.toLowerCase()
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== lower) {
+      continue
+    }
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value.trim()
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value)
+    }
+  }
+  return null
+}
+
+function hasStructuredRateLimitHeader(error: unknown): boolean {
+  if (!isRecord(error)) {
+    return false
+  }
+  const response = isRecord(error.response) ? error.response : null
+  const cause = isRecord(error.cause) ? error.cause : null
+  for (const headers of [error.headers, response?.headers, cause?.headers]) {
+    if (readHeader(headers, 'x-ratelimit-remaining') === '0') {
+      return true
+    }
+    if (readHeader(headers, 'retry-after') !== null) {
+      return true
+    }
+  }
+  return false
+}
+
 function extractStatusCode(error: unknown): number | null {
   if (!isRecord(error)) {
     return null
@@ -153,7 +196,7 @@ export function classifyLoadFailure(error: unknown): LoadFailureClass {
     return 'unauthenticated'
   }
   if (status === 403) {
-    return 'forbidden'
+    return hasStructuredRateLimitHeader(error) ? 'rate-limited' : 'forbidden'
   }
   if (status === 404 || status === 410) {
     return 'not-found'
@@ -167,8 +210,8 @@ export function classifyLoadFailure(error: unknown): LoadFailureClass {
   if (status === 429) {
     return 'rate-limited'
   }
-  if (status === 502 || status === 503) {
-    return 'unreachable'
+  if (status !== null && status >= 500) {
+    return 'generic'
   }
 
   const collab = collaborationErrorCode(error)

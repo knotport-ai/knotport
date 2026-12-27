@@ -33143,7 +33143,7 @@
     "noAccess": {
       "forbidden": "Você não tem acesso a {{thing}}",
       "signIn": "Entre para ver {{thing}}",
-      "tooLarge": "{{thing}} é grande demais para exibir"
+      "tooLarge": "Grande demais para exibir {{thing}}"
     },
     "nothingLost": "Nada foi perdido.",
     "people": {

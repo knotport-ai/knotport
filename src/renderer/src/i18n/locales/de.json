@@ -32133,7 +32133,7 @@
       "generic": "Es ging nichts verloren; versuche es gleich noch einmal.",
       "notFound": "Es wurde möglicherweise verschoben oder entfernt. Es ging nichts verloren.",
       "timeout": "Die Anfrage hat zu lange gedauert. Es ging nichts verloren; versuche es gleich noch einmal.",
-      "title": "{{thing}} konnte nicht geladen werden",
+      "title": "Konnte {{thing}} nicht laden",
       "tooLarge": "Die Größe überschreitet das Limit, das Knotport hier anzeigen kann.",
       "unauthenticated": "Melde dich erneut an, um fortzufahren. Es ging nichts verloren.",
       "unreachable": "Prüfe deine Verbindung und versuche es erneut. Es ging nichts verloren.",
@@ -32200,7 +32200,7 @@
     "noAccess": {
       "forbidden": "Du hast keinen Zugriff auf {{thing}}",
       "signIn": "Melde dich an, um {{thing}} zu sehen",
-      "tooLarge": "{{thing}} ist zu groß zum Anzeigen"
+      "tooLarge": "Zu groß, um {{thing}} anzuzeigen"
     },
     "nothingLost": "Es ging nichts verloren.",
     "people": {
