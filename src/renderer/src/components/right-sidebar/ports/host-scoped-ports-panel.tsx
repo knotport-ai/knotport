@@ -9,6 +9,7 @@ import {
   type HostScopedPortHost
 } from '@/lib/workspace-ports/workspace-port-scan-client'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type {
   WorkspacePort,
@@ -19,6 +20,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { LocalPortSection } from './local-port-section'
 import { LocalPortDetailsDialog } from './local-port-details-dialog'
+import { PortScanErrorCard } from './PortScanErrorCard'
 
 const HOST_SCOPED_PORT_SCAN_INTERVAL_MS = 30_000
 
@@ -144,14 +146,22 @@ export function HostScopedPortsPanel({
       </div>
 
       {scan?.unavailableReason ? (
-        <div className="px-3 py-2 text-xs text-muted-foreground border-b border-border">
-          {t(
-            'auto.components.right.sidebar.PortsPanel.f59c783b7a',
-            'Port scan unavailable on {{value0}}: {{value1}}',
-            { value0: hostLabel, value1: scan.unavailableReason }
-          )}
+        <PortScanErrorCard
+          hostLabel={hostLabel}
+          reason={scan.unavailableReason}
+          refreshing={refreshing}
+          onRetry={() => void refresh()}
+        />
+      ) : !scan ? (
+        <div
+          role="status"
+          aria-label={t('auto.components.right.sidebar.PortsPanel.0d63d94db3', 'Scanning...')}
+          className="space-y-2 px-3 py-3"
+        >
+          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full rounded-lg" />
         </div>
-      ) : scan && ports.length === 0 ? (
+      ) : ports.length === 0 ? (
         <div className="flex flex-col items-center justify-center flex-1 px-4 text-center text-muted-foreground">
           <Server size={32} className="mb-3 opacity-50" />
           <p className="text-sm">

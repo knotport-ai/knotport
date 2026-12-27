@@ -9,6 +9,9 @@ import {
 } from '../listing/split-open'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { basename, dirname } from '@/lib/path'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatGitHistoryTimestamp } from './git-history-format'
 import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
@@ -79,21 +82,43 @@ function CommitFileRow({
 
 function CommitFilesBody({
   state,
-  onOpenFile
+  onOpenFile,
+  onRetry
 }: {
   state: GitHistoryCommitFilesState
   onOpenFile: (entry: GitBranchChangeEntry, event: SourceControlRowOpenEvent) => void
+  onRetry?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   if (state.status === 'loading') {
-    return <div className="h-6" />
+    return (
+      <div
+        role="status"
+        aria-label={t('emptyState.rightSidebar.loadingFiles', 'Loading files')}
+        className="py-1.5 pl-9 pr-3"
+      >
+        <Skeleton className="h-4 w-36 rounded" />
+      </div>
+    )
   }
 
   if (state.status === 'error') {
+    const failure = describeLoadFailure(
+      state.error,
+      t('emptyState.rightSidebar.filesNoun', 'files'),
+      t,
+      { title: t('emptyState.rightSidebar.filesLoadFailed', 'Couldn’t load files') }
+    )
     return (
-      <div className="py-1 pl-9 pr-3 text-[11px] text-destructive" title={state.error}>
-        {state.error}
-      </div>
+      <EmptyState
+        size="row"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
+        className="py-1 pl-9 pr-3 text-[11px]"
+      />
     )
   }
 
@@ -121,12 +146,14 @@ export function GitHistoryCommitFiles({
   state,
   author,
   timestamp,
-  onOpenFile
+  onOpenFile,
+  onRetry
 }: {
   state: GitHistoryCommitFilesState
   author?: string
   timestamp?: number
   onOpenFile: (entry: GitBranchChangeEntry, event: SourceControlRowOpenEvent) => void
+  onRetry?: () => void
 }): React.JSX.Element {
   const intlLocale = useIntlLocale()
   const meta = [author, formatGitHistoryTimestamp(timestamp, intlLocale)]
@@ -135,7 +162,7 @@ export function GitHistoryCommitFiles({
   return (
     <div className="border-l border-border/60 bg-muted/20">
       {meta && <div className="py-1 pl-9 pr-3 text-[11px] text-muted-foreground">{meta}</div>}
-      <CommitFilesBody state={state} onOpenFile={onOpenFile} />
+      <CommitFilesBody state={state} onOpenFile={onOpenFile} onRetry={onRetry} />
     </div>
   )
 }

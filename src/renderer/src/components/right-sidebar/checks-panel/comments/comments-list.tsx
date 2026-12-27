@@ -1,7 +1,10 @@
 import React from 'react'
 import { MessageSquare, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
+import { DuotoneMessages } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
@@ -36,6 +39,7 @@ export function PRCommentsList(
     loadingSkeleton: boolean
     /** False until a read settles: an unread list must not claim there are no comments. */
     commentsRead?: boolean
+    onRetryComments?: () => void
   }
 ): React.JSX.Element {
   const t = useTranslate()
@@ -292,19 +296,44 @@ export function PRCommentsList(
         )}
       </div>
 
-      {emptyReadError && (
-        <div role="alert" className="px-3 py-5 text-[11px] break-words text-destructive">
-          {emptyReadError}
-        </div>
-      )}
+      {emptyReadError
+        ? (() => {
+            const failure = describeLoadFailure(
+              emptyReadError,
+              t('emptyState.documents.commentsNoun', 'comments'),
+              t,
+              { title: t('emptyState.documents.commentsLoadFailed', 'Couldn’t load comments') }
+            )
+            return (
+              <div className="px-3 py-3">
+                <EmptyState
+                  size="card"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  primaryAction={
+                    props.onRetryComments
+                      ? { retry: true, busy: commentsLoading, onClick: props.onRetryComments }
+                      : undefined
+                  }
+                />
+              </div>
+            )
+          })()
+        : null}
       {showLoading ? (
         <CommentsListLoading presentation={presentation} />
       ) : comments.length === 0 ? (
         !emptyReadError &&
-        commentsRead &&
-        !onAddComment && (
-          <div className="flex items-center justify-center py-5 text-[11px] text-muted-foreground">
-            {t('auto.components.right.sidebar.checks.panel.content.755be805f6', 'No comments')}
+        commentsRead && (
+          <div className="px-3 py-3">
+            <EmptyState
+              size="card"
+              kind="first-use"
+              picture={<DuotoneMessages size={22} />}
+              title={t('emptyState.documents.noCommentsYet', 'No comments yet')}
+            />
           </div>
         )
       ) : visibleComments.length === 0 ? (

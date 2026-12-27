@@ -96,8 +96,9 @@ export function SourceControlChangeScopeMenuContent({
   onScopeChange: (scope: SourceControlChangeScope) => void
   baseRef: string | null
   onChangeBaseRef: () => void
-  allDetail: string
-  uncommittedDetail: string
+  /** Undefined while the reads that decide it are out. */
+  allDetail?: string
+  uncommittedDetail?: string
   historyContextKey: string
   historyState: GitHistoryPanelState
   graphSupported: boolean

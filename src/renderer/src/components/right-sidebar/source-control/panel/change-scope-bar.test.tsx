@@ -59,6 +59,10 @@ const READY: GitBranchCompareSummary = {
   status: 'ready'
 }
 
+const LOADING: GitBranchCompareSummary = { ...READY, status: 'loading' }
+const REFUSED: GitBranchCompareSummary = { ...READY, status: 'error' }
+const UNCOMMITTED: SourceControlChangeScope = { kind: 'uncommitted' }
+
 afterEach(cleanup)
 
 type ScopeRow = { path: string; status: string; added?: number; removed?: number }
@@ -68,13 +72,15 @@ function renderBar({
   history = { status: 'ready', result: PAGE },
   initialScope = ALL_CHANGES_SCOPE,
   entries = [{ path: 'a.ts', status: 'modified', added: 1, removed: 1 }],
-  branchEntries = [{ path: 'b.ts', status: 'modified', added: 4, removed: 1 }]
+  branchEntries = [{ path: 'b.ts', status: 'modified', added: 4, removed: 1 }],
+  statusLoaded = true
 }: {
   summary?: GitBranchCompareSummary | null
   history?: GitHistoryPanelState
   initialScope?: SourceControlChangeScope
   entries?: ScopeRow[]
   branchEntries?: ScopeRow[]
+  statusLoaded?: boolean
 } = {}) {
   const calls = {
     openAllDiffs: vi.fn(),
@@ -102,6 +108,7 @@ function renderBar({
       entries,
       gitHistoryContextKey: 'history-context',
       gitHistoryState: history,
+      gitStatusLoaded: statusLoaded,
       resolveSplitTargetGroupId: () => undefined,
       setBaseRefDialogOpen: vi.fn(),
       setChangeScope,
@@ -220,6 +227,31 @@ describe('SourceControlChangeScopeBar menu', () => {
     expect(screen.queryByRole('button', { name: 'Show all changes' })).toBeNull()
   })
 
+  it.each([
+    { history: { status: 'loading' }, shown: 'Loading commits…' },
+    { history: { status: 'error', error: 'offline' }, shown: "Couldn't load commits." },
+    {
+      history: { status: 'ready', result: { ...PAGE, items: [] } },
+      shown: 'No commits on this branch yet'
+    },
+    {
+      history: { status: 'ready', result: { ...PAGE, items: [], branch: undefined } },
+      shown: 'No commits yet'
+    }
+  ] satisfies { history: GitHistoryPanelState; shown: string }[])(
+    'says the commit list is empty only once the history read answered ($shown)',
+    async ({ history, shown }) => {
+      renderBar({ history })
+      openMenu()
+      const menu = await screen.findByRole('menu')
+      expect(menu.textContent).toContain(shown)
+      const claims = ['No commits on this branch yet', 'No commits yet', 'No matching commits']
+      expect(
+        claims.filter((claim) => claim !== shown && menu.textContent?.includes(claim))
+      ).toEqual([])
+    }
+  )
+
   it('retries a failed refresh even when cached history remains available', async () => {
     const calls = renderBar({ history: { status: 'error', error: 'offline', result: PAGE } })
     openMenu()
@@ -260,5 +292,35 @@ describe('SourceControlChangeScopeBar summary', () => {
     expect(screen.getByRole('menuitemradio', { name: /Uncommitted/ }).textContent).toContain(
       '1 file'
     )
+  })
+
+  it.each([
+    { scope: 'all changes', initialScope: ALL_CHANGES_SCOPE, statusLoaded: false, summary: READY },
+    { scope: 'all changes', initialScope: ALL_CHANGES_SCOPE, statusLoaded: true, summary: LOADING },
+    { scope: 'all changes', initialScope: ALL_CHANGES_SCOPE, statusLoaded: true, summary: REFUSED },
+    { scope: 'uncommitted', initialScope: UNCOMMITTED, statusLoaded: false, summary: READY }
+  ])(
+    'counts no files for $scope while a read that decides it is out ($summary.status, status read: $statusLoaded)',
+    async ({ initialScope, statusLoaded, summary }) => {
+      renderBar({ initialScope, statusLoaded, summary, entries: [], branchEntries: [] })
+      expect(screen.queryByTestId('source-control-change-scope-count')).toBeNull()
+      openMenu()
+      const all = await screen.findByRole('menuitemradio', { name: /All changes/ })
+      const uncommitted = screen.getByRole('menuitemradio', { name: /Uncommitted/ })
+      expect(all.textContent).not.toMatch(/files?\b/)
+      if (!statusLoaded) {
+        expect(uncommitted.textContent).not.toMatch(/None|files?\b/)
+      }
+    }
+  )
+
+  it('counts once the status and the branch compare have answered', async () => {
+    renderBar({ entries: [], branchEntries: [] })
+    expect(screen.getByTestId('source-control-change-scope-count').textContent).toBe('0')
+    openMenu()
+    expect(
+      (await screen.findByRole('menuitemradio', { name: /All changes/ })).textContent
+    ).toContain('0 files · 1 commit')
+    expect(screen.getByRole('menuitemradio', { name: /Uncommitted/ }).textContent).toContain('None')
   })
 })

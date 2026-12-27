@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, GitPullRequest, LoaderCircle } from 'lucide-react'
 import type { MultiRepoRepositoryStatus } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { basename, dirname } from '@/lib/path'
@@ -166,15 +168,33 @@ export function TaskFolderRepoCard({
           </TooltipContent>
         </Tooltip>
 
-        <span className="min-w-4 shrink-0 text-right text-2xs font-medium tabular-nums text-muted-foreground">
-          {repo.changes.length}
-        </span>
+        {!(repo.error && repo.changes.length === 0) ? (
+          <span className="min-w-4 shrink-0 text-right text-2xs font-medium tabular-nums text-muted-foreground">
+            {repo.changes.length}
+          </span>
+        ) : null}
       </div>
 
       {isExpanded ? (
         <div className="pb-1.5">
           {repo.error ? (
-            <p className="px-3 py-1 text-2xs text-destructive">{repo.error}</p>
+            (() => {
+              const failure = describeLoadFailure(repo.error, repo.displayName, t, {
+                title: t('emptyState.rightSidebar.repoReadFailed', 'Couldn’t read {{repo}}', {
+                  repo: repo.displayName
+                })
+              })
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  className="px-3 py-1 text-2xs"
+                />
+              )
+            })()
           ) : repo.changes.length === 0 ? (
             <p className="px-3 py-1 text-2xs text-muted-foreground">
               {t('sourceControl.multiRepo.clean', 'Working tree clean')}

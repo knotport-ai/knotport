@@ -1,6 +1,8 @@
 import React from 'react'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { openWslHostsSetting } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
 import {
@@ -21,6 +23,7 @@ type FileExplorerTreeStatusProps = {
   /** The workspace's WSL host is stopped or still connecting: its notice instead of a read error. */
   stoppedWslHost?: WslHostReadOutage | null
   onWslHostStarted?: () => void
+  onRetry?: () => void
 }
 
 /** Treats even an empty error message as a failed read, keeping unreadable directories distinct from empty ones. */
@@ -32,13 +35,21 @@ export function FileExplorerTreeStatus({
   scopedToFolder = false,
   wslHostsTurnedOff = false,
   stoppedWslHost = null,
-  onWslHostStarted
+  onWslHostStarted,
+  onRetry
 }: FileExplorerTreeStatusProps): React.JSX.Element | null {
   const t = useTranslate()
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-[11px] text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
+      <div
+        role="status"
+        aria-label={t('emptyState.rightSidebar.loadingFiles', 'Loading files')}
+        className="space-y-2 px-3 py-3"
+      >
+        <Skeleton className="h-4 w-3/4 rounded" />
+        <Skeleton className="h-4 w-2/3 rounded" />
+        <Skeleton className="h-4 w-4/5 rounded" />
+        <Skeleton className="h-4 w-1/2 rounded" />
       </div>
     )
   }
@@ -70,16 +81,19 @@ export function FileExplorerTreeStatus({
   }
 
   if (error !== null) {
+    const failure = describeLoadFailure(error, t('emptyState.rightSidebar.filesNoun', 'files'), t, {
+      title: t('emptyState.rightSidebar.filesLoadFailed', 'Couldn’t load files'),
+      genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
+    })
     return (
-      <div className="flex h-full items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
-        {scopedToFolder
-          ? t('fileExplorer.root.folderLoadError', 'Could not load this folder:')
-          : t(
-              'auto.components.right.sidebar.FileExplorerTreeStatus.c76693e456',
-              'Could not load files for this workspace:'
-            )}{' '}
-        {error}
-      </div>
+      <EmptyState
+        size="page"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        secondaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
+      />
     )
   }
 

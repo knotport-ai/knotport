@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import type { UnrestoredPortForward } from '../../../../../shared/remote-runtime/ssh/ssh-types'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** A saved forward that isn't open, e.g. its local port is taken; removable so it stops retrying. */
@@ -57,30 +59,38 @@ export function SshUnrestoredPortRow({
             :{forward.localPort} → :{forward.remotePort}
           </span>
         </div>
-        <div
-          className={cn(
-            'text-[11px] truncate',
-            forward.error ? 'text-destructive' : 'text-muted-foreground/70'
-          )}
-          title={forward.error}
-        >
-          {forward.error
-            ? forward.stopped
-              ? t(
-                  'auto.components.right.sidebar.ssh.unrestored.port.row.b817a96fcf',
-                  'Stopped: {{value0}}',
-                  { value0: forward.error }
-                )
-              : t(
-                  'auto.components.right.sidebar.ssh.unrestored.port.row.04adb5f5e7',
-                  "Couldn't start: {{value0}}",
-                  { value0: forward.error }
-                )
-            : t(
-                'auto.components.right.sidebar.ssh.unrestored.port.row.4c119f5e2a',
-                'Not started yet'
-              )}
-        </div>
+        {forward.error ? (
+          (() => {
+            const failure = describeLoadFailure(
+              forward.error,
+              t('emptyState.rightSidebar.portForwardNoun', 'this forward'),
+              t,
+              {
+                title: t(
+                  'emptyState.rightSidebar.portForwardFailed',
+                  'Couldn’t start this forward'
+                ),
+                preserveTitle: true
+              }
+            )
+            return (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                details={failure.details}
+                className="min-h-5 px-0 py-0.5 text-[11px]"
+              />
+            )
+          })()
+        ) : (
+          <div className="text-[11px] truncate text-muted-foreground/70">
+            {t(
+              'auto.components.right.sidebar.ssh.unrestored.port.row.4c119f5e2a',
+              'Not started yet'
+            )}
+          </div>
+        )}
       </div>
       <button
         type="button"

@@ -9,8 +9,10 @@ import {
   LoaderCircle
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { SpinnerFrame } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { CHECK_COLOR, CHECK_ICON, checkPresentationKey } from './check-presentation'
@@ -30,6 +32,7 @@ export function ChecksList(
     loadingSkeleton?: boolean
     /** False until a read settles: an unread list must not claim no checks are configured. */
     checksRead?: boolean
+    onRetryChecks?: () => void
   }
 ): React.JSX.Element {
   const t = useTranslate()
@@ -142,9 +145,30 @@ export function ChecksList(
           </div>
         )
       ) : checks.length === 0 && checksError ? (
-        <div role="alert" className="px-4 py-8 text-[11px] break-words text-destructive">
-          {checksError}
-        </div>
+        (() => {
+          const failure = describeLoadFailure(
+            checksError,
+            t('emptyState.rightSidebar.checksNoun', 'checks'),
+            t,
+            { title: t('emptyState.rightSidebar.checksLoadFailed', 'Couldn’t load checks') }
+          )
+          return (
+            <div className="px-3 py-4">
+              <EmptyState
+                size="card"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={
+                  props.onRetryChecks
+                    ? { retry: true, busy: checksLoading, onClick: props.onRetryChecks }
+                    : undefined
+                }
+              />
+            </div>
+          )
+        })()
       ) : checks.length === 0 ? (
         checksRead && (
           <div className="px-4 py-8 text-[11px] text-muted-foreground">

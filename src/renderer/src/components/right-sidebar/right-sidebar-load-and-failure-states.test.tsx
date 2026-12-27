@@ -1,0 +1,99 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { FileExplorerTreeStatus } from './file-explorer/tree/FileExplorerTreeStatus'
+import { CommitScopeFilesStatus } from './source-control/panel/commit-scope-files-status'
+import { GitHistoryCommitFiles } from './source-control/sync/git-history-commit-files'
+import { PortScanErrorCard } from './ports/PortScanErrorCard'
+import { AiVaultLoadErrorState } from './ai-vault/panel/AiVaultLoadErrorState'
+
+describe('Right sidebar empty, loading, and failure states', () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('shows skeleton then sanitized failure with Try again in FileExplorerTreeStatus', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <FileExplorerTreeStatus isLoading error={null} isEmpty={false} onRetry={onRetry} />
+    )
+    expect(screen.getByRole('status', { name: 'Loading files' })).toBeTruthy()
+
+    rerender(
+      <FileExplorerTreeStatus
+        isLoading={false}
+        error="EACCES: permission denied, scandir /private/root"
+        isEmpty={false}
+        onRetry={onRetry}
+      />
+    )
+    expect(screen.queryByText(/scandir \/private\/root/)).toBeNull()
+    expect(screen.getByText('You don’t have access to files')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders skeleton then sanitized error with Try again in CommitScopeFilesStatus and GitHistoryCommitFiles', () => {
+    const onRetryScope = vi.fn()
+    const { rerender } = render(
+      <CommitScopeFilesStatus files={{ status: 'loading' }} onRetry={onRetryScope} />
+    )
+    expect(screen.getByRole('status', { name: 'Loading files…' })).toBeTruthy()
+
+    rerender(
+      <CommitScopeFilesStatus
+        files={{ status: 'error', error: 'fatal: bad object abc123' }}
+        onRetry={onRetryScope}
+      />
+    )
+    expect(screen.getByText('Couldn’t load files')).toBeTruthy()
+    expect(screen.queryByText(/fatal: bad object/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetryScope).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    const onRetryHistory = vi.fn()
+    render(
+      <GitHistoryCommitFiles
+        state={{ status: 'error', error: 'git show failed raw stderr' }}
+        onOpenFile={() => undefined}
+        onRetry={onRetryHistory}
+      />
+    )
+    expect(screen.getByText('Couldn’t load files')).toBeTruthy()
+    expect(screen.queryByText(/git show failed raw stderr/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetryHistory).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders sanitized PortScanErrorCard and AiVaultLoadErrorState with working Try again', () => {
+    const onRetryPorts = vi.fn()
+    const onRetryVault = vi.fn()
+    render(
+      <div>
+        <PortScanErrorCard
+          hostLabel="dev-box"
+          reason="lsof exited with code 1"
+          refreshing={false}
+          onRetry={onRetryPorts}
+        />
+        <AiVaultLoadErrorState
+          error="SQLITE_CORRUPT raw page 42"
+          hasSessions={false}
+          loading={false}
+          onRetry={onRetryVault}
+        />
+      </div>
+    )
+    expect(screen.getByText('Couldn’t scan ports on dev-box')).toBeTruthy()
+    expect(screen.getByText('Couldn’t load sessions')).toBeTruthy()
+    expect(screen.getByText('Your saved sessions were not changed.')).toBeTruthy()
+    expect(screen.queryByText(/lsof exited|SQLITE_CORRUPT/)).toBeNull()
+    const retryButtons = screen.getAllByRole('button', { name: 'Try again' })
+    expect(retryButtons).toHaveLength(2)
+    fireEvent.click(retryButtons[0]!)
+    fireEvent.click(retryButtons[1]!)
+    expect(onRetryPorts).toHaveBeenCalledTimes(1)
+    expect(onRetryVault).toHaveBeenCalledTimes(1)
+  })
+})
