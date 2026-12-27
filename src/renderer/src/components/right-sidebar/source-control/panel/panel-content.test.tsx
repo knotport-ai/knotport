@@ -127,7 +127,7 @@ describe('SourceControlPanelContent commit scope', () => {
   it('moves focus from Retry to the Files header once a retry succeeds', () => {
     const retry = vi.fn<(onReady: () => void) => void>()
     renderContent(COMMIT_SCOPE, { commitId: 'c1', status: 'error', error: 'boom' }, retry)
-    const button = screen.getByRole('button', { name: 'Retry' })
+    const button = screen.getByRole('button', { name: 'Try again' })
     button.focus()
     fireEvent.click(button)
     expect(retry).toHaveBeenCalledTimes(1)
@@ -138,7 +138,7 @@ describe('SourceControlPanelContent commit scope', () => {
   it('leaves focus alone when the user moved on before the retry succeeded', () => {
     const retry = vi.fn<(onReady: () => void) => void>()
     renderContent(COMMIT_SCOPE, { commitId: 'c1', status: 'error', error: 'boom' }, retry)
-    const button = screen.getByRole('button', { name: 'Retry' })
+    const button = screen.getByRole('button', { name: 'Try again' })
     button.focus()
     fireEvent.click(button)
     const elsewhere = document.createElement('input')

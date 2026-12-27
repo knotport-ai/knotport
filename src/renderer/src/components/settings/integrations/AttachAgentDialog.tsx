@@ -273,7 +273,8 @@ export function AttachAgentDialog({
                 title: t(
                   'emptyState.settings.attachPlanLoadFailed',
                   'Couldn’t load the attach plan'
-                )
+                ),
+                genericDescription: errorMessage(planError)
               }
             )
             return (

@@ -104,10 +104,12 @@ it('shows the all-clear when one member resumes in an otherwise idle group', () 
   members = [first, second]
   outside = 0
   const panel = render(<BotGroupItemsPanel group={group} />, { wrapper: TooltipProvider })
-  expect(screen.queryByRole('status')).toBeNull()
+  const allClearStatuses = (): Element[] =>
+    screen.queryAllByRole('status').filter((el) => !el.closest('[data-empty-state]'))
+  expect(allClearStatuses()).toHaveLength(0)
   members = [first, { ...second, paused: false }]
   panel.rerender(<BotGroupItemsPanel group={group} />)
-  expect(screen.getByRole('status')).toBeTruthy()
+  expect(allClearStatuses()).toHaveLength(1)
 })
 
 it('reads all member work by default', () => {

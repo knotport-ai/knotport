@@ -53,12 +53,12 @@ it('renders the first-bot onboarding card without Skip or Hide from sidebar cont
       </TooltipProvider>
     </ConfirmationDialogContext.Provider>
   )
-  await screen.findByText('Your AI teammate')
+  await screen.findByText('No bots yet')
   const card = container.querySelector<HTMLElement>('[data-bots-empty-card]')!
   expect(within(card).getByRole('button', { name: /^New bot$/ })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'New group' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
-  fireEvent.contextMenu(screen.getByText('Your AI teammate'))
+  fireEvent.contextMenu(screen.getByText('No bots yet'))
   expect(screen.queryByRole('menuitem', { name: 'Hide from sidebar' })).toBeNull()
 
   const botsPlus = container.querySelector<HTMLElement>(
