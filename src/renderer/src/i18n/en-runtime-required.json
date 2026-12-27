@@ -1,6 +1,8 @@
 {
   "accounts": {
     "antigravity": {
+      "loadFailed": "Couldn't load agy accounts",
+      "retry": "Retry",
       "switchSessions": {
         "bodyFreshCount_one": "{{count}} of them starts a new conversation, because Knotport doesn't know which one it was in.",
         "bodyFreshCount_other": "{{count}} of them start new conversations, because Knotport doesn't know which ones they were in.",
@@ -490,7 +492,15 @@
             "selectedCount_one": "{{count}} selected",
             "selectedCount_other": "{{count}} selected"
           },
+          "FileExplorerTreeStatus": {
+            "c76693e456": "Could not load files for this workspace:"
+          },
+          "PortsPanel": {
+            "f59c783b7a": "Port scan unavailable on {{value0}}: {{value1}}"
+          },
           "SourceControl": {
+            "97d8b03cdf": "Branch compare failed",
+            "b6922abb13": "Unable to load branch compare.",
             "branchFilesChangedVsBase_one": "{{count}} file changed vs {{ref}}",
             "branchFilesChangedVsBase_other": "{{count}} files changed vs {{ref}}",
             "clearNotesFromFile_one": "Clear {{count}} note from {{path}}?",
@@ -517,11 +527,13 @@
             "scopeCommitCount_one": "{{count}} commit",
             "scopeCommitCount_other": "{{count}} commits",
             "scopeFileCount_one": "{{count}} file",
-            "scopeFileCount_other": "{{count}} files"
+            "scopeFileCount_other": "{{count}} files",
+            "scopeFilesFailed": "Couldn't load files."
           },
           "checks": {
             "panel": {
               "content": {
+                "755be805f6": "No comments",
                 "commitsBehind_one": "{{count}} commit behind",
                 "commitsBehind_other": "{{count}} commits behind",
                 "failingChecks_one": "{{count}} failing check",
@@ -691,6 +703,16 @@
               }
             }
           },
+          "ssh": {
+            "unrestored": {
+              "port": {
+                "row": {
+                  "04adb5f5e7": "Couldn't start: {{value0}}",
+                  "b817a96fcf": "Stopped: {{value0}}"
+                }
+              }
+            }
+          },
           "useFileDeletion": {
             "deleteItems_one": "Delete {{count}} item?",
             "deleteItems_other": "Delete {{count}} items?",
@@ -724,11 +746,18 @@
         }
       },
       "settings": {
+        "CliSection": {
+          "7baec27029": "Failed to load CLI status."
+        },
         "ComputerUsePane": {
           "07bbe4c4cb": "Screen Recording",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
           "4d03dec2d0": "Let agents read and control apps on this computer.",
           "6b5a2cd3a5": "Accessibility"
+        },
+        "KeybindingsFileActions": {
+          "c5886a31cc": "Failed to open external editor.",
+          "dd532a01ce": "Failed to open keybindings in Knotport."
         },
         "McpConfigSection": {
           "detectedServers_one": "{{detected}} detected · {{count}} server",
@@ -810,6 +839,9 @@
           "terminalWarning_one": "{{count}} open terminal in this project will be closed.",
           "terminalWarning_other": "{{count}} open terminals in this project will be closed."
         },
+        "RuntimeAccessGrantList": {
+          "noActiveLinks": "No active links."
+        },
         "Settings": {
           "084d8fac5b": "Privacy & security",
           "23931df7e8": "Remote hosts",
@@ -817,6 +849,9 @@
           "8bd117d669": "Interface",
           "9abb9be3bc": "Set up",
           "e1578cd4bc": "Workflows"
+        },
+        "SparsePresetSettingsSection": {
+          "92c08ccae3": "Sparse presets could not be loaded."
         },
         "SshPane": {
           "syncedServerPlural": "Synced {{count}} servers",
@@ -826,6 +861,10 @@
           "hostCount_one": "{{count}} host",
           "hostCount_other": "{{count}} hosts"
         },
+        "VoiceMicrophoneSetting": {
+          "openFailed": "Could not open the microphone.",
+          "openFailedDetail": "Could not open the microphone. {{value0}}"
+        },
         "WarpThemeImportModal": {
           "found_theme": "Found {{value0}} themes",
           "found_theme_one": "Found {{value0}} theme",
@@ -833,6 +872,9 @@
           "import_theme": "Import {{value0}} Themes",
           "import_theme_one": "Import {{value0}} Theme",
           "import_theme_other": "Import {{value0}} Themes"
+        },
+        "WslCliRegistration": {
+          "26b4b3b00f": "Failed to load WSL CLI status."
         },
         "agent-awake-copy": {
           "modeDescriptionDefault": "Choose On, Agent, or Off. Agent mode stays awake while agents are working. Knotport also asks this device to stay awake when the lid is closed, subject to its power policy.",
@@ -1781,7 +1823,9 @@
         "connect": "Connect {{app}}",
         "connectTitle": "Connect {{app}}"
       },
-      "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time."
+      "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time.",
+      "signInsUnread": "Couldn’t read {{bot}}’s sign-ins. {{error}}",
+      "unread": "Couldn’t load Composio’s apps. {{error}}"
     },
     "connector": {
       "google": {
@@ -1945,11 +1989,13 @@
       "bot": {
         "accounts": "Accounts",
         "uses": "What it can use"
-      }
+      },
+      "retry": "Try again"
     },
     "groups": {
       "botsCount_one": "{{count}} bot",
       "botsCount_other": "{{count}} bots",
+      "createdNotOpened": "Created “{{name}}”, but couldn’t open it.",
       "peopleCount_one": "{{count}} person",
       "peopleCount_other": "{{count}} people",
       "remoteAsked": "Asked on {{computer}}",
@@ -1960,10 +2006,17 @@
       "remoteSending": "Asking on {{computer}}…",
       "remoteShortened": "Shortened. Full answer is on {{computer}}.",
       "remoteStopped": "Stopped here",
-      "remoteUnknown": "Delivery unknown"
+      "remoteUnknown": "Delivery unknown",
+      "retryOpen": "Retry"
     },
     "home": {
       "nextActions": "Suggested next actions"
+    },
+    "host": {
+      "signIn": {
+        "readAgain": "Try again",
+        "unread": "Couldn’t read {{host}}’s Knotport sign-in."
+      }
     },
     "hover": {
       "itemsNeedYou_one": "{{count}} item it flagged for you",
@@ -1972,6 +2025,9 @@
       "moreAsks_other": "+{{count}} more asks",
       "needsYouHeading_one": "1 thing needs you",
       "needsYouHeading_other": "{{count}} things need you"
+    },
+    "import": {
+      "noneFoundNote": "No bots found in OpenClaw (~/.openclaw), Hermes (~/.hermes) or OpenBot."
     },
     "items": {
       "activity": {
@@ -2042,6 +2098,10 @@
         "skillsKept_other": "{{kept}}/{{count}} skills",
         "skills_one": "{{count}} skill",
         "skills_other": "{{count}} skills"
+      },
+      "wslSetup": {
+        "details": "Details",
+        "retry": "Retry"
       }
     },
     "notices": {
@@ -2105,6 +2165,7 @@
     },
     "section": {
       "collapse": "Collapse Bots",
+      "emptyCardTitle": "Your AI teammate",
       "expand": "Expand Bots",
       "scrollLeft": "Scroll left · {{amount}} hidden",
       "scrollRight": "Scroll right · {{amount}} hidden",
@@ -3665,6 +3726,8 @@
           "chatsDeleted_other": "Deleted {{count}} chats from deleted workspaces",
           "chatsFailed_one": "1 chat couldn't be deleted",
           "chatsFailed_other": "{{count}} chats couldn't be deleted",
+          "empty": "Cleanup hasn't run yet.",
+          "loadFailed": "Couldn't load activity: {{error}}",
           "notListed_one": "1 more kept workspace is not listed.",
           "notListed_other": "{{count}} more kept workspaces are not listed."
         },
@@ -3688,6 +3751,7 @@
           "matchesCount_one": "Matches 1 workspace now",
           "matchesCount_other": "Matches {{count}} workspaces now"
         },
+        "rulesLoadFailed": "Couldn't load this host's cleanup rules: {{error}}",
         "status": {
           "lastRunChats_one": "Last run {{when}} deleted 1 chat from a deleted workspace.",
           "lastRunChats_other": "Last run {{when}} deleted {{count}} chats from deleted workspaces.",
@@ -3870,6 +3934,10 @@
       "fileOptionExpanded_other": "{{name}}, {{count}} matches, expanded",
       "textMatchCount_one": "{{count}} text match",
       "textMatchCount_other": "{{count}} text matches"
+    },
+    "root": {
+      "folderLoadError": "Could not load this folder:",
+      "retry": "Retry"
     }
   },
   "hosts": {
@@ -4156,6 +4224,7 @@
         "chat": "Chat “{{title}}”",
         "chatFrom": "{{chat}} · from {{source}}",
         "edited": "Edited: {{fact}}",
+        "empty": "No changes yet.",
         "forgot": "Forgot: {{fact}}",
         "forgotMany": "Forgot {{count}} lines",
         "kept": "Knotport · {{chat}} wrote over it",
@@ -4169,6 +4238,7 @@
         "undo": "Undo"
       },
       "pageTitle": "Bots > {{name}}",
+      "retry": "Retry",
       "skills": {
         "count_one": "{{count}} skill",
         "count_other": "{{count}} skills"
@@ -4184,6 +4254,9 @@
         "mergedRow_other": "{{count}} repeated lines merged",
         "readChats_one": "read {{count}} chat",
         "readChats_other": "read {{count}} chats"
+      },
+      "tools": {
+        "hostMcpNone": "None on this host yet"
       }
     },
     "breadcrumb": {
@@ -4191,7 +4264,11 @@
       "settings": "Settings"
     },
     "browser": {
+      "extensions": {
+        "loadError": "Could not start: {{error}}"
+      },
       "passwords": {
+        "empty": "Knotport offers to save a login after you sign in. You can also bring them from another browser or a CSV file.",
         "importInvalid_one": "{{count}} unreadable row",
         "importInvalid_other": "{{count}} unreadable rows",
         "imported_one": "Imported {{count}} password",
@@ -4201,8 +4278,14 @@
       }
     },
     "connections": {
+      "agents": {
+        "empty": "Let Claude Code, Codex or Cursor use the accounts on this computer. Reads work at once; every change waits for your approval here or on your phone. They never see a token."
+      },
       "apple": {
         "connectFirst": "Connect Apple sources from Connectors on this Mac."
+      },
+      "discovered": {
+        "empty": "No MCP servers found in your agents’ settings."
       },
       "identities": {
         "alsoShared_one": "Also uses {{count}} shared account",
@@ -4369,6 +4452,9 @@
         "tooLong": "Proxy URL is too long.",
         "unsupportedProtocol": "Use an http, https, socks, socks4, or socks5 proxy URL."
       }
+    },
+    "profileCard": {
+      "scanFailed": "Could not scan local agent markdown files on this machine."
     },
     "project": {
       "hub": {
@@ -4688,6 +4774,9 @@
         "windowsBatchUnsafeArguments": "{{label}} runs through a Windows batch script that cannot take the multi-line prompt as an argument. Point Settings at the agent's executable, or use a custom command without {prompt} so Knotport sends the prompt on stdin."
       }
     }
+  },
+  "sparsePreset": {
+    "retryLoad": "Retry loading presets"
   },
   "statusBar": {
     "attention": {

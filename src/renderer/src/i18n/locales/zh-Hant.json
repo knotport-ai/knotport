@@ -1368,7 +1368,8 @@
           "profileUnavailable": "瀏覽器設定檔無法用於擴充功能",
           "alreadyAdded": "{{name}} 已新增"
         },
-        "enabledToggleLabel": "啟用或停用瀏覽器擴充功能"
+        "enabledToggleLabel": "啟用或停用瀏覽器擴充功能",
+        "startFailed": "無法啟動 {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -1991,7 +1992,9 @@
           "unconfirmed": "未確認",
           "checkAgain": "重新檢查",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "此命令會在 {{host}} 上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。"
+          "commandWarningOnHost": "此命令會在 {{host}} 上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。",
+          "loadFailed": "無法載入工具詳細資料",
+          "noun": "工具詳細資料"
         },
         "hostMcpNone": "這台主機上還沒有",
         "hostMcp": "你的 MCP 伺服器",
@@ -30238,7 +30241,12 @@
       "shareBot": "分享機器人…",
       "manageSharing": "管理分享…",
       "isShared": "{{name}} 已分享",
-      "manageLinks": "管理連結"
+      "manageLinks": "管理連結",
+      "part": {
+        "loadFailed": "無法載入這些檔案",
+        "filesNoun": "這些檔案",
+        "loadingFiles": "正在載入檔案"
+      }
     },
     "host": {
       "errors": {
@@ -33277,7 +33285,6 @@
       "couldNotOpenNamedGroup": "無法開啟 {{name}}",
       "eventSettingsLoadFailed": "無法載入事件設定",
       "eventSettingsNoun": "事件設定",
-      "filesNoun": "這些檔案",
       "githubLoadFailed": "無法載入 GitHub",
       "googleLoadFailed": "無法載入 Google",
       "groupDeleted": "此群組已刪除",
@@ -33288,7 +33295,6 @@
       "importScanFailed": "無法檢查此電腦上的機器人",
       "importScanNoun": "此電腦上的機器人",
       "linearLoadFailed": "無法載入 Linear",
-      "loadingFiles": "正在載入檔案",
       "loadingGitHub": "正在載入 GitHub",
       "loadingGoogle": "正在載入 Google",
       "loadingLinear": "正在載入 Linear",
@@ -33304,14 +33310,11 @@
       "orderNoun": "該訂單",
       "prepareShareFailed": "無法準備分享",
       "scanningImportBots": "正在檢查此電腦上的機器人",
-      "shareFilesLoadFailed": "無法載入這些檔案",
       "shareLinkNoun": "分享連結",
       "shareNoun": "分享內容",
       "sharedBotLoadFailed": "無法載入此共用機器人",
       "sharedBotLoadFailedDescription": "請檢查連結後重試。",
-      "sharedBotNoun": "此共用機器人",
-      "toolDetailsLoadFailed": "無法載入工具詳細資料",
-      "toolDetailsNoun": "工具詳細資料"
+      "sharedBotNoun": "此共用機器人"
     },
     "chat": {
       "conversationNoun": "對話",
@@ -33507,7 +33510,6 @@
       "computerUsePermissionsNoun": "Computer Use 權限",
       "cursorSignInLoadFailed": "無法載入 Cursor 登入狀態",
       "cursorSignInNoun": "Cursor 登入狀態",
-      "extensionStartFailed": "無法啟動 {{name}}",
       "fileLoadFailed": "無法載入 {{file}}",
       "grokSignInLoadFailed": "無法載入 Grok 登入狀態",
       "grokSignInNoun": "Grok 登入狀態",

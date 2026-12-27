@@ -482,7 +482,8 @@
           "profileUnavailable": "확장 프로그램에 사용할 수 있는 브라우저 프로필이 없습니다",
           "alreadyAdded": "{{name}}은(는) 이미 추가되었습니다"
         },
-        "enabledToggleLabel": "브라우저 확장 프로그램 켜기/끄기"
+        "enabledToggleLabel": "브라우저 확장 프로그램 켜기/끄기",
+        "startFailed": "{{name}}을(를) 시작할 수 없습니다"
       },
       "passwords": {
         "searchKeywords": {
@@ -1207,7 +1208,9 @@
           "unconfirmed": "확인되지 않음",
           "checkAgain": "다시 확인",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "명령은 {{host}}에 있는 이 봇의 홈 폴더에서 실행됩니다. 추가하거나 저장하면 도구 확인 중에 명령이 시작될 수 있습니다. 신뢰할 수 있는 소프트웨어만 추가하세요."
+          "commandWarningOnHost": "명령은 {{host}}에 있는 이 봇의 홈 폴더에서 실행됩니다. 추가하거나 저장하면 도구 확인 중에 명령이 시작될 수 있습니다. 신뢰할 수 있는 소프트웨어만 추가하세요.",
+          "loadFailed": "도구 세부 정보를 불러올 수 없습니다",
+          "noun": "도구 세부 정보"
         },
         "hostMcpNone": "이 호스트에는 아직 없음",
         "hostMcp": "내 MCP 서버",
@@ -30147,7 +30150,12 @@
       "shareBot": "봇 공유…",
       "manageSharing": "공유 관리…",
       "isShared": "{{name}} 공유 중",
-      "manageLinks": "링크 관리"
+      "manageLinks": "링크 관리",
+      "part": {
+        "loadFailed": "이 파일들을 불러올 수 없습니다",
+        "filesNoun": "이 파일들",
+        "loadingFiles": "파일 불러오는 중"
+      }
     },
     "host": {
       "errors": {
@@ -32461,7 +32469,6 @@
       "couldNotOpenNamedGroup": "{{name}}을(를) 열 수 없습니다",
       "eventSettingsLoadFailed": "이벤트 설정을 불러올 수 없습니다",
       "eventSettingsNoun": "이벤트 설정",
-      "filesNoun": "이 파일들",
       "githubLoadFailed": "GitHub을 불러올 수 없습니다",
       "googleLoadFailed": "Google을 불러올 수 없습니다",
       "groupDeleted": "이 그룹은 삭제되었습니다",
@@ -32472,7 +32479,6 @@
       "importScanFailed": "이 컴퓨터에서 봇을 확인할 수 없습니다",
       "importScanNoun": "이 컴퓨터의 봇",
       "linearLoadFailed": "Linear를 불러올 수 없습니다",
-      "loadingFiles": "파일 불러오는 중",
       "loadingGitHub": "GitHub 불러오는 중",
       "loadingGoogle": "Google 불러오는 중",
       "loadingLinear": "Linear 불러오는 중",
@@ -32488,14 +32494,11 @@
       "orderNoun": "주문",
       "prepareShareFailed": "공유를 준비할 수 없습니다",
       "scanningImportBots": "이 컴퓨터에서 봇 확인 중",
-      "shareFilesLoadFailed": "이 파일들을 불러올 수 없습니다",
       "shareLinkNoun": "공유 링크",
       "shareNoun": "공유",
       "sharedBotLoadFailed": "이 공유된 봇을 불러올 수 없습니다",
       "sharedBotLoadFailedDescription": "링크를 확인한 뒤 다시 시도하세요.",
-      "sharedBotNoun": "이 공유된 봇",
-      "toolDetailsLoadFailed": "도구 세부 정보를 불러올 수 없습니다",
-      "toolDetailsNoun": "도구 세부 정보"
+      "sharedBotNoun": "이 공유된 봇"
     },
     "chat": {
       "conversationNoun": "대화",
@@ -32691,7 +32694,6 @@
       "computerUsePermissionsNoun": "Computer Use 권한",
       "cursorSignInLoadFailed": "Cursor 로그인 정보를 불러올 수 없습니다",
       "cursorSignInNoun": "Cursor 로그인 정보",
-      "extensionStartFailed": "{{name}}을(를) 시작할 수 없습니다",
       "fileLoadFailed": "{{file}}을(를) 불러올 수 없습니다",
       "grokSignInLoadFailed": "Grok 로그인 정보를 불러올 수 없습니다",
       "grokSignInNoun": "Grok 로그인 정보",

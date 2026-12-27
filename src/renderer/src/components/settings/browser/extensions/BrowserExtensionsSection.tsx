@@ -104,7 +104,7 @@ function ExtensionRow({
         {extension.loadError
           ? (() => {
               const failure = describeLoadFailure(extension.loadError, extension.name, t, {
-                title: t('emptyState.settings.extensionStartFailed', 'Couldn’t start {{name}}', {
+                title: t('settings.browser.extensions.startFailed', 'Couldn’t start {{name}}', {
                   name: extension.name
                 }),
                 preserveTitle: true

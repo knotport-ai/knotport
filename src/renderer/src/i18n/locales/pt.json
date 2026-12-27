@@ -2056,7 +2056,8 @@
           "profileUnavailable": "O perfil do navegador não está disponível para extensões",
           "alreadyAdded": "{{name}} já foi adicionada"
         },
-        "enabledToggleLabel": "Ativar ou desativar extensões do navegador"
+        "enabledToggleLabel": "Ativar ou desativar extensões do navegador",
+        "startFailed": "Não foi possível iniciar {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -2987,7 +2988,9 @@
           "unconfirmed": "Não confirmado",
           "checkAgain": "Verificar novamente",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "O comando é executado na pasta home deste bot em {{host}}. Adicionar ou salvar pode iniciá-lo durante a verificação nativa. Adicione apenas software em que você confia."
+          "commandWarningOnHost": "O comando é executado na pasta home deste bot em {{host}}. Adicionar ou salvar pode iniciá-lo durante a verificação nativa. Adicione apenas software em que você confia.",
+          "loadFailed": "Não foi possível carregar os detalhes da ferramenta",
+          "noun": "os detalhes da ferramenta"
         }
       },
       "skills": {
@@ -30165,7 +30168,12 @@
       "shareBot": "Compartilhar bot…",
       "manageSharing": "Gerenciar compartilhamento…",
       "isShared": "{{name}} está compartilhado",
-      "manageLinks": "Gerenciar links"
+      "manageLinks": "Gerenciar links",
+      "part": {
+        "loadFailed": "Não foi possível carregar estes arquivos",
+        "filesNoun": "estes arquivos",
+        "loadingFiles": "Carregando arquivos"
+      }
     },
     "upNext": {
       "lookNow": "Dar uma olhada agora",
@@ -33059,7 +33067,6 @@
       "couldNotOpenNamedGroup": "Não foi possível abrir {{name}}",
       "eventSettingsLoadFailed": "Não foi possível carregar as configurações de eventos",
       "eventSettingsNoun": "as configurações de eventos",
-      "filesNoun": "estes arquivos",
       "githubLoadFailed": "Não foi possível carregar o GitHub",
       "googleLoadFailed": "Não foi possível carregar o Google",
       "groupDeleted": "Este grupo foi excluído",
@@ -33070,7 +33077,6 @@
       "importScanFailed": "Não foi possível verificar se há bots neste computador",
       "importScanNoun": "os bots deste computador",
       "linearLoadFailed": "Não foi possível carregar o Linear",
-      "loadingFiles": "Carregando arquivos",
       "loadingGitHub": "Carregando GitHub",
       "loadingGoogle": "Carregando Google",
       "loadingLinear": "Carregando Linear",
@@ -33086,14 +33092,11 @@
       "orderNoun": "o pedido",
       "prepareShareFailed": "Não foi possível preparar o compartilhamento",
       "scanningImportBots": "Verificando bots neste computador",
-      "shareFilesLoadFailed": "Não foi possível carregar estes arquivos",
       "shareLinkNoun": "o link de compartilhamento",
       "shareNoun": "o compartilhamento",
       "sharedBotLoadFailed": "Não foi possível carregar este bot compartilhado",
       "sharedBotLoadFailedDescription": "Verifique o link e tente novamente.",
-      "sharedBotNoun": "este bot compartilhado",
-      "toolDetailsLoadFailed": "Não foi possível carregar os detalhes da ferramenta",
-      "toolDetailsNoun": "os detalhes da ferramenta"
+      "sharedBotNoun": "este bot compartilhado"
     },
     "chat": {
       "conversationNoun": "a conversa",
@@ -33289,7 +33292,6 @@
       "computerUsePermissionsNoun": "as permissões do Computer Use",
       "cursorSignInLoadFailed": "Não foi possível carregar o login do Cursor",
       "cursorSignInNoun": "o login do Cursor",
-      "extensionStartFailed": "Não foi possível iniciar {{name}}",
       "fileLoadFailed": "Não foi possível carregar {{file}}",
       "grokSignInLoadFailed": "Não foi possível carregar o login do Grok",
       "grokSignInNoun": "o login do Grok",

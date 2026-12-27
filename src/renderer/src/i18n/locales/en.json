@@ -21872,7 +21872,12 @@
       "view": "View",
       "warnings": "{{count}} warnings",
       "webhookNotShared": "Webhook · not shared",
-      "whereLine": "{{where}}, line {{line}}"
+      "whereLine": "{{where}}, line {{line}}",
+      "part": {
+        "loadFailed": "Couldn’t load these files",
+        "filesNoun": "these files",
+        "loadingFiles": "Loading files"
+      }
     },
     "sharingPage": {
       "add": "Add",
@@ -31518,7 +31523,9 @@
           "valuePlaceholder": "Value",
           "variableName": "variable name {{index}}",
           "variableValue": "variable value {{index}}",
-          "workingFolder": "Working folder:"
+          "workingFolder": "Working folder:",
+          "loadFailed": "Couldn’t load tool details",
+          "noun": "tool details"
         },
         "fromYours": "{{count}} more from your {{agent}}",
         "fromYoursOpen": "{{count}} from your {{agent}}",
@@ -31642,7 +31649,8 @@
           "inputLabel": "Add from Chrome Web Store",
           "openFailed": "Open a workspace to browse the Chrome Web Store.",
           "placeholder": "Chrome Web Store link or extension ID"
-        }
+        },
+        "startFailed": "Couldn’t start {{name}}"
       },
       "memorySaver": {
         "description": "Frees memory from tabs you haven't viewed. They reload when you open them.",
@@ -36943,7 +36951,6 @@
       "couldNotOpenNamedGroup": "Couldn’t open {{name}}",
       "eventSettingsLoadFailed": "Couldn’t load event settings",
       "eventSettingsNoun": "event settings",
-      "filesNoun": "these files",
       "githubLoadFailed": "Couldn’t load GitHub",
       "googleLoadFailed": "Couldn’t load Google",
       "groupDeleted": "This group was deleted",
@@ -36954,7 +36961,6 @@
       "importScanFailed": "Couldn’t check this computer for bots",
       "importScanNoun": "bots on this computer",
       "linearLoadFailed": "Couldn’t load Linear",
-      "loadingFiles": "Loading files",
       "loadingGitHub": "Loading GitHub",
       "loadingGoogle": "Loading Google",
       "loadingLinear": "Loading Linear",
@@ -36970,14 +36976,11 @@
       "orderNoun": "the order",
       "prepareShareFailed": "Couldn’t prepare the share",
       "scanningImportBots": "Checking this computer for bots",
-      "shareFilesLoadFailed": "Couldn’t load these files",
       "shareLinkNoun": "the share link",
       "shareNoun": "the share",
       "sharedBotLoadFailed": "Couldn’t load this shared bot",
       "sharedBotLoadFailedDescription": "Check the link, then try again.",
-      "sharedBotNoun": "this shared bot",
-      "toolDetailsLoadFailed": "Couldn’t load tool details",
-      "toolDetailsNoun": "tool details"
+      "sharedBotNoun": "this shared bot"
     },
     "chat": {
       "conversationNoun": "this conversation",
@@ -37173,7 +37176,6 @@
       "computerUsePermissionsNoun": "Computer Use permissions",
       "cursorSignInLoadFailed": "Couldn’t load Cursor sign-in",
       "cursorSignInNoun": "Cursor sign-in",
-      "extensionStartFailed": "Couldn’t start {{name}}",
       "fileLoadFailed": "Couldn’t load {{file}}",
       "grokSignInLoadFailed": "Couldn’t load Grok sign-in",
       "grokSignInNoun": "Grok sign-in",

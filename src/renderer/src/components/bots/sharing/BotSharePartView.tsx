@@ -109,8 +109,8 @@ export function BotSharePartFiles({
   }, [ref, candidateId, part, attempt])
 
   if (error) {
-    const failure = describeLoadFailure(error, t('emptyState.bots.filesNoun', 'these files'), t, {
-      title: t('emptyState.bots.shareFilesLoadFailed', 'Couldn’t load these files')
+    const failure = describeLoadFailure(error, t('bots.share.part.filesNoun', 'these files'), t, {
+      title: t('bots.share.part.loadFailed', 'Couldn’t load these files')
     })
     return (
       <EmptyState
@@ -131,7 +131,7 @@ export function BotSharePartFiles({
     return (
       <div
         role="status"
-        aria-label={t('emptyState.bots.loadingFiles', 'Loading files')}
+        aria-label={t('bots.share.part.loadingFiles', 'Loading files')}
         className="space-y-2 py-2"
       >
         <Skeleton className="h-4 w-36" />

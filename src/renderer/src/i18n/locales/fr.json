@@ -897,7 +897,8 @@
           "profileUnavailable": "Le profil du navigateur n'est pas disponible pour les extensions",
           "alreadyAdded": "L’extension {{name}} a déjà été ajoutée"
         },
-        "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur"
+        "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur",
+        "startFailed": "Impossible de démarrer {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -1701,7 +1702,9 @@
           "unconfirmed": "Non confirmé",
           "checkAgain": "Revérifier",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "La commande s'exécute dans le dossier personnel de ce bot sur {{host}}. L'ajout ou l'enregistrement peut la lancer pendant la vérification native. N'ajoutez que des logiciels de confiance."
+          "commandWarningOnHost": "La commande s'exécute dans le dossier personnel de ce bot sur {{host}}. L'ajout ou l'enregistrement peut la lancer pendant la vérification native. N'ajoutez que des logiciels de confiance.",
+          "loadFailed": "Impossible de charger les détails de l’outil",
+          "noun": "les détails de l’outil"
         },
         "hostMcpNone": "Aucun sur cet hôte pour l’instant",
         "hostMcp": "Vos serveurs MCP",
@@ -29737,7 +29740,12 @@
       "shareBot": "Partager le bot…",
       "manageSharing": "Gérer le partage…",
       "isShared": "{{name}} est partagé",
-      "manageLinks": "Gérer les liens"
+      "manageLinks": "Gérer les liens",
+      "part": {
+        "loadFailed": "Impossible de charger ces fichiers",
+        "filesNoun": "ces fichiers",
+        "loadingFiles": "Chargement des fichiers"
+      }
     },
     "host": {
       "errors": {
@@ -32628,7 +32636,6 @@
       "couldNotOpenNamedGroup": "Impossible d’ouvrir {{name}}",
       "eventSettingsLoadFailed": "Impossible de charger les paramètres d’événements",
       "eventSettingsNoun": "les paramètres d’événements",
-      "filesNoun": "ces fichiers",
       "githubLoadFailed": "Impossible de charger GitHub",
       "googleLoadFailed": "Impossible de charger Google",
       "groupDeleted": "Ce groupe a été supprimé",
@@ -32639,7 +32646,6 @@
       "importScanFailed": "Impossible de rechercher des bots sur cet ordinateur",
       "importScanNoun": "les bots de cet ordinateur",
       "linearLoadFailed": "Impossible de charger Linear",
-      "loadingFiles": "Chargement des fichiers",
       "loadingGitHub": "Chargement de GitHub",
       "loadingGoogle": "Chargement de Google",
       "loadingLinear": "Chargement de Linear",
@@ -32655,14 +32661,11 @@
       "orderNoun": "la commande",
       "prepareShareFailed": "Impossible de préparer le partage",
       "scanningImportBots": "Recherche de bots sur cet ordinateur",
-      "shareFilesLoadFailed": "Impossible de charger ces fichiers",
       "shareLinkNoun": "le lien de partage",
       "shareNoun": "le partage",
       "sharedBotLoadFailed": "Impossible de charger ce bot partagé",
       "sharedBotLoadFailedDescription": "Vérifiez le lien, puis réessayez.",
-      "sharedBotNoun": "ce bot partagé",
-      "toolDetailsLoadFailed": "Impossible de charger les détails de l’outil",
-      "toolDetailsNoun": "les détails de l’outil"
+      "sharedBotNoun": "ce bot partagé"
     },
     "chat": {
       "conversationNoun": "la conversation",
@@ -32858,7 +32861,6 @@
       "computerUsePermissionsNoun": "les autorisations Computer Use",
       "cursorSignInLoadFailed": "Impossible de charger la connexion Cursor",
       "cursorSignInNoun": "la connexion Cursor",
-      "extensionStartFailed": "Impossible de démarrer {{name}}",
       "fileLoadFailed": "Impossible de charger {{file}}",
       "grokSignInLoadFailed": "Impossible de charger la connexion Grok",
       "grokSignInNoun": "la connexion Grok",

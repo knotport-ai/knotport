@@ -1272,7 +1272,8 @@
           "profileUnavailable": "Tarayıcı profili uzantılar için kullanılamıyor",
           "alreadyAdded": "{{name}} zaten eklendi"
         },
-        "enabledToggleLabel": "Tarayıcı uzantılarını aç veya kapat"
+        "enabledToggleLabel": "Tarayıcı uzantılarını aç veya kapat",
+        "startFailed": "{{name}} başlatılamadı"
       },
       "passwords": {
         "searchKeywords": {
@@ -2157,7 +2158,9 @@
           "unconfirmed": "Onaylanmadı",
           "checkAgain": "Yeniden kontrol et",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "Komut, {{host}} üzerinde bu botun ana klasöründe çalışır. Eklemek veya kaydetmek, yerel kontrol sırasında onu başlatabilir. Yalnızca güvendiğiniz yazılımları ekleyin."
+          "commandWarningOnHost": "Komut, {{host}} üzerinde bu botun ana klasöründe çalışır. Eklemek veya kaydetmek, yerel kontrol sırasında onu başlatabilir. Yalnızca güvendiğiniz yazılımları ekleyin.",
+          "loadFailed": "Araç ayrıntıları yüklenemedi",
+          "noun": "araç ayrıntıları"
         },
         "hostMcpNone": "Bu ana makinede henüz yok",
         "hostMcp": "MCP sunucularınız",
@@ -29072,7 +29075,12 @@
       "shareBot": "Botu paylaş…",
       "manageSharing": "Paylaşımı yönet…",
       "isShared": "{{name}} paylaşılıyor",
-      "manageLinks": "Bağlantıları yönet"
+      "manageLinks": "Bağlantıları yönet",
+      "part": {
+        "loadFailed": "Bu dosyalar yüklenemedi",
+        "filesNoun": "bu dosyalar",
+        "loadingFiles": "Dosyalar yükleniyor"
+      }
     },
     "upNext": {
       "lookNow": "Şimdi göz at",
@@ -32547,7 +32555,6 @@
       "couldNotOpenNamedGroup": "{{name}} açılamadı",
       "eventSettingsLoadFailed": "Olay ayarları yüklenemedi",
       "eventSettingsNoun": "olay ayarları",
-      "filesNoun": "bu dosyalar",
       "githubLoadFailed": "GitHub yüklenemedi",
       "googleLoadFailed": "Google yüklenemedi",
       "groupDeleted": "Bu grup silindi",
@@ -32558,7 +32565,6 @@
       "importScanFailed": "Bu bilgisayarda bot kontrolü yapılamadı",
       "importScanNoun": "bu bilgisayardaki botlar",
       "linearLoadFailed": "Linear yüklenemedi",
-      "loadingFiles": "Dosyalar yükleniyor",
       "loadingGitHub": "GitHub yükleniyor",
       "loadingGoogle": "Google yükleniyor",
       "loadingLinear": "Linear yükleniyor",
@@ -32574,14 +32580,11 @@
       "orderNoun": "sipariş",
       "prepareShareFailed": "Paylaşım hazırlanamadı",
       "scanningImportBots": "Bu bilgisayarda botlar aranıyor",
-      "shareFilesLoadFailed": "Bu dosyalar yüklenemedi",
       "shareLinkNoun": "paylaşım bağlantısı",
       "shareNoun": "paylaşım",
       "sharedBotLoadFailed": "Bu paylaşılan bot yüklenemedi",
       "sharedBotLoadFailedDescription": "Bağlantıyı kontrol edip tekrar deneyin.",
-      "sharedBotNoun": "bu paylaşılan bot",
-      "toolDetailsLoadFailed": "Araç ayrıntıları yüklenemedi",
-      "toolDetailsNoun": "araç ayrıntıları"
+      "sharedBotNoun": "bu paylaşılan bot"
     },
     "chat": {
       "conversationNoun": "bu konuşma",
@@ -32777,7 +32780,6 @@
       "computerUsePermissionsNoun": "Computer Use izinleri",
       "cursorSignInLoadFailed": "Cursor oturumu yüklenemedi",
       "cursorSignInNoun": "Cursor oturumu",
-      "extensionStartFailed": "{{name}} başlatılamadı",
       "fileLoadFailed": "{{file}} yüklenemedi",
       "grokSignInLoadFailed": "Grok oturumu yüklenemedi",
       "grokSignInNoun": "Grok oturumu",

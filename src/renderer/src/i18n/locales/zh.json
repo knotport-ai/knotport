@@ -610,7 +610,8 @@
           "profileUnavailable": "此浏览器配置文件无法使用扩展程序",
           "alreadyAdded": "{{name}} 已添加"
         },
-        "enabledToggleLabel": "启用或停用浏览器扩展程序"
+        "enabledToggleLabel": "启用或停用浏览器扩展程序",
+        "startFailed": "无法启动 {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -1501,7 +1502,9 @@
           "unconfirmed": "未确认",
           "checkAgain": "重新检查",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "该命令会在 {{host}} 上该 bot 的主文件夹中运行。添加或保存时，原生检查可能会启动它。请只添加你信任的软件"
+          "commandWarningOnHost": "该命令会在 {{host}} 上该 bot 的主文件夹中运行。添加或保存时，原生检查可能会启动它。请只添加你信任的软件",
+          "loadFailed": "无法加载工具详情",
+          "noun": "工具详情"
         },
         "hostMcpNone": "此主机上暂无",
         "hostMcp": "你的 MCP 服务器",
@@ -29829,7 +29832,12 @@
       "shareBot": "分享 bot…",
       "manageSharing": "管理分享…",
       "isShared": "{{name}} 已分享",
-      "manageLinks": "管理链接"
+      "manageLinks": "管理链接",
+      "part": {
+        "loadFailed": "无法加载这些文件",
+        "filesNoun": "这些文件",
+        "loadingFiles": "正在加载文件"
+      }
     },
     "automations": {
       "paused": "已暂停",
@@ -34269,7 +34277,6 @@
       "couldNotOpenNamedGroup": "无法打开 {{name}}",
       "eventSettingsLoadFailed": "无法加载事件设置",
       "eventSettingsNoun": "事件设置",
-      "filesNoun": "这些文件",
       "githubLoadFailed": "无法加载 GitHub",
       "googleLoadFailed": "无法加载 Google",
       "groupDeleted": "此群组已删除",
@@ -34280,7 +34287,6 @@
       "importScanFailed": "无法检查此电脑上的 bot",
       "importScanNoun": "此电脑上的 bot",
       "linearLoadFailed": "无法加载 Linear",
-      "loadingFiles": "正在加载文件",
       "loadingGitHub": "正在加载 GitHub",
       "loadingGoogle": "正在加载 Google",
       "loadingLinear": "正在加载 Linear",
@@ -34296,14 +34302,11 @@
       "orderNoun": "该订单",
       "prepareShareFailed": "无法准备分享",
       "scanningImportBots": "正在检查此电脑上的 bot",
-      "shareFilesLoadFailed": "无法加载这些文件",
       "shareLinkNoun": "分享链接",
       "shareNoun": "分享内容",
       "sharedBotLoadFailed": "无法加载此共享 bot",
       "sharedBotLoadFailedDescription": "请检查链接后重试。",
-      "sharedBotNoun": "此共享 bot",
-      "toolDetailsLoadFailed": "无法加载工具详情",
-      "toolDetailsNoun": "工具详情"
+      "sharedBotNoun": "此共享 bot"
     },
     "chat": {
       "conversationNoun": "对话",
@@ -34499,7 +34502,6 @@
       "computerUsePermissionsNoun": "Computer Use 权限",
       "cursorSignInLoadFailed": "无法加载 Cursor 登录状态",
       "cursorSignInNoun": "Cursor 登录状态",
-      "extensionStartFailed": "无法启动 {{name}}",
       "fileLoadFailed": "无法加载 {{file}}",
       "grokSignInLoadFailed": "无法加载 Grok 登录状态",
       "grokSignInNoun": "Grok 登录状态",

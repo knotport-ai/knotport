@@ -77,9 +77,9 @@ export function LoadedEditor({
     if (rawError) {
       const failure = describeLoadFailure(
         rawError,
-        t('emptyState.bots.toolDetailsNoun', 'tool details'),
+        t('settings.bots.tools.details.noun', 'tool details'),
         t,
-        { title: t('emptyState.bots.toolDetailsLoadFailed', 'Couldn’t load tool details') }
+        { title: t('settings.bots.tools.details.loadFailed', 'Couldn’t load tool details') }
       )
       return (
         <EmptyState

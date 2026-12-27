@@ -1410,7 +1410,8 @@
           "profileUnavailable": "Профиль браузера недоступен для расширений",
           "alreadyAdded": "Расширение {{name}} уже добавлено"
         },
-        "enabledToggleLabel": "Включить или выключить расширения браузера"
+        "enabledToggleLabel": "Включить или выключить расширения браузера",
+        "startFailed": "Не удалось запустить {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -2043,7 +2044,9 @@
           "executionContextOnHost": "{{agent}} · {{host}}",
           "commandWarningOnHost": "Команда запускается в домашней папке этого бота на {{host}}. Добавление или сохранение может запустить её во время нативной проверки. Добавляйте только ПО, которому доверяете.",
           "hideValue": "Скрыть значение",
-          "showValue": "Показать значение"
+          "showValue": "Показать значение",
+          "loadFailed": "Не удалось загрузить сведения об инструменте",
+          "noun": "сведения об инструменте"
         },
         "hostMcpNone": "На этом сервере пока нет",
         "hostMcp": "Ваши MCP-серверы",
@@ -31029,7 +31032,12 @@
       "requestFailed": "Не удалось ответить на запрос. Попробуйте ещё раз.",
       "shareCopy": "Отправить копию…",
       "sharedBy": "От пользователя {{name}}",
-      "sharedWith": "Доступ предоставлен: {{names}}"
+      "sharedWith": "Доступ предоставлен: {{names}}",
+      "part": {
+        "loadFailed": "Не удалось загрузить эти файлы",
+        "filesNoun": "эти файлы",
+        "loadingFiles": "Загрузка файлов"
+      }
     },
     "upNext": {
       "looked": "Осмотрелся {{time}}",
@@ -34024,7 +34032,6 @@
       "couldNotOpenNamedGroup": "Не удалось открыть {{name}}",
       "eventSettingsLoadFailed": "Не удалось загрузить настройки событий",
       "eventSettingsNoun": "настройки событий",
-      "filesNoun": "эти файлы",
       "githubLoadFailed": "Не удалось загрузить GitHub",
       "googleLoadFailed": "Не удалось загрузить Google",
       "groupDeleted": "Эта группа была удалена",
@@ -34035,7 +34042,6 @@
       "importScanFailed": "Не удалось проверить наличие ботов на этом компьютере",
       "importScanNoun": "ботов на этом компьютере",
       "linearLoadFailed": "Не удалось загрузить Linear",
-      "loadingFiles": "Загрузка файлов",
       "loadingGitHub": "Загрузка GitHub",
       "loadingGoogle": "Загрузка Google",
       "loadingLinear": "Загрузка Linear",
@@ -34051,14 +34057,11 @@
       "orderNoun": "заказ",
       "prepareShareFailed": "Не удалось подготовить публикацию",
       "scanningImportBots": "Проверка наличия ботов на этом компьютере",
-      "shareFilesLoadFailed": "Не удалось загрузить эти файлы",
       "shareLinkNoun": "ссылку для обмена",
       "shareNoun": "публикацию",
       "sharedBotLoadFailed": "Не удалось загрузить этого общего бота",
       "sharedBotLoadFailedDescription": "Проверьте ссылку и повторите попытку.",
-      "sharedBotNoun": "этого общего бота",
-      "toolDetailsLoadFailed": "Не удалось загрузить сведения об инструменте",
-      "toolDetailsNoun": "сведения об инструменте"
+      "sharedBotNoun": "этого общего бота"
     },
     "chat": {
       "conversationNoun": "эту беседу",
@@ -34254,7 +34257,6 @@
       "computerUsePermissionsNoun": "разрешения Computer Use",
       "cursorSignInLoadFailed": "Не удалось загрузить вход Cursor",
       "cursorSignInNoun": "вход Cursor",
-      "extensionStartFailed": "Не удалось запустить {{name}}",
       "fileLoadFailed": "Не удалось загрузить {{file}}",
       "grokSignInLoadFailed": "Не удалось загрузить вход Grok",
       "grokSignInNoun": "вход Grok",

@@ -482,7 +482,8 @@
           "profileUnavailable": "拡張機能用のブラウザプロファイルを利用できません",
           "alreadyAdded": "{{name}} はすでに追加されています"
         },
-        "enabledToggleLabel": "ブラウザ拡張機能のオン/オフを切り替え"
+        "enabledToggleLabel": "ブラウザ拡張機能のオン/オフを切り替え",
+        "startFailed": "{{name}} を開始できませんでした"
       },
       "passwords": {
         "searchKeywords": {
@@ -1379,7 +1380,9 @@
           "unconfirmed": "未確認",
           "checkAgain": "再確認",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "このコマンドは、{{host}} 上のこのボットのホームフォルダーで実行されます。追加または保存すると、ネイティブチェック中に起動することがあります。信頼できるソフトウェアのみ追加してください。"
+          "commandWarningOnHost": "このコマンドは、{{host}} 上のこのボットのホームフォルダーで実行されます。追加または保存すると、ネイティブチェック中に起動することがあります。信頼できるソフトウェアのみ追加してください。",
+          "loadFailed": "ツールの詳細を読み込めませんでした",
+          "noun": "ツールの詳細"
         },
         "hostMcpNone": "このホストにはまだありません",
         "hostMcp": "自分の MCP サーバー",
@@ -29467,7 +29470,12 @@
       "shareBot": "ボットを共有…",
       "manageSharing": "共有を管理…",
       "isShared": "{{name}} は共有されています",
-      "manageLinks": "リンクを管理"
+      "manageLinks": "リンクを管理",
+      "part": {
+        "loadFailed": "これらのファイルを読み込めませんでした",
+        "filesNoun": "これらのファイル",
+        "loadingFiles": "ファイルを読み込み中"
+      }
     },
     "host": {
       "errors": {
@@ -31694,7 +31702,6 @@
       "couldNotOpenNamedGroup": "{{name}} を開けませんでした",
       "eventSettingsLoadFailed": "イベント設定を読み込めませんでした",
       "eventSettingsNoun": "イベント設定",
-      "filesNoun": "これらのファイル",
       "githubLoadFailed": "GitHub を読み込めませんでした",
       "googleLoadFailed": "Google を読み込めませんでした",
       "groupDeleted": "このグループは削除されました",
@@ -31705,7 +31712,6 @@
       "importScanFailed": "このコンピューター上のボットを確認できませんでした",
       "importScanNoun": "このコンピューターのボット",
       "linearLoadFailed": "Linear を読み込めませんでした",
-      "loadingFiles": "ファイルを読み込み中",
       "loadingGitHub": "GitHub を読み込み中",
       "loadingGoogle": "Google を読み込み中",
       "loadingLinear": "Linear を読み込み中",
@@ -31721,14 +31727,11 @@
       "orderNoun": "注文",
       "prepareShareFailed": "共有の準備ができませんでした",
       "scanningImportBots": "このコンピューターのボットを確認中",
-      "shareFilesLoadFailed": "これらのファイルを読み込めませんでした",
       "shareLinkNoun": "共有リンク",
       "shareNoun": "共有",
       "sharedBotLoadFailed": "この共有ボットを読み込めませんでした",
       "sharedBotLoadFailedDescription": "リンクを確認して、もう一度お試しください。",
-      "sharedBotNoun": "この共有ボット",
-      "toolDetailsLoadFailed": "ツールの詳細を読み込めませんでした",
-      "toolDetailsNoun": "ツールの詳細"
+      "sharedBotNoun": "この共有ボット"
     },
     "chat": {
       "conversationNoun": "会話",
@@ -31924,7 +31927,6 @@
       "computerUsePermissionsNoun": "Computer Use の権限",
       "cursorSignInLoadFailed": "Cursor のサインインを読み込めませんでした",
       "cursorSignInNoun": "Cursor のサインイン",
-      "extensionStartFailed": "{{name}} を開始できませんでした",
       "fileLoadFailed": "{{file}} を読み込めませんでした",
       "grokSignInLoadFailed": "Grok のサインインを読み込めませんでした",
       "grokSignInNoun": "Grok のサインイン",
