@@ -74,8 +74,8 @@ export function BotSidebarList({
         aria-label={t('bots.chats.loading', 'Loading chats…')}
         className="space-y-1.5 px-1 py-1"
       >
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-5 w-28" />
+        <Skeleton shape="control" className="h-5 w-36" />
+        <Skeleton shape="control" className="h-5 w-28" />
       </div>
     )
   }

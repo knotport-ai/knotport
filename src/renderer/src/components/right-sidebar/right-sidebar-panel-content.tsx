@@ -70,7 +70,11 @@ export function RightSidebarPanelContent({
       >
         <Suspense
           fallback={
-            effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : <DelayedPageFallback />
+            effectiveTab === 'bot-chats' ? (
+              <BotChatsSkeleton toolbar />
+            ) : (
+              <DelayedPageFallback className="[--rail-page-gutter:12px]" />
+            )
           }
         >
           {effectiveTab === 'explorer' &&

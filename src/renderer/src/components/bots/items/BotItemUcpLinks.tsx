@@ -81,7 +81,7 @@ function BotItemUcpOrder({
         aria-busy="true"
         aria-label={t('bots.items.ucp.loadingOrder', 'Loading the order…')}
       >
-        <Skeleton className="my-1 h-6 w-44" />
+        <Skeleton shape="control" className="my-1 h-6 w-44" />
       </div>
     )
   }
