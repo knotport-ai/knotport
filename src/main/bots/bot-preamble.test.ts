@@ -158,12 +158,15 @@ describe('Layer 0 bot preamble contract', () => {
         (guide) => guide.name === 'knotport-cli'
       )?.references.find((entry) => entry.name === 'kp-ui')
       expect(reference?.markdown).toMatch(/^# kp-ui/)
+      expect(reference?.markdown).toContain('go in a block with the language `draft`')
 
       for (const agent of BOT_AGENTS) {
         const { block } = botRulesSections(agent, harnessProfile)
         const pointers = block.split('\n').filter((line) => line.includes('kp-ui'))
         expect(pointers).toHaveLength(1)
         expect(pointers[0]).toContain('`skills get knotport-cli --reference kp-ui`')
+        // Without the word here no agent opens the guide for an email, and no draft is ever drawn.
+        expect(pointers[0]).toContain('email, `draft`')
         expect(utf8Bytes(pointers[0]!)).toBeLessThanOrEqual(200)
         for (const heading of reference!.markdown.match(/^#.+$/gm) ?? []) {
           expect(block).not.toContain(heading)
