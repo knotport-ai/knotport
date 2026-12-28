@@ -173,8 +173,6 @@
     "components/people": 1,
     "components/pull-request-page/reviewers": 1,
     "components/right-sidebar/source-control/panel": 2,
-    "components/settings/form-controls": 1,
-    "components/settings/navigation": 2,
     "components/sidebar/host-path-browser": 2,
     "components/sidebar/workspace-card/activity": 1,
     "components/sidebar/workspace-card/identity": 3,
@@ -185,16 +183,10 @@
     "components/task-page/github/pull-requests": 1,
     "components/task-page/linear/creation": 14,
     "components/task-page/source-selection": 1,
-    "components/ui": 2
+    "components/ui": 1
   },
-  "unstable-shared-scroller": {
-    "components/settings/section-layout": 1,
-    "components/ui": 11
-  },
-  "null-suspense-fallback": {
-    "components/settings/page": 1,
-    "components/settings/repository/identity": 1
-  },
+  "unstable-shared-scroller": {},
+  "null-suspense-fallback": {},
   "unsized-image": {
     "app-shell/chrome": 1,
     "components/bots/apps": 2,

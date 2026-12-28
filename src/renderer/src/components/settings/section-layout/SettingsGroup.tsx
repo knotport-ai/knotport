@@ -274,7 +274,7 @@ function CappedSettingsRows({
         {...(scrollerFocusable ? { tabIndex: 0, role: 'group', 'aria-label': label } : {})}
         // Why: scroll-py-3 keeps a Tab-focused control and its ring clear of the scroller edge; the
         // persistent thumb shows rows sit below the cap.
-        className="peer scrollbar-sleek scrollbar-sleek-persistent scroll-py-3 overflow-y-auto overscroll-contain outline-none"
+        className="peer scroll-stable scrollbar-sleek scrollbar-sleek-persistent scroll-py-3 overflow-y-auto overscroll-contain outline-none"
       >
         <div ref={rowsRef} className="ps-3 pe-[max(0px,calc(0.75rem_-_100cqi_+_100%))]">
           {children}

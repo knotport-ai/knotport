@@ -109,7 +109,7 @@ function DropdownMenuContent({
               data-slot="dropdown-menu-content"
               sideOffset={sideOffset}
               className={cn(
-                'z-[70] max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scrollbar-sleek',
+                'z-[70] max-h-(--radix-dropdown-menu-content-available-height) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scroll-stable scrollbar-sleek',
                 surface === 'status' ? 'status-popover' : MENU_SURFACE_CLASS,
                 surface === 'security' && SECURITY_SURFACE_CLASS,
                 surface === 'tonal' &&
@@ -399,7 +399,7 @@ function DropdownMenuSubContent({
                 dropdownMenuContentVariants({ density: subDensity, variant }),
                 surface === 'status' && variant === 'picker' && FADE_OVERLAY_MOTION_CLASS,
                 scrollable &&
-                  'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto scrollbar-sleek',
+                  'max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto scroll-stable scrollbar-sleek',
                 className
               )}
               // Disable native dragging where submenu content overlaps the titlebar.

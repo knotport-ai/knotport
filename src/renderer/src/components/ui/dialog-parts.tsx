@@ -168,7 +168,7 @@ function DialogDisclosure({
                 variant !== 'plain' &&
                   'rounded-lg border border-input bg-muted/25 px-3 py-2 text-[11px] leading-normal text-muted-foreground',
                 variant === 'code' &&
-                  'scrollbar-sleek max-h-44 overflow-y-auto font-mono text-xs leading-[18px]'
+                  'scroll-stable scrollbar-sleek max-h-44 overflow-y-auto font-mono text-xs leading-[18px]'
               )}
             >
               {children}
@@ -184,7 +184,7 @@ function DialogDisclosure({
                 variant !== 'plain' &&
                   'rounded-lg border border-input bg-muted/25 px-3 py-2 text-[11px] leading-normal text-muted-foreground',
                 variant === 'code' &&
-                  'scrollbar-sleek max-h-44 overflow-y-auto font-mono text-xs leading-[18px]'
+                  'scroll-stable scrollbar-sleek max-h-44 overflow-y-auto font-mono text-xs leading-[18px]'
               )}
             >
               {children}

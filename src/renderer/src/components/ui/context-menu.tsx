@@ -159,7 +159,7 @@ function ContextMenuContent({
           <ContextMenuPrimitive.Content
             data-slot="context-menu-content"
             className={cn(
-              'z-[70] max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scrollbar-sleek',
+              'z-[70] max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto scroll-stable scrollbar-sleek',
               MENU_SURFACE_CLASS,
               contextMenuContentVariants({ density }),
               contentAnimationVariants({ animation }),

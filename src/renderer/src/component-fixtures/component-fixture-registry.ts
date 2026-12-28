@@ -11,7 +11,9 @@ const fixtureModuleLoaders =
         '../app-shell/AppSettingsNavigation.fixture.tsx',
         '../components/settings/accounts/knotport/KnotportAccountSettingsPane.fixture.tsx',
         '../components/bots/BotSidebarDisclosure.fixture.tsx',
-        '../components/bots/AppleConnectors.fixture.tsx'
+        '../components/bots/AppleConnectors.fixture.tsx',
+        '../components/settings/form-controls/settings-shared-controls.fixture.tsx',
+        '../components/ui/scroll-lanes.fixture.tsx'
       ])
     : import.meta.glob<ComponentFixtureModule>('../**/*.fixture.tsx')
 

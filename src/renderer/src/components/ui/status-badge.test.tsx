@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { Check } from 'lucide-react'
 import { Badge } from './badge'
+import { Button } from './button'
 import { StatusBadge, statusInk } from './status-badge'
 
 afterEach(cleanup)
@@ -20,6 +21,17 @@ describe('StatusBadge', () => {
     expect(badge.className).not.toMatch(/(?:^|\s)(?:border|outline|ring|shadow)\b/)
     expect(badge.classList.contains('bg-status-wash')).toBe(variant !== 'dot')
     expect(Boolean(badge.querySelector('[aria-hidden]'))).toBe(variant === 'dot')
+  })
+
+  it('sets counts in digits of one width, like buttons', () => {
+    const { getByText, getByRole } = render(
+      <>
+        <StatusBadge>3 of 12</StatusBadge>
+        <Button>Delete 3</Button>
+      </>
+    )
+    expect(getByText('3 of 12').classList.contains('tabular-nums')).toBe(true)
+    expect(getByRole('button').classList.contains('tabular-nums')).toBe(true)
   })
 
   it('replaces the busy dot with a single decorative icon', () => {

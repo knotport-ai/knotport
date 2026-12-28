@@ -1,6 +1,5 @@
 // COMPAT(wsl-bridge): removed when WSL runs as a knotportd host.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Loader2 } from 'lucide-react'
 import TerminalPane from '@/components/terminal-pane/TerminalPane'
 import { PASTE_TERMINAL_TEXT_EVENT, type PasteTerminalTextDetail } from '@/constants/terminal'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
@@ -10,6 +9,10 @@ import {
 } from '@/lib/terminal/output/terminal-command-finished-event'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  InlineCommandTerminalFrame,
+  InlineCommandTerminalStatus
+} from './InlineCommandTerminalFrame'
 import { brandEphemeralSetupTerminalWorktreeId } from '../../../../shared/workspace-setup/ephemeral-setup-terminal-worktree-id'
 
 const ONBOARDING_INLINE_TERMINAL_WORKTREE_ID = 'onboarding-inline-terminal'
@@ -29,6 +32,8 @@ type OnboardingInlineCommandTerminalProps = {
   terminalTopMarginPx?: number
   descriptionPaddingClassName?: string
   autoScrollIntoView?: boolean
+  /** False where its place is already open, such as after a placeholder of the same height. */
+  slideOpen?: boolean
   worktreeId?: string
   shellOverride?: string
   forceHostRuntime?: boolean
@@ -46,10 +51,11 @@ export function OnboardingInlineCommandTerminal({
   title,
   description,
   ariaLabel,
-  terminalHeightPx = 280,
+  terminalHeightPx,
   terminalTopMarginPx = 20,
-  descriptionPaddingClassName = 'px-4 py-3',
+  descriptionPaddingClassName,
   autoScrollIntoView = true,
+  slideOpen = true,
   worktreeId: worktreeIdProp = ONBOARDING_INLINE_TERMINAL_WORKTREE_ID,
   shellOverride,
   forceHostRuntime = false,
@@ -82,7 +88,7 @@ export function OnboardingInlineCommandTerminal({
   } | null>(null)
   const tabId = createdTab?.id ?? null
   // Reduced-motion users start entered; others need a collapsed first paint for interpolation.
-  const [entered, setEntered] = useState(prefersReducedMotion)
+  const [entered, setEntered] = useState(prefersReducedMotion || !slideOpen)
   const terminalSectionRef = useRef<HTMLElement>(null)
   const autoInsertedRef = useRef<{ tabId: string; command: string } | null>(null)
 
@@ -297,47 +303,40 @@ export function OnboardingInlineCommandTerminal({
         marginTop: entered ? terminalTopMarginPx : 0
       }}
     >
-      <section
+      <InlineCommandTerminalFrame
         ref={terminalSectionRef}
         aria-label={ariaLabel}
-        className="min-h-0 overflow-hidden rounded-xl bg-surface-inner"
+        description={description}
+        descriptionPaddingClassName={descriptionPaddingClassName}
+        terminalHeightPx={terminalHeightPx}
+        surfaceProps={{
+          onKeyDownCapture: (event) => onInteracted?.('keyboard', event),
+          onPointerDownCapture: () => onInteracted?.('pointer')
+        }}
       >
-        {description ? (
-          <div className={`border-b border-border ${descriptionPaddingClassName}`}>
-            <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
-          </div>
-        ) : null}
-        <div
-          className="relative min-h-0 bg-background"
-          style={{ height: terminalHeightPx }}
-          onKeyDownCapture={(event) => onInteracted?.('keyboard', event)}
-          onPointerDownCapture={() => onInteracted?.('pointer')}
-        >
-          {cwd && tabId ? (
-            <TerminalPane
-              tabId={tabId}
-              worktreeId={worktreeId}
-              cwd={cwd}
-              isActive
-              isVisible
-              showSplitButton={false}
-              onPtyExit={() => {
-                onTerminalExit?.()
-                closeTab(tabId, { recordInteraction: false, reason: 'pty-exit' })
-              }}
-              onCloseTab={() => closeTab(tabId, { recordInteraction: false, reason: 'cleanup' })}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              {t(
-                'auto.components.onboarding.OnboardingInlineCommandTerminal.4123609efd',
-                'Starting terminal...'
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+        {cwd && tabId ? (
+          <TerminalPane
+            tabId={tabId}
+            worktreeId={worktreeId}
+            cwd={cwd}
+            isActive
+            isVisible
+            showSplitButton={false}
+            onPtyExit={() => {
+              onTerminalExit?.()
+              closeTab(tabId, { recordInteraction: false, reason: 'pty-exit' })
+            }}
+            onCloseTab={() => closeTab(tabId, { recordInteraction: false, reason: 'cleanup' })}
+          />
+        ) : (
+          <InlineCommandTerminalStatus>
+            {t(
+              'auto.components.onboarding.OnboardingInlineCommandTerminal.4123609efd',
+              'Starting terminal...'
+            )}
+          </InlineCommandTerminalStatus>
+        )}
+      </InlineCommandTerminalFrame>
     </div>
   )
 }

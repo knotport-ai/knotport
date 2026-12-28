@@ -5,6 +5,7 @@ import { formatKeybindingList } from '../../../../../shared/keybindings/formatti
 import type { KeybindingDefinition } from '../../../../../shared/keybindings/types'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
+import { WeightStableLabel } from '../../ui/weight-stable-label'
 import { SettingsSegmentedControl } from '../form-controls/SettingsSegmentedControl'
 import type { ShortcutTerminalStatus } from './shortcut-terminal-status'
 import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
@@ -141,8 +142,10 @@ export function ShortcutFilterToolbar({
       ariaLabel: `${label} (${count})`,
       label: (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <span>{label}</span>
-          <span className="text-2xs tabular-nums text-muted-foreground">{count}</span>
+          <WeightStableLabel weight={500}>{label}</WeightStableLabel>
+          <span className="text-2xs tabular-nums text-muted-foreground">
+            <WeightStableLabel weight={500}>{count}</WeightStableLabel>
+          </span>
         </span>
       )
     }

@@ -5,6 +5,10 @@ import { sanitizeRepoIcon } from '../../../../../../shared/repository/appearance
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import {
+  REPOSITORY_EMOJI_PICKER_HEIGHT,
+  RepositoryIconCurrentEmoji
+} from './RepositoryIconEmojiPickerSkeleton'
 
 type RepositoryIconEmojiPickerProps = {
   selectedEmoji: string
@@ -51,7 +55,7 @@ export function RepositoryIconEmojiPicker({
           // Inline emoji tabs can mount with Settings; autofocus would steal the search field.
           autoFocusSearch={false}
           emojiStyle={EmojiStyle.NATIVE}
-          height={compact ? 220 : 340}
+          height={compact ? 220 : REPOSITORY_EMOJI_PICKER_HEIGHT}
           skinTonesDisabled={compact}
           width="100%"
           lazyLoadEmojis
@@ -64,15 +68,7 @@ export function RepositoryIconEmojiPicker({
           theme={isDarkTheme ? Theme.DARK : Theme.LIGHT}
         />
       </div>
-      {selectedEmoji && !compact ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          {t(
-            'auto.components.settings.RepositoryIconPicker.currentEmojiSelection',
-            'Current: {{value0}}',
-            { value0: selectedEmoji }
-          )}
-        </p>
-      ) : null}
+      {selectedEmoji && !compact ? <RepositoryIconCurrentEmoji emoji={selectedEmoji} /> : null}
     </>
   )
 }

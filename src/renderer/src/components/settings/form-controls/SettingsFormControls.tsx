@@ -4,6 +4,8 @@ import { useState } from 'react'
 import type React from 'react'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { FieldHintRow } from '../../ui/field-hint-row'
+import { SwapLabel } from '../../ui/swap-label'
 import { Switch } from '../../ui/switch'
 import { SettingsDisabledControlTooltip } from './SettingsDisabledControlTooltip'
 import { normalizeColor } from '@/lib/terminal/appearance/terminal-theme'
@@ -17,8 +19,8 @@ export { SettingsSegmentedControl } from './SettingsSegmentedControl'
 type SettingsRowProps = {
   label: React.ReactNode
   description?: React.ReactNode
+  /** Pass it even while empty when the row can fail: a declared error keeps its line under the label. */
   error?: string
-  reserveDescription?: boolean
   control: React.ReactNode
   className?: string
   labelId?: string
@@ -30,20 +32,21 @@ type SettingsRowProps = {
   setting?: keyof GlobalSettings
 }
 
-export function SettingsRow({
-  label,
-  description,
-  error,
-  reserveDescription,
-  control,
-  className,
-  labelId,
-  htmlFor,
-  labelAccessory,
-  alignTop,
-  id,
-  setting
-}: SettingsRowProps): React.JSX.Element {
+export function SettingsRow(props: SettingsRowProps): React.JSX.Element {
+  const {
+    label,
+    description,
+    error,
+    control,
+    className,
+    labelId,
+    htmlFor,
+    labelAccessory,
+    alignTop,
+    id,
+    setting
+  } = props
+  const hasHint = Boolean(description) || 'error' in props
   const labelElement = (
     <Label id={labelId} htmlFor={htmlFor} className="select-text">
       {label}
@@ -56,17 +59,12 @@ export function SettingsRow({
       className={cn(
         // A narrow host (a bot's right panel) puts the control under the label.
         'flex flex-wrap gap-x-4 gap-y-2',
-        description ? 'py-3' : 'py-2',
+        hasHint ? 'py-3' : 'py-2',
         alignTop ? 'items-start' : 'items-center justify-between',
         className
       )}
     >
-      <div
-        className={cn(
-          'min-w-0 grow basis-32 space-y-0.5',
-          reserveDescription && 'flex min-h-9 flex-col justify-center'
-        )}
-      >
+      <div className="min-w-0 grow basis-32 space-y-0.5">
         {labelAccessory || setting ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {labelElement}
@@ -76,14 +74,7 @@ export function SettingsRow({
         ) : (
           labelElement
         )}
-        {/* Validation reuses the hint slot and never switches the row's padding. */}
-        {error ? (
-          <p role="alert" className="select-text text-xs text-destructive">
-            {error}
-          </p>
-        ) : description ? (
-          <p className="select-text text-xs text-muted-foreground">{description}</p>
-        ) : null}
+        {hasHint ? <FieldHintRow description={description} error={error} /> : null}
       </div>
       <div className="max-w-full shrink-0">{control}</div>
     </div>
@@ -101,18 +92,18 @@ export function SettingsSaveFeedback({
   confirmation: string
 }): React.JSX.Element {
   return (
-    <span className="grid">
-      <span className={cn('[grid-area:1/1]', saved && 'invisible')}>{hint}</span>
-      <span
-        className={cn(
-          '[grid-area:1/1] flex items-start gap-1 text-foreground/80',
-          !saved && 'invisible'
-        )}
-      >
-        <Check className="size-3.5 shrink-0 text-status-success" />
-        {confirmation}
-      </span>
-    </span>
+    <SwapLabel
+      active={saved ? 'saved' : 'hint'}
+      options={{
+        hint,
+        saved: (
+          <span className="flex items-start gap-1 text-foreground/80">
+            <Check className="size-3.5 shrink-0 text-status-success" />
+            {confirmation}
+          </span>
+        )
+      }}
+    />
   )
 }
 

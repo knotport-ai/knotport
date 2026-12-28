@@ -36,7 +36,7 @@ export function statusDotClass(tone: StatusBadgeTone): string {
 
 /** Buttons can use the same presentation without nesting another interactive element. */
 export const statusBadgeVariants = cva(
-  'inline-flex w-fit min-w-0 shrink-0 items-center gap-1 whitespace-nowrap font-medium',
+  'inline-flex w-fit min-w-0 shrink-0 items-center gap-1 whitespace-nowrap font-medium tabular-nums',
   {
     variants: {
       tone: statusInk,

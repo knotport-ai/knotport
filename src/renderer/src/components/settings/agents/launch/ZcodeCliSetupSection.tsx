@@ -2,13 +2,27 @@ import { lazy, Suspense, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { Button } from '../../../ui/button'
+import { Collapse } from '../../../ui/collapse'
+import {
+  InlineCommandTerminalFrame,
+  InlineCommandTerminalStatus
+} from '../../../onboarding/InlineCommandTerminalFrame'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 
-const OnboardingInlineCommandTerminal = lazy(() =>
+const importInlineTerminal = () =>
   import('../../../onboarding/OnboardingInlineCommandTerminal').then((module) => ({
     default: module.OnboardingInlineCommandTerminal
   }))
-)
+
+const OnboardingInlineCommandTerminal = lazy(importInlineTerminal)
+
+/** Starts the terminal's download while the pointer or focus is still on a sign-in button. */
+function preloadInlineTerminal(): void {
+  // A failed preload surfaces when a button opens the terminal.
+  void importInlineTerminal().catch(() => {})
+}
+
+const TERMINAL_TOP_MARGIN_PX = 16
 
 type SetupChoice = 'zai' | 'bigmodel' | 'api-key'
 
@@ -25,6 +39,17 @@ export function ZcodeCliSetupSection(): React.JSX.Element {
     'Sign in to use GLM as a coding agent. The quota API key above only monitors usage; ZCode owns its own sign-in and model selection.'
   )
 
+  const instructions =
+    choice === 'api-key'
+      ? t(
+          'auto.components.settings.ZcodeCliSetupSection.apiKeyInstructions',
+          'Press Enter to start ZCode, then enter /login and choose the API-key option for your plan site. Enter the key in ZCode’s masked prompt.'
+        )
+      : t(
+          'auto.components.settings.ZcodeCliSetupSection.oauthInstructions',
+          'Press Enter to run the sign-in command, then open the authorization URL printed by ZCode. Sign-in is saved on this terminal’s execution host.'
+        )
+
   return (
     <SearchableSetting
       title={title}
@@ -40,75 +65,83 @@ export function ZcodeCliSetupSection(): React.JSX.Element {
           'Choose browser sign-in for your plan site, or use ZCode’s masked API-key setup. After signing in, start ZCode and use /model to choose a GLM model.'
         )}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="xs"
-          disabled={choice !== null}
-          onClick={() => setChoice('zai')}
+      <div>
+        <div
+          className="flex flex-wrap gap-2"
+          onPointerEnter={preloadInlineTerminal}
+          onFocus={preloadInlineTerminal}
         >
-          {t('auto.components.settings.ZcodeCliSetupSection.zai', 'Z.AI browser sign-in')}
-        </Button>
-        <Button
-          variant="outline"
-          size="xs"
-          disabled={choice !== null}
-          onClick={() => setChoice('bigmodel')}
-        >
-          {t('auto.components.settings.ZcodeCliSetupSection.bigmodel', 'BigModel browser sign-in')}
-        </Button>
-        <Button
-          variant="outline"
-          size="xs"
-          disabled={choice !== null}
-          onClick={() => setChoice('api-key')}
-        >
-          {t('auto.components.settings.ZcodeCliSetupSection.apiKey', 'ZCode API-key setup')}
-        </Button>
-        {choice ? (
-          <Button variant="ghost" size="xs" onClick={() => setChoice(null)}>
-            {t('auto.components.settings.ZcodeCliSetupSection.close', 'Close setup terminal')}
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={choice !== null}
+            onClick={() => setChoice('zai')}
+          >
+            {t('auto.components.settings.ZcodeCliSetupSection.zai', 'Z.AI browser sign-in')}
           </Button>
-        ) : null}
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={choice !== null}
+            onClick={() => setChoice('bigmodel')}
+          >
+            {t(
+              'auto.components.settings.ZcodeCliSetupSection.bigmodel',
+              'BigModel browser sign-in'
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={choice !== null}
+            onClick={() => setChoice('api-key')}
+          >
+            {t('auto.components.settings.ZcodeCliSetupSection.apiKey', 'ZCode API-key setup')}
+          </Button>
+          {choice ? (
+            <Button variant="ghost" size="xs" onClick={() => setChoice(null)}>
+              {t('auto.components.settings.ZcodeCliSetupSection.close', 'Close setup terminal')}
+            </Button>
+          ) : null}
+        </div>
+        {/* The slide belongs to this box, so the terminal replaces its placeholder at full height. */}
+        <Collapse open={choice !== null}>
+          {choice ? (
+            <Suspense
+              fallback={
+                <InlineCommandTerminalFrame
+                  description={instructions}
+                  style={{ marginTop: TERMINAL_TOP_MARGIN_PX }}
+                >
+                  <InlineCommandTerminalStatus>
+                    {t(
+                      'auto.components.settings.ZcodeCliSetupSection.loading',
+                      'Loading sign-in terminal…'
+                    )}
+                  </InlineCommandTerminalStatus>
+                </InlineCommandTerminalFrame>
+              }
+            >
+              <OnboardingInlineCommandTerminal
+                command={command}
+                title={t(
+                  'auto.components.settings.ZcodeCliSetupSection.terminalTitle',
+                  'ZCode sign-in'
+                )}
+                ariaLabel={t(
+                  'auto.components.settings.ZcodeCliSetupSection.terminalLabel',
+                  'ZCode sign-in terminal'
+                )}
+                description={instructions}
+                autoScrollIntoView={false}
+                slideOpen={false}
+                terminalTopMarginPx={TERMINAL_TOP_MARGIN_PX}
+                worktreeId="zcode-sign-in-terminal"
+              />
+            </Suspense>
+          ) : null}
+        </Collapse>
       </div>
-      {choice ? (
-        <Suspense
-          fallback={
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'auto.components.settings.ZcodeCliSetupSection.loading',
-                'Loading sign-in terminal…'
-              )}
-            </p>
-          }
-        >
-          <OnboardingInlineCommandTerminal
-            command={command}
-            title={t(
-              'auto.components.settings.ZcodeCliSetupSection.terminalTitle',
-              'ZCode sign-in'
-            )}
-            ariaLabel={t(
-              'auto.components.settings.ZcodeCliSetupSection.terminalLabel',
-              'ZCode sign-in terminal'
-            )}
-            description={
-              choice === 'api-key'
-                ? t(
-                    'auto.components.settings.ZcodeCliSetupSection.apiKeyInstructions',
-                    'Press Enter to start ZCode, then enter /login and choose the API-key option for your plan site. Enter the key in ZCode’s masked prompt.'
-                  )
-                : t(
-                    'auto.components.settings.ZcodeCliSetupSection.oauthInstructions',
-                    'Press Enter to run the sign-in command, then open the authorization URL printed by ZCode. Sign-in is saved on this terminal’s execution host.'
-                  )
-            }
-            autoScrollIntoView={false}
-            terminalTopMarginPx={8}
-            worktreeId="zcode-sign-in-terminal"
-          />
-        </Suspense>
-      ) : null}
     </SearchableSetting>
   )
 }

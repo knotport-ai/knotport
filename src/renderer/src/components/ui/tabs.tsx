@@ -5,6 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as TabsPrimitive from 'radix-ui/tabs'
 
 import { cn } from '@/lib/class-names'
+import { withWeightStableText } from './weight-stable-label'
 
 function Tabs({
   className,
@@ -67,7 +68,11 @@ function TabsList({
   )
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function TabsTrigger({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -84,7 +89,10 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         className
       )}
       {...props}
-    />
+    >
+      {/* Header tabs turn medium when active; a slotted child brings its own label. */}
+      {props.asChild ? children : withWeightStableText(children, 500)}
+    </TabsPrimitive.Trigger>
   )
 }
 

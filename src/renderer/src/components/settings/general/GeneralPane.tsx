@@ -214,6 +214,7 @@ function GeneralRootSettings({
                       ? t('settings.general.folder.perProject', 'Folder per project')
                       : t('settings.general.folder.oneFolder', 'One folder')
                 }
+                valueLoading={nestWorkspaces.setting.state === 'loading'}
                 onClick={() => onSelectSubPage('folder')}
               />
               <SettingsNavigationRow

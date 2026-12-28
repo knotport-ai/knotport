@@ -9,6 +9,7 @@ import { resolveProjectExecutionRuntime } from '../../../../../../shared/executi
 import { useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
 import { Button } from '../../../ui/button'
+import { WeightStableLabel } from '../../../ui/weight-stable-label'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import type { ProjectRuntimeSessionSummary } from './repository-runtime-session-summary'
 import { translate } from '@/i18n/i18n'
@@ -135,7 +136,11 @@ export function ProjectWindowsRuntimeSetting({
               options={[
                 {
                   value: 'inherit-global',
-                  label: <span className="whitespace-nowrap">{defaultRuntimeLabel}</span>
+                  label: (
+                    <WeightStableLabel weight={500} className="whitespace-nowrap">
+                      {defaultRuntimeLabel}
+                    </WeightStableLabel>
+                  )
                 },
                 {
                   value: 'windows-host',
