@@ -2,7 +2,6 @@
 // recorder that says so does catch the movement they prevent.
 import { expect, test, type Page } from '@playwright/test'
 import {
-  deferApi,
   FIXTURE_THEMES,
   geometryMetrics,
   measure,
@@ -10,6 +9,7 @@ import {
   openDesktop,
   recordAsync
 } from './click-geometry'
+import { deferApi } from './deferred-api'
 import {
   expectScrollbarsTakeRoom,
   showScrollbarLanes,

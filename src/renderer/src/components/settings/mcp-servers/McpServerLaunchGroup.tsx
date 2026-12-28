@@ -1,16 +1,18 @@
 // A server page's own details: Launch (name, command, arguments and environment) for a command
 // server, Connection (name, URL and headers) for an HTTP server. Edits stay unsaved until saved
 // explicitly or submitted with Enter, and never get clobbered by background refreshes while dirty.
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotToolSecretRows } from '@/components/bots/BotToolSecretRows'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { BOT_TOOL_NAME_PATTERN } from '../../../../../shared/bot-tools'
 import {
   botToolDraftError,
@@ -28,25 +30,16 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { formatMcpLaunchArgs, parseMcpLaunchArgs } from './mcp-server-launch-args'
 import { mcpServerTitle } from './mcp-server-words'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
+import {
+  McpLaunchField,
+  McpLaunchFieldsPlaceholder,
+  type McpSecretRowPlaces
+} from './McpServerLaunchFields'
 import { McpServerSharedProcessDisclosure } from './McpServerSharedProcessDisclosure'
 
-function Field({
-  label,
-  children
-}: {
-  label: string
-  children: (id: string) => React.ReactNode
-}): React.JSX.Element {
-  const id = useId()
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-settings-detail text-muted-foreground">
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  )
-}
+const NO_SECRET_ROWS: McpSecretRowPlaces = { count: 0, saved: false }
+// For the next visit's placeholders.
+const secretRowPlaces = createAsyncCache<McpSecretRowPlaces>()
 
 export function McpServerLaunchGroup({
   target,
@@ -69,7 +62,11 @@ export function McpServerLaunchGroup({
   const [argsLine, setArgsLine] = useState('')
   const [revision, setRevision] = useState(0)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [secretRows, setSecretRows] = useCachedState(
+    secretRowPlaces,
+    { host: getRuntimeTargetHostId(target), key: server.id },
+    NO_SECRET_ROWS
+  )
   const [saving, setSaving] = useState(false)
   const dirtyRef = useRef(false)
   const lastRevisionLoadedRef = useRef(-1)
@@ -98,20 +95,20 @@ export function McpServerLaunchGroup({
           ) ?? ''
         )
         setLoadError(null)
-        setLoading(false)
+        const secrets = next.mode === 'command' ? next.env : next.headers
+        setSecretRows({ count: secrets.length, saved: secrets.some((row) => row.configured) })
       },
       (error: unknown) => {
         if (!live) {
           return
         }
         setLoadError(botToolErrorMessage(error))
-        setLoading(false)
       }
     )
     return () => {
       live = false
     }
-  }, [target, id, platform, revision, server.detail, server.name])
+  }, [target, id, platform, revision, server.detail, server.name, setSecretRows])
 
   const groupTitle =
     server.transport === 'command'
@@ -190,15 +187,14 @@ export function McpServerLaunchGroup({
               {t('settings.mcpServers.retry', 'Retry')}
             </Button>
           </div>
-        ) : loading ? (
-          <div
-            data-settings-row=""
-            className="flex items-center gap-2 py-3 text-sm text-muted-foreground"
-            role="status"
-          >
-            <Loader2 className="size-4 animate-spin" />
-            <span>{t('settings.mcpServers.launch.loading', 'Reading server details…')}</span>
-          </div>
+        ) : (
+          <McpLaunchFieldsPlaceholder
+            command={server.transport === 'command'}
+            secrets={secretRows}
+          />
+        )}
+        {server.transport === 'command' && !loadError ? (
+          <McpServerSharedProcessDisclosure target={target} server={server} readOnly={readOnly} />
         ) : null}
       </SettingsGroup>
     )
@@ -270,7 +266,7 @@ export function McpServerLaunchGroup({
         }}
       >
         <fieldset disabled={readOnly || saving} className="space-y-3 py-4">
-          <Field label={t('settings.mcpServers.launch.name', 'Name')}>
+          <McpLaunchField label={t('settings.mcpServers.launch.name', 'Name')}>
             {(fieldId) => (
               <Input
                 id={fieldId}
@@ -281,10 +277,10 @@ export function McpServerLaunchGroup({
                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
               />
             )}
-          </Field>
+          </McpLaunchField>
           {command ? (
             <>
-              <Field label={t('settings.mcpServers.launch.command', 'Command')}>
+              <McpLaunchField label={t('settings.mcpServers.launch.command', 'Command')}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}
@@ -295,8 +291,8 @@ export function McpServerLaunchGroup({
                     onChange={(event) => setDraft({ ...draft, command: event.target.value })}
                   />
                 )}
-              </Field>
-              <Field label={t('settings.mcpServers.launch.args', 'Arguments')}>
+              </McpLaunchField>
+              <McpLaunchField label={t('settings.mcpServers.launch.args', 'Arguments')}>
                 {(fieldId) => (
                   <div className="space-y-1">
                     <Input
@@ -322,8 +318,8 @@ export function McpServerLaunchGroup({
                     ) : null}
                   </div>
                 )}
-              </Field>
-              <Field label={t('settings.mcpServers.launch.env', 'Environment')}>
+              </McpLaunchField>
+              <McpLaunchField label={t('settings.mcpServers.launch.env', 'Environment')}>
                 {() => (
                   <BotToolSecretRows
                     kind="variable"
@@ -333,11 +329,11 @@ export function McpServerLaunchGroup({
                     onChange={(env) => setDraft({ ...draft, env })}
                   />
                 )}
-              </Field>
+              </McpLaunchField>
             </>
           ) : (
             <>
-              <Field label={t('settings.mcpServers.connection.url', 'URL')}>
+              <McpLaunchField label={t('settings.mcpServers.connection.url', 'URL')}>
                 {(fieldId) => (
                   <Input
                     id={fieldId}
@@ -348,8 +344,8 @@ export function McpServerLaunchGroup({
                     onChange={(event) => setDraft({ ...draft, url: event.target.value })}
                   />
                 )}
-              </Field>
-              <Field label={t('settings.mcpServers.connection.headers', 'Headers')}>
+              </McpLaunchField>
+              <McpLaunchField label={t('settings.mcpServers.connection.headers', 'Headers')}>
                 {() => (
                   <BotToolSecretRows
                     kind="header"
@@ -359,7 +355,7 @@ export function McpServerLaunchGroup({
                     onChange={(headers) => setDraft({ ...draft, headers })}
                   />
                 )}
-              </Field>
+              </McpLaunchField>
             </>
           )}
           {validationError ? (

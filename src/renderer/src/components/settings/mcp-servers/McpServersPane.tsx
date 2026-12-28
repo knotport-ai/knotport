@@ -40,6 +40,7 @@ import { McpAddServerRow, McpDiscoveredRow, McpServerListRow } from './McpServer
 import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { McpServersAddDialog } from './McpServersAddDialog'
 import { McpEmptyHost } from './McpEmptyHost'
+import { McpServersPlaceholder, useRememberMcpServerCounts } from './McpServersPlaceholder'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 
@@ -77,30 +78,26 @@ export function McpServersPane({
   const [moving, setMoving] = useState<ReadonlySet<string>>(new Set())
   const [copyProgress, setCopyProgress] = useState<CopyProgress | null>(null)
   const copyingRef = useRef(false)
+  const own = (list?.servers ?? []).filter((server) => !server.plugin)
+  const fromPlugins = (list?.servers ?? []).filter((server) => server.plugin)
+  useRememberMcpServerCounts(
+    list && { own: own.length, plugins: fromPlugins.length, found: discovered.length }
+  )
 
   if (!list) {
-    return (
+    return error ? (
       <div className="space-y-3 px-1" role="status">
-        {error ? (
-          <>
-            <p className="text-sm text-destructive">{error}</p>
-            <Button variant="secondary-pill" size="sm" onClick={refresh}>
-              <RefreshCw />
-              {t('settings.mcpServers.retry', 'Retry')}
-            </Button>
-          </>
-        ) : (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            <span>{t('settings.mcpServers.loading', 'Reading MCP servers…')}</span>
-          </div>
-        )}
+        <p className="text-sm text-destructive">{error}</p>
+        <Button variant="secondary-pill" size="sm" busy={refreshing} onClick={refresh}>
+          <RefreshCw />
+          {t('settings.mcpServers.retry', 'Retry')}
+        </Button>
       </div>
+    ) : (
+      <McpServersPlaceholder hostName={hostName} />
     )
   }
 
-  const own = list.servers.filter((server) => !server.plugin)
-  const fromPlugins = list.servers.filter((server) => server.plugin)
   const summary = (server: McpServerView): string => {
     const agentWords = mcpAgentsSummary(server, agents, t)
     const where = summarizeMcpWorkspaces(server.workspaces, workspaces)

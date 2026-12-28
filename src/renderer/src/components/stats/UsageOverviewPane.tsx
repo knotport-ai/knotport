@@ -2,6 +2,7 @@ import { usageFailureMessage } from './usage-failure-message'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { useMemo, type ReactNode } from 'react'
 import { useAppStore } from '../../store'
+import { SkeletonText } from '../ui/skeleton'
 import { StatusBadge } from '../ui/status-badge'
 import { StatCard, StatGrid, StatsBlock } from './StatCard'
 import { StatsHeaderLine, StatsUpdatedRefresh } from './StatsHeaderLine'
@@ -12,14 +13,23 @@ import { buildUsageOverview, formatUsageCost, formatUsageTokens } from './usage-
 import { DailyIntensityGrid, TokenMixBar } from './usage-overview-sections'
 import { ProviderUsageTable } from './ProviderUsageTable'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { useRememberedRowCount } from '../settings/section-layout/use-remembered-row-count'
 
 const RECENT_DAY_COUNT = 42
 
+const NOTHING_ENABLED = 0
+const NO_DATA_YET = 1
+const HAS_DATA = 2
+
 export function UsageOverviewPane({
   description,
-  activity
+  activity,
+  checkingHost = false
 }: {
   description: string
+  /** The host has not said yet whether it can answer, so nothing is read and nothing can be changed. */
+  checkingHost?: boolean
   /** Figures that do not come from a provider's token logs, shown above them. */
   activity: ReactNode
 }): React.JSX.Element {
@@ -55,10 +65,10 @@ export function UsageOverviewPane({
   const setMuseUsageEnabled = useAppStore((state) => state.setMuseUsageEnabled)
   const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
 
-  useUsageObservation(observeClaudeUsage)
-  useUsageObservation(observeCodexUsage)
-  useUsageObservation(observeOpenCodeUsage)
-  useUsageObservation(observeMuseUsage)
+  useUsageObservation(observeClaudeUsage, !checkingHost)
+  useUsageObservation(observeCodexUsage, !checkingHost)
+  useUsageObservation(observeOpenCodeUsage, !checkingHost)
+  useUsageObservation(observeMuseUsage, !checkingHost)
 
   const overview = useMemo(
     () =>
@@ -131,9 +141,21 @@ export function UsageOverviewPane({
   }
   const allProvidersKnown = Object.values(knownProviders).every(Boolean)
   const canRefresh =
-    overview.hasAnyEnabledProvider ||
-    failureGroups.size > 0 ||
-    Object.values(knownProviders).some((state) => !state)
+    !checkingHost &&
+    (overview.hasAnyEnabledProvider ||
+      failureGroups.size > 0 ||
+      Object.values(knownProviders).some((state) => !state))
+  // Until every provider has answered, the page keeps the shape it had last time.
+  const shape = !overview.hasAnyEnabledProvider
+    ? NOTHING_ENABLED
+    : overview.hasAnyData
+      ? HAS_DATA
+      : NO_DATA_YET
+  const lastShape = useRememberedRowCount('stats:overview-shape', allProvidersKnown, shape)
+  const settled = allProvidersKnown || overview.hasAnyData
+  const shownShape = settled ? shape : lastShape
+  const settledText = (text: string): React.ReactNode =>
+    settled ? text : <SkeletonText>{text}</SkeletonText>
 
   const handleRefresh = (): void => {
     void Promise.all([
@@ -151,6 +173,19 @@ export function UsageOverviewPane({
         : Promise.resolve()
     ])
   }
+
+  const scanNotice =
+    scanning.length > 0
+      ? t(
+          'stats.scanningNotice',
+          'Scanning {{providers}} logs. Totals update as each scan finishes.',
+          {
+            providers: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
+              scanning.map((provider) => provider.label)
+            )
+          }
+        )
+      : null
 
   // A figure without data reads as a dash, never as a real zero.
   const figure = (value: string): string => (overview.hasAnyData ? value : EMPTY_FIGURE)
@@ -192,15 +227,17 @@ export function UsageOverviewPane({
             : t('stats.allProviders', 'All providers')
         }
       >
-        {allProvidersKnown && !overview.hasAnyEnabledProvider ? (
+        {shownShape === NOTHING_ENABLED ? (
           <p className="text-settings-body text-muted-foreground">
-            {t(
-              'auto.components.stats.UsageOverviewPane.6c00c46815',
-              'Enable a provider to scan local agent logs and build the combined token ledger.'
+            {settledText(
+              t(
+                'auto.components.stats.UsageOverviewPane.6c00c46815',
+                'Enable a provider to scan local agent logs and build the combined token ledger.'
+              )
             )}
           </p>
         ) : (
-          <>
+          <div className="relative">
             <StatGrid className="@xl:grid-cols-4">
               <StatCard
                 label={t('auto.components.stats.UsageOverviewPane.3887b94ce5', 'Total tokens')}
@@ -219,32 +256,44 @@ export function UsageOverviewPane({
                 value={figure(formatPercent(overview.cacheShare))}
               />
             </StatGrid>
-            {scanning.length > 0 ? (
-              <StatusBadge tone="progress" wrap className="mt-3" role="status">
-                {t(
-                  'stats.scanningNotice',
-                  'Scanning {{providers}} logs. Totals update as each scan finishes.',
-                  {
-                    providers: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
-                      scanning.map((provider) => provider.label)
-                    )
-                  }
+            {shownShape === NO_DATA_YET ? (
+              <p
+                className={cn(
+                  'mt-3 text-settings-body text-muted-foreground',
+                  // A running scan may still find some.
+                  scanNotice && 'invisible'
                 )}
-              </StatusBadge>
-            ) : !overview.hasAnyData && allProvidersKnown ? (
-              <p className="mt-3 text-settings-body text-muted-foreground">
-                {t(
-                  'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
-                  'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
+              >
+                {settledText(
+                  t(
+                    'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
+                    'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
+                  )
                 )}
               </p>
             ) : null}
-          </>
+            {scanNotice ? (
+              // Scans come and go, so the notice sits in the gap under this block and moves nothing.
+              <div className="absolute inset-x-0 top-full mt-1 flex">
+                <StatusBadge
+                  tone="progress"
+                  className="max-w-full"
+                  role="status"
+                  title={scanNotice}
+                >
+                  <span className="truncate">{scanNotice}</span>
+                </StatusBadge>
+              </div>
+            ) : null}
+          </div>
         )}
       </StatsBlock>
 
-      {overview.hasAnyData ? (
-        <div className="space-y-4">
+      {shownShape === HAS_DATA ? (
+        <div
+          aria-hidden={settled ? undefined : true}
+          className={cn('space-y-4', !settled && 'animate-pulse motion-reduce:animate-none')}
+        >
           <DailyIntensityGrid days={recentDays} bestDay={overview.bestDay} />
           <TokenMixBar overview={overview} />
         </div>

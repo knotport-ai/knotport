@@ -51,6 +51,8 @@ const accountSecurity = vi.fn<PeopleApi['accountSecurity']>()
 const requestDeviceConfirmationCode = vi.fn<PeopleApi['requestDeviceConfirmationCode']>()
 const confirmDeviceWithProof = vi.fn<PeopleApi['confirmDeviceWithProof']>()
 const refresh = vi.fn<PeopleApi['refresh']>()
+const revokeAccountSession = vi.fn<PeopleApi['revokeAccountSession']>()
+const confirmAccountDevice = vi.fn<NonNullable<PeopleApi['confirmAccountDevice']>>()
 const listeners = new Set<(snapshot: PeopleSnapshot) => void>()
 
 function accepted(verificationId = 'fixture-challenge') {
@@ -149,6 +151,10 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ ok: true, value: { status: 'invalid-code' } })
   refresh.mockReset().mockResolvedValue(undefined)
+  revokeAccountSession.mockReset().mockResolvedValue({ ok: true, value: { available: true } })
+  confirmAccountDevice
+    .mockReset()
+    .mockResolvedValue({ ok: true, value: { available: true, confirmed: true } })
   useAppStore.setState({ knotportProfileAuthStatus: auth })
   vi.stubGlobal('api', {
     people: {
@@ -156,6 +162,8 @@ beforeEach(() => {
       requestDeviceConfirmationCode,
       confirmDeviceWithProof,
       refresh,
+      revokeAccountSession,
+      confirmAccountDevice,
       onChanged: (listener: (snapshot: PeopleSnapshot) => void) => {
         listeners.add(listener)
         return () => listeners.delete(listener)
@@ -452,3 +460,151 @@ it('ignores a stale overview after switching accounts', async () => {
   await act(async () => delayed.resolve({ ok: true, value: pending }))
   expect(confirmation().queryByText('Email address: m•••@example.test')).toBeNull()
 })
+
+type Overview = Extract<PeopleAccountSecurityOverview, { available: true }>
+
+/** This device is trusted, and a phone on the same account waits for its confirmation. */
+const trusted: Overview = {
+  ...pending,
+  canManageOtherSessions: true,
+  deviceAuthorizationState: 'confirmed',
+  sessions: [
+    { ...pending.sessions[0], authorizationState: 'confirmed' },
+    {
+      ...pending.sessions[0],
+      id: 'phone-session',
+      deviceId: 'phone-device',
+      deviceName: 'Phone',
+      current: false
+    }
+  ]
+}
+
+function answer(value: PeopleAccountSecurityOverview) {
+  return { ok: true, value } as const
+}
+
+function heldSecurity() {
+  const held = Promise.withResolvers<Awaited<ReturnType<PeopleApi['accountSecurity']>>>()
+  accountSecurity.mockReturnValueOnce(held.promise)
+  return held
+}
+
+function phoneButton(name: 'Confirm' | 'Sign out') {
+  return screen.getByRole<HTMLButtonElement>('button', { name })
+}
+
+it('keeps remembered devices out of reach until the account answers again', async () => {
+  accountSecurity.mockResolvedValueOnce(answer(trusted))
+  const first = await openSettings()
+  expect(phoneButton('Sign out').disabled).toBe(false)
+  first.unmount()
+
+  const again = heldSecurity()
+  await openSettings()
+  expect(screen.getByText('Phone')).toBeTruthy()
+  expect(phoneButton('Confirm').disabled).toBe(true)
+  expect(phoneButton('Sign out').disabled).toBe(true)
+  await click(phoneButton('Sign out'))
+  expect(revokeAccountSession).not.toHaveBeenCalled()
+  await act(async () => again.reject(new Error('fixture unavailable')))
+  expect(phoneButton('Sign out').disabled).toBe(true)
+
+  accountSecurity.mockResolvedValueOnce(answer(trusted))
+  await click(screen.getByRole('button', { name: 'Retry' }))
+  expect(phoneButton('Confirm').disabled).toBe(false)
+  expect(phoneButton('Sign out').disabled).toBe(false)
+})
+
+it.each(['sign-out', 'withdrawn session'] as const)(
+  'remembers no devices after a %s, even when the same account returns',
+  async (end) => {
+    act(() => listeners.forEach((listener) => listener({ status: 'loading', reachable: true })))
+    accountSecurity.mockResolvedValueOnce(answer(trusted))
+    const first = await openSettings()
+    expect(screen.getByText('Phone')).toBeTruthy()
+    const late = heldSecurity()
+    first.unmount()
+    const second = await openSettings()
+    second.unmount()
+    if (end === 'sign-out') {
+      useAppStore.setState({ knotportProfileAuthStatus: { ...auth, state: 'local' } })
+      useAppStore.setState({ knotportProfileAuthStatus: auth })
+    } else {
+      listeners.forEach((listener) => listener({ status: 'off' }))
+    }
+
+    const live = heldSecurity()
+    await openSettings()
+    expect(screen.queryByText('Phone')).toBeNull()
+    await act(async () => late.resolve(answer(trusted)))
+    expect(screen.queryByText('Phone')).toBeNull()
+    await act(async () => live.resolve(answer({ ...trusted, canManageOtherSessions: false })))
+    expect(screen.getByText('Phone')).toBeTruthy()
+    expect(phoneButton('Sign out').disabled).toBe(true)
+  }
+)
+
+it('takes the devices off an open page when their session is withdrawn', async () => {
+  act(() => listeners.forEach((listener) => listener({ status: 'loading', reachable: true })))
+  accountSecurity.mockResolvedValueOnce(answer(trusted))
+  await openSettings()
+  expect(screen.getByText('Phone')).toBeTruthy()
+  accountSecurity.mockResolvedValueOnce({ ok: false, error: { kind: 'off' } })
+  await act(async () => listeners.forEach((listener) => listener({ status: 'off' })))
+  expect(screen.queryByText('Phone')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+
+  // The next sign-in reads for itself.
+  accountSecurity.mockResolvedValueOnce(answer(trusted))
+  await act(async () =>
+    listeners.forEach((listener) => listener({ status: 'loading', reachable: true }))
+  )
+  expect(phoneButton('Sign out').disabled).toBe(false)
+})
+
+it.each(['Confirm', 'Sign out'] as const)(
+  'keeps the result of %s when an older read answers after it',
+  async (action) => {
+    const changed: Overview = {
+      ...trusted,
+      sessions:
+        action === 'Sign out'
+          ? trusted.sessions.slice(0, 1)
+          : trusted.sessions.map((session) => ({ ...session, authorizationState: 'confirmed' }))
+    }
+    const showsResult = (): void => {
+      if (action === 'Sign out') {
+        expect(screen.queryByText('Phone')).toBeNull()
+      } else {
+        expect(screen.getByText('Phone')).toBeTruthy()
+        expect(screen.queryByText('Pending review')).toBeNull()
+      }
+    }
+    accountSecurity.mockResolvedValueOnce(answer(trusted))
+    const first = await openSettings()
+    const acting = Promise.withResolvers<void>()
+    revokeAccountSession.mockImplementationOnce(async () => {
+      await acting.promise
+      return { ok: true, value: { available: true } }
+    })
+    confirmAccountDevice.mockImplementationOnce(async () => {
+      await acting.promise
+      return { ok: true, value: { available: true, confirmed: true } }
+    })
+    await click(phoneButton(action))
+    first.unmount()
+
+    // Settings opens again and reads the account before the action has gone through.
+    const older = heldSecurity()
+    await openSettings()
+    const newer = heldSecurity()
+    await act(async () => acting.resolve())
+    showsResult()
+    await act(async () => older.resolve(answer(trusted)))
+    showsResult()
+    await act(async () => newer.resolve(answer(changed)))
+    showsResult()
+    expect(accountSecurity).toHaveBeenCalledTimes(3)
+  }
+)

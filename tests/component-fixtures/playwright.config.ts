@@ -4,8 +4,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.ts',
-  // Full App navigation needs the built module graph in playwright.settings-navigation.config.ts.
-  testIgnore: 'click-stability.spec.ts',
+  // Whole Settings pages need the built module graph in playwright.settings-navigation.config.ts.
+  testIgnore: ['click-stability.spec.ts', 'settings-async.spec.ts'],
   fullyParallel: true,
   use: {
     baseURL: 'http://127.0.0.1:5197',

@@ -1,5 +1,6 @@
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { Skeleton, SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 
@@ -19,15 +20,46 @@ export function AccountCardTag({
 
 /** Stands in for account cards while there are none to show, such as no saved accounts yet. */
 export function AccountCardPlaceholder({
+  loading = false,
   children
 }: {
-  children: React.ReactNode
+  /** The accounts are still being read, so the words only hold their place. */
+  loading?: boolean
+  children: string
 }): React.JSX.Element {
   return (
     <div data-settings-row="" className="py-2.5 text-xs text-muted-foreground">
-      {children}
+      {loading ? <SkeletonText>{children}</SkeletonText> : children}
     </div>
   )
+}
+
+/** An account still being read, drawn through AccountCard itself so both have one height. */
+export function AccountCardSkeleton({
+  index = 0,
+  lines = 2,
+  actionCount = 1
+}: {
+  /** Varies the bar widths down a list. */
+  index?: number
+  /** 1 for a card with nothing under its name. */
+  lines?: number
+  actionCount?: number
+}): React.JSX.Element {
+  return (
+    <AccountCard
+      title={<SkeletonLine width={index % 2 === 0 ? 176 : 144} />}
+      detail={lines > 1 ? <SkeletonLine width={index % 2 === 0 ? 112 : 136} /> : undefined}
+      actions={Array.from({ length: actionCount }, (_, action) => (
+        <Skeleton key={action} shape="control" className="size-[26px]" />
+      ))}
+    />
+  )
+}
+
+/** How many lines a drawn account card has, for `AccountCardSkeleton`. */
+export function accountCardLines(card: Element): number {
+  return card.querySelector('[data-account-detail]') ? 2 : 1
 }
 
 /** One saved account in Settings → Accounts. With `onSelect` the whole card picks it; its actions
@@ -84,6 +116,7 @@ export function AccountCard({
       </div>
       {detail ? (
         <div
+          data-account-detail=""
           className={cn(
             'flex min-w-0 items-center gap-1.5 text-2xs max-sm:flex-wrap',
             attention ? 'text-destructive' : 'text-muted-foreground',

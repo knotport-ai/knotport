@@ -21,6 +21,8 @@ import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translat
 import { SettingsPageHeading } from '../settings/navigation/SettingsHeader'
 import { SettingsSegmentedControl } from '../settings/form-controls/SettingsSegmentedControl'
 import { StatsHeaderLine } from './StatsHeaderLine'
+import { SkeletonText } from '../ui/skeleton'
+import { useRememberedRowCount } from '../settings/section-layout/use-remembered-row-count'
 export { getStatsPaneSearchEntries } from './stats-search'
 
 function formatDuration(ms: number): string {
@@ -60,6 +62,9 @@ function formatTrackingSince(
     })
   })
 }
+
+// Stands in for the date while it is read; only its width shows.
+const SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 20)
 
 type UsageTab = 'overview' | 'claude' | 'codex' | 'opencode' | 'muse' | 'grok'
 
@@ -167,20 +172,24 @@ function StatsHostPane({
 }
 
 /** What agents have done on this host, apart from any provider's token logs. */
-function ActivityFigures(): React.JSX.Element | null {
+function ActivityFigures({ loading }: { loading: boolean }): React.JSX.Element | null {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const summary = useAppStore((s) => s.statsSummary)
-  if (!summary) {
+  const isEmpty = summary?.totalAgentsSpawned === 0 && summary.totalPRsCreated === 0
+  const wasEmpty = useRememberedRowCount('stats:activity', summary !== null, isEmpty ? 0 : 1) === 0
+  const emptyText = t(
+    'auto.components.stats.StatsPane.73ed07859c',
+    'Start your first agent to begin tracking'
+  )
+  // An older host never sends these figures, so they go once it has answered without them.
+  if (!summary && !loading) {
     return null
   }
-  if (summary.totalAgentsSpawned === 0 && summary.totalPRsCreated === 0) {
+  if (summary ? isEmpty : wasEmpty) {
     return (
       <p className="text-settings-body text-muted-foreground">
-        {t(
-          'auto.components.stats.StatsPane.73ed07859c',
-          'Start your first agent to begin tracking'
-        )}
+        {summary ? emptyText : <SkeletonText>{emptyText}</SkeletonText>}
       </p>
     )
   }
@@ -190,21 +199,44 @@ function ActivityFigures(): React.JSX.Element | null {
         <StatCard
           size="lead"
           label={t('auto.components.stats.StatsPane.9dbec9e675', 'Agents spawned')}
-          value={summary.totalAgentsSpawned.toLocaleString(intlLocale)}
+          value={
+            summary ? (
+              summary.totalAgentsSpawned.toLocaleString(intlLocale)
+            ) : (
+              <SkeletonText>000</SkeletonText>
+            )
+          }
         />
         <StatCard
           size="lead"
           label={t('auto.components.stats.StatsPane.1c96f433e2', 'Time agents worked')}
-          value={formatDuration(summary.totalAgentTimeMs)}
+          value={
+            summary ? (
+              formatDuration(summary.totalAgentTimeMs)
+            ) : (
+              <SkeletonText>{formatDuration(36_000_000)}</SkeletonText>
+            )
+          }
         />
         <StatCard
           size="lead"
           label={t('auto.components.stats.StatsPane.a58aba506f', 'PRs created')}
-          value={summary.totalPRsCreated.toLocaleString(intlLocale)}
+          value={
+            summary ? (
+              summary.totalPRsCreated.toLocaleString(intlLocale)
+            ) : (
+              <SkeletonText>00</SkeletonText>
+            )
+          }
         />
       </StatGrid>
-      <p className="text-settings-detail text-muted-foreground">
-        {formatTrackingSince(summary.firstEventAt, t, intlLocale)}
+      {/* The date is a line of its own, not the placeholder made wider. */}
+      <p key={summary ? 'date' : 'loading'} className="text-settings-detail text-muted-foreground">
+        {summary ? (
+          formatTrackingSince(summary.firstEventAt, t, intlLocale)
+        ) : (
+          <SkeletonText>{formatTrackingSince(SAMPLE_TIMESTAMP, t, intlLocale)}</SkeletonText>
+        )}
       </p>
     </div>
   )
@@ -233,30 +265,30 @@ function StatsPaneContent({
     recordFeatureInteraction('usage-tracking')
   }, [recordFeatureInteraction])
 
+  const [activityAnswered, setActivityAnswered] = useState(false)
   useEffect(() => {
-    void fetchStatsSummary()
+    void fetchStatsSummary().then(() => setActivityAnswered(true))
   }, [view, fetchStatsSummary])
 
   const isOverview = activeUsageTab === 'overview'
   const hostCaption = hostName ? <StatsHostCaption name={hostName} /> : null
-  if (usageSupport === 'checking' || (usageSupport === 'unsupported' && hostName)) {
+  const activity = <ActivityFigures loading={!activityAnswered} />
+  const checkingHost = usageSupport === 'checking'
+  if (usageSupport === 'unsupported' && hostName) {
     return (
-      <div className="space-y-7">
-        {isOverview || usageSupport !== 'checking' ? (
-          <StatsHeaderLine>
-            <p>{description}</p>
-          </StatsHeaderLine>
-        ) : null}
+      <div className="space-y-8">
+        <StatsHeaderLine>
+          <p>{description}</p>
+        </StatsHeaderLine>
         {hostCaption}
-        {isOverview ? <ActivityFigures /> : null}
-        {usageSupport === 'unsupported' && hostName ? (
-          <StatsHostTooOldNotice name={hostName} />
-        ) : isOverview ? null : (
-          // Panes would start reads before the host says whether it can answer them.
-          <ClaudeUsageLoadingState title={activeUsageLabel} />
-        )}
+        {isOverview ? activity : null}
+        <StatsHostTooOldNotice name={hostName} />
       </div>
     )
+  }
+  // Panes would start reads before the host says whether it can answer them.
+  if (checkingHost && !isOverview) {
+    return <ClaudeUsageLoadingState title={activeUsageLabel} />
   }
 
   // Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page.
@@ -264,11 +296,13 @@ function StatsPaneContent({
     <div key={view}>
       {activeUsageTab === 'overview' ? (
         <UsageOverviewPane
+          key={checkingHost ? 'checking' : 'ready'}
           description={description}
+          checkingHost={checkingHost}
           activity={
             <>
               {hostCaption}
-              <ActivityFigures />
+              {activity}
             </>
           }
         />

@@ -7,6 +7,8 @@ import { useAppStore } from '@/store'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import { useWorktreeVisibilityDefaults } from './use-worktree-visibility-defaults'
+import { useRememberedRowCount } from '../section-layout/use-remembered-row-count'
+import { FieldHintRow } from '../../ui/field-hint-row'
 
 import {
   MAX_CUSTOM_WORKTREE_VISIBILITY_SOURCES,
@@ -46,6 +48,12 @@ export function GlobalWorktreeVisibilitySourcesSetting({ hostScope }: Props): Re
   const removableSourceIds = useMemo(
     () => new Set(customSources.map((source) => source.id)),
     [customSources]
+  )
+
+  const rememberedCustomSources = useRememberedRowCount(
+    'worktree-visibility:custom-sources',
+    defaultsSupported,
+    customSources.length
   )
 
   const commit = useCallback(
@@ -147,19 +155,31 @@ export function GlobalWorktreeVisibilitySourcesSetting({ hostScope }: Props): Re
   if (!hostScope.available) {
     return <SettingsHostScopeUnavailableNotice />
   }
-  if (visibility.loading || visibility.unavailable) {
+  if (visibility.unavailable && !visibility.loading) {
     return (
       <p className="text-xs text-muted-foreground">
-        {visibility.loading
-          ? t('auto.components.settings.Settings.c7ad095d96', 'Loading settings...')
-          : t('components.settings.hostScope.loadFailed', 'Could not load settings for this host.')}
+        {t('components.settings.hostScope.loadFailed', 'Could not load settings for this host.')}
       </p>
     )
   }
 
+  let updateNote: string | undefined
+  if (!visibility.loading && !defaultsSupported) {
+    updateNote = t(
+      'auto.components.settings.GlobalWorktreeVisibilitySourcesSetting.updateServerDefaults',
+      'Update this server to configure visibility defaults.'
+    )
+  } else if (!visibility.loading && !sourceDefaultsSupported) {
+    updateNote = t(
+      'auto.components.settings.GlobalWorktreeVisibilitySourcesSetting.updateServer',
+      'Update this server to configure source defaults.'
+    )
+  }
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" aria-busy={visibility.loading || undefined}>
       <WorktreeVisibilitySourceList
+        loadingCustomSources={visibility.loading ? (rememberedCustomSources ?? 0) : null}
         visibilityDefaults={defaults}
         customSources={customSources}
         removableSourceIds={removableSourceIds}
@@ -169,26 +189,7 @@ export function GlobalWorktreeVisibilitySourcesSetting({ hostScope }: Props): Re
         onRemove={handleRemove}
         onToggle={handleToggle}
       />
-      {!defaultsSupported ? (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.GlobalWorktreeVisibilitySourcesSetting.updateServerDefaults',
-            'Update this server to configure visibility defaults.'
-          )}
-        </p>
-      ) : !sourceDefaultsSupported ? (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.GlobalWorktreeVisibilitySourcesSetting.updateServer',
-            'Update this server to configure source defaults.'
-          )}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <FieldHintRow error={error ?? undefined} description={updateNote} />
     </div>
   )
 }

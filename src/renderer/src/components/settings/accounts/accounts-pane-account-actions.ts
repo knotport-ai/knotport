@@ -42,7 +42,6 @@ type CodexActionContext = {
   isRemoteAccountScope: boolean
   codexAccounts: CodexRateLimitAccountsState
   setCodexAccounts: Dispatch<SetStateAction<CodexRateLimitAccountsState>>
-  setCodexAccountsLoaded: Dispatch<SetStateAction<boolean>>
   setCodexAction: Dispatch<SetStateAction<ProviderAccountAction>>
   fetchSettings: () => Promise<void>
   recordFeatureInteraction: (featureId: FeatureInteractionId) => void
@@ -62,14 +61,12 @@ export function createCodexAccountActionRunner(
     isRemoteAccountScope,
     recordFeatureInteraction,
     setCodexAccounts,
-    setCodexAccountsLoaded,
     setCodexAction
   } = context
   const syncCodexAccounts = async (next: CodexRateLimitAccountsState): Promise<void> => {
     // Scope roster updates to the shown owner; action toasts/follow-ups still belong to the original operation.
     if (isCurrentAccountOwner()) {
       setCodexAccounts(next)
-      setCodexAccountsLoaded(true)
     }
     // Remote account mutations do not change local GlobalSettings.
     if (!isRemoteAccountScope) {

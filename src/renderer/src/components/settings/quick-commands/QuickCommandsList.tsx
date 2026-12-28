@@ -17,9 +17,13 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
+import { SkeletonLine, SkeletonText } from '../../ui/skeleton'
 import { RepoBadgeMark } from '../../repo/RepoBadgeLabel'
 import { RepoMark, type RepoMarkRepo } from '../../repo/RepoMark'
 import { getQuickCommandRepoLabel } from './QuickCommandsScopeFilter'
+
+const ROW_CLASS = 'flex items-center gap-3 px-2 py-2.5'
+const LIST_CLASS = '-mx-2 divide-y divide-settings-divider border-t border-settings-divider'
 
 type QuickCommandRepo = RepoMarkRepo & Pick<Repo, 'path'>
 
@@ -41,6 +45,56 @@ function getRunModeLabel(command: TerminalQuickCommand, t: Translate = translate
   return command.appendEnter
     ? t('auto.components.settings.QuickCommandsPane.9b3e338d62', 'Enter')
     : t('auto.components.settings.QuickCommandsPane.9fcfc29519', 'Insert')
+}
+
+function ScopeBadge({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <Badge variant="outline" className="max-w-44 gap-1.5 text-[11px] font-normal">
+      {children}
+    </Badge>
+  )
+}
+
+function QuickCommandSkeletonRow({ index }: { index: number }): React.JSX.Element {
+  return (
+    <div className={ROW_CLASS}>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="text-sm">
+            <SkeletonLine width={[128, 160, 112][index % 3]} />
+          </div>
+          {/* The scope badge is the tallest thing on this line, so it holds the row's height. */}
+          <span aria-hidden className="invisible flex">
+            <ScopeBadge>{'\u00a0'}</ScopeBadge>
+          </span>
+        </div>
+        <div className="mt-0.5 text-xs">
+          <SkeletonLine width={[224, 176, 256][index % 3]} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The list while a server's commands are read: as many rows as it had last time. */
+export function QuickCommandsSkeleton({ rowCount }: { rowCount: number }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div>
+      <span role="status" className="sr-only">
+        {t('auto.components.settings.QuickCommandsPane.601d6af51f', 'Loading commands…')}
+      </span>
+      {rowCount === 0 ? (
+        <QuickCommandsEmptyState hasCommands={false} hasQuery={false} loading />
+      ) : (
+        <div className={LIST_CLASS}>
+          {Array.from({ length: rowCount }, (_, index) => (
+            <QuickCommandSkeletonRow key={index} index={index} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function QuickCommandRow({
@@ -75,14 +129,19 @@ function QuickCommandRow({
   })
 
   return (
-    <div className="group/qc flex items-center gap-3 px-2 py-2.5 transition-colors hover:bg-accent/60 focus-within:bg-accent/60">
+    <div
+      className={cn(
+        ROW_CLASS,
+        'group/qc transition-colors hover:bg-accent/60 focus-within:bg-accent/60'
+      )}
+    >
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
           <div className="truncate text-sm font-medium">
             {command.label ||
               t('auto.components.settings.QuickCommandsPane.2bb9e38e93', 'Untitled')}
           </div>
-          <Badge variant="outline" className="max-w-44 gap-1.5 text-[11px] font-normal">
+          <ScopeBadge>
             {scope.type === 'repo' ? (
               <>
                 {repoById.get(scope.repoId) ? (
@@ -95,7 +154,7 @@ function QuickCommandRow({
             ) : (
               <span className="truncate">{getScopeLabel(scope, repoById)}</span>
             )}
-          </Badge>
+          </ScopeBadge>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {isTerminalAgentQuickCommand(command) ? (
@@ -162,12 +221,16 @@ function QuickCommandRow({
 
 function QuickCommandsEmptyState({
   hasCommands,
-  hasQuery
+  hasQuery,
+  loading = false
 }: {
   hasCommands: boolean
   hasQuery: boolean
+  loading?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const shown = (text: string): React.ReactNode =>
+    loading ? <SkeletonText>{text}</SkeletonText> : text
   if (hasCommands) {
     return (
       <div className="border-t border-settings-divider py-3.5 text-sm text-muted-foreground">
@@ -189,12 +252,16 @@ function QuickCommandsEmptyState({
       <TerminalSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="space-y-0.5">
         <p className="text-sm">
-          {t('auto.components.settings.QuickCommandsPane.38d61927e6', 'No quick commands saved.')}
+          {shown(
+            t('auto.components.settings.QuickCommandsPane.38d61927e6', 'No quick commands saved.')
+          )}
         </p>
         <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.QuickCommandsPane.c36912efd5',
-            'Run them from the Quick Commands button in the tab bar, or right-click inside any terminal.'
+          {shown(
+            t(
+              'auto.components.settings.QuickCommandsPane.c36912efd5',
+              'Run them from the Quick Commands button in the tab bar, or right-click inside any terminal.'
+            )
           )}
         </p>
       </div>
@@ -221,7 +288,7 @@ export function QuickCommandsList({
     return <QuickCommandsEmptyState hasCommands={commands.length > 0} hasQuery={hasQuery} />
   }
   return (
-    <div className="-mx-2 divide-y divide-settings-divider border-t border-settings-divider">
+    <div className={LIST_CLASS}>
       {visibleCommands.map((command) => (
         <QuickCommandRow
           key={command.id}

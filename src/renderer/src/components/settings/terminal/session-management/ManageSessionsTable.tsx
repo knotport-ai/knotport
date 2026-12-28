@@ -1,13 +1,67 @@
 import type { PtyManagementSession } from '../../../../../../preload/api/terminal/pty-management-api'
 import { LoaderCircle, RefreshCw, RotateCw, Trash2, X } from 'lucide-react'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { Skeleton, SkeletonLine, SkeletonText } from '../../../ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { formatState, formatWorkspace } from './manage-sessions-format'
 import { useTranslate } from '@/i18n/use-translate'
+import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
+
+const DEFAULT_SKELETON_ROWS = 3
+
+function LoadingSessions({ rowCount }: { rowCount: number }): React.JSX.Element {
+  const t = useTranslate()
+  const loading = (
+    <span role="status" className="sr-only">
+      {t('auto.components.settings.ManageSessionsSection.39c53d6d74', 'Loading…')}
+    </span>
+  )
+  if (rowCount === 0) {
+    return (
+      <div className="flex items-center justify-center px-3 py-8 text-xs">
+        {loading}
+        <SkeletonText>
+          {t('auto.components.settings.ManageSessionsSection.e26a60d9eb', 'No sessions.')}
+        </SkeletonText>
+      </div>
+    )
+  }
+  return (
+    <div className="max-h-[360px] overflow-hidden">
+      {loading}
+      <table aria-hidden className="w-full text-xs">
+        <tbody>
+          {Array.from({ length: rowCount }, (_, index) => (
+            <tr key={index} className="border-t border-settings-divider first:border-t-0">
+              <td className="px-3 py-1.5">
+                <Skeleton className="size-1.5" />
+              </td>
+              <td className="px-3 py-1.5">
+                <SkeletonLine width={[120, 144, 104][index % 3]} />
+              </td>
+              <td className="px-3 py-1.5 text-[11px]">
+                <SkeletonLine width={200} />
+              </td>
+              <td className="px-3 py-1.5">
+                {/* The row is as tall as its button. */}
+                <span className="block size-6" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 type ManageSessionsTableProps = {
   sessions: PtyManagementSession[]
-  hasLoadedOnce: boolean
+  loaded: boolean
+  /** Nothing is listed yet and the first answer is on its way. */
+  loading: boolean
+  /** Why the latest read failed; what was listed before stays. */
+  loadError: unknown
   sessionCount: number
   isBusy: boolean
   isRefreshing: boolean
@@ -22,7 +76,9 @@ type ManageSessionsTableProps = {
 
 export function ManageSessionsTable({
   sessions,
-  hasLoadedOnce,
+  loaded,
+  loading,
+  loadError,
   sessionCount,
   isBusy,
   isRefreshing,
@@ -35,13 +91,21 @@ export function ManageSessionsTable({
   onRequestKill
 }: ManageSessionsTableProps): React.JSX.Element {
   const t = useTranslate()
+  const rowCount =
+    useRememberedRowCount('terminal-sessions', loaded, sessionCount) ?? DEFAULT_SKELETON_ROWS
   return (
     <div className="flex flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-settings-divider pb-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             {t('auto.components.settings.ManageSessionsSection.a795a9552a', 'Sessions')}
-            {hasLoadedOnce ? <span className="ml-1 tabular-nums">({sessionCount})</span> : null}
+            <span className="ml-1 tabular-nums">
+              {loaded ? (
+                `(${sessionCount})`
+              ) : loading ? (
+                <SkeletonText>{`(${rowCount})`}</SkeletonText>
+              ) : null}
+            </span>
           </span>
           <Button
             variant="ghost"
@@ -106,11 +170,18 @@ export function ManageSessionsTable({
         </div>
       </div>
 
-      {!hasLoadedOnce ? (
-        <div className="flex items-center justify-center px-3 py-8 text-xs text-muted-foreground">
-          {t('auto.components.settings.ManageSessionsSection.39c53d6d74', 'Loading…')}
-        </div>
-      ) : sessions.length === 0 ? (
+      <NoticeSlot open={loadError !== null}>
+        <p role="alert" className="px-3 py-2 text-xs text-destructive">
+          {t(
+            'auto.components.settings.ManageSessionsSection.c535cbdd09',
+            'Couldn’t load sessions.'
+          )}
+          {loadError instanceof Error ? ` ${loadError.message}` : null}
+        </p>
+      </NoticeSlot>
+      {loading ? (
+        <LoadingSessions rowCount={rowCount} />
+      ) : !loaded ? null : sessions.length === 0 ? (
         <div className="flex items-center justify-center px-3 py-8 text-xs text-muted-foreground">
           {t('auto.components.settings.ManageSessionsSection.e26a60d9eb', 'No sessions.')}
         </div>

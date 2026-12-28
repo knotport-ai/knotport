@@ -19,7 +19,8 @@ export function StatGrid({
 
 type StatCardProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   label: string
-  value: string
+  /** Text, or `SkeletonText` of a likely figure while it is read. */
+  value: React.ReactNode
   /** A smaller second figure on the same line, e.g. the turns inside those sessions. */
   detail?: string
   /** `lead` is the page's headline strip. */

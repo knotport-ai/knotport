@@ -1,19 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { useAppStore } from '../../../../store/index'
 import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
-import type { CopilotAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  CopilotAccountStatus,
+  ProviderRateLimits
+} from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { COPILOT_AIC_BUCKET_NAME } from '../../../../../../shared/agent-usage/rate-limits/copilot-usage-buckets'
 import { clampUsedPercent } from '../../../../../../shared/agent-usage/display/usage-percentage-display'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
+import {
+  CLI_SIGN_IN_TAGGED_LINE_CLASS,
+  CliSignInPlaceholder,
+  CliUsagePlaceholder
+} from './CliSignInPlaceholder'
+import { useCliSignIn, type CliSignIn } from './use-cli-sign-in'
 
 const COPILOT_SETTINGS_URL = 'https://github.com/settings/copilot'
 const SEARCH_KEYWORDS = ['copilot', 'github', 'aic', 'ai credits', 'usage', 'rate limit']
@@ -56,56 +66,74 @@ async function runCopilotRefresh(
   }
 }
 
-export function CopilotAccountsSection(): React.JSX.Element {
+export const copilotStatuses = createAsyncCache<CliSignIn<CopilotAccountStatus>>()
+const SIGNED_OUT: CopilotAccountStatus = {
+  signedIn: false,
+  login: null,
+  host: null,
+  planType: null,
+  source: null,
+  mismatchLogin: null,
+  error: null
+}
+
+async function readCopilotStatus(): Promise<CopilotAccountStatus> {
+  try {
+    return await window.api.copilotAccounts.getStatus()
+  } catch (error) {
+    console.error('Failed to load Copilot account status:', error)
+    throw error
+  }
+}
+
+/** One login can exist on several GitHub hosts, so its name includes the host. */
+function copilotAccount({ host, login }: CopilotAccountStatus): string {
+  return `${host}:${login?.toLowerCase()}`
+}
+
+function copilotUsageAccount({ usageMetadata }: ProviderRateLimits): string | undefined {
+  return usageMetadata?.authProvenance
+}
+
+export function CopilotAccountsSection({
+  host
+}: {
+  /** Whose sign-in it is: this computer, or the web client's server. */
+  host: string
+}): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const refreshCopilotRateLimits = useAppStore((s) => s.refreshCopilotRateLimits)
-  const copilotUsage = useAppStore((s) => s.rateLimits.copilot)
-  const [status, setStatus] = useState<CopilotAccountStatus | null>(null)
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const latestLoad = useRef(0)
-
-  const loadStatus = useCallback(async (): Promise<void> => {
-    const generation = latestLoad.current + 1
-    latestLoad.current = generation
-    const apply = (next: CopilotAccountStatus): void => {
-      if (latestLoad.current !== generation) {
-        return
-      }
-      setStatus(next)
-      setLoading(false)
-    }
-    try {
-      apply(await window.api.copilotAccounts.getStatus())
-    } catch (error) {
-      console.error('Failed to load Copilot account status:', error)
-      apply({
-        signedIn: false,
-        login: null,
-        host: null,
-        planType: null,
-        source: null,
-        mismatchLogin: null,
-        error:
-          error instanceof Error
-            ? error.message
-            : translate(
-                'auto.components.settings.CopilotAccountsSection.statusLoadFailed',
-                'Unable to read Copilot CLI sign-in'
-              )
-      })
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadStatus()
-  }, [loadStatus, copilotUsage?.updatedAt])
+  const {
+    status: signIn,
+    usage: copilotUsage,
+    outgoingUsage,
+    error: loadError
+  } = useCliSignIn(copilotStatuses, {
+    host,
+    provider: 'copilot',
+    read: readCopilotStatus,
+    refreshUsage: refreshCopilotRateLimits,
+    accountOf: copilotAccount,
+    usageAccountOf: copilotUsageAccount
+  })
+  const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
+  const statusError =
+    loadError === null
+      ? (status?.error ?? null)
+      : loadError instanceof Error
+        ? loadError.message
+        : t(
+            'auto.components.settings.CopilotAccountsSection.statusLoadFailed',
+            'Unable to read Copilot CLI sign-in'
+          )
 
   const handleRefreshUsage = (): void => {
     void runCopilotRefresh(refreshCopilotRateLimits, setRefreshing)
   }
 
+  const reading = refreshing || outgoingUsage !== null
   const signedIn = status?.signedIn === true
   const buckets = copilotUsage?.buckets ?? []
   const aicBucket = buckets.find((bucket) => bucket.name === COPILOT_AIC_BUCKET_NAME) ?? null
@@ -119,6 +147,8 @@ export function CopilotAccountsSection(): React.JSX.Element {
         : (status?.source ?? null)
   const readingSource = sourceLabel(effectiveSource, t)
   const resetDate = formatResetDate(aicBucket?.resetsAt ?? buckets[0]?.resetsAt ?? null, intlLocale)
+  const outgoingBuckets = outgoingUsage?.buckets ?? []
+  const outgoingNotes = [outgoingBuckets.some((bucket) => bucket.resetsAt), outgoingUsage?.error]
   const unavailableReason =
     signedIn && buckets.length === 0
       ? copilotUsage?.status === 'unavailable' || copilotUsage?.status === 'error'
@@ -164,13 +194,22 @@ export function CopilotAccountsSection(): React.JSX.Element {
             )}
           />
           <div className="min-w-0 flex-1 space-y-1">
-            {loading ? (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.settings.CopilotAccountsSection.loading', 'Loading…')}
-              </p>
+            {status === null ? (
+              <CliSignInPlaceholder
+                tagged
+                title={t('auto.components.settings.CopilotAccountsSection.signedIn', 'Signed in')}
+                detail={t(
+                  'auto.components.settings.CopilotAccountsSection.signedInGeneric',
+                  'Signed in via Copilot CLI on this computer.'
+                )}
+                loadingLabel={t(
+                  'auto.components.settings.CopilotAccountsSection.loading',
+                  'Loading…'
+                )}
+              />
             ) : signedIn ? (
               <>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className={CLI_SIGN_IN_TAGGED_LINE_CLASS}>
                   <p className="truncate text-xs font-medium">
                     {status?.login
                       ? `@${status.login}`
@@ -205,7 +244,7 @@ export function CopilotAccountsSection(): React.JSX.Element {
               </>
             ) : (
               <>
-                <p className="text-xs font-medium">
+                <p className={cn('text-xs font-medium', CLI_SIGN_IN_TAGGED_LINE_CLASS)}>
                   {t(
                     'auto.components.settings.CopilotAccountsSection.signedOut',
                     'No GitHub Copilot CLI sign-in found on this computer'
@@ -219,16 +258,16 @@ export function CopilotAccountsSection(): React.JSX.Element {
                 </p>
               </>
             )}
-            {status?.error ? <p className="text-xs text-destructive">{status.error}</p> : null}
+            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
           </div>
           <Button
             variant="outline"
             size="xs"
-            disabled={refreshing}
+            disabled={reading}
             onClick={() => void handleRefreshUsage()}
             className="shrink-0"
           >
-            {refreshing ? (
+            {reading ? (
               <Loader2 className="size-3 animate-spin" />
             ) : (
               <RefreshCw className="size-3" />
@@ -237,7 +276,7 @@ export function CopilotAccountsSection(): React.JSX.Element {
           </Button>
         </div>
 
-        {buckets.length > 0 ? (
+        {outgoingUsage || buckets.length > 0 ? (
           <SearchableSetting
             title={t('auto.components.settings.CopilotAccountsSection.usageTitle', 'AI credits')}
             description={t(
@@ -247,49 +286,65 @@ export function CopilotAccountsSection(): React.JSX.Element {
             keywords={SEARCH_KEYWORDS}
             className="py-3"
           >
-            <div className="space-y-1.5">
-              {aicBucket ? (
-                <div className="flex items-center gap-2 text-xs">
-                  <Badge variant="secondary">
-                    <span className="tabular-nums">
-                      {Math.round(100 - clampUsedPercent(aicBucket.usedPercent))}%
+            {outgoingUsage ? (
+              <CliUsagePlaceholder
+                tagged
+                rows={outgoingBuckets.length}
+                notes={outgoingNotes.filter(Boolean).length}
+                loadingLabel={t(
+                  'auto.components.settings.CopilotAccountsSection.loading',
+                  'Loading…'
+                )}
+              />
+            ) : (
+              <div className="space-y-1.5">
+                {aicBucket ? (
+                  <div className="flex items-center gap-2 text-xs">
+                    <Badge variant="secondary">
+                      <span className="tabular-nums">
+                        {Math.round(100 - clampUsedPercent(aicBucket.usedPercent))}%
+                      </span>
+                    </Badge>
+                    <span className="text-muted-foreground">
+                      {t(
+                        'auto.components.settings.CopilotAccountsSection.aicRemaining',
+                        'AI credits remaining'
+                      )}
                     </span>
-                  </Badge>
-                  <span className="text-muted-foreground">
+                  </div>
+                ) : null}
+                {secondaryBuckets.map((bucket) => (
+                  <div key={bucket.name} className="flex items-center gap-2 text-xs">
+                    <Badge variant="outline">
+                      <span className="tabular-nums">
+                        {Math.round(100 - clampUsedPercent(bucket.usedPercent))}%
+                      </span>
+                    </Badge>
+                    <span className="text-muted-foreground">{bucket.name}</span>
+                  </div>
+                ))}
+                {resetDate ? (
+                  <p className="text-xs text-muted-foreground">
                     {t(
-                      'auto.components.settings.CopilotAccountsSection.aicRemaining',
-                      'AI credits remaining'
+                      'auto.components.settings.CopilotAccountsSection.resets',
+                      'Resets {{when}}',
+                      {
+                        when: resetDate
+                      }
                     )}
-                  </span>
-                </div>
-              ) : null}
-              {secondaryBuckets.map((bucket) => (
-                <div key={bucket.name} className="flex items-center gap-2 text-xs">
-                  <Badge variant="outline">
-                    <span className="tabular-nums">
-                      {Math.round(100 - clampUsedPercent(bucket.usedPercent))}%
-                    </span>
-                  </Badge>
-                  <span className="text-muted-foreground">{bucket.name}</span>
-                </div>
-              ))}
-              {resetDate ? (
-                <p className="text-xs text-muted-foreground">
-                  {t('auto.components.settings.CopilotAccountsSection.resets', 'Resets {{when}}', {
-                    when: resetDate
-                  })}
-                </p>
-              ) : null}
-              {staleUsageError ? (
-                <p className="text-xs text-destructive">
-                  {t(
-                    'auto.components.settings.CopilotAccountsSection.staleUsage',
-                    'Last known usage — the latest refresh failed: {{reason}}',
-                    { reason: staleUsageError }
-                  )}
-                </p>
-              ) : null}
-            </div>
+                  </p>
+                ) : null}
+                {staleUsageError ? (
+                  <p className="text-xs text-destructive">
+                    {t(
+                      'auto.components.settings.CopilotAccountsSection.staleUsage',
+                      'Last known usage — the latest refresh failed: {{reason}}',
+                      { reason: staleUsageError }
+                    )}
+                  </p>
+                ) : null}
+              </div>
+            )}
           </SearchableSetting>
         ) : unavailableReason ? (
           <SearchableSetting

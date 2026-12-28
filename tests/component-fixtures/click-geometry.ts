@@ -26,6 +26,8 @@ type Recording = {
 type Recorder = {
   /** How long every anchor has held still, in frames. */
   calmFrames: () => number
+  /** Counts from here on, once the change is known to be on screen. */
+  restartCalm: () => void
   finish: () => Recording
 }
 
@@ -139,6 +141,9 @@ function startRecorder({
   frame = requestAnimationFrame(tick)
   return {
     calmFrames: () => calm,
+    restartCalm: () => {
+      calm = 0
+    },
     finish() {
       window.removeEventListener('pointerdown', onPointerDown, true)
       timers.forEach((id) => clearTimeout(id))
@@ -247,8 +252,8 @@ export async function measure(
 
 /**
  * Records a change no press starts, such as an answer arriving late. Recording begins at once, `action`
- * brings the change about (usually by releasing a `deferApi` call), and it ends after `calmFrames`
- * frames in a row without a move, resize or shift.
+ * brings the change about (usually by releasing a `deferApi` call), `rendered` waits until it is on
+ * screen, and it ends after `calmFrames` more frames in a row without a move, resize or shift.
  */
 export async function recordAsync(
   info: TestInfo,
@@ -256,7 +261,7 @@ export async function recordAsync(
   page: Page,
   anchors: Anchors,
   action: () => Promise<unknown>,
-  { calmFrames = 20 }: { calmFrames?: number } = {}
+  { calmFrames = 20, rendered }: { calmFrames?: number; rendered?: () => Promise<unknown> } = {}
 ): Promise<Recording> {
   await nextPaint(page)
   const recorder = await page.evaluateHandle(startRecorder, {
@@ -265,8 +270,10 @@ export async function recordAsync(
     waitForPress: false
   })
   await action()
-  // Let the change reach the page before counting frames without one.
+  // A slow render must not pass for a still page: count frames only once the change is on screen.
+  await rendered?.()
   await nextPaint(page)
+  await recorder.evaluate((r) => r.restartCalm())
   await expect
     .poll(() => recorder.evaluate((r) => r.calmFrames()), { message: `${name} settles` })
     .toBeGreaterThanOrEqual(calmFrames)
@@ -282,43 +289,30 @@ export async function measureAsync(...args: Parameters<typeof recordAsync>): Pro
 }
 
 /**
- * Holds every call to one `window.api` method (such as `mcpServers.list`) until released, so late data
- * becomes a step of the test. Released calls run for real, as do later ones.
+ * `recordAsync`, for a list whose length nothing could know yet: it may push what is below it down, but
+ * every anchor keeps its place and width, none moves up, and none is ever shorter than it began.
  */
-export async function deferApi(page: Page, path: string) {
-  const handle = await page.evaluateHandle((apiPath) => {
-    const keys = apiPath.split('.')
-    const method = keys.pop() ?? ''
-    const owner = keys.reduce<object>((target, key) => Reflect.get(target, key), window.api)
-    const original: unknown = Reflect.get(owner, method)
-    if (typeof original !== 'function') {
-      throw new Error(`window.api.${apiPath} is not a method`)
-    }
-    let released = false
-    const held: (() => void)[] = []
-    Reflect.set(owner, method, (...args: unknown[]) =>
-      released
-        ? Reflect.apply(original, owner, args)
-        : new Promise((resolve, reject) => {
-            held.push(() => {
-              Promise.resolve(Reflect.apply(original, owner, args)).then(resolve, reject)
-            })
-          })
-    )
-    return {
-      heldCalls: () => held.length,
-      release: () => {
-        released = true
-        held.splice(0).forEach((run) => run())
-      }
-    }
-  }, path)
-  return {
-    /** Waits until the page has made the call, so releasing it is what brings the data. */
-    untilCalled: () =>
-      expect
-        .poll(() => handle.evaluate((held) => held.heldCalls()), { message: `${path} is called` })
-        .toBeGreaterThan(0),
-    release: () => handle.evaluate((held) => held.release())
-  }
+export async function measureGrowth(
+  ...[info, name, page, { below, ...anchors }, action, options]: Parameters<typeof recordAsync>
+): Promise<void> {
+  const recording = await recordAsync(info, name, page, { below, ...anchors }, action, options)
+  const before = recording.frames[0].boxes
+  const metrics = geometryMetrics({
+    ...recording,
+    frames: recording.frames.map((frame) => ({
+      ...frame,
+      boxes: Object.fromEntries(
+        Object.entries(frame.boxes).map(([id, box]) => [
+          id,
+          {
+            ...box,
+            y: id === 'below' ? Math.min(box.y, before[id].y) : box.y,
+            height: Math.min(box.height, before[id].height)
+          }
+        ])
+      )
+    }))
+  })
+  expect.soft(recording.error, name).toBe('')
+  expect.soft({ ...metrics, resizeCount: 0, cls: 0 }, name).toEqual(ZERO_SHIFT)
 }

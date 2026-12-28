@@ -11,6 +11,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { translateLocalExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
 import { isLocalDesktopHost, isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { translate } from '@/i18n/i18n'
@@ -265,11 +266,11 @@ export function SessionHistorySettingsPane({
         onError={setError}
         onCleared={() => setRefresh((value) => value + 1)}
       />
-      {error ? (
+      <NoticeSlot open={error !== null}>
         <p role="alert" className="pb-3 text-xs text-destructive">
           {error}
         </p>
-      ) : null}
+      </NoticeSlot>
     </SettingsGroup>
   )
 }

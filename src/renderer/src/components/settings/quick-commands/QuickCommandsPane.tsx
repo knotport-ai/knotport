@@ -13,7 +13,8 @@ import { Button } from '../../ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { getSettingOwnershipSummary } from '../page/setting-ownership'
 import { useTranslate } from '@/i18n/use-translate'
-import { QuickCommandsList } from './QuickCommandsList'
+import { useRememberedRowCount } from '../section-layout/use-remembered-row-count'
+import { QuickCommandsList, QuickCommandsSkeleton } from './QuickCommandsList'
 import { QuickCommandsToolbar } from './QuickCommandsToolbar'
 import { QUICK_COMMANDS_SETTINGS_TARGET_ID } from './quick-commands-search'
 import { GLOBAL_SCOPE_KEY } from './QuickCommandsScopeFilter'
@@ -117,6 +118,12 @@ export function QuickCommandsPane({
   const canManageSelectedHost =
     !selectedEnvironmentId ||
     (selectedRuntimeCommandsAreCurrent && selectedRuntimeCommands?.supported === true)
+
+  const rememberedCommands = useRememberedRowCount(
+    'quick-commands:server',
+    selectedRuntimeCommandsAreCurrent && selectedRuntimeCommands?.ready === true,
+    selectedRuntimeCommands?.commands.length ?? 0
+  )
 
   useEffect(() => {
     if (selectedEnvironmentId) {
@@ -336,9 +343,9 @@ export function QuickCommandsPane({
       ) : selectedEnvironmentId &&
         (!selectedRuntimeCommandsAreCurrent ||
           (selectedRuntimeCommands?.loading && !selectedRuntimeCommands.ready)) ? (
-        <div className="py-6 text-sm text-muted-foreground">
-          {t('auto.components.settings.QuickCommandsPane.601d6af51f', 'Loading commands…')}
-        </div>
+        <QuickCommandsSkeleton
+          rowCount={selectedRuntimeCommands?.commands.length || (rememberedCommands ?? 2)}
+        />
       ) : (
         <>
           {shouldShowQuickCommandsRefreshError(

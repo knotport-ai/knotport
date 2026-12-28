@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -28,6 +28,7 @@ import {
   restartForUpdateNow
 } from '@/app-shell/updates/public-update-restart'
 import { getUpdateStatusRowModel } from './update-status-row-model'
+import { useAppVersion } from './use-app-version'
 
 export function GeneralUpdateSettingsSection({
   headerAction
@@ -59,7 +60,7 @@ export function GeneralUpdateSettingsSection({
     setRetainedVersion(nextRetainedVersion)
   }
 
-  const [appVersion, setAppVersion] = useState<string | null>(null)
+  const appVersion = useAppVersion()
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const appIcon = useAppStore((s) => s.settings?.appIcon)
   const isDark = useSettingsDarkTheme()
@@ -92,18 +93,6 @@ export function GeneralUpdateSettingsSection({
   )
   // Hide channel switching behind Option/Alt-click because it can downgrade to unvetted builds.
   const [channelSwitcherRevealed, setChannelSwitcherRevealed] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    void window.api.updater.getVersion().then((version) => {
-      if (!cancelled) {
-        setAppVersion(version)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const restartToUpdate = (install: () => Promise<void>): void => {
     void install().catch((error: unknown) => {

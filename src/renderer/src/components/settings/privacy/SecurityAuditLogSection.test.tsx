@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ContextAuditRecord } from '../../../../../shared/context-adapters/types'
-import { SecurityAuditLogSection } from './SecurityAuditLogSection'
+import { SecurityAuditLogSection, securityAuditLogs } from './SecurityAuditLogSection'
 
 const callRuntimeRpcMock = vi.fn()
 
@@ -55,6 +55,7 @@ const SAMPLE_LOGS: ContextAuditRecord[] = [
 ]
 
 beforeEach(() => {
+  securityAuditLogs.entries.clear()
   callRuntimeRpcMock.mockReset()
 })
 
@@ -153,5 +154,41 @@ describe('SecurityAuditLogSection', () => {
     await waitFor(() => {
       expect(screen.getByText('Linear · Read · Fetch open sprint issues')).toBeTruthy()
     })
+  })
+
+  it('shows and exports nothing once its server is removed, whatever still arrives', async () => {
+    const target = { kind: 'environment', environmentId: 'removed-server' } as const
+    const late = Promise.withResolvers<{ logs: ContextAuditRecord[] }>()
+    callRuntimeRpcMock.mockResolvedValueOnce({ logs: [SAMPLE_LOGS[0]] })
+    const onExportJson = vi.fn()
+    const section = (available: boolean) => (
+      <SecurityAuditLogSection hostScope={{ target, available }} onExportJson={onExportJson} />
+    )
+    const { rerender, unmount } = render(section(true))
+    await screen.findByText('GitHub · Write · Comment on release checklist PR')
+    callRuntimeRpcMock.mockReturnValueOnce(late.promise)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+
+    const showsNothing = (): void => {
+      expect(screen.queryByText(/release checklist|Read inbox threads/)).toBeNull()
+      expect(screen.getByRole('alert').textContent).toContain('Audit history is unavailable')
+      const exportButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Export JSON' })
+      expect(exportButton.disabled).toBe(true)
+      fireEvent.click(exportButton)
+      expect(onExportJson).not.toHaveBeenCalled()
+    }
+    rerender(section(false))
+    showsNothing()
+    await act(async () => late.resolve({ logs: SAMPLE_LOGS }))
+    showsNothing()
+    const cached = [...securityAuditLogs.entries.values()].flatMap(
+      ({ snapshot }) => snapshot.data ?? []
+    )
+    expect(cached.map(({ id }) => id)).toEqual(['audit-1'])
+
+    unmount()
+    render(section(false))
+    showsNothing()
+    expect(callRuntimeRpcMock).toHaveBeenCalledTimes(2)
   })
 })

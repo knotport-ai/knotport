@@ -1,20 +1,10 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
-import { rememberedRowCount, rememberRowCount } from './settings-row-count-memory'
+import { useRememberedRowCount } from './use-remembered-row-count'
 
 const TITLE_WIDTHS = [128, 160, 112]
 const DESCRIPTION_WIDTHS = [224, 176, 256]
-
-/** A bar centred in one line of the surrounding text, so the line keeps its real height. */
-function SkeletonLine({ width }: { width: number }): React.JSX.Element {
-  return (
-    <span className="flex h-[1lh] max-w-full items-center">
-      <Skeleton className="h-[0.75em] max-w-full" style={{ width }} />
-    </span>
-  )
-}
 
 /** A SettingsRow still loading, drawn through SettingsRow itself so both have one height. */
 export function SettingsSkeletonRow({
@@ -66,12 +56,7 @@ export function SettingsAsyncRows({
   hasControl?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  const [placeholderCount] = useState(() => rememberedRowCount(list) ?? defaultRowCount)
-  useEffect(() => {
-    if (loaded) {
-      rememberRowCount(list, rowCount)
-    }
-  }, [list, loaded, rowCount])
+  const placeholderCount = useRememberedRowCount(list, loaded, rowCount) ?? defaultRowCount
   if (loaded) {
     return <>{children}</>
   }

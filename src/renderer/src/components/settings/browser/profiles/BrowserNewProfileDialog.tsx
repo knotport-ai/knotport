@@ -89,10 +89,14 @@ export function BrowserNewProfileDialog({
             <Button type="button" variant="outline" size="sm" onClick={handleClose}>
               {t('auto.components.settings.BrowserPane.81ff774667', 'Cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={!newProfileName.trim() || isCreatingProfile}>
-              {isCreatingProfile
-                ? t('auto.components.settings.BrowserPane.7b649a578a', 'Creating…')
-                : t('auto.components.settings.BrowserPane.64898ecdab', 'Create')}
+            <Button
+              type="submit"
+              size="sm"
+              busy={isCreatingProfile}
+              busyLabel={t('auto.components.settings.BrowserPane.7b649a578a', 'Creating…')}
+              disabled={!newProfileName.trim()}
+            >
+              {t('auto.components.settings.BrowserPane.64898ecdab', 'Create')}
             </Button>
           </DialogFooter>
         </form>

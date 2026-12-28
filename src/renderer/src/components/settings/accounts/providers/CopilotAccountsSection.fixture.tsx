@@ -64,7 +64,7 @@ export const signedIn = defineFixture({
   },
   render: () => (
     <div className="settings-view-shell p-6">
-      <CopilotAccountsSection />
+      <CopilotAccountsSection host="local" />
     </div>
   )
 })

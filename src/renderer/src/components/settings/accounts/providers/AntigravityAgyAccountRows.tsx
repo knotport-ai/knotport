@@ -10,10 +10,12 @@ import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
 import { AntigravityChatSignInFlowPanel } from '../../../provider-accounts/AntigravityChatSignInFlowPanel'
 import type { AntigravityChatSignInControls } from '../../../provider-accounts/use-antigravity-chat-sign-in'
-import { AccountCard, AccountCardPlaceholder, AccountCardTag } from '../account-card'
+import { AccountCard, AccountCardSkeleton, AccountCardTag } from '../account-card'
 import type { AccountsPanePaused } from '../account-pause-button'
 import { SavedAccountList } from '../provider-account-list'
-import { ActionError, DetailLines } from './AntigravityAccountDetail'
+import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
+import { ActionError, DetailLines, NativeAccountChanged } from './AntigravityAccountDetail'
+import { AntigravityAccountsHelp } from './AntigravityAccountsHelp'
 import { AntigravitySavedAccountCard } from './AntigravitySavedAccountCard'
 
 export type AntigravityAccountAction = 'List' | 'ReadCurrent' | 'AddCurrent' | 'Select' | 'Remove'
@@ -91,17 +93,11 @@ export function AntigravityAgyAccountRows({
   const changed = Boolean(
     !unread && state?.selectedAccountId && state.activeAccountId !== state.selectedAccountId
   )
-  const changedText =
-    windowsHost && !state?.restoresSelectionAtLaunch
-      ? t(
-          'accounts.antigravity.windowsChanged',
-          'The host default account changed. Select a saved account to apply it again.'
-        )
-      : t(
-          'accounts.antigravity.changed',
-          'The native account changed. Select a saved account again before launching agy.'
-        )
-  const changedNote = <span className="text-status-warning-text">{changedText}</span>
+  const changedNote = (
+    <NativeAccountChanged
+      appliesAtLaunch={!windowsHost || state?.restoresSelectionAtLaunch === true}
+    />
+  )
   // A running agy on another saved account wrote its login back; the next launch restores the selection.
   const launchesUse =
     state?.restoresSelectionAtLaunch &&
@@ -122,6 +118,13 @@ export function AntigravityAgyAccountRows({
       unread ||
       !state.activeAccountId ||
       state.accounts.some((account) => account.id === state.activeAccountId))
+  )
+  // What the rows showed last time, for the places a first load holds.
+  const loading = !state && !error
+  const currentCardPlaces = useRememberedRowCount(
+    'accounts:antigravity:current',
+    state !== null && !signingIn,
+    state?.currentAccount && !unread && state.activeAccountId ? 0 : 1
   )
   const cards: React.ReactNode[] = []
   if (adc) {
@@ -172,12 +175,8 @@ export function AntigravityAgyAccountRows({
         }
       />
     )
-  } else if (!state) {
-    cards.push(
-      <AccountCardPlaceholder key="loading">
-        {t('accounts.antigravity.loading', 'Loading accounts…')}
-      </AccountCardPlaceholder>
-    )
+  } else if (loading && currentCardPlaces !== 0) {
+    cards.push(<AccountCardSkeleton key="loading" />)
   }
   // A running sign-in takes the current login's place; its panel sits under the header.
   if (!signingIn && state && !state.currentAccount) {
@@ -305,84 +304,83 @@ export function AntigravityAgyAccountRows({
   }
   const savedAccounts = state?.accounts ?? []
   const savedAccountFallback = t('accounts.antigravity.saved', 'Saved Google account')
-  if (savedAccounts.length > 0) {
-    cards.push(
-      <SavedAccountList
-        key="saved-accounts"
-        accounts={savedAccounts}
-        t={t}
-        reorder={
-          reorder && {
-            move: reorder,
-            saving: busy || signIn?.signingIn,
-            label: (account) => getOptionalEmailAccountPrimaryLabel(account, savedAccountFallback)
-          }
+  const savedList = (
+    <SavedAccountList
+      key="saved-accounts"
+      list="accounts:antigravity"
+      loaded={state !== null}
+      loading={loading}
+      accounts={savedAccounts}
+      t={t}
+      reorder={
+        reorder && {
+          move: reorder,
+          saving: busy || signIn?.signingIn,
+          label: (account) => getOptionalEmailAccountPrimaryLabel(account, savedAccountFallback)
         }
-        getSearchText={(account) =>
-          [account.displayName, account.email, account.subject, savedAccountFallback]
-            .filter(Boolean)
-            .join(' ')
-        }
-        renderAccount={(account, orderHandle) => {
-          const active = state?.activeAccountId === account.id
-          const expiredAt = active ? currentExpiredAt : undefined
-          const expired = expiredAt !== undefined
-          const note =
-            expiredAt !== undefined
-              ? expiredOn(expiredAt)
-              : account.id === launchesUse
-                ? t('accounts.antigravity.launchesUse', 'New agy launches use this account')
-                : launchesUse && active
-                  ? t('accounts.antigravity.loginNow', "agy's login right now")
-                  : null
-          return (
-            <AntigravitySavedAccountCard
-              key={account.id}
-              account={account}
-              orderHandle={orderHandle}
-              active={active}
-              paused={pause?.isPaused('antigravity', account.id) === true}
-              onTogglePause={pause && (() => pause.toggle('antigravity', account.id))}
-              adc={adc}
-              expiredTag={expiredTag}
-              expired={expired}
-              cardError={errorOn(account.id) ?? (active ? currentError : null)}
-              signInAlert={signInAlert}
-              note={note}
-              busy={busy}
-              renaming={renamingAccountIds?.has(account.id) === true}
-              signInAgain={signInAgain}
-              savedAccountFallback={savedAccountFallback}
-              t={t}
-              onSelect={() => run('Select', account.id)}
-              onRemove={() => run('Remove', account.id)}
-              onRename={onRename ? () => onRename(account) : undefined}
-            />
-          )
-        }}
-      />
-    )
-  }
+      }
+      getSearchText={(account) =>
+        [account.displayName, account.email, account.subject, savedAccountFallback]
+          .filter(Boolean)
+          .join(' ')
+      }
+      renderAccount={(account, orderHandle) => {
+        const active = state?.activeAccountId === account.id
+        const expiredAt = active ? currentExpiredAt : undefined
+        const expired = expiredAt !== undefined
+        const note =
+          expiredAt !== undefined
+            ? expiredOn(expiredAt)
+            : account.id === launchesUse
+              ? t('accounts.antigravity.launchesUse', 'New agy launches use this account')
+              : launchesUse && active
+                ? t('accounts.antigravity.loginNow', "agy's login right now")
+                : null
+        return (
+          <AntigravitySavedAccountCard
+            key={account.id}
+            account={account}
+            orderHandle={orderHandle}
+            active={active}
+            paused={pause?.isPaused('antigravity', account.id) === true}
+            onTogglePause={pause && (() => pause.toggle('antigravity', account.id))}
+            adc={adc}
+            expiredTag={expiredTag}
+            expired={expired}
+            cardError={errorOn(account.id) ?? (active ? currentError : null)}
+            signInAlert={signInAlert}
+            note={note}
+            busy={busy}
+            renaming={renamingAccountIds?.has(account.id) === true}
+            signInAgain={signInAgain}
+            savedAccountFallback={savedAccountFallback}
+            t={t}
+            onSelect={() => run('Select', account.id)}
+            onRemove={() => run('Remove', account.id)}
+            onRename={onRename ? () => onRename(account) : undefined}
+          />
+        )
+      }}
+    />
+  )
   return (
     <div data-settings-row="" className="space-y-3 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <Label>{t('auto.components.settings.AccountsPane.94d351af4a', 'Accounts')}</Label>
-          {addsAccount ? (
-            <p className="text-xs text-muted-foreground">
-              {signIn
-                ? (signInAlert ??
-                  t(
-                    'accounts.antigravity.addAccountInApp',
-                    'Sign in to another Google account. Both stay saved here to switch between.'
-                  ))
-                : t(
-                    'accounts.antigravity.addAccountHelp',
-                    'To add an account, run /logout in agy, sign in again, then Save it here.'
-                  )}
-            </p>
-          ) : null}
+          <AntigravityAccountsHelp
+            loading={loading}
+            answered={state !== null && !signingIn}
+            addsAccount={addsAccount}
+            signIn={signIn}
+            alert={signInAlert}
+          />
         </div>
+        {loading ? (
+          <span role="status" className="sr-only">
+            {t('accounts.antigravity.loading', 'Loading accounts…')}
+          </span>
+        ) : null}
         {addsAccount && signIn ? (
           <Button
             size="xs"
@@ -405,7 +403,14 @@ export function AntigravityAgyAccountRows({
           }
         />
       ) : null}
-      {cards.length > 0 ? <div className="space-y-2">{cards}</div> : null}
+      {cards.length > 0 || savedAccounts.length > 0 || loading ? (
+        <div className="space-y-2">
+          {cards}
+          {savedList}
+        </div>
+      ) : (
+        savedList
+      )}
     </div>
   )
 }

@@ -1,19 +1,10 @@
-import React, { useMemo, useState } from 'react'
+import React from 'react'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
-import { Folder, Info, LoaderCircle, Plus, Server, Trash2 } from 'lucide-react'
+import { Folder, Info, Server, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from '@/components/ui/command'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BotConnectorRowFrame } from '@/components/bots/BotConnectorRow'
-import { searchRepos } from '@/lib/workspace/catalog/repo-search'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -23,7 +14,7 @@ import {
   getRepoExecutionHostId,
   parseExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { BOT_MAX_SKILL_PROJECTS, type Bot } from '../../../../../shared/bot-types'
+import type { Bot } from '../../../../../shared/bot-types'
 import {
   BOT_AGENTS_LISTING_LINKED_SKILLS,
   type BotOwnSkillsView,
@@ -32,8 +23,17 @@ import {
 import type { BotAgentSkillsFolder } from '../../../../../shared/bots/bot-package'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
+import { LinkProjectRow } from './BotSkillProjectPicker'
 import { botSkillSourceNames, useBotOwnSkills, useBotSkillProjects } from './use-bot-skill-projects'
-import { FolderLine, PlainRow, SkillList, skillCount, type ListedSkill } from './BotSkillRowParts'
+import {
+  FolderLine,
+  PlainRow,
+  ReadingSkills,
+  SkillList,
+  SkillsUnread,
+  skillCount,
+  type ListedSkill
+} from './BotSkillRowParts'
 
 function RemoveButton({ onRemove }: { onRemove: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -76,10 +76,12 @@ function ProjectRow(props: {
   repo: Repo | undefined
   name: string
   view: BotSkillProjectView | undefined
+  /** The project was never read, and the last try failed. */
+  unread: boolean
   onRemove: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { bot, name, view, onRemove } = props
+  const { bot, name, view, unread, onRemove } = props
   const host = useSshHostLabel(props.repo)
   const folderIcon = <Folder className="size-4 text-muted-foreground" />
   if (!view) {
@@ -87,8 +89,8 @@ function ProjectRow(props: {
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={t('settings.bots.skills.reading', 'Reading its skills…')}
-        trailing={<LoaderCircle className="size-4 animate-spin text-muted-foreground" />}
+        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        trailing={unread ? <RemoveButton onRemove={onRemove} /> : null}
       />
     )
   }
@@ -171,10 +173,13 @@ function loadedByLabel(
 /** The bot's own skills: skills/ in its home, which every agent loads, then any only one agent's folder holds. */
 function OwnSkillsRow({
   bot,
-  own
+  own,
+  unread
 }: {
   bot: Bot
   own: BotOwnSkillsView | undefined
+  /** They were never read, and the last try failed. */
+  unread: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const name = t('settings.bots.skills.own', '{{bot}}’s own skills', { bot: bot.name })
@@ -184,8 +189,8 @@ function OwnSkillsRow({
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={t('settings.bots.skills.reading', 'Reading its skills…')}
-        trailing={<LoaderCircle className="size-4 animate-spin text-muted-foreground" />}
+        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        trailing={null}
       />
     )
   }
@@ -227,102 +232,6 @@ function OwnSkillsRow({
   )
 }
 
-function pickerDetail(view: BotSkillProjectView | undefined): string {
-  if (!view) {
-    return ''
-  }
-  if (view.status === 'remote') {
-    return translate('settings.bots.skills.notYet', 'Not available yet')
-  }
-  return view.skills.length > 0
-    ? skillCount(view.skills.length)
-    : translate('settings.bots.skills.noneShort', 'No skills')
-}
-
-function LinkProjectRow(props: {
-  bot: Bot
-  repos: readonly Repo[]
-  linked: readonly string[]
-  onChange: (next: string[]) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const views = useBotSkillProjects(
-    props.bot,
-    props.repos.map((repo) => repo.id),
-    open
-  )
-  const shown = useMemo(() => searchRepos(props.repos, query), [props.repos, query])
-  const toggle = (repoId: string): void => {
-    props.onChange(
-      props.linked.includes(repoId)
-        ? props.linked.filter((id) => id !== repoId)
-        : [...props.linked, repoId].slice(0, BOT_MAX_SKILL_PROJECTS)
-    )
-  }
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        setQuery('')
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex w-full items-center gap-3 px-3 py-[9px] text-left transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/40"
-        >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-raised shadow-surface-raised text-badge-neutral">
-            <Plus className="size-4" />
-          </span>
-          <span className="text-sm font-medium">
-            {t('settings.bots.skills.link', 'Link a project')}
-          </span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(360px,calc(100vw-1rem))]">
-        <Command shouldFilter={false}>
-          <CommandInput
-            autoFocus
-            placeholder={t('settings.bots.skills.search', 'Search projects')}
-            value={query}
-            onValueChange={setQuery}
-          />
-          <CommandList>
-            <CommandEmpty>
-              {t('settings.bots.skills.noMatch', 'No projects match your search.')}
-            </CommandEmpty>
-            {shown.map((repo) => {
-              const view = views?.get(repo.id)
-              const remote = view?.status === 'remote'
-              const linked = props.linked.includes(repo.id)
-              return (
-                <CommandItem
-                  key={repo.id}
-                  value={repo.id}
-                  // A linked project on another host can still be unlinked.
-                  disabled={remote && !linked}
-                  onSelect={() => toggle(repo.id)}
-                >
-                  <span className="flex w-full min-w-0 items-center gap-2">
-                    <Checkbox checked={linked} tabIndex={-1} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {views ? pickerDetail(view) : null}
-                    </span>
-                  </span>
-                </CommandItem>
-              )
-            })}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 /** Settings › Bots › this bot › Skills: its own skills, then projects whose skills it loads when a chat starts. */
 export function BotSkillsSection({
   bot,
@@ -335,44 +244,76 @@ export function BotSkillsSection({
   const intlLocale = useIntlLocale()
   const repos = useUserManagedRepos()
   const linked = bot.skillProjects ?? []
-  const views = useBotSkillProjects(bot, linked)
-  const own = useBotOwnSkills(bot)
+  const { views, ...projects } = useBotSkillProjects(bot, `linked to ${bot.id}`, linked)
+  const { own, ...ownRead } = useBotOwnSkills(bot)
+  const failed = projects.failed || ownRead.failed
+  const retry = (): void => {
+    if (projects.failed) {
+      projects.retry()
+    }
+    if (ownRead.failed) {
+      ownRead.retry()
+    }
+  }
   const agent = botAgentLabel(bot.agent)
+  const projectSkills = linked.map((id) => views?.get(id)?.skills.length)
+  const hasProjectSkills = projectSkills.some((count) => count !== undefined && count > 0)
+  // A project still being read keeps the note's place, since most linked projects have skills.
   const listsSkills =
     BOT_AGENTS_LISTING_LINKED_SKILLS.includes(bot.agent) &&
-    linked.some((id) => (views?.get(id)?.skills.length ?? 0) > 0)
+    (hasProjectSkills || (!projects.failed && projectSkills.includes(undefined)))
+  const noteText = (text: string): React.ReactNode =>
+    hasProjectSkills ? text : <SkeletonText>{text}</SkeletonText>
+  const sources = botSkillSourceNames(
+    own,
+    linked.flatMap((id) => repos.find((repo) => repo.id === id)?.displayName ?? [])
+  )
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        description={namesLine(
-          botSkillSourceNames(
-            own,
-            linked.flatMap((id) => repos.find((repo) => repo.id === id)?.displayName ?? [])
-          ),
-          intlLocale
-        )}
+        description={
+          own === undefined && !ownRead.failed && sources.length === 0 ? (
+            <SkeletonLine width={96} />
+          ) : (
+            namesLine(sources, intlLocale)
+          )
+        }
       />
       <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
+        {failed ? (
+          <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
+            <p className="text-xs text-destructive">
+              {t('components.native-chat.composer.skillsLoadFailed', "Couldn't load skills")}
+            </p>
+            <Button variant="outline" size="xs" onClick={retry}>
+              {t('settings.bots.retry', 'Retry')}
+            </Button>
+          </div>
+        ) : null}
         {listsSkills ? (
-          <p className="flex gap-2 px-3 py-[9px] text-xs text-muted-foreground">
+          <p className="flex gap-2 px-4 py-3 text-xs text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               <span className="font-medium text-foreground">
-                {t(
-                  'settings.bots.skills.listedTitle',
-                  '{{agent}} can’t load these skills directly.',
-                  { agent }
+                {noteText(
+                  t(
+                    'settings.bots.skills.listedTitle',
+                    '{{agent}} can’t load these skills directly.',
+                    { agent }
+                  )
                 )}
               </span>{' '}
-              {t(
-                'settings.bots.skills.listedBody',
-                '{{bot}} gets a list of them in its instructions and reads one when it fits. They won’t appear in its / menu.',
-                { bot: bot.name }
+              {noteText(
+                t(
+                  'settings.bots.skills.listedBody',
+                  '{{bot}} gets a list of them in its instructions and reads one when it fits. They won’t appear in its / menu.',
+                  { bot: bot.name }
+                )
               )}
             </span>
           </p>
         ) : null}
-        {own === null ? null : <OwnSkillsRow bot={bot} own={own} />}
+        {own === null ? null : <OwnSkillsRow bot={bot} own={own} unread={ownRead.failed} />}
         {linked.map((repoId) => (
           <ProjectRow
             key={repoId}
@@ -380,6 +321,7 @@ export function BotSkillsSection({
             repo={repos.find((repo) => repo.id === repoId)}
             name={repos.find((repo) => repo.id === repoId)?.displayName ?? repoId}
             view={views?.get(repoId)}
+            unread={projects.failed}
             onRemove={() => onChange(linked.filter((id) => id !== repoId))}
           />
         ))}

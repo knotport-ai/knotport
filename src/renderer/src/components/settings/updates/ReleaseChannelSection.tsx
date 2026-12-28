@@ -1,11 +1,15 @@
 import type React from 'react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import { Download, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
 import { Button } from '../../ui/button'
+import { FieldHintRow } from '../../ui/field-hint-row'
+import { SwapLabel } from '../../ui/swap-label'
 import { ReleaseBuildPicker } from './ReleaseBuildPicker'
+import { useAppVersionState } from './use-app-version'
 import { useRefreshFocusHandoff } from './use-refresh-focus-handoff'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import {
@@ -25,17 +29,37 @@ import {
   type ReleaseChannel
 } from '../../../../../shared/updater/release-channel'
 
+const buildLists = createAsyncCache<ReleaseBuild[] | null>()
+
 export function ReleaseChannelSection(): React.JSX.Element {
   const t = useTranslate()
   const updateStatus = useAppStore((s) => s.updateStatus)
   const releaseChannelOverride = useAppStore((s) => s.releaseChannelOverride)
   const setReleaseChannelOverride = useAppStore((s) => s.setReleaseChannelOverride)
 
-  const [appVersion, setAppVersion] = useState<string | null>(null)
-  const [builds, setBuilds] = useState<ReleaseBuild[] | null>(null)
-  const [loadError, setLoadError] = useState<UpdaterCodedMessage | null>(null)
+  const [appVersion, setAppVersion] = useAppVersionState()
+  const platform = getShortcutPlatform()
+  const arch = window.api?.platform?.get?.()?.arch
+  const runningChannel = appVersion ? getVersionChannel(appVersion) : null
+  const requestedChannel = releaseChannelOverride ?? runningChannel ?? 'stable'
+  // Synced Mac profiles can carry unsupported hourly channels; fall back instead of offering uninstallable builds.
+  const activeChannel = isChannelSupportedOnPlatform(requestedChannel, platform, arch)
+    ? requestedChannel
+    : 'stable'
+
+  const [builds, setBuilds] = useCachedState(
+    buildLists,
+    { host: 'local', key: activeChannel },
+    null
+  )
+  const [versionError, setVersionError] = useState<UpdaterCodedMessage | null>(null)
+  const [buildsError, setBuildsError] = useState<UpdaterCodedMessage | null>(null)
+  // A version already known outlives a failed check of it.
+  const loadError = (appVersion === null ? versionError : null) ?? buildsError
   const [loading, setLoading] = useState(false)
-  const [selectedTag, setSelectedTag] = useState<string | null>(null)
+  // A pick belongs to its channel; without one, the newest build is selected.
+  const [picked, setPicked] = useState<{ channel: ReleaseChannel; tag: string | null } | null>(null)
+  const selectedTag = picked?.channel === activeChannel ? picked.tag : (builds?.[0]?.tag ?? null)
   const [settledOnce, setSettledOnce] = useState(false)
   const [rowRetryActive, setRowRetryActive] = useState(false)
   const channelLabelId = useId()
@@ -49,6 +73,7 @@ export function ReleaseChannelSection(): React.JSX.Element {
   const showRowRefresh =
     !hasBuilds &&
     (settledOnce ||
+      builds !== null ||
       loadError !== null ||
       rowRetryActive ||
       (appVersion !== null && getVersionChannel(appVersion) === null))
@@ -63,52 +88,49 @@ export function ReleaseChannelSection(): React.JSX.Element {
     rowRefreshRef
   })
 
-  const platform = getShortcutPlatform()
-  const arch = window.api?.platform?.get?.()?.arch
-  const runningChannel = appVersion ? getVersionChannel(appVersion) : null
-  const requestedChannel = releaseChannelOverride ?? runningChannel ?? 'stable'
-  // Synced Mac profiles can carry unsupported hourly channels; fall back instead of offering uninstallable builds.
-  const activeChannel = isChannelSupportedOnPlatform(requestedChannel, platform, arch)
-    ? requestedChannel
-    : 'stable'
   const busy = updateStatus.state === 'checking' || updateStatus.state === 'downloading'
 
   // Without the running version there is no channel to compare against; a failure shows where the
   // build list would have been, and the list's Refresh retries it.
   // Only the newest lookup may settle, so a slow earlier one can't overwrite a retry.
   const versionRequest = useRef(0)
-  const loadVersion = useCallback((): void => {
-    const request = ++versionRequest.current
-    const current = (): boolean => request === versionRequest.current
-    setVersionLoading(true)
-    void window.api.updater
-      .getVersion()
-      .then(
-        (version) => {
-          if (current()) {
-            setLoadError(null)
-            setAppVersion(version)
-            if (getVersionChannel(version) === null) {
+  const loadVersion = useCallback(
+    (quiet: boolean): void => {
+      const request = ++versionRequest.current
+      const current = (): boolean => request === versionRequest.current
+      setVersionLoading(!quiet)
+      void window.api.updater
+        .getVersion()
+        .then(
+          (version) => {
+            if (current()) {
+              setVersionError(null)
+              setAppVersion(version)
+              if (getVersionChannel(version) === null) {
+                setRowRetryActive(false)
+                clearPendingFocus()
+              }
+            }
+          },
+          (error: unknown) => {
+            if (current()) {
+              setVersionError({ message: errorMessage(error) })
               setRowRetryActive(false)
               clearPendingFocus()
             }
           }
-        },
-        (error: unknown) => {
+        )
+        .finally(() => {
           if (current()) {
-            setLoadError({ message: errorMessage(error) })
-            setRowRetryActive(false)
-            clearPendingFocus()
+            setVersionLoading(false)
           }
-        }
-      )
-      .finally(() => {
-        if (current()) {
-          setVersionLoading(false)
-        }
-      })
-  }, [clearPendingFocus])
-  useEffect(loadVersion, [loadVersion])
+        })
+    },
+    [clearPendingFocus, setAppVersion]
+  )
+  // What the page already shows is checked quietly; only a first read or a retry looks busy.
+  const checkVersion = useEffectEvent(() => loadVersion(appVersion !== null))
+  useEffect(() => checkVersion(), [])
 
   // Version resolution and rapid clicks can overlap loads; reject earlier requests that finish on the wrong channel.
   const latestRequestRef = useRef(0)
@@ -116,40 +138,41 @@ export function ReleaseChannelSection(): React.JSX.Element {
   const loadBuilds = useCallback(
     async (
       channel: ReleaseChannel,
-      options?: { force?: boolean; preserveSelection?: boolean }
+      options: {
+        force?: boolean
+        /** A check behind builds already listed. */
+        quiet?: boolean
+        /** The build to stay on while it is still listed; without it, the newest is selected. */
+        keepTag?: string | null
+      } = {}
     ): Promise<void> => {
       const requestId = latestRequestRef.current + 1
       latestRequestRef.current = requestId
       const isStale = (): boolean => latestRequestRef.current !== requestId
-      setLoading(true)
-      setLoadError(null)
+      setLoading(!options.quiet)
+      setBuildsError(null)
       try {
-        const result = await window.api.updater.listBuilds(channel, { force: options?.force })
+        const result = await window.api.updater.listBuilds(channel, { force: options.force })
         if (isStale()) {
           return
         }
         if (result.ok) {
-          setBuilds(result.builds)
-          setSelectedTag((current) => {
-            if (!options?.preserveSelection) {
-              return result.builds[0]?.tag ?? null
+          const { builds: listed } = result
+          setBuilds(listed)
+          setPicked((current) => {
+            const kept = current?.channel === channel ? current.tag : options.keepTag
+            if (kept === undefined) {
+              return null
             }
-            return current !== null && result.builds.some((build) => build.tag === current)
-              ? current
-              : null
+            return { channel, tag: listed.some((build) => build.tag === kept) ? kept : null }
           })
         } else {
-          setBuilds(null)
-          setSelectedTag(null)
-          setLoadError(result)
+          setBuildsError(result)
         }
       } catch (error) {
-        if (isStale()) {
-          return
+        if (!isStale()) {
+          setBuildsError({ message: errorMessage(error) })
         }
-        setBuilds(null)
-        setSelectedTag(null)
-        setLoadError({ message: errorMessage(error) })
       } finally {
         // Only the newest request may clear loading; old completions must not flash No builds.
         if (!isStale()) {
@@ -159,9 +182,12 @@ export function ReleaseChannelSection(): React.JSX.Element {
         }
       }
     },
-    []
+    [setBuilds]
   )
 
+  const checkBuilds = useEffectEvent((channel: ReleaseChannel): void => {
+    void loadBuilds(channel, { quiet: builds !== null })
+  })
   // Wait for the running version/channel before loading; a stable-placeholder request would be discarded.
   useEffect(() => {
     // A build that isn't a release version has no channel to switch from, so nothing is offered.
@@ -175,12 +201,11 @@ export function ReleaseChannelSection(): React.JSX.Element {
     if (channelChanged) {
       clearPendingFocus()
       setRowRetryActive(false)
+      setPicked(null)
     }
     setSettledOnce(false)
-    setBuilds(null)
-    setSelectedTag(null)
-    void loadBuilds(activeChannel)
-  }, [activeChannel, appVersion, runningChannel, loadBuilds, clearPendingFocus])
+    checkBuilds(activeChannel)
+  }, [activeChannel, appVersion, runningChannel, clearPendingFocus])
 
   const selectedBuild = useMemo(
     () => builds?.find((build) => build.tag === selectedTag) ?? null,
@@ -241,9 +266,12 @@ export function ReleaseChannelSection(): React.JSX.Element {
       setRowRetryActive(true)
     }
     if (runningChannel === null) {
-      loadVersion()
+      loadVersion(false)
     } else {
-      void loadBuilds(activeChannel, { force: true, preserveSelection: hasBuilds })
+      void loadBuilds(activeChannel, {
+        force: true,
+        keepTag: hasBuilds ? selectedTag : undefined
+      })
     }
   }
   const errorText = shownError ? updaterMessageText(shownError) : null
@@ -292,7 +320,7 @@ export function ReleaseChannelSection(): React.JSX.Element {
               builds={builds ?? []}
               selectedTag={selectedTag}
               runningVersion={appVersion}
-              onSelect={setSelectedTag}
+              onSelect={(tag) => setPicked({ channel: activeChannel, tag })}
               onRefresh={() => handleRefresh('picker')}
               onRefreshFocusLost={clearPendingFocus}
               refreshing={refreshing}
@@ -340,6 +368,7 @@ export function ReleaseChannelSection(): React.JSX.Element {
               variant="outline"
               size="sm"
               type="button"
+              busy={busy}
               disabled={
                 runningChannel === null || !selectedBuild || busy || isRunningBuild || refreshing
               }
@@ -354,45 +383,46 @@ export function ReleaseChannelSection(): React.JSX.Element {
                 handleSwitchTo(selectedBuild)
               }}
             >
-              {busy ? (
-                <Loader2 className="animate-spin" />
-              ) : needsManualInstall ? (
-                <Download />
-              ) : null}
-              {needsManualInstall
-                ? t(
-                    'auto.components.settings.ReleaseChannelSection.downloadInstaller',
-                    'Download installer'
-                  )
-                : isRunningBuild
-                  ? t('settings.about.channel.running', 'Running')
-                  : t('settings.about.channel.switch', 'Switch')}
+              <SwapLabel
+                active={needsManualInstall ? 'download' : isRunningBuild ? 'running' : 'switch'}
+                align="center"
+                options={{
+                  switch: t('settings.about.channel.switch', 'Switch'),
+                  running: t('settings.about.channel.running', 'Running'),
+                  // Only Windows ever downloads by hand, so only there does it widen the button.
+                  download:
+                    platform === 'win32' ? (
+                      <span className="flex items-center gap-1.5">
+                        <Download />
+                        {t(
+                          'auto.components.settings.ReleaseChannelSection.downloadInstaller',
+                          'Download installer'
+                        )}
+                      </span>
+                    ) : null
+                }}
+              />
             </Button>
           </div>
         </div>
-        {errorText ? (
-          <p title={errorText} className="mt-2 truncate text-settings-detail text-destructive">
-            {errorText}
-          </p>
-        ) : needsManualInstall && selectedBuild ? (
-          <p className="mt-2 text-settings-detail text-muted-foreground">
-            {t(
-              'auto.components.settings.ReleaseChannelSection.manualInstallHint',
-              '{{value0}} builds are unsigned on Windows, so the in-app updater cannot install one over a signed build. Run the downloaded installer once — Windows will warn about an unknown publisher — and every later switch, including back to {{stable}}, works from here.',
-              {
-                value0: getReleaseChannelLabel(activeChannel, t),
-                stable: getReleaseChannelLabel('stable', t)
-              }
-            )}
-          </p>
-        ) : selectedBuild && !isRunningBuild && !busy ? (
-          <p
-            title={unvettedWarning}
-            className="mt-2 truncate text-settings-detail text-muted-foreground"
-          >
-            {unvettedWarning}
-          </p>
-        ) : null}
+        <FieldHintRow
+          className="mt-2"
+          error={errorText ?? undefined}
+          description={
+            needsManualInstall && selectedBuild
+              ? t(
+                  'auto.components.settings.ReleaseChannelSection.manualInstallHint',
+                  '{{value0}} builds are unsigned on Windows, so the in-app updater cannot install one over a signed build. Run the downloaded installer once — Windows will warn about an unknown publisher — and every later switch, including back to {{stable}}, works from here.',
+                  {
+                    value0: getReleaseChannelLabel(activeChannel, t),
+                    stable: getReleaseChannelLabel('stable', t)
+                  }
+                )
+              : selectedBuild && !isRunningBuild && !busy
+                ? unvettedWarning
+                : undefined
+          }
+        />
       </div>
     </>
   )

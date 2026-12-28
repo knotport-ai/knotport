@@ -225,6 +225,9 @@ export function renderCodexAccountsSection(
           <div className="space-y-2">
             {renderCodexSystemDefaultButton(model, t)}
             <SavedAccountList
+              list="accounts:codex"
+              loaded={model.codexAccountsLoaded}
+              loading={model.codexAccountsLoading}
               {...orderedAccountList(
                 model.accountOrder,
                 'codex',
@@ -252,7 +255,7 @@ export function renderCodexAccountsSection(
                   .join(' ')
               }}
               emptyState={
-                <AccountCardPlaceholder>
+                <AccountCardPlaceholder loading={model.codexAccountsLoading}>
                   {isRemoteAccountScope
                     ? t(
                         'auto.components.settings.AccountsPane.remoteEmptyCodexAccounts',

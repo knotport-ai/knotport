@@ -5,7 +5,6 @@ import { CHROME_WEB_STORE_HOME_URL } from '../../../../../../shared/browser/exte
 import { useTranslate } from '@/i18n/use-translate'
 import { browserExtensionFailureMessage } from './browser-extension-failure-message'
 import { useAppStore } from '@/store/index'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 
@@ -93,13 +92,12 @@ export function BrowserExtensionsWebStoreInstall({
         <Button
           type="submit"
           variant="outline"
-          className="w-24 shrink-0"
-          disabled={disabled || installing || input.trim() === ''}
+          className="min-w-24 shrink-0"
+          busy={installing}
+          busyLabel={t('settings.browser.extensions.webStore.adding', 'Adding…')}
+          disabled={disabled || input.trim() === ''}
         >
-          {installing ? <LoadingSpinner className="size-4" /> : null}
-          {installing
-            ? t('settings.browser.extensions.webStore.adding', 'Adding…')
-            : t('settings.browser.extensions.webStore.add', 'Add')}
+          {t('settings.browser.extensions.webStore.add', 'Add')}
         </Button>
       </form>
       <Button

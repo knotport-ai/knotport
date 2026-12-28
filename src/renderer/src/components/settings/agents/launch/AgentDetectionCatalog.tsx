@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import type { AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
+import { getAgentCatalog, type AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
@@ -9,8 +9,11 @@ import { agentCatalogRowInitiallyExpanded } from './agent-catalog-row-expansion'
 import { AgentCatalogRowHost } from './AgentCatalogRowHost'
 import type { AgentCatalogRowHost as RowHost } from './agent-catalog-row-placement'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import { Skeleton, SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { useRememberedRowShapes } from '../../section-layout/use-remembered-row-count'
 import { AGENTS_INSTALLED_SECTION_ID } from '../agents-search'
 
 export function AgentDetectionCatalog({
@@ -39,10 +42,33 @@ export function AgentDetectionCatalog({
   const availableBody = useRef<HTMLDivElement>(null)
   const [hosts] = useState(() => new Map<TuiAgent, RowHost>())
   const [expandedByAgent, setExpandedByAgent] = useState<Partial<Record<TuiAgent, boolean>>>({})
-  const sections = [
-    { agents: detectedAgents, installed: true },
-    { agents: undetectedAgents, installed: false }
-  ]
+  // Until the host answers once, no row knows its group, so both groups hold last time's places.
+  const pending = detectionPending && !detectionFailed
+  const sections = pending
+    ? []
+    : [
+        { agents: detectedAgents, installed: true },
+        { agents: undetectedAgents, installed: false }
+      ]
+  const answered = !detectionPending && !detectionFailed
+  // Rows with their own command or environment start open, so each place keeps its row's height.
+  const installedHeights =
+    useRememberedRowShapes(
+      'agents:installed',
+      answered,
+      detectedAgents.length,
+      installedBody,
+      rowHeight
+    ) ?? DEFAULT_INSTALLED_PLACES
+  const availableHeights = useRememberedRowShapes(
+    'agents:available',
+    answered,
+    undetectedAgents.length,
+    availableBody,
+    rowHeight
+  )
+  const installedPlaces = installedHeights.length
+  const availablePlaces = Math.max(getAgentCatalog().length - installedPlaces, 0)
   const rows = sections.flatMap(({ agents, installed }) =>
     agents.map((agent) => ({ agent, row: getRowProps(agent, installed) }))
   )
@@ -94,6 +120,39 @@ export function AgentDetectionCatalog({
         tabIndex={-1}
         className="space-y-3 scroll-mt-8 outline-none"
       >
+        {pending ? (
+          <>
+            <SettingsGroup
+              title={
+                <InstalledHeading activeServerName={activeServerName}>
+                  <SkeletonText>
+                    {`${installedPlaces} ${t('auto.components.settings.AgentsPane.ed3e110e61', 'detected')}`}
+                  </SkeletonText>
+                  <span role="status" className="sr-only">
+                    {t(
+                      'auto.components.settings.AgentsPane.d83834f5e6',
+                      'Detecting installed agents…'
+                    )}
+                  </span>
+                </InstalledHeading>
+              }
+              action={<RefreshButton isRefreshing onRefresh={onRefresh} />}
+            >
+              {skeletonRows(installedPlaces, installedHeights)}
+            </SettingsGroup>
+            <SettingsGroup
+              title={
+                <AvailableHeading>
+                  <SkeletonText>
+                    {`${availablePlaces} ${t('auto.components.settings.AgentsPane.024bd95089', 'agents')}`}
+                  </SkeletonText>
+                </AvailableHeading>
+              }
+            >
+              {skeletonRows(availablePlaces, availableHeights)}
+            </SettingsGroup>
+          </>
+        ) : null}
         {sections.map(({ agents, installed }) => (
           <SettingsGroup
             key={installed ? 'installed' : 'available'}
@@ -101,37 +160,20 @@ export function AgentDetectionCatalog({
             className="has-[[data-settings-group-body]:empty]:hidden"
             title={
               installed ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  {t('auto.components.settings.AgentsPane.02e0143be5', 'Installed')}
-                  <StatusBadge variant="tag">
-                    {agents.length}{' '}
-                    {t('auto.components.settings.AgentsPane.ed3e110e61', 'detected')}
-                  </StatusBadge>
-                  {activeServerName ? (
-                    <StatusBadge variant="tag">
-                      {t('auto.components.settings.AgentsPane.03e1a5081a', 'on {{value0}}', {
-                        value0: activeServerName
-                      })}
-                    </StatusBadge>
-                  ) : null}
-                </span>
+                <InstalledHeading activeServerName={activeServerName}>
+                  {agents.length} {t('auto.components.settings.AgentsPane.ed3e110e61', 'detected')}
+                </InstalledHeading>
               ) : (
-                <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                  {t('auto.components.settings.AgentsPane.e8da2af684', 'Available to install')}
-                  <StatusBadge variant="tag">
-                    {agents.length} {t('auto.components.settings.AgentsPane.024bd95089', 'agents')}
-                  </StatusBadge>
-                </span>
+                <AvailableHeading>
+                  {agents.length} {t('auto.components.settings.AgentsPane.024bd95089', 'agents')}
+                </AvailableHeading>
               )
             }
             action={
               installed ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={onRefresh}
-                  disabled={isRefreshing}
+                <RefreshButton
+                  isRefreshing={isRefreshing}
+                  onRefresh={onRefresh}
                   title={
                     activeServerEnvironmentId
                       ? t(
@@ -143,13 +185,7 @@ export function AgentDetectionCatalog({
                           'Re-read your shell PATH and re-detect installed agents'
                         )
                   }
-                  className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
-                  {isRefreshing
-                    ? t('auto.components.settings.AgentsPane.c9b33eb5c0', 'Refreshing…')
-                    : t('auto.components.settings.AgentsPane.0d9e293a02', 'Refresh')}
-                </Button>
+                />
               ) : undefined
             }
           />
@@ -171,12 +207,6 @@ export function AgentDetectionCatalog({
           />
         ))}
       </section>
-
-      {detectionPending && !detectionFailed && (
-        <div className="flex items-center justify-center py-6 text-sm text-muted-foreground">
-          {t('auto.components.settings.AgentsPane.d83834f5e6', 'Detecting installed agents…')}
-        </div>
-      )}
 
       {detectionFailed && (
         <div className="flex items-start justify-between gap-3 py-2 text-xs text-destructive">
@@ -203,27 +233,100 @@ export function AgentDetectionCatalog({
   )
 }
 
+function InstalledHeading({
+  activeServerName,
+  children
+}: {
+  activeServerName: string | null
+  children: React.ReactNode
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {t('auto.components.settings.AgentsPane.02e0143be5', 'Installed')}
+      <StatusBadge variant="tag">{children}</StatusBadge>
+      {activeServerName ? (
+        <StatusBadge variant="tag">
+          {t('auto.components.settings.AgentsPane.03e1a5081a', 'on {{value0}}', {
+            value0: activeServerName
+          })}
+        </StatusBadge>
+      ) : null}
+    </span>
+  )
+}
+
+function AvailableHeading({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+      {t('auto.components.settings.AgentsPane.e8da2af684', 'Available to install')}
+      <StatusBadge variant="tag">{children}</StatusBadge>
+    </span>
+  )
+}
+
+// Until detection ran here once: a few closed rows.
+const DEFAULT_INSTALLED_PLACES = [0, 0, 0]
+
+function rowHeight(row: Element): number {
+  return row.getBoundingClientRect().height
+}
+
+/** Agent rows still being detected, in AgentCatalogRow's own frame; `heights` as they were last time. */
+function skeletonRows(count: number, heights: readonly number[] | null): React.JSX.Element[] {
+  return Array.from({ length: count }, (_, index) => (
+    <div key={index} data-settings-row="" style={{ paddingBlock: 0, minHeight: heights?.[index] }}>
+      <div className="py-3">
+        <div className="flex flex-wrap items-center gap-3 py-1">
+          <Skeleton shape="control" className="size-5 shrink-0" />
+          <div className="min-w-32 flex-1 sm:min-w-48">
+            <div className="text-sm leading-none font-medium">
+              <SkeletonLine width={index % 2 === 0 ? 104 : 80} />
+            </div>
+            <div className="mt-1 font-mono text-[11px] in-[.settings-view-shell]:text-settings-caption">
+              <SkeletonLine width={index % 2 === 0 ? 144 : 184} />
+            </div>
+          </div>
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
+            <Skeleton shape="control" className="h-5 w-8" />
+            <Skeleton shape="control" className="size-7" />
+            <Skeleton shape="control" className="size-6" />
+          </div>
+        </div>
+      </div>
+    </div>
+  ))
+}
+
 function RefreshButton({
   isRefreshing,
-  onRefresh
+  onRefresh,
+  title
 }: {
   isRefreshing: boolean
   onRefresh: () => void
+  title?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="ghost-muted"
       size="xs"
       onClick={onRefresh}
       disabled={isRefreshing}
-      className="h-7 shrink-0 gap-1.5 text-xs"
+      title={title}
+      className="h-7 shrink-0"
     >
       <RefreshCw className={cn('size-3', isRefreshing && 'animate-spin')} />
-      {isRefreshing
-        ? t('auto.components.settings.AgentsPane.c9b33eb5c0', 'Refreshing…')
-        : t('auto.components.settings.AgentsPane.0d9e293a02', 'Refresh')}
+      <SwapLabel
+        active={isRefreshing ? 'refreshing' : 'idle'}
+        options={{
+          idle: t('auto.components.settings.AgentsPane.0d9e293a02', 'Refresh'),
+          refreshing: t('auto.components.settings.AgentsPane.c9b33eb5c0', 'Refreshing…')
+        }}
+      />
     </Button>
   )
 }

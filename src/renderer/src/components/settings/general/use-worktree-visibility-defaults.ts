@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useAppStore } from '@/store'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
@@ -8,10 +9,11 @@ import {
   runtimeTargetForOwnerEnvironment
 } from '@/runtime/rpc/targets/runtime-client-target'
 import { isConnectedRuntimeHostState } from '../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { WorktreeVisibilityDefaults } from '../../../../../shared/repository/repo-types'
 import type { WorktreeVisibilitySnapshot } from '@/store/slices/settings/worktree-visibility-owner-settings'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
+
+const snapshots = createAsyncCache<WorktreeVisibilitySnapshot | null>()
 
 export function useWorktreeVisibilityDefaults(scope: SettingsHostScope): {
   loading: boolean
@@ -27,10 +29,7 @@ export function useWorktreeVisibilityDefaults(scope: SettingsHostScope): {
   const connected = useRuntimeHostStatusSelector(environmentId, (entry) =>
     isConnectedRuntimeHostState(runtimeHostConnectionStateForEntry(entry))
   )
-  const [loaded, setLoaded] = useState<{
-    ownerHostId: ExecutionHostId
-    snapshot: WorktreeVisibilitySnapshot
-  } | null>(null)
+  const [loaded, setLoaded] = useCachedState(snapshots, { host: ownerHostId }, null)
   const { available } = scope
   useEffect(() => {
     if (!available) {
@@ -40,19 +39,15 @@ export function useWorktreeVisibilityDefaults(scope: SettingsHostScope): {
     void load(runtimeTargetForOwnerEnvironment(environmentId)).then((snapshot) => {
       if (current) {
         // A failed reload (e.g. a reconnect flap) keeps the controls that already loaded.
-        setLoaded((prev) =>
-          snapshot.defaults === undefined && prev?.ownerHostId === ownerHostId
-            ? prev
-            : { ownerHostId, snapshot }
-        )
+        setLoaded((prev) => (snapshot.defaults === undefined && prev ? prev : snapshot))
       }
     })
     return () => {
       current = false
     }
-  }, [available, connected, environmentId, load, ownerHostId])
+  }, [available, connected, environmentId, load, setLoaded])
 
-  const snapshot = available && loaded?.ownerHostId === ownerHostId ? loaded.snapshot : null
+  const snapshot = available ? loaded : null
   return {
     loading: available && !snapshot,
     unavailable: snapshot?.defaults === undefined,

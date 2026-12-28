@@ -51,11 +51,11 @@ export function renderAccountsUsageSections(options: {
       />
     ) : null,
     readsOwnerGrokCursor && matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
-      <CursorAccountsSection key="cursor" />
+      <CursorAccountsSection key="cursor" host={accountOwnerKey} />
     ) : null,
     readsOwnerGrokCursor &&
     matchesSettingsSearch(searchQuery, getAccountsCopilotSearchEntries()) ? (
-      <CopilotAccountsSection key="copilot" />
+      <CopilotAccountsSection key="copilot" host={accountOwnerKey} />
     ) : null,
     matchesSettingsSearch(searchQuery, getAccountsZcodePlanSearchEntries()) ? (
       <ZcodePlanAccountsSection

@@ -178,7 +178,7 @@ function AccessGroup({ bot, open }: Omit<SettingsGroupProps, 'update'>): React.J
   const values = useAccessValues(bot)
   const { view } = useBotTools(bot, 'finished')
   const repos = useAppStore((state) => state.repos)
-  const own = useBotOwnSkills(bot)
+  const { own } = useBotOwnSkills(bot)
   const skills = countValue(
     botSkillSourceNames(
       own,

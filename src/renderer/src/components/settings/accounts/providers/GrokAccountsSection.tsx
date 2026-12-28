@@ -1,63 +1,97 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
+import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
-import type { GrokAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  GrokAccountStatus,
+  ProviderRateLimits
+} from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
+import { CliSignInPlaceholder, CliUsagePlaceholder } from './CliSignInPlaceholder'
+import { useCliSignIn, type CliSignIn } from './use-cli-sign-in'
+
 const GROK_CLI_DOCS_URL = 'https://docs.x.ai/build/overview'
 
-export function GrokAccountsSection(): React.JSX.Element {
+export const signInStatuses = createAsyncCache<CliSignIn<GrokAccountStatus>>()
+const SIGNED_OUT: GrokAccountStatus = {
+  signedIn: false,
+  email: null,
+  teamId: null,
+  tokenFresh: false,
+  error: null
+}
+
+async function readSignInStatus(): Promise<GrokAccountStatus> {
+  try {
+    return await window.api.grokAccounts.getStatus()
+  } catch (error) {
+    console.error('Failed to load Grok account status:', error)
+    throw error
+  }
+}
+
+function grokAccount({ email, teamId }: GrokAccountStatus): string {
+  return email ?? teamId ?? ''
+}
+
+function grokUsageAccount({ usageMetadata }: ProviderRateLimits): string | null | undefined {
+  return usageMetadata?.account?.email
+}
+
+export function GrokAccountsSection({
+  host
+}: {
+  /** Whose sign-in it is: this computer, or the web client's server. */
+  host: string
+}): React.JSX.Element {
   const t = useTranslate()
   const refreshGrokRateLimits = useAppStore((s) => s.refreshGrokRateLimits)
-  const grokUsage = useAppStore((s) => s.rateLimits.grok)
-  const [status, setStatus] = useState<GrokAccountStatus | null>(null)
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-
-  const loadStatus = useCallback(async (): Promise<void> => {
-    try {
-      const next = await window.api.grokAccounts.getStatus()
-      setStatus(next)
-    } catch (error) {
-      console.error('Failed to load Grok account status:', error)
-      setStatus({
-        signedIn: false,
-        email: null,
-        teamId: null,
-        tokenFresh: false,
-        error: error instanceof Error ? error.message : 'Unable to read Grok sign-in'
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  // Usage refreshes can change sign-in state; reload status on arrival.
-  useEffect(() => {
-    void loadStatus()
-  }, [loadStatus, grokUsage?.updatedAt])
+  const {
+    status: signIn,
+    usage: grokUsage,
+    outgoingUsage,
+    error: loadError,
+    refresh: refreshStatus
+  } = useCliSignIn(signInStatuses, {
+    host,
+    provider: 'grok',
+    read: readSignInStatus,
+    refreshUsage: refreshGrokRateLimits,
+    accountOf: grokAccount,
+    usageAccountOf: grokUsageAccount
+  })
+  const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
+  const statusError =
+    loadError === null
+      ? (status?.error ?? null)
+      : loadError instanceof Error
+        ? loadError.message
+        : 'Unable to read Grok sign-in'
 
   const handleRefreshUsage = async (): Promise<void> => {
     setRefreshing(true)
     try {
       await refreshGrokRateLimits()
-      await loadStatus()
+      await refreshStatus()
     } finally {
       setRefreshing(false)
     }
   }
 
+  const reading = refreshing || outgoingUsage !== null
   const signedIn = status?.signedIn === true
   const tokenFresh = status?.tokenFresh === true
   // Unified billing has monthly included usage instead of weekly credits; keep its usage row visible.
-  const usageIsWeekly = Boolean(grokUsage?.weekly)
+  const usageIsWeekly = Boolean((grokUsage ?? outgoingUsage)?.weekly)
   const usageWindow = grokUsage?.weekly ?? grokUsage?.monthly ?? null
   // Explain unreported usage instead of hiding the row or implying healthy allowance (#15740).
   const unavailableReason =
@@ -99,10 +133,18 @@ export function GrokAccountsSection(): React.JSX.Element {
             )}
           />
           <div className="min-w-0 flex-1 space-y-1">
-            {loading ? (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.settings.GrokAccountsSection.ad47a33f72', 'Loading…')}
-              </p>
+            {status === null ? (
+              <CliSignInPlaceholder
+                title={t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
+                detail={t(
+                  'auto.components.settings.GrokAccountsSection.b36fa2c908',
+                  'Signed in. Knotport reads the Grok CLI session stored on disk.'
+                )}
+                loadingLabel={t(
+                  'auto.components.settings.GrokAccountsSection.ad47a33f72',
+                  'Loading…'
+                )}
+              />
             ) : signedIn ? (
               <>
                 <p className="truncate text-xs font-medium">
@@ -137,16 +179,16 @@ export function GrokAccountsSection(): React.JSX.Element {
                 </p>
               </>
             )}
-            {status?.error ? <p className="text-xs text-destructive">{status.error}</p> : null}
+            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
           </div>
           <Button
             variant="outline"
             size="xs"
-            disabled={refreshing}
+            disabled={reading}
             onClick={() => void handleRefreshUsage()}
             className="shrink-0 gap-1"
           >
-            {refreshing ? (
+            {reading ? (
               <Loader2 className="size-3 animate-spin" />
             ) : (
               <RefreshCw className="size-3" />
@@ -155,7 +197,7 @@ export function GrokAccountsSection(): React.JSX.Element {
           </Button>
         </div>
 
-        {usageWindow ? (
+        {outgoingUsage || usageWindow ? (
           <SearchableSetting
             title={
               usageIsWeekly
@@ -176,23 +218,38 @@ export function GrokAccountsSection(): React.JSX.Element {
             keywords={['grok', 'xai', 'usage', 'credits', 'oauth']}
             className="py-3"
           >
-            <div className="flex items-center gap-2 text-xs">
-              <span className="min-w-9 font-medium tabular-nums">
-                {Math.round(usageWindow.usedPercent)}%
-              </span>
-              {usageWindow.resetDescription ? (
-                <span className="text-muted-foreground">
-                  {t('auto.components.settings.GrokAccountsSection.c6d1a8f4e2', 'Resets {{when}}', {
-                    when: usageWindow.resetDescription
-                  })}
+            {usageWindow ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="min-w-9 font-medium tabular-nums">
+                  {Math.round(usageWindow.usedPercent)}%
                 </span>
-              ) : null}
-              {grokUsage?.usageMetadata?.authProvenance ? (
-                <span className="truncate text-muted-foreground">
-                  {grokUsage.usageMetadata.authProvenance}
-                </span>
-              ) : null}
-            </div>
+                {usageWindow.resetDescription ? (
+                  <span className="text-muted-foreground">
+                    {t(
+                      'auto.components.settings.GrokAccountsSection.c6d1a8f4e2',
+                      'Resets {{when}}',
+                      {
+                        when: usageWindow.resetDescription
+                      }
+                    )}
+                  </span>
+                ) : null}
+                {grokUsage?.usageMetadata?.authProvenance ? (
+                  <span className="truncate text-muted-foreground">
+                    {grokUsage.usageMetadata.authProvenance}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <CliUsagePlaceholder
+                rows={1}
+                notes={0}
+                loadingLabel={t(
+                  'auto.components.settings.GrokAccountsSection.ad47a33f72',
+                  'Loading…'
+                )}
+              />
+            )}
           </SearchableSetting>
         ) : unavailableReason ? (
           <SearchableSetting

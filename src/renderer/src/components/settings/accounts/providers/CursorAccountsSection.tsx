@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { isLinuxUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
@@ -12,6 +13,8 @@ import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
+import { CliSignInPlaceholder, CliUsagePlaceholder } from './CliSignInPlaceholder'
+import { useCliSignIn, type CliSignIn } from './use-cli-sign-in'
 
 const CURSOR_USAGE_DASHBOARD_URL = 'https://cursor.com/dashboard/spending'
 const SEARCH_KEYWORDS = ['cursor', 'usage', 'plan', 'spend', 'billing', 'rate limit']
@@ -41,47 +44,59 @@ function credentialSourceLabel(
   return null
 }
 
-export function CursorAccountsSection(): React.JSX.Element {
+export const cursorStatuses = createAsyncCache<CliSignIn<CursorAccountStatus>>()
+const SIGNED_OUT: CursorAccountStatus = {
+  signedIn: false,
+  email: null,
+  displayName: null,
+  credentialSource: null,
+  planType: null,
+  tokenFresh: false,
+  error: null
+}
+
+async function readCursorStatus(): Promise<CursorAccountStatus> {
+  try {
+    return await window.api.cursorAccounts.getStatus()
+  } catch (error) {
+    console.error('Failed to load Cursor account status:', error)
+    throw error
+  }
+}
+
+/** Its usage never says whose it is. */
+function cursorAccount({ email, displayName }: CursorAccountStatus): string {
+  return email ?? displayName ?? ''
+}
+
+export function CursorAccountsSection({
+  host
+}: {
+  /** Whose sign-in it is: this computer, or the web client's server. */
+  host: string
+}): React.JSX.Element {
   const t = useTranslate()
   const refreshCursorRateLimits = useAppStore((s) => s.refreshCursorRateLimits)
-  const cursorUsage = useAppStore((s) => s.rateLimits.cursor)
-  const [status, setStatus] = useState<CursorAccountStatus | null>(null)
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-
-  // Reject overlapping usage reads that finish late with older account state.
-  const latestLoad = useRef(0)
-
-  const loadStatus = useCallback(async (): Promise<void> => {
-    const generation = latestLoad.current + 1
-    latestLoad.current = generation
-    const apply = (next: CursorAccountStatus): void => {
-      if (latestLoad.current !== generation) {
-        return
-      }
-      setStatus(next)
-      setLoading(false)
-    }
-    try {
-      apply(await window.api.cursorAccounts.getStatus())
-    } catch (error) {
-      console.error('Failed to load Cursor account status:', error)
-      apply({
-        signedIn: false,
-        email: null,
-        displayName: null,
-        credentialSource: null,
-        planType: null,
-        tokenFresh: false,
-        error: error instanceof Error ? error.message : 'Unable to read Cursor sign-in'
-      })
-    }
-  }, [])
-
-  // Background usage updates can change sign-in state; reload status on arrival.
-  useEffect(() => {
-    void loadStatus()
-  }, [loadStatus, cursorUsage?.updatedAt])
+  const {
+    status: signIn,
+    usage: cursorUsage,
+    outgoingUsage,
+    error: loadError
+  } = useCliSignIn(cursorStatuses, {
+    host,
+    provider: 'cursor',
+    read: readCursorStatus,
+    refreshUsage: refreshCursorRateLimits,
+    accountOf: cursorAccount
+  })
+  const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
+  const statusError =
+    loadError === null
+      ? (status?.error ?? null)
+      : loadError instanceof Error
+        ? loadError.message
+        : 'Unable to read Cursor sign-in'
 
   // Let the snapshot effect reload status once; each extra read touches an externally owned keychain item.
   const handleRefreshUsage = async (): Promise<void> => {
@@ -93,11 +108,16 @@ export function CursorAccountsSection(): React.JSX.Element {
     }
   }
 
+  const reading = refreshing || outgoingUsage !== null
   const signedIn = status?.signedIn === true
   const tokenFresh = status?.tokenFresh === true
   const sourceLabel = credentialSourceLabel(status?.credentialSource ?? null, t)
   const pools = cursorUsage?.buckets ?? []
   const monthly = cursorUsage?.monthly ?? null
+  const outgoingFigures = [outgoingUsage?.monthly, ...(outgoingUsage?.buckets ?? [])].filter(
+    Boolean
+  )
+  const outgoingNotes = [outgoingFigures[0]?.resetDescription, outgoingUsage?.error]
   // Explain unknown/failed usage rather than hiding the signed-in account or implying healthy allowance.
   const unavailableReason =
     signedIn && pools.length === 0 && !monthly
@@ -145,10 +165,18 @@ export function CursorAccountsSection(): React.JSX.Element {
             )}
           />
           <div className="min-w-0 flex-1 space-y-1">
-            {loading ? (
-              <p className="text-xs text-muted-foreground">
-                {t('auto.components.settings.CursorAccountsSection.loading', 'Loading…')}
-              </p>
+            {status === null ? (
+              <CliSignInPlaceholder
+                title={t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')}
+                detail={t(
+                  'auto.components.settings.CursorAccountsSection.signedInGeneric',
+                  'Signed in. Knotport reads the Cursor session stored on this computer.'
+                )}
+                loadingLabel={t(
+                  'auto.components.settings.CursorAccountsSection.loading',
+                  'Loading…'
+                )}
+              />
             ) : signedIn ? (
               <>
                 <p className="truncate text-xs font-medium">
@@ -190,16 +218,16 @@ export function CursorAccountsSection(): React.JSX.Element {
                 </p>
               </>
             )}
-            {status?.error ? <p className="text-xs text-destructive">{status.error}</p> : null}
+            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
           </div>
           <Button
             variant="outline"
             size="xs"
-            disabled={refreshing}
+            disabled={reading}
             onClick={() => void handleRefreshUsage()}
             className="shrink-0"
           >
-            {refreshing ? (
+            {reading ? (
               <Loader2 className="size-3 animate-spin" />
             ) : (
               <RefreshCw className="size-3" />
@@ -208,7 +236,7 @@ export function CursorAccountsSection(): React.JSX.Element {
           </Button>
         </div>
 
-        {pools.length > 0 || monthly ? (
+        {outgoingUsage || pools.length > 0 || monthly ? (
           <SearchableSetting
             title={t('auto.components.settings.CursorAccountsSection.usageTitle', 'Plan usage')}
             description={t(
@@ -218,42 +246,53 @@ export function CursorAccountsSection(): React.JSX.Element {
             keywords={SEARCH_KEYWORDS}
             className="py-3"
           >
-            <div className="space-y-1">
-              {pools.map((pool) => (
-                <div key={pool.name} className="flex items-center gap-2 text-xs">
-                  <span className="min-w-9 font-medium tabular-nums">
-                    {Math.round(pool.usedPercent)}%
-                  </span>
-                  <span className="text-muted-foreground">{pool.name}</span>
-                </div>
-              ))}
-              {monthly ? (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="min-w-9 font-medium tabular-nums">
-                    {Math.round(monthly.usedPercent)}%
-                  </span>
-                  <span className="text-muted-foreground">
-                    {t('auto.components.settings.CursorAccountsSection.planTotal', 'Plan')}
-                  </span>
-                </div>
-              ) : null}
-              {(monthly ?? pools[0])?.resetDescription ? (
-                <p className="text-xs text-muted-foreground">
-                  {t('auto.components.settings.CursorAccountsSection.resets', 'Resets {{when}}', {
-                    when: (monthly ?? pools[0])?.resetDescription ?? ''
-                  })}
-                </p>
-              ) : null}
-              {staleUsageError ? (
-                <p className="text-xs text-destructive">
-                  {t(
-                    'auto.components.settings.CursorAccountsSection.staleUsage',
-                    'Last known usage — the latest refresh failed: {{reason}}',
-                    { reason: staleUsageError }
-                  )}
-                </p>
-              ) : null}
-            </div>
+            {outgoingUsage ? (
+              <CliUsagePlaceholder
+                rows={outgoingFigures.length}
+                notes={outgoingNotes.filter(Boolean).length}
+                loadingLabel={t(
+                  'auto.components.settings.CursorAccountsSection.loading',
+                  'Loading…'
+                )}
+              />
+            ) : (
+              <div className="space-y-1">
+                {pools.map((pool) => (
+                  <div key={pool.name} className="flex items-center gap-2 text-xs">
+                    <span className="min-w-9 font-medium tabular-nums">
+                      {Math.round(pool.usedPercent)}%
+                    </span>
+                    <span className="text-muted-foreground">{pool.name}</span>
+                  </div>
+                ))}
+                {monthly ? (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="min-w-9 font-medium tabular-nums">
+                      {Math.round(monthly.usedPercent)}%
+                    </span>
+                    <span className="text-muted-foreground">
+                      {t('auto.components.settings.CursorAccountsSection.planTotal', 'Plan')}
+                    </span>
+                  </div>
+                ) : null}
+                {(monthly ?? pools[0])?.resetDescription ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t('auto.components.settings.CursorAccountsSection.resets', 'Resets {{when}}', {
+                      when: (monthly ?? pools[0])?.resetDescription ?? ''
+                    })}
+                  </p>
+                ) : null}
+                {staleUsageError ? (
+                  <p className="text-xs text-destructive">
+                    {t(
+                      'auto.components.settings.CursorAccountsSection.staleUsage',
+                      'Last known usage — the latest refresh failed: {{reason}}',
+                      { reason: staleUsageError }
+                    )}
+                  </p>
+                ) : null}
+              </div>
+            )}
           </SearchableSetting>
         ) : unavailableReason ? (
           <SearchableSetting

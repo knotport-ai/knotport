@@ -7,15 +7,18 @@ import type {
   BrowserExtensionListing,
   BrowserExtensionListResult
 } from '../../../../../../shared/browser/extensions/browser-extension-types'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { browserExtensionFailureMessage } from './browser-extension-failure-message'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
+import { Skeleton, SkeletonLine, SkeletonText } from '../../../ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { useConfirmationDialog } from '../../../dismiss/confirmation/confirmation-dialog-context'
 import { describeUnsupportedBrowserExtensionFeatures } from '../../../browser-pane/assemble-chrome/extensions/browser-extension-permission-messages'
 import { browserExtensionRemovalDescription } from '../../../browser-pane/assemble-chrome/extensions/browser-extension-removal-description'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
+import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 import { Switch } from '@/components/ui/switch'
 import { getBrowserExtensionsSearchEntry } from './browser-extensions-search'
 import { BrowserExtensionsWebStoreInstall } from './BrowserExtensionsWebStoreInstall'
@@ -25,6 +28,29 @@ type BrowserExtensionsSectionProps = {
   profileLabel: string
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
+}
+
+const extensionLists = createAsyncCache<BrowserExtensionListResult>()
+
+const LIST_CLASS = 'divide-y divide-settings-divider border-t border-settings-divider'
+const ROW_CLASS = 'flex w-full items-center gap-3 py-2.5'
+
+function ExtensionSkeletonRow({ index }: { index: number }): React.JSX.Element {
+  return (
+    <div className={ROW_CLASS}>
+      <Skeleton className="size-6 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm">
+          <SkeletonLine width={[128, 160, 112][index % 3]} />
+        </div>
+        <div className="text-2xs">
+          <SkeletonLine width={144} />
+        </div>
+      </div>
+      {/* The row is as tall as its Remove button. */}
+      <span className="block h-8" />
+    </div>
+  )
 }
 
 function ExtensionRow({
@@ -51,7 +77,7 @@ function ExtensionRow({
       ? t('settings.browser.extensions.sourceUnpacked', 'Unpacked')
       : t('settings.browser.extensions.sourceWebStore', 'Chrome Web Store')
   return (
-    <div className="flex w-full items-center gap-3 py-2.5">
+    <div className={ROW_CLASS}>
       {extension.iconDataUrl ? (
         <img src={extension.iconDataUrl} alt="" className="size-6 shrink-0 rounded-sm" />
       ) : (
@@ -149,10 +175,6 @@ export function BrowserExtensionsSection({
   const enabled = settings.browserExtensionsEnabled !== false
   const confirm = useConfirmationDialog()
   const entry = getBrowserExtensionsSearchEntry()
-  const [listing, setListing] = useState<{
-    profileId: string
-    result: BrowserExtensionListResult
-  } | null>(null)
   const [revision, setRevision] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -162,20 +184,24 @@ export function BrowserExtensionsSection({
     []
   )
 
-  useEffect(() => {
-    let cancelled = false
-    void window.api.browser.extensionsList({ profileId }).then((result) => {
-      if (!cancelled) {
-        setListing({ profileId, result })
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [profileId, revision])
-
-  const result = listing?.profileId === profileId ? listing.result : null
+  const {
+    data: result,
+    loaded,
+    loading
+  } = useCachedAsync(
+    extensionLists,
+    { host: 'local', key: profileId },
+    () => window.api.browser.extensionsList({ profileId }),
+    { revision }
+  )
   const active = result?.active === true
+  const extensions = active ? result.extensions : []
+  const rememberedRows =
+    useRememberedRowCount('browser-extensions', loaded && active, extensions.length) ?? 0
+  const emptyText = t(
+    'settings.browser.extensions.empty',
+    'No extensions installed. Add one from the Chrome Web Store above.'
+  )
 
   const run = async (
     busyKey: string,
@@ -267,17 +293,21 @@ export function BrowserExtensionsSection({
           onFinished={() => setRevision((value) => value + 1)}
         />
       ) : null}
-      {enabled && active && result.extensions.length === 0 ? (
+      {enabled && (loading ? rememberedRows === 0 : active && extensions.length === 0) ? (
         <p className="text-xs text-muted-foreground">
-          {t(
-            'settings.browser.extensions.empty',
-            'No extensions installed. Add one from the Chrome Web Store above.'
-          )}
+          {loading ? <SkeletonText>{emptyText}</SkeletonText> : emptyText}
         </p>
       ) : null}
-      {enabled && active && result.extensions.length > 0 ? (
-        <div className="divide-y divide-settings-divider border-t border-settings-divider">
-          {result.extensions.map((extension) => (
+      {enabled && loading && rememberedRows > 0 ? (
+        <div className={LIST_CLASS}>
+          {Array.from({ length: rememberedRows }, (_, index) => (
+            <ExtensionSkeletonRow key={index} index={index} />
+          ))}
+        </div>
+      ) : null}
+      {enabled && extensions.length > 0 ? (
+        <div className={LIST_CLASS}>
+          {extensions.map((extension) => (
             <ExtensionRow
               key={extension.id}
               extension={extension}

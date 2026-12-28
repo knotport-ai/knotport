@@ -1,5 +1,5 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FolderOpen, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CliInstallStatus } from '../../../../../../shared/cli/cli-install-types'
@@ -9,9 +9,12 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
+import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
+import { SkeletonText } from '../../../ui/skeleton'
 import { Switch } from '../../../ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
@@ -38,6 +41,9 @@ type CliSectionProps = {
   wslCapabilitiesLoading?: boolean
 }
 
+// The command is registered on this computer, whichever host Settings shows.
+const installStatuses = createAsyncCache<CliInstallStatus | null>()
+
 function getInstallDescription(platform: string): string {
   if (platform === 'darwin') {
     return 'Register `knotport` in /usr/local/bin.'
@@ -63,10 +69,16 @@ export function CliSection({
   wslCapabilitiesLoading = false
 }: CliSectionProps): React.JSX.Element {
   const t = useTranslate()
-  const [status, setStatus] = useState<CliInstallStatus | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [status, setStatus] = useCachedState<CliInstallStatus | null>(
+    installStatuses,
+    { host: LOCAL_EXECUTION_HOST_ID },
+    null
+  )
+  const [checking, setChecking] = useState(false)
+  const [checked, setChecked] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const mountedRef = useMountedRef()
+  const lastRead = useRef(0)
   const agentRuntime = useMemo(
     () =>
       getSelectedAgentRuntime(settings, wslSupportedPlatform, wslAvailable, wslCapabilitiesLoading),
@@ -93,11 +105,13 @@ export function CliSection({
   })
   const handleStatusChange = useCallback(
     (nextStatus: CliInstallStatus): void => {
+      // A read still running may have looked before this change, so its answer no longer counts.
+      lastRead.current++
       if (mountedRef.current) {
         setStatus(nextStatus)
       }
     },
-    [mountedRef]
+    [mountedRef, setStatus]
   )
 
   const closeDialog = useCallback((): void => setDialogOpen(false), [])
@@ -111,10 +125,14 @@ export function CliSection({
     })
 
   const refreshStatus = useCallback(async (): Promise<void> => {
-    setLoading(true)
+    setChecking(true)
     clearInstallFailure()
     try {
-      handleStatusChange(await window.api.cli.getInstallStatus())
+      const read = ++lastRead.current
+      const nextStatus = await window.api.cli.getInstallStatus()
+      if (read === lastRead.current) {
+        handleStatusChange(nextStatus)
+      }
     } catch (error) {
       if (mountedRef.current) {
         toast.error(
@@ -128,7 +146,8 @@ export function CliSection({
       }
     } finally {
       if (mountedRef.current) {
-        setLoading(false)
+        setChecking(false)
+        setChecked(true)
       }
     }
   }, [clearInstallFailure, handleStatusChange, mountedRef])
@@ -137,6 +156,11 @@ export function CliSection({
     void refreshStatus()
   }, [refreshStatus])
 
+  const loading = status === null && !checked
+  const usualDescription = t(
+    'settings.general.cli.description',
+    'Knotport’s own terminals already have it.'
+  )
   const pathStatusUnknown = currentPlatform === 'win32' && status?.pathConfigured === null
   const isEnabled = status?.state === 'installed' && !pathStatusUnknown
   const isSupported = status?.supported ?? false
@@ -169,18 +193,22 @@ export function CliSection({
               <p
                 className={`text-xs ${pathStatusUnknown ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
               >
-                {loading
-                  ? t(
-                      'auto.components.settings.CliSection.d363e5929b',
-                      'Checking CLI registration…'
-                    )
-                  : showDiagnostics
-                    ? formatCliUserFacingDetail(status?.detail) ||
-                      getInstallDescription(currentPlatform)
-                    : t(
-                        'settings.general.cli.description',
-                        'Knotport’s own terminals already have it.'
+                {loading ? (
+                  <>
+                    <SkeletonText>{usualDescription}</SkeletonText>
+                    <span role="status" className="sr-only">
+                      {t(
+                        'auto.components.settings.CliSection.d363e5929b',
+                        'Checking CLI registration…'
                       )}
+                    </span>
+                  </>
+                ) : showDiagnostics ? (
+                  formatCliUserFacingDetail(status?.detail) ||
+                  getInstallDescription(currentPlatform)
+                ) : (
+                  usualDescription
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -191,13 +219,13 @@ export function CliSection({
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => void refreshStatus()}
-                      disabled={loading || busyAction !== null}
+                      disabled={checking || busyAction !== null}
                       aria-label={t(
                         'auto.components.settings.CliSection.52e640f3a0',
                         'Refresh CLI status'
                       )}
                     >
-                      <RefreshCw className="size-3.5" />
+                      <RefreshCw className={cn('size-3.5', checking && 'animate-spin')} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" sideOffset={6}>
@@ -243,7 +271,7 @@ export function CliSection({
             </p>
           ) : null}
 
-          {!loading && !isSupported && !isBrowserManaged && status?.detail ? (
+          {!isSupported && !isBrowserManaged && status?.detail ? (
             <p className="text-xs text-muted-foreground">
               {formatCliUserFacingDetail(status.detail)}
             </p>
@@ -284,7 +312,7 @@ export function CliSection({
                     void window.api.shell.openPath(status.commandPath, LOCAL_EXECUTION_HOST_ID)
                   }
                 }}
-                disabled={loading || !canRevealCommandPath}
+                disabled={!canRevealCommandPath}
                 className="gap-2"
               >
                 <FolderOpen className="size-3.5" />

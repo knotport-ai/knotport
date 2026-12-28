@@ -1,9 +1,11 @@
 import { useEffect, useReducer, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import {
   emptyClaudeAccountsState,
   emptyCodexAccountsState,
+  getProviderAccountsOwnerKey,
   watchProviderAccounts
 } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import type {
@@ -13,40 +15,59 @@ import type {
 import type { RateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
+// Each host's rosters stay known while the page is away, so it reopens on the accounts it last showed.
+const codexRosters = createAsyncCache<CodexRateLimitAccountsState>()
+const claudeRosters = createAsyncCache<ClaudeRateLimitAccountsState>()
+const ownerUsages = createAsyncCache<RateLimitState | null>()
+const NO_CODEX_ACCOUNTS = emptyCodexAccountsState()
+const NO_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
+
 export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
   const [rosterRevision, reloadRoster] = useReducer((revision: number) => revision + 1, 0)
-  const [ownerCodexAccounts, setCodexAccounts] =
-    useState<CodexRateLimitAccountsState>(emptyCodexAccountsState)
-  const [codexAccountsLoaded, setCodexAccountsLoaded] = useState(false)
-  const [ownerClaudeAccounts, setClaudeAccounts] =
-    useState<ClaudeRateLimitAccountsState>(emptyClaudeAccountsState)
+  const host = getProviderAccountsOwnerKey(ownerTarget(scopeEnvironmentId))
+  const [ownerCodexAccounts, setCodexAccounts, codexAccountsLoaded] = useCachedState(
+    codexRosters,
+    { host },
+    NO_CODEX_ACCOUNTS
+  )
+  const [ownerClaudeAccounts, setClaudeAccounts, claudeAccountsLoaded] = useCachedState(
+    claudeRosters,
+    { host },
+    NO_CLAUDE_ACCOUNTS
+  )
   // A remote host's usage comes only from its own stream; this desktop's polls describe other logins.
-  const [ownerUsage, setOwnerUsage] = useState<{
-    environmentId: string
-    rateLimits: RateLimitState | null
-  } | null>(null)
+  const [ownerUsage, setOwnerUsage] = useCachedState<RateLimitState | null>(
+    ownerUsages,
+    { host },
+    null
+  )
+  const [answeredHost, setAnsweredHost] = useState<string | null>(null)
 
   useEffect(() => {
-    const owner: RuntimeClientTarget = scopeEnvironmentId
-      ? { kind: 'environment', environmentId: scopeEnvironmentId }
-      : { kind: 'local' }
+    let answered = false
     // Keep remote watchers open for streamed usage after the initial snapshot; local watchers resolve once.
-    const watcher = watchProviderAccounts(owner, {
+    const watcher = watchProviderAccounts(ownerTarget(scopeEnvironmentId), {
       onSnapshot: (snapshot) => {
+        answered = true
+        setAnsweredHost(host)
         // Failed-provider rosters are substituted empty data; retain prior state and keep the loaded gate shut.
         if (!snapshot.failedProviders?.includes('codex')) {
           setCodexAccounts(snapshot.codex)
-          setCodexAccountsLoaded(true)
         }
         if (!snapshot.failedProviders?.includes('claude')) {
           setClaudeAccounts(snapshot.claude)
         }
         if (scopeEnvironmentId) {
-          setOwnerUsage({ environmentId: scopeEnvironmentId, rateLimits: snapshot.rateLimits })
+          setOwnerUsage(snapshot.rateLimits)
         }
       },
       onClosedAfterSnapshot: () => setOwnerUsage(null),
       onError: (error) => {
+        setAnsweredHost(host)
+        // Usage from an earlier visit can't be checked against a host that doesn't answer now.
+        if (!answered) {
+          setOwnerUsage(null)
+        }
         toast.error(
           translate(
             'auto.components.settings.AccountsPane.loadAccountsFailed',
@@ -59,16 +80,22 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     return () => {
       watcher.close()
     }
-  }, [scopeEnvironmentId, rosterRevision])
+  }, [scopeEnvironmentId, host, rosterRevision, setCodexAccounts, setClaudeAccounts, setOwnerUsage])
 
   return {
     ownerCodexAccounts,
     setCodexAccounts,
     codexAccountsLoaded,
-    setCodexAccountsLoaded,
     ownerClaudeAccounts,
     setClaudeAccounts,
-    ownerUsage,
+    claudeAccountsLoaded,
+    /** This host has answered since the page opened, even if only with an error. */
+    rosterAnswered: answeredHost === host,
+    ownerUsage: scopeEnvironmentId ? ownerUsage : null,
     reloadRoster
   }
+}
+
+function ownerTarget(environmentId: string | null): RuntimeClientTarget {
+  return environmentId ? { kind: 'environment', environmentId } : { kind: 'local' }
 }
