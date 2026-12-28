@@ -65,7 +65,9 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
       />
       <CommandList>
         <CommandEmpty>
-          {t('settings.bots.skills.noMatch', 'No projects match your search.')}
+          {query.trim()
+            ? t('settings.bots.skills.noMatch', 'No projects match your search.')
+            : t('emptyState.settings.noProjectsYet', 'No projects yet')}
         </CommandEmpty>
         {shown.map((repo) => {
           const view = views?.get(repo.id)

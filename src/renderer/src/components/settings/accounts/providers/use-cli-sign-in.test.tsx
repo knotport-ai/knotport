@@ -148,7 +148,11 @@ describe.each(['copilot', 'cursor', 'grok'] as const)('%s sign-in and usage', (p
     await act(async () => {})
     getStatus.mockRejectedValueOnce(new Error('keychain locked'))
     await act(async () => setUsage(provider, 70, 2))
-    expect([shows(/first/), shows(/keychain locked/), shows(/^70%/)]).toEqual([false, true, true])
+    // Cursor and Grok say so in the person's words and keep the reason behind Details.
+    const said =
+      provider === 'copilot' ? /keychain locked/ : /^Couldn’t load (Cursor|Grok) sign-in$/
+    expect([shows(/first/), shows(said), shows(/^70%/)]).toEqual([false, true, true])
+    expect(shows(/keychain locked/)).toBe(provider === 'copilot')
 
     getStatus.mockReturnValueOnce(new Promise(() => {}))
     view.unmount()

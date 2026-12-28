@@ -49,8 +49,7 @@ import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
-import { EmptyState } from '@/components/ui/EmptyState'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { AccountsRosterFailure } from './accounts-roster-failure'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 
@@ -385,24 +384,9 @@ export function AccountsPane({
     })
   ]
 
-  const rosterFailure = rosterError
-    ? describeLoadFailure(rosterError, t('emptyState.settings.accountsNoun', 'accounts'), t, {
-        title: t('emptyState.settings.accountsLoadFailed', 'Couldn’t load accounts')
-      })
-    : null
-
   return (
     <div className="space-y-3">
-      {rosterFailure ? (
-        <EmptyState
-          size="row"
-          kind={rosterFailure.kind}
-          title={rosterFailure.title}
-          description={rosterFailure.description}
-          details={rosterFailure.details}
-          primaryAction={{ retry: true, busy: rosterLoading, onClick: reloadRoster }}
-        />
-      ) : null}
+      <AccountsRosterFailure error={rosterError} busy={rosterLoading} onRetry={reloadRoster} />
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <AccountRenameDialog
         target={

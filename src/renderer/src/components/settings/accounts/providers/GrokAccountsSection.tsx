@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
@@ -71,12 +73,20 @@ export function GrokAccountsSection({
     usageAccountOf: grokUsageAccount
   })
   const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
-  const statusError =
-    loadError === null
-      ? (status?.error ?? null)
-      : loadError instanceof Error
-        ? loadError.message
-        : 'Unable to read Grok sign-in'
+  // A failed read, or an error the sign-in reports, gets the failed row where the error line was. A
+  // failed read forgets the account, so no sign-in is left on screen to keep; the read logs the reason.
+  const statusFailure: unknown = loadError !== null ? loadError : status?.error || null
+  const failure =
+    statusFailure === null
+      ? null
+      : describeLoadFailure(
+          statusFailure,
+          t('emptyState.settings.grokSignInNoun', 'Grok sign-in'),
+          t,
+          {
+            title: t('emptyState.settings.grokSignInLoadFailed', 'Couldn’t load Grok sign-in')
+          }
+        )
 
   const handleRefreshUsage = async (): Promise<void> => {
     setRefreshing(true)
@@ -184,7 +194,20 @@ export function GrokAccountsSection({
                 </p>
               </>
             )}
-            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
+            {failure ? (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: refreshing,
+                  onClick: () => void handleRefreshUsage()
+                }}
+              />
+            ) : null}
           </div>
           <Button
             variant="outline"

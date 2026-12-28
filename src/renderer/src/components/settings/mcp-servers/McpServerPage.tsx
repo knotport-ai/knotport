@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Ellipsis, Loader2, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -194,7 +196,7 @@ export function McpServerPage({
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const target = useStableMcpTarget(given)
-  const { list, upToDate, problems, error, checkingProblems, reload, checkProblems } =
+  const { list, upToDate, problems, error, refreshing, checkingProblems, reload, checkProblems } =
     useMcpServers(target)
   const agents = useMcpServerAgents(target)
   const workspaces = useMcpHostWorkspaces(target)
@@ -220,17 +222,29 @@ export function McpServerPage({
       onBack()
     }
   }, [gone, onBack])
+  // The screen says what failed in the person's words; the host's own reason goes to the log.
+  useEffect(() => {
+    if (error) {
+      console.error('[mcp-servers] read failed', error)
+    }
+  }, [error])
+  const failure = error
+    ? describeLoadFailure(error, t('emptyState.settings.mcpServerNoun', 'this MCP server'), t, {
+        title: t('emptyState.settings.mcpServerLoadFailed', 'Couldn’t load this MCP server')
+      })
+    : null
 
   if (!server || !list) {
-    return error ? (
-      <div className="space-y-3 px-1" role="status">
-        <p className="text-sm text-destructive">{error}</p>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary-pill" size="sm" onClick={retryPage}>
-            <RefreshCw />
-            {t('settings.mcpServers.retry', 'Retry')}
-          </Button>
-        </div>
+    return failure ? (
+      <div className="px-1">
+        <EmptyState
+          size="card"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, busy: refreshing, onClick: retryPage }}
+        />
       </div>
     ) : (
       <McpServerPagePlaceholder />
@@ -277,12 +291,12 @@ export function McpServerPage({
 
   return (
     <>
-      {error ? (
+      {failure ? (
         <div className="flex flex-wrap items-center justify-between gap-3" role="alert">
-          <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
+          <p className="min-w-0 flex-1 text-sm text-destructive">{failure.title}</p>
           <Button variant="secondary-pill" size="sm" onClick={retryPage}>
             <RefreshCw />
-            {t('settings.mcpServers.retry', 'Retry')}
+            {t('emptyState.retry', 'Try again')}
           </Button>
         </div>
       ) : null}

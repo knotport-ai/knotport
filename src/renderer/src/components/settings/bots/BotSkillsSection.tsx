@@ -2,12 +2,14 @@ import React from 'react'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { Folder, Info, Server, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BotConnectorRowFrame } from '@/components/bots/BotConnectorRow'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { namesLine } from '@/components/bots/bot-settings-row-states'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
 import {
@@ -247,6 +249,16 @@ export function BotSkillsSection({
   const { views, ...projects } = useBotSkillProjects(bot, `linked to ${bot.id}`, linked)
   const { own, ...ownRead } = useBotOwnSkills(bot)
   const failed = projects.failed || ownRead.failed
+  const failure = failed
+    ? describeLoadFailure(
+        projects.failed ? projects.error : ownRead.error,
+        t('emptyState.settings.skillsNoun', 'skills'),
+        t,
+        { title: t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills') }
+      )
+    : null
+  // Nothing of this bot's skills was ever read, so the failed state takes the notice's place.
+  const nothingRead = views === null && own === undefined
   const retry = (): void => {
     if (projects.failed) {
       projects.retry()
@@ -280,13 +292,24 @@ export function BotSkillsSection({
         }
       />
       <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
-        {failed ? (
+        {failure && nothingRead ? (
+          <EmptyState
+            size="row"
+            kind={failure.kind}
+            title={failure.title}
+            description={failure.description}
+            details={failure.details}
+            primaryAction={{
+              retry: true,
+              busy: projects.refreshing || ownRead.refreshing,
+              onClick: retry
+            }}
+          />
+        ) : failure ? (
           <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
-            <p className="text-xs text-destructive">
-              {t('components.native-chat.composer.skillsLoadFailed', "Couldn't load skills")}
-            </p>
+            <p className="text-xs text-destructive">{failure.title}</p>
             <Button variant="outline" size="xs" onClick={retry}>
-              {t('settings.bots.retry', 'Retry')}
+              {t('emptyState.retry', 'Try again')}
             </Button>
           </div>
         ) : null}

@@ -177,8 +177,9 @@ describe('Settings empty, loading, and failure states', () => {
     expect(screen.queryByText(/Audio device busy|sk-reviewfake/)).toBeNull()
   })
 
-  it('shows a subject sentence with redacted Details when changing browser identity fails', async () => {
+  it('shows a subject sentence and keeps the reason off screen when changing browser identity fails', async () => {
     const prevApi = Reflect.get(window, 'api')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     Reflect.set(window, 'api', {
       browser: {
         identityGet: vi.fn(async () => ({
@@ -206,11 +207,15 @@ describe('Settings empty, loading, and failure states', () => {
         await screen.findByText('Couldn’t change the browser identity. Try again.')
       ).toBeTruthy()
       expect(screen.queryByText(/ENOSPC|sk-reviewfake/)).toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: 'Details' }))
-      expect(screen.getByText(/ENOSPC: no space left/)).toBeTruthy()
-      expect(screen.queryByText(/sk-reviewfake0123456789abcdefXYZ/)).toBeNull()
+      // The line under the label has no room for Details, so the reason goes to the log.
+      expect(document.body.textContent).not.toMatch(/ENOSPC|sk-reviewfake/)
+      expect(logged).toHaveBeenCalledWith(
+        '[browser-identity] change failed',
+        expect.objectContaining({ code: 'browser_identity_write_failed' })
+      )
     } finally {
       Reflect.set(window, 'api', prevApi)
+      logged.mockRestore()
     }
   })
 

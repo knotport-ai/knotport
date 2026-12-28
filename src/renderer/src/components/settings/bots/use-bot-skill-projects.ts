@@ -25,6 +25,10 @@ export type BotSkillProjectsRead = {
   views: Map<string, BotSkillProjectView> | null
   /** The latest read failed; what was read before stands. */
   failed: boolean
+  /** Why it failed, for the failed state's Details. */
+  error: unknown
+  /** A read asked for again is on its way. */
+  refreshing: boolean
   retry: () => void
 }
 
@@ -38,7 +42,7 @@ export function useBotSkillProjects(
 ): BotSkillProjectsRead {
   const { hostId } = bot
   const wanted = repoIds.join('\n')
-  const { data, error, refresh } = useCachedAsync(
+  const { data, error, refreshing, refresh } = useCachedAsync(
     projectViews,
     { host: hostId, key: list },
     useCallback(
@@ -51,7 +55,7 @@ export function useBotSkillProjects(
     () => (data ? new Map(data.map((project) => [project.repoId, project])) : null),
     [data]
   )
-  return { views, failed: error !== null, retry: refresh }
+  return { views, failed: error !== null, error, refreshing, retry: refresh }
 }
 
 /** The bot's own skills as its host reads them, read again when its agent changes; `own` is undefined
@@ -60,10 +64,14 @@ export function useBotOwnSkills(bot: BotRef & { agent: string }): {
   own: BotOwnSkillsView | null | undefined
   /** The latest read failed; what was read before stands. */
   failed: boolean
+  /** Why it failed, for the failed state's Details. */
+  error: unknown
+  /** A read asked for again is on its way. */
+  refreshing: boolean
   retry: () => void
 } {
   const { hostId, id, agent } = bot
-  const { data, error, refresh } = useCachedAsync(
+  const { data, error, refreshing, refresh } = useCachedAsync(
     ownSkills,
     { host: hostId, key: `${id}\n${agent}` },
     useCallback(
@@ -75,7 +83,7 @@ export function useBotOwnSkills(bot: BotRef & { agent: string }): {
       [hostId, id]
     )
   )
-  return { own: data, failed: error !== null, retry: refresh }
+  return { own: data, failed: error !== null, error, refreshing, retry: refresh }
 }
 
 /** What a bot loads skills from, as a names line lists it: its own skills, when it has any, then its projects. */

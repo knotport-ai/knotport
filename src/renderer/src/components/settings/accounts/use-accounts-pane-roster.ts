@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
@@ -23,7 +23,7 @@ const NO_CODEX_ACCOUNTS = emptyCodexAccountsState()
 const NO_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
 
 export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
-  const [rosterRevision, reloadRoster] = useReducer((revision: number) => revision + 1, 0)
+  const [rosterRevision, nextRoster] = useReducer((revision: number) => revision + 1, 0)
   const host = getProviderAccountsOwnerKey(ownerTarget(scopeEnvironmentId))
   const [ownerCodexAccounts, setCodexAccounts, codexAccountsLoaded] = useCachedState(
     codexRosters,
@@ -42,6 +42,18 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     null
   )
   const [answeredHost, setAnsweredHost] = useState<string | null>(null)
+  // A host that fails before anything of it is known shows the failed state in place of the accounts.
+  const [failure, setFailure] = useState<{ host: string; error: unknown } | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  const remembered = codexAccountsLoaded || claudeAccountsLoaded
+  const rememberedRef = useRef(remembered)
+  useEffect(() => {
+    rememberedRef.current = remembered
+  }, [remembered])
+  const reloadRoster = useCallback(() => {
+    setRetrying(true)
+    nextRoster()
+  }, [])
 
   useEffect(() => {
     let answered = false
@@ -50,6 +62,8 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
       onSnapshot: (snapshot) => {
         answered = true
         setAnsweredHost(host)
+        setFailure(null)
+        setRetrying(false)
         // Failed-provider rosters are substituted empty data; retain prior state and keep the loaded gate shut.
         if (!snapshot.failedProviders?.includes('codex')) {
           setCodexAccounts(snapshot.codex)
@@ -64,17 +78,23 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
       onClosedAfterSnapshot: () => setOwnerUsage(null),
       onError: (error) => {
         setAnsweredHost(host)
+        setRetrying(false)
         // Usage from an earlier visit can't be checked against a host that doesn't answer now.
         if (!answered) {
           setOwnerUsage(null)
         }
-        toast.error(
-          translate(
-            'auto.components.settings.AccountsPane.loadAccountsFailed',
-            'Could not load provider accounts.'
-          ),
-          { description: String((error as Error)?.message ?? error) }
-        )
+        console.error('[accounts] provider accounts failed to load', error)
+        if (answered || rememberedRef.current) {
+          // The accounts on screen stay; the toast says so in the person's words.
+          toast.error(
+            translate(
+              'auto.components.settings.AccountsPane.loadAccountsFailed',
+              'Could not load provider accounts.'
+            )
+          )
+        } else {
+          setFailure({ host, error })
+        }
       }
     })
     return () => {
@@ -92,6 +112,10 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     /** This host has answered since the page opened, even if only with an error. */
     rosterAnswered: answeredHost === host,
     ownerUsage: scopeEnvironmentId ? ownerUsage : null,
+    /** The first read of this host failed and nothing of it is remembered. */
+    rosterError: failure?.host === host ? failure.error : null,
+    /** A reload asked for is on its way. */
+    rosterLoading: retrying,
     reloadRoster
   }
 }

@@ -1,6 +1,4 @@
 import { Eye, Save, UserPlus } from 'lucide-react'
-import { EmptyState } from '@/components/ui/EmptyState'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   AntigravityAccountState,
@@ -18,6 +16,7 @@ import { SavedAccountList } from '../provider-account-list'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 import { ActionError, DetailLines, NativeAccountChanged } from './AntigravityAccountDetail'
 import { AntigravityAccountsHelp } from './AntigravityAccountsHelp'
+import { AntigravityAccountsLoadFailed } from './AntigravityAccountsLoadFailed'
 import { AntigravitySavedAccountCard } from './AntigravitySavedAccountCard'
 
 export type AntigravityAccountAction = 'List' | 'ReadCurrent' | 'AddCurrent' | 'Select' | 'Remove'
@@ -163,21 +162,12 @@ export function AntigravityAgyAccountRows({
       </p>
     )
   } else if (error && !state) {
-    const failure = describeLoadFailure(
-      error.message,
-      t('emptyState.settings.agyAccountsNoun', 'agy accounts'),
-      t,
-      { title: t('emptyState.settings.agyAccountsLoadFailed', 'Couldn’t load agy accounts') }
-    )
     cards.push(
-      <EmptyState
+      <AntigravityAccountsLoadFailed
         key="error"
-        size="row"
-        kind={failure.kind}
-        title={failure.title}
-        description={failure.description}
-        details={failure.details}
-        primaryAction={{ retry: true, busy, onClick: () => run('List') }}
+        message={error.message}
+        busy={busy}
+        onRetry={() => run('List')}
       />
     )
   } else if (loading && currentCardPlaces !== 0) {

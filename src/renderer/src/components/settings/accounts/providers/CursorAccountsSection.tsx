@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { isLinuxUserAgent } from '@/app-shell/platform/user-agent-platform'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { createAsyncCache } from '@/hooks/use-cached-async'
@@ -10,6 +12,7 @@ import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
 import type { CursorAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
@@ -92,12 +95,20 @@ export function CursorAccountsSection({
     accountOf: cursorAccount
   })
   const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
-  const statusError =
-    loadError === null
-      ? (status?.error ?? null)
-      : loadError instanceof Error
-        ? loadError.message
-        : 'Unable to read Cursor sign-in'
+  // A failed read, or an error the sign-in reports, gets the failed row where the error line was. A
+  // failed read forgets the account, so no sign-in is left on screen to keep; the read logs the reason.
+  const statusFailure: unknown = loadError !== null ? loadError : status?.error || null
+  const failure =
+    statusFailure === null
+      ? null
+      : describeLoadFailure(
+          statusFailure,
+          t('emptyState.settings.cursorSignInNoun', 'Cursor sign-in'),
+          t,
+          {
+            title: t('emptyState.settings.cursorSignInLoadFailed', 'Couldn’t load Cursor sign-in')
+          }
+        )
 
   // Let the snapshot effect reload status once; each extra read touches an externally owned keychain item.
   const handleRefreshUsage = async (): Promise<void> => {
@@ -123,13 +134,13 @@ export function CursorAccountsSection({
   const unavailableReason =
     signedIn && pools.length === 0 && !monthly
       ? cursorUsage?.status === 'unavailable' || cursorUsage?.status === 'error'
-        ? (cursorUsage.error ?? null)
+        ? formatRateLimitUserFacingError(cursorUsage.error, t) || null
         : null
       : null
   // Stale snapshots retain numbers; show their refresh failure beside them.
   const staleUsageError =
     signedIn && cursorUsage?.status === 'error' && (pools.length > 0 || monthly)
-      ? (cursorUsage.error ?? null)
+      ? formatRateLimitUserFacingError(cursorUsage.error, t) || null
       : null
 
   return (
@@ -223,7 +234,20 @@ export function CursorAccountsSection({
                 </p>
               </>
             )}
-            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
+            {failure ? (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: refreshing,
+                  onClick: () => void handleRefreshUsage()
+                }}
+              />
+            ) : null}
           </div>
           <Button
             variant="outline"

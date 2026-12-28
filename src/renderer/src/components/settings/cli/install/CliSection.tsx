@@ -13,6 +13,8 @@ import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { Label } from '../../../ui/label'
 import { SkeletonText } from '../../../ui/skeleton'
 import { Switch } from '../../../ui/switch'
@@ -76,6 +78,12 @@ export function CliSection({
   )
   const [checking, setChecking] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  // A failed check beside a known status keeps it on screen and says so in a toast.
+  const statusShown = useRef(status !== null)
+  useEffect(() => {
+    statusShown.current = status !== null
+  }, [status])
   const [dialogOpen, setDialogOpen] = useState(false)
   const mountedRef = useMountedRef()
   const lastRead = useRef(0)
@@ -127,22 +135,24 @@ export function CliSection({
   const refreshStatus = useCallback(async (): Promise<void> => {
     setChecking(true)
     clearInstallFailure()
+    const read = ++lastRead.current
     try {
-      const read = ++lastRead.current
       const nextStatus = await window.api.cli.getInstallStatus()
       if (read === lastRead.current) {
         handleStatusChange(nextStatus)
+        if (mountedRef.current) {
+          setLoadError(null)
+        }
       }
     } catch (error) {
-      if (mountedRef.current) {
-        toast.error(
-          error instanceof Error
-            ? formatCliUserFacingDetail(error.message) || error.message
-            : translate(
-                'auto.components.settings.CliSection.7baec27029',
-                'Failed to load CLI status.'
-              )
-        )
+      console.error('[cli] install status read failed', error)
+      if (mountedRef.current && read === lastRead.current) {
+        setLoadError(error)
+        if (statusShown.current) {
+          toast.error(
+            translate('emptyState.settings.cliStatusRefreshFailed', 'Couldn’t refresh CLI status')
+          )
+        }
       }
     } finally {
       if (mountedRef.current) {
@@ -244,6 +254,33 @@ export function CliSection({
               ) : null}
             </div>
           </div>
+
+          {status === null && loadError !== null
+            ? (() => {
+                const failure = describeLoadFailure(
+                  loadError,
+                  t('emptyState.settings.cliStatusNoun', 'CLI status'),
+                  t,
+                  {
+                    title: t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')
+                  }
+                )
+                return (
+                  <EmptyState
+                    size="row"
+                    kind={failure.kind}
+                    title={failure.title}
+                    description={failure.description}
+                    details={failure.details}
+                    primaryAction={{
+                      retry: true,
+                      busy: checking,
+                      onClick: () => void refreshStatus()
+                    }}
+                  />
+                )
+              })()
+            : null}
 
           {showDiagnostics && status?.commandPath ? (
             <p className="text-xs text-muted-foreground">
