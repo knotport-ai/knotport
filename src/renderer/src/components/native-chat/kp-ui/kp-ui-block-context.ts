@@ -23,6 +23,8 @@ export type KpUiBlockScope = {
   set: (changes: Readonly<Record<string, KpUiValue>>) => void
   /** More of the block may still arrive. */
   arriving: boolean
+  /** Drawn to be read, as in a chat other people share: nothing in it may search or tell the Bot. */
+  readOnly: boolean
   decision: KpUiDecision | null
   /** Tells the Bot what a button says. Null where nothing can be told. */
   decide: ((button: KpUiElementNode, key: string, scope: KpUiScope) => void) | null

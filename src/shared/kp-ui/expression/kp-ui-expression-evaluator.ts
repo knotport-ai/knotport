@@ -14,7 +14,7 @@ import { isKpUiListFunction, runKpUiListFunction } from './kp-ui-list-functions'
 import { extendKpUiScope, type KpUiFormula, type KpUiScope } from './kp-ui-scope'
 
 /** Names that always mean the same, unless a cell takes them. */
-const CONSTANTS: ReadonlyMap<string, number> = new Map([
+export const KP_UI_CONSTANTS: ReadonlyMap<string, number> = new Map([
   ['PI', Math.PI],
   ['E', Math.E]
 ])
@@ -46,7 +46,7 @@ class Evaluation {
       case 'lit':
         return expression[1]
       case 'id':
-        return this.read(expression[1], next) ?? CONSTANTS.get(expression[1]) ?? null
+        return this.read(expression[1], next) ?? KP_UI_CONSTANTS.get(expression[1]) ?? null
       case 'arr':
         return expression[1].slice(0, KP_UI_LIMITS.arrayItems).map((item) => this.run(item, next))
       case 'obj':

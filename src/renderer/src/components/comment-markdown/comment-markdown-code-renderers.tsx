@@ -4,7 +4,8 @@ import { isMermaidFence, isMermaidPre, renderMermaidFence } from './comment-merm
 import type { DocumentCodeBlockRenderer } from './comment-markdown-anchor-handlers'
 import {
   CommentMarkdownClosingFenceContext,
-  MARKDOWN_CLOSING_FENCE
+  MARKDOWN_CLOSING_FENCE,
+  MARKDOWN_TOP_LEVEL_FENCE
 } from './comment-markdown-code-fence'
 import { commentMarkdownUrlTransform, isTrustedCompactImageSrc } from './comment-markdown-sanitize'
 import {
@@ -141,6 +142,8 @@ export function CommentMarkdownDocumentPre({
     parsedCode?.type === 'element' &&
     parsedCode.properties[MARKDOWN_CLOSING_FENCE] === 'true' &&
     isConfirmed(node?.position)
+  const nested =
+    parsedCode?.type !== 'element' || parsedCode.properties[MARKDOWN_TOP_LEVEL_FENCE] !== 'true'
   // Render as a component so its hooks cannot join this early-returning component’s hook order.
   const CodeBlock = renderCodeBlock
   const code = CodeBlock ? (
@@ -148,6 +151,7 @@ export function CommentMarkdownDocumentPre({
       language={language}
       sourceLine={blockLine === undefined ? undefined : blockStartLine + blockLine - 1}
       fenceClosed={fenceClosed}
+      nested={nested}
     >
       {children}
     </CodeBlock>

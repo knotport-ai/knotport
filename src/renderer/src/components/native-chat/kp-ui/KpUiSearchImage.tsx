@@ -37,7 +37,8 @@ function Frame({
   showing,
   children
 }: {
-  ratio: string
+  /** Null where no photo will come: the panel is then only as tall as what it says. */
+  ratio: string | null
   label: string
   missing: string | null
   showing: boolean
@@ -49,11 +50,16 @@ function Frame({
       aria-label={showing ? undefined : label}
       aria-busy={!showing && missing === null ? true : undefined}
       className="relative w-full overflow-hidden rounded-xl bg-(--kp-panel)"
-      style={{ aspectRatio: ratio }}
+      style={ratio === null ? undefined : { aspectRatio: ratio }}
     >
       {children}
       {missing === null ? null : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center text-chat-foreground-faint">
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center gap-1.5 px-4 text-center text-chat-foreground-faint',
+            ratio === null ? 'py-4' : 'absolute inset-0'
+          )}
+        >
           <ImageOff aria-hidden className="size-4 opacity-70" />
           <span className="line-clamp-2 text-2xs">{label}</span>
           <span className="text-2xs opacity-70">{missing}</span>
@@ -70,25 +76,27 @@ function Frame({
  */
 export function KpUiSearchImage({ node }: { node: KpUiElementNode }): React.JSX.Element {
   const t = useTranslate()
-  const { scope, words } = useKpUiBlockScope()
+  const { scope, words, readOnly } = useKpUiBlockScope()
   const query = normalizeKpUiImageQuery(readKpUiText(node, 'query', scope))
   const aspect = readKpUiImageAspect(readKpUiProp(node, 'aspect', scope))
   const label = readKpUiText(node, 'alt', scope, words) ?? query ?? ''
-  const key = query === null ? null : kpUiImageKey({ query, aspect })
+  // Read-only, nothing is searched for, and a photo some earlier search found is not loaded either.
+  const searches = query !== null && !readOnly
+  const key = searches ? kpUiImageKey({ query, aspect }) : null
   const result = useSyncExternalStore(subscribeKpUiImages, () =>
     key === null ? undefined : readKpUiImage(key)
   )
   const [loaded, setLoaded] = useState<string | null>(null)
   const [broken, setBroken] = useState<string | null>(null)
   useEffect(() => {
-    if (query !== null) {
+    if (searches) {
       requestKpUiImage({ query, aspect })
     }
-  }, [query, aspect])
+  }, [searches, query, aspect])
 
-  const ratio = RATIOS[aspect ?? 'landscape']
+  const ratio = readOnly ? null : RATIOS[aspect ?? 'landscape']
   const found = result?.found === true && isKpUiImageAddress(result.url) ? result : null
-  const pending = query !== null && (result === undefined || result === null)
+  const pending = searches && (result === undefined || result === null)
   const showing = found !== null && broken !== found.url
   // While a photo is on its way the panel stays empty, so nothing flashes before it fades in.
   const missing =
