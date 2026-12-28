@@ -39,7 +39,7 @@ const popoverToneVariants = cva('', {
       panel: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground',
       // A downward sheet over the People list needs elevation even when dark menus have no shadow.
       requests:
-        'knotport-popover-glass scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
+        'knotport-popover-glass scroll-stable scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
       activity: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground'
     }
   }

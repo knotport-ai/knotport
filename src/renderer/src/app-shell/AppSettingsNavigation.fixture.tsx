@@ -1,5 +1,9 @@
 import App from '../App'
-import { defineFixture } from '@/component-fixtures/component-fixture'
+import {
+  defineFixture,
+  fixtureThemeSettings,
+  parseFixtureTheme
+} from '@/component-fixtures/component-fixture'
 import { useAppStore } from '@/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../../shared/knotport-profiles/constants'
@@ -8,12 +12,11 @@ import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../shared/mcp-servers/mcp-
 export const navigation = defineFixture({
   setup: () => {
     const params = new URLSearchParams(window.location.search)
-    const theme = params.get('theme') === 'light' ? 'light' : 'dark'
     const defaults = getDefaultSettings('/home/fixture')
     const quickTips = params.has('quick-tips')
     const settings: GlobalSettings = {
       ...defaults,
-      theme,
+      ...fixtureThemeSettings(parseFixtureTheme(params.get('theme'))),
       ...(quickTips && {
         defaultTuiAgent: 'blank',
         notifications: { ...defaults.notifications, enabled: true, agentTaskComplete: true }

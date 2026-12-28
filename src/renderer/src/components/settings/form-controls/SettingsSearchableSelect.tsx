@@ -60,6 +60,7 @@ type SettingsSearchableSelectProps = {
   groups: readonly SettingsSearchableSelectGroup[]
   onValueChange: (value: string) => void
   searchPlaceholder: string
+  /** For a page header: a narrower trigger whose width does not follow its value. */
   compact?: boolean
   /** Size the trigger to its value like the plain settings selects, instead of a fixed 220px. */
   fitValue?: boolean
@@ -201,7 +202,7 @@ export function SettingsSearchableSelect({
           onKeyDown={handleTriggerKeyDown}
           className={
             compact
-              ? 'w-auto min-w-0 max-w-56 justify-between'
+              ? 'w-48 max-w-full min-w-0 justify-between'
               : fitValue
                 ? 'min-w-32 justify-between'
                 : 'min-w-[220px] justify-between'
@@ -209,7 +210,9 @@ export function SettingsSearchableSelect({
         >
           <span className="inline-flex min-w-0 flex-1 items-center gap-2">
             {selected?.icon}
-            <span className="truncate">{selected?.label ?? value}</span>
+            <span className="truncate" title={selected?.label ?? value}>
+              {selected?.label ?? value}
+            </span>
           </span>
           <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
         </Button>

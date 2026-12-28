@@ -7,15 +7,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { getRepoLucideIconOptions } from '../../../repo/repo-icon'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { RepositoryIconEmojiPickerSkeleton } from './RepositoryIconEmojiPickerSkeleton'
 import { useRepositoryIconImagePicks } from './use-repository-icon-image-picks'
 
-const RepositoryIconEmojiPicker = lazyWithRetry(
-  () =>
-    import('./RepositoryIconEmojiPicker').then((module) => ({
-      default: module.RepositoryIconEmojiPicker
-    })),
-  { reloadKey: 'repo-icon-emoji-picker' }
-)
+const importEmojiPicker = () =>
+  import('./RepositoryIconEmojiPicker').then((module) => ({
+    default: module.RepositoryIconEmojiPicker
+  }))
+
+const RepositoryIconEmojiPicker = lazyWithRetry(importEmojiPicker, {
+  reloadKey: 'repo-icon-emoji-picker'
+})
+
+/** Starts the picker's download while the pointer or focus is still on its tab. */
+function preloadEmojiPicker(): void {
+  // A failed preload is retried, and reported, when the tab opens.
+  void importEmojiPicker().catch(() => {})
+}
 
 type RepositoryIconTabsProps = {
   initialTab: 'picture' | 'letters' | 'avatar' | 'icon' | 'emoji'
@@ -58,7 +66,12 @@ export function RepositoryIconTabs({
         <TabsTrigger value="icon" className="h-7">
           {t('auto.components.settings.RepositoryIconPicker.b2d7fd2116', 'Icon')}
         </TabsTrigger>
-        <TabsTrigger value="emoji" className="h-7">
+        <TabsTrigger
+          value="emoji"
+          className="h-7"
+          onPointerEnter={preloadEmojiPicker}
+          onFocus={preloadEmojiPicker}
+        >
           {t('auto.components.settings.RepositoryIconPicker.c490787d24', 'Emoji')}
         </TabsTrigger>
       </TabsList>
@@ -130,7 +143,7 @@ export function RepositoryIconTabs({
       </TabsContent>
 
       <TabsContent value="emoji">
-        <Suspense fallback={null}>
+        <Suspense fallback={<RepositoryIconEmojiPickerSkeleton selectedEmoji={selectedEmoji} />}>
           <RepositoryIconEmojiPicker selectedEmoji={selectedEmoji} onSetIcon={onSetIcon} />
         </Suspense>
       </TabsContent>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { AppState } from '../store/types'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 
 export type ComponentFixture = {
   render: () => ReactNode
@@ -13,7 +14,19 @@ export type ComponentFixture = {
   width?: number
 }
 
-export type ComponentFixtureTheme = 'dark' | 'light'
+/** `quiet` is the light scheme under the Quiet app icon, which repaints the shell in greys. */
+export type ComponentFixtureTheme = 'dark' | 'light' | 'quiet'
+
+export function parseFixtureTheme(value: string | null): ComponentFixtureTheme {
+  return value === 'light' || value === 'quiet' ? value : 'dark'
+}
+
+/** The appearance settings behind a fixture theme, for the store and for a fixture that boots the App. */
+export function fixtureThemeSettings(
+  theme: ComponentFixtureTheme
+): Pick<GlobalSettings, 'theme'> & Partial<Pick<GlobalSettings, 'appIcon'>> {
+  return theme === 'quiet' ? { theme: 'light', appIcon: 'quiet' } : { theme }
+}
 
 export type ComponentFixtureModule = Record<string, unknown>
 

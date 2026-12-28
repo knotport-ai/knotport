@@ -99,8 +99,9 @@ function SelectContent({
         <SelectPrimitive.Content
           data-slot="select-content"
           // Balanced frosted glass matching popovers and menus across light and dark themes.
+          // The viewport inside scrolls, without a scrollbar, so this box needs no lane for one.
           className={cn(
-            'knotport-popover-glass relative z-[70] max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto scrollbar-sleek rounded-xl text-popover-foreground',
+            'knotport-popover-glass relative z-[70] max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-hidden rounded-xl text-popover-foreground',
             POP_OVERLAY_MOTION_CLASS,
             position === 'popper' &&
               'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',

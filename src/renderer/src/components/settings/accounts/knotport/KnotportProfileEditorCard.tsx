@@ -153,7 +153,6 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.displayNameLabel', 'Display name')}
         htmlFor={fieldId('display-name')}
-        reserveDescription
         error={errors.displayName}
         control={
           <Input
@@ -239,7 +238,6 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.websiteLabel', 'Website')}
         htmlFor={fieldId('website')}
-        reserveDescription
         error={errors.website}
         control={
           <Input
@@ -264,7 +262,6 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
       <SettingsRow
         label={t('settings.knotportAccount.locationLabel', 'Location')}
         htmlFor={fieldId('location')}
-        reserveDescription
         error={errors.location}
         control={
           <Input

@@ -31,7 +31,7 @@ const TOOLS = [
           type: 'string',
           description: 'Fixture id, component id, or glob (e.g. "sidebar/*").'
         },
-        theme: { type: 'string', enum: ['dark', 'light', 'both'], default: 'dark' },
+        theme: { type: 'string', enum: ['dark', 'light', 'quiet', 'both'], default: 'dark' },
         scale: { type: 'number', description: 'Device pixel ratio (default 1).', default: 1 }
       },
       required: ['id']

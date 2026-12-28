@@ -1,6 +1,7 @@
 import React from 'react'
 import { ChartScatter, Kanban, List } from 'lucide-react'
 import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsSegmentedControl'
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   updateTaskBoardPreferences,
@@ -24,7 +25,9 @@ export function TaskPageViewToggle(): React.JSX.Element {
             label: (
               <span className="inline-flex items-center gap-1.5">
                 <ChartScatter className="size-3.5" aria-hidden />
-                {t('taskBoard.view.quadrant', 'Quadrant')}
+                <WeightStableLabel weight={500}>
+                  {t('taskBoard.view.quadrant', 'Quadrant')}
+                </WeightStableLabel>
               </span>
             )
           },
@@ -33,7 +36,9 @@ export function TaskPageViewToggle(): React.JSX.Element {
             label: (
               <span className="inline-flex items-center gap-1.5">
                 <Kanban className="size-3.5" aria-hidden />
-                {t('taskBoard.view.board', 'Board')}
+                <WeightStableLabel weight={500}>
+                  {t('taskBoard.view.board', 'Board')}
+                </WeightStableLabel>
               </span>
             )
           },
@@ -42,7 +47,9 @@ export function TaskPageViewToggle(): React.JSX.Element {
             label: (
               <span className="inline-flex items-center gap-1.5">
                 <List className="size-3.5" aria-hidden />
-                {t('taskBoard.view.list', 'List')}
+                <WeightStableLabel weight={500}>
+                  {t('taskBoard.view.list', 'List')}
+                </WeightStableLabel>
               </span>
             )
           }

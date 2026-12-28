@@ -2,11 +2,15 @@ import '../assets/main.css'
 
 import ReactDOM from 'react-dom/client'
 import { getDefaultSettings } from '../../../shared/knotport-profiles/constants'
-import { applyDocumentTheme } from '../app-shell/appearance/document-theme'
+import { applyDocumentAppIcon, applyDocumentTheme } from '../app-shell/appearance/document-theme'
 import { installBodyOverlayAttributes } from '../lib/overlay-interaction/body-overlay-attributes'
 import { useAppStore } from '../store/index'
 import { installWebPreloadApi } from '../web/web-preload-api'
-import type { ComponentFixtureTheme } from './component-fixture'
+import {
+  fixtureThemeSettings,
+  parseFixtureTheme,
+  type ComponentFixtureTheme
+} from './component-fixture'
 import {
   listComponentFixtures,
   loadComponentFixture,
@@ -22,12 +26,8 @@ type ComponentFixtureHost = {
   list: () => Promise<FixtureSummary[]>
 }
 
-function parseTheme(value: string | null): ComponentFixtureTheme {
-  return value === 'light' ? 'light' : 'dark'
-}
-
 const params = new URLSearchParams(window.location.search)
-const pageTheme = parseTheme(params.get('theme'))
+const pageTheme = parseFixtureTheme(params.get('theme'))
 
 markComponentFixtureState('loading')
 // Reuse browser-build window.api defaults without pairing a runtime.
@@ -35,7 +35,7 @@ installWebPreloadApi()
 // Fixtures preview the desktop renderer; keep web-only component branches off.
 Reflect.deleteProperty(window, '__KNOTPORT_WEB_CLIENT__')
 const defaultSettings = getDefaultSettings('/home/fixture')
-useAppStore.setState({ settings: { ...defaultSettings, theme: pageTheme } })
+useAppStore.setState({ settings: { ...defaultSettings, ...fixtureThemeSettings(pageTheme) } })
 const baseStoreState = useAppStore.getState()
 document.body.classList.add('bg-background')
 installBodyOverlayAttributes()
@@ -58,7 +58,14 @@ function freshRoot(): ReactDOM.Root {
 }
 
 function applyTheme(theme: ComponentFixtureTheme): void {
-  applyDocumentTheme(theme, { disableTransitions: false })
+  const { theme: scheme, appIcon } = fixtureThemeSettings(theme)
+  applyDocumentTheme(scheme, { disableTransitions: false })
+  if (appIcon) {
+    applyDocumentAppIcon(appIcon)
+  } else {
+    // A reused page may still carry the previous fixture's icon.
+    delete document.documentElement.dataset.appIcon
+  }
 }
 
 function fixtureHref(id: string, linkTheme: ComponentFixtureTheme): string {
@@ -98,7 +105,7 @@ async function renderFixture(id: string, theme: ComponentFixtureTheme): Promise<
   const target = freshRoot()
   // Why replace: each fixture starts from the same seeded store, even in a reused page.
   useAppStore.setState(baseStoreState, true)
-  useAppStore.setState({ settings: { ...defaultSettings, theme } })
+  useAppStore.setState({ settings: { ...defaultSettings, ...fixtureThemeSettings(theme) } })
   applyTheme(theme)
   try {
     const entry = await loadComponentFixture(id)

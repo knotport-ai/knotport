@@ -1,10 +1,12 @@
 import { useRef } from 'react'
 import type React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { WeightStableLabel } from '../../ui/weight-stable-label'
 import { cn } from '@/lib/class-names'
 
 type SegmentedOption<T extends string | number> = {
   value: T
+  /** A label with its own markup wraps its text in WeightStableLabel: the picked segment is medium. */
   label: React.ReactNode
   disabled?: boolean
   ariaLabel?: string
@@ -146,7 +148,13 @@ export function SettingsSegmentedControl<T extends string | number>({
                   : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            {opt.label}
+            {typeof opt.label === 'string' || typeof opt.label === 'number' ? (
+              <WeightStableLabel block weight={500}>
+                {opt.label}
+              </WeightStableLabel>
+            ) : (
+              opt.label
+            )}
           </button>
         )
         if (opt.tooltip == null) {

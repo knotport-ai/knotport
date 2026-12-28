@@ -112,7 +112,9 @@ function sendJson(res, status, value) {
 async function handleShot(runner, body) {
   const patterns = Array.isArray(body.ids) ? body.ids : [body.ids].filter(Boolean)
   const themes =
-    body.theme === 'both' ? ['dark', 'light'] : [body.theme === 'light' ? 'light' : 'dark']
+    body.theme === 'both'
+      ? ['dark', 'light']
+      : [body.theme === 'light' || body.theme === 'quiet' ? body.theme : 'dark']
   const scale = Number(body.scale) > 0 ? Number(body.scale) : 1
   const outDir = body.outDir || fixtureCacheDir
   // Why: exact ids skip listing, which would import every fixture module after an edit.

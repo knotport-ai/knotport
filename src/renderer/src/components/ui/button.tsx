@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import * as Slot from 'radix-ui/slot'
 
 import { cn } from '@/lib/class-names'
+import { BusyButtonContent } from './BusyButtonLabel'
 
 const outlineButtonClasses =
   'border border-border bg-background text-foreground shadow-xs hover:border-muted-foreground/35 hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50'
@@ -21,7 +22,7 @@ const insetFocusRingClasses =
   'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md cursor-pointer text-sm font-medium whitespace-nowrap transition-[color,background-color,opacity] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md cursor-pointer text-sm font-medium tabular-nums whitespace-nowrap transition-[color,background-color,opacity] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -169,7 +170,7 @@ const buttonVariants = cva(
           "h-auto gap-1 rounded-sm p-0 align-baseline text-[length:inherit] leading-[inherit] [&_svg:not([class*='size-'])]:size-3",
         /** A sidebar page's own action beside its count; its word folds away before the count does. */
         'page-action':
-          'h-6 gap-1 rounded-md px-1.5 text-xs [&>span]:@max-[220px]/page-header:sr-only [&>svg]:size-3.5',
+          'h-6 gap-1 rounded-md px-1.5 text-xs [&>span:not(.loading-spinner)]:@max-[220px]/page-header:sr-only [&>svg]:size-3.5 [&>.loading-spinner>svg]:size-3.5',
         inline: 'h-6 gap-1 px-0 has-[>svg]:px-0',
         // A ghost name inside a row label: `inline`'s height, padded so its hover fill clears the text.
         inlineChip: 'h-6 gap-1 px-1.5',
@@ -237,9 +238,24 @@ const Button = React.forwardRef<
   React.ComponentProps<'button'> &
     VariantProps<typeof buttonVariants> & {
       asChild?: boolean
+      /** Work started by this button is running: it is disabled and shows a spinner. Pass a boolean in
+       *  both states, never undefined, so the button keeps one width. Not for `asChild`. */
+      busy?: boolean
+      /** Shown in place of the label while busy, such as "Saving…". */
+      busyLabel?: React.ReactNode
     }
 >(function Button(
-  { className, variant = 'default', size = 'default', asChild = false, ...props },
+  {
+    className,
+    variant = 'default',
+    size = 'default',
+    asChild = false,
+    busy,
+    busyLabel,
+    disabled,
+    children,
+    ...props
+  },
   ref
 ) {
   const Comp = asChild ? Slot.Root : 'button'
@@ -251,8 +267,22 @@ const Button = React.forwardRef<
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      aria-busy={busy || undefined}
+      disabled={busy || disabled}
       {...props}
-    />
+    >
+      {busy === undefined || asChild ? (
+        children
+      ) : (
+        <BusyButtonContent
+          busy={busy}
+          busyLabel={busyLabel}
+          iconOnly={size?.startsWith('icon') ?? false}
+        >
+          {children}
+        </BusyButtonContent>
+      )}
+    </Comp>
   )
 })
 

@@ -30,6 +30,7 @@ export const LINT_STEPS = [
   'oxlint',
   'check:dead-classes',
   'check:borderless-ratchet',
+  'check:layout-shift-ratchet',
   'check:layout-writer-ratchets',
   'check:e2e-typecheck-ratchet',
   'check:focus-read-ratchet',

@@ -1,6 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { PeopleAccountProfilePatch } from '../../src/shared/conversations/people'
-import { measure, openDesktop } from './click-geometry'
+import {
+  FIXTURE_THEMES,
+  geometryMetrics,
+  measure,
+  openDesktop,
+  recordAsync,
+  ZERO_SHIFT
+} from './click-geometry'
+import {
+  expectScrollbarsTakeRoom,
+  showScrollbarLanes,
+  testWithScrollbars
+} from './visible-scrollbars'
 
 test.use({ viewport: { width: 1440, height: 1040 }, reducedMotion: 'no-preference' })
 test.describe.configure({ timeout: 150_000 })
@@ -114,9 +126,13 @@ test('profile mutations keep the entire form anchored', async ({ page }, info) =
   ]) {
     const input = page.locator(`${card} [id$="-${field}"]`)
     const label = value ? field : 'invalid name'
-    await measure(info, `Edit ${label}`, input, profile, async () => {
+    const type = async () => {
       await input.click()
       await input.fill(value)
+    }
+    // The card repeats the name and ID as they are typed.
+    await measure(info, `Edit ${label}`, input, profile, type, {
+      freeWidth: ['identity', 'contact']
     })
     await measure(info, `Save ${label}`, save, profile)
     await (value
@@ -159,7 +175,7 @@ const panes: [string, string, string?][] = [
   ['Knotport Account', 'knotport-account'],
   ['General', 'general', 'Preview tabs'],
   ['Workspace Cleanup', 'workspace-cleanup'],
-  ['Integrations', 'integrations'],
+  ['Connections', 'integrations'],
   ['Bots', 'bots', 'Ask before a new Home Chat'],
   ['Phone & Gateways', 'mobile', 'Show Knotport Mobile button'],
   ['Automations', 'automations', 'Show automations button'],
@@ -185,58 +201,72 @@ const panes: [string, string, string?][] = [
   ['Experimental', 'experimental']
 ]
 
-test('settings navigation and preference changes preserve the desktop chrome', async ({
-  page
-}, info) => {
-  await openDesktop(page, 'app-shell/AppSettingsNavigation:navigation')
-  await page.evaluate(async () => {
-    let settings = await window.api.settings.get()
-    window.api.settings.set = async (updates) => (settings = { ...settings, ...updates })
-    // The fixture proxy wraps objects on read. Keep the managed server API stable across renders.
-    const runtimeEnvironments = { ...window.api.runtimeEnvironments, list: async () => [] }
-    window.api = Object.assign(Object.create(window.api), { runtimeEnvironments })
-    window.dispatchEvent(new Event('fixture-open-settings'))
+/** Every entry of the settings list, so a label that turns bold may not move or re-wrap any of them. */
+const navItems = Object.fromEntries(
+  panes.map(([, id]) => [`nav-${id}`, `[data-settings-nav-item="${id}"]`])
+)
+
+for (const theme of FIXTURE_THEMES) {
+  test(`settings navigation and preference changes preserve the ${theme} desktop chrome`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, 'app-shell/AppSettingsNavigation:navigation', theme)
+    await page.evaluate(async () => {
+      let settings = await window.api.settings.get()
+      window.api.settings.set = async (updates) => (settings = { ...settings, ...updates })
+      // The fixture proxy wraps objects on read. Keep the managed server API stable across renders.
+      const runtimeEnvironments = { ...window.api.runtimeEnvironments, list: async () => [] }
+      window.api = Object.assign(Object.create(window.api), { runtimeEnvironments })
+      window.dispatchEvent(new Event('fixture-open-settings'))
+    })
+    const nav = page.locator(shell.sidebar)
+    await expect(nav).toBeVisible()
+    const navShell = {
+      ...shell,
+      header: '[data-settings-card] > :first-child',
+      search: '[data-settings-sidebar] [role="combobox"]',
+      tips: '[data-settings-sidebar] button:has(> [data-slot="weight-stable-label"]):not([data-settings-nav-item])',
+      ...navItems
+    }
+    for (const [label, id, toggle] of panes) {
+      const link = nav
+        .locator('button')
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .first()
+      await measure(info, `Navigate ${label}`, link, navShell)
+      const section = page.locator(`[data-settings-section="${id}"]`)
+      await expect(section).toBeVisible()
+      if (id === 'general') {
+        const check = section.getByRole('button', { name: 'Check', exact: true })
+        await measure(info, 'Check for updates', check, {
+          ...shell,
+          scroll: profile.scroll,
+          control: '[data-settings-section="general"] div[class*="container/about-status"]'
+        })
+      }
+      if (toggle) {
+        const control = section.getByRole('switch', { name: toggle, exact: true })
+        const checked = await control.getAttribute('aria-checked')
+        const selector = `[role="switch"][aria-label="${toggle}"]`
+        await measure(info, `Toggle ${toggle}`, control, {
+          ...shell,
+          scroll: profile.scroll,
+          heading: '[data-settings-page-heading]',
+          control: selector,
+          row: `[data-settings-section="${id}"] :has(> ${selector})`
+        })
+        expect.soft(await control.getAttribute('aria-checked'), toggle).not.toBe(checked)
+      }
+    }
   })
-  const nav = page.locator(shell.sidebar)
-  await expect(nav).toBeVisible()
-  for (const [label, id, toggle] of panes) {
-    const link = nav
-      .locator('button')
-      .filter({ has: page.getByText(label, { exact: true }) })
-      .first()
-    await measure(info, `Navigate ${label}`, link, shell)
-    const section = page.locator(`[data-settings-section="${id}"]`)
-    await expect(section).toBeVisible()
-    if (id === 'general') {
-      const check = section.getByRole('button', { name: 'Check', exact: true })
-      await measure(info, 'Check for updates', check, {
-        ...shell,
-        scroll: profile.scroll,
-        control: '[data-settings-section="general"] div[class*="container/about-status"]'
-      })
-    }
-    if (toggle) {
-      const control = section.getByRole('switch', { name: toggle, exact: true })
-      const checked = await control.getAttribute('aria-checked')
-      const selector = `[role="switch"][aria-label="${toggle}"]`
-      await measure(info, `Toggle ${toggle}`, control, {
-        ...shell,
-        scroll: profile.scroll,
-        heading: '[data-settings-page-heading]',
-        control: selector,
-        row: `[data-settings-section="${id}"] :has(> ${selector})`
-      })
-      expect.soft(await control.getAttribute('aria-checked'), toggle).not.toBe(checked)
-    }
-  }
-})
+}
 
 test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ page }, info) => {
   await openDesktop(page, 'bots/BotSidebarDisclosure:fullWindow')
   const chat = {
     transcript: '[data-native-chat-scroll]',
     composer: '[data-composer-field] [data-native-chat-dock-pinned]',
-    status: '[data-knotport-status-bar]',
+    status: '[data-status-strip]',
     rail: '[data-app-rail-item="account"]'
   }
   const button = (name: string | RegExp) =>
@@ -249,8 +279,7 @@ test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ pa
     'Copy message',
     'Model and effort',
     'Chat settings',
-    'Refresh rate limits',
-    'Terminals, ports, and remote hosts'
+    'Control center'
   ]) {
     if (name === 'Copy message') {
       await page.locator('[data-native-chat-message-author="agent"]').last().hover()
@@ -270,9 +299,10 @@ test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ pa
   await measure(info, 'Account menu', page.locator(chat.rail), chat)
   await page.keyboard.press('Escape')
   for (const name of ['Connectors', 'History', /^Files /, /^Home, /, 'Bot settings…']) {
-    await measure(info, `Panel ${String(name)}`, button(name), {
-      ...chat,
-      header: '.right-sidebar-header-no-drag button'
+    const anchors = { ...chat, header: '.right-sidebar-header-no-drag button' }
+    // Only the open tab spells out its name.
+    await measure(info, `Panel ${String(name)}`, button(name), anchors, undefined, {
+      freeWidth: ['header']
     })
   }
   for (const name of ['Dream', 'Mute notifications', 'Task complete']) {
@@ -311,3 +341,228 @@ test('connector consent preserves chat while updating the offer', async ({ page 
   await measure(info, 'Connector disconnect', disconnect, chat)
   await expect(connect).toBeVisible()
 })
+
+const CONTROLS = 'settings/form-controls/settings-shared-controls'
+const LANES = 'ui/scroll-lanes'
+
+/** Every match of `selector` as its own anchor, labelled in the page so each stays the same element. */
+async function everyAnchor(page: Page, name: string, selector: string) {
+  const count = await page.locator(selector).evaluateAll((elements, label) => {
+    elements.forEach((element, index) => element.setAttribute(`data-anchor-${label}`, `${index}`))
+    return elements.length
+  }, name)
+  expect(count, selector).toBeGreaterThan(0)
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [
+      `${name}-${index}`,
+      `[data-anchor-${name}="${index}"]`
+    ])
+  )
+}
+
+for (const theme of FIXTURE_THEMES) {
+  test(`picking a segment or a tab moves no other in the ${theme} theme`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, `${CONTROLS}:controls`, theme)
+    for (const [name, control, item] of [
+      ['plain', '[data-segments="plain"] [role="radiogroup"]', '[role="radio"]'],
+      ['equal', '[data-segments="equal"] [role="radiogroup"]', '[role="radio"]'],
+      ['icons', '[data-segments="icons"] [role="radiogroup"]', '[role="radio"]'],
+      ['tabs', '[role="tablist"]', '[role="tab"]']
+    ]) {
+      const items = page.locator(`${control} > ${item}`)
+      const count = await items.count()
+      const anchors = Object.fromEntries(
+        Array.from({ length: count }, (_, index) => [
+          `item-${index + 1}`,
+          `${control} > :nth-child(${index + 1})`
+        ])
+      )
+      // The first item is picked already, so end on it.
+      for (const index of [...Array(count).keys()].map((step) => (step + 1) % count)) {
+        await measure(
+          info,
+          `${theme} ${name} ${index + 1}`,
+          items.nth(index),
+          { control, ...anchors },
+          undefined,
+          { includeRecentInput: true }
+        )
+        await expect(items.nth(index)).toHaveAttribute(
+          name === 'tabs' ? 'aria-selected' : 'aria-checked',
+          'true'
+        )
+      }
+    }
+  })
+
+  test(`the settings list keeps every label in place in the ${theme} theme`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, `${CONTROLS}:navigation`, theme)
+    const item = (id: string) => `[data-settings-nav-item="${id}"]`
+    const ids = ['agents', 'appearance', 'workspace-cleanup', 'terminal']
+    const anchors = Object.fromEntries(
+      ids.flatMap((id) => [
+        [id, item(id)],
+        [`${id}-label`, `${item(id)} [data-slot="weight-stable-label"]`]
+      ])
+    )
+    const progress = page.locator('[data-workspace-cleanup-progress]')
+    const list = {
+      ...anchors,
+      progress: '[data-workspace-cleanup-progress]',
+      badge: `${item('terminal')} [data-slot="status-badge"]`
+    }
+    for (const id of ['appearance', 'workspace-cleanup', 'terminal', 'agents']) {
+      await measure(info, `${theme} open ${id}`, page.locator(item(id)), list)
+      await expect(page.locator(item(id))).toHaveAttribute('aria-current', 'page')
+    }
+    // A cleanup run starts, counts from 9 to 10 of 12, and ends beside its own entry.
+    const next = page.locator('[data-step="cleanup"]')
+    await expect(progress).toHaveAttribute('aria-hidden', 'true')
+    for (const count of ['0/12', '9/12', '10/12', null]) {
+      await measure(info, `${theme} cleanup ${count}`, next, list)
+      await (count
+        ? expect(progress).toHaveText(count)
+        : expect(progress).toHaveAttribute('aria-hidden', 'true'))
+    }
+  })
+
+  test(`late errors, values and host names push nothing in the ${theme} theme`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, `${CONTROLS}:controls`, theme)
+    const rows = await everyAnchor(page, 'row', '[data-settings-row]')
+    const labels = {
+      website: '[data-settings-row]:has([aria-label="Website"]) label',
+      handle: '[data-settings-row]:has([aria-label="Handle"]) label'
+    }
+    const error = page.locator('[data-step="error"]')
+    for (const shown of [true, false]) {
+      await measure(info, `${theme} error ${shown}`, error, { ...rows, ...labels })
+      await expect(page.getByRole('alert')).toHaveCount(shown ? 2 : 0)
+    }
+    const values = await everyAnchor(page, 'value', '[data-settings-row-value]')
+    await expect(page.locator('[data-settings-row][aria-busy="true"]')).toHaveCount(1)
+    await measure(info, `${theme} values`, page.locator('[data-step="value"]'), {
+      ...rows,
+      ...values
+    })
+    await expect(page.getByText('3 env, 2 secrets')).toBeVisible()
+    const picker = page.getByRole('combobox', { name: 'Host' })
+    const host = page.locator('[data-step="host"]')
+    for (const name of ['Mini', 'A build machine with a name that never fits']) {
+      await measure(info, `${theme} host ${name}`, host, {
+        picker: '[data-host-header] [role="combobox"]',
+        next: '[data-step="host"]'
+      })
+      await expect(picker).toHaveText(name)
+    }
+  })
+}
+
+for (const theme of FIXTURE_THEMES) {
+  test(`a panel whose code is still loading has its full height in the ${theme} theme`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, `${CONTROLS}:lazyPanels`, theme)
+    for (const [panel, module, open, settled] of [
+      ['emoji', 'RepositoryIconEmojiPicker', '[role="tab"]:last-child', '.EmojiPickerReact'],
+      [
+        'terminal',
+        'OnboardingInlineCommandTerminal',
+        'button:first-child',
+        '[aria-label="ZCode sign-in terminal"]'
+      ]
+    ]) {
+      const scene = page.locator(`[data-lazy="${panel}"]`)
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let requested = false
+      await page.route(`**/${module}*`, async (route) => {
+        requested = true
+        await held
+        await route.continue()
+      })
+      // Pointing at the control starts the download; pressing it shows the placeholder.
+      await scene.locator(open).first().hover()
+      await expect.poll(() => requested, { message: `${panel} preloads` }).toBe(true)
+      await scene.locator(open).first().click()
+      await expect(scene.locator('[data-slot="skeleton"], [role="status"]').first()).toBeVisible()
+      await expect(scene.locator(settled)).toHaveCount(0)
+      // Let the slide that opens the panel end, so only the arrival is measured.
+      await scene.evaluate((element) =>
+        Promise.allSettled(
+          element
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map((animation) => animation.finished)
+        )
+      )
+      const recording = await recordAsync(
+        info,
+        `${panel} arrives`,
+        page,
+        { scene: `[data-lazy="${panel}"]`, after: `[data-lazy="${panel}"] [data-after]` },
+        async () => {
+          release()
+          await expect(scene.locator(settled)).toBeVisible({ timeout: 60_000 })
+        }
+      )
+      expect.soft(recording.error).toBe('')
+      const metrics = geometryMetrics(recording)
+      // The emoji library lays out its own categories twice inside its fixed box, which Chromium counts.
+      expect
+        .soft(panel === 'emoji' ? { ...metrics, cls: 0 } : metrics, `${panel} arrives`)
+        .toEqual(ZERO_SHIFT)
+    }
+  })
+
+  testWithScrollbars(
+    `a shared scroller that starts to overflow keeps its column in the ${theme} theme`,
+    async ({ page }, info) => {
+      for (const [name, scroller] of [
+        ['dialog', '[data-slot="dialog-content"]'],
+        ['disclosure', '.max-h-44'],
+        ['statusDisclosure', '.max-h-44'],
+        ['popover', '[data-slot="popover-content"]'],
+        ['menu', '[data-slot="dropdown-menu-content"]'],
+        ['submenu', '[data-slot="dropdown-menu-sub-content"]'],
+        ['contextMenu', '[data-slot="context-menu-content"]'],
+        ['workspaceDetails', '[data-slot="hover-card-content"]'],
+        ['peek', '[data-slot="hover-card-content"]'],
+        ['rowDetails', '[data-slot="hover-card-content"]'],
+        // A select's viewport hides its scrollbar, so nothing may take room beside the options.
+        ['select', '[data-radix-select-viewport]'],
+        ['selectBelow', '[data-radix-select-viewport]'],
+        ['settingsRows', '[data-settings-scroller]'],
+        ['searchResults', '.scroll-stable']
+      ]) {
+        await openDesktop(page, `${LANES}:${name}`, theme)
+        await showScrollbarLanes(page)
+        const row = name === 'searchResults' ? '#lane-option-1' : '[data-lane-row="1"]'
+        await expect(page.locator(row)).toBeVisible()
+        const recording = await recordAsync(info, name, page, { row }, () =>
+          page.evaluate(() => window.dispatchEvent(new Event('fixture-fill-rows')))
+        )
+        const list = page.locator(scroller).first()
+        await (name.startsWith('select')
+          ? expect(page.locator('[data-slot="select-content"]')).toHaveCSS('overflow-y', 'hidden')
+          : expectScrollbarsTakeRoom(list))
+        expect(
+          await page
+            .locator(scroller)
+            .first()
+            .evaluate((el) => el.scrollHeight > el.clientHeight),
+          `${name} overflows`
+        ).toBe(true)
+        const { maxWidthDelta } = geometryMetrics(recording)
+        expect(maxWidthDelta, name).toBe(0)
+      }
+    }
+  )
+}

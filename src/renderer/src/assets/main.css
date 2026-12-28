@@ -1967,6 +1967,56 @@ body[data-modal-overlay-open]
   }
 }
 
+/* Keep the scrollbar's lane while a list still fits, so its rows never narrow once it overflows. Overlay
+   scrollbars take no lane. `-both` mirrors the lane for centred content such as a dialog. */
+@utility scroll-stable {
+  scrollbar-gutter: stable;
+}
+
+@utility scroll-stable-both {
+  scrollbar-gutter: stable both-edges;
+}
+
+/* A label whose weight changes with selection takes the width of its boldest weight all the time. The
+   label is an element, since bare text cannot share the grid cell; its text repeats in `data-label`.
+   Use WeightStableLabel (ui/weight-stable-label.tsx) rather than these classes alone. */
+@utility weight-reserve {
+  display: inline-grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  &::after {
+    content: attr(data-label) / '';
+    grid-area: 1 / 1;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    font-weight: var(--weight-reserve, 600);
+  }
+}
+
+/* `weight-reserve` for a label that may wrap: the boldest weight's line count is reserved too. */
+@utility weight-reserve-block {
+  display: grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  &::after {
+    content: attr(data-label) / '';
+    grid-area: 1 / 1;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+    font-weight: var(--weight-reserve, 600);
+  }
+}
+
 /* Why: a fixed 8px custom lane on every platform. It doubles as the right inset that keeps cards off
    the resize seam (matching the 8px left inset), and since it is always reserved, rows never change
    width when a list starts or stops overflowing. Custom bars draw no track or arrow buttons, so a

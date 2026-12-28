@@ -137,7 +137,7 @@ export function SettingsSearchResultsList({
   return (
     <div
       onScroll={onScroll}
-      className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-3 pt-1 pb-4"
+      className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek px-3 pt-1 pb-4"
     >
       {searchResults.length > 0 ? (
         <div

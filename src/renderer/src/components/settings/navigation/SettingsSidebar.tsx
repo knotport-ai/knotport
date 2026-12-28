@@ -28,6 +28,7 @@ import { SettingsSearchField, SettingsSearchResultsList } from './SettingsSideba
 import { SettingsSetupGuideNavRow } from './SettingsSetupGuideNavRow'
 import { SETTINGS_SIDEBAR_WIDTH } from './settings-sidebar-width'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 
 type NavSection = {
   id: string
@@ -270,7 +271,7 @@ export function SettingsSidebar({
         <div
           ref={navScrollRef}
           onScroll={handleListScroll}
-          className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-3 pt-1 pb-4"
+          className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek px-3 pt-1 pb-4"
         >
           <div className="space-y-2">
             {generalGroups.map((group) => (
@@ -289,6 +290,7 @@ export function SettingsSidebar({
                         <button
                           key={section.id}
                           aria-current={isActive ? 'page' : undefined}
+                          data-settings-nav-item={section.id}
                           data-current={isActive ? 'true' : undefined}
                           onClick={() => onSelectSection(section.id)}
                           className={navItemClassName(isActive)}
@@ -301,7 +303,9 @@ export function SettingsSidebar({
                           ) : (
                             <Icon strokeWidth={1.65} className="size-4 shrink-0" />
                           )}
-                          <span className="min-w-0 wrap-anywhere">{section.title}</span>
+                          <WeightStableLabel block className="min-w-0 wrap-anywhere">
+                            {section.title}
+                          </WeightStableLabel>
                           {section.id === 'workspace-cleanup' ? (
                             <WorkspaceCleanupNavProgress />
                           ) : null}

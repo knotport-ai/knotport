@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AdvancedPane } from '../advanced/AdvancedPane'
 import { ExperimentalPane } from '../advanced/ExperimentalPane'
 import { SettingsSection } from '../section-layout/SettingsSection'
@@ -59,7 +60,15 @@ export function renderDevSettingsSection(
       searchEntries={navigation.getSectionSearchEntries('dev')}
     >
       {DevToolsPane && view.isSectionMounted('dev') ? (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            // The pane's two groups, at their own heights.
+            <div className="space-y-7">
+              <Skeleton shape="panel" style={{ height: 375 }} />
+              <Skeleton shape="panel" style={{ height: 95 }} />
+            </div>
+          }
+        >
           <DevToolsPane />
         </Suspense>
       ) : null}
