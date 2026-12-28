@@ -22,9 +22,12 @@ import { useNativeChatVisualOwner } from '@/components/native-chat/media/visuals
 
 /** Read full output from its owning host on request; keep expansion state independent of live revisions. */
 export function NativeChatToolOutput({
-  body
+  body,
+  failed: stepFailed = false
 }: {
   body: NativeChatToolResultBlock
+  /** The step failed, so what it said reads as the error. */
+  failed?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const owner = useNativeChatVisualOwner()
@@ -90,14 +93,14 @@ export function NativeChatToolOutput({
         data-native-chat-step-text=""
         data-native-chat-code-content
         className={cn(
-          'max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-chat-code-surface p-2 font-mono text-chat-code scrollbar-sleek',
-          body.isError ? 'text-destructive' : 'text-chat-foreground'
+          'max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-chat-code scrollbar-sleek',
+          stepFailed ? 'text-chat-process-failed' : 'text-chat-process-strong'
         )}
       >
         {full ? full.head : expanded ? body.output : truncateToolDetail(body.output)}
       </pre>
       {partial ? (
-        <p className="text-xs text-chat-foreground-faint">
+        <p className="text-xs text-chat-process">
           {t(
             'components.native-chat.tool.fullOutputPartial',
             NATIVE_CHAT_TOOL_OUTPUT_COPY.partial,
@@ -117,7 +120,7 @@ export function NativeChatToolOutput({
             {t('components.native-chat.tool.showFullOutput', 'Show full output')}
           </Button>
           {failed ? (
-            <span className="text-xs text-chat-foreground-faint">
+            <span className="text-xs text-chat-process">
               {t('components.native-chat.tool.fullOutputFailed', "Couldn't load the full output.")}
             </span>
           ) : null}

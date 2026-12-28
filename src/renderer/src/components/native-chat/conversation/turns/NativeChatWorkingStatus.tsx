@@ -18,7 +18,6 @@ import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lif
 import { NativeChatStatusLabel } from './NativeChatStatusLabel'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 
-/** 1.5x this line's 12px label. */
 const LINE_LOADER_SIZE = 18
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -80,7 +79,9 @@ function resolveDisplayStepLabel(
   return trimmed
 }
 
-/** Run the clock beneath the prompt; after settlement its duration toggles turn details. */
+/** The turn's time, above its steps and reply: it counts while the turn runs, then says how long it
+ *  took in the same place and toggles the steps. A bot's picture and the words after it stand on the
+ *  steps' own icon and text columns. */
 export function NativeChatWorkingStatus({
   bot,
   pendingLabel,
@@ -96,7 +97,6 @@ export function NativeChatWorkingStatus({
   beforeStep,
   joinsBelow = false,
   compact = false,
-  atFoot = false,
   loader
 }: {
   bot?: BotChatIdentity | null
@@ -120,8 +120,6 @@ export function NativeChatWorkingStatus({
   joinsBelow?: boolean
   /** Compact 12px density for Group chat & 1:1 People DM working rows. */
   compact?: boolean
-  /** The ended turn's line at its foot, in the live line's own size. */
-  atFoot?: boolean
   /** Leads the line, where no other line of the same turn carries the loader. */
   loader?: AgentLoaderState
 }): React.JSX.Element {
@@ -159,17 +157,18 @@ export function NativeChatWorkingStatus({
           : 'done')
   // `tabular-nums`: the live clock reflows its own label every second otherwise.
   const className = cn(
-    'flex items-center gap-1 text-chat-foreground-faint tabular-nums',
-    atFoot ? 'text-sm leading-relaxed' : 'text-xs leading-[1.42]',
-    atFoot && key === 'failedAfter' && 'text-destructive',
-    compact ? 'min-h-5' : 'min-h-6',
+    'flex items-center gap-1 tabular-nums',
+    compact
+      ? 'min-h-5 text-xs leading-[1.42] text-chat-foreground-faint'
+      : 'min-h-6 text-sm leading-relaxed text-chat-process',
     !actions && joinsBelow && '-mb-2'
   )
   const caret =
     workedSeconds != null && onToggleExpanded ? (
       <ChevronRight
+        strokeWidth={1.5}
         className={cn(
-          'size-3.5 transition-transform motion-reduce:transition-none',
+          'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
           expanded && 'rotate-90'
         )}
         aria-hidden="true"
@@ -181,12 +180,12 @@ export function NativeChatWorkingStatus({
   )
   const trimmedStep = active ? resolveDisplayStepLabel(stepLabel, localizedWorking) : null
   const identity = bot ? (
-    <span role="img" aria-label={bot.name} className="mr-1 shrink-0">
+    <span role="img" aria-label={bot.name} className="mr-0.5 shrink-0">
       <BotTurnAvatar
         bot={bot}
         state={avatarState}
         thinking={active && trimmedStep === null}
-        className="size-4.5 text-2xs"
+        className="size-4 text-2xs"
       />
     </span>
   ) : null
@@ -200,16 +199,14 @@ export function NativeChatWorkingStatus({
         />
       ) : null}
       {identity}
-      {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
+      {bot?.showName ? <span className="mr-0.5 text-chat-foreground">{bot.name}</span> : null}
       <span className={cn(compact && 'shrink-0 whitespace-nowrap')}>
         <NativeChatStatusLabel label={label} duration={duration} settled={!active} />
       </span>
       {beforeStep}
       {trimmedStep ? (
         <>
-          <span aria-hidden className="text-chat-foreground-faint">
-            ·
-          </span>
+          <span aria-hidden>·</span>
           <span data-native-chat-step-label="" className="truncate">
             {trimmedStep}
           </span>
@@ -226,7 +223,7 @@ export function NativeChatWorkingStatus({
         data-native-chat-turn-status="settled"
         className={cn(
           className,
-          'w-full text-left hover:text-chat-foreground-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+          'w-full rounded-md text-left transition-colors hover:text-chat-process-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
         )}
         aria-label={bot ? `${bot.name}, ${label}, ${detailsLabel}` : detailsLabel}
         aria-expanded={expanded}

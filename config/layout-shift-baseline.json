@@ -164,7 +164,6 @@
     "components/native-chat/host-access": 1,
     "components/native-chat/kp-ui": 4,
     "components/native-chat/session/options/controls": 1,
-    "components/native-chat/tools/tasks": 1,
     "components/new-workspace/project-selection": 2,
     "components/new-workspace/run-target": 2,
     "components/people": 1,

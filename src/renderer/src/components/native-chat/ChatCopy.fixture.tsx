@@ -17,7 +17,7 @@ type ChatCopyScene = {
   messages: Pick<NativeChatMessage, 'role' | 'blocks'>[]
   working?: boolean
   copyOnSelect?: boolean
-  /** How long the first message's turn took; its reply then ends in a line that says so. */
+  /** How long the first message's turn took; a line above its reply then says so. */
   workedSeconds?: number
 }
 

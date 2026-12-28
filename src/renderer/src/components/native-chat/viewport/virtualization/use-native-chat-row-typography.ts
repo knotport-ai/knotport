@@ -6,7 +6,9 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 
 export function useNativeChatRowTypography(
   contentRef: RefObject<HTMLDivElement | null>,
-  enabled = true
+  enabled = true,
+  /** Runs start open on every step, which their rows' estimates allow for. */
+  everyStep = false
 ) {
   const [columnWidthPx, setColumnWidthPx] = useState<number | null>(null)
   const commitWidth = useCallback((width: number | null) => {
@@ -27,8 +29,8 @@ export function useNativeChatRowTypography(
   // The `can-hover` variant's query: earlier replies reveal their actions where it matches.
   const noHover = !useMediaQuery('(hover: hover)')
   const typography = useMemo(
-    () => ({ lineHeightPx, charsPerLine, spacingScale, noHover }),
-    [lineHeightPx, charsPerLine, spacingScale, noHover]
+    () => ({ lineHeightPx, charsPerLine, spacingScale, noHover, everyStep }),
+    [lineHeightPx, charsPerLine, spacingScale, noHover, everyStep]
   )
   return { measureContent, typography }
 }

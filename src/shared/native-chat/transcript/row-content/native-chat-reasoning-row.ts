@@ -3,6 +3,7 @@
 import { isRootAgentJournalItem } from '../../../agent-session/journal/agent-session-journal-producer'
 import { deriveNativeChatRowContent, nativeChatRowRendersContent } from './native-chat-row-content'
 import { formatNativeChatDuration } from '../turns/native-chat-turn-status'
+import { clipAtWord } from '../../../text/surrogate-safe-text-slice'
 import type { NativeChatMessage } from '../../native-chat-types'
 
 /** An open reasoning block and the text it has so far. */
@@ -47,6 +48,42 @@ export function nativeChatReasoningDisclosureKey(messageId: string): string {
   return `reasoning:${messageId}`
 }
 
+const MAX_REASONING_SUMMARY_LENGTH = 120
+
+/** A thought in one plain line: its headline, else its first sentence. Null when it holds no word or
+ *  number, so a thought the provider kept to itself takes no row. */
+export function nativeChatReasoningSummary(markdown: string): string | null {
+  for (let start = 0; start <= markdown.length;) {
+    const lineEnd = markdown.indexOf('\n', start)
+    const end = lineEnd === -1 ? markdown.length : lineEnd
+    const line = markdown.slice(start, end)
+    start = end + 1
+    const text = line
+      .replace(/^\s*(?:#{1,6}|[-*+>]|\d+[.)])(?:\s+|$)/, '')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/`/g, '')
+      // Emphasis goes, also one still arriving; a lone `*` between numbers multiplies them.
+      .replace(/(\*{1,3})([^\s*](?:[^*]*[^\s*])?)\1/g, '$2')
+      .replace(/(^|[^\w*)\]])\*+(?=[^\s*])/g, '$1')
+      .trim()
+    if (/[\p{L}\p{N}]/u.test(text)) {
+      const sentence = /^.+?(?:[.!?](?=\s|$)|[\u3002\uff01\uff1f])/u.exec(text)?.[0] ?? text
+      return clipAtWord(sentence.replace(/[.\u3002]$/u, ''), MAX_REASONING_SUMMARY_LENGTH)
+    }
+  }
+  return null
+}
+
+/** Whether a row has anything to show for itself: a thought without a word or number does not. */
+export function nativeChatThoughtDraws(
+  message: Pick<NativeChatMessage, 'role' | 'blocks'>
+): boolean {
+  return (
+    message.role !== 'reasoning' ||
+    nativeChatReasoningSummary(deriveNativeChatRowContent(message.blocks).markdown) !== null
+  )
+}
+
 export type NativeChatReasoningHeadline =
   /** From a host that kept no lifecycle, or not yet ended: nothing is claimed. */
   | { kind: 'reasoning' }
@@ -57,14 +94,7 @@ export type NativeChatReasoningHeadline =
 /** `live`: the row is drawn inside its working turn or working subagent. */
 export function nativeChatReasoningHeadline(
   message: Pick<NativeChatMessage, 'state' | 'completedAt' | 'timestamp'>,
-  {
-    live,
-    printedAsStep = false
-  }: {
-    live: boolean
-    /** Shown among a turn's timed steps, so it states the seconds the status line did, `0s` included. */
-    printedAsStep?: boolean
-  }
+  { live }: { live: boolean }
 ): NativeChatReasoningHeadline {
   // Not ended yet, so it claims no past tense.
   if (message.state === undefined || (live && message.state !== 'completed')) {
@@ -81,7 +111,7 @@ export function nativeChatReasoningHeadline(
   return {
     kind: 'thoughtFor',
     duration: formatNativeChatDuration(
-      Math.max(printedAsStep ? 0 : 1, (message.completedAt - message.timestamp) / 1000)
+      Math.max(1, (message.completedAt - message.timestamp) / 1000)
     )
   }
 }

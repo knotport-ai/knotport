@@ -43,7 +43,10 @@ export function BotGroupVirtualizedTimeline({
   sessions,
   onStop,
   onReply,
-  scrollMessageToTop
+  scrollMessageToTop,
+  expandedTurnIds,
+  onToggleTurn,
+  readerAtEnd
 }: {
   /** Where rows start now, for the room's timeline drum. */
   rowStartsRef?: Ref<ConversationTranscriptWindow['readRowStarts']>
@@ -62,6 +65,10 @@ export function BotGroupVirtualizedTimeline({
   onStop: (botId?: string) => void
   onReply: (botId: string) => void
   scrollMessageToTop: (element: HTMLElement) => void
+  /** The turns whose steps the room keeps open, by operation. */
+  expandedTurnIds: ReadonlySet<string>
+  onToggleTurn: (operationId: string) => void
+  readerAtEnd: () => boolean
 }): React.JSX.Element {
   const getItemKey = useCallback(
     (index: number) => messages[index]?.id ?? String(index),
@@ -116,6 +123,9 @@ export function BotGroupVirtualizedTimeline({
           onStop={onStop}
           onReply={onReply}
           scrollMessageToTop={scrollMessageToTop}
+          expanded={expandedTurnIds.has(turn.operationId)}
+          onToggleExpanded={onToggleTurn}
+          readerAtEnd={readerAtEnd}
         />
       ))}
       {message.remoteAsks?.map((ask) => (

@@ -41,3 +41,22 @@ export function chooseNativeChatExpanded(
   }
   return next
 }
+
+/** Remembers which turn an opened run belongs to, or forgets a closed one. */
+export function noteNativeChatOpenedRun(
+  current: ReadonlyMap<string, string>,
+  { runId, turnKey, open }: { runId: string; turnKey: string; open: boolean }
+): ReadonlyMap<string, string> {
+  if (open ? current.get(runId) === turnKey : !current.has(runId)) {
+    return current
+  }
+  const next = new Map(current)
+  next.delete(runId)
+  if (open) {
+    next.set(runId, turnKey)
+    if (next.size > MAX_EXPANDED_KEYS) {
+      next.delete(next.keys().next().value!)
+    }
+  }
+  return next
+}

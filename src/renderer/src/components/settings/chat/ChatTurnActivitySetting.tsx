@@ -1,11 +1,17 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   nativeChatShowsCiResultLines,
-  nativeChatShowsTurnDiffSummary
+  nativeChatShowsTurnDiffSummary,
+  nativeChatStepDensity,
+  type NativeChatStepDensity
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { useAppStore } from '../../../store/index'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
-import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSegmentedControl,
+  SettingsSwitchRow
+} from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../search/settings-search'
 import {
@@ -14,7 +20,8 @@ import {
 } from './chat-turn-activity-search'
 import { useTranslate } from '../../../i18n/use-translate'
 
-/** What a turn did, shown under its reply: each switch also has a Hide on its card. */
+/** What a turn did: how its steps show above the reply, and what shows under it, where each switch
+ *  also has a Hide on its card. */
 export function ChatTurnActivitySetting({
   settings,
   updateSettings,
@@ -35,6 +42,34 @@ export function ChatTurnActivitySetting({
   const ciResultLinesShown = nativeChatShowsCiResultLines(settings)
   return (
     <SettingsGroup id="chat-turn-activity" title={getChatTurnActivityTitle(t)}>
+      <SearchableSetting
+        {...entries.stepDensity}
+        id={entries.stepDensity.targetSectionId}
+        forceVisible={forceVisible}
+        className="max-w-none"
+      >
+        <SettingsRow
+          label={entries.stepDensity.title}
+          description={entries.stepDensity.description}
+          control={
+            <SettingsSegmentedControl<NativeChatStepDensity>
+              ariaLabel={entries.stepDensity.title}
+              value={nativeChatStepDensity(settings)}
+              options={[
+                {
+                  value: 'summary',
+                  label: t('components.settings.nativeChat.stepDensitySummary', 'Summary')
+                },
+                {
+                  value: 'every-step',
+                  label: t('components.settings.nativeChat.stepDensityEveryStep', 'Show every step')
+                }
+              ]}
+              onChange={(density) => updateSettings({ nativeChatStepDensity: density })}
+            />
+          }
+        />
+      </SearchableSetting>
       <SearchableSetting
         {...entries.turnDiffs}
         id={entries.turnDiffs.targetSectionId}

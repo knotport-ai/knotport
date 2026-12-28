@@ -111,6 +111,16 @@ export class BotGroupTranscriptRows {
     }
   }
 
+  /** The turn whose row this is, by its operation's id. */
+  ownerOf = (messageId: string): string | undefined => {
+    for (const [owner, messages] of this.byOwner) {
+      if (messages.some((entry) => entry.id === messageId)) {
+        return owner
+      }
+    }
+    return undefined
+  }
+
   messageCopyText = (messageId: string): string | null => {
     for (const messages of this.byOwner.values()) {
       const message = messages.find((entry) => entry.id === messageId)

@@ -1,7 +1,9 @@
 // Derive success independently of live activity: no active call does not prove success, and collapsed headers must expose failures.
 
 import { agentJournalToolCallLifecycle } from '../../agent-session/journal/agent-journal-tool-call-lifecycle'
+import { nativeChatSearchFoundNothing } from './native-chat-empty-search'
 import { selectActiveToolCall } from './native-chat-tool-activity'
+import { pairToolBlocks } from './native-chat-tool-pairs'
 import type { NativeChatBlock } from '../native-chat-types'
 
 export type NativeChatToolRunOutcome = {
@@ -21,15 +23,15 @@ export function nativeChatToolRunOutcome(
   let interruptedCallCount = 0
   let errorResultCount = 0
   let hasRunningCall = false
-  for (const block of blocks) {
-    if (block.type === 'tool-call') {
-      const lifecycle = agentJournalToolCallLifecycle(block)
-      failedStateCount += lifecycle === 'failed' ? 1 : 0
-      interruptedCallCount += lifecycle === 'interrupted' ? 1 : 0
-      hasRunningCall ||= lifecycle === 'running'
-    } else if (block.type === 'tool-result') {
-      errorResultCount += block.isError === true ? 1 : 0
+  for (const { call, result } of pairToolBlocks(blocks)) {
+    const lifecycle = call ? agentJournalToolCallLifecycle(call) : null
+    interruptedCallCount += lifecycle === 'interrupted' ? 1 : 0
+    hasRunningCall ||= lifecycle === 'running'
+    if (call && nativeChatSearchFoundNothing(call, result)) {
+      continue
     }
+    failedStateCount += lifecycle === 'failed' ? 1 : 0
+    errorResultCount += result?.isError === true ? 1 : 0
   }
   // Structured lanes carry both signals for one failure; legacy lanes carry only the result.
   const failedCallCount = Math.max(failedStateCount, errorResultCount)

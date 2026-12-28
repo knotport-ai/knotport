@@ -13,6 +13,28 @@ export const getChatTurnActivityTitle = (t: Translate = translate): string =>
 export const getChatTurnActivityEntriesByKey = createLocalizedCatalog(
   () =>
     ({
+      stepDensity: {
+        targetSectionId: 'chat-step-density',
+        title: translate('components.settings.nativeChat.stepDensityTitle', 'Agent steps'),
+        description: translate(
+          'components.settings.nativeChat.stepDensityCopy',
+          'Summary shows one line for each run of steps, and folds them as a turn finishes. Show every step lists them all, and keeps the last turn open until the next one begins.'
+        ),
+        keywords: [
+          ...translateSearchKeyword(
+            'components.settings.nativeChat.stepDensitySearchToolCalls',
+            'tool calls'
+          ),
+          ...translateSearchKeyword(
+            'components.settings.nativeChat.stepDensitySearchCommands',
+            'commands'
+          ),
+          ...translateSearchKeyword(
+            'components.settings.nativeChat.stepDensitySearchCollapse',
+            'collapse'
+          )
+        ]
+      },
       turnDiffs: {
         targetSectionId: NATIVE_CHAT_TURN_DIFF_SETTING_SECTION_ID,
         title: translate('components.settings.nativeChat.turnDiffsTitle', 'Turn diffs'),

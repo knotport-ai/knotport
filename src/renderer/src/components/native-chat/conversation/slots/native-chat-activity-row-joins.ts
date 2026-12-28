@@ -9,6 +9,7 @@ import {
 } from '../../../../../../shared/native-chat/transcript/events/native-chat-activity-rows'
 import {
   NATIVE_CHAT_ROW_GAP_PX,
+  nativeChatMetricsDrawOnlyWork,
   nativeChatMetricsDrawProse,
   nativeChatMetricsEndOnWork,
   nativeChatRowContentMetrics,
@@ -62,27 +63,51 @@ export function nativeChatSlotEndsOnBar(slot: NativeChatMessageSlot): boolean {
   )
 }
 
-/** Whether, in an open turn, the slot ends on work right above a reply's words: one block ends there. */
-function endsWorkAboveReply(
+/** Whether the slot's own row is the last thing it draws, so what follows meets that row. */
+function endsOnRow(slot: NativeChatMessageSlot): boolean {
+  return (
+    slot.drawsMessage &&
+    slot.receipt === undefined &&
+    // A bar above the row leaves it ending on the row; one under the message ends it on the bar.
+    (slot.status === undefined || slot.statusAbove === true) &&
+    slot.turnDiff === undefined &&
+    slot.openedPullRequests === undefined
+  )
+}
+
+/** Whether, in an open turn, work meets a reply's words between the two rows: one block ends there. */
+function wordsMeetWork(
   slot: NativeChatMessageSlot,
   next: NativeChatMessageSlot,
   typography: NativeChatRowTypography | undefined
 ): boolean {
+  if (!endsOnRow(slot)) {
+    return false
+  }
+  const above = nativeChatRowContentMetrics(slot.message, typography)
+  const below = nativeChatRowContentMetrics(next.message, typography)
+  return nativeChatMetricsEndOnWork(above)
+    ? nativeChatMetricsDrawProse(below)
+    : nativeChatMetricsDrawProse(above) && nativeChatMetricsDrawOnlyWork(below)
+}
+
+/** Whether the transcript's last drawn row is work or its turn's bar, which the live line under it
+ *  sits the small gap from. */
+export function nativeChatFootJoinsAbove(
+  last: NativeChatTranscriptSlot | undefined,
+  typography: NativeChatRowTypography | undefined
+): boolean {
   return (
-    slot.drawsMessage &&
-    slot.receipt === undefined &&
-    // A bar above the work leaves it ending on the work; one under the message ends it on the bar.
-    (slot.status === undefined || slot.statusAbove === true) &&
-    slot.turnDiff === undefined &&
-    slot.openedPullRequests === undefined &&
-    nativeChatMetricsEndOnWork(nativeChatRowContentMetrics(slot.message, typography)) &&
-    nativeChatMetricsDrawProse(nativeChatRowContentMetrics(next.message, typography))
+    last?.kind === 'message' &&
+    (nativeChatSlotEndsOnBar(last) ||
+      (endsOnRow(last) &&
+        nativeChatMetricsEndOnWork(nativeChatRowContentMetrics(last.message, typography))))
   )
 }
 
 /** Marks each drawn turn row followed by another assistant/reasoning step in the same turn
  *  (`continuesTurn`), and of those the ones that still end a block (`endsBlock`): the person's
- *  prompt, a row ending on its bar, and in an open turn (`turnIsOpen`) the work right above its reply. */
+ *  prompt, a row ending on its bar, and in an open turn (`turnIsOpen`) words and work that meet. */
 export function markNativeChatTurnContinuations(
   slots: readonly NativeChatTranscriptSlot[],
   turnIsOpen: (turnKey: string) => boolean,
@@ -105,10 +130,40 @@ export function markNativeChatTurnContinuations(
       if (
         slot.message.role === 'user' ||
         nativeChatSlotEndsOnBar(slot) ||
-        (turnIsOpen(slot.turnKey) && endsWorkAboveReply(slot, next, typography))
+        (turnIsOpen(slot.turnKey) && wordsMeetWork(slot, next, typography))
       ) {
         slot.endsBlock = true
       }
+    }
+  }
+}
+
+/** How far the row under a continuing one is pulled up, as `-mb-2` draws it. */
+export const NATIVE_CHAT_CONTINUATION_PULL_PX = 8
+
+/** Whether the turn's next step sits the small gap below the slot. A row that holds its response's
+ *  actions keeps the gap whole, and so does one whose last part ends a block. */
+export function nativeChatSlotPullsNextUp(
+  slot: Pick<
+    NativeChatMessageSlot,
+    'continuesTurn' | 'endsBlock' | 'endsResponse' | 'activeTurnIsWorking'
+  >
+): boolean {
+  return (
+    slot.continuesTurn === true &&
+    slot.endsBlock !== true &&
+    !(slot.endsResponse === true && !slot.activeTurnIsWorking)
+  )
+}
+
+/** Shortens each continuing slot's estimate by what its row is drawn short of its height. */
+export function pullUpNativeChatTurnContinuations(
+  slots: readonly NativeChatTranscriptSlot[],
+  typography: NativeChatRowTypography | undefined
+): void {
+  for (const slot of slots) {
+    if (slot.kind === 'message' && nativeChatSlotPullsNextUp(slot)) {
+      slot.estimatedHeight -= NATIVE_CHAT_CONTINUATION_PULL_PX * (typography?.spacingScale ?? 1)
     }
   }
 }

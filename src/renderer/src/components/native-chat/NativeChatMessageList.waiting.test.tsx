@@ -136,15 +136,15 @@ it('keeps every row of a sent message in place while the host takes it and start
   const row = () => document.querySelector('[data-native-chat-message-author="user"]')
   const tail = () => document.querySelector('[data-native-chat-turn-activity]')
   const foot = () => document.querySelector('[data-native-chat-turn-foot="live"]')
-  const clock = () => foot()?.querySelector('[data-native-chat-step-seconds]')
+  const bar = () => document.querySelector('[data-native-chat-turn-status="active"]')
   // The first frame after Send, the host's receipt, then its running turn.
   const view = render(list('codex', [sent], false, sending))
-  const first = { row: row(), tail: tail(), foot: foot(), clock: clock() }
+  const first = { row: row(), tail: tail(), foot: foot(), bar: bar() }
   expect(first.row).toBeTruthy()
   expect(first.tail).toBeTruthy()
-  expect(first.clock?.textContent).toBe('0s')
-  // The status line is the turn's only one: no bar stands under the message to come or go.
-  expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
+  // The turn's time has its row under the message from the first frame, above the line at the foot.
+  expect(first.bar?.textContent).toBe('Working for 0s')
+  expect(first.foot!.compareDocumentPosition(first.bar!)).toBe(Node.DOCUMENT_POSITION_PRECEDING)
 
   const removed: Node[] = []
   const observer = new MutationObserver((records) => {
@@ -153,25 +153,24 @@ it('keeps every row of a sent message in place while the host takes it and start
   observer.observe(view.container, { childList: true, subtree: true })
   // The clock does not run until the host has the message.
   act(() => vi.advanceTimersByTime(4_000))
-  expect(clock()?.textContent).toBe('0s')
+  expect(bar()?.textContent).toBe('Working for 0s')
   for (const [isWorking, notices] of [
     [true, sending],
     [true, undefined]
   ] as const) {
     view.rerender(list('codex', [sent], isWorking, notices))
-    expect({ row: row(), tail: tail(), foot: foot(), clock: clock() }).toEqual(first)
-    expect(document.querySelector('[data-native-chat-turn-status]')).toBeNull()
-    expect(clock()?.textContent).toBe('0s')
+    expect({ row: row(), tail: tail(), foot: foot(), bar: bar() }).toEqual(first)
+    expect(bar()?.textContent).toBe('Working for 0s')
     expect(activity()).toBe('Waiting for Codex…')
   }
   removed.push(...observer.takeRecords().flatMap((record) => [...record.removedNodes]))
   observer.disconnect()
   expect(removed).toEqual([])
   act(() => vi.advanceTimersByTime(2_000))
-  expect(clock()?.textContent).toBe('2s')
+  expect(bar()?.textContent).toBe('Working for 2s')
 })
 
-it('drops the opening status line with a refused send, leaving no worked time', () => {
+it('drops the opening lines with a refused send, leaving no worked time', () => {
   const view = render(list('codex', [sent], false, sending))
   expect(document.querySelector('[data-native-chat-turn-foot]')).toBeTruthy()
   view.rerender(list('codex', [sent], false, new Map([[sent.id, { text: "Couldn't send" }]])))
@@ -221,13 +220,13 @@ it('waits on the agent for a queued message only once it is dispatched', () => {
   expect(activity()).toBe('Waiting for Claude…')
 })
 
-it('keeps waiting through system notes, and yields to live activity', () => {
+it('keeps waiting through system notes, and works once the agent does something', () => {
   const note = row('note', 'system', 'Retrying after a rate limit.')
   const view = render(list('claude', [sent, note], true))
   expect(activity()).toBe('Waiting for Claude…')
 
   view.rerender(list('claude', [sent], true, undefined, 'Reading parser.ts'))
-  expect(activity()).toBe('Reading parser.ts')
+  expect(activity()).toBe('Working…')
 })
 
 it('keeps a running turn Working when a later message failed or waits behind it', () => {

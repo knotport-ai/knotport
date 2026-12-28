@@ -204,3 +204,50 @@ test('copies only what was said across messages', async ({ page }) => {
     raw: '<p>Is the report ready?</p><p>Yes. See the file or <a href="https://example.com/r">the page</a>.</p><p>Thanks, sending it.</p>'
   })
 })
+
+for (const { turn, scene, line } of [
+  { turn: 'ended without steps', scene: { workedSeconds: 8 }, line: 'Worked for' },
+  { turn: 'is still running', scene: { working: true }, line: 'Working for' }
+]) {
+  test(`leaves out the time above the reply of a turn that ${turn}`, async ({ page }) => {
+    const chat = new ChatCopyPage(page)
+    await chat.open()
+    await chat.show([say('Is the report ready?', 'user'), say('Yes, it is.')], scene)
+    await expect(page.locator('[data-native-chat-turn-status]')).toContainText(line)
+    await chat.dragWords('Is the report ready?', 'Yes, it is.')
+    expect(await chat.nativeText()).toContain(line)
+    expect(await chat.copy()).toMatchObject({
+      taken: true,
+      text: 'Is the report ready?\n\nYes, it is.',
+      raw: '<p>Is the report ready?</p><p>Yes, it is.</p>'
+    })
+  })
+}
+
+test('leaves out the lines of an opened turn that say what its steps did', async ({ page }) => {
+  const chat = new ChatCopyPage(page)
+  await chat.open()
+  await chat.show(
+    [
+      say('Is the report ready?', 'user'),
+      say('Let me look.'),
+      {
+        role: 'assistant',
+        blocks: [
+          { type: 'tool-call', name: 'Bash', state: 'completed', input: { command: 'ls reports' } },
+          { type: 'tool-result', output: 'report.pdf' }
+        ]
+      },
+      say('Yes, it is.')
+    ],
+    { workedSeconds: 8 }
+  )
+  await page.locator('[data-native-chat-turn-status]').click()
+  await expect(page.locator('[data-native-chat-tool-run-state]')).toContainText('Ran 1 command')
+  await chat.dragWords('Is the report ready?', 'Yes, it is.')
+  expect(await chat.copy()).toMatchObject({
+    taken: true,
+    text: 'Is the report ready?\n\nLet me look.\n\nYes, it is.',
+    raw: '<p>Is the report ready?</p><p>Let me look.</p><p>Yes, it is.</p>'
+  })
+})

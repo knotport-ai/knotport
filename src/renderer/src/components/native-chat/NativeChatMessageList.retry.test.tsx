@@ -204,7 +204,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
       )
     )
     expect(activityElement()?.textContent).toBe('Rate limited · retrying (2/5)')
-    // No delay means no countdown timer is scheduled, and a retry shows no step clock either.
+    // No delay means no countdown timer is scheduled.
     expect(vi.getTimerCount()).toBeLessThanOrEqual(baselineTimers)
 
     act(() => {
@@ -260,7 +260,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
         wireActivity({ turnId: TURN_ID, text: 'Drafting a response' }, BASE_TIME + 3_000)
       )
     )
-    expect(activityElement()?.textContent).toBe('Drafting a response')
+    expect(activityElement()?.textContent).toBe('Working…')
   })
 
   it('hides root retry rows stamped with liveRetryShown even after reopen, keeping older-host retry rows and terminal failure notices', () => {

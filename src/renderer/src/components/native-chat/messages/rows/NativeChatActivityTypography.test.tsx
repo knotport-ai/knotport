@@ -119,7 +119,7 @@ function foldedMailWithMarkdownBodies(): NativeChatMessage & {
 }
 
 describe('Option T3 chat activity & expanded detail card typography', () => {
-  it('unifies collapsed rows at 12px (text-xs leading-[1.42]) across update fold, mail, started, worked-for, and tidy-up rows', () => {
+  it('unifies collapsed rows at 12px (text-xs leading-[1.42]) across update fold, mail, started, and tidy-up rows', () => {
     const started = startedWorkerMessage()
     const folded = foldedMailWithMarkdownBodies()
     const singleMail = orchestrationMailFixture({ body: TASK_MARKDOWN })
@@ -159,11 +159,14 @@ describe('Option T3 chat activity & expanded detail card typography', () => {
     const foldedMailRow = container.querySelector('[data-testid="folded-mail"] .group\\/agent-row')!
     const startedRow = container.querySelector('[data-testid="started-card"] .group\\/agent-row')!
 
-    for (const row of [workedRow, foldRow, tidyRow, foldedMailRow, startedRow]) {
+    for (const row of [foldRow, tidyRow, foldedMailRow, startedRow]) {
       expect(row.className).toContain('text-xs')
       expect(row.className).toContain('leading-[1.42]')
       expect(row.className).not.toContain('text-sm')
     }
+    // The turn's time heads the reply, so it takes the steps' size and quiet ink rather than a note's.
+    expect(workedRow.className).toContain('text-sm')
+    expect(workedRow.className).toContain('text-chat-process')
   })
 
   it('renders expanded NativeChatAgentMessageCard with compact T3 container and activity Markdown scale', () => {

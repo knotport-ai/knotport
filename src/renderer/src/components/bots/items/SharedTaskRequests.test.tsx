@@ -238,7 +238,7 @@ describe('SharedTaskRequests cross-surface sync', () => {
     ).toBeNull()
     expect(within(container).queryByRole('button', { name: /Tasks/ })).toBeNull()
     expect(transcript.querySelector('[data-native-chat-window]')).toBeTruthy()
-    expect(transcript.textContent).toContain('Drafting a response')
+    expect(transcript.textContent).toContain('Working…')
     expect(container.querySelector('[data-shared-chat-request], [data-shared-question]')).toBeNull()
     // Two asks open a list over the pill; each row opens its own task.
     fireEvent.click(entry)

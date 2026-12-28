@@ -20317,10 +20317,7 @@
         "serverBusyRetryingIn": "서버 혼잡 · {{duration}} 후 재시도",
         "serverBusyRetryingAttempts": "서버 혼잡 · 재시도 중 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "서버 혼잡 · 재시도 중",
-        "waitingForApproval": "승인 대기 중",
-        "stepFailed": "이 단계가 실패했습니다",
-        "runningTools_one": "도구 {{count}}개 실행 중",
-        "runningTools_other": "도구 {{count}}개 실행 중"
+        "waitingForApproval": "승인 대기 중"
       },
       "jumpToLatest": "최신으로 이동",
       "newRowsAnnouncement": "자리를 비운 동안 새 메시지가 도착했습니다",
@@ -20843,7 +20840,6 @@
         "sendAll": "모두 보내기"
       },
       "thought": "생각함",
-      "thoughtForDuration": "{{duration}} 동안 생각함",
       "structuredSessionHostDeclined": "{{value0}}을(를) 터미널에서 열었습니다",
       "structuredSessionHostDeclinedDescription": "이 서버는 이 워크스페이스에서 {{value0}} 채팅을 실행할 수 없습니다.",
       "structuredSessionHostUnreachable": "{{value0}}에 연결할 수 없습니다",
@@ -22466,6 +22462,13 @@
         "ciResultLinesSearchChecks": "체크",
         "ciResultLinesSearchPr": "PR",
         "turnActivityTitle": "턴 활동",
+        "stepDensityTitle": "에이전트 단계",
+        "stepDensityCopy": "요약은 이어진 단계를 한 줄로 표시하고 턴이 끝나면 접습니다. 모든 단계 표시는 단계를 모두 나열하고 다음 턴이 시작될 때까지 마지막 턴을 펼쳐 둡니다.",
+        "stepDensitySummary": "요약",
+        "stepDensityEveryStep": "모든 단계 표시",
+        "stepDensitySearchToolCalls": "도구 호출",
+        "stepDensitySearchCommands": "명령",
+        "stepDensitySearchCollapse": "접기",
         "turnDiffsTitle": "턴 변경 사항",
         "turnDiffsCopy": "각 턴에서 변경한 파일을 줄 수와 함께 응답 아래에 표시합니다.",
         "turnDiffsSearchChangedFiles": "변경된 파일",

@@ -1,7 +1,9 @@
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { useAppStore } from '@/store'
+import { nativeChatStepDensity } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { memo, useCallback, useMemo } from 'react'
 import { createNativeChatMessageListProjection } from '../native-chat/conversation/projection/native-chat-message-list-projection'
 import { Reply, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -46,6 +48,7 @@ import { type BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-gr
 import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
 import { isQuietBotGroupWake } from '../../../../shared/bots/bot-group-quiet-wake'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
+import { isBotGroupTurnFinished, isBotGroupTurnWorking } from './use-bot-group-held-turns'
 const noItems: never[] = []
 export const BotGroupTurn = memo(function BotGroupTurn({
   hostId,
@@ -60,7 +63,10 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   roomLinks,
   roomRows,
   tabId,
-  isVisible
+  isVisible,
+  expanded,
+  onToggleExpanded,
+  readerAtEnd
 }: {
   /** The group's host, which runs its members. */
   hostId: ExecutionHostId
@@ -78,10 +84,14 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   onStop: (botId: string) => void
   onReply: (botId: string) => void
   scrollMessageToTop: (element: HTMLElement) => void
+  /** The room keeps the turn's steps open: it runs, or the reader has them so. */
+  expanded: boolean
+  onToggleExpanded: (operationId: string) => void
+  readerAtEnd: () => boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   useUiLanguageRevision()
-  const [expanded, setExpanded] = useState(false)
+  const everyStep = useAppStore((state) => nativeChatStepDensity(state.settings) === 'every-step')
   const allBots = useBots()
   const liveBot = useMemo(
     () => allBots.find((entry) => entry.hostId === hostId && entry.id === turn.botId) ?? null,
@@ -116,8 +126,8 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     (item) => item.clientMessageId === turn.operationId || item.queuedMessageId === turn.operationId
   )
   const queued = session?.queuedMessages.holds(turn.operationId)
-  const finished = turn.continuedBy !== undefined || turn.reply != null
-  const working = !finished && !turn.revoked && lifecycle?.state === 'running'
+  const finished = isBotGroupTurnFinished(turn)
+  const working = isBotGroupTurnWorking(turn, items)
   const rejection =
     (turn.error === undefined ? null : botCodedText(turn.error, turn.failure, t)) ??
     (submission?.dispatchState === 'rejected' ? submission.reason : null)
@@ -234,14 +244,14 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   )
   const context: NativeChatTranscriptRowContext = {
     runtimeContext: files?.runtimeContext,
-    expandSignal: false,
+    expandSignal: everyStep,
     revealedDiff: null,
     taskListPredecessors: new Map(),
     expandedTurnIds: expandedKeys,
-    onToggleExpandedTurn: () => setExpanded(!expanded),
+    onToggleExpandedTurn: onToggleExpanded,
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
-    readerAtEnd: () => true,
+    readerAtEnd,
     onRevealDiff: () => {},
     actionablePromptIds: session?.hostWork?.actionablePromptIds
   }
@@ -304,7 +314,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
             pendingLabel={pendingLabel}
             workedSeconds={membershipEnded || waiting || rejection ? 0 : status.workedSeconds}
             expanded={expanded}
-            onToggleExpanded={lifecycle ? () => setExpanded(!expanded) : undefined}
+            onToggleExpanded={lifecycle ? () => onToggleExpanded(turn.operationId) : undefined}
             actions={
               <>
                 {!turn.revoked && !rejection && (working || waiting) ? (

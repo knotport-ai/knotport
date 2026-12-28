@@ -14,6 +14,7 @@ import { NativeChatSubagentHead } from '../../subagents/NativeChatSubagentHead'
 import type { NativeChatTaskListPredecessors } from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list-history'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
+import { nativeChatSlotPullsNextUp } from '../../conversation/slots/native-chat-activity-row-joins'
 import { nativeChatBarDrawsJoin } from '../../conversation/slots/native-chat-turn-bar-joins'
 import type { NativeChatTimedRow } from '../../conversation/slots/native-chat-timed-rows'
 import type {
@@ -183,17 +184,12 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     )
   const row = (
     // The negative margin shortens the measured row, which is what moves the next one up: the
-    // agent's next step sits the small gap (8px) below. A row that holds its response's actions
-    // keeps the gap whole, and so does a row whose last part ends a block (`endsBlock`). So
-    // does a row the "New" line follows, so the line sits the same full gap below any row.
+    // agent's next step sits the small gap (8px) below. A row the "New" line follows keeps the gap
+    // whole, so the line sits the same full gap below any row.
     <div
       className={cn(
         'flex flex-col gap-4',
-        slot.continuesTurn &&
-          !slot.endsBlock &&
-          !(slot.endsResponse && !slot.activeTurnIsWorking) &&
-          !newRowsMarkerBelow &&
-          '-mb-2',
+        nativeChatSlotPullsNextUp(slot) && !newRowsMarkerBelow && '-mb-2',
         // Into the row gap (gap-4) all but the one-line rows' own gap (gap-1.5,
         // NATIVE_CHAT_ACTIVITY_ROW_GAP_PX).
         joinsActivityAbove && '-mt-2.5',

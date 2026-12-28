@@ -178,7 +178,8 @@ export function NativeChatImageAttachments({
   enablePreview: enablePreviewProp,
   localPreviews,
   stableOrder = false,
-  className
+  className,
+  tileClassName
 }: {
   blocks: NativeChatBlock[]
   runtimeContext?: RuntimeFileOperationArgs | null
@@ -187,6 +188,8 @@ export function NativeChatImageAttachments({
   localPreviews?: readonly string[]
   stableOrder?: boolean
   className?: string
+  /** Sizes each tile; 80px squares by default. */
+  tileClassName?: string
 }): React.JSX.Element | null {
   const enablePreview = enablePreviewProp ?? runtimeContext !== undefined
   const t = useTranslate()
@@ -308,6 +311,7 @@ export function NativeChatImageAttachments({
                 : false
             }
             onRemoteImageLoaded={markRemoteLoaded}
+            className={tileClassName}
             onOpen={() => {
               if (!(group.current && gallery?.tryOpen(group.current, image))) {
                 const viewableIndex = viewableImages.indexOf(image)

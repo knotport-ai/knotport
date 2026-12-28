@@ -203,3 +203,59 @@ it('charges the action row to the latest reply, and to earlier ones only where n
   // A subagent's sheet draws no action row, so its replies are not charged one.
   expect(estimateOf([ask, reply], { inSubagentSheet: true })).toBe(24)
 })
+
+const thought = (id: string, text: string) => say(id, 'reasoning', text)
+
+/** A working turn's slots, its rows drawn as the reader sees them live. */
+function liveSlots(rows: NativeChatMessage[], everyStep = false) {
+  return buildNativeChatTranscriptSlots({
+    typography: { ...DEFAULT_ROW_TYPOGRAPHY, everyStep },
+    messages: rows,
+    turnKeys: rows.map(() => 'ask'),
+    liveTurnKey: 'ask',
+    receipts: new Map(),
+    turnStatuses: { active: null, completedByTurn: {} },
+    turnDiffs: new Map(),
+    expandedTurnKeys: new Set(['ask']),
+    isWorking: true,
+    lifecycleWorking: false
+  })
+}
+const drawnLive = (rows: NativeChatMessage[]) =>
+  liveSlots(rows).flatMap((slot) =>
+    slot.kind === 'message' && slot.drawsMessage
+      ? [(slot.workRun ?? [slot.message]).map((message) => message.id)]
+      : []
+  )
+
+it('keeps the calls around a thought without words one run, and gives the thought no row', () => {
+  const [ask, build, , test] = messages
+  expect(drawnLive([ask!, build!, thought('blank', '…'), test!])).toEqual([
+    ['ask'],
+    ['build', 'test']
+  ])
+  expect(drawnLive([ask!, thought('blank', '  ')])).toEqual([['ask']])
+  // Words make it a step of the run, and a line of its own with no call beside it.
+  expect(drawnLive([ask!, build!, thought('words', 'Test it next.'), test!])).toEqual([
+    ['ask'],
+    ['build', 'words', 'test']
+  ])
+  expect(drawnLive([ask!, thought('words', 'Build it first.')])).toEqual([['ask'], ['words']])
+})
+
+it('builds again when a streamed thought first says something', () => {
+  const rows = (text: string) => [messages[0]!, thought('words', text)]
+  const blank = rows('')
+  const first = rows('Build')
+  expect(withStreamedRows(liveSlots(blank), blank, first)).toBeNull()
+  expect(withStreamedRows(liveSlots(first), first, rows('Build it first.'))).not.toBeNull()
+})
+
+it('charges a run one line, or each of its steps where every step shows', () => {
+  const rows = [messages[0]!, run('one', 'ls'), run('two', 'ls notes'), run('three', 'pnpm test')]
+  const heightOf = (everyStep: boolean) =>
+    liveSlots(rows, everyStep).find((slot) => slot.kind === 'message' && slot.message.id === 'one')!
+      .estimatedHeight
+  expect(heightOf(false)).toBe(24)
+  expect(heightOf(true)).toBe(24 + 6 + 3 * 28)
+})

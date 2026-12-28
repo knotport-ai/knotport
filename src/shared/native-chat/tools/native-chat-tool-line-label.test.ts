@@ -151,3 +151,22 @@ describe('Antigravity file reads', () => {
     ])
   })
 })
+
+describe("a command's description", () => {
+  it('is what the agent said it is for, in one line, and null when it said nothing', () => {
+    const input = { command: 'pnpm test dates', description: 'Check the date order' }
+    expect(row('Bash', input)).toMatchObject({
+      description: 'Check the date order',
+      fullCommand: 'pnpm test dates'
+    })
+    expect(row('Bash', { ...input, description: '  ' }).description).toBeNull()
+    expect(row('Bash', { command: 'pnpm test dates' }).description).toBeNull()
+    const long = row('Bash', { ...input, description: 'Check the order '.repeat(20) }).description
+    expect(long!.length).toBeLessThanOrEqual(121)
+  })
+
+  it('belongs to commands, not to a tool that only has a field of that name', () => {
+    const read = row('Read', { file_path: 'src/dates.ts', description: 'Read the dates' })
+    expect(read).toMatchObject({ description: null, target: 'dates.ts' })
+  })
+})

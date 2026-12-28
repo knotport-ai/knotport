@@ -21233,10 +21233,7 @@
         "serverBusyRetryingIn": "Sunucu meşgul · {{duration}} sonra yeniden deneniyor",
         "serverBusyRetryingAttempts": "Sunucu meşgul · yeniden deneniyor ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Sunucu meşgul · yeniden deneniyor",
-        "waitingForApproval": "Onay bekleniyor",
-        "stepFailed": "Bu adım başarısız oldu",
-        "runningTools_one": "{{count}} araç çalıştırılıyor",
-        "runningTools_other": "{{count}} araç çalıştırılıyor"
+        "waitingForApproval": "Onay bekleniyor"
       },
       "backgroundTasks": {
         "monitoring": "Arka plan görevleri izleniyor",
@@ -21714,7 +21711,6 @@
         "sendAll": "Tümünü gönder"
       },
       "thought": "Düşündü",
-      "thoughtForDuration": "{{duration}} boyunca düşündü",
       "explicitChatWsl": "Sohbet WSL'de kullanılamıyor. Ajanı bir terminalde açın.",
       "explicitChatSsh": "Sohbet SSH üzerinden kullanılamıyor. Ajanı bir terminalde açın.",
       "explicitChatWorkspaceAccess": "Knotport'nın bu çalışma alanı klasörünü açma izni yok. Klasörün izinlerini kontrol edip yeniden deneyin.",
@@ -23260,6 +23256,13 @@
         "openedPullRequestsCopy": "Her turda oluşturulan pull request’leri başlıkları ve satır sayılarıyla yanıtın altında gösterir.",
         "openedPullRequestsSearchCard": "pull request kartı",
         "turnActivityTitle": "Tur etkinliği",
+        "stepDensityTitle": "Ajan adımları",
+        "stepDensityCopy": "Özet, art arda gelen adımları tek satırda gösterir ve tur bitince daraltır. Her adımı göster, tüm adımları listeler ve son turu bir sonraki başlayana kadar açık tutar.",
+        "stepDensitySummary": "Özet",
+        "stepDensityEveryStep": "Her adımı göster",
+        "stepDensitySearchToolCalls": "araç çağrıları",
+        "stepDensitySearchCommands": "komutlar",
+        "stepDensitySearchCollapse": "daralt",
         "turnDiffsTitle": "Tur farkları",
         "turnDiffsCopy": "Her turun değiştirdiği dosyaları satır sayılarıyla yanıtın altında gösterir.",
         "turnDiffsSearchChangedFiles": "değişen dosyalar",

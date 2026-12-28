@@ -4,8 +4,8 @@ import { VIRTUALIZED_LIST_OVERSCAN } from '@/components/ui/virtualized-list'
 import type { NativeChatToolRunScroll } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import type { NativeChatToolRunRow } from './native-chat-tool-run-rows'
 
-/** A tool line's `min-h-6.5`; measured rows replace it. */
-const ROW_ESTIMATE_PX = 26
+/** A step's `min-h-6.5` and the 2px under it; measured rows replace it. */
+const ROW_ESTIMATE_PX = 28
 const estimateRowSize = (): number => ROW_ESTIMATE_PX
 
 export type NativeChatToolRunDrawnRow = { index: number; start: number; end: number }

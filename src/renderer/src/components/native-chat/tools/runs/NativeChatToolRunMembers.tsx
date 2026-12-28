@@ -142,7 +142,8 @@ export function NativeChatToolRunMembers<Member extends KeyedMember>({
       className={
         botUpdates
           ? "relative ml-1.75 pt-1 pl-3.5 before:absolute before:top-1.5 before:bottom-0.5 before:left-0 before:w-px before:rounded-full before:bg-chat-foreground/15 before:content-['']"
-          : 'relative ml-1.75 mt-0.5 border-l border-chat-divider pl-3.25'
+          : // A hairline under the run's icon, short of the first and last step; rows start past it.
+            "relative ml-3.75 pt-1.5 *:data-index:pb-0.5 before:absolute before:top-2.5 before:bottom-1.5 before:-left-[calc(var(--spacing)*1.875)] before:w-px before:bg-chat-process-guide before:content-['']"
       }
       data-native-chat-tool-run-members
       data-native-chat-bot-fold-children={botUpdates ? '' : undefined}

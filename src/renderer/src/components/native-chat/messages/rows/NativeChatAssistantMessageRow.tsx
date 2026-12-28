@@ -210,7 +210,9 @@ function toolRunProps(
     subagentGroups: content.subagentGroups,
     onOpenSubagent: props.onOpenSubagent,
     backgroundTasks: content.backgroundTasks,
-    followsProse: content.markdown.length > 0 || content.hasImages,
+    // A thought heading a run reads inside it.
+    followsProse:
+      props.message.role !== 'reasoning' && (content.markdown.length > 0 || content.hasImages),
     expandSignal: props.expandSignal,
     activeTurnIsWorking: props.activeTurnIsWorking,
     trailing: props.trailingRun,

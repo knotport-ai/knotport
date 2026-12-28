@@ -60,14 +60,18 @@ export type NativeChatWorkRunRow = {
   scope: string | undefined
 }
 
-/** Derive ascending run-member indexes: at least two members and one call. A lead can head but never join another run. */
-export function nativeChatWorkRunSpans(rows: readonly NativeChatWorkRunRow[]): number[][] {
+/** Derive ascending run-member indexes: at least two members and, unless `thoughtsAlone`, one call.
+ *  A lead can head but never join another run. */
+export function nativeChatWorkRunSpans(
+  rows: readonly NativeChatWorkRunRow[],
+  { thoughtsAlone = false }: { thoughtsAlone?: boolean } = {}
+): number[][] {
   const spans: number[][] = []
   let open: number[] = []
   let hasCall = false
   let scope: string | undefined
   const close = (): void => {
-    if (open.length > 1 && hasCall) {
+    if (open.length > 1 && (hasCall || thoughtsAlone)) {
       spans.push(open)
     }
     open = []

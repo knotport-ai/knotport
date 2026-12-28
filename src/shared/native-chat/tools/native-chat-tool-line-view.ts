@@ -5,6 +5,7 @@ import {
   type NativeChatToolResultBlock
 } from '../native-chat-types'
 import { diffFromToolCall } from './native-chat-diff'
+import { nativeChatCallExitCode, nativeChatSearchFoundNothing } from './native-chat-empty-search'
 import { toolWebSearchResults, type NativeChatWebSearchResult } from './native-chat-tool-identity'
 import {
   nativeChatToolLineLabel,
@@ -20,6 +21,8 @@ export type NativeChatToolLineView = {
   /** A lone result's first line, its row's only words. */
   resultPreview: string
   failed: boolean
+  /** The code a failed command exited with; null when it did not fail or states none. */
+  failedExitCode: number | null
   /** Link-safe hits only, so unsafe-only results do not open an empty panel. */
   results: NativeChatWebSearchResult[]
   hasDetail: boolean
@@ -36,11 +39,13 @@ export function nativeChatToolLineView(
   const body = call ? result : block.type === 'tool-result' ? block : undefined
   // A call the reader stopped was cut short, not failed.
   const lifecycle = call ? agentJournalToolCallLifecycle(call) : null
-  const failed = lifecycle === 'failed' || (lifecycle !== 'interrupted' && result?.isError === true)
+  const failed =
+    (lifecycle === 'failed' || (lifecycle !== 'interrupted' && result?.isError === true)) &&
+    !(call && nativeChatSearchFoundNothing(call, result))
   const results = call ? toolWebSearchResults(call.webSearchResults) : NO_SEARCH_RESULTS
   // An edit that has not landed has no output yet, but the change it proposes is worth opening.
   const hasDetail =
-    body !== undefined ||
+    (body !== undefined && (body.output.trim() !== '' || body.fullOutputItemId !== undefined)) ||
     label?.commandDetail != null ||
     results.length > 0 ||
     (call !== undefined && diffFromToolCall(call.name, call.input) !== null)
@@ -49,5 +54,7 @@ export function nativeChatToolLineView(
     const firstLine = body.output.trimStart().split('\n')[0]
     resultPreview = firstLine ? sliceAtCodeUnitLimit(firstLine, 80) : ''
   }
-  return { call, label, body, resultPreview, failed, results, hasDetail }
+  const failedExitCode =
+    call && failed && label?.command ? nativeChatCallExitCode(call, result) || null : null
+  return { call, label, body, resultPreview, failed, failedExitCode, results, hasDetail }
 }

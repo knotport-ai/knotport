@@ -21428,9 +21428,7 @@
         "serverBusyRetryingIn": "伺服器忙碌 · {{duration}}後重試",
         "serverBusyRetryingAttempts": "伺服器忙碌 · 正在重試 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "伺服器忙碌 · 正在重試",
-        "waitingForApproval": "等待核准",
-        "stepFailed": "此步驟失敗",
-        "runningTools_other": "正在執行 {{count}} 個工具"
+        "waitingForApproval": "等待核准"
       },
       "backgroundTasks": {
         "monitoring": "監控背景任務",
@@ -21897,7 +21895,6 @@
         "sendAll": "全部傳送"
       },
       "thought": "已思考",
-      "thoughtForDuration": "思考了 {{duration}}",
       "explicitChatWsl": "無法在 WSL 中使用聊天功能。請改在終端機中開啟代理程式。",
       "explicitChatWslAddHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請將該發行版新增為 WSL 主機（新增專案 → 新增遠端主機 → 新增 WSL 發行版）以便在那裡聊天，或在終端機中開啟代理程式。",
       "explicitChatWslMoveToHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請在 WSL 主機上執行此專案以便在那裡聊天，或在終端機中開啟代理程式。",
@@ -23450,6 +23447,13 @@
         "ciResultLinesSearchChecks": "檢查",
         "ciResultLinesSearchPr": "PR",
         "turnActivityTitle": "回合活動",
+        "stepDensityTitle": "代理程式步驟",
+        "stepDensityCopy": "「摘要」會將每段連續步驟顯示為一行，並在回合結束時收合；「顯示每一步」會列出所有步驟，並讓最近一個回合保持展開，直到下一個回合開始。",
+        "stepDensitySummary": "摘要",
+        "stepDensityEveryStep": "顯示每一步",
+        "stepDensitySearchToolCalls": "工具呼叫",
+        "stepDensitySearchCommands": "命令",
+        "stepDensitySearchCollapse": "收合",
         "turnDiffsTitle": "回合差異",
         "turnDiffsCopy": "在回覆下方顯示每個回合變更的檔案及行數。",
         "turnDiffsSearchChangedFiles": "已變更檔案",

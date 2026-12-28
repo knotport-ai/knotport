@@ -22,16 +22,6 @@ export type NativeChatSubagentHeadSlot = {
   estimatedHeight: number
 }
 
-/** The status of the turn whose line stands at the transcript's foot, once it has ended. */
-export type NativeChatFootTurnSlot = {
-  turnKey: string
-  status: NativeChatTurnStatus
-  /** Whether the turn hides anything when closed, so its line toggles. */
-  turnFolds: boolean
-  usageLimitProvider?: string
-  usageLimitTurnItemId?: string
-}
-
 export type NativeChatMessageSlot = {
   kind: 'message'
   message: NativeChatMessage
@@ -54,7 +44,7 @@ export type NativeChatMessageSlot = {
   leaving?: 'row' | 'bar'
   /** Fold prose/tools behind turn status while retaining work that outlives the turn. */
   folded: boolean
-  /** False when only turn chrome draws: empty/folded rows or reasoning owned by the live line. */
+  /** False when only turn chrome draws: empty or folded rows. */
   drawsMessage: boolean
   /** Whether this row's turn hides anything, so its status row offers a caret. */
   turnFolds: boolean

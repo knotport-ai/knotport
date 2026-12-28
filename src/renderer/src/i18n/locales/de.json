@@ -21223,10 +21223,7 @@
         "serverBusyRetryingIn": "Server ausgelastet · neuer Versuch in {{duration}}",
         "serverBusyRetryingAttempts": "Server ausgelastet · neuer Versuch ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Server ausgelastet · neuer Versuch",
-        "waitingForApproval": "Wartet auf Genehmigung",
-        "stepFailed": "Dieser Schritt ist fehlgeschlagen",
-        "runningTools_one": "{{count}} Werkzeug wird ausgeführt",
-        "runningTools_other": "{{count}} Werkzeuge werden ausgeführt"
+        "waitingForApproval": "Wartet auf Genehmigung"
       },
       "backgroundTasks": {
         "monitoring": "Hintergrundaufgaben werden überwacht",
@@ -21708,7 +21705,6 @@
         "sendAll": "Alle senden"
       },
       "thought": "Gedanke",
-      "thoughtForDuration": "{{duration}} nachgedacht",
       "explicitChatWsl": "Chat ist in WSL nicht verfügbar. Den Agenten stattdessen in einem Terminal öffnen.",
       "explicitChatWslAddHost": "Chat ist in einem unter Windows geöffneten WSL-Ordner nicht verfügbar. Die Distribution als WSL-Host hinzufügen (Projekt hinzufügen → Remote-Host hinzufügen → WSL-Distribution hinzufügen), um dort zu chatten, oder den Agenten in einem Terminal öffnen.",
       "explicitChatWslMoveToHost": "Chat ist in einem unter Windows geöffneten WSL-Ordner nicht verfügbar. Das Projekt auf einem WSL-Host ausführen, um dort zu chatten, oder den Agenten in einem Terminal öffnen.",
@@ -23250,6 +23246,13 @@
         "openedPullRequestsCopy": "Zeigt unter der Antwort die in jedem Durchgang erstellten Pull Requests mit Titeln und Zeilenzahlen an.",
         "openedPullRequestsSearchCard": "Pull-Request-Karte",
         "turnActivityTitle": "Durchgangsaktivität",
+        "stepDensityTitle": "Schritte des Agenten",
+        "stepDensityCopy": "„Übersicht“ zeigt eine Zeile pro Schrittfolge und klappt sie am Ende eines Durchgangs ein. „Jeden Schritt zeigen“ listet alle auf und lässt den letzten Durchgang offen, bis der nächste beginnt.",
+        "stepDensitySummary": "Übersicht",
+        "stepDensityEveryStep": "Jeden Schritt zeigen",
+        "stepDensitySearchToolCalls": "Tool-Aufrufe",
+        "stepDensitySearchCommands": "Befehle",
+        "stepDensitySearchCollapse": "einklappen",
         "turnDiffsTitle": "Durchgangsänderungen",
         "turnDiffsCopy": "Zeigt unter der Antwort die in jedem Durchgang geänderten Dateien mit Zeilenzahlen an.",
         "turnDiffsSearchChangedFiles": "geänderte Dateien",

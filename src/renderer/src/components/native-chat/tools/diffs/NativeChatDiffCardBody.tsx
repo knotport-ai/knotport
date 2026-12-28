@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { PostRenderPhase } from '@pierre/diffs'
 import { FileDiff, WorkerPoolContext, type FileDiffOptions } from '@pierre/diffs/react'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatEditFile } from '../../../../../../shared/native-chat/tools/native-chat-edit-model'
 import { NativeChatDiffView } from './NativeChatDiffView'
@@ -71,9 +72,12 @@ function labelRenderedDiff(host: HTMLElement, phase: PostRenderPhase, gapLabel: 
 
 /** Mounted only while a card is open, so collapsed cards build no diff and hold no workers. */
 export default function NativeChatDiffCardBody({
-  file
+  file,
+  className
 }: {
   file: NativeChatEditFile
+  /** Places the box under its card's words. */
+  className: string
 }): React.JSX.Element | null {
   // A highlighter that cannot load (a stale or offline web client) would never draw the rows.
   const highlighterFailed = useNativeChatDiffHighlighterFailed()
@@ -96,7 +100,7 @@ export default function NativeChatDiffCardBody({
   }
   if (highlighterFailed) {
     return (
-      <div className="ml-6 mt-1 max-h-72 overflow-auto scrollbar-sleek">
+      <div className={cn('max-h-72 overflow-auto scrollbar-sleek', className)}>
         <NativeChatDiffView
           lines={file.lines.map((line) =>
             line.kind === 'gap' ? { kind: 'meta', text: '⋯' } : { kind: line.kind, text: line.text }
@@ -110,7 +114,10 @@ export default function NativeChatDiffCardBody({
     <div
       data-native-chat-code-content
       tabIndex={0}
-      className="ml-6 mt-1 max-h-72 overflow-auto rounded-lg bg-chat-code-surface py-1 scrollbar-sleek focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className={cn(
+        'max-h-72 overflow-auto rounded-lg bg-chat-code-surface py-1 scrollbar-sleek focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        className
+      )}
     >
       <WorkerPoolContext value={pool}>
         <FileDiff fileDiff={converted.diff} options={options} style={DIFF_STYLE} />

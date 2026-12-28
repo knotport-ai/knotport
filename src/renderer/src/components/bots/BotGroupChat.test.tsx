@@ -84,6 +84,8 @@ vi.mock('./use-bot-transcript-follow', () => ({
     toolRunScroll: {},
     forwardedGesture: {},
     showJump: false,
+    readerAtEnd: () => true,
+    isFollowingEnd: () => true,
     jumpToLatest: vi.fn(),
     scrollMessageToTop: vi.fn()
   })
