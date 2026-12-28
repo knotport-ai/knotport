@@ -57,6 +57,8 @@ import {
 } from '../context-adapters/connector-policy-store'
 import { goalStoreFile } from '../bots/goals/goal-store-file'
 import type { GoalStoreRemote } from '../bots/goals/goal-store-ops'
+import { mcpEventStoreFile } from '../mcp-events/mcp-event-store-file'
+import type { McpEventStoreRemote } from '../mcp-events/mcp-event-store-ops'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 
 export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeamShare {
@@ -265,6 +267,11 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   /** Each bot's goals, findings and proposals, on this host. Per profile: a switch reads that one's. */
   get goals(): GoalStoreRemote {
     return this.botsDb.goals(goalStoreFile(getProfileUserDataPath()))
+  }
+
+  /** Events received from MCP servers, on this host. Per profile, as goals are. */
+  get mcpEvents(): McpEventStoreRemote {
+    return this.botsDb.mcpEvents(mcpEventStoreFile(getProfileUserDataPath()))
   }
 
   private readonly botJournal = journaledItemsNotice(this, (scope) =>
