@@ -20568,9 +20568,7 @@
         "serverBusyRetryingIn": "服务器繁忙 · {{duration}}后重试",
         "serverBusyRetryingAttempts": "服务器繁忙 · 正在重试 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "服务器繁忙 · 正在重试",
-        "waitingForApproval": "等待批准",
-        "stepFailed": "该步骤失败",
-        "runningTools_other": "正在运行 {{count}} 个工具"
+        "waitingForApproval": "等待批准"
       },
       "jumpToLatest": "跳到最新消息",
       "find": {
@@ -21074,7 +21072,6 @@
         "tooLongToSaveQuoted": "内容太长，无法保存。请缩短内容或移除引用。"
       },
       "thought": "已思考",
-      "thoughtForDuration": "思考了 {{duration}}",
       "structuredSessionHostDeclined": "已在终端中打开 {{value0}}",
       "structuredSessionHostDeclinedDescription": "此服务器无法在此工作区中运行 {{value0}} 聊天",
       "structuredSessionHostUnreachable": "无法连接到 {{value0}}",
@@ -22752,6 +22749,13 @@
         "openedPullRequestsCopy": "在回复下方显示每轮创建的拉取请求及其标题和行数",
         "openedPullRequestsSearchCard": "拉取请求卡片",
         "turnActivityTitle": "回合活动",
+        "stepDensityTitle": "智能体步骤",
+        "stepDensityCopy": "“摘要”把每段连续步骤显示为一行，并在回合结束时收起；“显示每一步”会列出全部步骤，并让最近一轮保持展开，直到下一轮开始。",
+        "stepDensitySummary": "摘要",
+        "stepDensityEveryStep": "显示每一步",
+        "stepDensitySearchToolCalls": "工具调用",
+        "stepDensitySearchCommands": "命令",
+        "stepDensitySearchCollapse": "收起",
         "turnDiffsTitle": "每轮更改",
         "turnDiffsCopy": "在回复下方显示每轮更改的文件及其行数",
         "turnDiffsSearchChangedFiles": "已更改文件",

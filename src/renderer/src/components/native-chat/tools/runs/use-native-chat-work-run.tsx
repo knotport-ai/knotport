@@ -43,6 +43,7 @@ function NativeChatWorkRunThought({
       message={current}
       markdown={deriveNativeChatRowContent(current.blocks).markdown}
       turnIsWorking={turnIsWorking}
+      asStep
     />
   )
 }
@@ -112,7 +113,12 @@ export function useNativeChatWorkRun(
     }
     return {
       blocks,
-      asides: { before, after: thoughtsAfter.map(thought) }
+      asides: {
+        before,
+        after: thoughtsAfter.map(thought),
+        thinking:
+          activeTurnIsWorking === true && thoughtsAfter.some(({ state }) => state !== 'completed')
+      }
     }
   }, [members, activeTurnIsWorking])
   const runReveal = useMemo(() => {

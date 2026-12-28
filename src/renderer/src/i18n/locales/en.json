@@ -25846,10 +25846,7 @@
         "workedFor": "Worked for {{value0}}",
         "working": "Working…",
         "workingFor": "Working for {{value0}}",
-        "waitingForApproval": "Waiting for approval",
-        "stepFailed": "That step failed",
-        "runningTools_one": "Running {{count}} tool",
-        "runningTools_other": "Running {{count}} tools"
+        "waitingForApproval": "Waiting for approval"
       },
       "stop": "Stop the agent",
       "structuredSessionHostDeclined": "Opened {{value0}} in a terminal",
@@ -25949,7 +25946,6 @@
         "unreadableReply": "Unreadable attachment reply. Try again."
       },
       "thought": "Thought",
-      "thoughtForDuration": "Thought for {{duration}}",
       "tidyUp": {
         "changes_one": "{{count}} change",
         "changes_other": "{{count}} changes",
@@ -26741,6 +26737,13 @@
         "turnDiffsCopy": "Shows the files each turn changed, with line counts, below the reply.",
         "turnDiffsSearchChangedFiles": "changed files",
         "turnDiffsSearchEdits": "edits",
+        "stepDensityTitle": "Agent steps",
+        "stepDensityCopy": "Summary shows one line for each run of steps, and folds them as a turn finishes. Show every step lists them all, and keeps the last turn open until the next one begins.",
+        "stepDensitySummary": "Summary",
+        "stepDensityEveryStep": "Show every step",
+        "stepDensitySearchToolCalls": "tool calls",
+        "stepDensitySearchCommands": "commands",
+        "stepDensitySearchCollapse": "collapse",
         "turnDiffsTitle": "Turn diffs",
         "usageLimitContinueCopy": "Knotport sends \"Continue where you left off. Retry with the same models you were using, including for subagents.\" when the limit resets. Applies to all chats with a known reset time.",
         "usageLimitContinueSearchLimit": "usage limit",

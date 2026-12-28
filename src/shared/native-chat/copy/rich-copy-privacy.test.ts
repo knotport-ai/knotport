@@ -44,7 +44,8 @@ describe('what stays behind although the page holds it', () => {
     ['a drawn button', '<div role="button">hidden</div>'],
     ['a menu', '<select><option>hidden</option></select>'],
     ['a drawing', '<svg><text>hidden</text></svg>'],
-    ['how long a turn took', '<div data-native-chat-turn-activity="true">hidden</div>'],
+    ['how long a turn took', '<div data-native-chat-turn-status="settled">hidden</div>'],
+    ['what a turn does now', '<div data-native-chat-turn-activity="true">hidden</div>'],
     ['code that runs', '<script>hidden</script><style>hidden</style>']
   ])('leaves out words that are %s', (_, part) => {
     const root = mountChat(reply(`<p>Before</p>${part}<p>After</p>`))

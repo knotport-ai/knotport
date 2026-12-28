@@ -17,9 +17,10 @@ const HIDDEN_SELECTOR = [
   '.select-none',
   '[data-native-chat-secret]',
   '[data-native-chat-find-skip]',
-  // How long a turn took or what it does now: a button where steps fold under it, a line elsewhere.
+  // How long a turn has taken, above its reply: a button where steps fold under it, a line elsewhere.
+  '[data-native-chat-turn-status]',
+  // What it does now, at its foot.
   '[data-native-chat-turn-activity]',
-  '[data-native-chat-step-seconds]',
   // Only what folds away: a link with a preview card says `closed` too.
   '[data-slot="collapse"][data-state="closed"]',
   '[data-slot="collapsible-content"][data-state="closed"]'

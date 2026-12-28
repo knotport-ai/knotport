@@ -3,6 +3,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { NATIVE_CHAT_STEP_DETAIL_CLASS } from '../lines/native-chat-step-row-classes'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import {
   diffNativeChatTaskLists,
@@ -52,7 +53,7 @@ function TaskRow({ task, label }: { task: NativeChatTask; label?: string }): Rea
     <li
       className={cn(
         'flex items-start gap-1.5',
-        task.status === 'in_progress' && 'font-medium text-chat-foreground-strong'
+        task.status === 'in_progress' && 'text-chat-process-strong'
       )}
     >
       <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -105,10 +106,11 @@ export function NativeChatTaskList({
   const completed = nativeChatCompletedTaskCount(list)
   const changes = previous ? diffNativeChatTaskLists(previous, list) : null
   return (
-    <div className="space-y-1 py-1 text-sm text-chat-foreground-faint">
-      <div className="flex items-center gap-1.5 text-xs text-chat-foreground-faint">
-        <ListChecks aria-hidden className="size-4 shrink-0" />
-        <span className="font-medium">{t('components.native-chat.taskList.title', 'Tasks')}</span>
+    <div className="pb-1 text-sm text-chat-process">
+      {/* One of an opened run's steps: its icon and words stand on theirs. */}
+      <div className="flex min-h-6.5 items-center gap-1.5 px-1.75">
+        <ListChecks aria-hidden strokeWidth={1.5} className="size-3.5 shrink-0" />
+        <span>{t('components.native-chat.taskList.title', 'Tasks')}</span>
         <span
           className="tabular-nums"
           aria-label={taskProgressLabel(completed, list.tasks.length, t)}
@@ -116,49 +118,49 @@ export function NativeChatTaskList({
           {completed}/{list.tasks.length}
         </span>
       </div>
-      {changes ? (
-        <>
-          {changes.length > 0 ? (
-            <ul className="space-y-1 py-1">
-              {changes.map((change, index) => (
-                <TaskRow
-                  key={`${change.kind}:${index}`}
-                  task={change.task}
-                  label={changeLabel(change, t)}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-chat-foreground-faint">
-              {t('components.native-chat.taskList.unchanged', 'Tasks unchanged')}
-            </p>
-          )}
-          <Collapsible open={fullList.open} onOpenChange={fullList.setOpen}>
-            <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                className="group flex items-center gap-1 rounded py-0.5 text-xs text-chat-foreground-faint hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {t('components.native-chat.taskList.showAll', 'Full task list')}
-                <ChevronRight
-                  aria-hidden
-                  className="size-3.5 transition-transform group-data-[state=open]:rotate-90"
-                />
-              </button>
-            </CollapsibleTrigger>
-            <CollapsibleContent animation="height">
-              <Checklist list={list} />
-            </CollapsibleContent>
-          </Collapsible>
-        </>
-      ) : (
-        <Checklist list={list} />
-      )}
-      {list.explanation ? (
-        <p className="whitespace-pre-wrap break-words text-xs text-chat-foreground-faint">
-          {list.explanation}
-        </p>
-      ) : null}
+      <div className={cn(NATIVE_CHAT_STEP_DETAIL_CLASS, 'space-y-1')}>
+        {changes ? (
+          <>
+            {changes.length > 0 ? (
+              <ul className="space-y-1 py-1">
+                {changes.map((change, index) => (
+                  <TaskRow
+                    key={`${change.kind}:${index}`}
+                    task={change.task}
+                    label={changeLabel(change, t)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs">
+                {t('components.native-chat.taskList.unchanged', 'Tasks unchanged')}
+              </p>
+            )}
+            <Collapsible open={fullList.open} onOpenChange={fullList.setOpen}>
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="group flex items-center gap-1 rounded py-0.5 text-xs hover:text-chat-process-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t('components.native-chat.taskList.showAll', 'Full task list')}
+                  <ChevronRight
+                    aria-hidden
+                    className="size-3.5 transition-transform group-data-[state=open]:rotate-90"
+                  />
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent animation="height">
+                <Checklist list={list} />
+              </CollapsibleContent>
+            </Collapsible>
+          </>
+        ) : (
+          <Checklist list={list} />
+        )}
+        {list.explanation ? (
+          <p className="whitespace-pre-wrap break-words text-xs">{list.explanation}</p>
+        ) : null}
+      </div>
     </div>
   )
 }

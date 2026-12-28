@@ -137,6 +137,8 @@ export function useBotTranscriptFollow({
     scrollerProps: { ...reader.scrollerProps, onScroll },
     toolRunScroll,
     showJump: scroll.showJump,
+    readerAtEnd: scroll.readerAtEnd,
+    isFollowingEnd: scroll.isFollowingEnd,
     jumpToLatest: scroll.scrollToBottom,
     leaveEnd: scroll.readerLeavesEnd,
     railWheel: reader.railWheel,

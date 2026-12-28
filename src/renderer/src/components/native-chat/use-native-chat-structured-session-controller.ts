@@ -68,10 +68,5 @@ export function structuredTranscriptState(
 export function structuredAwaitedPrompt(
   prompt: AgentJournalRenderItem | null
 ): NativeChatAwaitedPrompt | null {
-  return prompt
-    ? {
-        kind: prompt.body.kind === 'approval' ? 'approval' : 'question',
-        since: prompt.observedAt
-      }
-    : null
+  return prompt ? (prompt.body.kind === 'approval' ? 'approval' : 'question') : null
 }

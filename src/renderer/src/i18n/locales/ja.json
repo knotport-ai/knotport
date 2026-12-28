@@ -20088,9 +20088,7 @@
         "serverBusyRetryingIn": "サーバーが混雑中 · {{duration}}後に再試行",
         "serverBusyRetryingAttempts": "サーバーが混雑中 · 再試行中 ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "サーバーが混雑中 · 再試行中",
-        "waitingForApproval": "承認待ち",
-        "stepFailed": "このステップは失敗しました",
-        "runningTools_other": "{{count}} 個のツールを実行中"
+        "waitingForApproval": "承認待ち"
       },
       "jumpToLatest": "最新にジャンプ",
       "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",
@@ -20587,7 +20585,6 @@
         "sendAll": "すべて送信"
       },
       "thought": "考えました",
-      "thoughtForDuration": "{{duration}} 考えました",
       "structuredSessionHostDeclined": "{{value0}} をターミナルで開きました",
       "structuredSessionHostDeclinedDescription": "このサーバーはこのワークスペースで {{value0}} チャットを実行できません。",
       "structuredSessionHostUnreachable": "{{value0}} に接続できませんでした",
@@ -22183,6 +22180,13 @@
         "ciResultLinesSearchChecks": "チェック",
         "ciResultLinesSearchPr": "PR",
         "turnActivityTitle": "ターンのアクティビティ",
+        "stepDensityTitle": "Agent のステップ",
+        "stepDensityCopy": "「概要」では、連続するステップを 1 行にまとめ、ターンの終了時に折りたたみます。「すべてのステップを表示」では、すべてを一覧表示し、次のターンが始まるまで直前のターンを開いたままにします。",
+        "stepDensitySummary": "概要",
+        "stepDensityEveryStep": "すべてのステップを表示",
+        "stepDensitySearchToolCalls": "ツール呼び出し",
+        "stepDensitySearchCommands": "コマンド",
+        "stepDensitySearchCollapse": "折りたたむ",
         "turnDiffsTitle": "ターンの差分",
         "turnDiffsCopy": "各ターンで変更したファイルを行数とともに応答の下に表示します。",
         "turnDiffsSearchChangedFiles": "変更されたファイル",

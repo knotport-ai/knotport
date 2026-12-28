@@ -1,5 +1,6 @@
-// A turn's bar heads the block below it. Its work rows and a compaction row (which closes the turn
-// and draws its own short rules) sit the small gap under it; anything else keeps the block gap.
+// A turn's bar heads the block below it. The agent's own rows, its steps and its words alike, and a
+// compaction row (which closes the turn and draws its own short rules) sit the small gap under it, so
+// the reply stands where the steps did once they fold; anything else keeps the block gap.
 import { isNativeChatCompactionBoundary } from '../../../../../../shared/native-chat/native-chat-context-usage'
 import {
   type NativeChatRowTypography,
@@ -16,7 +17,7 @@ import { nativeChatSlotEndsOnBar } from './native-chat-activity-row-joins'
  *  the block gap less the small gap. */
 export const NATIVE_CHAT_TURN_BAR_JOIN_PULL_PX = 8
 
-/** Whether the slot's first drawn row is a compaction row or, in `turnKey`, a work row: a slot that
+/** Whether the slot's first drawn row is a compaction row or, in `turnKey`, the agent's own: a slot that
  *  opens with its own bar draws that bar above the row, unless `ownBar` asks about the slot whose bar that is. */
 function opensJoined(
   slot: NativeChatTranscriptSlot | undefined,
@@ -40,7 +41,8 @@ function opensJoined(
     slot.turnKey === turnKey &&
     slot.itemNotes === undefined &&
     slot.updates === undefined &&
-    nativeChatMetricsDrawOnlyWork(nativeChatRowContentMetrics(slot.message, typography))
+    (slot.message.role === 'assistant' ||
+      nativeChatMetricsDrawOnlyWork(nativeChatRowContentMetrics(slot.message, typography)))
   )
 }
 
@@ -59,8 +61,8 @@ export function nativeChatBarDrawsJoin(
   return !between.newRowsMarkerBelow && !between.timedRowsBelow
 }
 
-/** Sets `barJoinsBelow` on each slot whose turn bar is drawn directly above a work or compaction
- *  row: the bar above its own row, or the bar under a row whose next slot opens on one. The bar
+/** Sets `barJoinsBelow` on each slot whose turn bar is drawn directly above the turn's own or a
+ *  compaction row: the bar above its own row, or the bar under a row whose next slot opens on one. The bar
  *  pulls that row up close under it, so the slot's estimate is shortened by the same amount. */
 export function markNativeChatTurnBarJoins(
   slots: readonly NativeChatTranscriptSlot[],

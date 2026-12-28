@@ -23,7 +23,7 @@ function workRunRow(slot: NativeChatTranscriptSlot): NativeChatWorkRunRow {
   }
   return {
     member: slot.drawsMessage
-      ? // The live line owns the open thought.
+      ? // An open thought belongs to the run it came in.
         nativeChatWorkRunMember(slot.message, slot.receipt !== undefined, false)
       : null,
     draws: true,
@@ -73,7 +73,7 @@ export function nativeChatTranscriptWorkRuns(
   const rows = slots.map(workRunRow)
   const runAt = new Map<number, NativeChatMessageSlot[]>()
   const joined = new Set<number>()
-  for (const span of nativeChatWorkRunSpans(rows)) {
+  for (const span of nativeChatWorkRunSpans(rows, { thoughtsAlone: true })) {
     runAt.set(
       span[0]!,
       span.flatMap((index) => {

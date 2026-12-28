@@ -13,7 +13,6 @@ import {
 } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
 import { isNativeChatRowInLiveWorkingTurn } from '../../../../../../shared/native-chat/transcript/turns/native-chat-live-turn-membership'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
-import type { NativeChatFootTurnSlot } from './native-chat-transcript-slot-types'
 import type { NativeChatSideChatForkPoint } from '../../messages/actions/native-chat-side-chat-fork-point'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import { createNativeChatStreamedTranscript } from './native-chat-transcript-streamed-slots'
@@ -36,17 +35,17 @@ import {
   useNativeChatQuietTurnLeave
 } from '../turns/use-native-chat-quiet-turn-leave'
 
-/** Choose slots/activity together so reasoning shown by the activity line never also gets a transcript row. */
-
 const ALWAYS_DRAW_USAGE_LIMIT = (): boolean => true
 
 const NO_ROWS: readonly NativeChatMessage[] = []
+
+/** The transcript's slots, and what its live turn is doing now, read from the same rows. */
 export function useNativeChatTranscriptSlots({
   line,
   structureMessages,
   agentName,
   ...input
-}: Omit<NativeChatTranscriptSlotsInput, 'liveReasoningId' | 'workers' | 'usageLimitNoticeDraws'> & {
+}: Omit<NativeChatTranscriptSlotsInput, 'workers' | 'usageLimitNoticeDraws'> & {
   /** `messages` as of their last change other than a streaming reply's text, row for row. */
   structureMessages?: readonly NativeChatMessage[]
   agentName?: string
@@ -63,7 +62,6 @@ export function useNativeChatTranscriptSlots({
   slots: NativeChatTranscriptSlot[]
   forkPoint: NativeChatSideChatForkPoint | null
   liveLine: NativeChatLiveLine | null
-  footTurn: NativeChatFootTurnSlot | null
   botChat: boolean
   unfoldedForFind: boolean
 } {
@@ -172,8 +170,7 @@ export function useNativeChatTranscriptSlots({
     lifecycleWorking,
     subagentHeads,
     forkOffer,
-    timedRows,
-    footTurnKey
+    timedRows
   } = input
   const { tailRow, thinking, stopping = false, activityText, retry = null, waitingFor } = line
   const draws = tailRow === 'activity'
@@ -226,7 +223,6 @@ export function useNativeChatTranscriptSlots({
       working
     ]
   )
-  const liveReasoningId = liveLine?.reasoning?.message.id ?? null
   const [leavingTurnKeys, setLeavingTurnKeys] = useState(NO_LEAVING_TURNS)
   // Built from the saved rows, so a live window that only grows a reply rebuilds no structure.
   const saved = structureRows
@@ -245,8 +241,6 @@ export function useNativeChatTranscriptSlots({
       isWorking,
       lifecycleWorking,
       subagentHeads,
-      liveReasoningId,
-      footTurnKey,
       forkOffer,
       workers,
       leavingTurnKeys,
@@ -273,12 +267,10 @@ export function useNativeChatTranscriptSlots({
       usageLimitNoticeDraws,
       workers,
       expandedTurnKeys,
-      footTurnKey,
       imageSources,
       forkOffer,
       isWorking,
       lifecycleWorking,
-      liveReasoningId,
       liveTurnKey,
       openedPullRequests,
       receipts,
@@ -291,7 +283,7 @@ export function useNativeChatTranscriptSlots({
     ]
   )
   const [streamedTranscript] = useState(createNativeChatStreamedTranscript)
-  const { slots, forkPoint, footTurn, quietTurnKeys } = useMemo(
+  const { slots, forkPoint, quietTurnKeys } = useMemo(
     () => streamedTranscript(buildInput, saved, messages),
     [streamedTranscript, buildInput, saved, messages]
   )
@@ -302,5 +294,5 @@ export function useNativeChatTranscriptSlots({
     leaving: leavingTurnKeys,
     setLeaving: setLeavingTurnKeys
   })
-  return { slots, forkPoint, liveLine, footTurn, botChat, unfoldedForFind }
+  return { slots, forkPoint, liveLine, botChat, unfoldedForFind }
 }

@@ -69,6 +69,9 @@ function renderMemberTurn(state: 'running' | 'completed', words: string): HTMLEl
         onStop={() => {}}
         onReply={() => {}}
         scrollMessageToTop={() => {}}
+        expanded={false}
+        onToggleExpanded={() => {}}
+        readerAtEnd={() => true}
       />
     </TooltipProvider>
   ).container

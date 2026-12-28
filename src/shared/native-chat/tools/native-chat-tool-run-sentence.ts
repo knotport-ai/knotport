@@ -116,7 +116,14 @@ export type NativeChatToolRunSentenceWords = {
 /** The one line a run reads as: past tense once settled, present while live. */
 export function nativeChatToolRunSentence(
   blocks: readonly NativeChatBlock[],
-  { live = false }: { live?: boolean },
+  {
+    live = false,
+    namesLoneCommand = true
+  }: {
+    live?: boolean
+    /** A settled run of one shell call reads as that command rather than its count. */
+    namesLoneCommand?: boolean
+  },
   words: NativeChatToolRunSentenceWords
 ): string | null {
   const calls = blocks.filter(isToolCallBlock)
@@ -125,7 +132,7 @@ export function nativeChatToolRunSentence(
   }
   // Settled lone shell calls show their command instead of Ran 1 command. While live, commands stay in the adjacent preview;
   // keep header shape stable when another call arrives.
-  if (calls.length === 1 && !live) {
+  if (calls.length === 1 && !live && namesLoneCommand) {
     const command = toolInputCommand(calls[0].input)
     if (command !== null && command.length > 0) {
       return command

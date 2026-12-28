@@ -106,6 +106,16 @@
   --color-chat-foreground-strong: var(--chat-foreground-strong);
   --color-chat-foreground-faint: var(--chat-foreground-faint);
   --color-chat-hint: var(--chat-hint);
+  --color-chat-process: var(--chat-process);
+  --color-chat-process-strong: var(--chat-process-strong);
+  --color-chat-process-faint: var(--chat-process-faint);
+  --color-chat-process-surface: var(--chat-process-surface);
+  --color-chat-process-hover: var(--chat-process-hover);
+  --color-chat-process-guide: var(--chat-process-guide);
+  --color-chat-process-failed: var(--chat-process-failed);
+  --color-chat-process-failed-surface: var(--chat-process-failed-surface);
+  --color-chat-process-failed-pill: var(--chat-process-failed-pill);
+  --color-chat-process-added: var(--chat-process-added);
   --color-chat-unread: var(--chat-unread);
   --color-chat-user-surface: var(--chat-user-surface);
   --color-chat-user-border: var(--chat-user-border);
@@ -535,6 +545,11 @@
   --chat-strong-mix: 98%;
   --chat-faint-mix: 100%;
   --chat-hint-mix: 72%;
+  --chat-process-mix: 61%;
+  --chat-process-strong-mix: 78%;
+  --chat-process-faint-mix: 45%;
+  --chat-process-failed: #a64d57;
+  --chat-process-added: #467d5b;
   --chat-user-mix: 4%;
   /* The person's own bubble: this much accent over a near-canvas base. A custom theme or terminal
      palette turns the tint off (chat-bubble-tint.ts). */
@@ -847,6 +862,11 @@
   --chat-strong-mix: 98%;
   --chat-faint-mix: 83%;
   --chat-hint-mix: 67%;
+  --chat-process-mix: 59%;
+  --chat-process-strong-mix: 88%;
+  --chat-process-faint-mix: 48%;
+  --chat-process-failed: #d08e96;
+  --chat-process-added: #86b498;
   --chat-user-mix: 7%;
   /* Mostly a grey lift, with a trace of the accent. */
   --chat-user-tint-mix: 7%;
@@ -1760,6 +1780,29 @@ body[data-modal-overlay-open]
     var(--chat-foreground-faint) var(--chat-hint-mix),
     var(--chat-canvas)
   );
+  /* What the agent does on its way to a reply: the turn's time, its steps and their marks. A step
+     back from the words themselves; -strong under a pointer or once opened, -faint for the call a
+     running step is on. */
+  --chat-process: color-mix(
+    in srgb,
+    var(--chat-source-foreground) var(--chat-process-mix),
+    var(--chat-canvas)
+  );
+  --chat-process-strong: color-mix(
+    in srgb,
+    var(--chat-source-foreground) var(--chat-process-strong-mix),
+    var(--chat-canvas)
+  );
+  --chat-process-faint: color-mix(
+    in srgb,
+    var(--chat-source-foreground) var(--chat-process-faint-mix),
+    var(--chat-canvas)
+  );
+  --chat-process-surface: color-mix(in srgb, var(--chat-source-foreground) 3%, transparent);
+  --chat-process-hover: color-mix(in srgb, var(--chat-source-foreground) 3%, transparent);
+  --chat-process-guide: color-mix(in srgb, var(--chat-source-foreground) 8%, transparent);
+  --chat-process-failed-surface: color-mix(in srgb, var(--chat-process-failed) 5%, transparent);
+  --chat-process-failed-pill: color-mix(in srgb, var(--chat-process-failed) 10%, transparent);
   /* The accent every chat mark shares: the theme's link color, else the chosen app icon's accent. */
   --chat-accent: var(--text-link, var(--app-icon-accent, var(--callout-note)));
   --chat-accent-ink: var(--text-link, var(--app-icon-accent-ink, var(--callout-note)));
@@ -4361,13 +4404,13 @@ html.native-shell .app-layout {
   --native-chat-quiet-leave-top: calc(-16px * var(--chat-estimated-spacing-scale, 1));
 }
 
-/* A step a live turn just finished: its line opens to its height (300 ms, ease-out cubic) with the gap
+/* A run a live turn just began: its line opens to its height (300 ms, ease-out cubic) with the gap
    above it, and its words come in once there is room for them. Clipped only below, so a row that
    sits close under the one before it keeps its top. */
 @keyframes native-chat-step-open {
   from {
     grid-template-rows: 0fr;
-    margin-top: var(--native-chat-step-open-gap, 0);
+    margin-top: calc(-16px * var(--chat-estimated-spacing-scale, 1));
   }
   to {
     grid-template-rows: 1fr;
@@ -4391,41 +4434,6 @@ html.native-shell .app-layout {
   min-height: 0;
   clip-path: inset(-1rem -1rem 0);
   animation: native-chat-step-words 220ms 80ms ease backwards;
-}
-
-.native-chat-step-open[data-gap='row'] {
-  --native-chat-step-open-gap: calc(-16px * var(--chat-estimated-spacing-scale, 1));
-}
-
-.native-chat-step-open[data-gap='prose'] {
-  --native-chat-step-open-gap: calc(var(--spacing) * -2);
-}
-
-/* The foot's resting words sit a step back, so the band reads as light passing over them. */
-.native-chat-foot-label {
-  color: color-mix(in oklab, var(--chat-foreground) 74%, var(--chat-canvas));
-}
-
-/* The band paints letters from their background, which stand-ins cannot cover, so it rests while they play. */
-.native-chat-foot-label[data-native-chat-decode-host] {
-  background-image: none;
-  -webkit-text-fill-color: currentColor;
-}
-
-/* A stopped turn writes no mark: the loader fades (240 ms), then its place closes. */
-@keyframes native-chat-foot-loader-leave {
-  0%,
-  50% {
-    margin-inline-end: 0;
-  }
-  100% {
-    width: 0;
-    margin-inline-end: calc(var(--spacing) * -1.5);
-  }
-}
-
-.native-chat-foot-loader-leave {
-  animation: native-chat-foot-loader-leave 480ms ease-out forwards;
 }
 
 /* An approval rises above the composer (320 ms) and goes down once answered (220 ms), making its
@@ -4500,10 +4508,6 @@ html.native-shell .app-layout {
   .native-chat-approval-rise > *,
   .native-chat-approval-rise > * > * {
     animation: none;
-  }
-
-  .native-chat-foot-loader-leave {
-    display: none;
   }
 }
 

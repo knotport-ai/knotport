@@ -60,6 +60,8 @@ export type NativeChatToolLineLabel = {
   title: string
   command: boolean
   filePath: string | null
+  /** What the agent said a command is for, clipped to a line; null when it said nothing. */
+  description: string | null
   /** The whole command a command row ran; null when its input names none. */
   fullCommand: string | null
   /** The whole command, when the row had to shorten it. */
@@ -80,6 +82,8 @@ function phaseVerb<T extends NativeChatToolRowVerb>(
   }
   return phase.failed ? verbs.failed : null
 }
+
+const MAX_COMMAND_DESCRIPTION_LENGTH = 120
 
 const FINISHED_PLAN_STEP_STATUSES = new Set(['done', 'completed', 'skipped', 'failed'])
 
@@ -181,6 +185,7 @@ export function nativeChatToolLineLabel(
         title: target,
         command: false,
         filePath: null,
+        description: null,
         fullCommand: null,
         commandDetail: null,
         commandLanguage: null
@@ -193,6 +198,7 @@ export function nativeChatToolLineLabel(
       title: fallback.filePath ?? fallback.label,
       command: false,
       filePath: null,
+      description: null,
       fullCommand: null,
       commandDetail: null,
       commandLanguage: null
@@ -201,6 +207,7 @@ export function nativeChatToolLineLabel(
 
   const display = createToolInputDisplay(call.input)
   const phase = { running, completed, failed }
+  let description: string | null = null
   let fullCommand: string | null = null
   let commandDetail: string | null = null
   let commandLanguage: string | null = null
@@ -220,6 +227,11 @@ export function nativeChatToolLineLabel(
     target = fullCommand === null ? target : summarizeToolInput(fullCommand)
     title = fullCommand ?? target
     if (fullCommand !== null) {
+      description =
+        clipAtWord(
+          nativeChatToolInputText(call.input, 'description') ?? '',
+          MAX_COMMAND_DESCRIPTION_LENGTH
+        ) || null
       commandLanguage = nativeChatCommandLanguage(call.name, call.input)
       const plainCommand = nativeChatPlainCommandInput(call.input)
       if (plainCommand?.trim() === fullCommand) {
@@ -263,5 +275,15 @@ export function nativeChatToolLineLabel(
       })
     }
   }
-  return { verb, target, title, command, filePath, fullCommand, commandDetail, commandLanguage }
+  return {
+    verb,
+    target,
+    title,
+    command,
+    filePath,
+    description,
+    fullCommand,
+    commandDetail,
+    commandLanguage
+  }
 }

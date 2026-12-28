@@ -22440,12 +22440,7 @@
         "serverBusyRetryingAttempts": "Сервер занят · повтор ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Сервер занят · повтор",
         "waitingFor": "Ожидание агента {{agent}}…",
-        "waitingForApproval": "Ожидает одобрения",
-        "stepFailed": "Этот шаг завершился ошибкой",
-        "runningTools_one": "Выполняется {{count}} инструмент",
-        "runningTools_other": "Выполняется {{count}} инструмента",
-        "runningTools_few": "Выполняются {{count}} инструмента",
-        "runningTools_many": "Выполняются {{count}} инструментов"
+        "waitingForApproval": "Ожидает одобрения"
       },
       "backgroundTasks": {
         "monitoring": "Наблюдает за фоновыми задачами",
@@ -22980,7 +22975,6 @@
         "sendAll": "Отправить все"
       },
       "thought": "Размышлял",
-      "thoughtForDuration": "Размышлял {{duration}}",
       "explicitChatWsl": "Чат недоступен в WSL. Откройте агента в терминале.",
       "explicitChatWslAddHost": "Чат недоступен в папке WSL, открытой из Windows. Добавьте дистрибутив как сервер WSL («Добавить проект» → «Добавить удалённый сервер» → «Добавить дистрибутив WSL»), чтобы вести там чат, или откройте агента в терминале.",
       "explicitChatWslMoveToHost": "Чат недоступен в папке WSL, открытой из Windows. Запустите проект на сервере WSL, чтобы вести там чат, или откройте агента в терминале.",
@@ -24667,6 +24661,13 @@
         "ciResultLinesSearchChecks": "проверки",
         "ciResultLinesSearchPr": "PR",
         "turnActivityTitle": "Активность за ход",
+        "stepDensityTitle": "Шаги агента",
+        "stepDensityCopy": "«Сводка» показывает каждую серию шагов одной строкой и сворачивает её в конце хода. «Показывать каждый шаг» перечисляет все шаги и держит последний ход открытым, пока не начнётся следующий.",
+        "stepDensitySummary": "Сводка",
+        "stepDensityEveryStep": "Показывать каждый шаг",
+        "stepDensitySearchToolCalls": "вызовы инструментов",
+        "stepDensitySearchCommands": "команды",
+        "stepDensitySearchCollapse": "свернуть",
         "turnDiffsTitle": "Изменения за ход",
         "turnDiffsCopy": "Показывает под ответом файлы, изменённые за каждый ход, с количеством строк.",
         "turnDiffsSearchChangedFiles": "изменённые файлы",

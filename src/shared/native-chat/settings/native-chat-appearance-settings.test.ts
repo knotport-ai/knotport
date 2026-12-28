@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  nativeChatStepDensity,
   normalizeNativeChatAppearanceSettings,
   resetNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings
@@ -50,5 +51,19 @@ describe('native chat streaming text', () => {
     const chosen = normalizeNativeChatAppearanceSettings({ streamingText: 'off', fontSize: 15 })
     expect(chosen).toEqual({ streamingText: 'off', fontSize: 15 })
     expect(resetNativeChatAppearanceSettings(chosen)).toBeUndefined()
+  })
+})
+
+describe('how much of a run of steps shows', () => {
+  it('is the summary unless every step was asked for', () => {
+    expect(nativeChatStepDensity({ nativeChatStepDensity: 'every-step' })).toBe('every-step')
+    for (const settings of [
+      null,
+      {},
+      { nativeChatStepDensity: 'summary' },
+      { nativeChatStepDensity: 'compact' }
+    ]) {
+      expect(nativeChatStepDensity(settings)).toBe('summary')
+    }
   })
 })

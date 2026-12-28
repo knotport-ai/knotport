@@ -12,7 +12,6 @@ import {
   NATIVE_CHAT_USER_MESSAGE_FOLDED_PX,
   nativeChatUserMessageFolds
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-user-message-fold'
-import { PRINTED_STEPS_SHOWN } from '../../tools/runs/native-chat-printed-steps'
 import { shownRowCount } from '../../../../../../shared/list-overflow'
 
 export type NativeChatRowContentMetrics = {
@@ -47,6 +46,8 @@ export type NativeChatRowTypography = {
   /** No pointer hovers here (touch), so every reply keeps its action row in flow; elsewhere only
    *  the latest does and earlier ones show theirs over the gap below. */
   noHover?: boolean
+  /** Runs start open on every step, as the reader's step density asks. */
+  everyStep?: boolean
 }
 export const DEFAULT_ROW_TYPOGRAPHY: NativeChatRowTypography = {
   lineHeightPx: 22,
@@ -60,10 +61,11 @@ const USER_BUBBLE_CHROME_PX = 20
 const USER_META_ROW_PX = 26
 const USER_FOLD_TOGGLE_PX = 24
 const IMAGE_STRIP_PX = 88
-/** One printed step of a tool run (`min-h-6.5`). */
-const TOOL_STEP_PX = 26
-/** A reasoning row draws only its one-line trigger (`min-h-6`) until opened; opening remeasures it. */
-const COLLAPSED_REASONING_PX = 24
+/** A run of steps, or a lone thought, is one line (`min-h-6`) until opened; opening remeasures it. */
+const RUN_LINE_PX = 24
+/** Above an open run's first step (`pt-1.5`), and one step with the gap under it (`min-h-6.5`, `pb-0.5`). */
+const RUN_STEPS_TOP_PX = 6
+const RUN_STEP_PX = 28
 /** A message between agents is one status row until opened. */
 const COMPACT_AGENT_MESSAGE_PX = 24
 const SUBAGENT_ROW_PX = 32
@@ -156,7 +158,7 @@ export function nativeChatRowContentMetrics(
   return metrics
 }
 
-/** A work run shows the lead text and a line for each step; opening one triggers remeasurement. */
+/** A work run shows the lead text over its one line, or over every step where runs start open. */
 export function nativeChatWorkRunContentMetrics(
   head: NativeChatRowContentMetrics,
   headIsLead: boolean,
@@ -227,7 +229,7 @@ export function estimateNativeChatRowHeight(
     height =
       content.role === 'reasoning'
         ? content.textLines > 0
-          ? COLLAPSED_REASONING_PX * scale
+          ? RUN_LINE_PX * scale
           : 0
         : content.userFolds
           ? (NATIVE_CHAT_USER_MESSAGE_FOLDED_PX + USER_FOLD_TOGGLE_PX) * scale
@@ -239,8 +241,13 @@ export function estimateNativeChatRowHeight(
       height += IMAGE_STRIP_PX * scale
     }
     if (content.toolCount > 0) {
-      // A run prints its steps as lines; past the shown few, one line sums up the earlier ones.
-      height += Math.min(content.toolCount, PRINTED_STEPS_SHOWN) * TOOL_STEP_PX * scale
+      if (nativeChatMetricsDrawProse(content)) {
+        height += NATIVE_CHAT_ROW_GAP_PX * scale
+      }
+      height += RUN_LINE_PX * scale
+      if (typography.everyStep) {
+        height += (RUN_STEPS_TOP_PX + content.toolCount * RUN_STEP_PX) * scale
+      }
     }
     height += (content.subagentGroupCount + content.backgroundTaskCount) * STATUS_ROW_PX * scale
     partCount = height > 0 ? 1 : 0

@@ -13,6 +13,7 @@ import {
 import { foldAdjacentProviderFailoverNotices } from './native-chat-provider-failover-fold'
 import { foldNativeChatRestartResumeSlots } from './native-chat-restart-resume-slots'
 import { nativeChatRowRendersContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatThoughtDraws } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import {
   drawsNonSuppressedUsageLimitRow,
   nativeChatTurnUsageLimits
@@ -27,12 +28,12 @@ import {
   nativeChatRowRendersProse,
   nativeChatRowSpeaksOrActs
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
-import { nativeChatRowOnlyRunsCalls } from '../../../../../../shared/native-chat/transcript/turns/native-chat-live-steps'
 import { nativeChatTranscriptWorkRuns } from '../../tools/runs/native-chat-transcript-work-runs'
 import { nativeChatGroupedSlots } from './native-chat-bot-chat-folds'
 import {
   markNativeChatActivityJoins,
-  markNativeChatTurnContinuations
+  markNativeChatTurnContinuations,
+  pullUpNativeChatTurnContinuations
 } from './native-chat-activity-row-joins'
 import {
   nativeChatAgentRowHasImages,
@@ -45,13 +46,11 @@ import {
   type NativeChatSideChatForkPoint
 } from '../../messages/actions/native-chat-side-chat-fork-point'
 import { chargeNativeChatResponseControls } from './native-chat-response-controls-height'
-import { nativeChatFootTurnSlot } from './native-chat-foot-turn-slot'
 import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
 import type {
-  NativeChatFootTurnSlot,
   NativeChatTranscriptSlot,
   NativeChatMessageSlot
 } from './native-chat-transcript-slot-types'
@@ -79,8 +78,6 @@ export function buildNativeChatTranscript(
   forkPoint: NativeChatSideChatForkPoint | null
   /** Settled quiet turns, drawn or still fading out. */
   quietTurnKeys: ReadonlySet<string>
-  /** The foot turn's status; null while no turn stands there, or when it settled quietly. */
-  footTurn: NativeChatFootTurnSlot | null
 } {
   const {
     imageSources = nativeChatMarkdownImageSources,
@@ -96,10 +93,8 @@ export function buildNativeChatTranscript(
     isWorking,
     lifecycleWorking,
     subagentHeads = NO_SUBAGENT_HEADS,
-    liveReasoningId = null,
     forkOffer,
-    usageLimitNoticeDraws,
-    footTurnKey
+    usageLimitNoticeDraws
   } = input
   const settledTurnKeys = new Set(
     Object.entries(turnStatuses.completedByTurn)
@@ -182,10 +177,7 @@ export function buildNativeChatTranscript(
     const bar = turnKey === undefined || turnKey === introTurn ? undefined : bars.get(turnKey)
     // A turn's bar draws at its first row, so a message folded into it (a steer) carries none.
     const status =
-      turnKey === undefined ||
-      turnKey === footTurnKey ||
-      bar?.index !== index ||
-      quiet.turns.has(turnKey)
+      turnKey === undefined || bar?.index !== index || quiet.turns.has(turnKey)
         ? undefined
         : turnKey === liveTurnKey
           ? (turnStatuses.active ?? undefined)
@@ -201,10 +193,8 @@ export function buildNativeChatTranscript(
       (!folded &&
         message.mergedInto === undefined &&
         (isNativeChatKnotportCard(message) || nativeChatRowRendersContent(message.blocks)) &&
-        drawsNonSuppressedUsageLimitRow(message, usageLimitNoticeDraws) &&
-        // The foot names the calls under way, so a row of nothing else would be an empty gap.
-        !(footTurnKey !== undefined && workingRows[index] && nativeChatRowOnlyRunsCalls(message)) &&
-        message.id !== liveReasoningId)
+        nativeChatThoughtDraws(message) &&
+        drawsNonSuppressedUsageLimitRow(message, usageLimitNoticeDraws))
     if (drawsRow || status || turnDiff || openedPullRequests) {
       slots.push({
         kind: 'message',
@@ -302,16 +292,11 @@ export function buildNativeChatTranscript(
   if (input.inSubagentSheet !== true) {
     chargeNativeChatResponseControls(drawn, typography)
   }
+  pullUpNativeChatTurnContinuations(drawn, typography)
   markNativeChatActivityJoins(drawn, typography)
   markNativeChatTurnBarJoins(drawn, typography)
   return {
     slots: drawn,
-    footTurn: nativeChatFootTurnSlot({
-      ...input,
-      isHidden: (key) => key === introTurn || quiet.turns.has(key) || leaving.turns.has(key),
-      folds: foldableTurnKeys,
-      usageLimits
-    }),
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,
     forkPoint: forkOffer ? undrawn.forkPoint(newestOffered, forkOffer, working) : null
   }

@@ -25,6 +25,9 @@ export type NativeChatAppearanceSettings = {
 
 export type AgentDefaultSurface = 'chat' | 'terminal'
 
+/** What a chat draws of an agent's steps: one line for each run of them, or every step in it. */
+export type NativeChatStepDensity = 'summary' | 'every-step'
+
 export type NativeChatGlobalSettings = {
   /** Unlisted agents follow this default; absent means chat. */
   agentDefaultSurface?: AgentDefaultSurface
@@ -44,6 +47,8 @@ export type NativeChatGlobalSettings = {
   nativeChatScrollToLatestOnSend?: boolean
   /** The changed-files card under each turn that edited files. Absent means on. */
   nativeChatTurnDiffSummary?: boolean
+  /** Whether a run of steps folds into one line or lists each step. Absent means summary. */
+  nativeChatStepDensity?: NativeChatStepDensity
   /** Lines saying how CI went on a pull request the chat opened or pushed to. Absent means on. */
   nativeChatCiResultLines?: boolean
   /** A "New" line above what arrived while the reader was away. Absent follows the default below. */
@@ -71,6 +76,13 @@ export function nativeChatShowsTurnDiffSummary(
   settings: { readonly nativeChatTurnDiffSummary?: unknown } | null | undefined
 ): boolean {
   return settings?.nativeChatTurnDiffSummary !== false
+}
+
+/** Anything but an explicit "every step" is the summary, a value from a newer client included. */
+export function nativeChatStepDensity(
+  settings: { readonly nativeChatStepDensity?: unknown } | null | undefined
+): NativeChatStepDensity {
+  return settings?.nativeChatStepDensity === 'every-step' ? 'every-step' : 'summary'
 }
 
 /** Only explicit OFF hides CI result lines; the host keeps recording them either way. */

@@ -20570,11 +20570,7 @@
         "serverBusyRetryingIn": "Servidor ocupado · reintentando en {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · reintentando ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Servidor ocupado · reintentando",
-        "waitingForApproval": "Esperando aprobación",
-        "stepFailed": "Ese paso falló",
-        "runningTools_one": "Ejecutando {{count}} herramienta",
-        "runningTools_other": "Ejecutando {{count}} herramientas",
-        "runningTools_many": "Ejecutando {{count}} herramientas"
+        "waitingForApproval": "Esperando aprobación"
       },
       "jumpToLatest": "Saltar a lo último",
       "newRowsAnnouncement": "Llegaron mensajes nuevos mientras no estabas",
@@ -20843,7 +20839,6 @@
         "sendAll": "Enviar todo"
       },
       "thought": "Pensó",
-      "thoughtForDuration": "Pensó durante {{duration}}",
       "receipt": {
         "cancelled": "Cancelado",
         "unavailable": "Respuesta seleccionada no disponible",
@@ -22702,6 +22697,13 @@
         "openedPullRequestsCopy": "Muestra debajo de la respuesta las solicitudes de extracción creadas en cada turno, con títulos y número de líneas.",
         "openedPullRequestsSearchCard": "tarjeta de solicitud de extracción",
         "turnActivityTitle": "Actividad de turnos",
+        "stepDensityTitle": "Pasos del agente",
+        "stepDensityCopy": "Resumen muestra una línea por cada serie de pasos y la contrae al terminar el turno. Mostrar cada paso los lista todos y mantiene abierto el último turno hasta que empieza el siguiente.",
+        "stepDensitySummary": "Resumen",
+        "stepDensityEveryStep": "Mostrar cada paso",
+        "stepDensitySearchToolCalls": "llamadas a herramientas",
+        "stepDensitySearchCommands": "comandos",
+        "stepDensitySearchCollapse": "contraer",
         "turnDiffsTitle": "Diferencias de turnos",
         "turnDiffsCopy": "Muestra debajo de la respuesta los archivos modificados en cada turno, con el número de líneas.",
         "turnDiffsSearchChangedFiles": "archivos modificados",

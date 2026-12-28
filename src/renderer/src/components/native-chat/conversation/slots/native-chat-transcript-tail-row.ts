@@ -1,4 +1,5 @@
 import type { NativeChatAwaitingInput } from '../../../../../../shared/native-chat/transcript/turns/native-chat-terminal-turn'
+import type { NativeChatAwaitedPrompt } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-foot-status'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { useMemo } from 'react'
@@ -54,7 +55,8 @@ export function useNativeChatLiveTurnAnswered(
   )
 }
 
-/** The tail line for the shown rows; the live turn's output is found once per saved-rows change. */
+/** The tail line for the shown rows, and what a person is awaited for; the live turn's output is found
+ *  once per saved-rows change. */
 export function useNativeChatTranscriptTail(
   isWorking: boolean,
   awaitingInput: NativeChatAwaitingInput | null,
@@ -64,13 +66,20 @@ export function useNativeChatTranscriptTail(
     deliveryNotices: ReadonlyMap<string, NativeChatDeliveryNotice> | undefined
     inSubagent: boolean
     agent: AgentType
+    /** What the prompt asks, where the surface knows; a question otherwise. */
+    awaitedPrompt: NativeChatAwaitedPrompt | null
   }
-): ReturnType<typeof transcriptTailRow> {
+): ReturnType<typeof transcriptTailRow> & { awaited: NativeChatAwaitedPrompt | null } {
   const { messages: rows, structureMessages, turnKeys } = input.shown
   const liveTurnAnswered = useNativeChatLiveTurnAnswered(
     structureMessages ?? rows,
     turnKeys,
     input.liveTurnKey
   )
-  return transcriptTailRow(isWorking, awaitingInput, { ...input, rows, liveTurnAnswered })
+  // A person is awaited behind a prompt drawn elsewhere, or one the working turn itself shows.
+  const awaits = awaitingInput === 'unshown' || (isWorking && awaitingInput !== null)
+  return {
+    ...transcriptTailRow(isWorking, awaitingInput, { ...input, rows, liveTurnAnswered }),
+    awaited: awaits ? (input.awaitedPrompt ?? 'question') : null
+  }
 }

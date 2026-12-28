@@ -49,7 +49,7 @@ export type NativeChatMessageListProps = {
   timedRows?: readonly NativeChatTimedRow[]
   /** Set while the turn waits on the reader; the live activity line yields to it. */
   awaitingInput?: NativeChatAwaitingInput | null
-  /** What that wait is for, and since when; absent where only the agent's terminal shows the prompt. */
+  /** What that wait is for; absent where only the agent's terminal shows the prompt. */
   awaitedPrompt?: NativeChatAwaitedPrompt | null
   turnActivity?: NativeChatTurnActivity | null
   /** A person's Stop is ending the live turn: its tail line reads "Stopping…". */

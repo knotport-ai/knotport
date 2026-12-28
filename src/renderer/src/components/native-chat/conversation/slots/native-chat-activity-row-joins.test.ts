@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatOpenedPullRequest } from '../../../../../../shared/native-chat/tools/native-chat-opened-pull-requests'
 import {
+  nativeChatFootJoinsAbove,
   nativeChatSlotJoinsActivityAbove,
   nativeChatSlotJoinsWaitingAbove
 } from './native-chat-activity-row-joins'
@@ -206,6 +207,36 @@ describe('rows that continue a turn', () => {
       ['ask', true, true],
       ['reply', false, false]
     ])
+  })
+
+  it('gives words and the work under them the block gap in an open turn, either way round', () => {
+    const rows = [turn[0]!, row('plan', 'assistant', 'I will read them first.'), ...turn.slice(1)]
+    const slots = buildNativeChatTranscriptSlots({
+      messages: rows,
+      turnKeys: rows.map(() => 'ask'),
+      liveTurnKey: 'ask',
+      receipts: new Map(),
+      turnStatuses: { active: null, completedByTurn: {} },
+      turnDiffs: new Map(),
+      expandedTurnKeys: new Set(['ask']),
+      isWorking: true,
+      lifecycleWorking: false
+    })
+    expect(endsBlock(slots)).toEqual([
+      ['ask', true, true],
+      ['plan', true, true],
+      ['read', true, true],
+      ['reply', false, false]
+    ])
+  })
+
+  it('sits the live line close under work, and a block under words', () => {
+    const slots = slotsIn(true)
+    expect(nativeChatFootJoinsAbove(slots.at(-1), undefined)).toBe(false)
+    expect(nativeChatFootJoinsAbove(slots[1], undefined)).toBe(true)
+    // Under the prompt it meets the turn's time bar.
+    expect(nativeChatFootJoinsAbove(slots[0], undefined)).toBe(true)
+    expect(nativeChatFootJoinsAbove(undefined, undefined)).toBe(false)
   })
 
   it("draws a closed turn's answer close under its bar's own gap", () => {

@@ -23,6 +23,7 @@ import { NativeChatPaneFileDropSurface } from '../native-chat/attachments/intake
 import { useBotGroupComposerRoom } from './use-bot-group-composer-room'
 import { useBotGroupComposerTransport } from './use-bot-group-composer-transport'
 import { useBotTranscriptFollow } from './use-bot-transcript-follow'
+import { useBotGroupHeldTurns } from './use-bot-group-held-turns'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
 import { botGroupRoomTimeline } from '../../../../shared/bots/bot-group-room-order'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
@@ -178,6 +179,13 @@ export function BotGroupChat({
     isWorking: working,
     isVisible
   })
+  const heldTurns = useBotGroupHeldTurns({
+    roomId,
+    messages,
+    sessions,
+    rows,
+    isFollowingEnd: follow.isFollowingEnd
+  })
   const timeline = useBotGroupTimeline(placeGroup, bots, messages)
   const timelineFits = useTimelineFit(follow.scrollRef)
   const rowStartsRef = useRef<ConversationTranscriptWindow['readRowStarts']>(null)
@@ -301,6 +309,7 @@ export function BotGroupChat({
                 <NativeChatTranscriptColumn
                   ref={follow.contentRef}
                   className={cn(BOT_GROUP_TRANSCRIPT_COLUMN_CLASS, timelineFits && 'px-11')}
+                  onRunToggled={heldTurns.onRunToggled}
                 >
                   {data?.hasEarlier ? (
                     <Button variant="ghost" size="sm" onClick={loadEarlier}>
@@ -339,6 +348,9 @@ export function BotGroupChat({
                       onStop={stop}
                       onReply={reply}
                       scrollMessageToTop={follow.scrollMessageToTop}
+                      expandedTurnIds={heldTurns.expandedTurnIds}
+                      onToggleTurn={heldTurns.toggleTurn}
+                      readerAtEnd={follow.readerAtEnd}
                     />
                   )}
                   <BotGroupDelegationList placeGroup={placeGroup} bots={bots} />

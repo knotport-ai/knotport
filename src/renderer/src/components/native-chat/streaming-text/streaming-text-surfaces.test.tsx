@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NativeChatPacedMarkdown } from '../markdown/NativeChatPacedMarkdown'
 import { NativeChatRiseText } from './NativeChatRiseText'
-import type { NativeChatLiveLine } from '../../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
-import { NO_NATIVE_CHAT_LIVE_STEPS } from '../../../../../shared/native-chat/transcript/turns/native-chat-live-steps'
 import { NativeChatTurnFoot } from '../conversation/turns/NativeChatTurnFoot'
+import { NativeChatToolLine } from '../tools/lines/NativeChatToolLine'
+import { StreamingStepsLiveContext } from './use-streaming-step-text'
 
 const look = vi.hoisted((): { effect: 'soft-edge' | 'blur-in' | 'off'; attached: string[] } => ({
   effect: 'soft-edge',
@@ -21,10 +21,6 @@ vi.mock('./streaming-text-painter', () => ({
     look.attached.push(kind)
     return { settle: () => {}, end: () => {} }
   }
-}))
-
-vi.mock('@/components/agent/status/AgentSemanticLoader', () => ({
-  AgentSemanticLoader: () => null
 }))
 
 beforeEach(() => {
@@ -114,33 +110,27 @@ it('lifts a short text once', () => {
   ).toBe('Not with motion off')
 })
 
-it("decodes the status line's steps, never its waits", () => {
+it('decodes a running step in an opened run, never the line at the foot of the turn', () => {
   look.effect = 'soft-edge'
-  const foot = (line: Partial<NativeChatLiveLine>) => (
-    <NativeChatTurnFoot
-      live={{
-        line: {
-          thinking: false,
-          stopping: false,
-          activityText: null,
-          waitingFor: null,
-          reasoning: null,
-          ...line
-        },
-        awaiting: null,
-        steps: NO_NATIVE_CHAT_LIVE_STEPS,
-        turnStatus: null
-      }}
-      settled={null}
-      expanded={false}
-      isFollowingEnd={() => true}
-      context={{ heldTextSession: undefined, onToggleExpandedTurn: () => {} }}
-    />
-  )
-  const { rerender } = render(foot({ waitingFor: 'Codex' }))
-  rerender(foot({ thinking: true }))
+  const line = {
+    thinking: false,
+    stopping: false,
+    activityText: 'Reading parser.ts',
+    waitingFor: null,
+    reasoning: null
+  }
+  render(<NativeChatTurnFoot line={line} awaiting={null} joinsAbove isFollowingEnd={() => true} />)
   expect(look.attached).toEqual([])
-  rerender(foot({ activityText: 'Reading parser.ts' }))
+  const step = (live: boolean) => (
+    <StreamingStepsLiveContext value={live}>
+      <NativeChatToolLine
+        block={{ type: 'tool-call', name: 'Read', input: { file_path: 'src/parser.ts' } }}
+      />
+    </StreamingStepsLiveContext>
+  )
+  const { rerender } = render(step(false))
+  expect(look.attached).toEqual([])
+  rerender(step(true))
   expect(look.attached).toEqual(['step'])
 })
 

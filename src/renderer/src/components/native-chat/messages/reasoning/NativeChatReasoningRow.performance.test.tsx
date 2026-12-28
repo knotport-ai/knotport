@@ -32,13 +32,7 @@ it('splits an expanded streaming thought from its previous split', () => {
   const row = (text: string) => (
     <NativeChatDisclosureContext.Provider value={store}>
       <NativeChatReasoningRow
-        message={{
-          id: 'thought',
-          role: 'reasoning',
-          state: 'running',
-          timestamp: 1,
-          journalRevision: 1
-        }}
+        message={{ id: 'thought', state: 'running', journalRevision: 1 }}
         markdown={text}
         turnIsWorking
       />

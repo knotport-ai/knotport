@@ -1,6 +1,7 @@
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { isQuietBotResult } from '../../../../../../shared/bot-quiet-result'
 import { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatThoughtDraws } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import type { Translate } from '@/i18n/use-translate'
 import {
   noteRevisedInPlace,
@@ -17,7 +18,11 @@ import {
 } from './native-chat-transcript-slots'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
 import { nativeChatWorkRunMember } from '../../../../../../shared/native-chat/transcript/folding/native-chat-work-run'
-import { NATIVE_CHAT_ACTIVITY_ROW_GAP_PX } from './native-chat-activity-row-joins'
+import {
+  NATIVE_CHAT_ACTIVITY_ROW_GAP_PX,
+  NATIVE_CHAT_CONTINUATION_PULL_PX,
+  nativeChatSlotPullsNextUp
+} from './native-chat-activity-row-joins'
 import { NATIVE_CHAT_TURN_BAR_JOIN_PULL_PX } from './native-chat-turn-bar-joins'
 import {
   NATIVE_CHAT_ROW_GAP_PX,
@@ -95,6 +100,8 @@ function drawnFacts(message: NativeChatMessage): string {
     content.hasText,
     content.hasImages,
     content.markdown.trim() !== '',
+    // A thought takes a slot with its first readable words.
+    nativeChatThoughtDraws(message),
     // A bot's answer that is only the quiet marker takes no slot.
     isQuietBotResult(content.markdown),
     content.tools.length,
@@ -120,7 +127,7 @@ function sameBesideText(saved: NativeChatMessage, current: NativeChatMessage): b
 }
 
 /** The slot's estimate for its current text, as a full build gives it: its own estimate, with its
- *  controls (capped) when it held them, less an activity join's or turn bar's pull. Null when the built
+ *  controls (capped) when it held them, less what a join, its turn bar or its next step pulls up. Null when the built
  *  estimate can't be told apart that way. */
 function streamedSlotHeight(
   slot: NativeChatMessageSlot,
@@ -132,7 +139,9 @@ function streamedSlotHeight(
   const pull =
     (slot.followsActivity
       ? (NATIVE_CHAT_ROW_GAP_PX - NATIVE_CHAT_ACTIVITY_ROW_GAP_PX) * scale
-      : 0) + (slot.barJoinsBelow ? NATIVE_CHAT_TURN_BAR_JOIN_PULL_PX * scale : 0)
+      : 0) +
+    (slot.barJoinsBelow ? NATIVE_CHAT_TURN_BAR_JOIN_PULL_PX * scale : 0) +
+    (nativeChatSlotPullsNextUp(slot) ? NATIVE_CHAT_CONTINUATION_PULL_PX * scale : 0)
   const own = nativeChatMessageSlotHeight(before, slot, typography)
   const grown = nativeChatMessageSlotHeight(current, slot, typography)
   // Each reading of the built estimate (with controls or without) that matches it.
@@ -179,7 +188,7 @@ export function withStreamedRows(
       return null
     }
     const place = slotIndexById(slots).get(current.id)
-    // A row with no slot is not drawn (folded, or the live line's reasoning).
+    // A row with no slot is not drawn (folded, say).
     if (place === undefined) {
       continue
     }

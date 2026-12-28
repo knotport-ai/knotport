@@ -41,10 +41,6 @@ export type NativeChatTranscriptSlotsInput = {
   workers?: readonly OrchestrationSessionWorker[]
   /** Quiet turns that just settled here: still drawn, marked to fade out, until they go. */
   leavingTurnKeys?: ReadonlySet<string>
-  /** The open reasoning block the live activity line discloses: its row takes no slot meanwhile. */
-  liveReasoningId?: string | null
-  /** The turn whose status stands at the transcript's foot, which then also names its running calls. */
-  footTurnKey?: string
   /** Agent rows here are a bot's answers, whose quiet marker never draws. */
   botAnswers?: boolean
   /** A bot's own chat: item bookkeeping leaves it, asks draw as Needs you cards, and background

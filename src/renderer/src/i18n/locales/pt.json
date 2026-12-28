@@ -22086,11 +22086,7 @@
         "serverBusyRetryingIn": "Servidor ocupado · tentando novamente em {{duration}}",
         "serverBusyRetryingAttempts": "Servidor ocupado · tentando novamente ({{attempt}}/{{maxAttempts}})",
         "serverBusyRetrying": "Servidor ocupado · tentando novamente",
-        "waitingForApproval": "Aguardando aprovação",
-        "stepFailed": "Essa etapa falhou",
-        "runningTools_one": "Executando {{count}} ferramenta",
-        "runningTools_other": "Executando {{count}} ferramentas",
-        "runningTools_many": "Executando {{count}} ferramentas"
+        "waitingForApproval": "Aguardando aprovação"
       },
       "backgroundTasks": {
         "monitoring": "Monitorando tarefas em segundo plano",
@@ -22820,7 +22816,6 @@
         "sendAll": "Enviar tudo"
       },
       "thought": "Raciocínio",
-      "thoughtForDuration": "Pensou por {{duration}}",
       "explicitChatWsl": "O chat não está disponível no WSL. Abra o agente em um terminal.",
       "explicitChatSsh": "O chat não está disponível via SSH. Abra o agente em um terminal.",
       "explicitChatWorkspaceAccess": "O Knotport não tem permissão para abrir esta pasta do espaço de trabalho. Verifique as permissões da pasta e tente novamente.",
@@ -24396,6 +24391,13 @@
         "openedPullRequestsCopy": "Mostra as pull requests criadas em cada turno, com títulos e contagens de linhas, abaixo da resposta.",
         "openedPullRequestsSearchCard": "cartão de pull request",
         "turnActivityTitle": "Atividade do turno",
+        "stepDensityTitle": "Etapas do agente",
+        "stepDensityCopy": "Resumo mostra uma linha para cada sequência de etapas e a recolhe quando o turno termina. Mostrar cada etapa lista todas e mantém o último turno aberto até o próximo começar.",
+        "stepDensitySummary": "Resumo",
+        "stepDensityEveryStep": "Mostrar cada etapa",
+        "stepDensitySearchToolCalls": "chamadas de ferramentas",
+        "stepDensitySearchCommands": "comandos",
+        "stepDensitySearchCollapse": "recolher",
         "turnDiffsTitle": "Diferenças do turno",
         "turnDiffsCopy": "Mostra os arquivos alterados em cada turno, com contagens de linhas, abaixo da resposta.",
         "turnDiffsSearchChangedFiles": "arquivos alterados",

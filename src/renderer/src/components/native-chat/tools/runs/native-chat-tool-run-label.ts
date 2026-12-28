@@ -5,7 +5,18 @@ import {
   type NativeChatToolRunSentenceWords
 } from '../../../../../../shared/native-chat/tools/native-chat-tool-run-sentence'
 import type { NativeChatToolCategory } from '../../../../../../shared/native-chat/tools/native-chat-tool-icon'
-import type { NativeChatBlock } from '../../../../../../shared/native-chat/native-chat-types'
+import type {
+  NativeChatBlock,
+  NativeChatToolCallBlock,
+  NativeChatToolResultBlock
+} from '../../../../../../shared/native-chat/native-chat-types'
+import {
+  nativeChatTaskLabel,
+  nativeChatTaskListTool,
+  normalizeNativeChatTaskList
+} from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import { mcpToolIdentity } from '../../../../../../shared/native-chat/tools/native-chat-tool-identity'
+import { nativeChatToolLineLabel } from '../../../../../../shared/native-chat/tools/native-chat-tool-line-label'
 
 /** Extraction requires literal keys/fallbacks; parity tests keep these clauses aligned with mobile’s shared record. */
 function clause(category: NativeChatToolCategory, count: number, live: boolean): string {
@@ -163,9 +174,33 @@ const LOCALIZED_WORDS: NativeChatToolRunSentenceWords = {
     })
 }
 
+/** What a run did, or is doing: always counts, so its line keeps one shape as calls join it. */
 export function nativeChatToolRunSentence(
   blocks: readonly NativeChatBlock[],
   { live = false }: { live?: boolean } = {}
 ): string | null {
-  return sharedRunSentence(blocks, { live }, LOCALIZED_WORDS)
+  return sharedRunSentence(blocks, { live, namesLoneCommand: false }, LOCALIZED_WORDS)
+}
+
+/** What a running run's latest call is on, in the agent's own words where it gave any. The run's
+ *  line already says what kind of step it is; null when the call names nothing more. */
+export function nativeChatLatestCallText(
+  call: NativeChatToolCallBlock,
+  result: NativeChatToolResultBlock | undefined
+): string | null {
+  const { command, description, target } = nativeChatToolLineLabel(call, result)
+  if (description || command) {
+    return description ?? target
+  }
+  if (nativeChatTaskListTool(call.name)) {
+    const { tasks } = normalizeNativeChatTaskList(call.name, call.input) ?? { tasks: [] }
+    const current = tasks.find(({ status }) => status === 'in_progress')
+    return current ? nativeChatTaskLabel(current) : null
+  }
+  const mcp = mcpToolIdentity(call.name, call.mcpIdentity)
+  if (mcp) {
+    return `${mcp.server} / ${mcp.tool}`
+  }
+  // Arguments that only read as JSON say less than the tool's name.
+  return /^[[{]/.test(target) ? call.name : target || null
 }
