@@ -15,6 +15,15 @@ describe('timeline offsets', () => {
     expect([...timelineOffsets([null, null, 40, 200], 2)]).toEqual([-1, -1, 0, 200])
   })
 
+  it('keeps the place of a first one that stands well below the top', () => {
+    const below = timelineOffsets([null, 700, 1500], 1)
+    expect([...below]).toEqual([-1, 700, 1500])
+    // Above it the reader is still in the replies to the one that is not loaded.
+    expect(timelineReadingIndex(below, box)).toBe(0)
+    expect(timelineLandingTop(below, 1, box)).toBe(525)
+    expect(timelineReadingIndex(below, { ...box, scrollTop: 525 })).toBe(1)
+  })
+
   it('reads the first message at the top and the last at the end', () => {
     expect(timelineReadingIndex(offsets, box)).toBe(0)
     expect(timelineReadingIndex(offsets, { ...box, scrollTop: 1500 })).toBe(4)

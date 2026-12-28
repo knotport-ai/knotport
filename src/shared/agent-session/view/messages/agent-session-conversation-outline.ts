@@ -33,18 +33,49 @@ export type AgentSessionConversationOutlineEntry = {
   turnKey?: string
   /** Reply prose; absent for no reply, an older host or omission to fit the reply. */
   reply?: string
+  /** A person wrote it (see `isHumanRequestMessage`); absent for an automation's run and an app. */
+  humanRequest?: true
 }
 
 export type AgentSessionConversationOutline = {
   sessionId: string
   /** Absent on older hosts whose outlines can include agent-authored turn inputs. */
   humanMessagesOnly?: true
+  /** Entries say which of them a person wrote. Absent on older hosts, and on an outline one saved. */
+  humanRequestsMarked?: true
   /** Journal position the outline is current through: every human-authored message created
    *  at or before `cursor.sequence` is listed, unless `omittedEntries` says otherwise. */
   cursor: AgentJournalCursor
   entries: AgentSessionConversationOutlineEntry[]
   /** Oldest entries left out because the whole list could not fit one reply. */
   omittedEntries: number
+}
+
+/** Whether a person asked this in their own words, here or through a paired device or a connector:
+ *  never another agent's mail or send, an automation's run, what an app or a person's bot wrote in a
+ *  connected channel, one of Knotport's own notices, or a send that was taken back. */
+export function isHumanRequestMessage(
+  message: Pick<
+    NativeChatMessage,
+    | 'role'
+    | 'from'
+    | 'asker'
+    | 'knotportNotice'
+    | 'automationRun'
+    | 'nonPersonOrigin'
+    | 'stoppedBeforeStart'
+  >
+): boolean {
+  return (
+    message.role === 'user' &&
+    message.from === undefined &&
+    !message.asker?.app &&
+    !message.asker?.via &&
+    message.knotportNotice === undefined &&
+    message.automationRun === undefined &&
+    message.nonPersonOrigin === undefined &&
+    message.stoppedBeforeStart !== true
+  )
 }
 
 export type NativeChatUserMessagePreview = { text: string; imageCount: number }
@@ -202,7 +233,8 @@ export function projectAgentSessionConversationOutline(
       preview: preview.text,
       imageCount: preview.imageCount,
       ...(turnKey === undefined || turnKey === message.id ? {} : { turnKey }),
-      ...(reply === undefined ? {} : { reply })
+      ...(reply === undefined ? {} : { reply }),
+      ...(isHumanRequestMessage(message) ? { humanRequest: true } : {})
     })
   }
   return entries

@@ -20,6 +20,17 @@ export const remoteBotSenderKey = (
 
 export const ROOM_OWNER_SENDER_KEY = personSenderKey('owner')
 
+/** Whether the owner wrote a post of theirs: an automation posts its runs as its owner. A run this
+ *  build cannot read is dropped from its post, which still says where its words came from. */
+function isWrittenByOwner(message: BotGroupRoomRow): boolean {
+  return (
+    message.automationRun === undefined &&
+    message.automationTaint === undefined &&
+    message.memorySource === undefined &&
+    message.triggeredBy === undefined
+  )
+}
+
 export function botGroupTimelineItems({
   messages,
   delegations = [],
@@ -56,7 +67,8 @@ export function botGroupTimelineItems({
         senderName: actor || viewerName,
         text:
           timelinePersonText(message.automationRun?.automation.name ?? message.text) ||
-          (message.images?.[0]?.name ?? '')
+          (message.images?.[0]?.name ?? ''),
+        humanRequest: isWrittenByOwner(message)
       })
       return
     }
@@ -117,7 +129,7 @@ export function botGroupTimelineItems({
     message.turns.forEach((turn) => addReply(turn, message, index))
     message.remoteAsks?.forEach((ask) => addAnswer(ask, message, index))
   })
-  // The room draws its delegations below every message.
+  // The room draws its delegations below every message, as cards: only a search goes to them.
   for (const delegation of delegations) {
     const { fromBotId, fromAccountId } = delegation
     const byBot = delegation.fromKind === 'bot' && fromBotId !== null

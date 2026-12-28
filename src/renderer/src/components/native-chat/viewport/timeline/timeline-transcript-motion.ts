@@ -14,6 +14,8 @@ import { critical, TimelineSpring, type SpringMotion } from './timeline-spring'
 /** A far jump glides only its last stretch. */
 const GLIDE_MAX_VIEWPORTS = 1.5
 const FLASH_WITHIN_PX = 48
+/** A mouse wheel's notch eases; a trackpad's small steps are already smooth. */
+const WHEEL_NOTCH_PX = 40
 
 type Move = { index: number; flashed: boolean } | { top: number } | 'scrub'
 
@@ -69,6 +71,14 @@ export class TimelineTranscriptMotion {
     this.move = null
   }
 
+  /** Ends a glide at once, on its message. */
+  finish(now: number): void {
+    if (this.goal !== null) {
+      this.rest.set(0)
+      this.step(now)
+    }
+  }
+
   /** The message the reader is on. */
   readingIndex(): number {
     const scroller = this.transcript().scroller()
@@ -94,8 +104,13 @@ export class TimelineTranscriptMotion {
     this.scrub.go(place, now, motion)
   }
 
-  /** Eases a mouse wheel's notch, adding to one still under way. */
-  wheelBy(delta: number, scroller: HTMLElement, now: number): void {
+  /** Eases a mouse wheel's notch, adding to one still under way; a smaller step goes at once. */
+  wheelBy(delta: number, scroller: HTMLElement, now: number, reducedMotion: boolean): void {
+    if (Math.abs(delta) < WHEEL_NOTCH_PX || reducedMotion) {
+      this.stop()
+      this.transcript().scrollBy(delta)
+      return
+    }
     const { move } = this
     const from = move !== null && move !== 'scrub' && 'top' in move ? move.top : scroller.scrollTop
     const top = clamp(from + delta, 0, Math.max(0, scroller.scrollHeight - scroller.clientHeight))

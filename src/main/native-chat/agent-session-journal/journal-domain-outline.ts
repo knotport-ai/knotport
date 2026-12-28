@@ -1,11 +1,13 @@
 import {
   projectAgentSessionConversationOutline,
-  type AgentSessionConversationOutline
+  type AgentSessionConversationOutline,
+  type AgentSessionConversationOutlineEntry
 } from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { AgentJournalSubmission } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type Database from '../../sqlite/sync-database'
 import { boundJournalConversationOutline } from './journal-outline-budget'
-import type { JournalOutlineSource } from './journal-domain-outline-source'
+import { withVerifiedHumanRequests } from './journal-outline-human-requests'
+import { isJournalOutlineSource, type JournalOutlineSource } from './journal-domain-outline-source'
 import { OUTLINE_SOURCE_ROW_SQL } from './database/journal-submission-window-indexes'
 import { hasJournalLookupIndex } from './journal-sql-index-presence'
 import { journalDomainContextHead } from './journal-sql-continuation-context'
@@ -20,45 +22,22 @@ export type JournalOutlineCache = {
   json: string
 }
 
-/** Cold reads reconstruct compact facts; ordinary writes never regroup the chat. */
-export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: number) {
-  const { db, prefix } = scope
-  const head = db
-    .prepare(
-      'SELECT last_sequence,submissions_revision FROM journal_chat_state WHERE session_id=? AND epoch=?'
-    )
-    .get(...prefix)!
-  const sequence = Number(head.last_sequence)
-  const revision = Number(head.submissions_revision)
-  const stored = db
-    .prepare(`SELECT outline_json FROM journal_outline_cache
-    WHERE session_id=? AND epoch=? AND source_sequence=? AND source_revision=? AND budget_bytes=?`)
-    .get(...prefix, sequence, revision, budgetBytes)
-  if (stored) {
-    try {
-      return { outline: scope.decode<AgentSessionConversationOutline>(stored.outline_json) }
-    } catch {
-      // A damaged cache can be reconstructed from the current compact source.
-    }
+/** A damaged row loses its own place in the outline, never the outline. */
+function readOutlineSources(scope: JournalSqlScope, json: unknown): JournalOutlineSource[] {
+  try {
+    const source = scope.decode<unknown>(json)
+    return isJournalOutlineSource(source) ? [source] : []
+  } catch {
+    return []
   }
-  const sourcesSql = hasJournalLookupIndex(db, 'journal_items_outline_source')
-    ? `SELECT outline_source_json FROM journal_items
-    INDEXED BY journal_items_outline_source WHERE session_id=? AND epoch=? AND ${OUTLINE_SOURCE_ROW_SQL}
-    ORDER BY sequence,sequence_index,ordinal`
-    : `SELECT outline_source_json FROM journal_items
-    INDEXED BY journal_items_visible_position WHERE session_id=? AND epoch=? AND hidden=0
-    AND outline_source_json IS NOT NULL ORDER BY sequence,sequence_index,ordinal`
-  const sources = db
-    .prepare(sourcesSql)
-    .all(...prefix)
-    .map((row) => scope.decode<JournalOutlineSource>(row.outline_source_json))
+}
+
+function projectSources(
+  sources: readonly JournalOutlineSource[],
+  submissions: readonly AgentJournalSubmission[]
+): AgentSessionConversationOutlineEntry[] {
   const byId = new Map(sources.map((source) => [source.item.itemId, source]))
-  const submissions = db
-    .prepare(`SELECT outline_json FROM journal_submission_attempts
-    INDEXED BY journal_submission_ordinal WHERE session_id=? AND epoch=? AND current=1 ORDER BY ordinal`)
-    .all(...prefix)
-    .map((row) => scope.decode<AgentJournalSubmission>(row.outline_json))
-  const entries = projectAgentSessionConversationOutline(
+  return projectAgentSessionConversationOutline(
     sources.map((source) => source.item),
     submissions,
     (messages, keys) => {
@@ -81,10 +60,84 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
       userPreview: (message) => byId.get(message.id)!.preview!
     }
   )
-  const outline = boundJournalConversationOutline(
-    { sessionId: scope.sessionId, cursor: journalDomainContextHead(db, scope) },
-    entries,
-    budgetBytes
+}
+
+function projectsAlone(source: JournalOutlineSource): boolean {
+  try {
+    projectSources([source], [])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Rows are projected together, so damage the shape check cannot see would cost them all: then the
+ *  rows that fail on their own are left out. */
+function projectOutlineSources(
+  sources: readonly JournalOutlineSource[],
+  submissions: readonly AgentJournalSubmission[]
+): AgentSessionConversationOutlineEntry[] {
+  try {
+    return projectSources(sources, submissions)
+  } catch {
+    return projectSources(sources.filter(projectsAlone), submissions)
+  }
+}
+
+/** Cold reads reconstruct compact facts; ordinary writes never regroup the chat. */
+export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: number) {
+  const { db, prefix } = scope
+  const head = db
+    .prepare(
+      'SELECT last_sequence,submissions_revision FROM journal_chat_state WHERE session_id=? AND epoch=?'
+    )
+    .get(...prefix)!
+  const sequence = Number(head.last_sequence)
+  const revision = Number(head.submissions_revision)
+  const stored = db
+    .prepare(`SELECT outline_json FROM journal_outline_cache
+    WHERE session_id=? AND epoch=? AND source_sequence=? AND source_revision=? AND budget_bytes=?`)
+    .get(...prefix, sequence, revision, budgetBytes)
+  if (stored) {
+    try {
+      const outline = scope.decode<AgentSessionConversationOutline>(stored.outline_json)
+      // One an older build saved does not say which messages a person wrote: build it again.
+      if (outline.humanRequestsMarked === true) {
+        return { outline }
+      }
+    } catch {
+      // A damaged cache can be reconstructed from the current compact source.
+    }
+  }
+  const sourcesSql = hasJournalLookupIndex(db, 'journal_items_outline_source')
+    ? `SELECT outline_source_json FROM journal_items
+    INDEXED BY journal_items_outline_source WHERE session_id=? AND epoch=? AND ${OUTLINE_SOURCE_ROW_SQL}
+    ORDER BY sequence,sequence_index,ordinal`
+    : `SELECT outline_source_json FROM journal_items
+    INDEXED BY journal_items_visible_position WHERE session_id=? AND epoch=? AND hidden=0
+    AND outline_source_json IS NOT NULL ORDER BY sequence,sequence_index,ordinal`
+  const sources = db
+    .prepare(sourcesSql)
+    .all(...prefix)
+    .flatMap((row) => readOutlineSources(scope, row.outline_source_json))
+  const submissions = db
+    .prepare(`SELECT outline_json FROM journal_submission_attempts
+    INDEXED BY journal_submission_ordinal WHERE session_id=? AND epoch=? AND current=1 ORDER BY ordinal`)
+    .all(...prefix)
+    .map((row) => scope.decode<AgentJournalSubmission>(row.outline_json))
+  const entries = projectOutlineSources(sources, submissions)
+  const originRead = new Set(
+    sources.flatMap((source) => (source.originRead === true ? [source.item.itemId] : []))
+  )
+  // Bounded first, so only a message the reply lists is looked up.
+  const outline = withVerifiedHumanRequests(
+    scope,
+    boundJournalConversationOutline(
+      { sessionId: scope.sessionId, cursor: journalDomainContextHead(db, scope) },
+      entries,
+      budgetBytes
+    ),
+    (itemId) => originRead.has(itemId)
   )
   return {
     outline,

@@ -315,6 +315,9 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   tookOver?: TookOverNotice
   /** On a bot automation run's message: the run, drawn as the automation's row, never the person's. */
   automationRun?: AutomationRunMessage
+  /** On a user-role message no person wrote, when nothing above says so: an agent sent it through
+   *  Knotport's CLI, or an automation whose run is missing or cannot be read. It draws as any message. */
+  nonPersonOrigin?: 'agent' | 'automation'
   /** Projected creation fact, never a user turn or provider input. */
   agentStartDispatchId?: string
   agentStart?: true

@@ -72,7 +72,8 @@ export function selectStructuredTimelineOutline(
             text: entry.preview,
             hasImages: entry.imageCount > 0,
             reply: entry.reply,
-            turnKey: entry.turnKey
+            turnKey: entry.turnKey,
+            humanRequest: entry.humanRequest
           }))
         }
   views.set(outline, { edge: oldestLoadedSequence, floor: contextFloor, count, view })

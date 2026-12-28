@@ -2,6 +2,7 @@
 // steps, folded work and grouped updates get none.
 import {
   assistantReplyProse,
+  isHumanRequestMessage,
   nativeChatUserMessagePreview
 } from '../../../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
@@ -12,6 +13,7 @@ import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
 } from '../../conversation/slots/native-chat-transcript-slots'
+import type { NativeChatJumpItem } from '../navigation/use-native-chat-history-jump'
 import type { TimelineItem } from './timeline-item'
 
 /** A user message older than the loaded window, oldest first. */
@@ -23,6 +25,8 @@ export type NativeChatTimelineOutlineEntry = {
   reply?: string
   /** On a prompt that did not open its turn: the message that did. */
   turnKey?: string
+  /** A person wrote it, by the host's word; an older host says nothing. */
+  humanRequest?: boolean
 }
 
 export type NativeChatTimelineSenders = {
@@ -140,8 +144,37 @@ function userItem(
     senderName: other?.name ?? senders.you,
     text: preview.text || (hasImages ? senders.imageOnly : senders.empty),
     readSearchText: () => deriveNativeChatRowContent(message.blocks).markdown,
-    hasFile: hasImages
+    hasFile: hasImages,
+    humanRequest: isHumanRequestMessage(message)
   }
+}
+
+/** A reply that is not loaded: its own message is not known yet, only the prompt that opened its turn. */
+const unloadedReplyId = (promptId: string): string => `${promptId}:reply`
+
+/** Where a jump finds each message. A reply picked before its history was loaded is found once its
+ *  prompt is, at the turn's last words, or at the prompt if the chat draws none. */
+export function nativeChatTimelineJumpItems(
+  items: readonly TimelineItem[],
+  slots: readonly NativeChatTranscriptSlot[]
+): NativeChatJumpItem[] {
+  const jumps = items.map(({ rowId, slotIndex }): NativeChatJumpItem => ({ id: rowId, slotIndex }))
+  const answered = new Set<string>()
+  // Newest first: the outline previews a turn's last words.
+  for (const item of items.toReversed()) {
+    const slot = item.slotIndex === null ? undefined : slots[item.slotIndex]
+    if (slot?.kind !== 'message' || slot.turnKey === undefined || answered.has(slot.turnKey)) {
+      continue
+    }
+    const { message, receipt, needsYou, turnKey } = slot
+    const speaks =
+      message.role === 'assistant' && !receipt && !needsYou && assistantReplyProse(message.blocks)
+    if (speaks || message.id === turnKey) {
+      answered.add(turnKey)
+      jumps.push({ id: unloadedReplyId(turnKey), slotIndex: item.slotIndex, landsOn: item.rowId })
+    }
+  }
+  return jumps
 }
 
 /** Puts history the client has not loaded before what it has: each prompt, and its turn's reply. */
@@ -159,20 +192,19 @@ export function withUnloadedTimeline(
     if (loadedIds.has(entry.id)) {
       continue
     }
-    const place = { rowId: entry.id, slotIndex: null, timestamp: null }
+    const place = (id: string) => ({ id, rowId: id, slotIndex: null, timestamp: null })
     unloaded.push({
-      ...place,
-      id: entry.id,
+      ...place(entry.id),
       senderKey: YOU_SENDER_KEY,
       senderName: senders.you,
       text: entry.text || (entry.hasImages ? senders.imageOnly : senders.empty),
-      hasFile: entry.hasImages
+      hasFile: entry.hasImages,
+      humanRequest: entry.humanRequest === true
     })
     // A turn's reply rides on the prompt that opened it.
     if (entry.reply && entry.turnKey === undefined) {
       unloaded.push({
-        ...place,
-        id: `${entry.id}:reply`,
+        ...place(unloadedReplyId(entry.id)),
         senderKey: AGENT_SENDER_KEY,
         senderName: senders.agent,
         text: entry.reply

@@ -12,6 +12,7 @@ import type {
 import { isRootAgentJournalItem } from '../../../shared/agent-session/journal/agent-session-journal-producer'
 import { readAgentJournalTurn } from '../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import { isAgentSessionContextClear } from '../../../shared/agent-session/conversation-context/agent-session-context-clear'
+import { readAutomationRunMessage } from '../../../shared/automations/automation-run-message'
 import { projectStructuredItemToNativeChat } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { nativeChatToolFoldKind } from '../../../shared/native-chat/tools/native-chat-tool-fold'
 import type {
@@ -25,6 +26,41 @@ export type JournalOutlineSource = {
   message: NativeChatMessage | null
   preview: NativeChatUserMessagePreview | null
   reply: string | null
+  /** On a prompt whose `message` says when no person wrote it; absent on one an older build saved. */
+  originRead?: true
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+const isBlock = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.type === 'string' &&
+  (value.type !== 'text' || typeof value.text === 'string')
+
+/** Whether a saved source still holds what an outline reads from it. */
+export function isJournalOutlineSource(value: unknown): value is JournalOutlineSource {
+  if (!isRecord(value) || !isRecord(value.item) || !isRecord(value.item.body)) {
+    return false
+  }
+  const { item, message, preview, reply } = value
+  return (
+    typeof item.itemId === 'string' &&
+    typeof item.sequence === 'number' &&
+    typeof value.item.body.kind === 'string' &&
+    (reply === undefined || reply === null || typeof reply === 'string') &&
+    (message === null ||
+      (isRecord(message) &&
+        typeof message.id === 'string' &&
+        Array.isArray(message.blocks) &&
+        message.blocks.every(isBlock) &&
+        (message.automationRun === undefined ||
+          readAutomationRunMessage(message.automationRun) !== undefined) &&
+        (message.role !== 'user' ||
+          (isRecord(preview) &&
+            typeof preview.text === 'string' &&
+            typeof preview.imageCount === 'number'))))
+  )
 }
 
 /** Keep tool identities and classification prefixes so neighbours still decide which rows draw. */
@@ -113,7 +149,8 @@ export function journalDomainOutlineSource(item: AgentJournalRenderItem): string
     item: compact,
     message,
     preview,
-    reply: projected?.role === 'assistant' ? assistantReplyProse(projected.blocks) || null : null
+    reply: projected?.role === 'assistant' ? assistantReplyProse(projected.blocks) || null : null,
+    ...(message?.role === 'user' ? { originRead: true } : {})
   } satisfies JournalOutlineSource)
 }
 

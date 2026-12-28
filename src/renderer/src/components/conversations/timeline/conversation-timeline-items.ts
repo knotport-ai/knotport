@@ -37,11 +37,16 @@ const drawsNoMessage = (message: MessageView): boolean =>
   message.kind === 'bot_invite_request' ||
   message.senderKind === 'system'
 
+/** Whether these are a person's own words. */
+const isHumanRequest = (message: MessageView): boolean =>
+  message.senderKind === 'person' && !message.senderBotId && message.kind !== 'bot_reply'
+
 export function conversationTimelineItems({
   roster,
   accountId,
   messages,
   delegations = [],
+  delegationsAreCards = false,
   localBots = [],
   attachmentText
 }: {
@@ -49,6 +54,8 @@ export function conversationTimelineItems({
   accountId: AccountId
   messages: readonly MessageView[]
   delegations?: readonly DelegationView[]
+  /** A 1:1 chat draws every delegation as its card; a group draws one a person worded as their message. */
+  delegationsAreCards?: boolean
   localBots?: readonly Bot[]
   /** Names the attachments of a message without a caption; empty when it has none. */
   attachmentText: (message: MessageView) => string
@@ -69,7 +76,8 @@ export function conversationTimelineItems({
   const discussionOf = buildDiscussionLookup(delegations)
   // A bot's delegation, or one with no words of its own, is known by the delegation it opened.
   const delegationShownBy = (message: MessageView): DelegationView | undefined =>
-    message.kind === 'delegation' && (message.senderKind === 'bot' || !message.body.trim())
+    message.kind === 'delegation' &&
+    (delegationsAreCards || message.senderKind === 'bot' || !message.body.trim())
       ? delegations.find(
           ({ id, originMessageId }) =>
             originMessageId === message.serverId || id === message.metadata?.delegation_id
@@ -84,6 +92,7 @@ export function conversationTimelineItems({
     const place = { id: message.clientId, rowId: message.clientId, slotIndex: 0 }
     const delegation = discussionOf(message) ?? delegationShownBy(message)
     if (delegation) {
+      // Whoever opened it, the row shows its card and not their words: only a search goes to it.
       const { fromBotId } = delegation
       items.push({
         ...place,
@@ -112,7 +121,8 @@ export function conversationTimelineItems({
       timestamp: timelineTimestamp(message.createdAt),
       text,
       readSearchText: () => words,
-      hasFile: holdsFile(message)
+      hasFile: holdsFile(message),
+      humanRequest: isHumanRequest(message)
     })
   }
   return items

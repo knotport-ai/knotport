@@ -160,8 +160,8 @@ export function useNativeChatNavigation({
         return 'landed'
       }
       if (target.kind === 'rail') {
-        return nativeChatRailJumpStep(rail.items, target.id, ({ id }) =>
-          requestRailJump(id, target.offset)
+        return nativeChatRailJumpStep(rail.items, target.id, ({ id, landsOn = id }) =>
+          requestRailJump(landsOn, target.offset)
         )
       }
       const step = nativeChatSubagentHistoryStep({

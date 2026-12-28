@@ -4,7 +4,7 @@ import { POINTER_REST_PX, TimelineDrag } from './timeline-drag'
 import { clamp, drumIndexAtY, DRUM_RADIUS_PX, type DrumShape } from './timeline-drum-geometry'
 import type { TimelineDrumHost, TimelineTranscript } from './timeline-drum-host'
 import { TimelineDrumPainter } from './timeline-drum-painter'
-import type { TimelineItem } from './timeline-item'
+import { timelinePlaceAcross, type TimelineItem, type TimelineScope } from './timeline-item'
 import { TimelineLandingHold } from './timeline-landing-hold'
 import { TimelinePreviewMotion } from './timeline-preview-motion'
 import { critical, TimelineSpring, type SpringMotion } from './timeline-spring'
@@ -13,11 +13,10 @@ import { TimelineTranscriptMotion } from './timeline-transcript-motion'
 const ROLL_IN_MESSAGES = 7
 /** Critically damped, it is all but there in about 200ms. */
 const WAKE_STIFFNESS = 900
-/** A mouse wheel's notch eases; a trackpad's small steps are already smooth. */
-const WHEEL_NOTCH_PX = 40
 
 export class TimelineDrumController {
   private items: readonly TimelineItem[] = []
+  private scope: TimelineScope = 'all'
   private hits: ReadonlySet<number> | null = null
   private radius = DRUM_RADIUS_PX
 
@@ -53,16 +52,24 @@ export class TimelineDrumController {
 
   // ----- what it shows -----
 
-  setItems(items: readonly TimelineItem[]): void {
+  setItems(items: readonly TimelineItem[], scope: TimelineScope): void {
     const first = this.items.length === 0
-    const anchor = this.items[this.reading]
+    const switched = !first && scope !== this.scope
+    if (switched) {
+      // Whatever is under way counts in the old list's places, so it ends there.
+      this.letGo()
+      this.motion.finish(performance.now())
+    }
+    // Older history arriving above moves every index; the reader has not moved.
+    const at = switched
+      ? timelinePlaceAcross(this.items, this.reading, items)
+      : items.findIndex((item) => item.id === this.items[this.reading]?.id)
     this.items = items
+    this.scope = scope
     this.motion.setItems(items)
     if (items.length === 0) {
       return
     }
-    // Older history arriving above moves every index; the reader has not moved.
-    const at = anchor ? items.findIndex((item) => item.id === anchor.id) : -1
     if (at >= 0 && at !== this.reading) {
       const moved = at - this.reading
       this.view.shift(moved)
@@ -172,6 +179,12 @@ export class TimelineDrumController {
     }
   }
 
+  /** Its ticks changed or went away under the pointer, which lets go of them and leaves. */
+  letGo(): void {
+    this.pointerUp(false)
+    this.pointerLeave()
+  }
+
   wheel(delta: number): void {
     const scroller = this.transcript().scroller()
     if (!scroller || delta === 0) {
@@ -181,12 +194,7 @@ export class TimelineDrumController {
     this.hold.release()
     this.mode = 'landed'
     this.preview.close(now)
-    if (Math.abs(delta) < WHEEL_NOTCH_PX || this.host.reducedMotion()) {
-      this.motion.stop()
-      this.transcript().scrollBy(delta)
-    } else {
-      this.motion.wheelBy(delta, scroller, now)
-    }
+    this.motion.wheelBy(delta, scroller, now, this.host.reducedMotion())
     this.requestFrame()
   }
 
@@ -322,12 +330,7 @@ export class TimelineDrumController {
       hits: this.hits
     })
     this.preview.paint(now, this.items[clamp(Math.round(this.view.target), 0, count - 1)])
-    if (
-      this.motion.busy(now) ||
-      this.view.busy(now) ||
-      this.wake.busy(now) ||
-      this.preview.busy(now)
-    ) {
+    if ([this.motion, this.view, this.wake, this.preview].some((part) => part.busy(now))) {
       this.requestFrame()
     }
   }
