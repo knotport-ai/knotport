@@ -288,7 +288,7 @@ function BotActivityTab({
       {...gutterResize}
     >
       {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
-      <BotPanelStickyHeader>
+      <BotPanelStickyHeader endsInHairline={hasGoals}>
         <BotPanelHeader
           bot={bot}
           needsYou={needsYou}

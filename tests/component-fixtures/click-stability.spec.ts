@@ -369,6 +369,7 @@ for (const theme of FIXTURE_THEMES) {
       ['plain', '[data-segments="plain"] [role="radiogroup"]', '[role="radio"]'],
       ['equal', '[data-segments="equal"] [role="radiogroup"]', '[role="radio"]'],
       ['icons', '[data-segments="icons"] [role="radiogroup"]', '[role="radio"]'],
+      ['pill', '[data-segments="pill"] [data-slot="toggle-group"]', '[role="radio"]'],
       ['tabs', '[role="tablist"]', '[role="tab"]']
     ]) {
       const items = page.locator(`${control} > ${item}`)
@@ -393,7 +394,41 @@ for (const theme of FIXTURE_THEMES) {
           name === 'tabs' ? 'aria-selected' : 'aria-checked',
           'true'
         )
+        if (name === 'pill') {
+          // Touching segments keep all four corners, wherever the picked one sits.
+          await expect(items.nth(index)).toHaveCSS('border-radius', '6px')
+        }
       }
+    }
+  })
+
+  test(`Items and Goals stay put on the panel's content edge in the ${theme} theme`, async ({
+    page
+  }, info) => {
+    await openDesktop(page, 'bots/goals/BotGoalsView:items', theme)
+    const view = '[data-bot-panel-view]'
+    const left = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+          const words = document.createRange()
+          words.selectNodeContents(el)
+          return words.getBoundingClientRect().x
+        })
+    const edge = await left('[data-bot-panel-sticky-header] button')
+    expect(await left(`${view} [data-slot="weight-stable-label"] > span`)).toBe(edge)
+    expect(await left('p[role="status"]')).toBe(edge)
+    // Opening Goals also clears its dot.
+    await expect(page.locator(`${view} [aria-hidden]`)).toBeVisible()
+    for (const name of ['Goals', 'Items']) {
+      await measure(info, `${theme} show ${name}`, page.getByRole('radio', { name }), {
+        band: '[data-bot-panel-sticky-header]',
+        view,
+        items: `${view} > :nth-child(1)`,
+        goals: `${view} > :nth-child(2)`
+      })
+      await expect(page.locator(`${view} [aria-hidden]`)).toHaveCount(0)
     }
   })
 

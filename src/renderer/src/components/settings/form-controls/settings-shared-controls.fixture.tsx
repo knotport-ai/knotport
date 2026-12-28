@@ -9,6 +9,7 @@ import { TaskPageViewToggle } from '../../task-page/board/TaskPageViewToggle'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group'
 import { useWorkspaceCleanupRunStore } from '../../workspace-cleanup/removal/run/workspace-cleanup-run-store'
 import { ZcodeCliSetupSection } from '../agents/launch/ZcodeCliSetupSection'
 import { SettingsHostScopePicker } from '../host-scope/SettingsHostScopePicker'
@@ -50,6 +51,7 @@ function Segments(): React.JSX.Element {
   const [size, setSize] = useState('comfortable')
   const [copy, setCopy] = useState('ask')
   const [tab, setTab] = useState('resources')
+  const [source, setSource] = useState('value')
   return (
     <SettingsGroup title="Segments and tabs">
       <SettingsRow
@@ -91,6 +93,27 @@ function Segments(): React.JSX.Element {
         control={
           <div data-segments="icons">
             <TaskPageViewToggle />
+          </div>
+        }
+      />
+      <SettingsRow
+        label="Source"
+        control={
+          <div data-segments="pill">
+            <ToggleGroup
+              type="single"
+              variant="segmented-pill"
+              thumb="soft"
+              value={source}
+              onValueChange={(next) => next && setSource(next)}
+            >
+              <ToggleGroupItem value="value">
+                <KeyRound aria-hidden className="size-3" />
+                Value
+              </ToggleGroupItem>
+              <ToggleGroupItem value="vault">Vault</ToggleGroupItem>
+              <ToggleGroupItem value="manager">Manager</ToggleGroupItem>
+            </ToggleGroup>
           </div>
         }
       />

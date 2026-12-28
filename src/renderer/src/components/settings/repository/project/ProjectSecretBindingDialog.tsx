@@ -273,6 +273,7 @@ export function ProjectSecretBindingDialog({
             <ToggleGroup
               type="single"
               variant="segmented-pill"
+              thumb="soft"
               value={providerKind}
               onValueChange={handleKindChange}
             >

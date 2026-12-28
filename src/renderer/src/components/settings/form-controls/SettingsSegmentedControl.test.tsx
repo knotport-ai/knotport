@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsSegmentedControl } from './SettingsSegmentedControl'
 
 afterEach(cleanup)
@@ -31,5 +31,49 @@ describe('SettingsSegmentedControl', () => {
     expect(screen.getByTestId('icon').parentElement).toBe(
       screen.getByRole('radio', { name: 'Icon' })
     )
+  })
+  const sizes = ['Small', 'Medium', 'Large'].map((label) => ({ value: label, label }))
+  const tabStops = (): (string | null)[] =>
+    screen
+      .getAllByRole('radio')
+      .filter((radio) => radio.tabIndex === 0)
+      .map((radio) => radio.textContent)
+
+  it('picks with arrows, or only moves with them where a pick costs something', () => {
+    const onChange = vi.fn()
+    const control = (arrowKeys?: 'focus') => (
+      <SettingsSegmentedControl
+        value="Small"
+        onChange={onChange}
+        options={sizes}
+        arrowKeys={arrowKeys}
+      />
+    )
+    const { rerender } = render(control())
+    const [small, medium] = screen.getAllByRole('radio')
+    small.focus()
+    fireEvent.keyDown(small, { key: 'ArrowRight' })
+    expect(onChange.mock.calls).toEqual([['Medium']])
+    medium.blur()
+    rerender(control('focus'))
+    small.focus()
+    fireEvent.keyDown(small, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(medium)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    // Tab leaves from where the arrows got to, and comes back to the picked segment.
+    expect(tabStops()).toEqual(['Medium'])
+    act(() => medium.blur())
+    expect(tabStops()).toEqual(['Small'])
+  })
+
+  it('takes no press or arrow while the whole choice is off', () => {
+    const onChange = vi.fn()
+    render(<SettingsSegmentedControl value="Small" onChange={onChange} options={sizes} disabled />)
+    for (const radio of screen.getAllByRole('radio')) {
+      expect(radio.hasAttribute('disabled')).toBe(true)
+      fireEvent.click(radio)
+      fireEvent.keyDown(radio, { key: 'ArrowRight' })
+    }
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

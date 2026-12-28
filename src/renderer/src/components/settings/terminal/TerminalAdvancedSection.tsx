@@ -11,7 +11,6 @@ import {
 } from '../../../../../shared/terminal/replay/terminal-scrollback-policy'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -67,6 +66,7 @@ export function TerminalAdvancedSection({
   )
   const scrollbackToggleValue =
     scrollbackMode === 'custom' ? 'custom' : isPreset ? `${scrollbackRows}` : 'custom'
+  const scrollbackLabel = t('auto.components.settings.TerminalPane.143ca8e340', 'Scrollback rows')
   const wordSeparator = settings.terminalWordSeparator
   const [wordSeparatorDraft, setWordSeparatorDraft] = useState(
     wordSeparator ?? TERMINAL_DEFAULT_WORD_SEPARATOR
@@ -111,7 +111,7 @@ export function TerminalAdvancedSection({
       )}
     >
       <SearchableSetting
-        title={t('auto.components.settings.TerminalPane.143ca8e340', 'Scrollback rows')}
+        title={scrollbackLabel}
         description={t(
           'auto.components.settings.TerminalPane.c3810b2b42',
           'Retained desktop terminal rows.'
@@ -120,18 +120,21 @@ export function TerminalAdvancedSection({
       >
         <SettingsRow
           alignTop={scrollbackMode === 'custom'}
-          label={t('auto.components.settings.TerminalPane.143ca8e340', 'Scrollback rows')}
+          label={scrollbackLabel}
           description={t(
             'auto.components.settings.TerminalPane.81d86b2dd2',
             'Retained desktop terminal rows for new and open panes.'
           )}
           control={
             <div className="flex flex-col items-end gap-2">
-              <ToggleGroup
-                type="single"
+              <SettingsSegmentedControl
+                wrap
+                // A pick trims every open terminal at once, so an arrow on its way past must not make one.
+                arrowKeys="focus"
+                ariaLabel={scrollbackLabel}
                 value={scrollbackToggleValue}
-                onValueChange={(value) => {
-                  if (!value) {
+                onChange={(value) => {
+                  if (value === scrollbackToggleValue) {
                     return
                   }
                   if (value === 'custom') {
@@ -144,32 +147,22 @@ export function TerminalAdvancedSection({
                     terminalScrollbackRows: normalizeDesktopTerminalScrollbackRows(Number(value))
                   })
                 }}
-                variant="outline"
-                size="sm"
-                className="h-8 flex-wrap justify-end"
-              >
-                {SCROLLBACK_PRESETS_ROWS.map((preset) => (
-                  <ToggleGroupItem
-                    key={preset}
-                    value={`${preset}`}
-                    className="h-8 px-3 text-xs"
-                    aria-label={t(
+                options={[
+                  ...SCROLLBACK_PRESETS_ROWS.map((preset) => ({
+                    value: `${preset}`,
+                    label: formatScrollbackRowsLabel(preset),
+                    ariaLabel: t(
                       'auto.components.settings.TerminalPane.5336c096af',
                       '{{value0}} rows',
                       { value0: preset }
-                    )}
-                  >
-                    {formatScrollbackRowsLabel(preset)}
-                  </ToggleGroupItem>
-                ))}
-                <ToggleGroupItem
-                  value="custom"
-                  className="h-8 px-3 text-xs"
-                  aria-label={t('auto.components.settings.TerminalPane.907b0b9d3e', 'Custom')}
-                >
-                  {t('auto.components.settings.TerminalPane.907b0b9d3e', 'Custom')}
-                </ToggleGroupItem>
-              </ToggleGroup>
+                    )
+                  })),
+                  {
+                    value: 'custom',
+                    label: t('auto.components.settings.TerminalPane.907b0b9d3e', 'Custom')
+                  }
+                ]}
+              />
               {scrollbackMode === 'custom' ? (
                 <div className="flex items-center gap-2">
                   <Input
