@@ -1028,9 +1028,17 @@
 }
 
 /* Each official app icon's accent, light and dark (app-icon-accent.ts holds the same table). The
-   root carries the chosen icon (Orange until settings load); an app icon picker option carries its
-   own. Unread, status and note colors never read these. */
+   root carries the chosen icon, and one without a choice yet is Quiet, the default; an app icon picker
+   option carries its own. Unread, status and note colors never read these. Quiet has no hue at all: ink
+   black in light, white in dark. It stays first, so a chosen icon's rule beats the bare :root. */
 :root,
+[data-app-icon='quiet'] {
+  --app-icon-accent-light: #18181b;
+  --app-icon-accent-ink-light: #27272a;
+  --app-icon-accent-dark: #ffffff;
+  --app-icon-accent-ink-dark: #f4f4f5;
+}
+
 [data-app-icon='orange'] {
   --app-icon-accent-light: #ce4000;
   --app-icon-accent-ink-light: #b33700;
@@ -1067,14 +1075,6 @@
   --app-icon-accent-ink-dark: #67ca8b;
 }
 
-/* Quiet has no hue at all: ink black in light, white in dark. */
-[data-app-icon='quiet'] {
-  --app-icon-accent-light: #18181b;
-  --app-icon-accent-ink-light: #27272a;
-  --app-icon-accent-dark: #ffffff;
-  --app-icon-accent-ink-dark: #f4f4f5;
-}
-
 /* Light glass per theme: a pale base with a wash settling into each corner. Dark mode has one neutral
    glass, so nothing here applies to it. App themes turn the wash off inline (document-theme.ts). */
 :root:not(.dark, [data-reduce-effects]) {
@@ -1085,7 +1085,7 @@
     radial-gradient(56% 52% at 100% 100%, var(--shell-wash-br, transparent), transparent);
 }
 
-:root:not(.dark):is([data-app-icon='orange'], :not([data-app-icon])) {
+:root:not(.dark)[data-app-icon='orange'] {
   --worktree-sidebar: #f7ece5;
   --shell-wash-tl: #f8cca9;
   --shell-wash-tr: #f0d2d2;
@@ -1126,14 +1126,14 @@
 }
 
 /* Quiet: near-achromatic glass, and an own bubble that is plain grey. */
-:root:not(.dark)[data-app-icon='quiet'] {
+:root:not(.dark):is([data-app-icon='quiet'], :not([data-app-icon])) {
   --worktree-sidebar: #f4f4f5;
   --shell-wash-tl: #ececee;
   --shell-wash-bl: #f0f0f2;
   --chat-user-tint-mix: 7%;
 }
 
-:root.dark[data-app-icon='quiet'] {
+:root.dark:is([data-app-icon='quiet'], :not([data-app-icon])) {
   --chat-canvas-mix: 4.5%;
   --chat-user-tint-mix: 0%;
   --chat-user-base-mix: 9%;

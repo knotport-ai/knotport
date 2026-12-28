@@ -220,7 +220,7 @@ describe('app-icon theme switching', () => {
     const file = join(dir, 'custom.png')
     writeFileSync(file, 'legacy')
     for (const value of ['classic', 'watercolor', 'custom', file, '../other.png', null, {}]) {
-      expect(assetBasename(getAppIconPath(value))).toBe('orange-light.png')
+      expect(assetBasename(getAppIconPath(value))).toBe('quiet-light.png')
     }
     expect(assetBasename(getAppIconPath('blue'))).toBe('glacier-light.png')
     expect(readFileSync(file, 'utf8')).toBe('legacy')
@@ -302,13 +302,13 @@ describe('app-icon theme switching', () => {
         expect(persistentCommands).toEqual([])
         expect(electronState.dockIcons.map((name) => name && assetBasename(name))).toEqual([
           'glacier-light.png',
-          'orange-light.png',
-          'orange-dark.png'
+          'quiet-light.png',
+          'quiet-dark.png'
         ])
         expect(window.icons.map((name) => name && assetBasename(name))).toEqual([
           'glacier-light.png',
-          'orange-light.png',
-          'orange-dark.png'
+          'quiet-light.png',
+          'quiet-dark.png'
         ])
       } finally {
         electronState.appPath = previousAppPath

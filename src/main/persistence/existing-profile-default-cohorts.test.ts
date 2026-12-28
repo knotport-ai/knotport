@@ -120,6 +120,26 @@ describe('existing-profile default cohorts', () => {
     expect(reopened.getSettings().terminalMacOptionAsAlt).toBe('true')
   })
 
+  it('starts a new profile, or a saved one without an icon, in Quiet and keeps the Orange an earlier release saved', async () => {
+    const appIconThroughRestart = async () => {
+      const store = createStore()
+      const { appIcon } = store.getSettings()
+      await store.flushAsync()
+      await closeTestStores()
+      expect(readPersistedState().settings.appIcon).toBe(appIcon)
+      expect(createStore().getSettings().appIcon).toBe(appIcon)
+      await closeTestStores()
+      return appIcon
+    }
+    expect(await appIconThroughRestart()).toBe('quiet')
+
+    writeDataFile(legacyProfile({ theme: 'dark', appIcon: 'orange' }))
+    expect(await appIconThroughRestart()).toBe('orange')
+
+    writeDataFile(legacyProfile({ theme: 'dark' }))
+    expect(await appIconThroughRestart()).toBe('quiet')
+  })
+
   it('ignores retired rail toggles while respecting Activity Center settings', () => {
     const store = createStore()
     store.updateSettings({

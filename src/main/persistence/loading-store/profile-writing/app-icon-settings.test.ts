@@ -20,12 +20,33 @@ describe('app icon profile settings', () => {
     }
   })
 
+  // Earlier releases saved `orange` for everyone, chosen or not, so it always counts as a choice.
+  it.each(APP_ICON_OPTIONS.map(({ id }) => id))(
+    'keeps a saved %s across an upgrade',
+    async (id) => {
+      const { store, readState } = await fixture(undefined, { appIcon: id, theme: 'light' })
+      expect(store.getSettings()).toMatchObject({ appIcon: id, theme: 'light' })
+      store.updateSettings({ theme: 'dark' })
+      await store.flushPendingOrThrowAsync()
+      expect(readState().settings).toMatchObject({ appIcon: id, theme: 'dark' })
+    }
+  )
+
+  it.each([undefined, null, 'default'])('resets a saved icon to Quiet with %s', async (reset) => {
+    const { store, readState } = await fixture(undefined, { appIcon: 'coral', theme: 'dark' })
+    // @ts-expect-error A reset arrives as an empty or unknown id, which the type rules out.
+    store.updateSettings({ appIcon: reset })
+    await store.flushPendingOrThrowAsync()
+    expect(store.getSettings()).toMatchObject({ appIcon: 'quiet', theme: 'dark' })
+    expect(readState().settings.appIcon).toBe('quiet')
+  })
+
   it.each([
-    ['classic', 'orange'],
-    ['watercolor', 'orange'],
+    ['classic', 'quiet'],
+    ['watercolor', 'quiet'],
     ['blue', 'glacier'],
-    ['custom', 'orange'],
-    ['../missing.png', 'orange']
+    ['custom', 'quiet'],
+    ['../missing.png', 'quiet']
   ])('loads the legacy setting %s as %s', async (old, expected) => {
     const { store } = await fixture(undefined, { appIcon: old, theme: 'dark' })
     expect(store.getSettings()).toMatchObject({ appIcon: expected, theme: 'dark' })

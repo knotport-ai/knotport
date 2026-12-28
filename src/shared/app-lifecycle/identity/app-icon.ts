@@ -8,7 +8,9 @@ export const APP_ICON_OPTIONS = [
 ] as const
 
 export type AppIconId = (typeof APP_ICON_OPTIONS)[number]['id']
-export const DEFAULT_APP_ICON_ID: AppIconId = 'orange'
+/** What a fresh, missing or reset choice resolves to. A saved id always wins, including `orange`, which
+ *  earlier releases saved as their default whether or not it was chosen. */
+export const DEFAULT_APP_ICON_ID: AppIconId = 'quiet'
 
 export function normalizeAppIconId(value: unknown): AppIconId {
   // Keep the old blue choice. Classic, watercolor and retired imports use the default

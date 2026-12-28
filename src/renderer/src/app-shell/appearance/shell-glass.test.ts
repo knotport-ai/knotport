@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { APP_ICON_OPTIONS } from '../../../../shared/app-lifecycle/identity/app-icon'
+import {
+  APP_ICON_OPTIONS,
+  DEFAULT_APP_ICON_ID
+} from '../../../../shared/app-lifecycle/identity/app-icon'
 import { APP_ICON_ACCENTS } from '../../../../shared/app-lifecycle/identity/app-icon-accent'
 import { contrastRatio, hexToRgb, mix } from '../../../../shared/color/rgba-contrast'
 
@@ -21,8 +24,8 @@ const valuesOf = (name: string): string[] =>
 /** The light glass of one theme: its base and the corner washes it declares. */
 function lightGlass(id: string): string[] {
   const selector =
-    id === 'orange'
-      ? ":root:not(.dark):is([data-app-icon='orange'], :not([data-app-icon]))"
+    id === DEFAULT_APP_ICON_ID
+      ? `:root:not(.dark):is([data-app-icon='${id}'], :not([data-app-icon]))`
       : `:root:not(.dark)[data-app-icon='${id}']`
   const start = css.indexOf(`\n${selector} {`)
   expect(start, selector).toBeGreaterThanOrEqual(0)

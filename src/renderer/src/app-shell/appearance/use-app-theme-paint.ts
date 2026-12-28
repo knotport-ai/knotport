@@ -130,9 +130,7 @@ export function useAppThemePaint(): AppThemePaintState {
 export function applyStartupAppTheme(settings: GlobalSettings | null): void {
   const painted = resolvePaintedTheme(settings)
   applyDocumentTheme(painted, { disableTransitions: false })
-  if (settings) {
-    applyDocumentAppIcon(settings.appIcon)
-  }
+  applyDocumentAppIcon(settings?.appIcon)
   const cached = readCachedPluginAppTheme()
   const requestedDark = resolveDocumentTheme(settings?.theme ?? 'system')
   const selected = requestedDark ? settings?.pluginAppThemeDark : settings?.pluginAppThemeLight

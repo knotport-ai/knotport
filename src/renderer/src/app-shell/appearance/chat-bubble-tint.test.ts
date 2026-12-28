@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { APP_ICON_OPTIONS } from '../../../../shared/app-lifecycle/identity/app-icon'
+import {
+  APP_ICON_OPTIONS,
+  DEFAULT_APP_ICON_ID
+} from '../../../../shared/app-lifecycle/identity/app-icon'
 import { APP_ICON_ACCENTS } from '../../../../shared/app-lifecycle/identity/app-icon-accent'
 import { contrastRatio, hexToRgb, mix, type Rgba } from '../../../../shared/color/rgba-contrast'
 import { nativeChatAppearanceStyle } from '../../components/native-chat/appearance/native-chat-appearance-style'
@@ -32,7 +35,11 @@ const percent = (name: string, scheme: Scheme): number =>
 /** A theme's own override of a mix, where main.css gives it one (Quiet). */
 function mixOverride(id: string, scheme: Scheme, name: string): number | null {
   const root = scheme === 'light' ? ':root:not(.dark)' : ':root.dark'
-  const start = css.indexOf(`\n${root}[data-app-icon='${id}'] {`)
+  const chosen =
+    id === DEFAULT_APP_ICON_ID
+      ? `:is([data-app-icon='${id}'], :not([data-app-icon]))`
+      : `[data-app-icon='${id}']`
+  const start = css.indexOf(`\n${root}${chosen} {`)
   const rule = start === -1 ? '' : css.slice(start, css.indexOf('}', start))
   const value = new RegExp(`${name}:\\s*([\\d.]+)%`).exec(rule)?.[1]
   return value === undefined ? null : Number.parseFloat(value)
