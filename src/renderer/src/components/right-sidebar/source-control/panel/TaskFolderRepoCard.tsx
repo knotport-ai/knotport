@@ -77,7 +77,7 @@ export function TaskFolderRepoCard({
     const seq = ++diffRequestSeqRef.current
     setLoadingDiffPath(filePath)
     setDiffErrorByPath((prev) => {
-      if (!(filePath in prev)) {
+      if (!Object.hasOwn(prev, filePath)) {
         return prev
       }
       const next = { ...prev }
@@ -212,7 +212,9 @@ export function TaskFolderRepoCard({
             <ul>
               {repo.changes.map((change) => {
                 const isDiffOpen = openFilePath === change.path
-                const diffText = diffByPath[change.path]
+                const diffText = Object.hasOwn(diffByPath, change.path)
+                  ? diffByPath[change.path]
+                  : undefined
                 const statusChar = change.untracked
                   ? 'U'
                   : change.staged && change.unstaged
@@ -264,7 +266,7 @@ export function TaskFolderRepoCard({
                             <LoaderCircle className="size-3 animate-spin" />
                             {t('sourceControl.multiRepo.loadingDiff', 'Loading diff...')}
                           </div>
-                        ) : change.path in diffErrorByPath ? (
+                        ) : Object.hasOwn(diffErrorByPath, change.path) ? (
                           (() => {
                             const failure = describeLoadFailure(
                               diffErrorByPath[change.path],

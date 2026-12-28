@@ -2667,7 +2667,7 @@
     },
     "connections": {
       "attach": {
-        "failed": "Knotport konnte {{agent}} nicht hinzugefügt werden."
+        "failed": "Knotport konnte nicht zu {{agent}} hinzugefügt werden."
       }
     }
   },
