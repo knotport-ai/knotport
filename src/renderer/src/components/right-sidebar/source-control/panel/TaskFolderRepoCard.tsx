@@ -107,7 +107,11 @@ export function TaskFolderRepoCard({
           }
           setDiffByPath((prev) => ({
             ...prev,
-            [filePath]: error instanceof Error ? error.message : String(error)
+            [filePath]: describeLoadFailure(
+              error,
+              t('emptyState.rightSidebar.diffNoun', 'this diff'),
+              t
+            ).description
           }))
           setLoadingDiffPath(null)
         }

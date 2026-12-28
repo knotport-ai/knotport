@@ -7,7 +7,8 @@ import type {
   WorkspacePortHostKillRequest,
   WorkspacePortHostScanResult,
   WorkspacePortKillResult,
-  WorkspacePortProbe
+  WorkspacePortProbe,
+  WorkspacePortScanUnsupportedCode
 } from '../../shared/workspace/ports/workspace-ports'
 import { killWorkspacePort, scanWorkspacePortProbes } from './workspace-port-ownership'
 
@@ -19,13 +20,18 @@ export type WorkspacePortExecutionHostDeps = {
 export const SSH_PORT_SCAN_UNSUPPORTED_REASON =
   "Port detection isn't available for direct SSH hosts yet. Move this project to a Knotport server on this host to see its ports."
 
-function unavailable(executionHostId: string, reason: string): WorkspacePortHostScanResult {
+function unavailable(
+  executionHostId: string,
+  reason: string,
+  unsupportedCode?: WorkspacePortScanUnsupportedCode
+): WorkspacePortHostScanResult {
   return {
     executionHostId,
     platform: 'unknown',
     scannedAt: Date.now(),
     ports: [],
-    unavailableReason: reason
+    unavailableReason: reason,
+    ...(unsupportedCode ? { unsupportedCode } : {})
   }
 }
 
@@ -39,7 +45,7 @@ export async function scanWorkspacePortsOnExecutionHost(
   }
   // Direct SSH relays cannot scan ports; report unavailable, never empty/disconnected. A managed server scans the host as local.
   if (host?.kind === 'ssh') {
-    return unavailable(executionHostId, SSH_PORT_SCAN_UNSUPPORTED_REASON)
+    return unavailable(executionHostId, SSH_PORT_SCAN_UNSUPPORTED_REASON, 'ssh-direct-host')
   }
   return unavailable(executionHostId, 'This workspace does not run on this server.')
 }

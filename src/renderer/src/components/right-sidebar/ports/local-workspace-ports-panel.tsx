@@ -29,7 +29,6 @@ import { LocalPortSection } from './local-port-section'
 import { LocalPortDetailsDialog } from './local-port-details-dialog'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
-import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { PortScanErrorCard } from './PortScanErrorCard'
 import { SshForwardedPortsSection } from './ssh-forwarded-ports-section'
 import { SshPortForwardDialog, type PortForwardDialogState } from './ssh-port-forward-dialog'
@@ -60,11 +59,15 @@ export function LocalWorkspacePortsPanel({
   // Use workspace repoId directly because folder workspaces have only a synthetic ID, not a repo row.
   const activeRepoId = activeWorktree?.repoId ?? null
   const hostId = runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : null
-  const hostDisplayLabel = useAppStore((s) =>
-    hostId
-      ? selectExecutionHostDisplayLabel(s, hostId, { t })
-      : t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
-  )
+  const hostDisplayLabel = useAppStore((s) => {
+    const label = hostId ? selectExecutionHostDisplayLabel(s, hostId, { t }) : ''
+    if (!label || label === hostId) {
+      return hostId
+        ? t('emptyState.rightSidebar.thisHost', 'this host')
+        : t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
+    }
+    return label
+  })
   const settings = useAppStore((s) => s.settings)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const setRemoteBrowserPageHandle = useAppStore((s) => s.setRemoteBrowserPageHandle)
@@ -126,20 +129,17 @@ export function LocalWorkspacePortsPanel({
           getWorkspacePortScansByKey: () => useAppStore.getState().workspacePortScansByKey
         })
       })
-      .catch((error) => {
-        const message = error instanceof Error ? error.message : String(error)
+      .catch(() => {
         toast.error(
           translate(
             'auto.components.right.sidebar.PortsPanel.a00f3a2840',
             'Failed to refresh ports'
           ),
           {
-            description:
-              message ||
-              translate(
-                'auto.components.right.sidebar.PortsPanel.740aca88ab',
-                'Workspace port scan failed.'
-              )
+            description: translate(
+              'emptyState.failed.generic',
+              'Nothing was lost; try again in a moment.'
+            )
           }
         )
       })
@@ -157,10 +157,6 @@ export function LocalWorkspacePortsPanel({
 
   // Scope WorkspacePortScanner's shared 30s results instead of starting another poll loop.
   const displayScan = isVisible && scanKey ? (scansByKey[scanKey] ?? null) : null
-  const portScanUnsupported = Boolean(
-    (hostId && parseExecutionHostId(hostId)?.kind === 'ssh') ||
-    displayScan?.unavailableReason?.includes("Port detection isn't available")
-  )
   const hasDisplayScan = displayScan !== null
   const firstScanRequestedKeyRef = useRef<string | null>(null)
   const { pending: firstScanPending, scan: scanFirstView } = useQuietPortScan()
@@ -337,7 +333,7 @@ export function LocalWorkspacePortsPanel({
         <PortScanErrorCard
           hostLabel={hostDisplayLabel}
           reason={displayScan.unavailableReason}
-          unsupported={portScanUnsupported}
+          unsupportedCode={displayScan.unsupportedCode}
           refreshing={refreshing}
           onRetry={() => void refresh()}
         />

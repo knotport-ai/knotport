@@ -31,8 +31,10 @@ export function SshUnrestoredPortRow({
         remotePort: forward.remotePort,
         label: forward.label
       })
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+    } catch {
+      toast.error(
+        t('emptyState.rightSidebar.portForwardRetryFailed', 'Couldn’t restart this port forward.')
+      )
     }
     if (mountedRef.current) {
       setRetrying(false)
@@ -43,6 +45,7 @@ export function SshUnrestoredPortRow({
     forward.remoteHost,
     forward.remotePort,
     mountedRef,
+    t,
     targetId
   ])
 
@@ -59,14 +62,19 @@ export function SshUnrestoredPortRow({
           remoteHost: forward.remoteHost,
           remotePort: forward.remotePort
         })
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
+      } catch {
+        toast.error(
+          t(
+            'emptyState.rightSidebar.portForwardRemoveFailed',
+            'Couldn’t remove this saved port forward.'
+          )
+        )
       }
       if (mountedRef.current) {
         setRemoving(false)
       }
     },
-    [forward.localPort, forward.remoteHost, forward.remotePort, mountedRef, targetId]
+    [forward.localPort, forward.remoteHost, forward.remotePort, mountedRef, t, targetId]
   )
 
   return (

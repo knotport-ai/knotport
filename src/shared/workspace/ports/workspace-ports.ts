@@ -74,11 +74,18 @@ export type WorkspacePortKillResult =
       reason: string
     }
 
+export type WorkspacePortScanUnsupportedCode =
+  | 'ssh-direct-host'
+  | 'server-update-required'
+  | 'runtime-unsupported'
+
 export type WorkspacePortScanResult = {
   platform: NodeJS.Platform | 'unknown'
   scannedAt: number
   ports: WorkspacePort[]
   unavailableReason?: string
+  /** Set only when port scanning is structurally unsupported on this host (never for transient failures). */
+  unsupportedCode?: WorkspacePortScanUnsupportedCode
 }
 
 /** A scan of one execution host, named endpoint-relative (`local` or `ssh:<target>` as the host sees it). */

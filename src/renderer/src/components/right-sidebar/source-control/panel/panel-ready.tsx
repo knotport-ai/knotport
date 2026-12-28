@@ -1,6 +1,9 @@
 import { SourceControlBranchPicker } from '../branches/SourceControlBranchPicker'
 import { BulkActionBar } from '../commit/bulk-action-bar'
-import { SourceControlHeaderToolbar } from './header-toolbar'
+import {
+  shouldShowSourceControlCompareUnavailableCard,
+  SourceControlHeaderToolbar
+} from './header-toolbar'
 import { SourceControlNotesShelf } from '../notes/notes-shelf'
 import { SourceControlPanelContent } from './panel-content'
 import { SourceControlPanelDialogs } from './panel-dialogs'
@@ -165,6 +168,15 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             ) : null
           }
           toolsInFileListHeader={isGitHistoryVisible}
+          hideCompareUnavailableStatus={
+            model.changeScope.kind === 'all' &&
+            shouldShowSourceControlCompareUnavailableCard(
+              branchSummary,
+              model.hasUncommittedEntries,
+              model.branchEntries.length > 0,
+              Boolean(model.normalizedFilter)
+            )
+          }
         />
 
         {activeWorktreeId && worktreePath && diffCommentCount > 0 && (

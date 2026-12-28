@@ -5,6 +5,7 @@ import type { TaskFolderMemberCheckout } from '../../../../../../shared/project/
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TaskFolderPrStatusBadge } from './TaskFolderPrStatusBadge'
@@ -110,7 +111,13 @@ export function TaskFolderUnifiedSourceControl({
       await loadStatus()
       setCommittingRoot(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(
+        describeLoadFailure(
+          error,
+          t('emptyState.rightSidebar.repositoryNoun', 'this repository'),
+          t
+        ).description
+      )
       setCommittingRoot(null)
     }
   }
@@ -138,7 +145,13 @@ export function TaskFolderUnifiedSourceControl({
       await loadStatus()
       setPushingRoot(null)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(
+        describeLoadFailure(
+          error,
+          t('emptyState.rightSidebar.repositoryNoun', 'this repository'),
+          t
+        ).description
+      )
       setPushingRoot(null)
     }
   }
@@ -164,7 +177,7 @@ export function TaskFolderUnifiedSourceControl({
         committedNames.push(`${repo.displayName} (${res.commitHash})`)
       } catch (error) {
         failures.push(
-          `${repo.displayName}: ${error instanceof Error ? error.message : String(error)}`
+          `${repo.displayName}: ${describeLoadFailure(error, repo.displayName, t).description}`
         )
       }
     }
@@ -202,7 +215,7 @@ export function TaskFolderUnifiedSourceControl({
         }
       } catch (error) {
         failures.push(
-          `${repo.displayName}: ${error instanceof Error ? error.message : String(error)}`
+          `${repo.displayName}: ${describeLoadFailure(error, repo.displayName, t).description}`
         )
       }
     }

@@ -100,9 +100,13 @@ export function HostScopedPortsPanel({
         scannedHostId: scan.executionHostId,
         pid: port.pid,
         port: port.port
-      }).catch((error: unknown) => ({
+      }).catch(() => ({
         ok: false as const,
-        reason: error instanceof Error ? error.message : String(error)
+        reason: translate(
+          'emptyState.rightSidebar.stopPortFailed',
+          'Couldn’t stop the process on :{{port}}.',
+          { port: port.port }
+        )
       }))
       if (!result.ok) {
         toast.error(result.reason)
@@ -123,17 +127,27 @@ export function HostScopedPortsPanel({
   const ports = useMemo(() => scan?.ports ?? [], [scan])
   const parsedHost = parseExecutionHostId(host.executionHostId)
   const normalizedHostId = normalizeExecutionHostId(host.executionHostId)
-  const hostLabel = useAppStore((s) =>
-    normalizedHostId
-      ? selectExecutionHostDisplayLabel(s, normalizedHostId, { t })
-      : parsedHost?.kind === 'ssh'
-        ? parsedHost.targetId
-        : host.executionHostId
-  )
-  const portScanUnsupported = Boolean(
-    parsedHost?.kind === 'ssh' ||
-    scan?.unavailableReason?.includes("Port detection isn't available")
-  )
+  const sshEnvironmentId =
+    host.route.target.kind === 'environment' ? host.route.target.environmentId : null
+  const hostLabel = useAppStore((s) => {
+    const fallbackLabel = t('emptyState.rightSidebar.thisHost', 'this host')
+    if (!normalizedHostId) {
+      return fallbackLabel
+    }
+    const label = selectExecutionHostDisplayLabel(s, normalizedHostId, {
+      sshEnvironmentId,
+      t
+    })
+    if (
+      !label ||
+      label === host.executionHostId ||
+      label === normalizedHostId ||
+      (parsedHost?.kind === 'ssh' && label === parsedHost.targetId)
+    ) {
+      return fallbackLabel
+    }
+    return label
+  })
 
   return (
     <div className="flex flex-col h-full overflow-y-auto scrollbar-sleek">
@@ -165,7 +179,7 @@ export function HostScopedPortsPanel({
         <PortScanErrorCard
           hostLabel={hostLabel}
           reason={scan.unavailableReason}
-          unsupported={portScanUnsupported}
+          unsupportedCode={scan.unsupportedCode}
           refreshing={refreshing}
           onRetry={() => void refresh()}
         />

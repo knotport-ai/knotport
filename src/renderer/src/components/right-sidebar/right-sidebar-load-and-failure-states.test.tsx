@@ -7,6 +7,8 @@ import { GitHistoryCommitFiles } from './source-control/sync/git-history-commit-
 import { PortScanErrorCard } from './ports/PortScanErrorCard'
 import { AiVaultLoadErrorState } from './ai-vault/panel/AiVaultLoadErrorState'
 import { CompareUnavailable } from './source-control/sync/compare-summary'
+import { SourceControlBranchContextRow } from './source-control/panel/branch-context-row'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 describe('Right sidebar empty, loading, and failure states', () => {
   afterEach(() => {
@@ -101,21 +103,114 @@ describe('Right sidebar empty, loading, and failure states', () => {
     expect(onRetryVault).toHaveBeenCalledTimes(1)
 
     cleanup()
+    const onRetrySshFailure = vi.fn()
+    render(
+      <PortScanErrorCard
+        hostLabel="ssh-box"
+        reason="runtime not connected token=sk-reviewfake0123456789abcdefXYZ"
+        refreshing={false}
+        onRetry={onRetrySshFailure}
+      />
+    )
+    expect(screen.getByText('Couldn’t scan ports on ssh-box')).toBeTruthy()
+    expect(screen.queryByText(/runtime not connected|sk-reviewfake/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetrySshFailure).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByText(/runtime not connected/)).toBeTruthy()
+    expect(screen.queryByText(/sk-reviewfake0123456789abcdefXYZ/)).toBeNull()
+
+    cleanup()
     const onRetryUnsupported = vi.fn()
     render(
       <PortScanErrorCard
         hostLabel="ssh-box"
-        reason="Port detection isn't available for direct SSH hosts yet."
-        unsupported
+        reason="raw reason should never render"
+        unsupportedCode="ssh-direct-host"
         refreshing={false}
         onRetry={onRetryUnsupported}
       />
     )
     expect(screen.getByText('Port scanning isn’t available on ssh-box')).toBeTruthy()
     expect(
-      screen.getByText("Port detection isn't available for direct SSH hosts yet.")
+      screen.getByText(
+        'Port detection isn’t available for direct SSH hosts yet. Move this project to a Knotport server on this host to see its ports.'
+      )
     ).toBeTruthy()
+    expect(screen.queryByText(/raw reason/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('hides compare header status line while CompareUnavailable card is shown and never exposes raw errorMessage in header', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <TooltipProvider>
+        <SourceControlBranchContextRow
+          summary={{
+            baseRef: 'main',
+            baseOid: null,
+            compareRef: 'orphan-feature',
+            headOid: 'abc',
+            mergeBase: null,
+            changedFiles: 0,
+            status: 'no-merge-base',
+            errorMessage: 'This branch and main do not share a merge base, so compare is off.'
+          }}
+          compareBaseRef="main"
+          hideCompareUnavailableStatus
+          onRetry={onRetry}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.queryByText(/do not share a merge base|No common history/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+    rerender(
+      <TooltipProvider>
+        <SourceControlBranchContextRow
+          summary={{
+            baseRef: 'main',
+            baseOid: null,
+            compareRef: 'orphan-feature',
+            headOid: 'abc',
+            mergeBase: null,
+            changedFiles: 0,
+            status: 'no-merge-base',
+            errorMessage: 'raw git message sk-reviewfake0123456789abcdefXYZ'
+          }}
+          compareBaseRef="main"
+          hideCompareUnavailableStatus={false}
+          onRetry={onRetry}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.getByText('No common history with main')).toBeTruthy()
+    expect(screen.queryByText(/sk-reviewfake|raw git message/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+    rerender(
+      <TooltipProvider>
+        <SourceControlBranchContextRow
+          summary={{
+            baseRef: 'main',
+            baseOid: null,
+            compareRef: 'feature',
+            headOid: 'abc',
+            mergeBase: null,
+            changedFiles: 0,
+            status: 'error',
+            errorMessage: 'fatal: git crash sk-reviewfake0123456789abcdefXYZ'
+          }}
+          compareBaseRef="main"
+          hideCompareUnavailableStatus={false}
+          onRetry={onRetry}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.getByText('Branch compare unavailable')).toBeTruthy()
+    expect(screen.queryByText(/fatal: git crash|sk-reviewfake/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('renders CompareUnavailable with Change Base Ref only for non-error statuses and both actions for errors', () => {
