@@ -2,7 +2,7 @@
 import { useId, useState } from 'react'
 import { ChevronRight, GitCommitHorizontal, ListChecks, Users } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'

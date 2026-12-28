@@ -1,7 +1,7 @@
 import React from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TasksGitHubWireframe } from '@/components/ui/EmptyStateWireframes'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneSearch } from '@/components/icons/duotone-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -49,8 +49,8 @@ export function TaskPageGitHubSkeleton({
           className={cn('grid min-h-12 gap-3 rail-page-row-gutter py-2.5', githubTaskGridClass)}
         >
           <div className={cn(GITHUB_TASK_STICKY_ID_CELL_CLASS, 'gap-1.5')}>
-            <Skeleton shape="sm" className="size-4" />
-            <Skeleton className="h-6 w-14" />
+            <Skeleton className="size-4" />
+            <Skeleton shape="control" className="h-6 w-14" />
           </div>
           <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
             <Skeleton className="h-3.5 w-3/5" />
@@ -78,11 +78,11 @@ export function TaskPageGitHubSkeleton({
               <Skeleton shape="pill" className="h-5 w-14" />
             </div>
           )}
-          <div className="flex items-center">
+          <div className="flex items-center justify-end">
             <Skeleton className="h-3 w-20" />
           </div>
           <div className="flex items-center justify-start lg:justify-end">
-            <Skeleton className="h-7 w-16" />
+            <Skeleton shape="control" className="h-7 w-16" />
           </div>
         </div>
       ))}

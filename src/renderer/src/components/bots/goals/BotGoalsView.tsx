@@ -1,7 +1,7 @@
 // The panel's Goals list: what the bot keeps watching, what it proposes, and what it could take on.
 import { useTranslate } from '@/i18n/use-translate'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGoalsSummary } from '../../../../../shared/bots/bot-goal-views'
@@ -117,8 +117,8 @@ export function BotGoalsView({
           aria-busy="true"
           aria-label={t('emptyState.bots.loadingGoals', 'Loading goals')}
         >
-          <Skeleton shape="xl" className="h-14 w-full" />
-          <Skeleton shape="xl" className="h-14 w-full" />
+          <Skeleton shape="card" className="h-14 w-full" />
+          <Skeleton shape="card" className="h-14 w-full" />
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col gap-1">

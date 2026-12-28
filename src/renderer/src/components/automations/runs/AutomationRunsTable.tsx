@@ -2,7 +2,7 @@ import { RailPageScroll } from '@/components/rail-page/RailPage'
 import React, { useEffect, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   DuotoneAlertTriangle,
   DuotoneHistory,

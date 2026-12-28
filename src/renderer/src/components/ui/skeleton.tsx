@@ -1,21 +1,33 @@
 import * as React from 'react'
 import { cn } from '@/lib/class-names'
 
-const SHAPE = { text: 'rounded', control: 'rounded-md', panel: 'rounded-lg' }
+export type SkeletonShape = 'text' | 'control' | 'panel' | 'card' | 'pill'
 
-/** A quiet tinted bar standing in for text or a control that is still loading; give it that size. */
+const SKELETON_SHAPE: Record<SkeletonShape, string> = {
+  text: 'rounded',
+  control: 'rounded-md',
+  panel: 'rounded-lg',
+  card: 'rounded-xl',
+  pill: 'rounded-full'
+}
+
+/**
+ * A quiet tinted bar standing in for text, a control, or a surface that is still loading; give it
+ * that size. Uses neutral foreground alpha so it stays monochrome in Quiet and holds still under
+ * reduced motion.
+ */
 export function Skeleton({
   shape = 'text',
   className,
   ...props
-}: React.ComponentProps<'span'> & { shape?: keyof typeof SHAPE }): React.JSX.Element {
+}: React.ComponentProps<'span'> & { shape?: SkeletonShape }): React.JSX.Element {
   return (
     <span
       data-slot="skeleton"
-      aria-hidden
+      aria-hidden="true"
       className={cn(
         'block animate-pulse bg-foreground/8 motion-reduce:animate-none',
-        SHAPE[shape],
+        SKELETON_SHAPE[shape],
         className
       )}
       {...props}

@@ -10,7 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { duplicatePairedServerNames } from '@/lib/workspace/ownership/duplicate-paired-servers'
 import { Button } from '../../../ui/button'
 import { EmptyState } from '../../../ui/EmptyState'
-import { Skeleton } from '../../../ui/Skeleton'
+import { Skeleton } from '../../../ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { migrationPhaseLabel } from '../managed-servers/managed-server-copy'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
@@ -119,8 +119,8 @@ export function RuntimeServerList({
         aria-busy="true"
         aria-label={t('emptyState.servers.loading', 'Loading servers')}
       >
-        <Skeleton shape="lg" className="h-11 w-full" />
-        <Skeleton shape="lg" className="h-11 w-full" />
+        <Skeleton shape="panel" className="h-11 w-full" />
+        <Skeleton shape="panel" className="h-11 w-full" />
       </div>
     )
   }

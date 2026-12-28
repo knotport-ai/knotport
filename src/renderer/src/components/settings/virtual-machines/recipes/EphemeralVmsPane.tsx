@@ -9,7 +9,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import { Button } from '../../../ui/button'
 import { EmptyState } from '../../../ui/EmptyState'
-import { Skeleton } from '../../../ui/Skeleton'
+import { Skeleton } from '../../../ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
@@ -323,8 +323,8 @@ export function EphemeralVmsPane(): React.JSX.Element {
             aria-busy="true"
             aria-label={t('emptyState.cloudVm.loadingRecipes', 'Loading Cloud VM recipes')}
           >
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+            <Skeleton shape="control" className="h-10 w-full" />
+            <Skeleton shape="control" className="h-10 w-full" />
           </div>
         ) : recipes.length === 0 ? (
           <EmptyState

@@ -3,7 +3,7 @@ import { Button } from '../../../ui/button'
 import { NoticeSlot } from '../../../ui/notice-slot'
 import { SwapLabel } from '../../../ui/swap-label'
 import { EmptyState } from '../../../ui/EmptyState'
-import { Skeleton } from '../../../ui/Skeleton'
+import { Skeleton } from '../../../ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
@@ -47,7 +47,7 @@ export function MobilePairedDevicesSection({
           aria-busy="true"
           aria-label={t('emptyState.mobile.loadingPairedPhones', 'Loading paired phones')}
         >
-          <Skeleton shape="lg" className="h-10 w-full" />
+          <Skeleton shape="panel" className="h-10 w-full" />
         </div>
       ) : loadError && devices.length === 0 ? (
         <EmptyState

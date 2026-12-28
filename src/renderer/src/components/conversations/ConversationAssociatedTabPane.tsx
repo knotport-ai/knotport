@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, Columns2, FileText, Globe, Loader2, TerminalSquare } from 'lucide-react'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer/editor/native-chat-composer-editor-owner'

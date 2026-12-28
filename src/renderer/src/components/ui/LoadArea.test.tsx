@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LoadArea } from './LoadArea'
-import { Skeleton } from './Skeleton'
+import { Skeleton } from './skeleton'
 import { EmptyState } from './EmptyState'
 
 afterEach(() => {
@@ -30,7 +30,7 @@ describe('LoadArea', () => {
     expect(container.querySelector('[data-load-area="loading"]')?.getAttribute('aria-busy')).toBe(
       'true'
     )
-    expect(container.querySelector('[data-skeleton]')).toBeTruthy()
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeTruthy()
     expect(screen.queryByTestId('rows')).toBeNull()
 
     rerender(

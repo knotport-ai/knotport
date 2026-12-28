@@ -1,7 +1,7 @@
 // Everything a goal's sources brought in, for an owner who wants to check its judgment. Read-only:
 // signals archive themselves.
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   Sheet,

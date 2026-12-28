@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { DelayedPageFallback } from '@/components/ui/Skeleton'
+import { DelayedPageFallback } from '@/components/ui/DelayedPageFallback'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 
 export function LazyPageBoundary({

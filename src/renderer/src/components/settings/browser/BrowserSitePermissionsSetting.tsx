@@ -1,7 +1,7 @@
 // @protected-copy: saved site permission choices.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import type { BrowserSessionProfile } from '../../../../../shared/browser/workspaces/browser-workspace-types'
@@ -242,8 +242,8 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
           aria-busy="true"
           aria-label={searchEntry.title}
         >
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-4/5" />
+          <Skeleton shape="control" className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-4/5" />
         </div>
       ) : loadError !== null && entries === null ? (
         <EmptyState

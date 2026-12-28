@@ -7,7 +7,7 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { SshTargetList } from './targets/SshTargetList'
 import { SshTargetsEmptyState } from './targets/SshTargetsEmptyState'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { SshTargetDestructiveActions } from './targets/SshTargetDestructiveActions'
 import { SshHostsHeaderActions, SshHostsListToolbar } from './SshPaneToolbar'
@@ -43,14 +43,17 @@ import { useSshAddTargetIntent } from './targets/use-ssh-add-target-intent'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
 import type { SshTarget } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 
+const EMPTY_SSH_TARGETS: SshTarget[] = []
+
 type SshPaneProps = { addTargetIntentSignal?: number }
 
 export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Element {
   const t = useTranslate()
-  const [targets, setTargets] = useState<SshTarget[]>([])
-  const [loadingTargets, setLoadingTargets] = useState(true)
+  const [loadedTargets, setLoadedTargets] = useState<SshTarget[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [retryingLoad, setRetryingLoad] = useState(false)
+  const targets = loadedTargets ?? EMPTY_SSH_TARGETS
+  const loadingTargets = loadedTargets === null && !loadFailed
   // Reuse globally hydrated SSH state instead of duplicate listeners and per-target IPC reads.
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
   const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
@@ -103,7 +106,7 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
         if (opts?.signal?.aborted || !mountedRef.current) {
           return
         }
-        setTargets(result)
+        setLoadedTargets(result)
         setSshTargetsMetadata(result)
         setLoadFailed(false)
       } catch {
@@ -115,7 +118,6 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
         }
       } finally {
         if (!opts?.signal?.aborted && mountedRef.current) {
-          setLoadingTargets(false)
           setRetryingLoad(false)
         }
       }
@@ -326,8 +328,8 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
                 aria-busy="true"
                 aria-label={t('emptyState.ssh.loading', 'Loading SSH hosts')}
               >
-                <Skeleton shape="lg" className="h-12 w-full" />
-                <Skeleton shape="lg" className="h-12 w-full" />
+                <Skeleton shape="panel" className="h-12 w-full" />
+                <Skeleton shape="panel" className="h-12 w-full" />
               </div>
             ) : loadFailed && targets.length === 0 ? (
               <EmptyState

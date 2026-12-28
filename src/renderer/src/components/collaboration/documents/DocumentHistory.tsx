@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { LoadArea, type LoadAreaStatus } from '@/components/ui/LoadArea'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle, DuotoneHistory } from '@/components/icons/duotone-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -189,9 +189,9 @@ export function DocumentHistory({
         loadingLabel={t('emptyState.documents.loadingVersions', 'Loading versions')}
         skeleton={
           <div className="space-y-2 py-1">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-4/5" />
+            <Skeleton shape="control" className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-4/5" />
           </div>
         }
         failed={

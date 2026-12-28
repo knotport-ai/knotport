@@ -1,7 +1,7 @@
 import { Link2, Upload } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { NetworkPublishedWireframe } from '@/components/ui/EmptyStateWireframes'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle, DuotoneSearch } from '@/components/icons/duotone-icons'
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
@@ -22,7 +22,7 @@ export function ArtifactsMyTabSkeleton(): React.JSX.Element {
           RAIL_PAGE_GUTTER_X
         )}
       >
-        <Skeleton className="h-7 w-64" />
+        <Skeleton shape="control" className="h-7 w-64" />
         <div className="flex items-center gap-1.5">
           {[
             { id: 'c1', width: 32 },
@@ -31,7 +31,7 @@ export function ArtifactsMyTabSkeleton(): React.JSX.Element {
             { id: 'c4', width: 54 },
             { id: 'c5', width: 42 }
           ].map((chip) => (
-            <Skeleton key={chip.id} className="h-6" style={{ width: chip.width }} />
+            <Skeleton key={chip.id} shape="control" className="h-6" style={{ width: chip.width }} />
           ))}
         </div>
       </div>
@@ -47,7 +47,7 @@ export function ArtifactsMyTabSkeleton(): React.JSX.Element {
         ].map((row) => (
           <div key={row.id} className="flex items-center justify-between gap-4 py-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Skeleton shape="lg" className="size-8 shrink-0" />
+              <Skeleton shape="panel" className="size-8 shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <Skeleton className="h-3.5" style={{ width: `${row.width}%` }} />
                 <Skeleton className="h-3 w-2/5" />

@@ -1,7 +1,7 @@
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { cn } from '@/lib/class-names'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { ARTIFACTS_TABLE_GRID_CLASS } from './artifacts-table-layout'
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'

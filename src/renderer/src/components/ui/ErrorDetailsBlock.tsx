@@ -77,7 +77,7 @@ export function ErrorDetailsBlock({
         </Button>
         <pre
           className={cn(
-            'scrollbar-sleek overflow-auto rounded-md py-3 pl-3 pr-9 font-mono text-[11px] leading-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground',
+            'scrollbar-sleek scroll-stable overflow-auto rounded-md py-3 pl-3 pr-9 font-mono text-[11px] leading-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground',
             surface === 'raised'
               ? 'bg-surface-raised shadow-surface-raised'
               : 'bg-surface-inner text-muted-foreground',

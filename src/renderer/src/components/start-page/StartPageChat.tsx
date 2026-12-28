@@ -8,7 +8,7 @@ import { useBotGroups } from '@/lib/bot-group-list'
 import { useBotCatalogLoadFailed, useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StartPageWireframe } from '@/components/ui/EmptyStateWireframes'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
 import { LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
@@ -176,8 +176,8 @@ export function StartPageChat({
                   <Skeleton className="h-3 w-40" />
                   <div className="mt-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Skeleton className="size-7" />
-                      <Skeleton className="h-7 w-24" />
+                      <Skeleton shape="control" className="size-7" />
+                      <Skeleton shape="control" className="h-7 w-24" />
                     </div>
                     <Skeleton shape="pill" className="size-7" />
                   </div>

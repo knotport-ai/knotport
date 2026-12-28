@@ -15,7 +15,7 @@ import {
 } from '@/lib/list-interaction/list-table-layout'
 import { useTranslate } from '@/i18n/use-translate'
 import { useScrolledUnder } from '@/lib/list-interaction/use-scrolled-under'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 
 function SkeletonBar({ className }: { className?: string }): React.JSX.Element {
   return <Skeleton className={className} />

@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Smartphone, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -216,7 +216,7 @@ export function PhonePairedDevicesTab({
           aria-label={t('emptyState.mobile.loadingPairedPhones', 'Loading paired phones')}
         >
           <div className="flex items-center gap-2.5 rounded-[9px] bg-modal-tonal-surface px-2.5 py-2.5">
-            <Skeleton shape="lg" className="size-7 shrink-0" />
+            <Skeleton shape="panel" className="size-7 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Skeleton className="h-3.5 w-32" />
               <Skeleton className="h-3 w-44" />
