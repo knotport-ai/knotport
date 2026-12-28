@@ -35,6 +35,7 @@ import {
 } from './mcp-server-words'
 import { McpStatusLine } from './McpServerRows'
 import { McpServerLaunchGroup } from './McpServerLaunchGroup'
+import { McpServerPagePlaceholder } from './McpServersPlaceholder'
 import { McpServerAgentsGroup } from './McpServerAgentsGroup'
 import { McpServerWorkspacesGroup } from './McpServerWorkspacesGroup'
 import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
@@ -193,7 +194,8 @@ export function McpServerPage({
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const target = useStableMcpTarget(given)
-  const { list, problems, error, checkingProblems, reload, checkProblems } = useMcpServers(target)
+  const { list, upToDate, problems, error, checkingProblems, reload, checkProblems } =
+    useMcpServers(target)
   const agents = useMcpServerAgents(target)
   const workspaces = useMcpHostWorkspaces(target)
   const workspacesCatalog = useMcpHostWorkspacesCatalog(target)
@@ -212,7 +214,7 @@ export function McpServerPage({
   useEffect(() => {
     onTitle(title ?? fallbackTitle)
   }, [title, fallbackTitle, onTitle])
-  const gone = list !== null && !server
+  const gone = upToDate && !server
   useEffect(() => {
     if (gone) {
       onBack()
@@ -220,25 +222,18 @@ export function McpServerPage({
   }, [gone, onBack])
 
   if (!server || !list) {
-    return (
+    return error ? (
       <div className="space-y-3 px-1" role="status">
-        {error ? (
-          <>
-            <p className="text-sm text-destructive">{error}</p>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary-pill" size="sm" onClick={retryPage}>
-                <RefreshCw />
-                {t('settings.mcpServers.retry', 'Retry')}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            <span>{t('settings.mcpServers.loading', 'Reading MCP servers…')}</span>
-          </div>
-        )}
+        <p className="text-sm text-destructive">{error}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary-pill" size="sm" onClick={retryPage}>
+            <RefreshCw />
+            {t('settings.mcpServers.retry', 'Retry')}
+          </Button>
+        </div>
       </div>
+    ) : (
+      <McpServerPagePlaceholder />
     )
   }
   const plugin = server.plugin !== undefined
@@ -355,13 +350,12 @@ export function McpServerPage({
             variant="ghost-destructive"
             size="sm"
             className="-ml-3"
-            disabled={removing}
+            busy={removing}
+            busyLabel={t('settings.mcpServers.remove.removing', 'Removing…')}
             onClick={() => void remove()}
           >
             <Trash2 />
-            {removing
-              ? t('settings.mcpServers.remove.removing', 'Removing…')
-              : t('settings.mcpServers.remove.button', 'Remove server')}
+            {t('settings.mcpServers.remove.button', 'Remove server')}
           </Button>
         </div>
       )}

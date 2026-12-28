@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type {
   BrowserIdentityModeStatus,
   BrowserUserAgentMode
@@ -6,19 +6,34 @@ import type {
 import { BROWSER_USER_AGENT_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { useTranslate } from '@/i18n/use-translate'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useAppStore } from '@/store'
+import { FieldHintRow } from '../../ui/field-hint-row'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import { getBrowserUserAgentDescription } from './browser-user-agent-search'
 
+const identityStatus = createAsyncCache<BrowserIdentityModeStatus | null>()
+
+function reasonText(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason)
+}
+
 export function BrowserUserAgentSetting(): React.JSX.Element {
   const t = useTranslate()
-  const [status, setStatus] = useState<BrowserIdentityModeStatus | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const title = t('settings.browser.userAgent.title', 'Browser identity')
   // This desktop's identity drives its local, SSH and This device pages whichever host is focused.
   const hostsPages = isLocalDesktopHost()
+  const {
+    data: status = null,
+    error: loadError,
+    update
+  } = useCachedAsync(identityStatus, { host: 'local' }, () => window.api.browser.identityGet(), {
+    enabled: hostsPages
+  })
+  const error = saveError ?? (loadError === null ? null : reasonText(loadError))
   const hasServers = useAppStore((s) => s.runtimeEnvironments.length > 0)
   const description =
     hostsPages && hasServers
@@ -28,45 +43,23 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
         )}`
       : getBrowserUserAgentDescription(t)
 
-  useEffect(() => {
-    setStatus(null)
-    setError(null)
-    if (!hostsPages) {
-      return
-    }
-    let disposed = false
-    void window.api.browser
-      .identityGet()
-      .then((nextStatus) => {
-        if (!disposed) {
-          setStatus(nextStatus)
-        }
-      })
-      .catch((reason) => {
-        if (!disposed) {
-          setError(reason instanceof Error ? reason.message : String(reason))
-        }
-      })
-    return () => {
-      disposed = true
-    }
-  }, [hostsPages])
-
   const setMode = (mode: BrowserUserAgentMode): void => {
     setSaving(true)
-    setError(null)
+    setSaveError(null)
     void window.api.browser
       .identitySet(mode)
       .then((result) => {
         if (!result) {
-          setError(t('settings.browser.userAgent.unavailable', 'Browser identity is unavailable.'))
+          setSaveError(
+            t('settings.browser.userAgent.unavailable', 'Browser identity is unavailable.')
+          )
         } else if (!result.ok) {
-          setError(result.error.message)
+          setSaveError(result.error.message)
         } else {
-          setStatus({ identity: result.identity, migrationNotice: null })
+          update({ identity: result.identity, migrationNotice: null })
         }
       })
-      .catch((reason) => setError(reason instanceof Error ? reason.message : String(reason)))
+      .catch((reason: unknown) => setSaveError(reasonText(reason)))
       .finally(() => setSaving(false))
   }
 
@@ -80,13 +73,7 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
         )}
       </span>
     )
-  } else if (!status) {
-    control = (
-      <span className="text-xs text-muted-foreground">
-        {error ?? t('settings.browser.userAgent.loading', 'Loading…')}
-      </span>
-    )
-  } else if (status.identity.configuredMode === null) {
+  } else if (status?.identity.configuredMode === null) {
     // Name the CLI escape: UI reset could overwrite newer Knotport data, but refusal still needs an actionable recovery route.
     control = (
       <div className="space-y-1 text-right">
@@ -106,16 +93,21 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
     )
   } else {
     control = (
-      <div className="space-y-1 text-right">
+      <div className="flex flex-col items-end gap-1">
+        {status || error ? null : (
+          <span role="status" className="sr-only">
+            {t('settings.browser.userAgent.loading', 'Loading…')}
+          </span>
+        )}
         <SettingsSegmentedControl<BrowserUserAgentMode>
           size="sm"
           ariaLabel={title}
-          value={status.identity.configuredMode}
+          value={status?.identity.configuredMode ?? null}
           onChange={setMode}
           options={[
             {
               value: 'clean',
-              disabled: saving,
+              disabled: saving || !status,
               label: t('settings.browser.userAgent.optionClean', 'Cleaned'),
               tooltip: t(
                 'settings.browser.userAgent.optionCleanTooltip',
@@ -124,7 +116,7 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
             },
             {
               value: 'native',
-              disabled: saving,
+              disabled: saving || !status,
               label: t('settings.browser.userAgent.optionNative', 'Native'),
               tooltip: t(
                 'settings.browser.userAgent.optionNativeTooltip',
@@ -133,13 +125,13 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
             }
           ]}
         />
-        {status.identity.restartRequired ? (
-          <div className="text-[11px] text-muted-foreground">
-            {t('settings.browser.userAgent.restartRequired', 'Restart required')}
-          </div>
-        ) : null}
-
-        {error ? <div className="text-[11px] text-destructive">{error}</div> : null}
+        <FieldHintRow
+          description={
+            status?.identity.restartRequired
+              ? t('settings.browser.userAgent.restartRequired', 'Restart required')
+              : undefined
+          }
+        />
       </div>
     )
   }
@@ -151,7 +143,12 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
       description={description}
       keywords={['browser', 'identity', 'user agent', 'native', 'cleaned', 'restart']}
     >
-      <SettingsRow label={title} description={description} control={control} />
+      <SettingsRow
+        label={title}
+        description={description}
+        error={error ?? undefined}
+        control={control}
+      />
     </SearchableSetting>
   )
 }

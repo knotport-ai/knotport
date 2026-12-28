@@ -250,6 +250,9 @@ export function renderClaudeAccountsSection(
               </div>
             ) : null}
             <SavedAccountList
+              list="accounts:claude"
+              loaded={model.claudeAccountsLoaded}
+              loading={model.claudeAccountsLoading}
               {...orderedAccountList(
                 model.accountOrder,
                 'claude',
@@ -277,7 +280,7 @@ export function renderClaudeAccountsSection(
                   .join(' ')
               }}
               emptyState={
-                <AccountCardPlaceholder>
+                <AccountCardPlaceholder loading={model.claudeAccountsLoading}>
                   {isRemoteAccountScope
                     ? t(
                         'auto.components.settings.AccountsPane.remoteEmptyClaudeAccounts',

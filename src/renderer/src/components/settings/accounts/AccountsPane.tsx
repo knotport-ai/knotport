@@ -50,6 +50,9 @@ import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSecti
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
+
+const codexConfigSyncs = createAsyncCache<CodexConfigSyncStatus | null>()
 
 export function AccountsPane({
   settings,
@@ -127,9 +130,10 @@ export function AccountsPane({
     ownerCodexAccounts,
     setCodexAccounts,
     codexAccountsLoaded,
-    setCodexAccountsLoaded,
     ownerClaudeAccounts,
     setClaudeAccounts,
+    claudeAccountsLoaded,
+    rosterAnswered,
     ownerUsage,
     reloadRoster
   } = useAccountsPaneRoster(scopeEnvironmentId)
@@ -146,10 +150,7 @@ export function AccountsPane({
   const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
   const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
     isRemoteAccountScope,
-    ownerUsage:
-      scopeEnvironmentId && ownerUsage?.environmentId === scopeEnvironmentId
-        ? ownerUsage.rateLimits
-        : null,
+    ownerUsage,
     claudeShown: claudeSectionShown,
     codexShown: codexSectionShown
   })
@@ -194,17 +195,22 @@ export function AccountsPane({
       })
     : null
   // An unusable ~/.codex leaves the mirror serving stale settings; surface why edits are ignored.
-  const [codexConfigSync, setCodexConfigSync] = useState<CodexConfigSyncStatus | null>(null)
+  // Sync status describes local host homes; WSL/remote scopes mirror unrelated homes.
+  const showsCodexConfigSync = !isRemoteAccountScope && accountRuntime.runtime === 'host'
+  const [lastCodexConfigSync, setCodexConfigSync] = useCachedState<CodexConfigSyncStatus | null>(
+    codexConfigSyncs,
+    { host: accountOwnerKey, key: activeCodexAccountId ?? '' },
+    null
+  )
+  const codexConfigSync = showsCodexConfigSync ? lastCodexConfigSync : null
   useEffect(() => {
-    // Sync status describes local host homes; WSL/remote scopes mirror unrelated homes.
-    if (isRemoteAccountScope || accountRuntime.runtime !== 'host') {
-      setCodexConfigSync(null)
+    if (!showsCodexConfigSync) {
       return
     }
     // Retry transient managed-home locks serially; lock release changes no effect dependency and overlapping polls could apply stale results.
     return watchCodexConfigSyncStatus(setCodexConfigSync)
     // Selection changes choose a different mirrored home; refetch rather than describe the previous account.
-  }, [isRemoteAccountScope, accountRuntime.runtime, activeCodexAccountId, codexAccountsLoaded])
+  }, [showsCodexConfigSync, setCodexConfigSync, activeCodexAccountId, codexAccountsLoaded])
   const codexConfigSyncWarning = getCodexConfigSyncWarning(codexConfigSync)
   const systemCodexMissingSignIn = activeCodexAuthWarning === 'missing-sign-in'
   const systemCodexNeedsSignIn = activeCodexAccountId === null && Boolean(activeCodexAuthWarning)
@@ -238,7 +244,6 @@ export function AccountsPane({
       isRemoteAccountScope,
       codexAccounts,
       setCodexAccounts,
-      setCodexAccountsLoaded,
       setCodexAction,
       claudeAccounts,
       setClaudeAccounts,
@@ -274,28 +279,36 @@ export function AccountsPane({
     accountRuntimeUnavailable,
     accountVisibilityOptions,
     claudeAccounts,
+    claudeAccountsLoaded,
+    claudeAccountsLoading: !claudeAccountsLoaded && !rosterAnswered,
     claudeAction,
     visibleClaudeAccounts,
-    systemClaudeActive: isSystemDefaultActive(
-      claudeAccounts,
-      visibleClaudeAccounts,
-      accountRuntime,
-      accountVisibilityOptions
-    ),
+    systemClaudeActive:
+      claudeAccountsLoaded &&
+      isSystemDefaultActive(
+        claudeAccounts,
+        visibleClaudeAccounts,
+        accountRuntime,
+        accountVisibilityOptions
+      ),
     setRemoveClaudeTarget,
     setRenameTarget,
     renameAccount,
     renamingAccountKeys,
     runClaudeAccountAction,
     codexAccounts,
+    codexAccountsLoaded,
+    codexAccountsLoading: !codexAccountsLoaded && !rosterAnswered,
     codexAction,
     visibleCodexAccounts,
-    systemCodexActive: isSystemDefaultActive(
-      codexAccounts,
-      visibleCodexAccounts,
-      accountRuntime,
-      accountVisibilityOptions
-    ),
+    systemCodexActive:
+      codexAccountsLoaded &&
+      isSystemDefaultActive(
+        codexAccounts,
+        visibleCodexAccounts,
+        accountRuntime,
+        accountVisibilityOptions
+      ),
     systemCodexNeedsSignIn,
     systemCodexMissingSignIn,
     systemCodexIdentity,
@@ -342,7 +355,10 @@ export function AccountsPane({
         ownerPlatform={accountOwnerPlatform}
       />
     ) : null,
-    localSection(getAccountsGrokSearchEntries(), <GrokAccountsSection key="grok" />),
+    localSection(
+      getAccountsGrokSearchEntries(),
+      <GrokAccountsSection key="grok" host={accountOwnerKey} />
+    ),
     managedDataShown ? (
       <ManagedDataAccountsSection key={accountOwnerKey} provider="opencode" target={accountOwner} />
     ) : null,
@@ -359,9 +375,7 @@ export function AccountsPane({
       usageHostSettings,
       miniMaxRateLimits,
       deepSeekRateLimits: isRemoteAccountScope
-        ? scopeEnvironmentId && ownerUsage?.environmentId === scopeEnvironmentId
-          ? (ownerUsage.rateLimits?.deepseek ?? null)
-          : null
+        ? (ownerUsage?.deepseek ?? null)
         : deepSeekRateLimits,
       recordFeatureInteraction
     })

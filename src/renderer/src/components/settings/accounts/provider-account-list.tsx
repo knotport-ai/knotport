@@ -5,6 +5,12 @@ import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { Skeleton } from '../../ui/skeleton'
+import {
+  useRememberedRowCount,
+  useRememberedRowShapes
+} from '../section-layout/use-remembered-row-count'
+import { accountCardLines, AccountCardSkeleton } from './account-card'
 import { SortableAccountRows, type SavedAccountReorder } from './sortable-account-rows'
 
 export function AccountRowActionButton({
@@ -58,6 +64,9 @@ export function AccountRowActionButton({
 }
 
 export function SavedAccountList<T extends { id: string }>({
+  list,
+  loaded = true,
+  loading = !loaded,
   accounts,
   getSearchText,
   renderAccount,
@@ -69,9 +78,16 @@ export function SavedAccountList<T extends { id: string }>({
   className,
   reorder
 }: {
+  /** Names the list in the remembered row counts, for the places its first load holds. */
+  list: string
+  /** False until the accounts were read once. A refresh keeps the ones already shown. */
+  loaded?: boolean
+  /** Holds places for the accounts; false once a first load has failed. */
+  loading?: boolean
   accounts: readonly T[]
   getSearchText: (account: T) => string
   renderAccount: (account: T, orderHandle?: React.ReactNode) => React.ReactNode
+  /** Also holds the place of a first load that is expected to find no accounts. */
   emptyState?: React.ReactNode
   resetKey?: string
   t?: Translate
@@ -80,6 +96,18 @@ export function SavedAccountList<T extends { id: string }>({
   className?: string
   reorder?: SavedAccountReorder<T>
 }): React.JSX.Element | null {
+  const cards = useRef<HTMLDivElement>(null)
+  const placeholderCount = useRememberedRowCount(list, loaded, accounts.length) ?? 0
+  const cardLines = useRememberedRowShapes(list, loaded, accounts.length, cards, accountCardLines)
+  if (loading && placeholderCount > 0) {
+    return (
+      <SavedAccountListSkeleton
+        rowCount={placeholderCount}
+        cardLines={cardLines}
+        className={className}
+      />
+    )
+  }
   if (accounts.length === 0) {
     return emptyState ? <>{emptyState}</> : null
   }
@@ -88,6 +116,7 @@ export function SavedAccountList<T extends { id: string }>({
   return (
     <SavedAccountListBody
       key={resetKey ?? 'default'}
+      cards={cards}
       accounts={accounts}
       getSearchText={getSearchText}
       renderAccount={renderAccount}
@@ -97,6 +126,28 @@ export function SavedAccountList<T extends { id: string }>({
       className={className}
       reorder={reorder}
     />
+  )
+}
+
+function SavedAccountListSkeleton({
+  rowCount,
+  cardLines,
+  className
+}: {
+  rowCount: number
+  cardLines: readonly number[] | null
+  className?: string
+}): React.JSX.Element {
+  return (
+    <div className={cn('@container space-y-2', className)}>
+      <Skeleton shape="panel" className="h-[34px]" />
+      {/* The list's own inset plus the scrollbar lane it always keeps. */}
+      <div className="-mr-3 max-h-[296px] overflow-hidden pr-3">
+        {Array.from({ length: rowCount }, (_, index) => (
+          <AccountCardSkeleton key={index} index={index} lines={cardLines?.[index]} />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -115,8 +166,13 @@ function readScrollEdges(el: HTMLElement, current: ScrollEdges): ScrollEdges {
 }
 
 // Isolates scroll-edge state so fade transitions never re-render account row children.
-function AccountListScroller({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const listRef = useRef<HTMLDivElement>(null)
+function AccountListScroller({
+  listRef,
+  children
+}: {
+  listRef: React.RefObject<HTMLDivElement | null>
+  children: React.ReactNode
+}): React.JSX.Element {
   const [edges, setEdges] = useState<ScrollEdges>({ above: false, below: false })
 
   useLayoutEffect(() => {
@@ -129,7 +185,7 @@ function AccountListScroller({ children }: { children: React.ReactNode }): React
     const observer = new ResizeObserver(update)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [children])
+  }, [children, listRef])
 
   const fadeEdge =
     edges.above && edges.below ? 'both' : edges.above ? 'top' : edges.below ? 'bottom' : undefined
@@ -151,6 +207,7 @@ function AccountListScroller({ children }: { children: React.ReactNode }): React
 }
 
 function SavedAccountListBody<T extends { id: string }>({
+  cards,
   accounts,
   getSearchText,
   renderAccount,
@@ -160,6 +217,8 @@ function SavedAccountListBody<T extends { id: string }>({
   className,
   reorder
 }: {
+  /** Holds the drawn cards. */
+  cards: React.RefObject<HTMLDivElement | null>
   accounts: readonly T[]
   getSearchText: (account: T) => string
   renderAccount: (account: T, orderHandle?: React.ReactNode) => React.ReactNode
@@ -260,7 +319,7 @@ function SavedAccountListBody<T extends { id: string }>({
           </Button>
         </div>
       ) : (
-        <AccountListScroller>
+        <AccountListScroller listRef={cards}>
           {canReorder ? (
             <SortableAccountRows
               accounts={filteredAccounts}

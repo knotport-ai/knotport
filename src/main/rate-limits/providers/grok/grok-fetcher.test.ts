@@ -83,3 +83,24 @@ it('keeps the expired-sign-in guidance when an xAI entry sits beside the Cursor 
   expect(result.status).toBe('error')
   expect(result.usageMetadata?.failureKind).toBe('delegated-refresh-required')
 })
+
+it('says which sign-in a reading belongs to, apart from its label', async () => {
+  writeAuth({
+    'https://auth.x.ai::client': {
+      key: 'xai-token',
+      user_id: 'user-1',
+      email: 'mara@example.test',
+      expires_at: expiry(86_400_000)
+    }
+  })
+  fetchMock.mockResolvedValue(
+    new Response(JSON.stringify({ creditUsagePercent: 25, subscriptionTier: 'Plus' }), {
+      status: 200
+    })
+  )
+
+  expect((await fetchGrokRateLimits()).usageMetadata).toMatchObject({
+    authProvenance: 'mara@example.test (Plus)',
+    account: { id: 'user-1', email: 'mara@example.test' }
+  })
+})

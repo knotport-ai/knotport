@@ -99,6 +99,8 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
     accountRuntimeUnavailable: false,
     accountVisibilityOptions: { remoteOwner: false, ownerPlatform: 'darwin' },
     claudeAccounts,
+    claudeAccountsLoaded: true,
+    claudeAccountsLoading: false,
     claudeAction: 'idle',
     visibleClaudeAccounts: SEEDED_CLAUDE_ACCOUNTS,
     systemClaudeActive: activeId === null,
@@ -114,6 +116,8 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
       }
     },
     codexAccounts,
+    codexAccountsLoaded: true,
+    codexAccountsLoading: false,
     codexAction: 'idle',
     visibleCodexAccounts: [],
     systemCodexActive: true,

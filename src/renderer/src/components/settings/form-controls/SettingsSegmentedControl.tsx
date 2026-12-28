@@ -14,7 +14,8 @@ type SegmentedOption<T extends string | number> = {
 }
 
 type SettingsSegmentedControlProps<T extends string | number> = {
-  value: T
+  /** Null while it is still being read: the control keeps its place and nothing looks picked. */
+  value: T | null
   onChange: (value: T) => void
   options: readonly SegmentedOption<T>[]
   ariaLabel?: string

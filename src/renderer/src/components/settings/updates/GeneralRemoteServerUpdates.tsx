@@ -9,7 +9,11 @@ import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
 } from '@/app-shell/updates/update-check-click-options'
-import type { RemoteServerUpdateEntry } from '../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
+import {
+  checkingRemoteServerUpdateEntry,
+  type RemoteServerUpdateEntry
+} from '../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
+import { isListedRemoteServer } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RemoteServerUpdateCheck } from '@/store/slices/runtime-host-updates/remote-server-updates'
 import type { UpdateCheckOptions } from '../../../../../shared/updater/update-status-types'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -57,7 +61,13 @@ type Armed = {
 export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
   const t = useTranslate()
   const entryMap = useAppStore((state) => state.remoteServerUpdates)
-  const entries = [...entryMap.values()]
+  const environments = useAppStore((state) => state.runtimeEnvironments)
+  const neverChecked = useAppStore((state) => state.remoteServerUpdatesLastCheckedAt === null)
+  // The first check only re-reads servers the app already knows, so the row is there from the start.
+  const entries =
+    entryMap.size === 0 && neverChecked
+      ? environments.filter(isListedRemoteServer).map(checkingRemoteServerUpdateEntry)
+      : [...entryMap.values()]
   const checking = useAppStore((state) => state.remoteServerUpdatesChecking)
   const running = useAppStore((state) => state.remoteServerUpdatesRunning)
   const revision = useAppStore((state) => state.remoteServerUpdatesCheckRevision)
@@ -236,6 +246,7 @@ export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
       variant="outline"
       size="sm"
       title={getUpdateCheckHint()}
+      busy={checking}
       disabled={busy}
       onClick={(event) => {
         if (needsRetry) {
@@ -244,7 +255,6 @@ export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
         check(event)
       }}
     >
-      {checking ? <Loader2 className="animate-spin" /> : null}
       {t('settings.about.action.check', 'Check')}
     </Button>
   )
@@ -353,7 +363,7 @@ export function GeneralRemoteServerUpdates(): React.JSX.Element | null {
         summary={<ServerUpdateSummary entries={entries} armed={allArmed} />}
         open={open}
         onOpenChange={setOpenAndRefresh}
-        nestedClassName="max-h-60 overflow-y-auto overscroll-contain scrollbar-sleek scroll-py-2"
+        nestedClassName="scroll-stable max-h-60 overflow-y-auto overscroll-contain scrollbar-sleek scroll-py-2"
         control={
           <div
             ref={actionRef}

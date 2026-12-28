@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Check,
-  ExternalLink,
-  Globe,
-  KeyRound,
-  Laptop,
-  Loader2,
-  Mail,
-  ShieldCheck
-} from 'lucide-react'
+import { useCallback, useLayoutEffect, useState } from 'react'
+import { Check, ExternalLink, Globe, KeyRound, Laptop, Mail, ShieldCheck } from 'lucide-react'
+import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
+import { useRememberedRowCount } from '@/components/settings/section-layout/use-remembered-row-count'
 import {
   SettingsGroup,
   SettingsGroupSubsection
 } from '@/components/settings/section-layout/SettingsGroup'
 import { Button } from '@/components/ui/button'
+import { useCachedAsync } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import type {
   PeopleAccountSecurityOverview,
   PeopleAccountSessionSummary
@@ -30,7 +26,10 @@ import {
 import { KnotportDeviceSelfConfirmation } from './KnotportDeviceSelfConfirmation'
 import {
   deviceConfirmationAccountScope,
-  deviceConfirmationForOverview
+  deviceConfirmationForOverview,
+  lastDeviceConfirmation,
+  securityOverviews,
+  useSignInNumber
 } from './device-confirmation-memory'
 
 const IDENTITY_METHODS = [
@@ -59,9 +58,25 @@ function identityMethodLabel(
 export function KnotportSecurityDevicesCard(): React.JSX.Element | null {
   const auth = useAppStore((s) => s.knotportProfileAuthStatus)
   const scope = deviceConfirmationAccountScope(auth)
+  const signIn = useSignInNumber()
   return scope && auth?.cloud ? (
-    <SecurityDevices key={scope} scope={scope} cloud={auth.cloud} />
+    <SecurityDevices key={`${signIn} ${scope}`} scope={scope} signIn={signIn} cloud={auth.cloud} />
   ) : null
+}
+
+function canReadSecurity(): boolean {
+  return typeof window.api?.people?.accountSecurity === 'function'
+}
+
+async function readSecurity(): Promise<PeopleAccountSecurityOverview> {
+  if (!canReadSecurity()) {
+    return { available: false }
+  }
+  const result = await window.api.people.accountSecurity()
+  if (!result.ok) {
+    throw new Error(`Could not read account security: ${result.error.kind}`)
+  }
+  return result.value
 }
 
 function needsDeviceConfirmation(
@@ -70,79 +85,95 @@ function needsDeviceConfirmation(
   return overview.deviceAuthorizationState === 'pending_review' || !overview.canManageOtherSessions
 }
 
+function DeviceSkeletonRow({ index }: { index: number }): React.JSX.Element {
+  return (
+    <div data-settings-row="" className="py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <Skeleton className="size-4 shrink-0 self-start" />
+        <div className="min-w-0">
+          <div className="text-sm">
+            <SkeletonLine width={index % 2 === 0 ? 176 : 144} />
+          </div>
+          <div className="text-xs">
+            <SkeletonLine width={index % 2 === 0 ? 208 : 240} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SecurityDevices({
   scope,
+  signIn,
   cloud
 }: {
   scope: string
+  signIn: number
   cloud: KnotportProfileCloudSummary
 }): React.JSX.Element {
   const t = useTranslate()
-  const [security, setSecurity] = useState<PeopleAccountSecurityOverview | null>(null)
-  const [confirmation, setConfirmation] =
-    useState<ReturnType<typeof deviceConfirmationForOverview>>(null)
-  const [loading, setLoading] = useState(true)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const {
+    data: security,
+    loading,
+    refreshing,
+    error,
+    upToDate,
+    refresh,
+    update
+  } = useCachedAsync(
+    securityOverviews,
+    { host: LOCAL_EXECUTION_HOST_ID, key: `${signIn} ${scope}` },
+    readSecurity
+  )
+  // Remembered permissions show at once, but nothing acts on them until the account answers again.
+  const verified = upToDate && error === null
+  const loadFailed = error !== null || (security?.available === false && canReadSecurity())
+  const [confirmation, setConfirmation] = useState<
+    ReturnType<typeof deviceConfirmationForOverview>
+  >(() => (security?.available ? lastDeviceConfirmation(scope, security) : null))
   const [revokingId, setRevokingId] = useState<string | null>(null)
   const [confirmingDeviceId, setConfirmingDeviceId] = useState<string | null>(null)
-  const lastLoad = useRef(0)
 
-  const loadSecurity = useCallback(async () => {
-    const load = ++lastLoad.current
-    if (typeof window.api?.people?.accountSecurity !== 'function') {
-      setSecurity({ available: false })
-      setLoading(false)
-      return
+  // Before paint, so the confirmation arrives together with the devices it is about.
+  useLayoutEffect(() => {
+    if (verified && security) {
+      setConfirmation(
+        security.available
+          ? deviceConfirmationForOverview(scope, security, needsDeviceConfirmation(security))
+          : null
+      )
     }
-    setLoading(true)
-    const result = await Promise.resolve()
-      .then(() => window.api.people.accountSecurity())
-      .catch(() => null)
-    if (
-      lastLoad.current !== load ||
-      deviceConfirmationAccountScope(useAppStore.getState().knotportProfileAuthStatus) !== scope
-    ) {
-      return
-    }
-    const overview = result?.ok ? result.value : { available: false as const }
-    setConfirmation(
-      overview.available
-        ? deviceConfirmationForOverview(scope, overview, needsDeviceConfirmation(overview))
-        : null
-    )
-    setSecurity(overview)
-    setLoadFailed(!overview.available)
-    setLoading(false)
-  }, [scope])
-
-  useEffect(() => {
-    const request = lastLoad
-    void loadSecurity()
-    return () => {
-      request.current++
-    }
-  }, [loadSecurity])
+  }, [scope, security, verified])
 
   const refreshSecurityAndPeople = useCallback(() => {
-    void loadSecurity()
+    void refresh()
     void window.api.people.refresh().catch(() => {})
-  }, [loadSecurity])
+  }, [refresh])
+  const change = { updateSecurity: update, readAgain: () => void refresh(), t }
 
   const handleRevokeSession = async (session: PeopleAccountSessionSummary): Promise<void> => {
-    if (revokingId || confirmingDeviceId || session.current) {
+    if (!verified || revokingId || confirmingDeviceId || session.current) {
       return
     }
-    await revokeSessionEntry({ sessionId: session.id, setRevokingId, setSecurity, t })
+    await revokeSessionEntry({ ...change, sessionId: session.id, setRevokingId })
   }
 
   const handleConfirmDevice = async (session: PeopleAccountSessionSummary): Promise<void> => {
-    if (confirmingDeviceId || revokingId || session.current) {
+    if (!verified || confirmingDeviceId || revokingId || session.current) {
       return
     }
-    await confirmDeviceEntry({ deviceId: session.deviceId, setConfirmingDeviceId, setSecurity, t })
+    await confirmDeviceEntry({ ...change, deviceId: session.deviceId, setConfirmingDeviceId })
   }
 
   const detailed = security?.available === true ? security : null
+  // With no devices listed, this computer's own row stands in.
+  const devicePlaces =
+    useRememberedRowCount(
+      'knotport-account:devices',
+      detailed !== null,
+      Math.max(detailed?.sessions.length ?? 0, 1)
+    ) ?? 1
   const currentDevicePendingReview = Boolean(detailed && needsDeviceConfirmation(detailed))
 
   return (
@@ -208,23 +239,36 @@ function SecurityDevices({
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{label}</p>
-                <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {loading && !connected ? <SkeletonLine width={144} /> : subtitle}
+                </p>
               </div>
             </div>
-            {connected ? (
-              <StatusBadge tone="success">
-                <Check className="size-3" />
-                {t('settings.knotportAccount.connectedBadge', 'Connected')}
-              </StatusBadge>
-            ) : detailed ? (
-              <StatusBadge tone="neutral">
-                {t('settings.knotportAccount.notConnectedBadge', 'Not connected')}
-              </StatusBadge>
-            ) : (
-              <StatusBadge variant="tag">
-                {t('settings.knotportAccount.manageOnWebBadge', 'Manage on web')}
-              </StatusBadge>
-            )}
+            <SwapLabel
+              align="end"
+              active={
+                connected ? 'connected' : detailed ? 'notConnected' : loading ? 'loading' : 'web'
+              }
+              options={{
+                connected: (
+                  <StatusBadge tone="success">
+                    <Check className="size-3" />
+                    {t('settings.knotportAccount.connectedBadge', 'Connected')}
+                  </StatusBadge>
+                ),
+                notConnected: (
+                  <StatusBadge tone="neutral">
+                    {t('settings.knotportAccount.notConnectedBadge', 'Not connected')}
+                  </StatusBadge>
+                ),
+                web: (
+                  <StatusBadge variant="tag">
+                    {t('settings.knotportAccount.manageOnWebBadge', 'Manage on web')}
+                  </StatusBadge>
+                ),
+                loading: <Skeleton shape="control" className="h-5 w-20" />
+              }}
+            />
           </div>
         )
       })}
@@ -248,10 +292,9 @@ function SecurityDevices({
               type="button"
               size="xs"
               variant="outline"
-              disabled={loading}
-              onClick={() => void loadSecurity()}
+              busy={refreshing}
+              onClick={() => void refresh()}
             >
-              {loading ? <Loader2 className="animate-spin" /> : null}
               {t('settings.knotportAccount.securityRetry', 'Retry')}
             </Button>
           </div>
@@ -262,17 +305,22 @@ function SecurityDevices({
             email={detailed.email.address}
             passwordSet={detailed.password.set}
             flow={confirmation.flow}
-            refreshing={loading}
+            refreshing={!verified || refreshing}
             onSecurityChanged={refreshSecurityAndPeople}
           />
         ) : null}
-        {detailed && detailed.sessions.length > 0 ? (
+        {loading ? (
+          Array.from({ length: devicePlaces }, (_, index) => (
+            <DeviceSkeletonRow key={index} index={index} />
+          ))
+        ) : detailed && detailed.sessions.length > 0 ? (
           detailed.sessions.map((session) => (
             <KnotportActiveDeviceRow
               key={session.id}
               session={session}
               currentDevicePendingReview={currentDevicePendingReview}
               canManageOtherSessions={detailed.canManageOtherSessions}
+              verified={verified}
               isRevoking={revokingId === session.id}
               isConfirming={confirmingDeviceId === session.deviceId}
               onRevoke={() => void handleRevokeSession(session)}

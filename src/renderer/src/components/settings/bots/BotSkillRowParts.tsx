@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SkeletonLine } from '@/components/ui/skeleton'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -20,25 +21,45 @@ export function skillCount(count: number): string {
   })
 }
 
-/** A row that never opens: a project with nothing to list. */
+/** A row that never opens: a project with nothing to list, or one still being read. It shares the
+ *  size of the rows that open, so one can become the other in place. */
 export function PlainRow(props: {
   icon: React.ReactNode
   name: string
-  description: string
+  description: React.ReactNode
   trailing: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex items-center gap-3 px-3 py-[9px]">
+    <div className="flex items-center gap-3 px-4 py-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
         {props.icon}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{props.name}</p>
-        <p className="text-xs text-muted-foreground">{props.description}</p>
+        <div className="text-xs text-muted-foreground">{props.description}</div>
       </div>
       {props.trailing}
     </div>
   )
+}
+
+/** Holds a row's count while its skills are read. */
+export function ReadingSkills(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {t('settings.bots.skills.reading', 'Reading its skills…')}
+      </span>
+      <SkeletonLine width={64} />
+    </>
+  )
+}
+
+/** A row's count when its skills could not be read; the notice above the rows offers another try. */
+export function SkillsUnread(): React.JSX.Element {
+  const t = useTranslate()
+  return <>{t('components.native-chat.composer.skillsLoadFailed', "Couldn't load skills")}</>
 }
 
 /** `id` tells two skills of one name apart. */

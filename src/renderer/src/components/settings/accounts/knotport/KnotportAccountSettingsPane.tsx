@@ -28,7 +28,9 @@ import { KnotportProfileEditorCard } from './KnotportProfileEditorCard'
 import { KnotportSecurityDevicesCard } from './KnotportSecurityDevicesCard'
 import { LinkedAccountsSettings } from './LinkedAccountsSettings'
 import { PeopleSyncStatusRow } from './PeopleSyncStatusRow'
+import { SkeletonText } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { useRememberedRowCount } from '@/components/settings/section-layout/use-remembered-row-count'
 
 export function accountStatusCopy(
   state: 'local' | 'unconfigured' | 'connected' | 'reconnect-required' | undefined,
@@ -90,7 +92,7 @@ export function KnotportAccountHeader({
 }: {
   name?: string
   connected: boolean
-  line: string
+  line: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -127,6 +129,11 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
   const [signingOut, setSigningOut] = useState(false)
   const connected = authStatus?.state === 'connected'
   const canConnect = authStatus?.configured === true
+  const checking = authStatus === null
+  // The status is unknown only while the app starts. Most people without an account still see what one
+  // adds, so that list keeps its place unless this computer was signed in last time.
+  const wasConnected =
+    useRememberedRowCount('knotport-account:signed-in', !checking, connected ? 1 : 0) === 1
   const teamCapabilities = getKnotportCloudTeamCapabilities(authStatus)
   const benefits = knotportAccountBenefits(connected ? authStatus.capabilities : undefined)
   const policy = teamCapabilities?.teamPolicy
@@ -233,15 +240,25 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
               }
               connected={false}
               line={
-                authStatus?.state === 'local' && authStatus.signedOutReason === 'account-deleted'
-                  ? t(
-                      'components.settings.knotportAccount.accountDeleted',
-                      'This Knotport account was deleted. Sign in to use another account.'
-                    )
-                  : accountStatusCopy(authStatus?.state, undefined, t)
+                checking ? (
+                  <>
+                    <span className="sr-only">{accountStatusCopy(undefined, undefined, t)}</span>
+                    <SkeletonText>{accountStatusCopy('local', undefined, t)}</SkeletonText>
+                  </>
+                ) : authStatus.state === 'local' &&
+                  authStatus.signedOutReason === 'account-deleted' ? (
+                  t(
+                    'components.settings.knotportAccount.accountDeleted',
+                    'This Knotport account was deleted. Sign in to use another account.'
+                  )
+                ) : (
+                  accountStatusCopy(authStatus.state, undefined, t)
+                )
               }
             >
-              {canConnect ? <AccountBenefitList size="regular" className="basis-full" /> : null}
+              {canConnect || (checking && !wasConnected) ? (
+                <AccountBenefitList size="regular" className="basis-full" />
+              ) : null}
               <div
                 className="basis-full text-settings-detail text-muted-foreground"
                 title={t(

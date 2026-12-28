@@ -16,20 +16,40 @@ import {
 } from '../../../status-bar/resources/inventory/daemon-session-inventory-invalidation'
 import { MANAGE_SESSIONS_SECTION_ID } from './open-terminal-manage-sessions'
 import { TerminalTccAttributionNotice } from '../../developer-permissions/TerminalTccAttributionNotice'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 
 type ConfirmKind = 'killOne'
 
+const NO_SESSIONS: PtyManagementSession[] = []
+export const sessionLists = createAsyncCache<PtyManagementSession[]>()
+
+async function readSessions(): Promise<PtyManagementSession[]> {
+  try {
+    return (await window.api.pty.management.listSessions()).sessions
+  } catch (error) {
+    console.error('[manage-sessions] listSessions failed', error)
+    throw error
+  }
+}
+
 export function ManageSessionsSection(): React.JSX.Element {
   const t = useTranslate()
-  const [sessions, setSessions] = useState<PtyManagementSession[]>([])
-  const [isRefreshing, setIsRefreshing] = useState(true)
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
+  const {
+    data: listed = NO_SESSIONS,
+    loaded,
+    loading,
+    refreshing,
+    error,
+    refresh
+  } = useCachedAsync(sessionLists, { host: 'local' }, readSessions)
+  // Kill all empties the list at once; what the terminal service still lists comes back with its next answer.
+  const [killingAll, setKillingAll] = useState(false)
+  const sessions = killingAll ? NO_SESSIONS : listed
   const [pendingKillSession, setPendingKillSession] = useState<PtyManagementSession | null>(null)
   const [busyKind, setBusyKind] = useState<ConfirmKind | null>(null)
   const [attributionRefreshRevision, setAttributionRefreshRevision] = useState(0)
-  const optimisticRollback = useRef<PtyManagementSession[] | null>(null)
   const isMounted = useRef(true)
   const mutationInFlight = useRef(false)
   const notifyingOwnInvalidation = useRef(false)
@@ -79,41 +99,6 @@ export function ManageSessionsSection(): React.JSX.Element {
     }
   }, [])
 
-  const refresh = useCallback(async (): Promise<PtyManagementSession[]> => {
-    setIsRefreshing(true)
-    try {
-      const result = await window.api.pty.management.listSessions()
-      if (!isMounted.current || mutationInFlight.current) {
-        return result.sessions
-      }
-      setSessions(result.sessions)
-      return result.sessions
-    } catch (err) {
-      console.error('[manage-sessions] listSessions failed', err)
-      if (isMounted.current && !mutationInFlight.current) {
-        toast.error(
-          translate(
-            'auto.components.settings.ManageSessionsSection.c535cbdd09',
-            'Couldn’t load sessions.'
-          ),
-          {
-            description: err instanceof Error ? err.message : undefined
-          }
-        )
-      }
-      return []
-    } finally {
-      if (isMounted.current) {
-        setIsRefreshing(false)
-        setHasLoadedOnce(true)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
   // Retained search sections need invalidation from external kills; own mutations refresh when settled.
   useEffect(
     () =>
@@ -140,18 +125,12 @@ export function ManageSessionsSection(): React.JSX.Element {
   const daemonActions = useDaemonActions({
     onKillAllStart: () => {
       mutationInFlight.current = true
-      optimisticRollback.current = sessions
-      setSessions([])
+      setKillingAll(true)
     },
-    onKillAllError: () => {
-      if (isMounted.current && optimisticRollback.current) {
-        setSessions(optimisticRollback.current)
-      }
-    },
+    onKillAllError: () => setKillingAll(false),
     onKillAllSettled: () => {
-      optimisticRollback.current = null
       mutationInFlight.current = false
-      void refresh()
+      void refresh().then(() => setKillingAll(false))
     },
     onRestartSettled: () => {
       notifyForeignSurfaces()
@@ -237,10 +216,12 @@ export function ManageSessionsSection(): React.JSX.Element {
         />
         <ManageSessionsTable
           sessions={sessions}
-          hasLoadedOnce={hasLoadedOnce}
+          loaded={loaded}
+          loading={loading}
+          loadError={error}
           sessionCount={sessionCount}
           isBusy={isBusy}
-          isRefreshing={isRefreshing}
+          isRefreshing={loading || refreshing}
           daemonBusyKind={daemonActions.busyKind}
           ptyIdToTabId={ptyIdToTabId}
           onRefresh={() => void refresh()}

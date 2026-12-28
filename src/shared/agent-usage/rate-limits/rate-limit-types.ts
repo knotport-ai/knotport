@@ -125,7 +125,7 @@ export type UsageRateLimitMetadata = {
   attemptedAccount?: UsageReadingAccount
   /** Codex: the managed login this auth rejection actually came from. */
   authFailureAccount?: UsageReadingAccount & { accountId: string }
-  /** Antigravity: the active login that produced this reading, when known without prompting. */
+  /** Antigravity, Copilot, Grok: the login that produced this reading, when known without prompting. */
   account?: { id: string | null; email: string | null }
 }
 

@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
@@ -113,6 +114,33 @@ export function McpServerListRow({
           </button>
         </span>
       ) : null}
+    </div>
+  )
+}
+
+/** A server still being read, in a list row's own frame. */
+export function McpServerSkeletonRow({
+  index,
+  hasButton
+}: {
+  /** Varies the bar widths down a list. */
+  index: number
+  hasButton: boolean
+}): React.JSX.Element {
+  return (
+    <div data-settings-row="">
+      <div className={ROW_BODY}>
+        <Skeleton shape="control" className="size-8 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm leading-5">
+            <SkeletonLine width={index % 2 === 0 ? 112 : 144} />
+          </span>
+          <span className="block text-xs leading-4">
+            <SkeletonLine width={index % 2 === 0 ? 208 : 176} />
+          </span>
+        </span>
+        {hasButton ? <Skeleton shape="panel" className="h-7 w-32 shrink-0" /> : null}
+      </div>
     </div>
   )
 }

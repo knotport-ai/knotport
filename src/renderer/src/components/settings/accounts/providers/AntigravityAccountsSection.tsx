@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
+import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import {
@@ -53,6 +55,8 @@ import {
 } from './AntigravityAgyAccountRows'
 import { AntigravityAgyCliRow } from './AntigravityAgyCliRow'
 
+const accountStates = createAsyncCache<AntigravityAccountState | null>()
+
 export function AntigravityAccountsSection({
   owner,
   accountSwitchingEnabled,
@@ -75,7 +79,14 @@ export function AntigravityAccountsSection({
     (s) => s.settings?.antigravityAccountSwitchRunningSessions
   )
   const updateSettings = useAppStore((s) => s.updateSettings)
-  const [state, setState] = useState<AntigravityAccountState | null>(null)
+  const [state, setState] = useCachedState<AntigravityAccountState | null>(
+    accountStates,
+    {
+      host: getProviderAccountsOwnerKey(owner),
+      key: `${target.runtime}:${target.wslDistro ?? ''}`
+    },
+    null
+  )
   const [error, setError] = useState<AntigravityAccountError | null>(null)
   const [renameTarget, setRenameTarget] = useState<AntigravityAccountSummary | null>(null)
   const [renamingAccountIds, setRenamingAccountIds] = useState<ReadonlySet<string>>(() => new Set())
@@ -153,7 +164,7 @@ export function AntigravityAccountsSection({
       cancelled = true
       mounted.current = false
     }
-  }, [ownerKind, environmentId, runtime, wslDistro, accountSwitchingEnabled])
+  }, [ownerKind, environmentId, runtime, wslDistro, accountSwitchingEnabled, setState])
 
   const handleRename = (account: AntigravityAccountSummary, displayName: string): void => {
     void runAntigravityAccountRename({

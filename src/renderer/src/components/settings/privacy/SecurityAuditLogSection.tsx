@@ -1,24 +1,29 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { Download, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { getIntlLocale } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import type {
-  ContextAccessReason,
-  ContextAuditRecord,
-  ContextConnectorId
-} from '../../../../../shared/context-adapters/types'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import type { ContextAuditRecord } from '../../../../../shared/context-adapters/types'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
+import { NoticeSlot } from '../../ui/notice-slot'
+import { SkeletonText } from '../../ui/skeleton'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import {
   LOCAL_SETTINGS_HOST_SCOPE,
   type SettingsHostScope
 } from '../host-scope/settings-host-scope'
 import { SettingsGroup, SettingsGroupScrollRows } from '../section-layout/SettingsGroup'
-import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { useRememberedRowCount } from '../section-layout/use-remembered-row-count'
+import {
+  AuditLogRow,
+  AuditLogSkeletonRow,
+  formatAuditConnectorName,
+  REASON_LABELS
+} from './SecurityAuditLogRows'
 
 export type SecurityAuditVerdictFilter = 'all' | 'allow' | 'requires_approval' | 'deny'
 
@@ -29,61 +34,10 @@ export type SecurityAuditLogSectionProps = {
 }
 
 const DEFAULT_AUDIT_LIMIT = 200
+const DEFAULT_SKELETON_ROWS = 3
+const NO_LOGS: ContextAuditRecord[] = []
 
-const CONNECTOR_LABELS: Readonly<Record<string, string>> = {
-  gmail: 'Gmail',
-  google_calendar: 'Google Calendar',
-  google_drive: 'Google Drive',
-  github: 'GitHub',
-  linear: 'Linear',
-  slack: 'Slack',
-  timneh: 'Timneh'
-}
-
-const REASON_LABELS: Readonly<Record<ContextAccessReason, string>> = {
-  allowed: 'Permitted by connector policy',
-  requires_write_approval: 'Held for owner approval',
-  connector_off: 'Connector disabled for this bot',
-  write_forbidden: 'Write access blocked by policy',
-  non_owner_denied: 'Blocked for non-owner caller',
-  repo_not_allowed: 'Repository outside allowlist',
-  account_not_allowed: 'Account outside allowlist',
-  approval_mismatch: 'Request changed after it was approved',
-  client_revoked: 'External agent was removed'
-}
-
-const VERDICT_STYLE = {
-  allow: ['Allowed', 'success'],
-  requires_approval: ['Asked', 'warning'],
-  deny: ['Denied', 'error']
-} as const satisfies Record<string, readonly [string, StatusBadgeTone]>
-
-export function formatAuditConnectorName(connectorId: ContextConnectorId): string {
-  return CONNECTOR_LABELS[String(connectorId)] ?? String(connectorId)
-}
-
-export function formatAuditTimestamp(timestamp: number): string {
-  if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    return 'Unknown time'
-  }
-  try {
-    return new Date(timestamp).toLocaleString(getIntlLocale(), {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    })
-  } catch {
-    return new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')
-  }
-}
-
-function formatAuditSummary(record: ContextAuditRecord): string {
-  const connector = formatAuditConnectorName(record.connectorId)
-  const op = record.operation === 'write' ? 'Write' : 'Read'
-  return `${connector} · ${op} · ${record.purpose?.trim() || REASON_LABELS[record.reason]}`
-}
+export const securityAuditLogs = createAsyncCache<ContextAuditRecord[]>()
 
 export function triggerAuditLogJsonDownload(records: readonly ContextAuditRecord[]): void {
   const payload = JSON.stringify(
@@ -104,122 +58,50 @@ export function triggerAuditLogJsonDownload(records: readonly ContextAuditRecord
   }
 }
 
-function AuditLogRow({ record }: { record: ContextAuditRecord }): React.JSX.Element {
-  const t = useTranslate()
-  const [label, tone] = VERDICT_STYLE[record.decision]
-  const iso =
-    Number.isFinite(record.timestamp) && record.timestamp > 0
-      ? new Date(record.timestamp).toISOString()
-      : undefined
-  return (
-    <div
-      data-settings-row=""
-      className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 py-2.5"
-    >
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-[13px] font-medium text-foreground">
-            {formatAuditSummary(record)}
-          </span>
-          <StatusBadge tone={tone}>{label}</StatusBadge>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>{record.botId}</span>
-          <span aria-hidden="true">·</span>
-          <span>{formatAuditConnectorName(record.connectorId)}</span>
-          <StatusBadge variant="tag">
-            {record.callerIsOwner
-              ? t('settings.privacy.auditLog.actor.owner', 'Owner')
-              : t('settings.privacy.auditLog.actor.nonOwner', 'Non-owner')}
-          </StatusBadge>
-        </div>
-      </div>
-      <time
-        dateTime={iso}
-        title={iso}
-        className="shrink-0 pt-0.5 text-2xs tabular-nums text-muted-foreground"
-      >
-        {formatAuditTimestamp(record.timestamp)}
-      </time>
-    </div>
-  )
-}
-
 export function SecurityAuditLogSection({
   hostScope = LOCAL_SETTINGS_HOST_SCOPE,
   limit = DEFAULT_AUDIT_LIMIT,
   onExportJson
 }: SecurityAuditLogSectionProps): React.JSX.Element {
   const t = useTranslate()
-  const [logs, setLogs] = useState<ContextAuditRecord[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [verdictFilter, setVerdictFilter] = useState<SecurityAuditVerdictFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const mountedRef = useRef(true)
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-
-  const fetchLogs = useCallback(
-    async (isManualRefresh: boolean): Promise<void> => {
-      if (!hostScope.available) {
-        if (mountedRef.current) {
-          setLoading(false)
-          setRefreshing(false)
-          setErrorMessage(
-            t(
-              'settings.privacy.auditLog.hostUnavailable',
-              'Audit history is unavailable while this host is disconnected.'
-            )
-          )
-        }
-        return
-      }
-      if (isManualRefresh) {
-        setRefreshing(true)
-      } else {
-        setLoading(true)
-      }
-      setErrorMessage(null)
-      try {
-        const result = await callRuntimeRpc<{ logs?: ContextAuditRecord[] }>(
-          hostScope.target,
-          'contextAdapters.listAuditLogs',
-          { limit }
-        )
-        if (!mountedRef.current) {
-          return
-        }
-        const entries = Array.isArray(result?.logs) ? result.logs : []
-        setLogs([...entries].sort((a, b) => b.timestamp - a.timestamp))
-      } catch {
-        if (mountedRef.current) {
-          setErrorMessage(
-            t(
-              'settings.privacy.auditLog.loadError',
-              'Could not load security audit history right now. Verify the local host is running and try again.'
-            )
-          )
-        }
-      } finally {
-        if (mountedRef.current) {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      }
+  const {
+    data: logs = NO_LOGS,
+    loaded,
+    loading,
+    refreshing,
+    error,
+    refresh
+  } = useCachedAsync(
+    securityAuditLogs,
+    { host: getRuntimeTargetHostId(hostScope.target), key: String(limit) },
+    async () => {
+      const result = await callRuntimeRpc<{ logs?: ContextAuditRecord[] }>(
+        hostScope.target,
+        'contextAdapters.listAuditLogs',
+        { limit }
+      )
+      const entries = Array.isArray(result?.logs) ? result.logs : []
+      return [...entries].sort((a, b) => b.timestamp - a.timestamp)
     },
-    [hostScope.available, hostScope.target, limit, t]
+    // A host that was removed keeps nothing on screen: its records may no longer be read or exported.
+    { enabled: hostScope.available }
   )
-
-  useEffect(() => {
-    void fetchLogs(false)
-  }, [fetchLogs])
+  let errorMessage: string | null = null
+  if (!hostScope.available) {
+    errorMessage = t(
+      'settings.privacy.auditLog.hostUnavailable',
+      'Audit history is unavailable while this host is disconnected.'
+    )
+  } else if (error !== null) {
+    errorMessage = t(
+      'settings.privacy.auditLog.loadError',
+      'Could not load security audit history right now. Verify the local host is running and try again.'
+    )
+  }
+  const skeletonRows =
+    useRememberedRowCount('security-audit-log', loaded, logs.length) ?? DEFAULT_SKELETON_ROWS
 
   const filteredLogs = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -308,8 +190,8 @@ export function SecurityAuditLogSection({
             variant="outline"
             size="sm"
             className="h-7 px-2.5 text-xs"
-            disabled={loading || refreshing}
-            onClick={() => void fetchLogs(true)}
+            disabled={loading || refreshing || !hostScope.available}
+            onClick={() => void refresh()}
           >
             <RefreshCw
               className={cn('size-3.5', refreshing && 'animate-spin')}
@@ -322,7 +204,7 @@ export function SecurityAuditLogSection({
             variant="outline"
             size="sm"
             className="h-7 px-2.5 text-xs"
-            disabled={loading || filteredLogs.length === 0}
+            disabled={!hostScope.available || loading || filteredLogs.length === 0}
             onClick={handleExport}
           >
             <Download className="size-3.5" aria-hidden="true" />
@@ -361,14 +243,7 @@ export function SecurityAuditLogSection({
         </div>
       </div>
 
-      {loading ? (
-        <div
-          role="status"
-          className="border-t border-settings-divider py-6 text-center text-xs text-muted-foreground"
-        >
-          {t('settings.privacy.auditLog.loading', 'Loading security audit events...')}
-        </div>
-      ) : errorMessage ? (
+      <NoticeSlot open={errorMessage !== null}>
         <div role="alert" className="border-t border-settings-divider py-4">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>{errorMessage}</span>
@@ -377,13 +252,41 @@ export function SecurityAuditLogSection({
               variant="outline"
               size="sm"
               className="h-7 px-2.5 text-xs"
-              onClick={() => void fetchLogs(true)}
+              busy={refreshing}
+              disabled={!hostScope.available}
+              onClick={() => void refresh()}
             >
               {t('settings.privacy.auditLog.retry', 'Try again')}
             </Button>
           </div>
         </div>
-      ) : filteredLogs.length === 0 ? (
+      </NoticeSlot>
+      {loading ? (
+        <>
+          <span role="status" className="sr-only">
+            {t('settings.privacy.auditLog.loading', 'Loading security audit events...')}
+          </span>
+          {skeletonRows === 0 ? (
+            <div className="border-t border-settings-divider py-3.5">
+              <p className="text-sm">
+                <SkeletonText>{emptyTitle}</SkeletonText>
+              </p>
+              <p className="mt-0.5 text-xs">
+                <SkeletonText>{emptyHint}</SkeletonText>
+              </p>
+            </div>
+          ) : (
+            <SettingsGroupScrollRows
+              rowCount={skeletonRows}
+              label={t('settings.privacy.auditLog.listLabel', 'Security audit events')}
+            >
+              {Array.from({ length: skeletonRows }, (_, index) => (
+                <AuditLogSkeletonRow key={index} index={index} />
+              ))}
+            </SettingsGroupScrollRows>
+          )}
+        </>
+      ) : !loaded ? null : filteredLogs.length === 0 ? (
         <div className="border-t border-settings-divider py-3.5">
           <p className="text-sm text-foreground">{emptyTitle}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{emptyHint}</p>

@@ -195,7 +195,6 @@ function paneRunner(codexAccounts: CodexRateLimitAccountsState) {
     isRemoteAccountScope: true,
     codexAccounts,
     setCodexAccounts,
-    setCodexAccountsLoaded: vi.fn(),
     setCodexAction,
     fetchSettings: vi.fn(),
     recordFeatureInteraction: vi.fn(),

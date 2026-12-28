@@ -1,15 +1,21 @@
 // Settings › MCP servers on the picked host: its list, or one server's page. A host that doesn't serve
 // MCP servers (an older Knotport, or one with them off) or is offline says so instead.
-import React, { useCallback } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import React, { useCallback, useEffect } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useSettingsHostLabel } from '../host-scope/use-host-setting'
 import type { McpServerSubPage } from './mcp-server-sub-page'
 import { McpServersPane } from './McpServersPane'
 import { McpServerPage } from './McpServerPage'
-import { useMcpCapabilityStatus } from './use-mcp-capability-status'
+import { McpServerPagePlaceholder, McpServersPlaceholder } from './McpServersPlaceholder'
+import { useMcpCapabilityStatus, type McpCapabilityStatus } from './use-mcp-capability-status'
+
+// What each host last answered, which stands while it is asked again.
+const hostSupport = createAsyncCache<McpCapabilityStatus>()
 
 export function McpServersSettings({
   target,
@@ -22,7 +28,18 @@ export function McpServersSettings({
 }): React.JSX.Element {
   const t = useTranslate()
   const hostName = useSettingsHostLabel(target)
-  const { status: support, retry } = useMcpCapabilityStatus(target)
+  const { status, retry } = useMcpCapabilityStatus(target)
+  const [lastSupport, setLastSupport] = useCachedState<McpCapabilityStatus>(
+    hostSupport,
+    { host: getRuntimeTargetHostId(target) },
+    'checking'
+  )
+  useEffect(() => {
+    if (status !== 'checking') {
+      setLastSupport(status)
+    }
+  }, [status, setLastSupport])
+  const support = status === 'checking' ? lastSupport : status
   const subPageId = subPage?.id ?? null
   const host = target.kind === 'environment' ? target.environmentId : null
   const onTitle = useCallback(
@@ -36,12 +53,7 @@ export function McpServersSettings({
   const back = useCallback(() => onSubPage(null), [onSubPage])
 
   if (support === 'checking') {
-    return (
-      <div className="flex items-center gap-2 px-1 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 animate-spin" />
-        <span>{t('settings.mcpServers.loading', 'Reading MCP servers…')}</span>
-      </div>
-    )
+    return subPage ? <McpServerPagePlaceholder /> : <McpServersPlaceholder hostName={hostName} />
   }
   if (support === 'unreachable') {
     return (
@@ -54,7 +66,7 @@ export function McpServersSettings({
           )}
         </p>
         <div className="flex items-center gap-2">
-          <Button variant="secondary-pill" size="sm" onClick={retry}>
+          <Button variant="secondary-pill" size="sm" busy={status === 'checking'} onClick={retry}>
             <RefreshCw />
             {t('settings.mcpServers.retry', 'Retry')}
           </Button>

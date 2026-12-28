@@ -5,6 +5,7 @@ import {
 } from '@/runtime/provider-accounts/sign-in/antigravity-chat-sign-in-status'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAntigravityChatAuthDetection } from '@/runtime/provider-accounts/sign-in/antigravity-chat-auth-detection'
@@ -55,6 +56,9 @@ type AuthFormProps = {
 }
 
 const unwrapped = (fields: ReactNode): ReactNode => fields
+
+// The fields open on each host's last known choice, locked until it is read again.
+const savedConfigs = createAsyncCache<AntigravityChatAuthConfig | null>()
 
 export function AntigravityChatAuthForm(props: AuthFormProps): React.JSX.Element | null {
   const { owner, heading, onSignIn, signInError, children } = props
@@ -119,9 +123,15 @@ function AuthForm({
       mounted.current = false
     }
   }, [])
-  const [method, setMethod] = useState('oauth-personal')
-  const [project, setProject] = useState('')
-  const [location, setLocation] = useState('')
+  const environmentId = owner.kind === 'environment' ? owner.environmentId : null
+  const [savedConfig, setSavedConfig] = useCachedState<AntigravityChatAuthConfig | null>(
+    savedConfigs,
+    { host: environmentId ?? 'local' },
+    null
+  )
+  const [method, setMethod] = useState<string>(savedConfig?.method ?? 'oauth-personal')
+  const [project, setProject] = useState(savedConfig?.gcpProject ?? '')
+  const [location, setLocation] = useState(savedConfig?.gcpLocation ?? '')
   const [pending, setPending] = useState(false)
   const [keyStatus, setKeyStatus] = useState<AntigravityChatApiKeyStatus | null>(null)
   const [error, setError] = useState<{
@@ -131,7 +141,6 @@ function AuthForm({
   const active =
     observation.kind === 'known' && antigravityChatSignInRunning(observation.state.flow)
   const unavailable = error?.recovery === 'reload'
-  const environmentId = owner.kind === 'environment' ? owner.environmentId : null
   const load = useCallback(
     async (current: () => boolean = () => mounted.current) => {
       const read = ++reads.current
@@ -143,6 +152,7 @@ function AuthForm({
           return undefined
         }
         setLoaded(true)
+        setSavedConfig(config ?? null)
         if (!edited.current) {
           setMethod(config?.method ?? '')
           setProject(config?.gcpProject ?? '')
@@ -173,7 +183,7 @@ function AuthForm({
         return undefined
       }
     },
-    [environmentId]
+    [environmentId, setSavedConfig]
   )
   useEffect(() => {
     if (!supported) {
@@ -229,6 +239,7 @@ function AuthForm({
         reads.current++
         edited.current = false
         setError(null)
+        setSavedConfig(next)
         setMethod(next.method)
         setProject(next.gcpProject ?? '')
         setLocation(next.gcpLocation ?? '')

@@ -33,7 +33,7 @@ import { GeneralTrackpadSettings } from './GeneralTrackpadSettings'
 import { GeneralSearchResults } from './GeneralSearchResults'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
-import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { useWorktreeVisibilityDefaults } from './use-worktree-visibility-defaults'
 
 export function getDesktopPlatformFromUserAgent(userAgent: string): 'darwin' | 'win32' | 'other' {
   if (userAgent.includes('Mac')) {
@@ -141,9 +141,8 @@ function GeneralRootSettings({
     .filter((descriptor) => descriptor.page === null)
     .map(({ entry }) => entry)
   const aboutMatches = matchesSettingsSearch(query, getGeneralUpdatesCardSearchEntries())
-  const worktreeDefaults = useAppStore(
-    (state) => state.worktreeVisibilityDefaultsByHost[getRuntimeTargetHostId(hostScope.target)]
-  )
+  const { defaults: worktreeDefaults, loading: worktreeDefaultsLoading } =
+    useWorktreeVisibilityDefaults(hostScope)
   let visibilitySummary: string | undefined
   if (worktreeDefaults) {
     visibilitySummary =
@@ -224,6 +223,7 @@ function GeneralRootSettings({
                   'Choose which external worktrees appear here.'
                 )}
                 value={visibilitySummary}
+                valueLoading={worktreeDefaultsLoading}
                 onClick={() => onSelectSubPage('worktrees')}
               />
               <SettingsNavigationRow

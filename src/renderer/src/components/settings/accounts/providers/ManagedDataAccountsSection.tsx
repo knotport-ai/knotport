@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -22,6 +23,13 @@ import { AccountRowActionButton, SavedAccountList } from '../provider-account-li
 
 type Snapshot = { opencode?: ManagedDataAccountsState; devin?: ManagedDataAccountsState }
 
+/** Null for a host that is too old to say. */
+const managedAccounts = createAsyncCache<ManagedDataAccountsState | null>()
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
 export function ManagedDataAccountsSection({
   provider,
   target
@@ -30,59 +38,41 @@ export function ManagedDataAccountsSection({
   target: RuntimeClientTarget
 }): React.JSX.Element {
   const t = useTranslate()
-  const [state, setState] = useState<ManagedDataAccountsState | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [removeId, setRemoveId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const environmentId = target.kind === 'environment' ? target.environmentId : null
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const requestTarget: RuntimeClientTarget = environmentId
-      ? { kind: 'environment', environmentId }
-      : { kind: 'local' }
-    void callRuntimeRpc<Snapshot>(requestTarget, 'accounts.listData', undefined, {
-      signal: controller.signal
-    })
-      .then((snapshot) => {
-        if (!controller.signal.aborted) {
-          setState(snapshot[provider] ?? null)
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : String(cause))
-        }
-      })
-    return () => controller.abort()
-  }, [provider, environmentId])
+  const accounts = useCachedAsync(
+    managedAccounts,
+    { host: environmentId ?? 'local', key: provider },
+    async () => {
+      const snapshot = await callRuntimeRpc<Snapshot>(target, 'accounts.listData')
+      return snapshot[provider] ?? null
+    }
+  )
+  const state = accounts.data ?? null
+  const error = actionError ?? (accounts.error === null ? null : errorMessage(accounts.error))
 
   async function refresh(): Promise<void> {
     setBusy(true)
-    setError(null)
-    try {
-      const snapshot = await callRuntimeRpc<Snapshot>(target, 'accounts.listData')
-      setState(snapshot[provider] ?? null)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
+    setActionError(null)
+    await accounts.refresh()
+    setBusy(false)
   }
 
   async function mutate(action: 'select' | 'remove', accountId: string | null): Promise<void> {
     setBusy(true)
-    setError(null)
+    setActionError(null)
     try {
-      setState(
+      accounts.update(
         await callRuntimeRpc<ManagedDataAccountsState>(target, `accounts.${action}Data`, {
           provider,
           accountId
         })
       )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setActionError(errorMessage(cause))
     } finally {
       setBusy(false)
     }
@@ -111,7 +101,7 @@ export function ManagedDataAccountsSection({
               void window.api.ui
                 .writeClipboardText(command)
                 .then(() => setCopied(true))
-                .catch((cause: unknown) => setError(String(cause)))
+                .catch((cause: unknown) => setActionError(String(cause)))
             }}
           >
             {copied
@@ -129,7 +119,7 @@ export function ManagedDataAccountsSection({
             {t('accounts.managedData.refresh', 'Refresh accounts')}
           </Button>
         </div>
-        {!state && !error && (
+        {!state && !error && !accounts.loading && (
           <p className="text-xs text-muted-foreground">
             {t(
               'accounts.managedData.upgrade',
@@ -143,25 +133,27 @@ export function ManagedDataAccountsSection({
           </p>
         )}
       </div>
-      {state && (
+      {(state || accounts.loading) && (
         <div data-settings-row="" className="space-y-2 py-3">
           <AccountCard
             title={t('accounts.managedData.system', 'System default')}
-            active={state.activeAccountId === null}
+            active={state?.activeAccountId === null}
             onSelect={() => {
               void mutate('select', null)
             }}
-            selectDisabled={busy || state.activeAccountId === null}
+            selectDisabled={busy || !state || state.activeAccountId === null}
           />
           <SavedAccountList
-            accounts={state.accounts}
+            list={`accounts:${provider}`}
+            loaded={state !== null}
+            accounts={state?.accounts ?? []}
             resetKey={`${provider}:${environmentId ?? 'local'}`}
             t={t}
             getSearchText={(account) =>
               [account.label, ...account.integrations].filter(Boolean).join(' ')
             }
             renderAccount={(account) => {
-              const isActive = state.activeAccountId === account.id
+              const isActive = state?.activeAccountId === account.id
               const integrations = account.integrations.join(', ')
               return (
                 <AccountCard

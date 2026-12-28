@@ -99,6 +99,10 @@ export type AccountsPaneSectionModel = {
   accountRuntimeUnavailable: boolean
   accountVisibilityOptions: ProviderAccountVisibilityOptions
   claudeAccounts: ClaudeRateLimitAccountsState
+  /** False until this host's roster was read once. */
+  claudeAccountsLoaded: boolean
+  /** Its first read is still running, so the list holds placeholders. */
+  claudeAccountsLoading: boolean
   claudeAction: ProviderAccountAction
   visibleClaudeAccounts: ClaudeRateLimitAccountsState['accounts']
   systemClaudeActive: boolean
@@ -109,6 +113,8 @@ export type AccountsPaneSectionModel = {
   renamingAccountKeys: ReadonlySet<string>
   runClaudeAccountAction: ClaudeAccountActionRunner
   codexAccounts: CodexRateLimitAccountsState
+  codexAccountsLoaded: boolean
+  codexAccountsLoading: boolean
   codexAction: ProviderAccountAction
   visibleCodexAccounts: CodexRateLimitAccountsState['accounts']
   systemCodexActive: boolean

@@ -5,7 +5,7 @@ import fixturesConfig from './playwright.config'
 export default defineConfig({
   ...fixturesConfig,
   testIgnore: [],
-  testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts'],
+  testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts', 'settings-async.spec.ts'],
   timeout: 75_000,
   use: {
     ...fixturesConfig.use,

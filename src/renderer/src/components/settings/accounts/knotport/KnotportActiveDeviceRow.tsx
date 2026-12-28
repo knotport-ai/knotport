@@ -1,4 +1,3 @@
-import type { Dispatch, SetStateAction } from 'react'
 import { Globe, Laptop, Loader2, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -40,12 +39,22 @@ function DeviceSessionIcon({
   return <Laptop className="size-4" aria-hidden />
 }
 
-export async function revokeSessionEntry(args: {
-  sessionId: string
-  setRevokingId: (id: string | null) => void
-  setSecurity: Dispatch<SetStateAction<PeopleAccountSecurityOverview | null>>
-  t: Translate
-}): Promise<void> {
+type SecurityChange = {
+  /** Shows the change at once and drops any read that began before it. */
+  updateSecurity: (
+    change: (current: PeopleAccountSecurityOverview) => PeopleAccountSecurityOverview
+  ) => void
+  /** Reads the account again, in place of the read the change dropped. */
+  readAgain: () => void
+}
+
+export async function revokeSessionEntry(
+  args: SecurityChange & {
+    sessionId: string
+    setRevokingId: (id: string | null) => void
+    t: Translate
+  }
+): Promise<void> {
   args.setRevokingId(args.sessionId)
   try {
     const result = await window.api.people.revokeAccountSession({ sessionId: args.sessionId })
@@ -64,14 +73,15 @@ export async function revokeSessionEntry(args: {
       )
       return
     }
-    args.setSecurity((current) =>
-      current?.available
+    args.updateSecurity((current) =>
+      current.available
         ? {
             ...current,
             sessions: current.sessions.filter((entry) => entry.id !== args.sessionId)
           }
         : current
     )
+    args.readAgain()
     toast.success(args.t('settings.knotportAccount.sessionRevoked', 'Signed out device'))
   } catch {
     toast.error(
@@ -82,12 +92,13 @@ export async function revokeSessionEntry(args: {
   }
 }
 
-export async function confirmDeviceEntry(args: {
-  deviceId: string
-  setConfirmingDeviceId: (id: string | null) => void
-  setSecurity: Dispatch<SetStateAction<PeopleAccountSecurityOverview | null>>
-  t: Translate
-}): Promise<void> {
+export async function confirmDeviceEntry(
+  args: SecurityChange & {
+    deviceId: string
+    setConfirmingDeviceId: (id: string | null) => void
+    t: Translate
+  }
+): Promise<void> {
   if (typeof window.api?.people?.confirmAccountDevice !== 'function') {
     toast.error(
       args.t(
@@ -124,8 +135,8 @@ export async function confirmDeviceEntry(args: {
       )
       return
     }
-    args.setSecurity((current) =>
-      current?.available
+    args.updateSecurity((current) =>
+      current.available
         ? {
             ...current,
             sessions: current.sessions.map((entry) =>
@@ -136,6 +147,7 @@ export async function confirmDeviceEntry(args: {
           }
         : current
     )
+    args.readAgain()
     toast.success(args.t('settings.knotportAccount.deviceConfirmed', 'Device confirmed'))
   } catch {
     toast.error(args.t('settings.knotportAccount.confirmDeviceFailed', 'Could not confirm device.'))
@@ -148,6 +160,7 @@ export function KnotportActiveDeviceRow({
   session,
   currentDevicePendingReview,
   canManageOtherSessions,
+  verified,
   isRevoking,
   isConfirming,
   onRevoke,
@@ -156,6 +169,8 @@ export function KnotportActiveDeviceRow({
   session: PeopleAccountSessionSummary
   currentDevicePendingReview: boolean
   canManageOtherSessions: boolean
+  /** The account has answered since this page opened; what is remembered may no longer be allowed. */
+  verified: boolean
   isRevoking: boolean
   isConfirming: boolean
   onRevoke: () => void
@@ -220,7 +235,7 @@ export function KnotportActiveDeviceRow({
               variant="outline"
               size="xs"
               data-confirm-device={session.deviceId}
-              disabled={isConfirming || isRevoking}
+              disabled={!verified || isConfirming || isRevoking}
               onClick={onConfirm}
             >
               {isConfirming ? <Loader2 className="animate-spin" /> : null}
@@ -232,7 +247,7 @@ export function KnotportActiveDeviceRow({
             variant="outline"
             size="xs"
             data-revoke-session={session.id}
-            disabled={isRevoking || isConfirming || !canManageOtherSessions}
+            disabled={!verified || isRevoking || isConfirming || !canManageOtherSessions}
             onClick={onRevoke}
           >
             {isRevoking ? <Loader2 className="animate-spin" /> : null}
