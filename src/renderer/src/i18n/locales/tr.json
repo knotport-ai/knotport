@@ -2048,8 +2048,7 @@
         "yesterday": "Dün",
         "secret": "{{author}} · Gizli bilgi içerdiği için geri alınamaz",
         "undoAction": "Geri al",
-        "nothingToUndo": "Geri alınacak bir şey kalmadı: O satırlar bu arada değişti.",
-        "empty": "Henüz değişiklik yok."
+        "nothingToUndo": "Geri alınacak bir şey kalmadı: O satırlar bu arada değişti."
       },
       "muteNotifications": "Bildirimleri sessize al",
       "notifyNeedsPermission": "İzin gerekiyor",
@@ -2165,7 +2164,6 @@
         "hostMcpAndMore": "MCP sunucularınız, {{rest}}"
       },
       "editPicture": "Bot görselini düzenle",
-      "retry": "Yeniden dene",
       "edit": "Düzenle",
       "composioKeyDescription": "Composio’dan bağladığınız uygulamalar için bu bilgisayardaki tüm botlar tek anahtar kullanır. Uygulamaların oturum bilgilerini Composio saklar.",
       "askNewHomeChat": "Yeni ana sohbet açmadan önce sor",
@@ -13666,7 +13664,6 @@
           "accessHint": "Giriş cihazlarını listelemek için mikrofon erişimine izin verin.",
           "allowAccess": "Erişime izin ver",
           "noMicrophoneFound": "Mikrofon bulunamadı. Bir tane bağlayıp tekrar deneyin.",
-          "openFailedDetail": "Mikrofon açılamadı. {{value0}}",
           "openedSystemSettings": "macOS Gizlilik ve Güvenlik açıldı. Mikrofon erişimi verip tekrar deneyin.",
           "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin."
         },
@@ -28791,7 +28788,6 @@
       "defaultProfile": "varsayılan profil",
       "profile": "profil",
       "agent": "ajan",
-      "noneFoundNote": "OpenClaw (~/.openclaw), Hermes (~/.hermes) veya OpenBot'ta bot bulunamadı.",
       "exportNotOnServer": "Bu bilgisayardaki dışa aktarım klasörleri henüz {{host}} üzerine aktarılamıyor. Klasörü {{host}} üzerine kopyalayın veya botu burada oluşturun.",
       "nameAnother": "Yeni bota ad verin",
       "removePath": "{{name}} öğesini kaldır",
@@ -29421,7 +29417,6 @@
       "title": "Google",
       "description": "Botlarınızın Gmail, Takvim ve Drive’ı sizin adınıza kullanmasına izin verin. Google oturum bilgileriniz {{host}} üzerinde kalır.",
       "updateServer": "Google’ı bağlamak için bu sunucuyu güncelleyin.",
-      "retry": "Yeniden deneyin",
       "onFor": "Şu botlar için açık: {{bots}}.",
       "turnOnForBot": "Bir bota Google erişimi vermek için botun Bağlayıcılar bölümünü kullanın.",
       "add": {
@@ -30307,9 +30302,7 @@
       "remove": "Kaldır",
       "filterAll": "Tümü",
       "filterConnected": "{{count}} bağlandı",
-      "signInsUnread": "{{bot}} botunun oturum bilgileri okunamadı. {{error}}",
       "loading": "Composio uygulamaları okunuyor…",
-      "unread": "Composio uygulamaları yüklenemedi. {{error}}",
       "checkAgain": "Yeniden kontrol et",
       "noMatch": "Composio’da “{{query}}” adlı bir uygulama yok.",
       "noneConnected": "{{bot}} botuna henüz uygulama bağlanmadı.",
@@ -32556,8 +32549,7 @@
       "sharedBotLoadFailedDescription": "Bağlantıyı kontrol edip tekrar deneyin.",
       "sharedBotNoun": "bu paylaşılan bot",
       "messagesLoadFailed": "Mesajlar yüklenemedi",
-      "messagesNoun": "mesajlar",
-      "noGoogleAccounts": "Henüz Google hesabı yok"
+      "messagesNoun": "mesajlar"
     },
     "chat": {
       "conversationNoun": "bu konuşma",
@@ -32612,7 +32604,8 @@
       "itemUnidentified": "Bu GitHub öğesi tanımlanamadı. Görevler bölümünden tekrar açın.",
       "loadingWork": "GitHub öğeleri yükleniyor",
       "workNoMatchFilters": "Bu filtrelerle eşleşen GitHub öğesi yok",
-      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin."
+      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin.",
+      "issuesNoun": "sorunlar"
     },
     "goals": {
       "loadGoalFailed": "Bu hedef yüklenemedi",
@@ -32735,7 +32728,16 @@
       "compareUnbornHeadDescription": "Değişiklikleri {{ref}} ile karşılaştırmak için ilk commit’i oluşturun.",
       "panelError": "Bu panel yüklenemedi",
       "portForwardStopped": "Bu yönlendirme durdu",
-      "portsScanUnavailable": "{{host}} üzerinde port taraması kullanılamıyor"
+      "portsScanUnavailable": "{{host}} üzerinde port taraması kullanılamıyor",
+      "portsScanUnsupportedSsh": "Doğrudan SSH ana bilgisayarları için bağlantı noktası algılama henüz kullanılamıyor. Bağlantı noktalarını görmek için bu projeyi bu ana bilgisayardaki bir Knotport sunucusuna taşıyın.",
+      "portsScanUnsupportedServerUpdate": "SSH ana bilgisayar bağlantı noktalarını denetlemek için bu sunucudaki Knotport’u güncelleyin.",
+      "portsScanUnsupportedRuntime": "Bu Knotport çalışma zamanı henüz bağlantı noktası taramasını desteklemiyor.",
+      "thisHost": "bu ana bilgisayar",
+      "stopPortFailed": ":{{port}} üzerindeki işlem durdurulamadı.",
+      "portForwardRetryFailed": "Bu bağlantı noktası yönlendirmesi yeniden başlatılamadı.",
+      "portForwardRemoveFailed": "Bu kayıtlı bağlantı noktası yönlendirmesi kaldırılamadı.",
+      "diffNoun": "bu fark",
+      "repositoryNoun": "bu depo"
     },
     "settings": {
       "accountsLoadFailed": "Hesaplar yüklenemedi",
@@ -32806,7 +32808,9 @@
       "warpThemesLoadFailed": "Warp temaları yüklenemedi",
       "warpThemesNoun": "Warp temaları",
       "cliStatusRefreshFailed": "CLI durumu yenilenemedi",
-      "skillsNoun": "beceriler"
+      "skillsNoun": "beceriler",
+      "attachAgentNoun": "bu aracı",
+      "cleanupPreviewNoun": "temizlik önizlemesi"
     },
     "start": {
       "loadingBots": "Botlar yükleniyor",

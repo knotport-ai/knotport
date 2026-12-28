@@ -1193,8 +1193,7 @@
         "yesterday": "昨日",
         "secret": "{{author}} · 元に戻せません: シークレットが含まれていました",
         "undoAction": "元に戻す",
-        "nothingToUndo": "元に戻せるものはありません: それらの行はその後変更されています。",
-        "empty": "まだ変更はありません。"
+        "nothingToUndo": "元に戻せるものはありません: それらの行はその後変更されています。"
       },
       "muteNotifications": "通知をミュート",
       "notifyNeedsPermission": "許可が必要",
@@ -1387,7 +1386,6 @@
         "hostMcpAndMore": "自分の MCP サーバー、{{rest}}"
       },
       "editPicture": "ボットの画像を編集",
-      "retry": "再試行",
       "edit": "編集",
       "composioKeyDescription": "このコンピュータ上のすべてのボットで共通の 1 つのキーで、Composio で接続するアプリに使います。アプリのサインイン情報は Composio が保持します。",
       "skills": {
@@ -12815,7 +12813,6 @@
           "accessHint": "入力デバイスの一覧を表示するには、マイクへのアクセスを許可してください。",
           "allowAccess": "アクセスを許可する",
           "noMicrophoneFound": "マイクが見つかりませんでした。 1 つ接続してから、再試行してください。",
-          "openFailedDetail": "マイクを開けませんでした。 {{value0}}",
           "openedSystemSettings": "macOS のプライバシーとセキュリティを開きました。マイクへのアクセスを許可してから、再試行してください。",
           "permissionDenied": "マイクへのアクセスがブロックされています。システム設定で許可してから、もう一度試してください。"
         },
@@ -29141,7 +29138,6 @@
       "defaultProfile": "デフォルトのプロファイル",
       "profile": "プロファイル",
       "agent": "Agent",
-      "noneFoundNote": "OpenClaw（~/.openclaw）、Hermes（~/.hermes）、OpenBot にボットが見つかりませんでした。",
       "menu": "別のアプリからインポート…",
       "exportNotOnServer": "このコンピュータ上のエクスポートフォルダーはまだ {{host}} に送れません。フォルダーを {{host}} にコピーするか、ここでボットを作成してください。",
       "nameAnother": "新規ボットに名前を付ける",
@@ -29215,9 +29211,7 @@
       "remove": "削除",
       "filterAll": "すべて",
       "filterConnected": "接続済み {{count}}",
-      "signInsUnread": "{{bot}} のサインイン情報を読み取れませんでした。{{error}}",
       "loading": "Composio のアプリを読み込み中…",
-      "unread": "Composio のアプリを読み込めませんでした。{{error}}",
       "checkAgain": "再確認",
       "noMatch": "「{{query}}」という名前のアプリは Composio にありません。",
       "noneConnected": "{{bot}} にはまだ接続されたアプリがありません。",
@@ -29744,7 +29738,6 @@
       "title": "Google",
       "description": "ボットがあなたとして Gmail、カレンダー、ドライブを使えるようにします。Google のサインイン情報は {{host}} に保存されます。",
       "updateServer": "Google に接続するには、このサーバーを更新してください。",
-      "retry": "再試行",
       "onFor": "{{bots}} で Google 連携が有効です。",
       "turnOnForBot": "ボットのコネクターで Google をオンにしてください。",
       "add": {
@@ -31703,8 +31696,7 @@
       "sharedBotLoadFailedDescription": "リンクを確認して、もう一度お試しください。",
       "sharedBotNoun": "この共有ボット",
       "messagesLoadFailed": "メッセージを読み込めませんでした",
-      "messagesNoun": "メッセージ",
-      "noGoogleAccounts": "Google アカウントはまだありません"
+      "messagesNoun": "メッセージ"
     },
     "chat": {
       "conversationNoun": "会話",
@@ -31759,7 +31751,8 @@
       "itemUnidentified": "この GitHub 項目を特定できませんでした。タスクからもう一度開いてください。",
       "loadingWork": "GitHub の項目を読み込み中",
       "workNoMatchFilters": "これらのフィルターに一致する GitHub の項目はありません",
-      "workNoMatchFiltersDescription": "フィルターをクリアすると、未完了の項目が表示されます。"
+      "workNoMatchFiltersDescription": "フィルターをクリアすると、未完了の項目が表示されます。",
+      "issuesNoun": "イシュー"
     },
     "goals": {
       "loadGoalFailed": "この目標を読み込めませんでした",
@@ -31882,7 +31875,16 @@
       "compareUnbornHeadDescription": "{{ref}} と変更を比較するには最初のコミットを作成してください。",
       "panelError": "このパネルを読み込めませんでした",
       "portForwardStopped": "このポート転送は停止しました",
-      "portsScanUnavailable": "{{host}} ではポートのスキャンを利用できません"
+      "portsScanUnavailable": "{{host}} ではポートのスキャンを利用できません",
+      "portsScanUnsupportedSsh": "直接 SSH ホストではポート検出はまだ利用できません。ポートを表示するには、このプロジェクトをこのホスト上の Knotport サーバーへ移動してください。",
+      "portsScanUnsupportedServerUpdate": "SSH ホストのポートを確認するには、このサーバー上の Knotport を更新してください。",
+      "portsScanUnsupportedRuntime": "この Knotport ランタイムはポートスキャンにまだ対応していません。",
+      "thisHost": "このホスト",
+      "stopPortFailed": ":{{port}} のプロセスを停止できませんでした。",
+      "portForwardRetryFailed": "このポートフォワードを再開できませんでした。",
+      "portForwardRemoveFailed": "この保存済みポートフォワードを削除できませんでした。",
+      "diffNoun": "この差分",
+      "repositoryNoun": "このリポジトリ"
     },
     "settings": {
       "accountsLoadFailed": "アカウントを読み込めませんでした",
@@ -31953,7 +31955,9 @@
       "warpThemesLoadFailed": "Warp テーマを読み込めませんでした",
       "warpThemesNoun": "Warp テーマ",
       "cliStatusRefreshFailed": "CLI ステータスを更新できませんでした",
-      "skillsNoun": "スキル"
+      "skillsNoun": "スキル",
+      "attachAgentNoun": "このエージェント",
+      "cleanupPreviewNoun": "クリーンアップのプレビュー"
     },
     "start": {
       "loadingBots": "ボットを読み込み中",

@@ -1376,8 +1376,7 @@
         "yesterday": "昨天",
         "secret": "{{author}} · 无法撤销：其中包含机密信息",
         "undoAction": "撤销",
-        "nothingToUndo": "没有可撤销的内容：这些行之后已被更改",
-        "empty": "还没有更改"
+        "nothingToUndo": "没有可撤销的内容：这些行之后已被更改"
       },
       "notifyNeedsPermission": "需要权限",
       "notifyNeedsPermissionDescription": "当 bot 或工作者需要你批准时",
@@ -1509,7 +1508,6 @@
         "hostMcpAndMore": "你的 MCP 服务器，{{rest}}"
       },
       "editPicture": "编辑 bot 头像",
-      "retry": "重试",
       "edit": "编辑",
       "composioKeyDescription": "此电脑上的所有 bot 共用一个密钥，用于你在 Composio 连接的应用。你的应用登录信息由 Composio 保管",
       "skills": {
@@ -13257,7 +13255,6 @@
           "accessHint": "允许麦克风访问以列出输入设备",
           "allowAccess": "允许访问",
           "noMicrophoneFound": "未找到麦克风，请连接麦克风后重试",
-          "openFailedDetail": "无法打开麦克风，{{value0}}",
           "openedSystemSettings": "已打开 macOS“隐私与安全性”设置，请授予麦克风访问权限后重试",
           "permissionDenied": "麦克风访问被阻止，请在系统设置中授予权限后重试"
         },
@@ -29455,7 +29452,6 @@
       "title": "Google",
       "description": "让你的 bots 以你的身份使用 Gmail、日历和云端硬盘。你的 Google 登录信息会保留在 {{host}} 上",
       "updateServer": "请更新此服务器以连接 Google",
-      "retry": "重试",
       "onFor": "已为 {{bots}} 开启",
       "turnOnForBot": "请在 bot 的“连接器”中为其开启 Google",
       "add": {
@@ -30614,7 +30610,6 @@
       "defaultProfile": "默认配置文件",
       "profile": "配置文件",
       "agent": "智能体",
-      "noneFoundNote": "在 OpenClaw（~/.openclaw）、Hermes（~/.hermes）或 OpenBot 中未找到 bots",
       "menu": "从其他应用导入…",
       "exportNotOnServer": "此电脑上的导出文件夹暂时无法传到 {{host}}。请将文件夹复制到 {{host}}，或在此电脑上创建 bot",
       "nameAnother": "为新 bot 命名",
@@ -30742,9 +30737,7 @@
       "remove": "移除",
       "filterAll": "全部",
       "filterConnected": "已连接 {{count}}",
-      "signInsUnread": "无法读取 {{bot}} 的登录信息。{{error}}",
       "loading": "正在读取 Composio 应用…",
-      "unread": "无法加载 Composio 应用。{{error}}",
       "checkAgain": "重新检查",
       "noMatch": "Composio 中没有名为“{{query}}”的应用",
       "noneConnected": "{{bot}} 还没有连接任何应用",
@@ -34276,8 +34269,7 @@
       "sharedBotLoadFailedDescription": "请检查链接后重试。",
       "sharedBotNoun": "此共享 bot",
       "messagesLoadFailed": "无法加载消息",
-      "messagesNoun": "消息",
-      "noGoogleAccounts": "暂无 Google 账号"
+      "messagesNoun": "消息"
     },
     "chat": {
       "conversationNoun": "对话",
@@ -34332,7 +34324,8 @@
       "itemUnidentified": "无法识别此 GitHub 项目。请从“任务”中重新打开。",
       "loadingWork": "正在加载 GitHub 工作项",
       "workNoMatchFilters": "没有符合这些筛选条件的 GitHub 工作项",
-      "workNoMatchFiltersDescription": "清除筛选条件以查看打开的工作项。"
+      "workNoMatchFiltersDescription": "清除筛选条件以查看打开的工作项。",
+      "issuesNoun": "议题"
     },
     "goals": {
       "loadGoalFailed": "无法加载此目标",
@@ -34455,7 +34448,16 @@
       "compareUnbornHeadDescription": "先创建首次提交，再与 {{ref}} 比较更改。",
       "panelError": "无法加载此面板",
       "portForwardStopped": "此端口转发已停止",
-      "portsScanUnavailable": "{{host}} 不支持端口扫描"
+      "portsScanUnavailable": "{{host}} 不支持端口扫描",
+      "portsScanUnsupportedSsh": "直接 SSH 主机暂不支持端口检测。将此项目移至该主机上的 Knotport 服务器即可查看其端口。",
+      "portsScanUnsupportedServerUpdate": "请更新此服务器上的 Knotport 以检查 SSH 主机端口。",
+      "portsScanUnsupportedRuntime": "此 Knotport 运行时暂不支持端口扫描。",
+      "thisHost": "此主机",
+      "stopPortFailed": "无法停止 :{{port}} 上的进程。",
+      "portForwardRetryFailed": "无法重新启动此端口转发。",
+      "portForwardRemoveFailed": "无法移除此已保存的端口转发。",
+      "diffNoun": "此差异",
+      "repositoryNoun": "此仓库"
     },
     "settings": {
       "accountsLoadFailed": "无法加载账号",
@@ -34526,7 +34528,9 @@
       "warpThemesLoadFailed": "无法加载 Warp 主题",
       "warpThemesNoun": "Warp 主题",
       "cliStatusRefreshFailed": "无法刷新 CLI 状态",
-      "skillsNoun": "技能"
+      "skillsNoun": "技能",
+      "attachAgentNoun": "此代理",
+      "cleanupPreviewNoun": "清理预览"
     },
     "start": {
       "loadingBots": "正在加载 bot",

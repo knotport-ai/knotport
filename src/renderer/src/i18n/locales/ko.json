@@ -1021,8 +1021,7 @@
         "yesterday": "어제",
         "secret": "{{author}} · 실행 취소할 수 없음: 비밀 정보 포함",
         "undoAction": "실행 취소",
-        "nothingToUndo": "실행 취소할 내용이 없습니다. 그 뒤로 해당 줄이 변경되었습니다.",
-        "empty": "아직 변경 사항이 없습니다."
+        "nothingToUndo": "실행 취소할 내용이 없습니다. 그 뒤로 해당 줄이 변경되었습니다."
       },
       "muteNotifications": "알림 음소거",
       "notifyNeedsPermission": "권한 필요",
@@ -1215,7 +1214,6 @@
         "hostMcpAndMore": "내 MCP 서버, {{rest}}"
       },
       "editPicture": "봇 사진 편집",
-      "retry": "다시 시도",
       "edit": "편집",
       "composioKeyDescription": "이 컴퓨터의 모든 봇이 내가 Composio에서 연결한 앱에 쓰는 키 하나입니다. 앱 로그인 정보는 Composio가 보관합니다.",
       "skills": {
@@ -12973,7 +12971,6 @@
           "accessHint": "입력 기기를 나열하려면 마이크 액세스를 허용하세요.",
           "allowAccess": "액세스 허용",
           "noMicrophoneFound": "마이크를 찾을 수 없습니다. 하나를 연결한 후 다시 시도해 보세요.",
-          "openFailedDetail": "마이크를 열 수 없습니다. {{value0}}",
           "openedSystemSettings": "macOS 개인 정보 보호 및 보안을 열었습니다. 마이크 액세스 권한을 부여한 후 다시 시도하세요.",
           "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요."
         },
@@ -29822,7 +29819,6 @@
       "defaultProfile": "기본 프로필",
       "profile": "프로필",
       "agent": "에이전트",
-      "noneFoundNote": "OpenClaw(~/.openclaw), Hermes(~/.hermes), OpenBot에서 봇을 찾지 못했습니다.",
       "menu": "다른 앱에서 가져오기…",
       "exportNotOnServer": "이 컴퓨터의 내보내기 폴더는 아직 {{host}}(으)로 보낼 수 없습니다. 폴더를 {{host}}에 복사하거나 여기서 봇을 만드세요.",
       "nameAnother": "새 봇 이름 지정",
@@ -29895,9 +29891,7 @@
       "remove": "제거",
       "filterAll": "모두",
       "filterConnected": "연결됨 {{count}}",
-      "signInsUnread": "{{bot}}의 로그인 정보를 읽지 못했습니다. {{error}}",
       "loading": "Composio 앱을 읽는 중…",
-      "unread": "Composio 앱을 불러오지 못했습니다. {{error}}",
       "checkAgain": "다시 확인",
       "noMatch": "Composio에 “{{query}}”(이)라는 앱이 없습니다.",
       "noneConnected": "{{bot}}에 아직 연결된 앱이 없습니다.",
@@ -30455,7 +30449,6 @@
       "title": "Google",
       "description": "봇이 내 계정으로 Gmail, 캘린더, 드라이브를 사용하게 하세요. Google 로그인 정보는 {{host}}에 남습니다.",
       "updateServer": "Google을 연결하려면 이 서버를 업데이트하세요.",
-      "retry": "다시 시도",
       "onFor": "{{bots}}에서 켜져 있습니다.",
       "turnOnForBot": "봇의 커넥터에서 해당 봇의 Google을 켜세요.",
       "add": {
@@ -32470,8 +32463,7 @@
       "sharedBotLoadFailedDescription": "링크를 확인한 뒤 다시 시도하세요.",
       "sharedBotNoun": "이 공유된 봇",
       "messagesLoadFailed": "메시지를 불러올 수 없습니다",
-      "messagesNoun": "메시지",
-      "noGoogleAccounts": "아직 Google 계정이 없습니다"
+      "messagesNoun": "메시지"
     },
     "chat": {
       "conversationNoun": "대화",
@@ -32526,7 +32518,8 @@
       "itemUnidentified": "이 GitHub 항목을 식별할 수 없습니다. 작업에서 다시 열어 주세요.",
       "loadingWork": "GitHub 작업 불러오는 중",
       "workNoMatchFilters": "이 필터와 일치하는 GitHub 작업이 없습니다",
-      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다."
+      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다.",
+      "issuesNoun": "이슈"
     },
     "goals": {
       "loadGoalFailed": "이 목표를 불러올 수 없습니다",
@@ -32649,7 +32642,16 @@
       "compareUnbornHeadDescription": "{{ref}}와(과) 변경 사항을 비교하려면 첫 커밋을 만드세요.",
       "panelError": "이 패널을 불러올 수 없습니다",
       "portForwardStopped": "이 포트 전달이 중지되었습니다",
-      "portsScanUnavailable": "{{host}}에서는 포트 검색을 사용할 수 없습니다"
+      "portsScanUnavailable": "{{host}}에서는 포트 검색을 사용할 수 없습니다",
+      "portsScanUnsupportedSsh": "직접 SSH 호스트에서는 아직 포트 감지를 사용할 수 없습니다. 포트를 보려면 이 프로젝트를 해당 호스트의 Knotport 서버로 옮기세요.",
+      "portsScanUnsupportedServerUpdate": "SSH 호스트 포트를 확인하려면 이 서버의 Knotport를 업데이트하세요.",
+      "portsScanUnsupportedRuntime": "이 Knotport 런타임은 아직 포트 스캔을 지원하지 않습니다.",
+      "thisHost": "이 호스트",
+      "stopPortFailed": ":{{port}}의 프로세스를 중지할 수 없습니다.",
+      "portForwardRetryFailed": "이 포트 포워딩을 다시 시작할 수 없습니다.",
+      "portForwardRemoveFailed": "저장된 이 포트 포워딩을 제거할 수 없습니다.",
+      "diffNoun": "이 diff",
+      "repositoryNoun": "이 저장소"
     },
     "settings": {
       "accountsLoadFailed": "계정을 불러올 수 없습니다",
@@ -32720,7 +32722,9 @@
       "warpThemesLoadFailed": "Warp 테마를 불러올 수 없습니다",
       "warpThemesNoun": "Warp 테마",
       "cliStatusRefreshFailed": "CLI 상태를 새로 고칠 수 없습니다",
-      "skillsNoun": "스킬"
+      "skillsNoun": "스킬",
+      "attachAgentNoun": "이 에이전트",
+      "cleanupPreviewNoun": "정리 미리보기"
     },
     "start": {
       "loadingBots": "봇 불러오는 중",

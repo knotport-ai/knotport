@@ -1872,8 +1872,7 @@
         "yesterday": "Вчера",
         "secret": "{{author}} · Нельзя отменить: в строке был секрет",
         "undoAction": "Отменить",
-        "nothingToUndo": "Отменять нечего: эти строки с тех пор изменились.",
-        "empty": "Изменений пока нет."
+        "nothingToUndo": "Отменять нечего: эти строки с тех пор изменились."
       },
       "muteNotifications": "Отключить уведомления",
       "notifyNeedsPermission": "Нужно разрешение",
@@ -2054,7 +2053,6 @@
         "hostMcpWorkspaceOnly": "Серверы хоста доступны только в определённых рабочих пространствах"
       },
       "editPicture": "Изменить картинку бота",
-      "retry": "Повторить",
       "edit": "Изменить",
       "composioKeyDescription": "Один ключ для всех ботов на этом компьютере, для приложений, которые вы подключаете в Composio. Входы в ваши приложения хранятся в Composio.",
       "skills": {
@@ -14428,7 +14426,6 @@
           "accessHint": "Разрешите доступ к микрофону для списка устройств ввода.",
           "allowAccess": "Разрешить доступ",
           "noMicrophoneFound": "Микрофон не найден. Подключите его и повторите попытку.",
-          "openFailedDetail": "Не удалось открыть микрофон. {{value0}}",
           "openedSystemSettings": "Открыт раздел macOS «Конфиденциальность и безопасность». Разрешите доступ к микрофону и повторите попытку.",
           "permissionDenied": "Доступ к микрофону заблокирован. Разрешите его в системных настройках и повторите попытку."
         },
@@ -30098,7 +30095,6 @@
       "defaultProfile": "профиль по умолчанию",
       "profile": "профиль",
       "agent": "агент",
-      "noneFoundNote": "Боты не найдены в OpenClaw (~/.openclaw), Hermes (~/.hermes) или OpenBot.",
       "exportNotOnServer": "Папки экспорта с этого компьютера пока нельзя передать на {{host}}. Скопируйте папку на {{host}} или создайте бота здесь.",
       "nameAnother": "Назовите нового бота",
       "removePath": "Убрать {{name}}",
@@ -31419,7 +31415,6 @@
       "title": "Google",
       "description": "Позвольте своим ботам использовать Gmail, Calendar и Drive от вашего имени. Вход в Google остаётся на {{host}}.",
       "updateServer": "Обновите этот сервер, чтобы подключить Google.",
-      "retry": "Повторить",
       "onFor": "Включено для: {{bots}}.",
       "turnOnForBot": "Включите Google для бота в разделе «Коннекторы» этого бота.",
       "add": {
@@ -31610,9 +31605,7 @@
       "remove": "Удалить",
       "filterAll": "Все",
       "filterConnected": "Подключённые {{count}}",
-      "signInsUnread": "Не удалось прочитать входы {{bot}}. {{error}}",
       "loading": "Загрузка приложений Composio…",
-      "unread": "Не удалось загрузить приложения Composio. {{error}}",
       "checkAgain": "Проверить снова",
       "noMatch": "В Composio нет приложения «{{query}}».",
       "noneConnected": "У {{bot}} пока нет подключённых приложений.",
@@ -34033,8 +34026,7 @@
       "sharedBotLoadFailedDescription": "Проверьте ссылку и повторите попытку.",
       "sharedBotNoun": "этого общего бота",
       "messagesLoadFailed": "Не удалось загрузить сообщения",
-      "messagesNoun": "сообщения",
-      "noGoogleAccounts": "Аккаунтов Google пока нет"
+      "messagesNoun": "сообщения"
     },
     "chat": {
       "conversationNoun": "эту беседу",
@@ -34089,7 +34081,8 @@
       "itemUnidentified": "Не удалось определить этот элемент GitHub. Откройте его снова из «Задач».",
       "loadingWork": "Загрузка задач GitHub",
       "workNoMatchFilters": "Ни одна задача GitHub не соответствует этим фильтрам",
-      "workNoMatchFiltersDescription": "Очистите фильтры, чтобы увидеть открытые задачи."
+      "workNoMatchFiltersDescription": "Очистите фильтры, чтобы увидеть открытые задачи.",
+      "issuesNoun": "задачи"
     },
     "goals": {
       "loadGoalFailed": "Не удалось загрузить эту цель",
@@ -34212,7 +34205,16 @@
       "compareUnbornHeadDescription": "Сделайте первый коммит, чтобы сравнить изменения с {{ref}}.",
       "panelError": "Не удалось загрузить эту панель",
       "portForwardStopped": "Переадресация остановлена",
-      "portsScanUnavailable": "Сканирование портов недоступно на {{host}}"
+      "portsScanUnavailable": "Сканирование портов недоступно на {{host}}",
+      "portsScanUnsupportedSsh": "Обнаружение портов для прямых SSH-хостов пока недоступно. Перенесите этот проект на сервер Knotport на этом хосте, чтобы видеть его порты.",
+      "portsScanUnsupportedServerUpdate": "Обновите Knotport на этом сервере, чтобы проверять порты SSH-хоста.",
+      "portsScanUnsupportedRuntime": "Эта среда выполнения Knotport пока не поддерживает сканирование портов.",
+      "thisHost": "этом хосте",
+      "stopPortFailed": "Не удалось остановить процесс на :{{port}}.",
+      "portForwardRetryFailed": "Не удалось перезапустить это перенаправление порта.",
+      "portForwardRemoveFailed": "Не удалось удалить это сохранённое перенаправление порта.",
+      "diffNoun": "этот diff",
+      "repositoryNoun": "этот репозиторий"
     },
     "settings": {
       "accountsLoadFailed": "Не удалось загрузить аккаунты",
@@ -34283,7 +34285,9 @@
       "warpThemesLoadFailed": "Не удалось загрузить темы Warp",
       "warpThemesNoun": "темы Warp",
       "cliStatusRefreshFailed": "Не удалось обновить статус CLI",
-      "skillsNoun": "навыки"
+      "skillsNoun": "навыки",
+      "attachAgentNoun": "этого агента",
+      "cleanupPreviewNoun": "предпросмотр очистки"
     },
     "start": {
       "loadingBots": "Загрузка ботов",

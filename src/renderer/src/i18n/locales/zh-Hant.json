@@ -1794,8 +1794,7 @@
         "yesterday": "昨天",
         "secret": "{{author}} · 無法復原：其中包含機密",
         "undoAction": "復原",
-        "nothingToUndo": "沒有可復原的內容：這幾行的內容後來又變更了。",
-        "empty": "還沒有更改。"
+        "nothingToUndo": "沒有可復原的內容：這幾行的內容後來又變更了。"
       },
       "muteNotifications": "將通知設為靜音",
       "notifyNeedsPermission": "需要權限",
@@ -1999,7 +1998,6 @@
         "hostMcpAndMore": "你的 MCP 伺服器，{{rest}}"
       },
       "editPicture": "編輯機器人圖片",
-      "retry": "重試",
       "edit": "編輯",
       "composioKeyDescription": "這台電腦上所有機器人共用一把金鑰，用於你在 Composio 連接的應用程式。你的應用程式登入資訊由 Composio 保管。",
       "skills": {
@@ -13959,7 +13957,6 @@
           "accessHint": "允許麥克風存取以列出輸入裝置。",
           "allowAccess": "允許存取",
           "noMicrophoneFound": "沒有找到麥克風。請接上麥克風，然後重試。",
-          "openFailedDetail": "無法開啟麥克風。{{value0}}",
           "openedSystemSettings": "已開啟 macOS 的「隱私權與安全性」。授予麥克風存取權限，然後再試一次。",
           "permissionDenied": "麥克風存取遭到封鎖。請在系統設定中允許麥克風存取，然後重試。"
         },
@@ -29910,7 +29907,6 @@
       "defaultProfile": "預設設定檔",
       "profile": "設定檔",
       "agent": "代理程式",
-      "noneFoundNote": "在 OpenClaw（~/.openclaw）、Hermes（~/.hermes）或 OpenBot 中沒有找到機器人。",
       "menu": "從其他應用程式匯入…",
       "exportNotOnServer": "這台電腦上的匯出資料夾目前還無法傳到 {{host}}。請將資料夾複製到 {{host}}，或在這裡建立機器人。",
       "nameAnother": "為新機器人命名",
@@ -29984,9 +29980,7 @@
       "remove": "移除",
       "filterAll": "全部",
       "filterConnected": "已連線 {{count}}",
-      "signInsUnread": "無法讀取 {{bot}} 的登入資訊。{{error}}",
       "loading": "正在讀取 Composio 應用程式…",
-      "unread": "無法載入 Composio 的應用程式。{{error}}",
       "checkAgain": "重新檢查",
       "noMatch": "Composio 中沒有名為「{{query}}」的應用程式。",
       "noneConnected": "{{bot}} 尚未連線任何應用程式。",
@@ -30517,7 +30511,6 @@
       "title": "Google",
       "description": "讓你的機器人以你的身分使用 Gmail、日曆和雲端硬碟。你的 Google 登入資訊會保留在 {{host}} 上。",
       "updateServer": "請更新此伺服器以連線 Google。",
-      "retry": "重試",
       "onFor": "已為 {{bots}} 開啟。",
       "turnOnForBot": "請從機器人的「連接器」中為機器人開啟 Google。",
       "add": {
@@ -33284,8 +33277,7 @@
       "sharedBotLoadFailedDescription": "請檢查連結後重試。",
       "sharedBotNoun": "此共用機器人",
       "messagesLoadFailed": "無法載入訊息",
-      "messagesNoun": "訊息",
-      "noGoogleAccounts": "尚無 Google 帳號"
+      "messagesNoun": "訊息"
     },
     "chat": {
       "conversationNoun": "對話",
@@ -33340,7 +33332,8 @@
       "itemUnidentified": "無法識別此 GitHub 項目。請從「任務」中重新開啟。",
       "loadingWork": "正在載入 GitHub 工作項目",
       "workNoMatchFilters": "沒有符合這些篩選條件的 GitHub 工作項目",
-      "workNoMatchFiltersDescription": "清除篩選條件以檢視開啟中的工作項目。"
+      "workNoMatchFiltersDescription": "清除篩選條件以檢視開啟中的工作項目。",
+      "issuesNoun": "議題"
     },
     "goals": {
       "loadGoalFailed": "無法載入此目標",
@@ -33463,7 +33456,16 @@
       "compareUnbornHeadDescription": "先建立首次提交，再與 {{ref}} 比較變更。",
       "panelError": "無法載入此面板",
       "portForwardStopped": "此連接埠轉送已停止",
-      "portsScanUnavailable": "{{host}} 不支援連接埠掃描"
+      "portsScanUnavailable": "{{host}} 不支援連接埠掃描",
+      "portsScanUnsupportedSsh": "直接 SSH 主機暫不支援連接埠偵測。將此專案移至此主機上的 Knotport 伺服器即可檢視其連接埠。",
+      "portsScanUnsupportedServerUpdate": "請更新此伺服器上的 Knotport 以檢查 SSH 主機連接埠。",
+      "portsScanUnsupportedRuntime": "此 Knotport 執行環境暫不支援連接埠掃描。",
+      "thisHost": "此主機",
+      "stopPortFailed": "無法停止 :{{port}} 上的處理程序。",
+      "portForwardRetryFailed": "無法重新啟動此連接埠轉發。",
+      "portForwardRemoveFailed": "無法移除此已儲存的連接埠轉發。",
+      "diffNoun": "此差異",
+      "repositoryNoun": "此儲存庫"
     },
     "settings": {
       "accountsLoadFailed": "無法載入帳號",
@@ -33534,7 +33536,9 @@
       "warpThemesLoadFailed": "無法載入 Warp 主題",
       "warpThemesNoun": "Warp 主題",
       "cliStatusRefreshFailed": "無法重新整理 CLI 狀態",
-      "skillsNoun": "技能"
+      "skillsNoun": "技能",
+      "attachAgentNoun": "此代理",
+      "cleanupPreviewNoun": "清理預覽"
     },
     "start": {
       "loadingBots": "正在載入機器人",

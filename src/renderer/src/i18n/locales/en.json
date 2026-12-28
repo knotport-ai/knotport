@@ -10989,7 +10989,6 @@
           "allowAccess": "Allow access",
           "label": "Microphone",
           "noMicrophoneFound": "No microphone was found. Connect one, then try again.",
-          "openFailedDetail": "Could not open the microphone. {{value0}}",
           "openedSystemSettings": "Opened macOS Privacy & Security. Grant microphone access, then try again.",
           "permissionDenied": "Microphone access is blocked. Grant it in your system settings, then try again.",
           "systemDefault": "System default",
@@ -19792,7 +19791,6 @@
       "signInHeld": "Held by Composio",
       "signInLabel": "Sign-in",
       "signInOnComposio": "Sign in to {{app}} on Composio’s page.",
-      "signInsUnread": "Couldn’t read {{bot}}’s sign-ins. {{error}}",
       "signInsUnreadNote": "Knotport couldn’t ask Composio which apps {{bot}} uses.",
       "signInsUnreadShort": "Couldn’t read sign-ins",
       "signedOut": "Signed out · {{via}}",
@@ -19800,7 +19798,6 @@
       "toolName": "Composio apps",
       "toolPitch": "Use Outlook, Notion, HubSpot and more through your Composio account.",
       "tryAgain": "Try again",
-      "unread": "Couldn’t load Composio’s apps. {{error}}",
       "uses": "Uses",
       "viaComposio": "via Composio"
     },
@@ -20373,7 +20370,6 @@
         "save": "Save"
       },
       "reconnect": "Reconnect",
-      "retry": "Try again",
       "row": {
         "adminBlocked": "{{service}} blocked by your admin",
         "apiOff": "{{service}} turned off in Google Cloud",
@@ -20789,7 +20785,6 @@
       "importing": "Importing…",
       "menu": "Import from another app…",
       "nameAnother": "Name a new bot",
-      "noneFoundNote": "No bots found in OpenClaw (~/.openclaw), Hermes (~/.hermes) or OpenBot.",
       "nudgeActionMany": "Bring one over",
       "nudgeActionOne": "Bring it over",
       "nudgeDismiss": "Don't show again",
@@ -31302,7 +31297,6 @@
         "chat": "Chat “{{title}}”",
         "chatFrom": "{{chat}} · from {{source}}",
         "edited": "Edited: {{fact}}",
-        "empty": "No changes yet.",
         "forgot": "Forgot: {{fact}}",
         "forgotMany": "Forgot {{count}} lines",
         "kept": "Knotport · {{chat}} wrote over it",
@@ -31340,7 +31334,6 @@
       "permissionSameAsChatsDescription": "Starts like any new chat, from your chat permission setting.",
       "permissions": "Permissions",
       "permissionsDescription": "The starting permission for new sessions. Anything beyond it asks in the session.",
-      "retry": "Retry",
       "save": "Save",
       "saved": "Saved",
       "saving": "Saving…",
@@ -36949,8 +36942,7 @@
       "sharedBotLoadFailedDescription": "Check the link, then try again.",
       "sharedBotNoun": "this shared bot",
       "messagesLoadFailed": "Couldn’t load messages",
-      "messagesNoun": "messages",
-      "noGoogleAccounts": "No Google accounts yet"
+      "messagesNoun": "messages"
     },
     "chat": {
       "conversationNoun": "this conversation",
@@ -37005,7 +36997,8 @@
       "itemUnidentified": "Unable to identify this GitHub item. Open it again from Tasks.",
       "loadingWork": "Loading GitHub work",
       "workNoMatchFilters": "No GitHub work matches these filters",
-      "workNoMatchFiltersDescription": "Clear the filters to see open work."
+      "workNoMatchFiltersDescription": "Clear the filters to see open work.",
+      "issuesNoun": "issues"
     },
     "goals": {
       "loadGoalFailed": "Couldn’t load this goal",
@@ -37128,7 +37121,16 @@
       "compareUnbornHeadDescription": "Make a first commit to compare changes against {{ref}}.",
       "panelError": "Couldn’t load this panel",
       "portForwardStopped": "This forward stopped",
-      "portsScanUnavailable": "Port scanning isn’t available on {{host}}"
+      "portsScanUnavailable": "Port scanning isn’t available on {{host}}",
+      "portsScanUnsupportedSsh": "Port detection isn’t available for direct SSH hosts yet. Move this project to a Knotport server on this host to see its ports.",
+      "portsScanUnsupportedServerUpdate": "Update Knotport on this server to check SSH host ports.",
+      "portsScanUnsupportedRuntime": "This Knotport runtime doesn’t support port scanning yet.",
+      "thisHost": "this host",
+      "stopPortFailed": "Couldn’t stop the process on :{{port}}.",
+      "portForwardRetryFailed": "Couldn’t restart this port forward.",
+      "portForwardRemoveFailed": "Couldn’t remove this saved port forward.",
+      "diffNoun": "this diff",
+      "repositoryNoun": "this repository"
     },
     "settings": {
       "accountsLoadFailed": "Couldn’t load accounts",
@@ -37199,7 +37201,9 @@
       "warpThemesLoadFailed": "Couldn’t load Warp themes",
       "warpThemesNoun": "Warp themes",
       "cliStatusRefreshFailed": "Couldn’t refresh CLI status",
-      "skillsNoun": "skills"
+      "skillsNoun": "skills",
+      "attachAgentNoun": "this agent",
+      "cleanupPreviewNoun": "cleanup preview"
     },
     "start": {
       "loadingBots": "Loading bots",

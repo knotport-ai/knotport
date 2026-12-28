@@ -3060,8 +3060,7 @@
         "yesterday": "Ontem",
         "secret": "{{author}} · Não pode ser desfeito: continha um segredo",
         "undoAction": "Desfazer",
-        "nothingToUndo": "Nada para desfazer: essas linhas mudaram desde então.",
-        "empty": "Nenhuma mudança ainda."
+        "nothingToUndo": "Nada para desfazer: essas linhas mudaram desde então."
       },
       "notifyNeedsPermission": "Precisa de permissão",
       "notifyNeedsPermissionDescription": "Quando o bot ou um worker precisa da sua aprovação.",
@@ -3108,7 +3107,6 @@
       "connectorOnlyYou": "Apenas você",
       "memorySource": "De {{source}}",
       "editPicture": "Editar imagem do bot",
-      "retry": "Tentar novamente",
       "edit": "Editar",
       "composioKeyDescription": "Uma chave para todos os bots neste computador, para os apps que você conecta no Composio. Seus logins nos apps ficam com o Composio.",
       "askNewHomeChat": "Perguntar antes de um novo Home Chat",
@@ -9838,7 +9836,6 @@
           "accessHint": "Permita o acesso ao microfone para listar dispositivos de entrada.",
           "allowAccess": "Permitir acesso",
           "noMicrophoneFound": "Nenhum microfone foi encontrado. Conecte um e tente novamente.",
-          "openFailedDetail": "Não foi possível abrir o microfone. {{value0}}",
           "openedSystemSettings": "Privacidade e Segurança do macOS aberta. Conceda acesso ao microfone e tente novamente.",
           "permissionDenied": "O acesso ao microfone está bloqueado. Conceda-o nas configurações do sistema e tente novamente."
         },
@@ -29751,7 +29748,6 @@
       "defaultProfile": "perfil padrão",
       "profile": "perfil",
       "agent": "agente",
-      "noneFoundNote": "Nenhum bot encontrado no OpenClaw (~/.openclaw), Hermes (~/.hermes) ou OpenBot.",
       "exportNotOnServer": "Pastas de exportação neste computador ainda não podem ir para {{host}}. Copie a pasta para {{host}}, ou crie o bot aqui.",
       "nameAnother": "Nomeie um novo bot",
       "removePath": "Remover {{name}}",
@@ -29823,9 +29819,7 @@
       "search": "Buscar apps do Composio",
       "remove": "Remover",
       "filterConnected": "Conectados {{count}}",
-      "signInsUnread": "Não foi possível ler os logins do {{bot}}. {{error}}",
       "loading": "Lendo apps do Composio…",
-      "unread": "Não foi possível carregar os apps do Composio. {{error}}",
       "checkAgain": "Verificar novamente",
       "noMatch": "O Composio não tem app chamado “{{query}}”.",
       "noneConnected": "{{bot}} ainda não tem apps conectados.",
@@ -30538,7 +30532,6 @@
       "title": "Google",
       "description": "Deixe seus bots usarem o Gmail, a Agenda e o Drive como você. Seu login do Google fica em {{host}}.",
       "updateServer": "Atualize este servidor para conectar o Google.",
-      "retry": "Tentar novamente",
       "onFor": "Ativado para {{bots}}.",
       "turnOnForBot": "Ative o Google para um bot pelos Conectores do bot.",
       "add": {
@@ -33068,8 +33061,7 @@
       "sharedBotLoadFailedDescription": "Verifique o link e tente novamente.",
       "sharedBotNoun": "este bot compartilhado",
       "messagesLoadFailed": "Não foi possível carregar as mensagens",
-      "messagesNoun": "as mensagens",
-      "noGoogleAccounts": "Nenhuma conta do Google ainda"
+      "messagesNoun": "as mensagens"
     },
     "chat": {
       "conversationNoun": "a conversa",
@@ -33124,7 +33116,8 @@
       "itemUnidentified": "Não foi possível identificar este item do GitHub. Abra-o novamente em Tarefas.",
       "loadingWork": "Carregando itens do GitHub",
       "workNoMatchFilters": "Nenhum item do GitHub corresponde a estes filtros",
-      "workNoMatchFiltersDescription": "Limpe os filtros para ver os itens abertos."
+      "workNoMatchFiltersDescription": "Limpe os filtros para ver os itens abertos.",
+      "issuesNoun": "issues"
     },
     "goals": {
       "loadGoalFailed": "Não foi possível carregar esta meta",
@@ -33247,7 +33240,16 @@
       "compareUnbornHeadDescription": "Faça um primeiro commit para comparar as alterações com {{ref}}.",
       "panelError": "Não foi possível carregar este painel",
       "portForwardStopped": "Este encaminhamento parou",
-      "portsScanUnavailable": "A verificação de portas não está disponível em {{host}}"
+      "portsScanUnavailable": "A verificação de portas não está disponível em {{host}}",
+      "portsScanUnsupportedSsh": "A detecção de portas ainda não está disponível para hosts SSH diretos. Mova este projeto para um servidor Knotport neste host para ver suas portas.",
+      "portsScanUnsupportedServerUpdate": "Atualize o Knotport neste servidor para verificar as portas do host SSH.",
+      "portsScanUnsupportedRuntime": "Este runtime do Knotport ainda não oferece suporte à verificação de portas.",
+      "thisHost": "este host",
+      "stopPortFailed": "Não foi possível parar o processo em :{{port}}.",
+      "portForwardRetryFailed": "Não foi possível reiniciar este redirecionamento de porta.",
+      "portForwardRemoveFailed": "Não foi possível remover este redirecionamento de porta salvo.",
+      "diffNoun": "este diff",
+      "repositoryNoun": "este repositório"
     },
     "settings": {
       "accountsLoadFailed": "Não foi possível carregar as contas",
@@ -33318,7 +33320,9 @@
       "warpThemesLoadFailed": "Não foi possível carregar os temas do Warp",
       "warpThemesNoun": "os temas do Warp",
       "cliStatusRefreshFailed": "Não foi possível atualizar o status da CLI",
-      "skillsNoun": "as habilidades"
+      "skillsNoun": "as habilidades",
+      "attachAgentNoun": "este agente",
+      "cleanupPreviewNoun": "a prévia de limpeza"
     },
     "start": {
       "loadingBots": "Carregando bots",

@@ -1781,9 +1781,7 @@
         "connect": "Connect {{app}}",
         "connectTitle": "Connect {{app}}"
       },
-      "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time.",
-      "signInsUnread": "Couldn’t read {{bot}}’s sign-ins. {{error}}",
-      "unread": "Couldn’t load Composio’s apps. {{error}}"
+      "disconnectNote": "{{bot}} can no longer use {{app}}. You can connect it again any time."
     },
     "connector": {
       "google": {
@@ -1947,8 +1945,7 @@
       "bot": {
         "accounts": "Accounts",
         "uses": "What it can use"
-      },
-      "retry": "Try again"
+      }
     },
     "groups": {
       "botsCount_one": "{{count}} bot",
@@ -1975,9 +1972,6 @@
       "moreAsks_other": "+{{count}} more asks",
       "needsYouHeading_one": "1 thing needs you",
       "needsYouHeading_other": "{{count}} things need you"
-    },
-    "import": {
-      "noneFoundNote": "No bots found in OpenClaw (~/.openclaw), Hermes (~/.hermes) or OpenBot."
     },
     "items": {
       "activity": {
@@ -3803,6 +3797,19 @@
       }
     }
   },
+  "emptyState": {
+    "failed": {
+      "title": "Couldn’t load {{thing}}"
+    },
+    "noAccess": {
+      "forbidden": "You don’t have access to {{thing}}",
+      "signIn": "Sign in to see {{thing}}",
+      "tooLarge": "{{thing}} is too large to show"
+    },
+    "rightSidebar": {
+      "compareInvalidBase": "Base ref {{ref}} wasn’t found"
+    }
+  },
   "emulator": {
     "errors": {
       "adbUnavailable": "adb is unavailable.",
@@ -4162,7 +4169,6 @@
         "chat": "Chat “{{title}}”",
         "chatFrom": "{{chat}} · from {{source}}",
         "edited": "Edited: {{fact}}",
-        "empty": "No changes yet.",
         "forgot": "Forgot: {{fact}}",
         "forgotMany": "Forgot {{count}} lines",
         "kept": "Knotport · {{chat}} wrote over it",
@@ -4176,7 +4182,6 @@
         "undo": "Undo"
       },
       "pageTitle": "Bots > {{name}}",
-      "retry": "Retry",
       "skills": {
         "count_one": "{{count}} skill",
         "count_other": "{{count}} skills"
