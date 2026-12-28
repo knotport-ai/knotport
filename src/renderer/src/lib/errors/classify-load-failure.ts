@@ -45,6 +45,13 @@ export function extractRawErrorText(error: unknown): string | null {
       }
     }
     if (isStructuredChatError(error)) {
+      if (
+        error.kind === 'refused' &&
+        typeof error.reason === 'string' &&
+        error.reason.trim().length > 0
+      ) {
+        return `refused: ${error.reason.trim()}`
+      }
       return null
     }
     try {

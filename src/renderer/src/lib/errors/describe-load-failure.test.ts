@@ -207,10 +207,14 @@ describe('describeLoadFailure', () => {
     expect(notFound.failureClass).toBe('not-found')
     expect(notFound.details).toBeNull()
 
-    const refused = describeLoadFailure({ kind: 'refused', reason: 'blocked' }, 'this group', t)
+    const refused = describeLoadFailure(
+      { kind: 'refused', reason: 'peer-unavailable' },
+      'this group',
+      t
+    )
     expect(refused.failureClass).toBe('forbidden')
     expect(refused.kind).toBe('no-access')
-    expect(refused.details).toBeNull()
+    expect(refused.details).toBe('refused: peer-unavailable')
 
     const refusedTooLarge = describeLoadFailure(
       { kind: 'refused', reason: 'too-large' },
@@ -219,7 +223,7 @@ describe('describeLoadFailure', () => {
     )
     expect(refusedTooLarge.failureClass).toBe('too-large')
     expect(refusedTooLarge.kind).toBe('no-access')
-    expect(refusedTooLarge.details).toBeNull()
+    expect(refusedTooLarge.details).toBe('refused: too-large')
   })
 
   it('capitalises only sentence-initial translated nouns with the active locale and never alters caller titles or identifiers', () => {

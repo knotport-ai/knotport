@@ -3807,7 +3807,8 @@
       "tooLarge": "{{thing}} is too large to show"
     },
     "rightSidebar": {
-      "compareInvalidBase": "Base ref {{ref}} wasn’t found"
+      "portsScanFailed": "Couldn’t scan ports on {{host}}",
+      "portsScanUnavailable": "Port scanning isn’t available on {{host}}"
     }
   },
   "emulator": {

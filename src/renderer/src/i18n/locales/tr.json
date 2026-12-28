@@ -1197,7 +1197,8 @@
         "optionNative": "Yerel",
         "optionNativeTooltip": "Temizlenmiş kimliği reddeden siteler için Electron'un yerleşik kimliğini korur.",
         "restartRequired": "Yeniden başlatma gerekli",
-        "unavailable": "Tarayıcı kimliği kullanılamıyor."
+        "unavailable": "Tarayıcı kimliği kullanılamıyor.",
+        "changeFailed": "Tarayıcı kimliği değiştirilemedi. Tekrar deneyin."
       },
       "sitePermissions": {
         "allow": "İzin ver",
@@ -2665,6 +2666,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}} adımdan {{completed}} tamamlandı"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Knotport, {{agent}} içine eklenemedi."
+      }
     }
   },
   "menu": {
@@ -13665,7 +13671,10 @@
           "allowAccess": "Erişime izin ver",
           "noMicrophoneFound": "Mikrofon bulunamadı. Bir tane bağlayıp tekrar deneyin.",
           "openedSystemSettings": "macOS Gizlilik ve Güvenlik açıldı. Mikrofon erişimi verip tekrar deneyin.",
-          "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin."
+          "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin.",
+          "inUse": "Bu mikrofonu başka bir uygulama kullanıyor olabilir. Uygulamayı kapatıp tekrar deneyin.",
+          "unavailableNow": "Bu mikrofon artık kullanılamıyor. Başka bir mikrofon seçip tekrar deneyin.",
+          "couldNotUse": "Knotport bu mikrofonu kullanamadı. Bağlı ve kullanımda olmadığını kontrol edip tekrar deneyin."
         },
         "TerminalTccAttributionNotice": {
           "body": "Terminal daemon'u artık var olmayan bir Knotport kurulumu tarafından başlatıldı, bu yüzden macOS komutlarını Knotport'ya atfedemiyor; Erişilebilirlik ve Otomasyon izinleri sessizce yok sayılıyor (osascript -25211 hatasıyla başarısız oluyor). Daemon'u yeniden başlatmak bunu düzeltir; çalışan terminal oturumları kapanacaktır.",
@@ -23305,7 +23314,8 @@
           "listening": "{{model}} da dinliyor…",
           "heardLabel": "{{model}} şunu duydu",
           "heardNothing": "Hiç kelime yok. Daha yüksek sesle konuşmayı deneyin.",
-          "heardFailed": "{{model}} kaydı yazıya dökemedi."
+          "heardFailed": "{{model}} kaydı yazıya dökemedi.",
+          "failedTitle": "Mikrofon testi başlatılamadı"
         },
         "pageDescription": "Her bölmede yazmak yerine konuşun.",
         "mode": {
@@ -24575,6 +24585,12 @@
       "switchedIn": "{{workspace}} içinde",
       "thisComputer": "bu bilgisayar",
       "updateHost": "Buradan dal değiştirmek için {{host}} üzerindeki Knotport'yı güncelleyin."
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} işlenemedi",
+      "pushFailed": "{{name}} gönderilemedi",
+      "batchCommitFailed": "Bazı depolar işlenemedi",
+      "batchPushFailed": "Bazı depolar gönderilemedi"
     }
   },
   "agentsSidebarIntro": {
@@ -32737,7 +32753,8 @@
       "portForwardRetryFailed": "Bu bağlantı noktası yönlendirmesi yeniden başlatılamadı.",
       "portForwardRemoveFailed": "Bu kayıtlı bağlantı noktası yönlendirmesi kaldırılamadı.",
       "diffNoun": "bu fark",
-      "repositoryNoun": "bu depo"
+      "diffLoadFailed": "Bu fark yüklenemedi",
+      "thisComputer": "bu bilgisayar"
     },
     "settings": {
       "accountsLoadFailed": "Hesaplar yüklenemedi",
@@ -32815,7 +32832,8 @@
     "start": {
       "loadingBots": "Botlar yükleniyor",
       "noBots": "Henüz bot yok"
-    }
+    },
+    "tryAgainLater": "Biraz sonra tekrar deneyin."
   },
   "web": {
     "connect": {

@@ -10992,7 +10992,10 @@
           "openedSystemSettings": "Opened macOS Privacy & Security. Grant microphone access, then try again.",
           "permissionDenied": "Microphone access is blocked. Grant it in your system settings, then try again.",
           "systemDefault": "System default",
-          "unavailable": "unavailable"
+          "unavailable": "unavailable",
+          "inUse": "Another app may be using this microphone. Close it, then try again.",
+          "unavailableNow": "This microphone is no longer available. Pick another one, then try again.",
+          "couldNotUse": "Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again."
         },
         "VoicePane": {
           "118b3c2dee": "Toggle",
@@ -26900,7 +26903,8 @@
           "skip": "Skip",
           "stop": "Stop",
           "test": "Test",
-          "testAgain": "Test again"
+          "testAgain": "Test again",
+          "failedTitle": "The microphone test didn’t start"
         },
         "mode": {
           "auto": "Tap {{shortcut}} to start or stop, or hold to talk.",
@@ -31779,7 +31783,8 @@
         "restartRequired": "Restart required",
         "serverPagesNote": "Server (streamed) pages use that server's identity; set it there with knotport browser identity set.",
         "title": "Browser identity",
-        "unavailable": "Browser identity is unavailable."
+        "unavailable": "Browser identity is unavailable.",
+        "changeFailed": "Couldn’t change the browser identity. Try again."
       }
     },
     "browserUse": {
@@ -33419,7 +33424,8 @@
         "pick": "Pick the agent that should use this computer’s accounts.",
         "serveInstead": "Serve through Knotport instead",
         "skipped": "Skipped: {{agent}} already has its own “{{name}}”",
-        "willSee": "What it will see"
+        "willSee": "What it will see",
+        "failed": "Couldn’t add Knotport to {{agent}}."
       },
       "cloud": {
         "detail": "Claude cloud connector",
@@ -34004,7 +34010,11 @@
       "pushed": "Pushed {{name}} to {{remote}} ({{branch}})",
       "refresh": "Refresh repositories",
       "refreshPrs": "Refresh pull requests",
-      "stageAllAndCommit": "Stage all & commit"
+      "stageAllAndCommit": "Stage all & commit",
+      "commitFailed": "Couldn’t commit {{name}}",
+      "pushFailed": "Couldn’t push {{name}}",
+      "batchCommitFailed": "Couldn’t commit some repositories",
+      "batchPushFailed": "Couldn’t push some repositories"
     },
     "projectSecrets": {
       "attentionTitle": "{{count}} required secret(s) need attention",
@@ -37130,7 +37140,8 @@
       "portForwardRetryFailed": "Couldn’t restart this port forward.",
       "portForwardRemoveFailed": "Couldn’t remove this saved port forward.",
       "diffNoun": "this diff",
-      "repositoryNoun": "this repository"
+      "diffLoadFailed": "Couldn’t load this diff",
+      "thisComputer": "this computer"
     },
     "settings": {
       "accountsLoadFailed": "Couldn’t load accounts",
@@ -37208,7 +37219,8 @@
     "start": {
       "loadingBots": "Loading bots",
       "noBots": "No bots yet"
-    }
+    },
+    "tryAgainLater": "Try again in a moment."
   },
   "web": {
     "connect": {

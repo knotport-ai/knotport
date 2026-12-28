@@ -1,12 +1,16 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import * as botHosts from '@/lib/bot-hosts'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotGroupTranscriptLoadState } from './BotGroupTranscriptLoadState'
 import { BotItemUcpLinks, type BotItemUcpPorts } from './items/BotItemUcpLinks'
 import { BotShareOfflineRow } from './sharing/BotShareDialog'
 import { ComposioAppsErrorRow, ComposioSignInsErrorRow } from './composio/ComposioCatalogStates'
 import { BotWslSetupCard } from './BotWslSetupCard'
+import { useBotGroupComposerTransport } from './use-bot-group-composer-transport'
+import type { BotGroup } from '../../../../shared/bots/bot-group'
 
 describe('Bots empty, loading, and failure states', () => {
   afterEach(() => {
@@ -112,5 +116,49 @@ describe('Bots empty, loading, and failure states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose another computer' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(onChooseAnother).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves coded bot-host refusals in useBotGroupComposerTransport via botErrorMessage', async () => {
+    const onError = vi.fn()
+    const rpcSpy = vi.spyOn(botHosts, 'callBotRpc').mockRejectedValue(
+      new RuntimeRpcCallError({
+        id: 'req-grp-1',
+        ok: false,
+        error: {
+          code: 'invalid_argument',
+          message: 'This group is read-only for this computer.'
+        }
+      })
+    )
+    const group: BotGroup = {
+      id: 'grp-1',
+      name: 'Core',
+      hostId: 'local',
+      revision: 1,
+      createdAt: 1,
+      folder: 'core',
+      folderWorkspaceId: 'fw-core',
+      speaking: 'when_mentioned',
+      members: [{ botId: 'b1', sessionId: 's1' }]
+    }
+    let latestSend: ReturnType<typeof useBotGroupComposerTransport>['send'] | null = null
+    function Harness() {
+      const transport = useBotGroupComposerTransport({
+        roomId: 'grp-1',
+        threadId: undefined,
+        group,
+        chosen: undefined,
+        onSent: () => undefined,
+        onError
+      })
+      latestSend = transport.send
+      return null
+    }
+    render(<Harness />)
+    await act(async () => {
+      await latestSend!('hello team', [])
+    })
+    expect(onError).toHaveBeenCalledWith('This group is read-only for this computer.')
+    rpcSpy.mockRestore()
   })
 })

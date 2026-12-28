@@ -18,6 +18,9 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { redactSecretLike } from '../../../../../shared/crash-reporting/crash-report-redaction'
+import { errorMessage } from '../../../../../shared/errors/error-message'
+import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import type { HubAttachAnswer } from '../../../../../shared/mcp-hub/hub-client-views'
 import type { HubToolGroup } from '../../../../../shared/mcp-hub/hub-tool-groups'
 import { MCP_CONFIG_AGENTS } from '../../../../../shared/mcp-servers/mcp-config-agents'
@@ -146,7 +149,11 @@ export function AttachAgentDialog({
   const [planError, setPlanError] = useState<unknown>(null)
   const [loadingPlan, setLoadingPlan] = useState(false)
   const [planRetryCount, setPlanRetryCount] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const [attachError, setAttachError] = useState<{
+    message: string
+    details: string | null
+    refusal: boolean
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const agentName = agent ? mcpAgentLabel(agent) : ''
   const { plan: readPlan } = agents
@@ -155,7 +162,7 @@ export function AttachAgentDialog({
     setAgent(next)
     setPlan(null)
     setPlanError(null)
-    setError(null)
+    setAttachError(null)
     setManaged(new Set())
   }
   // The plan is read once per agent; the page's own refreshes hand down a new reader each time.
@@ -195,7 +202,7 @@ export function AttachAgentDialog({
       return
     }
     setBusy(true)
-    setError(null)
+    setAttachError(null)
     void agents
       .attach({ agent, ...(managed.size > 0 ? { manage: [...managed] } : {}) })
       .then(
@@ -209,11 +216,33 @@ export function AttachAgentDialog({
           )
           onClose()
         },
-        (reason: unknown) =>
-          setError(
-            describeLoadFailure(reason, t('emptyState.settings.attachAgentNoun', 'this agent'), t)
-              .description
+        (reason: unknown) => {
+          const isRefusal =
+            hasRuntimeRpcErrorCode(reason, 'invalid_argument') ||
+            (reason instanceof Error && reason.name === 'HubAttachRefusal')
+          if (isRefusal) {
+            setAttachError({
+              message: redactSecretLike(errorMessage(reason)),
+              details: null,
+              refusal: true
+            })
+            return
+          }
+          const failure = describeLoadFailure(
+            reason,
+            t('emptyState.settings.attachAgentNoun', 'this agent'),
+            t
           )
+          setAttachError({
+            message: t(
+              'settings.connections.attach.failed',
+              'Couldn’t add Knotport to {{agent}}.',
+              { agent: agentName }
+            ),
+            details: failure.details,
+            refusal: false
+          })
+        }
       )
       .finally(() => setBusy(false))
   }
@@ -304,7 +333,18 @@ export function AttachAgentDialog({
             <Skeleton className="h-9 w-full" />
           </div>
         )}
-        {error ? <DialogError>{error}</DialogError> : null}
+        {attachError ? (
+          attachError.refusal ? (
+            <DialogError>{attachError.message}</DialogError>
+          ) : (
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={attachError.message}
+              details={attachError.details}
+            />
+          )
+        ) : null}
         <DialogFooter>
           <DialogCancel />
           {agent && plan?.status !== 'already_attached' ? (

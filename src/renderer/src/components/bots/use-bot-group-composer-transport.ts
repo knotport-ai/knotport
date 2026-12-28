@@ -4,7 +4,7 @@ import {
 } from '../native-chat/attachments/chips/native-chat-attachment-preview-lease'
 // The group composer's structured transport: routes sends and attachment uploads to the room's host
 // using a stable member session id, and falls back to text-only on older paired servers.
-import { botErrorText } from './bot-presentation'
+import { botErrorMessage } from './bot-presentation'
 import { useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
@@ -59,7 +59,7 @@ async function sendBotGroupPost({
     onError(null)
     return true
   } catch (error) {
-    onError(botErrorText(error))
+    onError(botErrorMessage(error))
     return false
   }
 }
@@ -181,7 +181,7 @@ export function useBotGroupComposerTransport({
           })
         })
         .catch((error: unknown) => {
-          onError(botErrorText(error))
+          onError(botErrorMessage(error))
           return false
         })
       const settled = delivery

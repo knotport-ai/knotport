@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { PLAN } from './connections-pane.test-fixture'
 import {
   dialog,
@@ -75,6 +76,46 @@ describe('attaching an agent', () => {
     expect(steps.queryByText(new RegExp(fakeSecret))).toBeNull()
     expect(steps.getByText(/hub refused attach plan/i)).toBeTruthy()
     expect(steps.getByRole('button', { name: 'Add to Cursor' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('shows HubAttachRefusal sentences directly and uses curated copy with redacted Details for other attach errors', async () => {
+    const refusalText =
+      "You changed Knotport's entry in ~/.cursor/mcp.json, so it was left as it is."
+    let attachAttempt = 0
+    host = fakeHost({
+      'mcpHub.clients.attach': (params) => {
+        if (params?.dryRun) {
+          return PLAN
+        }
+        attachAttempt += 1
+        if (attachAttempt === 1) {
+          throw new RuntimeRpcCallError({
+            id: 'req-attach-1',
+            ok: false,
+            error: { code: 'invalid_argument', message: refusalText }
+          })
+        }
+        throw new Error('ENOSPC: disk full token=sk-reviewfake0123456789abcdefXYZ')
+      }
+    })
+    renderConnections()
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
+    const steps = await dialog()
+    fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
+    expect(await steps.findByText('~/.cursor/mcp.json')).toBeTruthy()
+
+    // First attempt: structured invalid_argument (HubAttachRefusal) keeps the hub's refusal sentence visible.
+    fireEvent.click(steps.getByRole('button', { name: 'Add to Cursor' }))
+    expect(await steps.findByText(refusalText)).toBeTruthy()
+    expect(steps.queryByRole('button', { name: 'Details' })).toBeNull()
+
+    // Second attempt: non-refusal error shows curated copy with redacted Details.
+    fireEvent.click(steps.getByRole('button', { name: 'Add to Cursor' }))
+    expect(await steps.findByText('Couldn’t add Knotport to Cursor.')).toBeTruthy()
+    expect(steps.queryByText(/ENOSPC|sk-reviewfake/)).toBeNull()
+    fireEvent.click(steps.getByRole('button', { name: 'Details' }))
+    expect(steps.getByText(/ENOSPC: disk full/)).toBeTruthy()
+    expect(steps.queryByText(/sk-reviewfake0123456789abcdefXYZ/)).toBeNull()
   })
 })
 

@@ -1,4 +1,6 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
+import { translate } from '@/i18n/i18n'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { BotRef } from '@/lib/bot-hosts'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
@@ -10,6 +12,14 @@ import {
   type ReadRoom
 } from '../../../../shared/bots/bot-group-transcript'
 
+function curateTranscriptError(error: unknown): string {
+  return describeLoadFailure(
+    error,
+    translate('emptyState.bots.messagesNoun', 'messages'),
+    translate
+  ).description
+}
+
 /** The room's transcript while visible: re-read on each host groups change that names this room (or
  *  names none), older pages on request.
  *  A thread's room is read when `threadId` is set. */
@@ -20,6 +30,7 @@ export function useBotGroupTranscript(
   setError: (message: string | null) => void
 ) {
   const [data, apply] = useReducer(reduceBotGroupTranscript, null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [retryCount, setRetryCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const earlier = useRef<ReturnType<typeof earlierBotGroupPage>>(null)
@@ -36,7 +47,12 @@ export function useBotGroupTranscript(
     let closed = false
     const readRoom: ReadRoom = (query) =>
       callBotGroupRpc(ref, 'bots.groups.read', { groupId, threadId, ...query })
-    earlier.current = earlierBotGroupPage(readRoom, apply, setError, () => !closed)
+    earlier.current = earlierBotGroupPage(
+      readRoom,
+      apply,
+      (rawError) => !closed && setError(curateTranscriptError(rawError)),
+      () => !closed
+    )
     let request = 0
     const read = () => {
       const current = ++request
@@ -50,10 +66,17 @@ export function useBotGroupTranscript(
         .then((page) => {
           if (!closed && request === current) {
             apply({ kind: 'recent', page })
+            setLoadError(null)
             setError(null)
           }
         })
-        .catch((error: unknown) => !closed && setError(String(error)))
+        .catch((error: unknown) => {
+          // An older read that fails after a newer one answered says nothing: the newer answer stands.
+          if (!closed && request === current) {
+            setLoadError(error)
+            setError(curateTranscriptError(error))
+          }
+        })
         .finally(() => {
           if (!closed && request === current) {
             setLoading(false)
@@ -78,5 +101,5 @@ export function useBotGroupTranscript(
   }, [apply, groupId, hostId, threadId, isVisible, setError, retryCount])
   const loadEarlier = () => earlier.current?.(active)
   const retry = () => setRetryCount((count) => count + 1)
-  return { data, apply, loadEarlier, loading, retry }
+  return { data, apply, loadEarlier, loading, loadError, retry }
 }

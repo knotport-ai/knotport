@@ -22,7 +22,6 @@ type TaskFolderRepoCardProps = {
   defaultExpanded: boolean
   isPushing: boolean
   onPushAndPr: () => void
-  onRetry?: () => void
 }
 
 function diffLineClass(line: string): string {
@@ -62,26 +61,29 @@ export function TaskFolderRepoCard({
   onToggleInclude,
   defaultExpanded,
   isPushing,
-  onPushAndPr,
-  onRetry
+  onPushAndPr
 }: TaskFolderRepoCardProps): React.JSX.Element {
   const t = useTranslate()
   const [expandedOverride, setExpandedOverride] = useState<boolean | null>(null)
   const [openFilePath, setOpenFilePath] = useState<string | null>(null)
   const [diffByPath, setDiffByPath] = useState<Record<string, string>>({})
+  const [diffErrorByPath, setDiffErrorByPath] = useState<Record<string, unknown>>({})
   const [loadingDiffPath, setLoadingDiffPath] = useState<string | null>(null)
   const diffRequestSeqRef = useRef(0)
 
   const isExpanded = expandedOverride ?? defaultExpanded
 
-  const handleToggleFileDiff = (filePath: string, untracked: boolean): void => {
-    if (openFilePath === filePath) {
-      setOpenFilePath(null)
-      return
-    }
+  const loadFileDiff = (filePath: string, untracked: boolean): void => {
     const seq = ++diffRequestSeqRef.current
-    setOpenFilePath(filePath)
     setLoadingDiffPath(filePath)
+    setDiffErrorByPath((prev) => {
+      if (!(filePath in prev)) {
+        return prev
+      }
+      const next = { ...prev }
+      delete next[filePath]
+      return next
+    })
     void window.api.projects
       .getCompanionFileDiff({
         worktreeId,
@@ -105,17 +107,19 @@ export function TaskFolderRepoCard({
           if (diffRequestSeqRef.current !== seq) {
             return
           }
-          setDiffByPath((prev) => ({
-            ...prev,
-            [filePath]: describeLoadFailure(
-              error,
-              t('emptyState.rightSidebar.diffNoun', 'this diff'),
-              t
-            ).description
-          }))
+          setDiffErrorByPath((prev) => ({ ...prev, [filePath]: error }))
           setLoadingDiffPath(null)
         }
       )
+  }
+
+  const handleToggleFileDiff = (filePath: string, untracked: boolean): void => {
+    if (openFilePath === filePath) {
+      setOpenFilePath(null)
+      return
+    }
+    setOpenFilePath(filePath)
+    loadFileDiff(filePath, untracked)
   }
 
   return (
@@ -197,7 +201,6 @@ export function TaskFolderRepoCard({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
-                  primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
                 />
               )
             })()
@@ -261,6 +264,35 @@ export function TaskFolderRepoCard({
                             <LoaderCircle className="size-3 animate-spin" />
                             {t('sourceControl.multiRepo.loadingDiff', 'Loading diff...')}
                           </div>
+                        ) : change.path in diffErrorByPath ? (
+                          (() => {
+                            const failure = describeLoadFailure(
+                              diffErrorByPath[change.path],
+                              t('emptyState.rightSidebar.diffNoun', 'this diff'),
+                              t,
+                              {
+                                title: t(
+                                  'emptyState.rightSidebar.diffLoadFailed',
+                                  'Couldn’t load this diff'
+                                )
+                              }
+                            )
+                            return (
+                              <div className="font-sans">
+                                <EmptyState
+                                  size="row"
+                                  kind={failure.kind}
+                                  title={failure.title}
+                                  description={failure.description}
+                                  details={failure.details}
+                                  primaryAction={{
+                                    retry: true,
+                                    onClick: () => loadFileDiff(change.path, change.untracked)
+                                  }}
+                                />
+                              </div>
+                            )
+                          })()
                         ) : (
                           <pre className="py-1.5 whitespace-pre-wrap break-all">
                             {(diffText ?? '').split('\n').map((line, idx) => (

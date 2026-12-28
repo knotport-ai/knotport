@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { refreshBotGroups } from '@/lib/bot-group-list'
@@ -33,7 +32,7 @@ import {
   toggleDirectLinkedRepoId
 } from '../../../../shared/bots/bot-linked-repos'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { botFailureMessage } from './bot-presentation'
+import { botErrorMessage } from './bot-presentation'
 import { updateBotReporting } from './bot-update-reporting'
 import {
   BotLinkedRepoPickerPopover,
@@ -46,10 +45,7 @@ async function runThenSettle(run: () => Promise<void>, settle: () => void): Prom
   try {
     await run()
   } catch (error) {
-    toast.error(
-      botFailureMessage(error) ??
-        translate('emptyState.failed.generic', 'Nothing was lost; try again in a moment.')
-    )
+    toast.error(botErrorMessage(error))
   } finally {
     settle()
   }

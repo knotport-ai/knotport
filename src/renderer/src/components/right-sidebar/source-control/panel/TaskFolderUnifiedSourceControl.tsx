@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GitCommitHorizontal, GitPullRequest } from 'lucide-react'
-import { toast } from 'sonner'
 import type { TaskFolderMemberCheckout } from '../../../../../../shared/project/task-folder/task-folder-types'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
-import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { useTranslate } from '@/i18n/use-translate'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  commitBatchCompanionRepos,
+  commitSingleCompanionRepo,
+  pushBatchCompanionRepos,
+  pushSingleCompanionRepo
+} from './task-folder-source-control-actions'
 import { TaskFolderPrStatusBadge } from './TaskFolderPrStatusBadge'
 import { TaskFolderRepoCard } from './TaskFolderRepoCard'
 import { TaskFolderRepoFilterBar } from './TaskFolderRepoFilterBar'
+import { TaskFolderReposUnread } from './TaskFolderReposUnread'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 
 type TaskFolderUnifiedSourceControlProps = {
   worktreeId: string
@@ -18,6 +23,8 @@ type TaskFolderUnifiedSourceControlProps = {
   members: readonly TaskFolderMemberCheckout[]
   anchorCheckoutPath: string
   anchorContent: React.ReactNode
+  /** Reports whether `anchorContent` (which owns CompareUnavailable) is currently mounted. */
+  onAnchorMountedChange?: (mounted: boolean) => void
 }
 
 export function TaskFolderUnifiedSourceControl({
@@ -25,7 +32,8 @@ export function TaskFolderUnifiedSourceControl({
   taskFolderRoot,
   members,
   anchorCheckoutPath,
-  anchorContent
+  anchorContent,
+  onAnchorMountedChange
 }: TaskFolderUnifiedSourceControlProps): React.JSX.Element {
   const t = useTranslate()
   const [snapshot, setSnapshot] = useState<MultiRepoWorkspaceStatusSnapshot | null>(null)
@@ -37,6 +45,7 @@ export function TaskFolderUnifiedSourceControl({
   const [committingRoot, setCommittingRoot] = useState<string | null>(null)
   const [pushingRoot, setPushingRoot] = useState<string | null>(null)
   const loadSeqRef = useRef(0)
+  const [readFailed, setReadFailed] = useState(false)
 
   const loadStatus = useCallback(async (): Promise<void> => {
     const seq = ++loadSeqRef.current
@@ -49,10 +58,13 @@ export function TaskFolderUnifiedSourceControl({
       })
       if (loadSeqRef.current === seq) {
         setSnapshot(next)
+        setReadFailed(false)
       }
     } catch {
+      // A refused read keeps the repositories already shown and says so once; with none shown yet,
+      // the failed row says it instead of an empty list.
       if (loadSeqRef.current === seq) {
-        setSnapshot(null)
+        setReadFailed(true)
       }
     }
   }, [worktreeId, taskFolderRoot, members])
@@ -60,6 +72,11 @@ export function TaskFolderUnifiedSourceControl({
   useEffect(() => {
     void loadStatus()
   }, [loadStatus])
+
+  const anchorMounted = selectedRepoRoot === anchorCheckoutPath
+  useEffect(() => {
+    onAnchorMountedChange?.(anchorMounted)
+  }, [anchorMounted, onAnchorMountedChange])
 
   const repositories = useMemo(() => snapshot?.repositories ?? [], [snapshot])
   const totalChanges = useMemo(
@@ -94,27 +111,17 @@ export function TaskFolderUnifiedSourceControl({
       return
     }
     setCommittingRoot(rootPath)
-    try {
-      const res = await window.api.projects.commitCompanionMember({
-        worktreeId,
-        memberRootPath: rootPath,
-        message,
-        stageAllIfIndexEmpty: !stagedOnly
-      })
-      setCommitMessages((prev) => ({ ...prev, [rootPath]: '' }))
-      toast.success(
-        t('sourceControl.multiRepo.committed', 'Committed {{name}} ({{hash}})', {
-          name: displayName,
-          hash: res.commitHash
-        })
-      )
-      await loadStatus()
-      setCommittingRoot(null)
-    } catch (error) {
-      const noun = t('emptyState.rightSidebar.repositoryNoun', 'this repository')
-      toast.error(describeLoadFailure(error, noun, t).description)
-      setCommittingRoot(null)
-    }
+    await commitSingleCompanionRepo({
+      worktreeId,
+      rootPath,
+      displayName,
+      message,
+      stagedOnly,
+      t,
+      onCommitted: () => setCommitMessages((prev) => ({ ...prev, [rootPath]: '' })),
+      reload: loadStatus
+    })
+    setCommittingRoot(null)
   }
 
   const handleSinglePushAndPr = async (rootPath: string, displayName: string): Promise<void> => {
@@ -122,27 +129,14 @@ export function TaskFolderUnifiedSourceControl({
       return
     }
     setPushingRoot(rootPath)
-    try {
-      const res = await window.api.projects.pushCompanionMember({
-        worktreeId,
-        memberRootPath: rootPath
-      })
-      toast.success(
-        t('sourceControl.multiRepo.pushed', 'Pushed {{name}} to {{remote}} ({{branch}})', {
-          name: displayName,
-          remote: res.remote,
-          branch: res.branch
-        })
-      )
-      if (res.compareUrl) {
-        await openSystemHttpLink(res.compareUrl)
-      }
-      await loadStatus()
-      setPushingRoot(null)
-    } catch (error) {
-      toast.error(describeLoadFailure(error, displayName, t).description)
-      setPushingRoot(null)
-    }
+    await pushSingleCompanionRepo({
+      worktreeId,
+      rootPath,
+      displayName,
+      t,
+      reload: loadStatus
+    })
+    setPushingRoot(null)
   }
 
   const handleBatchCommit = async (): Promise<void> => {
@@ -153,35 +147,15 @@ export function TaskFolderUnifiedSourceControl({
       return
     }
     setBatchRunning(true)
-    const committedNames: string[] = []
-    const failures: string[] = []
-    for (const repo of targetRepos) {
-      try {
-        const res = await window.api.projects.commitCompanionMember({
-          worktreeId,
-          memberRootPath: repo.rootPath,
-          message,
-          stageAllIfIndexEmpty: !stagedOnly
-        })
-        committedNames.push(`${repo.displayName} (${res.commitHash})`)
-      } catch (error) {
-        failures.push(
-          `${repo.displayName}: ${describeLoadFailure(error, repo.displayName, t).description}`
-        )
-      }
-    }
-    if (committedNames.length > 0) {
-      setBatchMessage('')
-      toast.success(
-        t('sourceControl.multiRepo.batchCommitted', 'Committed {{summary}}', {
-          summary: committedNames.join(', ')
-        })
-      )
-    }
-    if (failures.length > 0) {
-      toast.error(failures.join('\n'))
-    }
-    await loadStatus()
+    await commitBatchCompanionRepos({
+      worktreeId,
+      targetRepos,
+      message,
+      stagedOnly,
+      t,
+      onCommitted: () => setBatchMessage(''),
+      reload: loadStatus
+    })
     setBatchRunning(false)
   }
 
@@ -190,35 +164,12 @@ export function TaskFolderUnifiedSourceControl({
       return
     }
     setBatchRunning(true)
-    const pushedNames: string[] = []
-    const failures: string[] = []
-    for (const repo of includedRepos) {
-      try {
-        const res = await window.api.projects.pushCompanionMember({
-          worktreeId,
-          memberRootPath: repo.rootPath
-        })
-        pushedNames.push(repo.displayName)
-        if (res.compareUrl) {
-          await openSystemHttpLink(res.compareUrl)
-        }
-      } catch (error) {
-        failures.push(
-          `${repo.displayName}: ${describeLoadFailure(error, repo.displayName, t).description}`
-        )
-      }
-    }
-    if (pushedNames.length > 0) {
-      toast.success(
-        t('sourceControl.multiRepo.batchPushed', 'Pushed {{repos}}', {
-          repos: pushedNames.join(', ')
-        })
-      )
-    }
-    if (failures.length > 0) {
-      toast.error(failures.join('\n'))
-    }
-    await loadStatus()
+    await pushBatchCompanionRepos({
+      worktreeId,
+      repos: includedRepos,
+      t,
+      reload: loadStatus
+    })
     setBatchRunning(false)
   }
 
@@ -244,10 +195,11 @@ export function TaskFolderUnifiedSourceControl({
     <div className="flex flex-1 flex-col">
       <TaskFolderRepoFilterBar
         repositories={repositories}
-        totalChanges={totalChanges}
+        totalChanges={snapshot ? totalChanges : null}
         selectedRepoRoot={selectedRepoRoot}
         onSelectRepoRoot={setSelectedRepoRoot}
         onRefresh={() => void loadStatus()}
+        refreshAside={!snapshot && readFailed && selectedRepoRoot !== anchorCheckoutPath}
         rightSlot={
           <TaskFolderPrStatusBadge
             repositories={repositories}
@@ -259,8 +211,18 @@ export function TaskFolderUnifiedSourceControl({
         }
       />
 
+      <NoticeSlot open={snapshot !== null && readFailed}>
+        <p role="status" className="px-3 py-2 text-2xs text-muted-foreground">
+          {t(
+            'emptyState.rightSidebar.reposRefreshFailed',
+            'Couldn’t refresh repositories. Showing the last read.'
+          )}
+        </p>
+      </NoticeSlot>
       {selectedRepoRoot === anchorCheckoutPath ? (
         anchorContent
+      ) : !snapshot ? (
+        <TaskFolderReposUnread failed={readFailed} onRetry={() => void loadStatus()} />
       ) : (
         <div className="flex flex-1 flex-col">
           <div className="space-y-2 border-b border-border/60 px-3 py-2.5">
@@ -386,7 +348,6 @@ export function TaskFolderUnifiedSourceControl({
               onPushAndPr={() =>
                 void handleSinglePushAndPr(focusedRepo.rootPath, focusedRepo.displayName)
               }
-              onRetry={() => void loadStatus()}
             />
           ) : (
             <div className="divide-y divide-border/50">
@@ -396,7 +357,6 @@ export function TaskFolderUnifiedSourceControl({
                   worktreeId={worktreeId}
                   repo={repo}
                   showIncludeToggle
-                  onRetry={() => void loadStatus()}
                   included={!excludedRoots[repo.rootPath]}
                   onToggleInclude={() => toggleExclude(repo.rootPath)}
                   defaultExpanded={repo.changes.length > 0}

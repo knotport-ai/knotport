@@ -3,7 +3,6 @@ import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -117,6 +116,7 @@ export function BotGroupChat({
     apply,
     loadEarlier,
     loading: transcriptLoading,
+    loadError: transcriptLoadError,
     retry: retryTranscript
   } = useBotGroupTranscript(place?.group, threadId, isVisible, setError)
   const group = data?.group ?? found
@@ -331,7 +331,7 @@ export function BotGroupChat({
                   ) : null}
                   {!data ? (
                     <BotGroupTranscriptLoadState
-                      error={error}
+                      error={transcriptLoadError ?? error}
                       loading={transcriptLoading}
                       onRetry={retryTranscript}
                     />
@@ -389,21 +389,7 @@ export function BotGroupChat({
             isWorking={working}
             canSend={Boolean(group)}
             onStop={() => stop()}
-            notices={
-              data && error
-                ? [
-                    {
-                      key: 'bot-group-error',
-                      kind: 'error',
-                      text: describeLoadFailure(
-                        error,
-                        t('emptyState.bots.messagesNoun', 'messages'),
-                        t
-                      ).description
-                    }
-                  ]
-                : []
-            }
+            notices={data && error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
           />
         </NativeChatDock>
       </NativeChatSurface>

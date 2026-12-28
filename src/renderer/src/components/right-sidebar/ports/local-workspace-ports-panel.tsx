@@ -59,15 +59,19 @@ export function LocalWorkspacePortsPanel({
   // Use workspace repoId directly because folder workspaces have only a synthetic ID, not a repo row.
   const activeRepoId = activeWorktree?.repoId ?? null
   const hostId = runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : null
-  const hostDisplayLabel = useAppStore((s) => {
+  const resolvedHostLabel = useAppStore((s) => {
     const label = hostId ? selectExecutionHostDisplayLabel(s, hostId, { t }) : ''
     if (!label || label === hostId) {
-      return hostId
-        ? t('emptyState.rightSidebar.thisHost', 'this host')
-        : t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
+      return null
     }
     return label
   })
+  const hostDisplayLabel =
+    resolvedHostLabel ??
+    (hostId
+      ? t('emptyState.rightSidebar.thisHost', 'this host')
+      : t('emptyState.rightSidebar.thisComputer', 'this computer'))
+  const hostLabelIsFallback = resolvedHostLabel === null
   const settings = useAppStore((s) => s.settings)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const setRemoteBrowserPageHandle = useAppStore((s) => s.setRemoteBrowserPageHandle)
@@ -136,10 +140,7 @@ export function LocalWorkspacePortsPanel({
             'Failed to refresh ports'
           ),
           {
-            description: translate(
-              'emptyState.failed.generic',
-              'Nothing was lost; try again in a moment.'
-            )
+            description: translate('emptyState.tryAgainLater', 'Try again in a moment.')
           }
         )
       })
@@ -332,6 +333,7 @@ export function LocalWorkspacePortsPanel({
       {displayScan?.unavailableReason && (
         <PortScanErrorCard
           hostLabel={hostDisplayLabel}
+          hostLabelIsFallback={hostLabelIsFallback}
           reason={displayScan.unavailableReason}
           unsupportedCode={displayScan.unsupportedCode}
           refreshing={refreshing}

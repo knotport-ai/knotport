@@ -422,6 +422,12 @@
       "switchedIn": "Em {{workspace}}",
       "thisComputer": "este computador",
       "updateHost": "Atualize o Knotport em {{host}} para trocar de branch daqui."
+    },
+    "multiRepo": {
+      "commitFailed": "Não foi possível fazer commit de {{name}}",
+      "pushFailed": "Não foi possível enviar {{name}}",
+      "batchCommitFailed": "Não foi possível fazer commit de alguns repositórios",
+      "batchPushFailed": "Não foi possível enviar alguns repositórios"
     }
   },
   "githubChecks": {
@@ -1982,7 +1988,8 @@
         "optionNative": "Nativo",
         "optionNativeTooltip": "Mantém a identidade nativa do Electron para sites que rejeitam a identidade limpa.",
         "restartRequired": "Reinicialização necessária",
-        "unavailable": "A identidade do navegador não está disponível."
+        "unavailable": "A identidade do navegador não está disponível.",
+        "changeFailed": "Não foi possível alterar a identidade do navegador. Tente novamente."
       },
       "sitePermissions": {
         "allow": "Permitir",
@@ -3583,6 +3590,11 @@
     },
     "taskSources": {
       "stepsDone": "{{completed}} de {{total}} etapas concluídas"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Não foi possível adicionar o Knotport a {{agent}}."
+      }
     }
   },
   "auto": {
@@ -9837,7 +9849,10 @@
           "allowAccess": "Permitir acesso",
           "noMicrophoneFound": "Nenhum microfone foi encontrado. Conecte um e tente novamente.",
           "openedSystemSettings": "Privacidade e Segurança do macOS aberta. Conceda acesso ao microfone e tente novamente.",
-          "permissionDenied": "O acesso ao microfone está bloqueado. Conceda-o nas configurações do sistema e tente novamente."
+          "permissionDenied": "O acesso ao microfone está bloqueado. Conceda-o nas configurações do sistema e tente novamente.",
+          "inUse": "Outro aplicativo pode estar usando este microfone. Feche-o e tente novamente.",
+          "unavailableNow": "Este microfone não está mais disponível. Escolha outro e tente novamente.",
+          "couldNotUse": "O Knotport não pôde usar este microfone. Verifique se ele está conectado e não está em uso, e tente novamente."
         },
         "AdvancedPane": {
           "40b29e0bf3": "Reiniciar",
@@ -24440,7 +24455,8 @@
           "listening": "{{model}} também está ouvindo…",
           "heardLabel": "{{model}} ouviu",
           "heardNothing": "Nenhuma palavra. Tente falar mais alto.",
-          "heardFailed": "{{model}} não conseguiu transcrever a gravação."
+          "heardFailed": "{{model}} não conseguiu transcrever a gravação.",
+          "failedTitle": "O teste de microfone não foi iniciado"
         },
         "pageDescription": "Fale em vez de digitar em qualquer painel.",
         "mode": {
@@ -33249,7 +33265,8 @@
       "portForwardRetryFailed": "Não foi possível reiniciar este redirecionamento de porta.",
       "portForwardRemoveFailed": "Não foi possível remover este redirecionamento de porta salvo.",
       "diffNoun": "este diff",
-      "repositoryNoun": "este repositório"
+      "diffLoadFailed": "Não foi possível carregar este diff",
+      "thisComputer": "este computador"
     },
     "settings": {
       "accountsLoadFailed": "Não foi possível carregar as contas",
@@ -33327,7 +33344,8 @@
     "start": {
       "loadingBots": "Carregando bots",
       "noBots": "Ainda não há bots"
-    }
+    },
+    "tryAgainLater": "Tente novamente em um instante."
   },
   "web": {
     "connect": {

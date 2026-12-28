@@ -407,7 +407,8 @@
         "optionNative": "ネイティブ",
         "optionNativeTooltip": "クリーンアップされた ID を拒否するサイトのために Electron の組み込み ID を保持します。",
         "restartRequired": "再起動が必要です",
-        "unavailable": "ブラウザ ID が利用できません。"
+        "unavailable": "ブラウザ ID が利用できません。",
+        "changeFailed": "ブラウザーの識別情報を変更できませんでした。もう一度お試しください。"
       },
       "sitePermissions": {
         "allow": "許可する",
@@ -1855,6 +1856,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}} ステップ中 {{completed}} 完了"
+    },
+    "connections": {
+      "attach": {
+        "failed": "{{agent}} に Knotport を追加できませんでした。"
+      }
     }
   },
   "menu": {
@@ -12814,7 +12820,10 @@
           "allowAccess": "アクセスを許可する",
           "noMicrophoneFound": "マイクが見つかりませんでした。 1 つ接続してから、再試行してください。",
           "openedSystemSettings": "macOS のプライバシーとセキュリティを開きました。マイクへのアクセスを許可してから、再試行してください。",
-          "permissionDenied": "マイクへのアクセスがブロックされています。システム設定で許可してから、もう一度試してください。"
+          "permissionDenied": "マイクへのアクセスがブロックされています。システム設定で許可してから、もう一度試してください。",
+          "inUse": "別のアプリがこのマイクを使用している可能性があります。閉じてからもう一度お試しください。",
+          "unavailableNow": "このマイクは利用できなくなりました。別のマイクを選んでからもう一度お試しください。",
+          "couldNotUse": "Knotport はこのマイクを使用できませんでした。接続されていて使用中でないことを確認してから、もう一度お試しください。"
         },
         "TerminalTccAttributionNotice": {
           "body": "ターミナルデーモンは、もう存在しない Knotport インストールによって起動されたため、macOS はそのコマンドを Knotport に起因させることができません。アクセシビリティと自動化の許可は暗黙的に無視されます (osascript はエラー -25211 で失敗します)。デーモンを再起動するとこの問題は解決します。実行中のターミナルセッションが終了します。",
@@ -22214,7 +22223,8 @@
           "listening": "{{model}} も聞き取っています…",
           "heardLabel": "{{model}} の認識結果",
           "heardNothing": "言葉は認識されませんでした。もう少し大きな声で話してください。",
-          "heardFailed": "{{model}} は録音を文字起こしできませんでした。"
+          "heardFailed": "{{model}} は録音を文字起こしできませんでした。",
+          "failedTitle": "マイクのテストを開始できませんでした"
         },
         "pageDescription": "どのペインでも、入力の代わりに話せます。",
         "mode": {
@@ -24207,6 +24217,12 @@
       "switchedIn": "{{workspace}} で",
       "thisComputer": "このコンピューター",
       "updateHost": "ここからブランチを切り替えるには、{{host}} の Knotport を更新してください。"
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} をコミットできませんでした",
+      "pushFailed": "{{name}} をプッシュできませんでした",
+      "batchCommitFailed": "一部のリポジトリをコミットできませんでした",
+      "batchPushFailed": "一部のリポジトリをプッシュできませんでした"
     }
   },
   "rendererRecovery": {
@@ -31884,7 +31900,8 @@
       "portForwardRetryFailed": "このポートフォワードを再開できませんでした。",
       "portForwardRemoveFailed": "この保存済みポートフォワードを削除できませんでした。",
       "diffNoun": "この差分",
-      "repositoryNoun": "このリポジトリ"
+      "diffLoadFailed": "この差分を読み込めませんでした",
+      "thisComputer": "このコンピューター"
     },
     "settings": {
       "accountsLoadFailed": "アカウントを読み込めませんでした",
@@ -31962,7 +31979,8 @@
     "start": {
       "loadingBots": "ボットを読み込み中",
       "noBots": "ボットはまだありません"
-    }
+    },
+    "tryAgainLater": "しばらくしてからもう一度お試しください。"
   },
   "web": {
     "connect": {

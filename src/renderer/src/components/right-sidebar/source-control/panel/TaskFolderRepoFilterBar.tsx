@@ -7,10 +7,13 @@ import { Button } from '@/components/ui/button'
 
 type TaskFolderRepoFilterBarProps = {
   repositories: readonly MultiRepoRepositoryStatus[]
-  totalChanges: number
+  /** Null until the repositories' status is first read. */
+  totalChanges: number | null
   selectedRepoRoot: string
   onSelectRepoRoot: (root: string) => void
   onRefresh: () => void
+  /** While a failed read offers its own Try again, Refresh steps aside in its place. */
+  refreshAside?: boolean
   rightSlot?: React.ReactNode
 }
 
@@ -20,6 +23,7 @@ export function TaskFolderRepoFilterBar({
   selectedRepoRoot,
   onSelectRepoRoot,
   onRefresh,
+  refreshAside = false,
   rightSlot
 }: TaskFolderRepoFilterBarProps): React.JSX.Element {
   const t = useTranslate()
@@ -40,7 +44,9 @@ export function TaskFolderRepoFilterBar({
           <WeightStableLabel weight={500}>
             {t('sourceControl.multiRepo.allRepos', 'All repos')}
           </WeightStableLabel>
-          <span className="font-mono tabular-nums opacity-75">{totalChanges}</span>
+          {totalChanges === null ? null : (
+            <span className="font-mono tabular-nums opacity-75">{totalChanges}</span>
+          )}
         </button>
         {repositories.map((repo) => {
           const active = selectedRepoRoot === repo.rootPath
@@ -72,6 +78,9 @@ export function TaskFolderRepoFilterBar({
         variant="ghost"
         size="icon-xs"
         onClick={onRefresh}
+        disabled={refreshAside}
+        aria-hidden={refreshAside || undefined}
+        className={refreshAside ? 'invisible' : undefined}
         aria-label={t('sourceControl.multiRepo.refresh', 'Refresh repositories')}
       >
         <RefreshCw className="size-3" />

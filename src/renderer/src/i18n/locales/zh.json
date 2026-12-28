@@ -535,7 +535,8 @@
         "optionNative": "原生模式",
         "optionNativeTooltip": "对于拒绝清理身份的站点，保留 Electron 的内置身份",
         "restartRequired": "需要重启",
-        "unavailable": "浏览器身份不可用"
+        "unavailable": "浏览器身份不可用",
+        "changeFailed": "无法更改浏览器标识。请重试。"
       },
       "sitePermissions": {
         "allow": "允许",
@@ -2161,7 +2162,8 @@
         "pick": "选择要使用这台电脑账号的智能体。",
         "serveInstead": "改由 Knotport 提供",
         "skipped": "已跳过：{{agent}} 已有自己的“{{name}}”",
-        "willSee": "它能看到的内容"
+        "willSee": "它能看到的内容",
+        "failed": "无法将 Knotport 添加到 {{agent}}。"
       },
       "cloud": {
         "detail": "Claude 云端连接器",
@@ -13256,7 +13258,10 @@
           "allowAccess": "允许访问",
           "noMicrophoneFound": "未找到麦克风，请连接麦克风后重试",
           "openedSystemSettings": "已打开 macOS“隐私与安全性”设置，请授予麦克风访问权限后重试",
-          "permissionDenied": "麦克风访问被阻止，请在系统设置中授予权限后重试"
+          "permissionDenied": "麦克风访问被阻止，请在系统设置中授予权限后重试",
+          "inUse": "可能有其他应用正在使用此麦克风。请关闭该应用后再试。",
+          "unavailableNow": "此麦克风已不可用。请选择其他麦克风后再试。",
+          "couldNotUse": "Knotport 无法使用此麦克风。请确认已连接且未被占用，然后再试。"
         },
         "GlobalWorktreeVisibilitySourcesSetting": {
           "saveFailed": "无法保存可见性默认值",
@@ -22800,7 +22805,8 @@
           "listening": "{{model}} 也在听…",
           "heardLabel": "{{model}} 听到的内容",
           "heardNothing": "没有听到任何词，请大声一点",
-          "heardFailed": "{{model}} 无法转写这段录音"
+          "heardFailed": "{{model}} 无法转写这段录音",
+          "failedTitle": "未能启动麦克风测试"
         },
         "pageDescription": "在任意面板中用说话代替打字",
         "mode": {
@@ -25144,6 +25150,12 @@
       "switchedIn": "在 {{workspace}} 中",
       "thisComputer": "此电脑",
       "updateHost": "请在 {{host}} 上更新 Knotport，以便从这里切换分支"
+    },
+    "multiRepo": {
+      "commitFailed": "无法提交 {{name}}",
+      "pushFailed": "无法推送 {{name}}",
+      "batchCommitFailed": "部分仓库无法提交",
+      "batchPushFailed": "部分仓库无法推送"
     }
   },
   "rendererRecovery": {
@@ -34457,7 +34469,8 @@
       "portForwardRetryFailed": "无法重新启动此端口转发。",
       "portForwardRemoveFailed": "无法移除此已保存的端口转发。",
       "diffNoun": "此差异",
-      "repositoryNoun": "此仓库"
+      "diffLoadFailed": "无法加载此差异",
+      "thisComputer": "此电脑"
     },
     "settings": {
       "accountsLoadFailed": "无法加载账号",
@@ -34535,7 +34548,8 @@
     "start": {
       "loadingBots": "正在加载 bot",
       "noBots": "还没有 bot"
-    }
+    },
+    "tryAgainLater": "请稍后再试。"
   },
   "web": {
     "connect": {

@@ -1,20 +1,23 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BotMemoryHistory } from './bots/BotMemoryHistory'
 import { WorkspaceCleanupActivitySection } from './workspace-cleanup/workspace-cleanup-activity-section'
 import { RuntimeAccessGrantList } from './runtime-environments/pairing/RuntimeAccessGrantList'
 import { ExternalAgentsGroup } from './integrations/ExternalAgentsGroup'
 import type { ExternalAgentsState } from './integrations/use-external-agents'
-import {
-  microphoneAccessErrorDetails,
-  microphoneAccessErrorMessage
-} from './voice/voice-microphone-access-errors'
+import { microphoneAccessErrorMessage } from './voice/voice-microphone-access-errors'
+import { VoiceMicrophoneTestPanel } from './voice/VoiceMicrophoneTestPanel'
+import { BrowserUserAgentSetting } from './browser/BrowserUserAgentSetting'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAccountsPaneRoster } from './accounts/use-accounts-pane-roster'
 import * as providerAccountsClient from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { toast } from 'sonner'
 
 describe('Settings empty, loading, and failure states', () => {
+  afterEach(() => {
+    cleanup()
+  })
   it('shows skeleton while BotMemoryHistory loads, surfaces failure with retry, and settles to No changes yet', async () => {
     let failFirst = true
     const load = vi.fn(async () => {
@@ -126,21 +129,89 @@ describe('Settings empty, loading, and failure states', () => {
     expect(onAttach).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps raw microphone DOMException text out of the description and puts redacted detail in Details', () => {
-    const err = new Error('Audio device busy token=sk-reviewfake0123456789abcdefXYZ')
-    err.name = 'NotReadableError'
-    const description = microphoneAccessErrorMessage(err)
-    const details = microphoneAccessErrorDetails(err)
-    expect(description).toBe('Nothing was lost; try again in a moment.')
-    expect(description).not.toContain('Audio device busy')
-    expect(description).not.toContain('sk-reviewfake')
-    expect(details).toContain('Audio device busy')
-    expect(details).not.toContain('sk-reviewfake0123456789abcdefXYZ')
+  it('maps microphone DOMException names to plain words and keeps the raw text off the Test panel', () => {
+    const inUseErr = new Error('Audio device busy token=sk-reviewfake0123456789abcdefXYZ')
+    inUseErr.name = 'NotReadableError'
+    expect(microphoneAccessErrorMessage(inUseErr)).toBe(
+      'Another app may be using this microphone. Close it, then try again.'
+    )
+
+    const trackStartErr = new Error('Track start failed')
+    trackStartErr.name = 'TrackStartError'
+    expect(microphoneAccessErrorMessage(trackStartErr)).toBe(
+      'Another app may be using this microphone. Close it, then try again.'
+    )
+
+    const overconstrainedErr = new Error('Device unplugged')
+    overconstrainedErr.name = 'OverconstrainedError'
+    expect(microphoneAccessErrorMessage(overconstrainedErr)).toBe(
+      'This microphone is no longer available. Pick another one, then try again.'
+    )
+
+    const unknownErr = new Error('Unexpected abort')
+    unknownErr.name = 'AbortError'
+    expect(microphoneAccessErrorMessage(unknownErr)).toBe(
+      'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
+    )
 
     const denied = new Error('Permission denied by OS')
     denied.name = 'NotAllowedError'
     expect(microphoneAccessErrorMessage(denied)).toContain('Microphone access is blocked')
-    expect(microphoneAccessErrorDetails(denied)).toBeNull()
+
+    render(
+      <VoiceMicrophoneTestPanel
+        phase={{ kind: 'failed', error: inUseErr }}
+        heard={null}
+        level={0}
+        modelLabel={undefined}
+        microphoneError={microphoneAccessErrorMessage}
+        onStop={() => undefined}
+        onSkip={() => undefined}
+        onPlayAgain={() => undefined}
+        onTestAgain={() => undefined}
+      />
+    )
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Another app may be using this microphone. Close it, then try again.'
+    )
+    expect(screen.queryByText(/Audio device busy|sk-reviewfake/)).toBeNull()
+  })
+
+  it('shows a subject sentence with redacted Details when changing browser identity fails', async () => {
+    const prevApi = Reflect.get(window, 'api')
+    Reflect.set(window, 'api', {
+      browser: {
+        identityGet: vi.fn(async () => ({
+          identity: { configuredMode: 'clean', restartRequired: false },
+          migrationNotice: null
+        })),
+        identitySet: vi.fn(async () => ({
+          ok: false as const,
+          error: {
+            code: 'browser_identity_write_failed',
+            message: 'ENOSPC: no space left token=sk-reviewfake0123456789abcdefXYZ'
+          }
+        }))
+      }
+    })
+    try {
+      render(
+        <TooltipProvider>
+          <BrowserUserAgentSetting />
+        </TooltipProvider>
+      )
+      const nativeOption = await screen.findByRole('radio', { name: 'Native' })
+      fireEvent.click(nativeOption)
+      expect(
+        await screen.findByText('Couldn’t change the browser identity. Try again.')
+      ).toBeTruthy()
+      expect(screen.queryByText(/ENOSPC|sk-reviewfake/)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+      expect(screen.getByText(/ENOSPC: no space left/)).toBeTruthy()
+      expect(screen.queryByText(/sk-reviewfake0123456789abcdefXYZ/)).toBeNull()
+    } finally {
+      Reflect.set(window, 'api', prevApi)
+    }
   })
 
   it('keeps loaded accounts visible when a post-reorder reload fails and only resets hasSnapshot on scope change', () => {

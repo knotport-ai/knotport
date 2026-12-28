@@ -9,6 +9,7 @@ import { AiVaultLoadErrorState } from './ai-vault/panel/AiVaultLoadErrorState'
 import { CompareUnavailable } from './source-control/sync/compare-summary'
 import { SourceControlBranchContextRow } from './source-control/panel/branch-context-row'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { i18n } from '@/i18n/i18n'
 
 describe('Right sidebar empty, loading, and failure states', () => {
   afterEach(() => {
@@ -276,5 +277,46 @@ describe('Right sidebar empty, loading, and failure states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change Base Ref' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(onChangeBaseRef).toHaveBeenCalledTimes(2)
+  })
+
+  it('uses lowercase mid-sentence fallback host labels in English and capitalizes sentence-initial Turkish fallbacks without changing host ids', async () => {
+    const prevLang = i18n.language
+    try {
+      const { rerender } = render(
+        <PortScanErrorCard
+          hostLabel="this computer"
+          hostLabelIsFallback
+          reason="lsof failed"
+          refreshing={false}
+          onRetry={() => undefined}
+        />
+      )
+      expect(screen.getByText('Couldn’t scan ports on this computer')).toBeTruthy()
+
+      await i18n.changeLanguage('tr')
+      rerender(
+        <PortScanErrorCard
+          hostLabel="bu bilgisayar"
+          hostLabelIsFallback
+          reason="lsof failed"
+          refreshing={false}
+          onRetry={() => undefined}
+        />
+      )
+      expect(screen.getByText('Bu bilgisayar üzerindeki portlar taranamadı')).toBeTruthy()
+
+      rerender(
+        <PortScanErrorCard
+          hostLabel="dev-box"
+          hostLabelIsFallback={false}
+          reason="lsof failed"
+          refreshing={false}
+          onRetry={() => undefined}
+        />
+      )
+      expect(screen.getByText('dev-box üzerindeki portlar taranamadı')).toBeTruthy()
+    } finally {
+      await i18n.changeLanguage(prevLang)
+    }
   })
 })

@@ -8,12 +8,12 @@ export function BotGroupTranscriptLoadState({
   loading,
   onRetry
 }: {
-  error: string | null
+  error: unknown
   loading: boolean
   onRetry: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  if (error) {
+  if (error != null && error !== '') {
     const failure = describeLoadFailure(error, t('emptyState.bots.groupNoun', 'this group'), t, {
       title: t('emptyState.bots.groupLoadFailed', 'Couldn’t load this group'),
       genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')

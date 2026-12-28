@@ -97,7 +97,7 @@ describe('a scan that fails', () => {
     visit()
     await scans[0].fail(new Error('Audio service stopped.'))
     expect(screen.getByRole('alert').textContent).toBe(
-      'Could not open the microphone. Audio service stopped.'
+      'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
     )
     expect(request()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -124,7 +124,9 @@ describe('a scan that fails', () => {
     Reflect.deleteProperty(navigator, 'mediaDevices')
     visit()
     await settle()
-    expect(screen.getByRole('alert').textContent).toBe('Could not open the microphone.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
+    )
     expect(request()).toBeNull()
   })
 })

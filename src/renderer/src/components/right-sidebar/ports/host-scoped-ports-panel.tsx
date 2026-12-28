@@ -129,10 +129,9 @@ export function HostScopedPortsPanel({
   const normalizedHostId = normalizeExecutionHostId(host.executionHostId)
   const sshEnvironmentId =
     host.route.target.kind === 'environment' ? host.route.target.environmentId : null
-  const hostLabel = useAppStore((s) => {
-    const fallbackLabel = t('emptyState.rightSidebar.thisHost', 'this host')
+  const resolvedHostLabel = useAppStore((s) => {
     if (!normalizedHostId) {
-      return fallbackLabel
+      return null
     }
     const label = selectExecutionHostDisplayLabel(s, normalizedHostId, {
       sshEnvironmentId,
@@ -144,10 +143,12 @@ export function HostScopedPortsPanel({
       label === normalizedHostId ||
       (parsedHost?.kind === 'ssh' && label === parsedHost.targetId)
     ) {
-      return fallbackLabel
+      return null
     }
     return label
   })
+  const hostLabel = resolvedHostLabel ?? t('emptyState.rightSidebar.thisHost', 'this host')
+  const hostLabelIsFallback = resolvedHostLabel === null
 
   return (
     <div className="flex flex-col h-full overflow-y-auto scrollbar-sleek">
@@ -178,6 +179,7 @@ export function HostScopedPortsPanel({
       {scan?.unavailableReason ? (
         <PortScanErrorCard
           hostLabel={hostLabel}
+          hostLabelIsFallback={hostLabelIsFallback}
           reason={scan.unavailableReason}
           unsupportedCode={scan.unsupportedCode}
           refreshing={refreshing}

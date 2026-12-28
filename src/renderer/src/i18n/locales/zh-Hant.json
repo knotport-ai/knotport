@@ -1293,7 +1293,8 @@
         "optionNative": "原生",
         "optionNativeTooltip": "針對拒絕精簡識別設定的網站，保留 Electron 內建的識別設定。",
         "restartRequired": "需要重新啟動",
-        "unavailable": "無法使用瀏覽器識別設定。"
+        "unavailable": "無法使用瀏覽器識別設定。",
+        "changeFailed": "無法變更瀏覽器識別資訊。請重試。"
       },
       "sitePermissions": {
         "allow": "允許",
@@ -2913,7 +2914,8 @@
         "pick": "選擇要使用這台電腦帳號的代理程式。",
         "serveInstead": "改由 Knotport 提供",
         "skipped": "已略過：{{agent}} 已有自己的「{{name}}」",
-        "willSee": "它能看到的內容"
+        "willSee": "它能看到的內容",
+        "failed": "無法將 Knotport 加入 {{agent}}。"
       },
       "cloud": {
         "detail": "Claude 雲端連接器",
@@ -13958,7 +13960,10 @@
           "allowAccess": "允許存取",
           "noMicrophoneFound": "沒有找到麥克風。請接上麥克風，然後重試。",
           "openedSystemSettings": "已開啟 macOS 的「隱私權與安全性」。授予麥克風存取權限，然後再試一次。",
-          "permissionDenied": "麥克風存取遭到封鎖。請在系統設定中允許麥克風存取，然後重試。"
+          "permissionDenied": "麥克風存取遭到封鎖。請在系統設定中允許麥克風存取，然後重試。",
+          "inUse": "可能有其他應用程式正在使用此麥克風。請關閉該應用程式後再試。",
+          "unavailableNow": "此麥克風已無法使用。請選擇其他麥克風後再試。",
+          "couldNotUse": "Knotport 無法使用此麥克風。請確認已連線且未被佔用，然後再試。"
         },
         "TerminalTccAttributionNotice": {
           "body": "終端機常駐程式是由已不存在的 Knotport 安裝副本啟動的，因此 macOS 無法將其命令歸屬於 Knotport —「輔助使用」和「自動化」的授權會被忽略，且不會顯示提示（osascript 執行失敗，錯誤碼為 -25211）。重新啟動常駐程式即可解決此問題；正在執行的終端機工作階段將會關閉。",
@@ -23477,7 +23482,8 @@
           "listening": "{{model}} 也在聽…",
           "heardLabel": "{{model}} 聽到的內容",
           "heardNothing": "沒有聽到任何字詞。請大聲一點。",
-          "heardFailed": "{{model}} 無法轉寫這段錄音。"
+          "heardFailed": "{{model}} 無法轉寫這段錄音。",
+          "failedTitle": "無法啟動麥克風測試"
         },
         "pageDescription": "在任何窗格中用說話取代打字。",
         "mode": {
@@ -25027,6 +25033,12 @@
       "switchedIn": "在 {{workspace}} 中",
       "thisComputer": "這台電腦",
       "updateHost": "請在 {{host}} 上更新 Knotport，以便從這裡切換分支。"
+    },
+    "multiRepo": {
+      "commitFailed": "無法提交 {{name}}",
+      "pushFailed": "無法推送 {{name}}",
+      "batchCommitFailed": "部分儲存庫無法提交",
+      "batchPushFailed": "部分儲存庫無法推送"
     }
   },
   "agentsSidebarIntro": {
@@ -33465,7 +33477,8 @@
       "portForwardRetryFailed": "無法重新啟動此連接埠轉發。",
       "portForwardRemoveFailed": "無法移除此已儲存的連接埠轉發。",
       "diffNoun": "此差異",
-      "repositoryNoun": "此儲存庫"
+      "diffLoadFailed": "無法載入此差異",
+      "thisComputer": "此電腦"
     },
     "settings": {
       "accountsLoadFailed": "無法載入帳號",
@@ -33543,7 +33556,8 @@
     "start": {
       "loadingBots": "正在載入機器人",
       "noBots": "還沒有機器人"
-    }
+    },
+    "tryAgainLater": "請稍後再試。"
   },
   "web": {
     "connect": {

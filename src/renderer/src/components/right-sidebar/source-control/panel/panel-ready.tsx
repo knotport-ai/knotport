@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { SourceControlBranchPicker } from '../branches/SourceControlBranchPicker'
 import { BulkActionBar } from '../commit/bulk-action-bar'
 import {
@@ -101,6 +102,15 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     onFilterExpandedChange: setFilterExpanded
   }
 
+  const [taskFolderAnchorMounted, setTaskFolderAnchorMounted] = useState(false)
+  const isMultiRepoTaskFolder = Boolean(
+    props.activeWorktree.taskFolderRoot &&
+    (props.activeWorktree.taskFolderMembers?.length ?? 0) > 1 &&
+    (!props.activeWorktree.hostId || props.activeWorktree.hostId === 'local')
+  )
+  // Only suppress the header status line when SourceControlPanelContent (which owns CompareUnavailable) is mounted.
+  const compareContentMounted = !isMultiRepoTaskFolder || taskFolderAnchorMounted
+
   // Sits under the commit composer, so it renders inside the scrolling content.
   const fileListHeader = isGitHistoryVisible ? (
     <SourceControlChangeScopeBar
@@ -169,6 +179,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           }
           toolsInFileListHeader={isGitHistoryVisible}
           hideCompareUnavailableStatus={
+            compareContentMounted &&
             model.changeScope.kind === 'all' &&
             shouldShowSourceControlCompareUnavailableCard(
               branchSummary,
@@ -210,15 +221,14 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             projectId={props.activeWorktree.projectId}
             hostId={props.activeWorktree.hostId}
           />
-          {props.activeWorktree.taskFolderRoot &&
-          (props.activeWorktree.taskFolderMembers?.length ?? 0) > 1 &&
-          (!props.activeWorktree.hostId || props.activeWorktree.hostId === 'local') ? (
+          {isMultiRepoTaskFolder && props.activeWorktree.taskFolderRoot ? (
             <TaskFolderUnifiedSourceControl
               key={props.activeWorktree.id}
               worktreeId={props.activeWorktree.id}
               taskFolderRoot={props.activeWorktree.taskFolderRoot}
               members={props.activeWorktree.taskFolderMembers ?? []}
               anchorCheckoutPath={worktreePath}
+              onAnchorMountedChange={setTaskFolderAnchorMounted}
               anchorContent={
                 <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
               }

@@ -407,7 +407,8 @@
         "optionNative": "Nativo",
         "optionNativeTooltip": "Mantiene la identidad incorporada de Electron para los sitios que rechazan la identidad limpiada.",
         "restartRequired": "Se requiere un reinicio",
-        "unavailable": "La identidad del navegador no está disponible."
+        "unavailable": "La identidad del navegador no está disponible.",
+        "changeFailed": "No se pudo cambiar la identidad del navegador. Inténtalo de nuevo."
       },
       "sitePermissions": {
         "allow": "Permitir",
@@ -1897,6 +1898,11 @@
     },
     "taskSources": {
       "stepsDone": "{{completed}} de {{total}} pasos completados"
+    },
+    "connections": {
+      "attach": {
+        "failed": "No se pudo añadir Knotport a {{agent}}."
+      }
     }
   },
   "menu": {
@@ -13314,7 +13320,10 @@
           "allowAccess": "Permitir acceso",
           "noMicrophoneFound": "No se encontró ningún micrófono. Conecte uno y vuelva a intentarlo.",
           "openedSystemSettings": "Se abrió Privacidad y seguridad de macOS. Concede acceso al micrófono y vuelve a intentarlo.",
-          "permissionDenied": "El acceso al micrófono está bloqueado. Concédelo en la configuración de tu sistema y vuelve a intentarlo."
+          "permissionDenied": "El acceso al micrófono está bloqueado. Concédelo en la configuración de tu sistema y vuelve a intentarlo.",
+          "inUse": "Otra aplicación puede estar usando este micrófono. Ciérrala e inténtalo de nuevo.",
+          "unavailableNow": "Este micrófono ya no está disponible. Elige otro e inténtalo de nuevo.",
+          "couldNotUse": "Knotport no pudo usar este micrófono. Comprueba que esté conectado y no esté en uso, e inténtalo de nuevo."
         },
         "EphemeralVmCleanupStopDialog": {
           "stopping": "Parada…",
@@ -22780,7 +22789,8 @@
           "listening": "{{model}} también está escuchando…",
           "heardLabel": "{{model}} entendió",
           "heardNothing": "Ninguna palabra. Prueba a hablar más alto.",
-          "heardFailed": "{{model}} no pudo transcribir la grabación."
+          "heardFailed": "{{model}} no pudo transcribir la grabación.",
+          "failedTitle": "No se inició la prueba de micrófono"
         },
         "pageDescription": "Habla en lugar de escribir en cualquier panel.",
         "mode": {
@@ -25600,6 +25610,12 @@
       "switchedIn": "En {{workspace}}",
       "thisComputer": "este equipo",
       "updateHost": "Actualiza Knotport en {{host}} para cambiar de rama desde aquí."
+    },
+    "multiRepo": {
+      "commitFailed": "No se pudo confirmar {{name}}",
+      "pushFailed": "No se pudo enviar {{name}}",
+      "batchCommitFailed": "No se pudieron confirmar algunos repositorios",
+      "batchPushFailed": "No se pudieron enviar algunos repositorios"
     }
   },
   "aiVault": {
@@ -32828,7 +32844,8 @@
       "portForwardRetryFailed": "No se pudo reiniciar este reenvío de puerto.",
       "portForwardRemoveFailed": "No se pudo eliminar este reenvío de puerto guardado.",
       "diffNoun": "este diff",
-      "repositoryNoun": "este repositorio"
+      "diffLoadFailed": "No se pudo cargar este diff",
+      "thisComputer": "esta computadora"
     },
     "settings": {
       "accountsLoadFailed": "No se pudieron cargar las cuentas",
@@ -32906,7 +32923,8 @@
     "start": {
       "loadingBots": "Cargando bots",
       "noBots": "Aún no hay bots"
-    }
+    },
+    "tryAgainLater": "Inténtalo de nuevo en un momento."
   },
   "web": {
     "connect": {

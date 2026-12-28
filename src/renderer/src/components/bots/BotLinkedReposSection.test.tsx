@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import * as botGroupRpc from '@/lib/bot-group-rpc'
 import * as botUpdate from './bot-update-reporting'
@@ -215,4 +217,29 @@ it('links and unlinks repositories on Bots and Groups without showing ~ local pa
     revision: 2,
     linkedRepoIds: ['repo-b']
   })
+})
+
+it('shows coded bot-host refusals via botErrorMessage when linking or unlinking fails', async () => {
+  const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
+  vi.spyOn(botUpdate, 'updateBotReporting').mockRejectedValue(
+    new RuntimeRpcCallError({
+      id: 'req-bot-1',
+      ok: false,
+      error: {
+        code: 'invalid_argument',
+        message: 'This bot cannot unlink repositories right now.'
+      }
+    })
+  )
+  useAppStore.setState({ repos: [repoA] })
+  render(
+    <TooltipProvider>
+      <BotLinkedReposSection bot={{ ...baseBot, skillProjects: [repoA.id] }} />
+    </TooltipProvider>
+  )
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink repository' }))
+    await Promise.resolve()
+  })
+  expect(toastErrorSpy).toHaveBeenCalledWith('This bot cannot unlink repositories right now.')
 })

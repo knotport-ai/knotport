@@ -822,7 +822,8 @@
         "optionNative": "Indigène",
         "optionNativeTooltip": "Conserve l'identité intégrée d'Electron pour les sites qui rejettent l'identité nettoyée.",
         "restartRequired": "Redémarrage requis",
-        "unavailable": "L'identité du navigateur n'est pas disponible."
+        "unavailable": "L'identité du navigateur n'est pas disponible.",
+        "changeFailed": "Impossible de modifier l’identité du navigateur. Réessayez."
       },
       "sitePermissions": {
         "allow": "Autoriser",
@@ -2312,6 +2313,11 @@
     },
     "taskSources": {
       "stepsDone": "{{completed}} étapes sur {{total}} terminées"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Impossible d’ajouter Knotport à {{agent}}."
+      }
     }
   },
   "menu": {
@@ -13468,7 +13474,10 @@
           "allowAccess": "Autoriser l'accès",
           "noMicrophoneFound": "Aucun microphone n'a été trouvé. Connectez-en un, puis réessayez.",
           "openedSystemSettings": "Ouverture de la confidentialité et de la sécurité de macOS. Accordez l’accès au microphone, puis réessayez.",
-          "permissionDenied": "L'accès au microphone est bloqué. Accordez-le dans les paramètres de votre système, puis réessayez."
+          "permissionDenied": "L'accès au microphone est bloqué. Accordez-le dans les paramètres de votre système, puis réessayez.",
+          "inUse": "Une autre application utilise peut-être ce micro. Fermez-la, puis réessayez.",
+          "unavailableNow": "Ce micro n’est plus disponible. Choisissez-en un autre, puis réessayez.",
+          "couldNotUse": "Knotport n’a pas pu utiliser ce micro. Vérifiez qu’il est connecté et libre, puis réessayez."
         },
         "TerminalTccAttributionNotice": {
           "body": "Le daemon du terminal a été démarré par une installation d'Knotport qui n'existe plus, donc macOS ne peut pas attribuer ses commandes à Knotport — les autorisations Accessibilité et Automatisation sont ignorées silencieusement (osascript échoue avec l'erreur -25211). Redémarrer le daemon corrige le problème ; les sessions de terminal en cours seront fermées.",
@@ -23272,7 +23281,8 @@
           "listening": "{{model}} écoute aussi…",
           "heardLabel": "{{model}} a entendu",
           "heardNothing": "Aucun mot. Essayez de parler plus fort.",
-          "heardFailed": "{{model}} n’a pas pu transcrire l’enregistrement."
+          "heardFailed": "{{model}} n’a pas pu transcrire l’enregistrement.",
+          "failedTitle": "Le test du micro n’a pas démarré"
         },
         "pageDescription": "Parlez au lieu de taper, dans n’importe quel volet.",
         "mode": {
@@ -24939,6 +24949,12 @@
       "switchedIn": "Dans {{workspace}}",
       "thisComputer": "cet ordinateur",
       "updateHost": "Mettez à jour Knotport sur {{host}} pour changer de branche d’ici."
+    },
+    "multiRepo": {
+      "commitFailed": "Impossible de valider {{name}}",
+      "pushFailed": "Impossible de pousser {{name}}",
+      "batchCommitFailed": "Impossible de valider certains dépôts",
+      "batchPushFailed": "Impossible de pousser certains dépôts"
     }
   },
   "agentsSidebarIntro": {
@@ -32818,7 +32834,8 @@
       "portForwardRetryFailed": "Impossible de redémarrer cette redirection de port.",
       "portForwardRemoveFailed": "Impossible de supprimer cette redirection de port enregistrée.",
       "diffNoun": "ce diff",
-      "repositoryNoun": "ce dépôt"
+      "diffLoadFailed": "Impossible de charger ce diff",
+      "thisComputer": "cet ordinateur"
     },
     "settings": {
       "accountsLoadFailed": "Impossible de charger les comptes",
@@ -32896,7 +32913,8 @@
     "start": {
       "loadingBots": "Chargement des bots",
       "noBots": "Aucun bot pour le moment"
-    }
+    },
+    "tryAgainLater": "Réessayez dans un instant."
   },
   "web": {
     "connect": {

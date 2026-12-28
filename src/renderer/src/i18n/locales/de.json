@@ -1197,7 +1197,8 @@
         "optionNative": "Nativ",
         "optionNativeTooltip": "Behält die integrierte Electron-Identität für Websites bei, die die bereinigte Identität ablehnen.",
         "restartRequired": "Neustart erforderlich",
-        "unavailable": "Die Browser-Identität ist nicht verfügbar."
+        "unavailable": "Die Browser-Identität ist nicht verfügbar.",
+        "changeFailed": "Die Browser-Identität konnte nicht geändert werden. Versuche es erneut."
       },
       "sitePermissions": {
         "allow": "Zulassen",
@@ -2663,6 +2664,11 @@
     },
     "taskSources": {
       "stepsDone": "{{completed}} von {{total}} Schritten erledigt"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Knotport konnte {{agent}} nicht hinzugefügt werden."
+      }
     }
   },
   "menu": {
@@ -13653,7 +13659,10 @@
           "allowAccess": "Zugriff erlauben",
           "noMicrophoneFound": "Kein Mikrofon gefunden. Ein Mikrofon anschließen und erneut versuchen.",
           "openedSystemSettings": "„Privacy & Security“ von macOS wurde geöffnet. Mikrofonzugriff gewähren und erneut versuchen.",
-          "permissionDenied": "Der Mikrofonzugriff ist blockiert. In den Systemeinstellungen gewähren und erneut versuchen."
+          "permissionDenied": "Der Mikrofonzugriff ist blockiert. In den Systemeinstellungen gewähren und erneut versuchen.",
+          "inUse": "Eine andere App verwendet dieses Mikrofon möglicherweise. Schließe sie und versuche es erneut.",
+          "unavailableNow": "Dieses Mikrofon ist nicht mehr verfügbar. Wähle ein anderes und versuche es erneut.",
+          "couldNotUse": "Knotport konnte dieses Mikrofon nicht verwenden. Prüfe, ob es verbunden und nicht belegt ist, und versuche es erneut."
         },
         "TerminalTccAttributionNotice": {
           "body": "Der Terminal-Daemon wurde von einer nicht mehr vorhandenen Knotport-Installation gestartet. Deshalb kann macOS seine Befehle nicht Knotport zuordnen – Berechtigungen für Accessibility und Automation werden ohne Meldung ignoriert (osascript schlägt mit Fehler -25211 fehl). Ein Neustart des Daemons behebt das Problem; laufende Terminal-Sitzungen werden geschlossen.",
@@ -23295,7 +23304,8 @@
           "listening": "{{model}} hört ebenfalls zu…",
           "heardLabel": "{{model}} hat verstanden",
           "heardNothing": "Keine Wörter. Sprich lauter.",
-          "heardFailed": "{{model}} konnte die Aufnahme nicht transkribieren."
+          "heardFailed": "{{model}} konnte die Aufnahme nicht transkribieren.",
+          "failedTitle": "Der Mikrofontest wurde nicht gestartet"
         },
         "pageDescription": "Sprechen statt tippen, in jedem Bereich.",
         "mode": {
@@ -24565,6 +24575,12 @@
       "switchedIn": "In {{workspace}}",
       "thisComputer": "diesem Computer",
       "updateHost": "Aktualisiere Knotport auf {{host}}, um von hier aus Branches zu wechseln."
+    },
+    "multiRepo": {
+      "commitFailed": "Commit für {{name}} fehlgeschlagen",
+      "pushFailed": "Push für {{name}} fehlgeschlagen",
+      "batchCommitFailed": "Einige Repositories konnten nicht committet werden",
+      "batchPushFailed": "Einige Repositories konnten nicht gepusht werden"
     }
   },
   "agentsSidebarIntro": {
@@ -32306,7 +32322,8 @@
       "portForwardRetryFailed": "Diese Portweiterleitung konnte nicht neu gestartet werden.",
       "portForwardRemoveFailed": "Diese gespeicherte Portweiterleitung konnte nicht entfernt werden.",
       "diffNoun": "diesen Diff",
-      "repositoryNoun": "dieses Repository"
+      "diffLoadFailed": "Dieser Diff konnte nicht geladen werden",
+      "thisComputer": "diesem Computer"
     },
     "settings": {
       "accountsLoadFailed": "Konten konnten nicht geladen werden",
@@ -32384,7 +32401,8 @@
     "start": {
       "loadingBots": "Bots werden geladen",
       "noBots": "Noch keine Bots"
-    }
+    },
+    "tryAgainLater": "Versuche es in einem Moment erneut."
   },
   "web": {
     "connect": {

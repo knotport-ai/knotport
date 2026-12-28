@@ -407,7 +407,8 @@
         "optionNative": "네이티브",
         "optionNativeTooltip": "정리된 ID를 거부하는 사이트에 대해 Electron의 내장 ID를 유지합니다.",
         "restartRequired": "다시 시작해야 함",
-        "unavailable": "브라우저 ID를 사용할 수 없습니다."
+        "unavailable": "브라우저 ID를 사용할 수 없습니다.",
+        "changeFailed": "브라우저 식별 정보를 변경할 수 없습니다. 다시 시도하세요."
       },
       "sitePermissions": {
         "allow": "허용",
@@ -1864,6 +1865,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}}단계 중 {{completed}}단계 완료"
+    },
+    "connections": {
+      "attach": {
+        "failed": "{{agent}}에 Knotport를 추가할 수 없습니다."
+      }
     }
   },
   "menu": {
@@ -12972,7 +12978,10 @@
           "allowAccess": "액세스 허용",
           "noMicrophoneFound": "마이크를 찾을 수 없습니다. 하나를 연결한 후 다시 시도해 보세요.",
           "openedSystemSettings": "macOS 개인 정보 보호 및 보안을 열었습니다. 마이크 액세스 권한을 부여한 후 다시 시도하세요.",
-          "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요."
+          "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요.",
+          "inUse": "다른 앱이 이 마이크를 사용 중일 수 있습니다. 해당 앱을 닫고 다시 시도하세요.",
+          "unavailableNow": "이 마이크를 더 이상 사용할 수 없습니다. 다른 마이크를 선택한 후 다시 시도하세요.",
+          "couldNotUse": "Knotport가 이 마이크를 사용할 수 없습니다. 연결되어 있고 사용 중이 아닌지 확인한 후 다시 시도하세요."
         },
         "TerminalTccAttributionNotice": {
           "body": "터미널 데몬은 더 이상 존재하지 않는 Knotport 설치에 의해 시작되었으므로 macOS는 해당 명령을 Knotport에 귀속시킬 수 없습니다. 접근성 및 자동화 부여는 자동으로 무시됩니다(osascript는 오류 -25211로 실패함). 데몬을 다시 시작하면 이 문제가 해결됩니다. 실행 중인 터미널 세션이 닫힙니다.",
@@ -22490,7 +22499,8 @@
           "listening": "{{model}}도 듣고 있습니다…",
           "heardLabel": "{{model}}이(가) 들은 내용",
           "heardNothing": "들린 말이 없습니다. 더 크게 말해 보세요.",
-          "heardFailed": "{{model}}이(가) 녹음을 받아쓰지 못했습니다."
+          "heardFailed": "{{model}}이(가) 녹음을 받아쓰지 못했습니다.",
+          "failedTitle": "마이크 테스트를 시작하지 못했습니다"
         },
         "pageDescription": "어느 창에서든 입력 대신 말하세요.",
         "mode": {
@@ -24523,6 +24533,12 @@
       "switchedIn": "{{workspace}}에서",
       "thisComputer": "이 컴퓨터",
       "updateHost": "여기서 브랜치를 전환하려면 {{host}}의 Knotport를 업데이트하세요."
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} 커밋에 실패했습니다",
+      "pushFailed": "{{name}} 푸시에 실패했습니다",
+      "batchCommitFailed": "일부 저장소를 커밋하지 못했습니다",
+      "batchPushFailed": "일부 저장소를 푸시하지 못했습니다"
     }
   },
   "rendererRecovery": {
@@ -32651,7 +32667,8 @@
       "portForwardRetryFailed": "이 포트 포워딩을 다시 시작할 수 없습니다.",
       "portForwardRemoveFailed": "저장된 이 포트 포워딩을 제거할 수 없습니다.",
       "diffNoun": "이 diff",
-      "repositoryNoun": "이 저장소"
+      "diffLoadFailed": "이 diff를 불러올 수 없습니다",
+      "thisComputer": "이 컴퓨터"
     },
     "settings": {
       "accountsLoadFailed": "계정을 불러올 수 없습니다",
@@ -32729,7 +32746,8 @@
     "start": {
       "loadingBots": "봇 불러오는 중",
       "noBots": "아직 봇이 없습니다"
-    }
+    },
+    "tryAgainLater": "잠시 후 다시 시도하세요."
   },
   "web": {
     "connect": {

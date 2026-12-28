@@ -109,12 +109,21 @@ function requireWorkspacePortScanResult(value: unknown): WorkspacePortScanResult
       typeof value.unavailableReason !== 'string') ||
     ('unsupportedCode' in value &&
       value.unsupportedCode !== undefined &&
-      (typeof value.unsupportedCode !== 'string' ||
-        !WORKSPACE_PORT_UNSUPPORTED_CODES.has(value.unsupportedCode)))
+      typeof value.unsupportedCode !== 'string')
   ) {
     throw new Error('Workspace port scan returned an invalid response.')
   }
-  return value as unknown as WorkspacePortScanResult
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every field of WorkspacePortScanResult is validated above.
+  const scan = value as unknown as WorkspacePortScanResult
+  // Drop unknown unsupportedCode values from newer servers rather than rejecting the whole scan.
+  if (
+    typeof value.unsupportedCode === 'string' &&
+    !WORKSPACE_PORT_UNSUPPORTED_CODES.has(value.unsupportedCode)
+  ) {
+    const { unsupportedCode: _ignored, ...rest } = scan
+    return rest
+  }
+  return scan
 }
 
 export async function runWorkspacePortScanForTarget(
