@@ -1,3 +1,5 @@
+import { readRichChatSelection } from '../../../../../shared/native-chat/copy/rich-copy-selection'
+import type { RichCopyContent } from '../../../../../shared/native-chat/copy/rich-copy-document'
 import {
   nativeChatSelectionText,
   selectionContentBelongsToRoot,
@@ -17,4 +19,10 @@ export function readNativeChatTranscriptSelection(root: HTMLElement): string {
     return ''
   }
   return nativeChatSelectionText(selection, transcript)
+}
+
+/** The same selection in both formats, or null where only its text can be copied. */
+export function readRichTranscriptSelection(root: HTMLElement | null): RichCopyContent | null {
+  const transcript = root?.querySelector(TRANSCRIPT_SELECTOR)
+  return transcript ? readRichChatSelection(window.getSelection(), transcript) : null
 }

@@ -13,9 +13,9 @@ import {
 import {
   MARKDOWN_TABLE_CELL_COMPONENTS,
   MarkdownList,
-  MarkdownListItem,
-  markdownNodeDirection
+  MarkdownListItem
 } from './markdown-text-direction'
+import { markdownNodeDirection } from '../../../../shared/markdown/markdown-text-direction'
 import {
   handleMarkdownAnchorAuxClick,
   handleMarkdownAnchorClick,

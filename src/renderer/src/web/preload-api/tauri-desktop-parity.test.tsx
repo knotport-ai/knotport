@@ -180,6 +180,15 @@ describe('Tauri desktop preload & UI parity', () => {
     unsubSettings()
   })
 
+  it('writes the words of a formatted copy through the native clipboard, which takes no HTML', async () => {
+    const { transport, invoke } = installMockTauriWindow(() => undefined)
+    const ui = createWebUiApi(transport)
+    await ui.writeClipboardRichText({ text: '1. One', html: '<ol><li>One</li></ol>' })
+    expect(invoke.mock.calls.filter(([cmd]) => cmd.startsWith('clipboard_'))).toEqual([
+      ['clipboard_write_text', { text: '1. One' }]
+    ])
+  })
+
   it('renders Update all for multiple runnable CLIs and wraps manual commands without break-all', () => {
     const groups: AgentCliUpdateGroup[] = [
       {

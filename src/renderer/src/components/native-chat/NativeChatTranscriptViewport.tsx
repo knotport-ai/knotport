@@ -1,5 +1,6 @@
 import type { ClipboardEvent, HTMLAttributes, ReactNode, Ref } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { copyRichChatSelection } from '../../../../shared/native-chat/copy/rich-copy-selection'
 import { copyNativeChatSelection } from '../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { NativeChatJumpToLatest } from './viewport/scroll/NativeChatJumpToLatest'
 import {
@@ -13,9 +14,17 @@ import {
   type NativeChatToolRunScroll
 } from './viewport/scroll/native-chat-transcript-scroll-context'
 
+function transcriptOf(event: ClipboardEvent<HTMLDivElement>): Element {
+  return event.currentTarget.querySelector('[data-native-chat-scroll]') ?? event.currentTarget
+}
+
+/** Asked before a message's own copy handler; what it declines goes on to them as it always has. */
+function copyTranscriptSelectionInBothFormats(event: ClipboardEvent<HTMLDivElement>): void {
+  copyRichChatSelection(event, transcriptOf(event))
+}
+
 function copyNativeChatTranscriptSelection(event: ClipboardEvent<HTMLDivElement>): void {
-  const scroller = event.currentTarget.querySelector('[data-native-chat-scroll]')
-  copyNativeChatSelection(event, scroller ?? event.currentTarget)
+  copyNativeChatSelection(event, transcriptOf(event))
 }
 
 /** Every transcript's scroller: disclosures, forwarded visual gestures, selection copy, and Jump to latest. */
@@ -51,7 +60,11 @@ export function NativeChatTranscriptViewport({
   return (
     <NativeChatDisclosureContext.Provider value={disclosures}>
       <NativeChatForwardedGestureContext.Provider value={forwardedGesture}>
-        <div onCopy={copyNativeChatTranscriptSelection} className="relative min-h-0 flex-1">
+        <div
+          onCopyCapture={copyTranscriptSelectionInBothFormats}
+          onCopy={copyNativeChatTranscriptSelection}
+          className="relative min-h-0 flex-1"
+        >
           <div
             ref={scrollRef}
             {...scrollerProps}

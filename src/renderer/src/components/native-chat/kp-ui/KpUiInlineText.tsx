@@ -45,7 +45,7 @@ function ValueText({ text }: { text: string }): React.JSX.Element {
       {text.split(/\*\*(?=\S)([^*\n]+)\*\*/).map((piece, index) =>
         index % 2 === 1 ? (
           // oxlint-disable-next-line react-doctor/no-array-index-as-key -- a piece of text has only its position.
-          <span key={index} className={MARKS.strong}>
+          <span key={index} data-kp-ui-mark="strong" className={MARKS.strong}>
             {piece}
           </span>
         ) : (

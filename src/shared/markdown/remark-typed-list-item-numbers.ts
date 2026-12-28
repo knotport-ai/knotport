@@ -1,10 +1,7 @@
 import type { ListItem } from 'mdast'
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown'
 import type { Processor } from 'unified'
-import {
-  keepTypedListItemNumber,
-  type ListItemNumberStore
-} from '../../../../../shared/markdown/chat-list-item-numbers'
+import { keepTypedListItemNumber, type ListItemNumberStore } from './chat-list-item-numbers'
 
 const liValue: ListItemNumberStore<ListItem> = {
   read: (item) => item.data?.hProperties?.value,
@@ -25,6 +22,6 @@ const listItemNumbersFromMarkdown: FromMarkdownExtension = {
 }
 
 /** Chat items keep their typed numbers as `li[value]` instead of CommonMark's renumbering. */
-export function remarkNativeChatListItemNumbers(this: Processor): void {
+export function remarkTypedListItemNumbers(this: Processor): void {
   ;(this.data().fromMarkdownExtensions ??= []).push(listItemNumbersFromMarkdown)
 }

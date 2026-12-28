@@ -25,9 +25,9 @@ import { readGitHubCalloutKind } from '../../../../shared/github/markdown/github
 import {
   MARKDOWN_TABLE_CELL_COMPONENTS,
   MarkdownList,
-  MarkdownListItem,
-  markdownNodeDirection
+  MarkdownListItem
 } from './markdown-text-direction'
+import { markdownNodeDirection } from '../../../../shared/markdown/markdown-text-direction'
 
 function compactHeading(level: 1 | 2 | 3 | 4 | 5 | 6, className: string): Components['h1'] {
   return ({ node, children }) => (

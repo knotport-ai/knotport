@@ -22357,6 +22357,11 @@
         "messageTitle": "Solte para anexar a esta mensagem"
       },
       "copyCode": "Copiar código",
+      "copyQuote": "Copiar citação",
+      "draft": {
+        "copy": "Copiar rascunho",
+        "label": "Rascunho"
+      },
       "install": {
         "checking": "Verificando se {{agent}} está pronto neste host…",
         "cliInstall": "Instalar",

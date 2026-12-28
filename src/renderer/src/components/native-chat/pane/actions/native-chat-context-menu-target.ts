@@ -3,6 +3,8 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
 import { nativeChatLinkActions } from '../../links/actions/native-chat-link-target-actions'
 import { readNativeChatQuotableSelection } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
+import { readRichChatQuote } from '../../../../../../shared/native-chat/copy/rich-copy-selection'
+import type { RichCopyContent } from '../../../../../../shared/native-chat/copy/rich-copy-document'
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
 import type { NativeChatReplySource } from '../../composer/reply/native-chat-reply-context'
 
@@ -11,6 +13,8 @@ export type NativeChatContextMenuTarget = {
   quoteText: string | null
   link: FileLinkActions | null
   codeText: string | null
+  /** The quoted passage of a reply that was right-clicked, as Copy quote puts it on the clipboard. */
+  passage: RichCopyContent | null
   messageId: string | null
   messageText: string | null
   messageAuthor: string | null
@@ -30,6 +34,7 @@ export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   quoteText: null,
   link: null,
   codeText: null,
+  passage: null,
   messageId: null,
   messageText: null,
   messageAuthor: null,
@@ -53,6 +58,23 @@ export type NativeChatContextMenuTargetSources = {
   composer: Pick<NativeChatComposerHandle, 'acceptsText'> | null
   messageList: Partial<Pick<NativeChatMessageListHandle, 'messageCopyText'>> | null
   linkContext: NativeChatFileLinkContext | null | NativeChatLinkContextResolver
+}
+
+/** The outermost quote around `element` in an agent's reply. A callout is drawn as a note, not a quote. */
+function readQuotedPassage(element: Element | null): RichCopyContent | null {
+  const reply = element?.closest('[data-native-chat-quote-source]')
+  let quote = element?.closest('blockquote') ?? null
+  if (!reply || !quote || !reply.contains(quote)) {
+    return null
+  }
+  for (
+    let around = quote.parentElement?.closest('blockquote');
+    around && reply.contains(around);
+    around = around.parentElement?.closest('blockquote')
+  ) {
+    quote = around
+  }
+  return readRichChatQuote(quote)
 }
 
 /** Rows mark themselves with ids only; their text comes from the transcript the rows draw. */
@@ -105,6 +127,7 @@ export function readNativeChatContextMenuTarget(
       element
         ?.closest('[data-native-chat-code-block]')
         ?.querySelector('[data-native-chat-code-content]')?.textContent || null,
+    passage: readQuotedPassage(element),
     messageId: messageId ?? null,
     messageText,
     messageAuthor: author,

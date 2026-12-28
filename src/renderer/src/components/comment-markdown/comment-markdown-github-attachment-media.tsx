@@ -124,6 +124,8 @@ function AttachmentImage({
         key={displaySrc}
         src={displaySrc}
         alt={alt ?? ''}
+        // Tells a chat copy that this picture is the message's own.
+        data-native-chat-image-alt={alt ?? ''}
         className="my-3 max-h-96 max-w-full rounded-md object-contain outline outline-1 outline-black/10 dark:outline-white/10"
         onLoad={() => {
           if (activeSource.current === displaySrc) {

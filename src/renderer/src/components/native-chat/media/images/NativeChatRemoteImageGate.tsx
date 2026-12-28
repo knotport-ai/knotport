@@ -92,6 +92,8 @@ export function NativeChatRemoteImageGate({
   return (
     <span
       data-native-chat-remote-image-gate=""
+      // A copied selection holds the picture's words, not this box's address and buttons.
+      data-native-chat-image-alt={trimmedAlt}
       data-remote-image-protocol={remote.kind}
       className="my-1.5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border bg-chat-canvas px-2.5 py-1.5 text-xs text-chat-foreground-faint"
     >

@@ -9,7 +9,12 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { formatNativeChatQuote } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
-import { readNativeChatTranscriptSelection } from '../../selection-quotes/native-chat-transcript-selection'
+import {
+  readNativeChatTranscriptSelection,
+  readRichTranscriptSelection
+} from '../../selection-quotes/native-chat-transcript-selection'
+import { writeClipboardRichContent } from '@/lib/clipboard/clipboard-rich-text'
+import type { RichCopyContent } from '../../../../../../shared/native-chat/copy/rich-copy-document'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,13 +27,9 @@ import {
   NativeChatDefaultContextMenuItems
 } from './ConversationMessageContextMenuItems'
 import {
-  readNativeChatCopyImage,
-  type NativeChatCopyImage
-} from '../../media/images/native-chat-image-copy'
-import {
-  readChatCopyFile,
-  type ChatCopyFile
-} from '@/lib/clipboard/attachments/chat-attachment-copy'
+  readCopyableAttachment,
+  type CopyableAttachment
+} from './native-chat-context-menu-attachment'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStore } from '@/store'
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
@@ -60,33 +61,15 @@ import {
   getNativeChatSelectedText
 } from './native-chat-context-menu-selection'
 
-type NativeChatContextMenuState = {
+type NativeChatContextMenuState = CopyableAttachment & {
   open: boolean
   point: { x: number; y: number }
   selectedText: string
+  /** The selection in both formats, read as the menu opened: a streaming reply can move it since. */
+  selectedCopy: RichCopyContent | null
   canPaste: boolean
-  image?: NativeChatCopyImage
-  file?: ChatCopyFile
   target: NativeChatContextMenuTarget
   returnFocusTo: Element | null
-}
-
-/** What was pressed, or what a message without words carries when the press landed beside it. */
-function readCopyableAttachment(
-  pressed: EventTarget,
-  target: NativeChatContextMenuTarget
-): Pick<NativeChatContextMenuState, 'image' | 'file'> {
-  const image = readNativeChatCopyImage(pressed)
-  const file = image ? undefined : readChatCopyFile(pressed)
-  const row =
-    image || file || target.messageText || !(pressed instanceof Element)
-      ? null
-      : pressed.closest('[data-native-chat-message-author]')
-  if (!row) {
-    return { image, file }
-  }
-  const rowImage = readNativeChatCopyImage(row, { within: true })
-  return { image: rowImage, file: rowImage ? undefined : readChatCopyFile(row, { within: true }) }
 }
 
 export type UseNativeChatContextMenuArgs = {
@@ -203,6 +186,7 @@ export function useNativeChatContextMenu({
     open: false,
     point: { x: 0, y: 0 },
     selectedText: '',
+    selectedCopy: null,
     canPaste: false,
     target: noNativeChatContextMenuTarget,
     returnFocusTo: null
@@ -238,6 +222,7 @@ export function useNativeChatContextMenu({
     hasSelection ||
     state.canPaste ||
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
+    target.passage !== null ||
     (target.rewindItemId !== null && rewind !== undefined) ||
     target.slackPostedItemId !== null
   const hasSessionItems =
@@ -260,6 +245,15 @@ export function useNativeChatContextMenu({
       void navigator.clipboard?.writeText(text).catch(() => {})
     }
   }, [])
+
+  const { selectedText, selectedCopy } = state
+  const copySelection = (): void => {
+    if (selectedCopy) {
+      void writeClipboardRichContent(selectedCopy).catch(() => {})
+    } else {
+      writeClipboard(selectedText)
+    }
+  }
 
   if (!enabled && state.open) {
     setState({ ...state, open: false, image: undefined, file: undefined })
@@ -291,6 +285,8 @@ export function useNativeChatContextMenu({
       const selectedText = getNativeChatSelectedText(root)
       const missesSelection =
         selectedText !== '' && menuPointMissesSelection(event.clientX, event.clientY)
+      const selectedCopy =
+        selectedText && !missesSelection ? readRichTranscriptSelection(root) : null
       // Native menus drop a selection the press missed; editors own theirs, so only a reply's goes.
       if (missesSelection && root && readNativeChatTranscriptSelection(root)) {
         window.getSelection()?.removeAllRanges()
@@ -305,6 +301,7 @@ export function useNativeChatContextMenu({
         open: true,
         point: { x: event.clientX, y: event.clientY },
         selectedText: missesSelection ? '' : selectedText,
+        selectedCopy,
         canPaste: isEditableTarget(event.target),
         returnFocusTo: rootRef.current?.ownerDocument.activeElement ?? null,
         ...readCopyableAttachment(event.target, target),
@@ -371,7 +368,7 @@ export function useNativeChatContextMenu({
             <ConversationMessageContextMenuItems
               messageId={target.messageId}
               target={target}
-              selectedText={state.selectedText}
+              selectedText={selectedText}
               image={image}
               file={file}
               canForwardMessage={canForwardMessage}
@@ -383,6 +380,7 @@ export function useNativeChatContextMenu({
               }
               onOpenForward={() => openForward(target)}
               onWriteClipboard={writeClipboard}
+              onCopySelection={copySelection}
             />
           ) : (
             <NativeChatDefaultContextMenuItems
@@ -390,7 +388,7 @@ export function useNativeChatContextMenu({
               batchMenu={batchMenu ?? conversationMessageActions?.batch}
               image={image}
               file={file}
-              selectedText={state.selectedText}
+              selectedText={selectedText}
               canPaste={state.canPaste}
               target={target}
               hasEditItems={hasEditItems}
@@ -414,7 +412,7 @@ export function useNativeChatContextMenu({
               chatPane={chatPane}
               splitShortcutLabels={splitShortcutLabels}
               resolveKnotportSessionId={resolveKnotportSessionId}
-              onWriteClipboard={writeClipboard}
+              onCopySelection={copySelection}
             />
           )}
         </DropdownMenuContent>

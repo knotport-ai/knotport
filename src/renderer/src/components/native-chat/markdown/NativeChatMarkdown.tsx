@@ -19,9 +19,9 @@ import type {
 import { createDocumentCommentMarkdownComponents } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import {
   MarkdownList,
-  MarkdownListItem,
-  markdownNodeDirection
+  MarkdownListItem
 } from '@/components/comment-markdown/markdown-text-direction'
+import { markdownNodeDirection } from '../../../../../shared/markdown/markdown-text-direction'
 import { cn } from '@/lib/class-names'
 import { withoutPendingNativeChatVisualDirectiveTail } from '../../../../../shared/native-chat/visuals/native-chat-visual-directive'
 import { NativeChatMarkdownCodeBlockContext } from './native-chat-markdown-code-block-context'
@@ -40,7 +40,7 @@ import {
   type CommentMarkdownCarouselImageRenderer
 } from '@/components/comment-markdown/comment-markdown-code-renderers'
 import { remarkNativeChatFileDestinations } from './native-chat-markdown-file-destinations'
-import { remarkNativeChatListItemNumbers } from './native-chat-markdown-list-item-numbers'
+import { remarkTypedListItemNumbers } from '../../../../../shared/markdown/remark-typed-list-item-numbers'
 import { createNativeChatItemLinkExtension } from './native-chat-markdown-item-links'
 import { NativeChatLinkPeek } from '../links/previews/NativeChatLinkPeek'
 import {
@@ -232,7 +232,7 @@ function createNativeChatImageExtension(
     ...base,
     ...(richTextVariant
       ? {
-          remarkPlugins: [...base.remarkPlugins, remarkNativeChatListItemNumbers],
+          remarkPlugins: [...base.remarkPlugins, remarkTypedListItemNumbers],
           sanitizeAttributes: { ...base.sanitizeAttributes, li: ['value'] }
         }
       : {}),

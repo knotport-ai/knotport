@@ -249,6 +249,8 @@ function NativeChatMarkdownImagePreview({ src, alt }: MarkdownImageProps): React
       }}
       triggerAttributes={{
         ...copyAttributes,
+        // There even without a name: it is what tells a copy that this picture is the message's own.
+        'data-native-chat-image-alt': name ?? '',
         'data-native-chat-gallery-item': gallery ? '' : undefined
       }}
       triggerRef={triggerRef}

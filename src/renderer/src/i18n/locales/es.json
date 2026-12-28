@@ -21051,6 +21051,11 @@
         "subtitle": "Los archivos se añaden a tu mensaje como rutas que el agente puede leer."
       },
       "copyCode": "Copiar código",
+      "copyQuote": "Copiar cita",
+      "draft": {
+        "copy": "Copiar borrador",
+        "label": "Borrador"
+      },
       "wrapLines": "Ajustar líneas",
       "disableLineWrap": "Desactivar ajuste de línea",
       "htmlPreview": "Vista previa HTML",
