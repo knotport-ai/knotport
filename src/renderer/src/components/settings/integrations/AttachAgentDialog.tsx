@@ -18,7 +18,6 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
-import { errorMessage } from '../../../../../shared/errors/error-message'
 import type { HubAttachAnswer } from '../../../../../shared/mcp-hub/hub-client-views'
 import type { HubToolGroup } from '../../../../../shared/mcp-hub/hub-tool-groups'
 import { MCP_CONFIG_AGENTS } from '../../../../../shared/mcp-servers/mcp-config-agents'
@@ -210,7 +209,11 @@ export function AttachAgentDialog({
           )
           onClose()
         },
-        (reason: unknown) => setError(errorMessage(reason))
+        (reason: unknown) =>
+          setError(
+            describeLoadFailure(reason, t('emptyState.settings.attachAgentNoun', 'this agent'), t)
+              .description
+          )
       )
       .finally(() => setBusy(false))
   }

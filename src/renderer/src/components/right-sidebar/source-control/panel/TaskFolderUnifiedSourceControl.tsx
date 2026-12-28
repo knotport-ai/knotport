@@ -111,13 +111,8 @@ export function TaskFolderUnifiedSourceControl({
       await loadStatus()
       setCommittingRoot(null)
     } catch (error) {
-      toast.error(
-        describeLoadFailure(
-          error,
-          t('emptyState.rightSidebar.repositoryNoun', 'this repository'),
-          t
-        ).description
-      )
+      const noun = t('emptyState.rightSidebar.repositoryNoun', 'this repository')
+      toast.error(describeLoadFailure(error, noun, t).description)
       setCommittingRoot(null)
     }
   }
@@ -145,13 +140,7 @@ export function TaskFolderUnifiedSourceControl({
       await loadStatus()
       setPushingRoot(null)
     } catch (error) {
-      toast.error(
-        describeLoadFailure(
-          error,
-          t('emptyState.rightSidebar.repositoryNoun', 'this repository'),
-          t
-        ).description
-      )
+      toast.error(describeLoadFailure(error, displayName, t).description)
       setPushingRoot(null)
     }
   }

@@ -204,14 +204,14 @@ function UnifiedGroupChatRoom({
         </div>
       )
     }
+    const loadErrorKind =
+      typeof chat.loadError === 'object' && chat.loadError !== null && 'kind' in chat.loadError
+        ? chat.loadError.kind
+        : null
     const isDeleted =
       groupsLoaded &&
       reachable &&
-      (!chat.loadError ||
-        (typeof chat.loadError === 'object' &&
-          chat.loadError !== null &&
-          'kind' in chat.loadError &&
-          chat.loadError.kind === 'not-found'))
+      (!chat.loadError || loadErrorKind === 'not-found' || loadErrorKind === 'refused')
     if (isDeleted) {
       return (
         <EmptyState

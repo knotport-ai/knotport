@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { redactSecretLike } from '../../../../../shared/crash-reporting/crash-report-redaction'
 
 function readMediaDeviceError(error: unknown): { name: string; message?: string } {
   if (!error || typeof error !== 'object') {
@@ -16,7 +17,7 @@ export function isMicrophonePermissionDenied(error: unknown): boolean {
 }
 
 export function microphoneAccessErrorMessage(error: unknown): string {
-  const { name, message } = readMediaDeviceError(error)
+  const { name } = readMediaDeviceError(error)
   if (name === 'NotAllowedError' || name === 'SecurityError') {
     return translate(
       'auto.components.settings.VoiceMicrophoneSetting.permissionDenied',
@@ -29,11 +30,20 @@ export function microphoneAccessErrorMessage(error: unknown): string {
       'No microphone was found. Connect one, then try again.'
     )
   }
-  return message
-    ? translate(
-        'auto.components.settings.VoiceMicrophoneSetting.openFailedDetail',
-        'Could not open the microphone. {{value0}}',
-        { value0: message }
-      )
-    : translate('emptyState.failed.generic', 'Nothing was lost; try again in a moment.')
+  return translate('emptyState.failed.generic', 'Nothing was lost; try again in a moment.')
+}
+
+/** Redacted raw DOMException detail for the collapsible Details disclosure only. */
+export function microphoneAccessErrorDetails(error: unknown): string | null {
+  const { name, message } = readMediaDeviceError(error)
+  if (
+    name === 'NotAllowedError' ||
+    name === 'SecurityError' ||
+    name === 'NotFoundError' ||
+    name === 'DevicesNotFoundError'
+  ) {
+    return null
+  }
+  const detail = message || (name ? name : null)
+  return detail ? redactSecretLike(detail) : null
 }

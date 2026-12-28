@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { refreshBotGroups } from '@/lib/bot-group-list'
@@ -45,7 +46,10 @@ async function runThenSettle(run: () => Promise<void>, settle: () => void): Prom
   try {
     await run()
   } catch (error) {
-    toast.error(botFailureMessage(error) ?? String(error))
+    toast.error(
+      botFailureMessage(error) ??
+        translate('emptyState.failed.generic', 'Nothing was lost; try again in a moment.')
+    )
   } finally {
     settle()
   }

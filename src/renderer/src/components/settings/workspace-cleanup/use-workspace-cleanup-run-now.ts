@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { errorMessage } from '../../../../../shared/errors/error-message'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type {
   WorkspaceCleanupPreview,
   WorkspaceCleanupPreviewRow
@@ -74,7 +74,13 @@ export function useWorkspaceCleanupRunNow({
     try {
       return await readPreview()
     } catch (error) {
-      reportFailure(errorMessage(error))
+      reportFailure(
+        describeLoadFailure(
+          error,
+          t('emptyState.settings.cleanupPreviewNoun', 'cleanup preview'),
+          t
+        ).description
+      )
       return null
     }
   }

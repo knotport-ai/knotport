@@ -37,7 +37,6 @@ import {
   readLocalDefaultsPending,
   readHasBot,
   readBotHostIds,
-  readBotHostListed,
   readHostBots,
   stampBotHost,
   subscribeToBotChanges
@@ -136,11 +135,6 @@ function createBotHomesSelector(
 /** One host's bots, for what belongs to that computer, such as its own accounts in Settings › Bots. */
 export function useHostBots(hostId: ExecutionHostId): readonly Bot[] {
   return useCatalogRead((): readonly Bot[] => readHostBots(hostId))
-}
-
-/** Whether a host's bot list has settled at least once in this session. */
-export function useHostBotsListed(hostId: ExecutionHostId): boolean {
-  return useCatalogRead((): boolean => readBotHostListed(hostId))
 }
 
 const readNoBot = (): null => null

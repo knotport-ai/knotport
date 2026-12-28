@@ -3,11 +3,11 @@ import { getResourceManagerSearch } from './resource-manager-search'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { WorkspaceCleanupRulesErrorCard } from './workspace-cleanup-rules-error-card'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { errorMessage } from '../../../../../shared/errors/error-message'
 import {
   hasEnabledWorkspaceCleanupRule,
   type WorkspaceCleanupRules
@@ -243,7 +243,13 @@ export function WorkspaceCleanupSettingsPane({
               'components.settings.workspaceCleanup.previewFailed',
               "Couldn't check which workspaces this change matches."
             ),
-            { description: errorMessage(error) }
+            {
+              description: describeLoadFailure(
+                error,
+                t('emptyState.settings.cleanupPreviewNoun', 'cleanup preview'),
+                t
+              ).description
+            }
           )
         }
         return null

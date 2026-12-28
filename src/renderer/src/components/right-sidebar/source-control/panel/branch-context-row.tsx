@@ -64,7 +64,9 @@ function curatedCompareStatusLabel(
       })
     case 'unborn-head':
       return t('emptyState.rightSidebar.compareUnbornHead', 'No commits on this branch yet')
-    default:
+    case 'error':
+    case 'loading':
+    case 'ready':
       return t(
         'auto.components.right.sidebar.SourceControl.715d229c86',
         'Branch compare unavailable'

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
   runtimeTargetEnvironmentId,
@@ -194,7 +195,11 @@ export function useWorkspaceCleanupHostActivity(
       )
     } catch (error) {
       toast.error(t('components.settings.workspaceCleanup.runFailed', "Couldn't run cleanup."), {
-        description: errorMessage(error)
+        description: describeLoadFailure(
+          error,
+          t('emptyState.settings.activityNoun', 'activity'),
+          t
+        ).description
       })
     }
     // The host's finished-run event refreshes the report and the matches.

@@ -9,7 +9,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useTranslate } from '@/i18n/use-translate'
-import { useHostBots, useHostBotsListed } from '@/lib/bot-catalog'
+import { refreshBots, useHostBots } from '@/lib/bot-catalog'
+import { useHostBotsListed, useHostBotsListFailed } from '@/lib/bot-known-no-bot'
 import { useBotHostKnotportAccount } from '@/lib/bot-host-knotport-account'
 import { useBotHostNeedsBot } from '@/lib/bot-host-page'
 import { botHostNeedsBotMessage } from '@/components/bots/bot-host-copy'
@@ -118,7 +119,29 @@ function ComputerBots({
   const t = useTranslate()
   const bots = useHostBots(computer.hostId)
   const listed = useHostBotsListed(computer.hostId)
-  if (!computer.local && !listed && bots.length === 0) {
+  const listFailed = useHostBotsListFailed(computer.hostId)
+  const [retrying, setRetrying] = useState(false)
+  // "No bots yet" waits for a list that answered with none, on this computer as on a server.
+  if (listFailed && bots.length === 0) {
+    return (
+      <SettingsInsetGroup>
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={t('emptyState.bots.loadFailed', 'Couldn’t load bots')}
+          primaryAction={{
+            retry: true,
+            busy: retrying,
+            onClick: () => {
+              setRetrying(true)
+              void refreshBots().finally(() => setRetrying(false))
+            }
+          }}
+        />
+      </SettingsInsetGroup>
+    )
+  }
+  if (!listed && bots.length === 0) {
     return (
       <SettingsInsetGroup>
         <div

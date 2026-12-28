@@ -89,11 +89,12 @@ function isWorkspacePort(value: unknown): value is WorkspacePort {
   return value.kind === 'container' || value.kind === 'external'
 }
 
-const WORKSPACE_PORT_UNSUPPORTED_CODES = new Set<WorkspacePortScanUnsupportedCode>([
-  'ssh-direct-host',
-  'server-update-required',
-  'runtime-unsupported'
-])
+const WORKSPACE_PORT_UNSUPPORTED_CODES: ReadonlySet<string> =
+  new Set<WorkspacePortScanUnsupportedCode>([
+    'ssh-direct-host',
+    'server-update-required',
+    'runtime-unsupported'
+  ])
 
 function requireWorkspacePortScanResult(value: unknown): WorkspacePortScanResult {
   if (
@@ -109,9 +110,7 @@ function requireWorkspacePortScanResult(value: unknown): WorkspacePortScanResult
     ('unsupportedCode' in value &&
       value.unsupportedCode !== undefined &&
       (typeof value.unsupportedCode !== 'string' ||
-        !WORKSPACE_PORT_UNSUPPORTED_CODES.has(
-          value.unsupportedCode as WorkspacePortScanUnsupportedCode
-        )))
+        !WORKSPACE_PORT_UNSUPPORTED_CODES.has(value.unsupportedCode)))
   ) {
     throw new Error('Workspace port scan returned an invalid response.')
   }

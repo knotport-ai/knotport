@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from 'react'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { subscribeToBotCatalog } from './bot-catalog'
-import { readBotCatalogLoadFailed, readKnownNoBot } from './bot-catalog-snapshot'
+import {
+  readBotCatalogLoadFailed,
+  readBotHostListFailed,
+  readBotHostListed,
+  readKnownNoBot
+} from './bot-catalog-snapshot'
 
 const readNotKnown = (): boolean => false
 const subscribeToNothing = (): (() => void) => () => {}
@@ -15,4 +21,22 @@ export function useKnownNoBot(enabled: boolean): boolean {
 export function useBotCatalogLoadFailed(enabled: boolean): boolean {
   const read = enabled ? readBotCatalogLoadFailed : readNotKnown
   return useSyncExternalStore(enabled ? subscribeToBotCatalog : subscribeToNothing, read, read)
+}
+
+/** Whether a host's bot list has settled at least once in this session. */
+export function useHostBotsListed(hostId: ExecutionHostId): boolean {
+  return useSyncExternalStore(
+    subscribeToBotCatalog,
+    () => readBotHostListed(hostId),
+    () => readBotHostListed(hostId)
+  )
+}
+
+/** Whether a host's first bot list read failed this session. */
+export function useHostBotsListFailed(hostId: ExecutionHostId): boolean {
+  return useSyncExternalStore(
+    subscribeToBotCatalog,
+    () => readBotHostListFailed(hostId),
+    () => readBotHostListFailed(hostId)
+  )
 }

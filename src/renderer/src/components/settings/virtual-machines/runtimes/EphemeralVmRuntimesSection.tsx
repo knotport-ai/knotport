@@ -202,15 +202,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         )
         await refresh()
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.cloudVmCleanupFailedToast',
-                'Couldn’t clean up Cloud VM runtime.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.cloudVmCleanupFailedToast',
+            'Couldn’t clean up Cloud VM runtime.'
+          )
         )
         await refresh()
       }
@@ -241,15 +239,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
               )
         )
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.copyCleanupFailed',
-                'Couldn’t copy cleanup command.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.copyCleanupFailed',
+            'Couldn’t copy cleanup command.'
+          )
         )
       }
     }
@@ -258,15 +254,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   const forgetRuntime = async (runtime: EphemeralVmRuntimeRecord): Promise<void> => {
     try {
       await window.api.ephemeralVm.forgetRuntime({ runtimeId: runtime.id })
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.removeFromListFailed',
-                'Couldn’t remove Cloud VM runtime from the list.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.removeFromListFailed',
+            'Couldn’t remove Cloud VM runtime from the list.'
+          )
         )
       }
     }
@@ -281,15 +275,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         setPendingStopId(null)
         await rereadOrSay()
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.stopCleanupFailed',
-                'Couldn’t stop Cloud VM cleanup.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.stopCleanupFailed',
+            'Couldn’t stop Cloud VM cleanup.'
+          )
         )
         await rereadOrSay()
       }
@@ -334,7 +326,7 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   }
   return (
     <section
-      className="scroll-mt-8 overflow-hidden rounded-settings-group border border-border bg-settings-surface"
+      className="scroll-mt-8 overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised"
       data-settings-section="temporary-vm-runtimes"
     >
       <CloudVmSetupGuide

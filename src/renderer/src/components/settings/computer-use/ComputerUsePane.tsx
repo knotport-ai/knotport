@@ -99,7 +99,10 @@ function ComputerUseSetup(): React.JSX.Element {
   // stay, and a toast says the read failed.
   const failedFirst = !access.loaded && access.error !== null
   useLoadFailureToast(access.loaded ? access.error : null, () =>
-    t('auto.components.settings.ComputerUsePane.2168fa5ab0', 'Could not load Computer Use permissions')
+    t(
+      'auto.components.settings.ComputerUsePane.2168fa5ab0',
+      'Could not load Computer Use permissions'
+    )
   )
   const states = access.data?.permissions ?? NO_PERMISSIONS
   const helperUnavailableReason = access.data?.helperUnavailableReason ?? null
@@ -233,15 +236,13 @@ function ComputerUseSetup(): React.JSX.Element {
               )
         )
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.ComputerUsePane.5c45349665',
-                'Could not open Computer Use permissions'
-              )
+          t(
+            'auto.components.settings.ComputerUsePane.5c45349665',
+            'Could not open Computer Use permissions'
+          )
         )
       }
     } finally {
@@ -265,15 +266,13 @@ function ComputerUseSetup(): React.JSX.Element {
           t('auto.components.settings.ComputerUsePane.f189f448a3', 'Reset Computer Use access')
         )
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.ComputerUsePane.3383ea1aab',
-                'Could not reset Computer Use permissions'
-              )
+          t(
+            'auto.components.settings.ComputerUsePane.3383ea1aab',
+            'Could not reset Computer Use permissions'
+          )
         )
       }
     }
