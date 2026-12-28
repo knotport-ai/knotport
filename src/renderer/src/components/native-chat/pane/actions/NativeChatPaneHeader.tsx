@@ -92,6 +92,7 @@ export function NativeChatPaneHeader({
     >
       {bot ? <BotChatActivityStatus bot={bot} sessionId={nativeChat.sessionId} /> : null}
       <div
+        data-pane-side="end"
         className="pane-title-actions ml-auto flex items-center [-webkit-app-region:no-drag]"
         onKeyDown={moveActionFocus}
       >

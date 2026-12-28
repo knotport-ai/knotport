@@ -1,5 +1,6 @@
 import { isFirstTabSelected } from '@/components/tab-bar/strip/first-tab-card-join'
 import {
+  anchoredKeyframe,
   capKeyframe,
   capWidth,
   cornerSquareAt,
@@ -21,6 +22,8 @@ const FOLD_MS = 210
 const FOLD_EASING = 'cubic-bezier(0.25, 0.7, 0.25, 1)'
 
 const STRIPS = '.titlebar, [data-tab-group-strip-id]'
+/** A bot's chat, or a bot group's room. */
+const CHAT_PANE = '[data-structured-agent-session-overlay-tab-id], [data-room-overlay-tab-id]'
 
 /** One moving element: how it is drawn with the list `open` by 0 to 1. */
 type FoldPart = { element: Element; pseudoElement?: string; at: (open: number) => Keyframe }
@@ -40,6 +43,16 @@ function isShown(element: Element): boolean {
 
 function readPx(element: Element, property: string): number {
   return Number.parseFloat(getComputedStyle(element).getPropertyValue(property)) || 0
+}
+
+/** How far the start of a header can go before it stands right beside the end of the same row. */
+function roomBeforeEnd(start: Element): number {
+  const row = start.parentElement
+  const end = row?.querySelector(':scope > [data-pane-side="end"]')?.getBoundingClientRect()
+  const box = start.getBoundingClientRect()
+  return row && end && end.top < box.bottom && box.top < end.bottom
+    ? end.left - box.right - readPx(row, 'column-gap')
+    : Infinity
 }
 
 function movePart(
@@ -72,6 +85,17 @@ function movePart(
   }
   if (shift.x !== 0 || shift.clipLeft > 0 || shift.clipRight > 0) {
     parts.push({ element, at: (open) => shiftKeyframe(shift, open) })
+  }
+  // A page moves as one, the way its content reads. What is anchored to one of its sides makes up the difference.
+  const [toStart, toEnd] = (['start', 'end'] as const).map(
+    (side) => foldShift(box, side, frame).x - shift.x
+  )
+  for (const anchored of element.querySelectorAll('[data-pane-side]')) {
+    const anchoredShift =
+      anchored.getAttribute('data-pane-side') === 'start'
+        ? { x: toStart, approach: toStart - toEnd, room: roomBeforeEnd(anchored) }
+        : { x: toEnd }
+    parts.push({ element: anchored, at: (open) => anchoredKeyframe(anchoredShift, open) })
   }
 }
 
@@ -152,7 +176,7 @@ function movePage(parts: FoldPart[], card: Element, frame: FoldFrame, corner: Ca
   // Panes are drawn over their group's body, not in it. Terminals and pages read from the left; a chat is centered.
   for (const pane of card.querySelectorAll('[data-retained-pane-host]')) {
     if (isShown(pane)) {
-      const isChat = pane.hasAttribute('data-structured-agent-session-overlay-tab-id')
+      const isChat = pane.matches(CHAT_PANE)
       const group = pane.getBoundingClientRect()
       // A pane of its own moves inside its host, which is anchored to the group and is laid out again whenever it moves
       // itself. Beside another group the host has to move, because it would cut the pane.

@@ -263,6 +263,7 @@ function Drum({
     <div
       ref={rootRef}
       data-timeline-drum=""
+      data-pane-side="end"
       data-native-chat-typing-redirect-ignore="true"
       {...timelineDrumWakeHandlers(wakeRef)}
       className={cn('pointer-events-none absolute inset-0 z-10', !shown && 'invisible')}

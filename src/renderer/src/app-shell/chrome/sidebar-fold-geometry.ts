@@ -91,6 +91,25 @@ export function shiftKeyframe(shift: FoldShift, open: number): Keyframe {
   return keyframe
 }
 
+/**
+ * A box anchored to one side of a moving page: how much further than the page it goes with the list fully open. The
+ * start of a header comes closer to its end by `approach`; it has `room` for that before it would run into it.
+ */
+export type AnchoredShift = { x: number; approach?: number; room?: number }
+
+/** The move is a property of its own, so a box that was dragged or is sliding in keeps its transform. */
+export function anchoredKeyframe(
+  { x, approach = 0, room = Infinity }: AnchoredShift,
+  open: number
+): Keyframe {
+  const keyframe: Keyframe = { translate: px(x * open) }
+  if (approach > room) {
+    // Below zero an inset cuts nothing, so one straight line covers the time before they meet too.
+    keyframe.clipPath = `inset(-8px ${px(approach * open - room)} -8px -8px)`
+  }
+  return keyframe
+}
+
 /** The page, cut at the card's moving edge and rounded with it. */
 export function pageKeyframe(
   frame: FoldFrame,
@@ -107,9 +126,15 @@ export function topBarKeyframe(frame: FoldFrame, open: number): Keyframe {
   return { clipPath: `inset(0px 0px -8px ${px(frame.listWidth * open)})` }
 }
 
-/** The list, uncovered from its left edge as the card moves off it. */
+// Both edges of the seam are soft between two pixels, which would let a theme's image through; the list ends under the card.
+const SEAM_OVERLAP = 1
+
+/** The list, uncovered from its left edge as the card moves off it, with the fill it lends the header (main.css). */
 export function listKeyframe(frame: FoldFrame, open: number): Keyframe {
-  return { clipPath: `inset(0px ${px(frame.listWidth * (1 - open))} 0px 0px)` }
+  const covered = frame.listWidth * (1 - open) - SEAM_OVERLAP
+  return {
+    clipPath: `inset(calc(-1 * var(--app-header-height)) ${px(covered)} 0px 0px)`
+  }
 }
 
 // Past the card's soft shadow on every side.

@@ -16,12 +16,18 @@ export function useTimelinePopoverPlace(
       setPlace(null)
       return
     }
+    const drum = cap.closest<HTMLElement>('[data-timeline-drum]')
     const measure = (): void => {
       const capBox = cap.getBoundingClientRect()
       const box = frame.getBoundingClientRect()
+      // The drum fills its own box. A folding sidebar carries it, and the popover with it, off that box for a moment.
+      const drumBox = drum?.offsetParent?.getBoundingClientRect()
+      const carried = drum && drumBox ? drum.getBoundingClientRect().right - drumBox.right : 0
       setPlace({
         top: Math.round(capBox.top - box.top) - 1,
-        right: Math.round(box.right - (capBox.left + capBox.width / 2) + POPOVER_CLEARANCE_PX)
+        right: Math.round(
+          box.right - (capBox.left + capBox.width / 2 - carried) + POPOVER_CLEARANCE_PX
+        )
       })
     }
     measure()

@@ -162,6 +162,7 @@ export function NativeChatFindBar({
       // The chat sends clicks on its plain surface to the composer; the bar's are its own.
       data-native-chat-typing-redirect-ignore="true"
       data-native-chat-find-bar="true"
+      data-pane-side="end"
       style={place ?? undefined}
       className={cn(
         'absolute z-20 w-80 max-w-[calc(100%-2rem)] animate-in rounded-2xl p-2 pb-1 text-popover-foreground duration-150 fade-in-0 motion-safe:slide-in-from-right-2',
