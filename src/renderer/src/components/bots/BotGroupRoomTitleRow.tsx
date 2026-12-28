@@ -32,7 +32,10 @@ export function BotGroupRoomTitleRow({
   const [managing, setManaging] = useState(false)
   return (
     <div className="pane-title-bar z-20" data-chromeless="">
-      <span className="pointer-events-auto flex min-w-0 items-center gap-2 px-1">
+      <span
+        data-pane-side="start"
+        className="pointer-events-auto flex min-w-0 items-center gap-2 px-1"
+      >
         <BotGroupSpeakingPicker
           group={room}
           onChange={onChange}
@@ -45,7 +48,10 @@ export function BotGroupRoomTitleRow({
           </span>
         ) : null}
       </span>
-      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+      <div
+        data-pane-side="end"
+        className="pane-title-actions ml-auto flex shrink-0 items-center gap-0"
+      >
         <ConversationWorkspaceActions
           worktreeId={folderWorkspaceKey(group.folderWorkspaceId)}
           bot={null}

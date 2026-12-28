@@ -18,7 +18,14 @@ function place(element: Element, left: number, top: number, width: number, heigh
   element.getBoundingClientRect = () => new DOMRect(left, top, width, height)
 }
 
-function shell({ firstTab = true, page = 'strips' }: { firstTab?: boolean; page?: string } = {}) {
+const CHAT =
+  '<div data-chat><div data-pane-side="start"></div><div data-pane-side="end"></div></div>'
+
+function shell({
+  firstTab = true,
+  page = 'strips',
+  pane = 'structured-agent-session'
+}: { firstTab?: boolean; page?: string; pane?: string } = {}) {
   const tabs = `<div class="terminal-tab-strip"><div ${firstTab ? 'data-active-tab-slot' : ''}></div><div></div></div>`
   const room = '<div data-collapsed-header-room></div>'
   const row = `data-tab-strip-row style="--tab-strip-inset: 10px; --tab-surface-shoulder: 10px"`
@@ -32,9 +39,9 @@ function shell({ firstTab = true, page = 'strips' }: { firstTab?: boolean; page?
       <div data-shell-page-frame="${page}"><div data-app-page-column>
         ${
           page === 'card'
-            ? '<div data-chat></div>'
+            ? CHAT
             : `<div data-tab-group-strip-id="g">${room}<div ${row}><div data-tabs>${tabs}</div></div></div>
-               <div data-retained-pane-host data-structured-agent-session-overlay-tab-id="t"><div data-chat></div></div>`
+               <div data-retained-pane-host data-${pane}-overlay-tab-id="t">${CHAT}</div>`
         }
       </div></div>
     </div>`
@@ -61,6 +68,12 @@ function framesOf(element: Element): Keyframe[] {
 /** The radius a clip gives the top left corner. */
 const clipCorner = (frame: Keyframe): number =>
   Number.parseFloat(String(frame.clipPath).split('round ')[1]!)
+
+/** How far each frame carries a part from where the folded layout has it. */
+const shifts = (frames: Keyframe[]): number[] =>
+  frames.map((frame) =>
+    Number.parseFloat(String(frame.translate ?? frame.transform).replace('translateX(', ''))
+  )
 
 const capCorners = (frames: Keyframe[]): number[] =>
   frames.map((frame) => Number.parseFloat(String(frame.borderTopLeftRadius)))
@@ -138,6 +151,48 @@ it('squares a contact or group page, which is the whole card', () => {
   playSidebarFold(frame, true, () => {})
   expect(capCorners(framesOf(find('[data-shell-card-cap]')))).toEqual([RADIUS, 0, 0])
   expect(framesOf(find('[data-app-page-column]')).map(clipCorner)).toEqual([RADIUS, 0, 0])
+})
+
+it.each([
+  { page: 'card', pane: '' },
+  { page: 'strips', pane: 'structured-agent-session' },
+  { page: 'strips', pane: 'room' }
+])('keeps both ends of a chat header on the edges of the card ($page $pane)', (chat) => {
+  const { frame, find } = shell(chat)
+  const expectAnchored = (opens: number[]): void => {
+    const page = shifts(framesOf(find('[data-chat]')))
+    const start = shifts(framesOf(find('[data-pane-side="start"]')))
+    const end = shifts(framesOf(find('[data-pane-side="end"]')))
+    opens.forEach((open, index) => {
+      // The text in the middle goes half the way of the card's left edge, which the start stays with.
+      expect(page[index]).toBeCloseTo((LIST / 2) * open)
+      expect(page[index]! + start[index]!).toBeCloseTo(LIST * open)
+      expect(page[index]! + end[index]!).toBeCloseTo(0)
+    })
+  }
+  const fold = playSidebarFold(frame, true, () => {})!
+  expectAnchored([0, SQUARE_AT, 1])
+  progress = 0.45
+  fold.turn(false)
+  expectAnchored([0.45, 0])
+  playSidebarFold(frame, false, () => {})
+  expectAnchored([1, SQUARE_AT, 0])
+})
+
+it.each([
+  { layout: 'a title that fills its row', right: 952, top: 40, cut: LIST },
+  { layout: 'a status with room to spare', right: 200, top: 40, cut: 0 },
+  { layout: 'buttons on a row of their own', right: 952, top: 80, cut: 0 }
+])('never draws the start of a header over its buttons ($layout)', ({ right, top, cut }) => {
+  const { frame, find } = shell()
+  const [start, end] = [find('[data-pane-side="start"]'), find('[data-pane-side="end"]')]
+  find('[data-chat]').setAttribute('style', 'column-gap: 8px')
+  place(start, 72, 40, right - 72, 30)
+  place(end, 960, top, 80, 30)
+  playSidebarFold(frame, true, () => {})
+  const clip = framesOf(start).at(-1)!.clipPath
+  expect(clip === undefined ? 0 : Number.parseFloat(String(clip).split(' ')[1]!)).toBeCloseTo(cut)
+  expect(framesOf(end).at(-1)!.clipPath).toBeUndefined()
 })
 
 it('keeps the corner round when another tab is selected', () => {

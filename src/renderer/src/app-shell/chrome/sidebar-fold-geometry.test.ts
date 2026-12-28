@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import {
+  anchoredKeyframe,
   capKeyframe,
   capWidth,
   cornerSquareAt,
   foldShift,
   foldStops,
+  listKeyframe,
   restOfCardKeyframe,
   shiftKeyframe,
   squaringCorner,
@@ -44,6 +46,33 @@ it('keeps two groups apart at the line between them', () => {
 it('draws everything in place with the list folded', () => {
   const shift = foldShift(whole, 'center', frame)
   expect(shiftKeyframe(shift, 0)).toMatchObject({ transform: 'translateX(0px)' })
+})
+
+it('carries an anchored box without touching the transform it was dragged or slid in with', () => {
+  expect(anchoredKeyframe({ x: -100 }, 0.5)).toEqual({ translate: '-50px' })
+  expect(anchoredKeyframe({ x: -100 }, 0)).toEqual({ translate: '0px' })
+})
+
+it('cuts the start of a header where its end begins, from the moment they meet', () => {
+  const start = { x: 100, approach: 200, room: 50 }
+  // How far past its place beside the end the box reaches, less what is cut off it.
+  for (const open of [0, 0.25, 0.6, 1]) {
+    const { clipPath } = anchoredKeyframe(start, open)
+    const cut = Number.parseFloat(String(clipPath).split(' ')[1]!)
+    expect(start.approach * open - start.room - Math.max(0, cut)).toBeLessThanOrEqual(0)
+    expect(cut > 0).toBe(open > 0.25)
+  }
+  expect(anchoredKeyframe({ ...start, room: 200 }, 1)).toEqual({ translate: '100px' })
+})
+
+it('uncovers the list to just under the card, with the header above it', () => {
+  for (const open of [0, 0.3, 1]) {
+    const { clipPath } = listKeyframe(frame, open)
+    expect(clipPath).toMatch(/^inset\(calc\(-1 \* var\(--app-header-height\)\) /)
+    const right = Number.parseFloat(String(clipPath).split(')) ')[1]!)
+    // The list lies over the page's folded box, so its uncovered part ends at the card's moving edge.
+    expect(frame.listWidth - right - frame.listWidth * open).toBeCloseTo(1)
+  }
 })
 
 it('ends the sliding corner of the card where the rest of it begins, all the way', () => {

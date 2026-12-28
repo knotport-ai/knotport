@@ -44,7 +44,7 @@ export function ContactChatHeader({
           data-private-mode-incoming-banner=""
           className="flex items-center justify-between gap-2 border-b border-status-success-border/60 bg-status-success-background/60 px-4 py-1.5 text-xs text-foreground"
         >
-          <div className="flex min-w-0 items-center gap-2">
+          <div data-pane-side="start" className="flex min-w-0 items-center gap-2">
             <Lock className="size-3.5 shrink-0 text-status-success" aria-hidden />
             <span className="truncate">
               {t('people.privateMode.peerStartedBanner', '{{name}} started Private mode', {
@@ -58,6 +58,7 @@ export function ContactChatHeader({
               size="xs"
               variant="secondary"
               data-private-mode-switch-button=""
+              data-pane-side="end"
               onClick={onSwitchToPrivate}
               className="shrink-0"
             >
@@ -74,7 +75,10 @@ export function ContactChatHeader({
           className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-2 px-3 pt-1.5"
         >
           {peerUnavailable && !privateModeActive ? (
-            <div className="pointer-events-auto mr-auto flex min-w-0 items-center rounded-lg bg-chat-canvas/85 px-2 py-0.5 text-2xs text-muted-foreground backdrop-blur-sm">
+            <div
+              data-pane-side="start"
+              className="pointer-events-auto mr-auto flex min-w-0 items-center rounded-lg bg-chat-canvas/85 px-2 py-0.5 text-2xs text-muted-foreground backdrop-blur-sm"
+            >
               <span className="truncate font-medium text-foreground/75">
                 {t('people.chat.peerUnavailableShort', 'Unavailable')}
               </span>
@@ -82,6 +86,7 @@ export function ContactChatHeader({
           ) : offlineStatus && !privateModeActive ? (
             <div
               data-contact-chat-presence="offline"
+              data-pane-side="start"
               className="pointer-events-auto mr-auto flex min-w-0 items-center rounded-lg bg-chat-canvas/85 px-2 py-0.5 text-2xs text-muted-foreground backdrop-blur-sm"
             >
               <span className="truncate">{offlineStatus}</span>
@@ -89,6 +94,7 @@ export function ContactChatHeader({
           ) : null}
           <div
             data-floating-chat-actions=""
+            data-pane-side="end"
             className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-chat-canvas/85 px-1.5 py-0.5 backdrop-blur-sm"
           >
             {privateCopilotControl}
@@ -115,6 +121,7 @@ export function ContactChatStatusBanners({
         <div
           role="status"
           data-contact-chat-offline=""
+          data-pane-side="start"
           className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-1.5 text-xs text-chat-foreground-faint"
         >
           <CloudOff className="size-3.5 shrink-0" aria-hidden />
@@ -130,6 +137,7 @@ export function ContactChatStatusBanners({
         <div
           role="alert"
           data-contact-chat-error=""
+          data-pane-side="start"
           className="border-b border-border bg-muted/30 px-4 py-1.5 text-xs text-destructive"
         >
           {error}

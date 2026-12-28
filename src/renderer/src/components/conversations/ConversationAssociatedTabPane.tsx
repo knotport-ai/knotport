@@ -213,7 +213,7 @@ export function ConversationAssociatedTabPane({
           data-conversation-associated-header=""
           className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-3 text-xs"
         >
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div data-pane-side="start" className="flex min-w-0 items-center gap-1.5">
             <BackToConversationButton originTitle={originTitle} onBack={handleBack} />
             {linkedBot ? (
               <BotAvatar bot={linkedBot} className="size-4 shrink-0 rounded-[4px] text-3xs" />
@@ -235,6 +235,7 @@ export function ConversationAssociatedTabPane({
             type="button"
             variant="ghost-muted"
             size="xs"
+            data-pane-side="end"
             className="shrink-0"
             onClick={() => openAssociatedTabInWorkspace(tab)}
           >
@@ -331,6 +332,7 @@ function SharedDocumentPane({
     <div className="flex h-full min-h-0 flex-col">
       <div
         data-conversation-associated-header=""
+        data-pane-side="start"
         className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border/50 bg-muted/20 px-3 text-xs"
       >
         <BackToConversationButton originTitle={originTitle} onBack={onBack} />

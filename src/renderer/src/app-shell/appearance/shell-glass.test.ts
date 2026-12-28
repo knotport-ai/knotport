@@ -74,6 +74,18 @@ describe('window material and theme image', () => {
     expect(hidden).toContain(`${root} [data-workspace-shell-content]::before`)
     expect(hidden).toContain(`${root} [data-shell-card-cap]`)
   })
+
+  it('gives a folded list the fill of its column, which a fold leaves as wide as the rail', () => {
+    const list =
+      ':root:is([data-window-material], [data-theme-background]) [data-shell-card] [data-app-left-column]:not([data-sidebar-tinted]) > [data-left-column-list][data-list-folded]'
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      (match) => match[1].replace(/\s+/g, ' ').trim() === list
+    )
+    // The shadow is the band beside the app header, above the list.
+    expect(rule?.[2].replace(/\s+/g, ' ').trim()).toBe(
+      'background-color: var(--shell-frame); box-shadow: 0 calc(-1 * var(--app-header-height)) var(--shell-frame);'
+    )
+  })
 })
 
 describe('Quiet', () => {

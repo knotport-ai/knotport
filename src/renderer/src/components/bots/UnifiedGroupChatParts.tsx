@@ -55,13 +55,17 @@ export function UnifiedGroupHeader({
       className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-2 px-3 pt-1.5"
     >
       {isClosed ? (
-        <span className="pointer-events-auto mr-auto inline-flex items-center gap-1 rounded-md bg-muted/90 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground backdrop-blur-sm">
+        <span
+          data-pane-side="start"
+          className="pointer-events-auto mr-auto inline-flex items-center gap-1 rounded-md bg-muted/90 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground backdrop-blur-sm"
+        >
           <Lock className="size-2.5" />
           {t('bots.groups.closedBadge', 'Closed')}
         </span>
       ) : null}
       <div
         data-floating-chat-actions=""
+        data-pane-side="end"
         className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 rounded-lg bg-chat-canvas/85 px-1.5 py-0.5 backdrop-blur-sm"
       >
         <span

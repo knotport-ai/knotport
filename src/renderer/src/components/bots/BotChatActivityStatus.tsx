@@ -92,7 +92,11 @@ export function BotChatActivityStatus({
   const fullLabel = segments.map((segment) => segment.label).join(' · ')
   const live = (chat.tasks ?? []).some((task) => runs.runOf(task).kind === 'running')
   return (
-    <div data-bot-chat-activity="" data-placement={hasHomeBanner ? 'leading' : 'centered'}>
+    <div
+      data-bot-chat-activity=""
+      data-pane-side="start"
+      data-placement={hasHomeBanner ? 'leading' : 'centered'}
+    >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div data-bot-chat-activity-chip="" className={CHAT_STATUS_CHIP_CLASS}>

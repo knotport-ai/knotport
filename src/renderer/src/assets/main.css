@@ -2828,6 +2828,16 @@ body[data-modal-overlay-open]
   background-color: var(--shell-frame);
 }
 
+/* A fold draws the list while its column is only as wide as the rail, so the folded list brings the column's fill: its
+   own box, and through the shadow the header's height above it. */
+:root:is([data-window-material], [data-theme-background])
+  [data-shell-card]
+  [data-app-left-column]:not([data-sidebar-tinted])
+  > [data-left-column-list][data-list-folded] {
+  background-color: var(--shell-frame);
+  box-shadow: 0 calc(-1 * var(--app-header-height)) var(--shell-frame);
+}
+
 /* Blur source regions independently so status-bar animation cannot re-filter the workspace. */
 :root:not([data-reduce-effects])
   body:is([data-modal-overlay-blur], [data-onboarding-overlay-open])

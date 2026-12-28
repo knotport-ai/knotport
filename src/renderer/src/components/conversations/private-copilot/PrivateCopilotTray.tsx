@@ -210,6 +210,7 @@ export function PrivateCopilotTray({
       aria-label={t('privateCopilot.regionLabel', 'Your Copilot')}
       data-private-copilot-tray=""
       data-private-copilot-floating="true"
+      data-pane-side="end"
       data-dragging={dragging ? 'true' : 'false'}
       style={
         offset.x !== 0 || offset.y !== 0
