@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { APP_ICON_OPTIONS } from '../../../../shared/app-lifecycle/identity/app-icon'
+import {
+  APP_ICON_OPTIONS,
+  DEFAULT_APP_ICON_ID
+} from '../../../../shared/app-lifecycle/identity/app-icon'
 import {
   APP_ICON_ACCENTS,
   appIconAccent
@@ -58,7 +61,7 @@ function resolve(value: string, vars: Readonly<Record<string, string>>): string 
 }
 
 const iconRule = (id: string): string =>
-  id === 'orange' ? `:root,\n[data-app-icon='orange']` : `[data-app-icon='${id}']`
+  id === DEFAULT_APP_ICON_ID ? `:root,\n[data-app-icon='${id}']` : `[data-app-icon='${id}']`
 
 /** The root's accent variables for an icon in one scheme, as main.css's scheme blocks set them. */
 function rootVars(id: string, scheme: 'light' | 'dark'): Record<string, string> {
@@ -92,10 +95,19 @@ describe('app icon accents: the approved token table', () => {
     })
   })
 
+  it('paints Quiet where no icon is set yet, and lets every chosen icon beat that fallback', () => {
+    expect(DEFAULT_APP_ICON_ID).toBe('quiet')
+    const fallback = css.indexOf(`\n${iconRule('quiet')} {\n`)
+    for (const id of ICONS.filter((icon) => icon !== 'quiet')) {
+      // `:root` and `[data-app-icon]` weigh the same, so file order decides which one paints.
+      expect(css.indexOf(`\n${iconRule(id)} {\n`), id).toBeGreaterThan(fallback)
+    }
+  })
+
   it.each(SCHEMES)(
     'every %s label is accentInkHex of its fill and the one main.css paints',
     (s) => {
-      const painted = rootVars('orange', s)['--app-icon-accent-foreground']
+      const painted = rootVars(DEFAULT_APP_ICON_ID, s)['--app-icon-accent-foreground']
       for (const id of ICONS) {
         const { fill, label } = APP_ICON_ACCENTS[id][s]
         expect(label).toBe(accentInkHex(hexToRgb(fill)))
@@ -106,8 +118,9 @@ describe('app icon accents: the approved token table', () => {
 
   it('normalizes a stored choice the way the Dock icon does', () => {
     expect(appIconAccent('blue', 'light')).toBe(APP_ICON_ACCENTS.glacier.light)
-    expect(appIconAccent('classic', 'dark')).toBe(APP_ICON_ACCENTS.orange.dark)
-    expect(appIconAccent(undefined, 'light')).toBe(APP_ICON_ACCENTS.orange.light)
+    expect(appIconAccent('orange', 'light')).toBe(APP_ICON_ACCENTS.orange.light)
+    expect(appIconAccent('classic', 'dark')).toBe(APP_ICON_ACCENTS.quiet.dark)
+    expect(appIconAccent(undefined, 'light')).toBe(APP_ICON_ACCENTS.quiet.light)
   })
 })
 
@@ -280,9 +293,10 @@ describe('app icon accents: the document', () => {
     expect(applyDocumentAppIcon('coral', root)).toBe('coral')
     expect(root.dataset.appIcon).toBe('coral')
     expect(applyDocumentAppIcon('blue', root)).toBe('glacier')
-    expect(applyDocumentAppIcon('watercolor', root)).toBe('orange')
-    expect(applyDocumentAppIcon(null, root)).toBe('orange')
-    expect(root.dataset.appIcon).toBe('orange')
+    expect(applyDocumentAppIcon('orange', root)).toBe('orange')
+    expect(applyDocumentAppIcon('watercolor', root)).toBe('quiet')
+    expect(applyDocumentAppIcon(null, root)).toBe('quiet')
+    expect(root.dataset.appIcon).toBe('quiet')
   })
 
   it('caches the icon for the next launch', () => {
@@ -297,7 +311,12 @@ describe('app icon accents: the document', () => {
       removeItem: (key: string) => void store.delete(key),
       setItem: (key: string, value: string) => void store.set(key, value)
     }
+    const dataset: DOMStringMap = {}
+    // A first launch has no cache, so its first paint is the default.
     expect(readCachedAppIcon(storage)).toBeNull()
+    expect(applyDocumentAppIcon(readCachedAppIcon(storage), { dataset })).toBe('quiet')
+    writeCachedAppIcon('orange', storage)
+    expect(applyDocumentAppIcon(readCachedAppIcon(storage), { dataset })).toBe('orange')
     writeCachedAppIcon('milk', storage)
     expect(readCachedAppIcon(storage)).toBe('milk')
     expect(readCachedAppIcon(null)).toBeNull()

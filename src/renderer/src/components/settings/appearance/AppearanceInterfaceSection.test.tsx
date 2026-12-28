@@ -71,6 +71,12 @@ describe('Appearance color mode simplification', () => {
     ).toContain('Milk White')
   })
 
+  it('checks Quiet for default settings', () => {
+    render(<AppIconSelector value={getDefaultSettings('/test').appIcon} onChange={() => {}} />)
+    expect(screen.getByRole('radio', { name: 'Quiet', checked: true })).toBeTruthy()
+    expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(1)
+  })
+
   it("rings and checks each option in its own icon's accent, not the foreground", () => {
     render(<AppIconSelector value="caramel" onChange={() => {}} />)
     for (const id of ['orange', 'caramel', 'coral', 'glacier', 'milk', 'quiet']) {
