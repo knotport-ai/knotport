@@ -20,6 +20,7 @@ import {
   writeWebSecretClipboardText,
   writeWebClipboardText
 } from '../clipboard/web-clipboard-api'
+import { writeWebClipboardRichText } from '../clipboard/web-clipboard-rich-text'
 import {
   mergeContextualTourSeenIds,
   mergeFeatureInteractionState,
@@ -186,6 +187,7 @@ export function createWebUiApi(tauriTransport: TauriTransport | null = null): We
     onAgentSessionUploadRemoved: () => noopUnsubscribe,
     readClipboardImageThumbnail: () => readClipboardImageThumbnail().catch(() => null),
     writeClipboardText: writeWebClipboardText,
+    writeClipboardRichText: writeWebClipboardRichText,
     writeTerminalClipboardText: writeWebClipboardText,
     writeSecretClipboardText: writeWebSecretClipboardText,
     writeSelectionClipboardText: () =>

@@ -21525,6 +21525,11 @@
         "subtitle": "Dosyalar, ajanın okuyabileceği yollar olarak mesajınıza eklenir."
       },
       "copyCode": "Kodu kopyala",
+      "copyQuote": "Alıntıyı kopyala",
+      "draft": {
+        "copy": "Taslağı kopyala",
+        "label": "Taslak"
+      },
       "wrapLines": "Satırları kaydır",
       "disableLineWrap": "Satır kaydırmayı kapat",
       "htmlPreview": "HTML önizlemesi",

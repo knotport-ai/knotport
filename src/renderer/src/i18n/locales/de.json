@@ -21517,6 +21517,11 @@
         "subtitle": "Dateien werden der Nachricht als Pfade hinzugefügt, die der Agent lesen kann."
       },
       "copyCode": "Code kopieren",
+      "copyQuote": "Zitat kopieren",
+      "draft": {
+        "copy": "Entwurf kopieren",
+        "label": "Entwurf"
+      },
       "wrapLines": "Zeilen umbrechen",
       "disableLineWrap": "Zeilenumbruch deaktivieren",
       "htmlPreview": "HTML-Vorschau",

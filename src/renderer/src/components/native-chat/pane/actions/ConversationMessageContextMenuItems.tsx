@@ -33,6 +33,7 @@ import type { NativeChatRewindSurface } from '../../messages/actions/use-native-
 import { isMacPlatform } from '../routing/native-chat-shortcut'
 import { NativeChatCopyKnotportSessionIdMenuItem } from './NativeChatCopyKnotportSessionIdMenuItem'
 import {
+  CopyQuoteMenuItem,
   ForwardMessageMenuItem,
   NativeChatContextMenuTargetItems,
   NativeChatFindMenuItem
@@ -69,7 +70,7 @@ export function NativeChatDefaultContextMenuItems({
   chatPane,
   splitShortcutLabels,
   resolveKnotportSessionId,
-  onWriteClipboard
+  onCopySelection
 }: {
   batchMenu?: SelectionMenu
   closeBatchMenu: () => void
@@ -96,7 +97,7 @@ export function NativeChatDefaultContextMenuItems({
   chatPane?: { tabId: string; worktreeId: string; groupId: string; sessionId: string }
   splitShortcutLabels?: { right: string; down: string }
   resolveKnotportSessionId?: () => Promise<string | null>
-  onWriteClipboard: (text: string) => void
+  onCopySelection: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const hasSelection = selectedText.trim().length > 0
@@ -105,7 +106,7 @@ export function NativeChatDefaultContextMenuItems({
     <>
       <AttachmentCopyMenuItems image={image} file={file} />
       {hasSelection ? (
-        <DropdownMenuItem onSelect={() => onWriteClipboard(selectedText)}>
+        <DropdownMenuItem onSelect={onCopySelection}>
           <Copy />
           {t('auto.components.nativeChat.contextMenu.copy', 'Copy')}
           <DropdownMenuShortcut>{isMacPlatform() ? '⌘C' : 'Ctrl+C'}</DropdownMenuShortcut>
@@ -200,7 +201,8 @@ export function ConversationMessageContextMenuItems({
   conversationMessageActions,
   onCloseBeforeFocus,
   onOpenForward,
-  onWriteClipboard
+  onWriteClipboard,
+  onCopySelection
 }: {
   messageId: string
   target: NativeChatContextMenuTarget
@@ -214,6 +216,7 @@ export function ConversationMessageContextMenuItems({
   onCloseBeforeFocus: () => void
   onOpenForward: () => void
   onWriteClipboard: (text: string) => void
+  onCopySelection: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const hasSelection = selectedText.trim().length > 0
@@ -223,7 +226,7 @@ export function ConversationMessageContextMenuItems({
     conversationMessageActions.onReportMessage &&
     conversationMessageActions.canReportMessage?.(messageId)
   )
-  const copyPayload = hasSelection ? selectedText : target.messageText
+  const { messageText } = target
 
   return (
     <>
@@ -277,8 +280,14 @@ export function ConversationMessageContextMenuItems({
           {t('components.native-chat.copyCode', 'Copy code')}
         </DropdownMenuItem>
       ) : null}
-      {copyPayload ? (
-        <DropdownMenuItem data-message-menu-copy="" onSelect={() => onWriteClipboard(copyPayload)}>
+      {target.passage ? <CopyQuoteMenuItem passage={target.passage} /> : null}
+      {hasSelection || messageText ? (
+        <DropdownMenuItem
+          data-message-menu-copy=""
+          onSelect={
+            hasSelection || !messageText ? onCopySelection : () => onWriteClipboard(messageText)
+          }
+        >
           <Copy />
           {(image || file) && !hasSelection
             ? t('conversations.messageMenu.copyText', 'Copy text')

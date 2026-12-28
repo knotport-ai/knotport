@@ -136,7 +136,11 @@ export function KpUiCallout({ node, children }: TextProps): React.JSX.Element {
     >
       <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {title ? <div className="font-medium [overflow-wrap:anywhere]">{title}</div> : null}
+        {title ? (
+          <div data-kp-ui-mark="strong" className="font-medium [overflow-wrap:anywhere]">
+            {title}
+          </div>
+        ) : null}
         <div className="flex min-w-0 flex-col gap-1.5 text-chat-foreground empty:hidden">
           {children}
         </div>

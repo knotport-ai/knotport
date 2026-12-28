@@ -47,7 +47,11 @@ import { readClipboardPlainText } from './clipboard-plain-text-read'
 import { buildClipboardImageThumbnail } from './clipboard-image-thumbnail'
 import { readClipboardNativeImage } from './clipboard-native-image'
 import { clipboardImagePngBytes } from './clipboard-image-png-encode'
-import { publishClipboardOperation, publishClipboardText } from './clipboard-text-publisher'
+import {
+  publishClipboardOperation,
+  publishClipboardRichText,
+  publishClipboardText
+} from './clipboard-text-publisher'
 import { clearSecretFromClipboard } from './clipboard-secret-clear'
 import { restoreNativeChatPastes } from '../../native-chat/paste-files/native-chat-paste-files'
 import { savePastedTextAsFile, type SavePastedTextAsFileArgs } from './native-chat-pasted-text-file'
@@ -123,6 +127,7 @@ export function registerClipboardHandlers(
     ipcMain.removeHandler('clipboard:readPasteContent')
     ipcMain.removeHandler('clipboard:readSelectionText')
     ipcMain.removeHandler('clipboard:writeText')
+    ipcMain.removeHandler('clipboard:writeRichText')
     ipcMain.removeHandler('clipboard:writeTerminalText')
     ipcMain.removeHandler('clipboard:writeSecretText')
     ipcMain.removeHandler('clipboard:writeSelectionText')
@@ -251,6 +256,10 @@ export function registerClipboardHandlers(
       console.error('[clipboard] writeText failed', error)
       throw error
     }
+  })
+  ipc.handle('clipboard:writeRichText', async (event, args: { text?: unknown; html?: unknown }) => {
+    assertTrustedClipboardSender(event)
+    await publishClipboardRichText(args?.text, args?.html)
   })
   ipc.handle('clipboard:writeSecretText', async (event, text: string) => {
     assertTrustedClipboardTextSender(event)

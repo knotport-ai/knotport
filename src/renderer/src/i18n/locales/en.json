@@ -24857,6 +24857,11 @@
         "percentLabel": "Context {{percent}}% used"
       },
       "copyCode": "Copy code",
+      "copyQuote": "Copy quote",
+      "draft": {
+        "copy": "Copy draft",
+        "label": "Draft"
+      },
       "copyMessage": {
         "copied": "Copied",
         "copy": "Copy message"

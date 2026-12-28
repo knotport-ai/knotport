@@ -148,6 +148,8 @@ export const uiClipboardAndWindowControlsApi = {
     ipcRenderer.invoke('clipboard:readImageThumbnail'),
   writeClipboardText: (text: string): Promise<void> =>
     ipcRenderer.invoke('clipboard:writeText', text),
+  writeClipboardRichText: (content: { text: string; html: string }): Promise<void> =>
+    ipcRenderer.invoke('clipboard:writeRichText', content),
   /** For a secret: cleared from the clipboard after a minute if it's still there. */
   writeSecretClipboardText: (text: string): Promise<{ clearsLater: boolean }> =>
     ipcRenderer.invoke('clipboard:writeSecretText', text),

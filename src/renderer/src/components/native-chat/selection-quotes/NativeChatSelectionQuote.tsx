@@ -5,7 +5,11 @@ import {
   formatNativeChatQuote,
   readNativeChatQuotableSelection
 } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
-import { readNativeChatTranscriptSelection } from './native-chat-transcript-selection'
+import { writeClipboardRichContent } from '@/lib/clipboard/clipboard-rich-text'
+import {
+  readNativeChatTranscriptSelection,
+  readRichTranscriptSelection
+} from './native-chat-transcript-selection'
 import { SelectionAddToChatPopover } from './SelectionAddToChatPopover'
 
 function copyTranscriptSelectionOnSelect(root: HTMLElement): void {
@@ -14,8 +18,10 @@ function copyTranscriptSelectionOnSelect(root: HTMLElement): void {
   }
   const text = readNativeChatTranscriptSelection(root)
   if (text) {
+    const rich = readRichTranscriptSelection(root)
+    const copied = rich ? writeClipboardRichContent(rich) : window.api.ui.writeClipboardText(text)
     // Swallowed like the terminal's copy on select: a failed copy leaves the selection to retry.
-    void window.api.ui.writeClipboardText(text).catch(() => {})
+    void copied.catch(() => {})
   }
 }
 

@@ -21700,6 +21700,11 @@
         "subtitle": "檔案會以代理程式可讀取的路徑新增到你的訊息。"
       },
       "copyCode": "複製程式碼",
+      "copyQuote": "複製引用內容",
+      "draft": {
+        "copy": "複製草稿",
+        "label": "草稿"
+      },
       "wrapLines": "自動換行",
       "disableLineWrap": "停用自動換行",
       "htmlPreview": "HTML 預覽",

@@ -9,6 +9,7 @@ import {
 import { CLIPBOARD_IMAGE_MAX_BASE64_CHARS } from '../../../shared/clipboard/clipboard-image'
 import { isLinuxWaylandSession } from '../../../shared/app-lifecycle/launch/linux-wayland-session'
 import { writeClipboardTextAndVerify } from './clipboard-text-write-verify'
+import { writeClipboardRichText } from './clipboard-formats'
 import { stageClipboardPublisher } from './clipboard-publisher-executable'
 import { envWithoutAppImageRuntime } from '../../pty/shell-startup/appimage-terminal-env'
 import { isLegacyAppImageRuntimeIdentity } from '../../updater/linux-package/linux-update-package-type'
@@ -31,6 +32,7 @@ type ClipboardTextPublisherDeps = {
   run: typeof runProcess
   clearCache: () => void
   write: (text: string, kind: ClipboardTextWriteKind) => void | Promise<void>
+  writeRich: (text: string, html: string) => Promise<void>
   validate: (text: string) => Promise<string>
 }
 
@@ -108,7 +110,26 @@ export function createClipboardPublisher(deps: ClipboardTextPublisherDeps) {
       }
     })
   }
-  return { publish, publishText }
+  /** The same words as plain text and as HTML, in one write of the same queue. */
+  function publishRichText(text: unknown, html: unknown): Promise<void> {
+    if (typeof text !== 'string' || typeof html !== 'string') {
+      return Promise.reject(new Error('Clipboard text and HTML must be strings'))
+    }
+    // The helper that owns a Wayland clipboard offers one format, and words paste everywhere.
+    if (deps.isWayland()) {
+      return publishText(text, 'ordinary')
+    }
+    const codeUnits = text.length + html.length
+    if (codeUnits > CLIPBOARD_TEXT_WRITE_MAX_BYTES) {
+      return Promise.reject(new Error(CLIPBOARD_TEXT_WRITE_TOO_LARGE_ERROR))
+    }
+    return publish(codeUnits, async () => {
+      // Measured as one, because the two formats share what a single copy may hold.
+      await deps.validate(text + html)
+      await deps.writeRich(text, html)
+    })
+  }
+  return { publish, publishText, publishRichText }
 }
 
 let stagedPublisher: Promise<string> | undefined
@@ -145,19 +166,23 @@ function publisherPath(): string | Promise<string> {
   return stagedPublisher
 }
 
-export const { publish: publishClipboardOperation, publishText: publishClipboardText } =
-  createClipboardPublisher({
-    isWayland: () =>
-      isLinuxWaylandSession({
-        platform: process.platform,
-        env: process.env,
-        ozonePlatform:
-          process.platform === 'linux' ? app.commandLine.getSwitchValue('ozone-platform') : ''
-      }),
-    helperPath: publisherPath,
-    run: (spec) => runProcess({ ...spec, env: envWithoutAppImageRuntime(process.env) }),
-    clearCache: () => clipboard.clear(),
-    write: (text, kind) =>
-      kind === 'terminal' ? writeClipboardTextAndVerify(text) : clipboard.writeText(text),
-    validate: assertClipboardTextWriteWithinLimitWithYield
-  })
+export const {
+  publish: publishClipboardOperation,
+  publishText: publishClipboardText,
+  publishRichText: publishClipboardRichText
+} = createClipboardPublisher({
+  isWayland: () =>
+    isLinuxWaylandSession({
+      platform: process.platform,
+      env: process.env,
+      ozonePlatform:
+        process.platform === 'linux' ? app.commandLine.getSwitchValue('ozone-platform') : ''
+    }),
+  helperPath: publisherPath,
+  run: (spec) => runProcess({ ...spec, env: envWithoutAppImageRuntime(process.env) }),
+  clearCache: () => clipboard.clear(),
+  write: (text, kind) =>
+    kind === 'terminal' ? writeClipboardTextAndVerify(text) : clipboard.writeText(text),
+  writeRich: (text, html) => writeClipboardRichText(text, html),
+  validate: assertClipboardTextWriteWithinLimitWithYield
+})

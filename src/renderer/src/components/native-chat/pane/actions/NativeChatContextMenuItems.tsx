@@ -23,12 +23,28 @@ import { useAppStore } from '@/store'
 import type { LinkAction } from '@/components/link-actions/link-action-request'
 import { useTranslate } from '@/i18n/use-translate'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
+import { writeClipboardRichContent } from '@/lib/clipboard/clipboard-rich-text'
+import type { RichCopyContent } from '../../../../../../shared/native-chat/copy/rich-copy-document'
 import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
 
 function copyText(text: string): void {
   // Best-effort, as the row Copy buttons are: the clipboard can reject when unfocused.
   window.api.ui.writeClipboardText(text).catch(() => {})
+}
+
+/** Copies a quoted passage as its author wrote it, lists and links included, without the quote. */
+export function CopyQuoteMenuItem({ passage }: { passage: RichCopyContent }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <DropdownMenuItem
+      data-message-menu-copy-quote=""
+      onSelect={() => void writeClipboardRichContent(passage).catch(() => {})}
+    >
+      <Copy />
+      {t('components.native-chat.copyQuote', 'Copy quote')}
+    </DropdownMenuItem>
+  )
 }
 
 /** The rows for what was right-clicked: each reuses the action its hover or click surface runs. */
@@ -42,8 +58,16 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
-    target
+  const {
+    quoteText,
+    link,
+    codeText,
+    passage,
+    messageText,
+    rewindItemId,
+    slackPostedItemId,
+    replyTo
+  } = target
   const slackMirror = useNativeChatSlackMirrorContext()
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
@@ -76,6 +100,7 @@ export function NativeChatContextMenuTargetItems({
           {t('components.native-chat.copyCode', 'Copy code')}
         </DropdownMenuItem>
       ) : null}
+      {passage ? <CopyQuoteMenuItem passage={passage} /> : null}
       {messageText ? (
         <DropdownMenuItem onSelect={() => copyText(messageText)}>
           <Copy />

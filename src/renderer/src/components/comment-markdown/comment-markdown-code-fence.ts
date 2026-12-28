@@ -4,6 +4,7 @@ import type { Extension } from 'mdast-util-from-markdown'
 import type { Position } from 'unist'
 import type { Processor } from 'unified'
 import { isKpUiFenceLanguage } from '../../../../shared/kp-ui/compiler/kp-ui-message-blocks'
+import { isDraftFenceLanguage } from '../../../../shared/markdown/draft-fences'
 
 export const MARKDOWN_CLOSING_FENCE = 'dataMarkdownClosingFence'
 export const MARKDOWN_TOP_LEVEL_FENCE = 'dataMarkdownTopLevelFence'
@@ -14,7 +15,11 @@ export const CommentMarkdownClosingFenceContext = createContext<ClosingFenceChec
 
 /** Blocks drawn as more than code wait for their closing fence, so only they need it tracked. */
 function drawsWhenClosed(language: string): boolean {
-  return /^html(?:\s|$)/i.test(language) || isKpUiFenceLanguage(language)
+  return (
+    /^html(?:\s|$)/i.test(language) ||
+    isKpUiFenceLanguage(language) ||
+    isDraftFenceLanguage(language)
+  )
 }
 
 const closingFenceTokens: Extension = {

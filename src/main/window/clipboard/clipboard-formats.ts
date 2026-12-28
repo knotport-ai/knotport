@@ -44,6 +44,16 @@ export async function writeClipboardPng(buffer: Buffer): Promise<void> {
   ])
 }
 
+/** One item with both formats, so a paste never finds the words of one copy beside the HTML of another. */
+export async function writeClipboardRichText(text: string, html: string): Promise<void> {
+  await clipboard.write([
+    new ClipboardItem({
+      'text/plain': new Blob([text], { type: 'text/plain' }),
+      'text/html': new Blob([html], { type: 'text/html' })
+    })
+  ])
+}
+
 export type ClipboardFormatReader = {
   availableFormats: () => Promise<string[]>
   readBuffer: (format: string, assertByteLength?: (length: number) => void) => Promise<Buffer>

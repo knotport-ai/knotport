@@ -15,7 +15,7 @@ import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from '../../../../../../shared/native-
 import { NativeChatToolRun } from '../../tools/runs/NativeChatToolRun'
 import { NativeChatPlainCodeBlock } from '../../markdown/code/NativeChatCodeBlock'
 import { KpUiMessageScope } from '../../kp-ui/KpUiMessageScope'
-import { KpUiReplyCodeBlock } from '../../kp-ui/KpUiReplyCodeBlock'
+import { NativeChatReplyCodeBlock } from '../../markdown/draft/NativeChatReplyCodeBlock'
 import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
 import { NativeChatAgentControls } from '../actions/NativeChatAgentControls'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
@@ -138,7 +138,7 @@ export function NativeChatAssistantMessageRow({
                 content={text}
                 variant="document"
                 className="text-sm"
-                renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : KpUiReplyCodeBlock}
+                renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : NativeChatReplyCodeBlock}
                 linkifyFilePaths
                 {...(isSystem ? {} : NATIVE_CHAT_QUOTE_SOURCE_PROPS)}
                 visualMessageId={message.role === 'assistant' ? message.id : undefined}

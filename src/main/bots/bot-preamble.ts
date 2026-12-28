@@ -32,8 +32,8 @@ export { BOT_FIRST_RUN_RULES, BOT_KNOTPORT_CLI, quotedBotHeartbeat }
 // Layer 0 pointer to command help and intent cards; only the first command spells out the 34-byte launcher.
 const BOT_TOOLS = [
   `\`${BOT_KNOTPORT_CLI} help --search <words>\` or \`skills list\``,
-  // Knotport's chat draws kp-ui blocks; how to write one stays in the CLI's bundled guide.
-  `For a what-if, trend, choice, plan or how-to, send \`kp-ui\` blocks: \`skills get knotport-cli --reference kp-ui\`.`,
+  // Knotport's chat draws kp-ui blocks and email drafts; how to write one stays in the CLI's guide.
+  `For a trend, choice, plan or how-to, send \`kp-ui\`; email, \`draft\`: \`skills get knotport-cli --reference kp-ui\`.`,
   // A bot's home is on this computer, so its agent's shell is native Windows here.
   ...(process.platform === 'win32'
     ? [
