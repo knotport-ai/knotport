@@ -1,6 +1,7 @@
-import React, { useRef } from 'react'
-import { cn } from '@/lib/class-names'
+import type React from 'react'
+import { SettingsSegmentedControl } from '@/components/settings/form-controls/SettingsSegmentedControl'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import {
   BOT_CONNECTOR_PERMISSION_MODES,
   type BotConnectorPermissionMode
@@ -24,7 +25,6 @@ export function BotContextPermissionPills({
   className
 }: BotContextPermissionPillsProps): React.JSX.Element {
   const t = useTranslate()
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const labels: Record<BotConnectorPermissionMode, string> = {
     off: t('bots.contextAccess.mode.off', 'Off'),
@@ -49,72 +49,27 @@ export function BotContextPermissionPills({
     )
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (disabled) {
-      return
-    }
-    let nextIndex: number | null = null
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % BOT_CONNECTOR_PERMISSION_MODES.length
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex =
-        (index - 1 + BOT_CONNECTOR_PERMISSION_MODES.length) % BOT_CONNECTOR_PERMISSION_MODES.length
-    } else if (event.key === 'Home') {
-      nextIndex = 0
-    } else if (event.key === 'End') {
-      nextIndex = BOT_CONNECTOR_PERMISSION_MODES.length - 1
-    }
-    if (nextIndex === null) {
-      return
-    }
-    event.preventDefault()
-    const nextMode = BOT_CONNECTOR_PERMISSION_MODES[nextIndex]
-    onChange(nextMode)
-    buttonRefs.current[nextIndex]?.focus()
-  }
-
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <div
-        role="radiogroup"
-        aria-label={t('bots.contextAccess.permissionGroupLabel', '{{name}} permission', {
+      <SettingsSegmentedControl
+        size="sm"
+        equalWidth
+        wrap
+        ariaLabel={t('bots.contextAccess.permissionGroupLabel', '{{name}} permission', {
           name: connectorName
         })}
-        className="flex flex-wrap items-stretch gap-0.5 rounded-lg bg-surface-inner p-0.5"
-      >
-        {BOT_CONNECTOR_PERMISSION_MODES.map((mode, index) => {
-          const selected = value === mode
-          return (
-            <button
-              key={mode}
-              ref={(node) => {
-                buttonRefs.current[index] = node
-              }}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              disabled={disabled}
-              onClick={() => {
-                if (!disabled && mode !== value) {
-                  onChange(mode)
-                }
-              }}
-              onKeyDown={(event) => handleKeyDown(event, index)}
-              className={cn(
-                'min-w-0 flex-auto wrap-anywhere rounded-md px-2 py-1 text-center text-2xs font-medium transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-                selected
-                  ? 'bg-background text-foreground shadow-sm dark:bg-foreground/15 dark:shadow-none'
-                  : 'text-badge-neutral enabled:hover:bg-foreground/5 enabled:hover:text-foreground',
-                disabled && 'cursor-not-allowed text-badge-neutral'
-              )}
-            >
-              {labels[mode]}
-            </button>
-          )
-        })}
-      </div>
+        disabled={disabled}
+        value={value}
+        onChange={(mode) => {
+          if (mode !== value) {
+            onChange(mode)
+          }
+        }}
+        options={BOT_CONNECTOR_PERMISSION_MODES.map((mode) => ({
+          value: mode,
+          label: labels[mode]
+        }))}
+      />
       {showDescription ? (
         <p className="text-2xs leading-4 text-badge-neutral">{descriptions[value]}</p>
       ) : null}

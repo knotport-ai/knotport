@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
 import { floatingWorkspaceUnavailableReason } from '@/components/floating-terminal/workspace/floating-workspace-availability'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import type { FloatingTerminalTriggerLocation } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
-import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
-import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSegmentedControl,
+  SettingsSwitchRow
+} from '../form-controls/SettingsFormControls'
 import { getFloatingWorkspaceSearchEntries } from './floating-workspace-search'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStore } from '../../../store/index'
@@ -75,6 +77,11 @@ export function FloatingWorkspacePane({
     updateSettings({ floatingTerminalCwd: path })
   }
 
+  const triggerLocation = settings.floatingTerminalTriggerLocation ?? 'floating-button'
+  const triggerLocationLabel = t(
+    'auto.components.settings.FloatingWorkspacePane.b9c2a85346',
+    'Toggle button location'
+  )
   const directoryInputValue = getFloatingWorkspaceDirectoryInputValue({
     configuredFloatingWorkspacePath: settings.floatingTerminalCwd,
     resolvedFloatingWorkspacePath
@@ -166,35 +173,39 @@ export function FloatingWorkspacePane({
         />
 
         <SettingsRow
-          label={t(
-            'auto.components.settings.FloatingWorkspacePane.b9c2a85346',
-            'Toggle button location'
-          )}
+          label={triggerLocationLabel}
           description={t(
             'auto.components.settings.FloatingWorkspacePane.3c900e26e5',
             'The shortcut works wherever you put the switch.'
           )}
           control={
-            <ToggleGroup
-              type="single"
-              value={settings.floatingTerminalTriggerLocation ?? 'floating-button'}
-              onValueChange={(value) => {
-                if (!value) {
+            <SettingsSegmentedControl
+              ariaLabel={triggerLocationLabel}
+              value={triggerLocation}
+              onChange={(location) => {
+                if (location === triggerLocation) {
                   return
                 }
-                updateSettings({
-                  floatingTerminalTriggerLocation: value as FloatingTerminalTriggerLocation
-                })
+                updateSettings({ floatingTerminalTriggerLocation: location })
                 useAppStore.getState().recordFeatureInteraction('floating-workspace')
               }}
-            >
-              <ToggleGroupItem value="floating-button">
-                {t('auto.components.settings.FloatingWorkspacePane.73ac917638', 'Floating button')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="status-bar">
-                {t('auto.components.settings.FloatingWorkspacePane.dd7eb9270a', 'Status bar')}
-              </ToggleGroupItem>
-            </ToggleGroup>
+              options={[
+                {
+                  value: 'floating-button',
+                  label: t(
+                    'auto.components.settings.FloatingWorkspacePane.73ac917638',
+                    'Floating button'
+                  )
+                },
+                {
+                  value: 'status-bar',
+                  label: t(
+                    'auto.components.settings.FloatingWorkspacePane.dd7eb9270a',
+                    'Status bar'
+                  )
+                }
+              ]}
+            />
           }
         />
       </SearchableSetting>

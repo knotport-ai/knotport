@@ -28,6 +28,20 @@ const ToggleGroupContext = React.createContext<
   spacing: 0
 })
 
+type ToggleGroupVariant = ToggleGroupVariantProps['variant']
+
+/** Variants that draw their own segments: corners, padding and shadow hold at any spacing and size. */
+function drawsOwnSegments(
+  variant: ToggleGroupVariant
+): variant is 'segmented-card' | 'segmented-pill' | 'underline' {
+  return variant === 'segmented-card' || variant === 'segmented-pill' || variant === 'underline'
+}
+
+/** Buttons that touch at spacing 0 read as one bar: round only at its two ends, with no shadow between. */
+function joinsAtZeroSpacing(variant: ToggleGroupVariant): boolean {
+  return !variant || variant === 'default' || variant === 'outline'
+}
+
 function ToggleGroup({
   className,
   variant,
@@ -88,17 +102,15 @@ function ToggleGroupItem({
       data-spacing={context.spacing}
       className={cn(
         toggleVariants({
-          variant:
-            selectedVariant === 'segmented-card' ||
-            selectedVariant === 'segmented-pill' ||
-            selectedVariant === 'underline'
-              ? 'default'
-              : selectedVariant,
+          variant: drawsOwnSegments(selectedVariant) ? 'default' : selectedVariant,
           size: context.size || size
         }),
         'w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10',
-        context.density === 'compact' ? 'data-[size=xs]:px-1' : 'data-[size=xs]:px-2',
-        'data-[spacing=0]:rounded-none data-[spacing=0]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l',
+        // A data-attribute class outranks a plain one, so these may not reach a variant with its own segments.
+        !drawsOwnSegments(selectedVariant) &&
+          (context.density === 'compact' ? 'data-[size=xs]:px-1' : 'data-[size=xs]:px-2'),
+        joinsAtZeroSpacing(selectedVariant) &&
+          'data-[spacing=0]:rounded-none data-[spacing=0]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l',
         // Why foreground-derived cues: themes often paint --card and --muted the same, hiding a card-only thumb.
         selectedVariant === 'segmented-card' &&
           'h-7 rounded-sm border-0 bg-transparent text-muted-foreground shadow-none hover:bg-card/70 hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:shadow-xs data-[state=on]:inset-ring-1 data-[state=on]:inset-ring-foreground/12',
@@ -108,8 +120,11 @@ function ToggleGroupItem({
           'h-5 rounded-sm border-0 bg-transparent px-2 text-xs font-normal text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:inset-ring-1 data-[state=on]:inset-ring-foreground/12',
         selectedVariant === 'segmented-pill' &&
           context.thumb === 'soft' &&
-          'h-5 gap-1.5 rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-card-foreground data-[state=on]:shadow-xs',
+          'h-5 gap-1.5 rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-foreground/15',
         selectedVariant === 'underline' && RAIL_UNDERLINE_ITEM_CLASS,
+        selectedVariant === 'underline' &&
+          context.density === 'compact' &&
+          COMPACT_UNDERLINE_ITEM_CLASS,
         className
       )}
       {...props}
@@ -125,5 +140,9 @@ function ToggleGroupItem({
  */
 const RAIL_UNDERLINE_ITEM_CLASS =
   "relative h-full gap-1.5 rounded-none border-0 bg-transparent px-0 text-settings-detail font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground focus-visible:ring-inset data-[state=on]:bg-transparent data-[state=on]:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-transparent after:content-[''] data-[state=on]:after:bg-foreground aria-[current=page]:text-foreground aria-[current=page]:after:bg-foreground"
+
+// In a side panel. An item is as narrow as its label, so the focus ring goes round the words, not across them.
+const COMPACT_UNDERLINE_ITEM_CLASS =
+  'text-sm focus-visible:ring-0 *:data-[slot=weight-stable-label]:-mx-1 *:data-[slot=weight-stable-label]:rounded-sm *:data-[slot=weight-stable-label]:px-1 *:data-[slot=weight-stable-label]:py-0.5 focus-visible:*:data-[slot=weight-stable-label]:ring-[3px] focus-visible:*:data-[slot=weight-stable-label]:ring-ring/50'
 
 export { ToggleGroup, ToggleGroupItem, RAIL_UNDERLINE_ITEM_CLASS }

@@ -51,19 +51,21 @@ export function BotMemoryPanel({
   const undo = useCallback((id: string) => undoBotMemoryChange(bot, id), [bot])
   return (
     <Tabs defaultValue={defaultTab}>
-      <TabsList size="sm" className="w-full">
-        <TabsTrigger value="facts">
-          {t('settings.bots.memoryTabs.facts', 'What it knows')}
-          {factCount > 0 ? (
-            <span className="ml-1 rounded-full bg-foreground/[0.08] px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums">
-              {factCount}
-            </span>
-          ) : null}
-        </TabsTrigger>
-        <TabsTrigger value="history">
-          {t('settings.bots.memoryTabs.history', 'History')}
-        </TabsTrigger>
-      </TabsList>
+      <div className="flex h-8.75 border-b border-foreground/[0.085]">
+        <TabsList variant="line" size="header">
+          <TabsTrigger value="facts">
+            {t('settings.bots.memoryTabs.facts', 'What it knows')}
+            {factCount > 0 ? (
+              <span className="ml-1 rounded-full bg-foreground/[0.08] px-1.5 py-px text-3xs font-medium text-muted-foreground tabular-nums">
+                {factCount}
+              </span>
+            ) : null}
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            {t('settings.bots.memoryTabs.history', 'History')}
+          </TabsTrigger>
+        </TabsList>
+      </div>
       <TabsContent value="facts" className="mt-1">
         <div className="flex flex-col gap-3.5">
           <BotMemoryList file={file} edits={edits} onOpenAsFile={onOpenAsFile} />

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
@@ -137,134 +138,122 @@ export function BotSoulEditor({
         />
       ) : null}
 
-      <div
-        className={cn(
-          'flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-[10px] transition-colors',
-          effectiveMode === 'edit'
-            ? 'border border-border bg-background focus-within:border-ring'
-            : 'bg-foreground/[0.035]'
-        )}
+      <Tabs
+        value={effectiveMode}
+        // Read saves and Edit takes the caret, so arrows only move between them; a click, Enter or Space picks.
+        activationMode="manual"
+        className="min-h-[360px] flex-1"
       >
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <code className="truncate font-mono text-xs text-foreground/85">{SOUL_FILE}</code>
-            <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
-              {saving !== null ? (
-                <>
-                  <Loader2 className="size-3 animate-spin" />
-                  {t('settings.bots.saving', 'Saving…')}
-                </>
-              ) : dirty ? (
-                t('settings.bots.unsaved', 'Unsaved')
-              ) : (
-                <>
-                  <Check className="size-3" />
-                  {t('settings.bots.saved', 'Saved')}
-                </>
-              )}
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1">
-            <div
-              role="tablist"
-              aria-label={t('settings.bots.soulView', 'Soul view')}
-              className="inline-flex h-7 items-center rounded-md bg-foreground/[0.06] p-0.5 text-2xs"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveMode === 'read'}
-                disabled={changedOnDisk}
-                onClick={enterRead}
-                className={cn(
-                  'inline-flex h-6 items-center rounded-[5px] px-2.5 font-medium transition-colors disabled:opacity-50',
-                  effectiveMode === 'read'
-                    ? 'bg-background text-foreground shadow-xs dark:bg-foreground/[0.14] dark:shadow-none'
-                    : 'text-muted-foreground hover:text-foreground'
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] transition-colors',
+            effectiveMode === 'edit'
+              ? 'border border-border bg-background focus-within:border-ring'
+              : // The pixel keeps everything where the edit border puts it.
+                'bg-foreground/[0.035] p-px'
+          )}
+        >
+          <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <code className="truncate font-mono text-xs text-foreground/85">{SOUL_FILE}</code>
+              <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
+                {saving !== null ? (
+                  <>
+                    <Loader2 className="size-3 animate-spin" />
+                    {t('settings.bots.saving', 'Saving…')}
+                  </>
+                ) : dirty ? (
+                  t('settings.bots.unsaved', 'Unsaved')
+                ) : (
+                  <>
+                    <Check className="size-3" />
+                    {t('settings.bots.saved', 'Saved')}
+                  </>
                 )}
-              >
-                {t('settings.bots.soulRead', 'Read')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveMode === 'edit'}
-                onClick={enterEdit}
-                className={cn(
-                  'inline-flex h-6 items-center rounded-[5px] px-2.5 font-medium transition-colors',
-                  effectiveMode === 'edit'
-                    ? 'bg-background text-foreground shadow-xs dark:bg-foreground/[0.14] dark:shadow-none'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {t('settings.bots.soulEdit', 'Edit')}
-              </button>
+              </span>
             </div>
 
-            {onOpenAsFile ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="muted-field-icon"
-                    size="icon-xs"
-                    aria-label={openAsFileLabel}
-                    onClick={onOpenAsFile}
-                  >
-                    <ExternalLink className="size-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={4}>
-                  {openAsFileLabel}
-                </TooltipContent>
-              </Tooltip>
+            <div className="flex shrink-0 items-center gap-1">
+              <TabsList
+                variant="tonal"
+                size="segmented"
+                aria-label={t('settings.bots.soulView', 'Soul view')}
+              >
+                {/* On click, not press: leaving the text saves it first, and Edit pressed again returns the caret. */}
+                <TabsTrigger value="read" disabled={changedOnDisk} onClick={enterRead}>
+                  {t('settings.bots.soulRead', 'Read')}
+                </TabsTrigger>
+                <TabsTrigger value="edit" onClick={enterEdit}>
+                  {t('settings.bots.soulEdit', 'Edit')}
+                </TabsTrigger>
+              </TabsList>
+
+              {onOpenAsFile ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="muted-field-icon"
+                      size="icon-xs"
+                      aria-label={openAsFileLabel}
+                      onClick={onOpenAsFile}
+                    >
+                      <ExternalLink className="size-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={4}>
+                    {openAsFileLabel}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
+          </div>
+
+          <TabsContent value="read" asChild>
+            <div
+              className="scrollbar-sleek min-h-0 overflow-y-auto px-4 py-4"
+              onDoubleClick={enterEdit}
+            >
+              <BotSoulPreview content={draft} />
+            </div>
+          </TabsContent>
+          {/* The text itself is the Tab stop. */}
+          <TabsContent value="edit" tabIndex={-1} asChild>
+            <div className="flex min-h-0 px-4 py-3.5">
+              <Textarea
+                ref={textareaRef}
+                variant="composite"
+                aria-label={label}
+                value={draft}
+                rows={12}
+                className="min-h-0 flex-1"
+                onFocus={() => void file.refresh()}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && !event.nativeEvent.isComposing && !changedOnDisk) {
+                    event.stopPropagation()
+                    enterRead()
+                  }
+                }}
+                onBlur={() => {
+                  if (unsaved && !changedOnDisk) {
+                    void save(draft, over)
+                  }
+                }}
+              />
+            </div>
+          </TabsContent>
+
+          <div className="flex h-8 shrink-0 items-center justify-between border-t border-border/60 px-3 text-2xs text-muted-foreground">
+            <span className="tabular-nums">
+              {t('settings.bots.soulStats', '{{lines}} lines · {{words}} words', { lines, words })}
+            </span>
+            {effectiveMode === 'read' ? (
+              <span>{t('settings.bots.soulDoubleClickHint', 'Double-click to edit')}</span>
             ) : null}
           </div>
         </div>
-
-        {effectiveMode === 'read' ? (
-          <div
-            className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-4 py-4"
-            onDoubleClick={enterEdit}
-          >
-            <BotSoulPreview content={draft} />
-          </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 px-4 py-3.5">
-            <Textarea
-              ref={textareaRef}
-              variant="composite"
-              aria-label={label}
-              value={draft}
-              rows={12}
-              className="min-h-0 flex-1"
-              onFocus={() => void file.refresh()}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && !event.nativeEvent.isComposing && !changedOnDisk) {
-                  event.stopPropagation()
-                  enterRead()
-                }
-              }}
-              onBlur={() => {
-                if (unsaved && !changedOnDisk) {
-                  void save(draft, over)
-                }
-              }}
-            />
-          </div>
-        )}
-
-        <div className="flex h-8 shrink-0 items-center justify-between border-t border-border/60 px-3 text-2xs text-muted-foreground">
-          <span className="tabular-nums">
-            {t('settings.bots.soulStats', '{{lines}} lines · {{words}} words', { lines, words })}
-          </span>
-          {effectiveMode === 'read' ? (
-            <span>{t('settings.bots.soulDoubleClickHint', 'Double-click to edit')}</span>
-          ) : null}
-        </div>
-      </div>
+      </Tabs>
     </div>
   )
 }

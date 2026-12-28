@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 import { WeightStableLabel } from '../../ui/weight-stable-label'
@@ -24,6 +24,10 @@ type SettingsSegmentedControlProps<T extends string | number> = {
   equalWidth?: boolean
   wrap?: boolean
   overlayTooltip?: boolean
+  /** The whole choice is off for now, such as while a pick saves. An option that can't be picked sets its own. */
+  disabled?: boolean
+  /** `focus`: arrows only move between segments, for a choice that costs something as soon as it is made. */
+  arrowKeys?: 'pick' | 'focus'
 }
 
 function findNextEnabledIndex<T extends string | number>(
@@ -65,17 +69,21 @@ export function SettingsSegmentedControl<T extends string | number>({
   size = 'md',
   equalWidth = false,
   wrap = false,
-  overlayTooltip = false
+  overlayTooltip = false,
+  disabled = false,
+  arrowKeys = 'pick'
 }: SettingsSegmentedControlProps<T>): React.JSX.Element {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
+  // With `focus` arrows, Tab leaves from the segment they reached; coming back starts at the picked one.
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
   const activeIndex = options.findIndex((opt) => opt.value === value && !opt.disabled)
   const firstEnabledIndex = options.findIndex((opt) => !opt.disabled)
-  const tabStopIndex = activeIndex !== -1 ? activeIndex : firstEnabledIndex
+  const tabStopIndex = focusedIndex ?? (activeIndex !== -1 ? activeIndex : firstEnabledIndex)
 
   const moveSelection = (startIndex: number, step: 1 | -1 | 'first' | 'last'): void => {
-    const nextIndex = findNextEnabledIndex(options, startIndex, step)
+    const nextIndex = disabled ? -1 : findNextEnabledIndex(options, startIndex, step)
     if (nextIndex !== -1) {
-      if (options[nextIndex].value !== value) {
+      if (arrowKeys === 'pick' && options[nextIndex].value !== value) {
         onChange(options[nextIndex].value)
       }
       buttonRefs.current[nextIndex]?.focus()
@@ -94,6 +102,11 @@ export function SettingsSegmentedControl<T extends string | number>({
         equalWidth && 'w-full',
         wrap && 'flex-wrap'
       )}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocusedIndex(null)
+        }
+      }}
     >
       {options.map((opt, index) => {
         const active = opt.value === value
@@ -110,12 +123,18 @@ export function SettingsSegmentedControl<T extends string | number>({
             aria-checked={active}
             data-settings-segment-active={active ? 'true' : undefined}
             aria-label={opt.ariaLabel}
+            disabled={disabled}
             tabIndex={tabIndex}
             // Keep unavailable options focusable for explanatory tooltips; the click guard enforces aria-disabled.
             aria-disabled={opt.disabled}
             onClick={() => {
               if (!opt.disabled) {
                 onChange(opt.value)
+              }
+            }}
+            onFocus={() => {
+              if (arrowKeys === 'focus') {
+                setFocusedIndex(index)
               }
             }}
             onKeyDown={(event) => {
@@ -145,7 +164,10 @@ export function SettingsSegmentedControl<T extends string | number>({
                 ? 'bg-settings-segment-active font-medium text-foreground'
                 : opt.disabled
                   ? 'cursor-not-allowed text-muted-foreground/50'
-                  : 'text-muted-foreground hover:text-foreground'
+                  : 'text-muted-foreground',
+              disabled
+                ? cn('cursor-not-allowed', active && 'text-muted-foreground')
+                : !active && !opt.disabled && 'hover:text-foreground'
             )}
           >
             {typeof opt.label === 'string' || typeof opt.label === 'number' ? (

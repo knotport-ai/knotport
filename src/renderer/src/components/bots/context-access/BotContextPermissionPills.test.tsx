@@ -14,6 +14,7 @@ describe('BotContextPermissionPills', () => {
       <BotContextPermissionPills connectorName="Gmail" value="ask_on_write" onChange={onChange} />
     )
 
+    expect(screen.getByRole('radiogroup', { name: 'Gmail permission' })).toBeTruthy()
     const radios = screen.getAllByRole('radio')
     expect(radios).toHaveLength(4)
     expect(radios.map((el) => el.textContent)).toEqual([
@@ -50,7 +51,10 @@ it('retains keyboard focus and blocks pending permission changes', () => {
   const props = { connectorName: 'GitHub', value: 'read' as const, onChange: save }
   const { rerender } = render(<BotContextPermissionPills {...props} />)
   const read = screen.getByRole('radio', { name: 'Read' })
-  expect(read.classList.contains('focus-visible:ring-2')).toBe(true)
+  expect([...read.classList].some((name) => name.startsWith('focus-visible:ring-'))).toBe(true)
+  // A press on the level already in force saves nothing.
+  fireEvent.click(read)
+  expect(save).not.toHaveBeenCalled()
   fireEvent.keyDown(read, { key: 'End' })
   expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Auto write' }))
   expect(save).toHaveBeenCalledWith('auto_write')
