@@ -1,5 +1,6 @@
 import type { PRCommentGroupActionState } from '@/lib/source-control/review/comments/pr-comment-action-state'
 import { cn } from '@/lib/class-names'
+import { COMMENT_SURFACE_CLASS } from '@/lib/source-control/review/comments/comment-surface-classes'
 
 /** PR comment sidebar typography and layout variants. */
 export type PRCommentPresentationVariant = 'flat' | 'cards' | 'focus'
@@ -61,14 +62,14 @@ export function getPRCommentGroupSurfaceClasses(
   if (options?.queued) {
     classes.push(presentation.groupQueued)
     // Queued checkboxes already lead the card; adding an open rail crowds the edge.
-    return classes.join(' ')
+    return cn(classes)
   }
   if (actionState === 'open' && presentation.groupOpen) {
     classes.push(presentation.groupOpen)
   } else if (actionState === 'resolved') {
     classes.push(presentation.groupResolved)
   }
-  return classes.join(' ')
+  return cn(classes)
 }
 
 // Restore block flow locally; other compact-markdown consumers retain dense inline layout.
@@ -96,15 +97,17 @@ const MARKDOWN_BASE = cn(
   '[&_table]:w-full [&_table]:max-w-full'
 )
 
-// Light canvas/card whites need surface contrast; overflow-clip prevents focused actions scrolling rounded cards.
-const COMMENT_CARD_SURFACE =
-  'overflow-clip rounded-lg border border-border bg-secondary shadow-xs dark:bg-card dark:shadow-none'
+// A thread is one pale fill, no outline; overflow-clip prevents focused actions scrolling rounded cards.
+const COMMENT_CARD_SURFACE = COMMENT_SURFACE_CLASS
 
-const COMMENT_CARD_DIVIDER = 'border-border dark:border-border/60'
+// The hairline between a thread's comments stays at full border strength on the fill in dark themes.
+const COMMENT_CARD_DIVIDER = 'border-border'
 
-// Give placeholder avatars contrast against light-mode secondary cards.
-const COMMENT_AVATAR =
-  'shrink-0 rounded-full border border-border bg-background object-cover shadow-xs dark:shadow-none'
+// Give placeholder avatars contrast against the thread's fill.
+const COMMENT_AVATAR = 'shrink-0 rounded-full bg-background object-cover'
+
+// State labels inside a comment are washes, never outlines.
+const COMMENT_STATE_BADGE = 'shrink-0 rounded bg-status-wash px-1.5 py-0.5 text-[10px] font-medium'
 
 const RESOLVED_SECTION_LABEL = 'text-[11px] font-semibold text-muted-foreground'
 
@@ -113,9 +116,18 @@ const CARD_COMMENT_BODY_SIZE = 'text-[13px] leading-relaxed'
 const CARD_COMMENT_AUTHOR_SIZE = 'text-[13px]'
 const CARD_COMMENT_LIST_GAP = 'gap-2'
 const CARD_COMMENT_BODY_PADDING = 'px-4 py-2.5'
+// The author line runs straight into the body; no strip divides them.
+const CARD_COMMENT_TOP_HEADER_PADDING = 'px-3 pt-2.5'
+const CARD_COMMENT_TOP_BODY_PADDING = 'px-4 pt-1.5 pb-3'
 const CARD_COMMENT_HEADER_PADDING = 'px-3 py-2'
-const CARD_COMMENT_META_INDENT = 'pl-7'
-const CARD_COMMENT_META_SELECTION_INDENT = 'pl-[3.25rem]'
+const CARD_COMMENT_META_INDENT = 'ps-7'
+const CARD_COMMENT_META_SELECTION_INDENT = 'ps-[3.25rem]'
+
+// The audience switcher is a tonal track with the active segment lifted, like every segmented tab.
+const AUDIENCE_TABS = 'grid grid-cols-3 gap-0.5 rounded-md bg-modal-tonal-surface-hover p-0.5'
+const AUDIENCE_TAB =
+  'flex h-7 items-center justify-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium text-muted-foreground transition-colors'
+const AUDIENCE_TAB_ACTIVE = 'bg-settings-segment-active text-foreground shadow-sm dark:shadow-none'
 
 const RESOLVED_SECTION_TRIGGER = cn(
   RESOLVED_SECTION_LABEL,
@@ -150,42 +162,40 @@ export function getPRCommentPresentationClasses(
       groupStandalone: '',
       groupThread: 'py-0.5',
       commentRow: 'py-1.5 px-3 transition-colors hover:bg-accent/40',
-      commentRowReply: 'pl-7 pr-3',
+      commentRowReply: 'ps-7 pe-3',
       commentHeader: 'flex min-w-0 items-center gap-1.5',
       commentHeaderReply: 'flex min-w-0 items-center gap-1.5',
-      commentBody: 'mt-1 pl-[22px] text-[11px] leading-snug text-muted-foreground',
-      commentBodyReply: 'mt-1 pl-5 text-[11px] leading-snug text-muted-foreground',
+      commentBody: 'mt-1 ps-[22px] text-[11px] leading-snug text-muted-foreground',
+      commentBodyReply: 'mt-1 ps-5 text-[11px] leading-snug text-muted-foreground',
       commentBodyMarkdown: MARKDOWN_BASE,
       author: 'shrink-0 text-[11px] font-semibold text-foreground',
       authorResolved: 'text-muted-foreground',
       avatar: `size-4 ${COMMENT_AVATAR}`,
       avatarReply: `size-3.5 ${COMMENT_AVATAR}`,
       botBadge:
-        'shrink-0 rounded border border-border bg-accent/40 px-1 py-px text-3xs font-medium text-muted-foreground',
+        'shrink-0 rounded bg-status-wash px-1 py-px text-3xs font-medium text-muted-foreground',
       pathBadge: 'min-w-0 flex-1 truncate text-[10px] font-mono text-muted-foreground/60',
       time: 'hidden',
       resolvedContainer: 'opacity-50',
-      repliesContainer: 'ml-3 border-l-2 border-border/50',
+      repliesContainer: 'ms-3 border-s-2 border-border/50',
       resolvedSection: 'mt-1 border-t border-border pt-1',
       resolvedSectionTrigger: RESOLVED_SECTION_TRIGGER,
       resolvedSectionContent: 'flex flex-col gap-2 pb-1 pt-1',
       sectionHeader: 'flex flex-col gap-2.5 border-b border-border px-3 py-2.5',
       sectionHeaderLabel: 'text-[11px] font-medium text-foreground',
       sectionCount: 'text-[10px] text-muted-foreground',
-      audienceTabs: 'grid grid-cols-3 rounded-md border border-border bg-background p-0.5',
-      audienceTab:
-        'flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-muted-foreground transition-colors',
-      audienceTabActive: 'bg-muted text-foreground',
+      audienceTabs: AUDIENCE_TABS,
+      audienceTab: AUDIENCE_TAB,
+      audienceTabActive: AUDIENCE_TAB_ACTIVE,
       sectionTriageLabel: cn('px-3 pt-2', RESOLVED_SECTION_LABEL),
-      statusBadgeResolved:
-        'shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground',
-      statusBadgeQueued:
-        'shrink-0 rounded border border-ring/40 bg-accent px-1.5 py-0.5 text-[10px] font-medium text-foreground',
+      statusBadgeResolved: cn(COMMENT_STATE_BADGE, 'text-muted-foreground'),
+      statusBadgeQueued: cn(COMMENT_STATE_BADGE, 'bg-accent text-foreground'),
       commentHeaderPrimary: 'flex min-w-0 items-center gap-1.5',
       commentHeaderMeta: '',
       commentHeaderMetaWithSelection: '',
-      groupOpen: 'border-l-2 border-l-status-success',
-      groupQueued: 'ring-1 ring-ring/50',
+      groupOpen: 'border-s-2 border-s-status-success',
+      // A queued thread reads as selected: a row fill, as in every list.
+      groupQueued: 'rounded-md bg-list-row-selected',
       groupResolved: ''
     }
   }
@@ -199,38 +209,35 @@ export function getPRCommentPresentationClasses(
     groupThread: '',
     commentRow: 'group/comment',
     // Nest replies with indentation and a rail like GitHub threads.
-    commentRowReply: `border-t ${COMMENT_CARD_DIVIDER} bg-muted/25 pl-3 dark:bg-muted/10`,
-    commentHeader: `flex flex-col gap-1 border-b ${COMMENT_CARD_DIVIDER} ${CARD_COMMENT_HEADER_PADDING}`,
+    // A hairline divides a thread's replies; the thread's fill already holds them together.
+    commentRowReply: `border-t ${COMMENT_CARD_DIVIDER} ps-3`,
+    commentHeader: `flex flex-col gap-1 ${CARD_COMMENT_TOP_HEADER_PADDING}`,
     commentHeaderReply: `flex min-w-0 items-center gap-2 ${CARD_COMMENT_HEADER_PADDING}`,
-    commentBody: `${CARD_COMMENT_BODY_PADDING} ${CARD_COMMENT_BODY_SIZE} text-foreground`,
+    commentBody: `${CARD_COMMENT_TOP_BODY_PADDING} ${CARD_COMMENT_BODY_SIZE} text-foreground`,
     commentBodyReply: `${CARD_COMMENT_BODY_PADDING} ${CARD_COMMENT_BODY_SIZE} text-foreground`,
     commentBodyMarkdown: MARKDOWN_BASE,
     author: `min-w-0 flex-1 truncate ${CARD_COMMENT_AUTHOR_SIZE} font-semibold text-foreground`,
     authorResolved: 'text-muted-foreground',
     avatar: `size-5 ${COMMENT_AVATAR}`,
     avatarReply: `size-4 ${COMMENT_AVATAR}`,
-    botBadge:
-      'shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground',
+    botBadge: cn(COMMENT_STATE_BADGE, 'text-muted-foreground'),
     pathBadge: 'min-w-0 max-w-full truncate font-mono text-muted-foreground',
     time: 'shrink-0 text-[11px] text-muted-foreground',
     resolvedContainer: 'opacity-60',
-    repliesContainer: 'ml-3 flex flex-col border-l-2 border-border/50',
+    repliesContainer: 'ms-3 flex flex-col border-s-2 border-border/50',
     resolvedSection: 'mt-1 border-t border-border pt-1',
     resolvedSectionTrigger: RESOLVED_SECTION_TRIGGER,
     resolvedSectionContent: 'flex flex-col gap-2 pb-1 pt-1',
     sectionHeader: 'flex flex-col gap-2.5 border-b border-border px-3 py-2.5',
     sectionHeaderLabel: 'text-[11px] font-semibold text-muted-foreground',
     sectionCount:
-      'rounded-full border border-border bg-muted px-1.5 py-px text-[10px] font-semibold tabular-nums text-muted-foreground',
-    audienceTabs: 'grid grid-cols-3 rounded-md border border-border bg-background p-0.5',
-    audienceTab:
-      'flex h-7 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-muted-foreground transition-colors',
-    audienceTabActive: 'bg-muted text-foreground shadow-xs',
+      'rounded-full bg-status-wash px-1.5 py-px text-[10px] font-semibold tabular-nums text-muted-foreground',
+    audienceTabs: AUDIENCE_TABS,
+    audienceTab: AUDIENCE_TAB,
+    audienceTabActive: AUDIENCE_TAB_ACTIVE,
     sectionTriageLabel: cn('px-3 pt-1', RESOLVED_SECTION_LABEL),
-    statusBadgeResolved:
-      'shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground',
-    statusBadgeQueued:
-      'shrink-0 rounded border border-ring/40 bg-accent px-1.5 py-0.5 text-[10px] font-medium text-foreground',
+    statusBadgeResolved: cn(COMMENT_STATE_BADGE, 'text-muted-foreground'),
+    statusBadgeQueued: cn(COMMENT_STATE_BADGE, 'bg-accent text-foreground'),
     commentHeaderPrimary: 'flex min-w-0 items-center gap-2',
     commentHeaderMeta: cn(
       CARD_COMMENT_META_INDENT,
@@ -243,7 +250,8 @@ export function getPRCommentPresentationClasses(
     ),
     // The status badge already marks open threads; omit a redundant green rail.
     groupOpen: '',
-    groupQueued: 'ring-1 ring-ring/50',
+    // A queued thread reads as selected: the row-selected fill in place of the thread's own.
+    groupQueued: 'bg-list-row-selected',
     groupResolved: ''
   }
 }

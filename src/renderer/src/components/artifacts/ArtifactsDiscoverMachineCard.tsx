@@ -14,12 +14,13 @@ import {
   Handshake,
   Package,
   Plug,
-  Sparkles,
   type LucideIcon
 } from 'lucide-react'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
+import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -38,38 +39,60 @@ import { UcpCapabilityChips } from '../ucp/UcpCapabilityChips'
 import { openArtifactInBrowser } from './artifact-link-actions'
 import { useTransportLabel } from './ArtifactsDiscoverMachineFilters'
 
-const KIND_GLYPHS: Record<ArtifactKind, LucideIcon> = {
+const KIND_GLYPHS: Record<ArtifactKind, LucideIcon | typeof KnotportSkillsIcon> = {
   wasm: Cpu,
   binary: Binary,
   bundle: Package,
-  skill: Sparkles,
+  skill: KnotportSkillsIcon,
   dataset: Database,
   schema: Braces,
   mcp: Plug,
   document: FileText
 }
 
+type RiskFact = { key: string; label: string; value: string }
+
 function RiskLine({ facts }: { facts: ArtifactDiscoveryFacts }): React.JSX.Element | null {
   const words = useArtifactLensWords()
   const access = { network: words.network, files: words.files, sideEffects: words.sideEffects }
-  const parts = [
-    facts.tier ? `${facts.tier} · ${words.tier[facts.tier]}` : null,
+  const items = [
     facts.declared.length > 0
-      ? `${words.declared}: ${facts.declared.map((key) => access[key]).join(', ')}`
+      ? {
+          key: 'declared',
+          label: words.declared,
+          value: facts.declared.map((key) => access[key]).join(', ')
+        }
       : null,
-    facts.sandboxed ? `${words.sandbox}: ${words.required}` : null,
-    facts.inputSchema ? `${words.input} ${facts.inputSchema}` : null,
-    facts.outputSchema ? `${words.output} ${facts.outputSchema}` : null
-  ].filter((part): part is string => Boolean(part))
-  if (parts.length === 0) {
+    facts.sandboxed ? { key: 'sandbox', label: words.sandbox, value: words.required } : null,
+    facts.inputSchema ? { key: 'input', label: words.input, value: facts.inputSchema } : null,
+    facts.outputSchema ? { key: 'output', label: words.output, value: facts.outputSchema } : null
+  ].filter((item): item is RiskFact => item !== null)
+  if (!facts.tier && items.length === 0) {
     return null
   }
   return (
-    <div
-      data-discover-risk-line={facts.tier ?? ''}
-      className="mt-1 truncate font-mono text-2xs text-muted-foreground tabular-nums"
-    >
-      {parts.join('  ·  ')}
+    <div data-discover-risk-line={facts.tier ?? ''} className="mt-1.5 flex flex-col gap-1.5">
+      {facts.tier ? (
+        <div className="font-mono text-2xs text-muted-foreground tabular-nums">
+          {`${facts.tier} · ${words.tier[facts.tier]}`}
+        </div>
+      ) : null}
+      {items.length > 0 ? (
+        <PropertyBlock columns={4} density="compact">
+          {items.map((item) => (
+            <PropertyBlockItem
+              key={item.key}
+              label={item.label}
+              data-discover-risk-fact={item.key}
+              size="xs"
+              tone="muted"
+              mono
+            >
+              {item.value}
+            </PropertyBlockItem>
+          ))}
+        </PropertyBlock>
+      ) : null}
     </div>
   )
 }
@@ -112,8 +135,10 @@ export function ArtifactsDiscoverMachineCard({
     <div
       data-discover-resource-id={item.resource_id}
       data-discover-artifact={facts.identifier}
+      // The whole row opens Inspect through the Inspect button's stretched hit area; the other
+      // controls sit above it, so Copy, Ask my Bot, Negotiate and the chips keep their own clicks.
       className={cn(
-        'flex items-start justify-between gap-3 py-2.5 transition-colors hover:bg-accent/40',
+        'relative flex items-start justify-between gap-3 py-2.5 transition-colors hover:bg-accent/40',
         RAIL_PAGE_GUTTER_X
       )}
     >
@@ -145,7 +170,7 @@ export function ArtifactsDiscoverMachineCard({
             {item.owner_display_name ? ` · @${item.owner_display_name.replace(/^@/, '')}` : ''}
           </div>
         ) : null}
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        <div className="relative z-10 mt-1 flex w-fit max-w-full flex-wrap items-center gap-1">
           {facts.kinds.map((kind) => (
             <Badge key={kind} variant="compactMuted" data-discover-kind={kind}>
               {words.kinds[kind]}
@@ -174,6 +199,7 @@ export function ArtifactsDiscoverMachineCard({
           type="button"
           variant="ghost"
           size="xs"
+          className="relative z-10"
           onClick={() => onCopy(item.resource_id, item.canonical_uri)}
           aria-label={t('artifacts.network.copyUri', 'Copy address')}
         >
@@ -183,7 +209,13 @@ export function ArtifactsDiscoverMachineCard({
             <Copy className="size-3.5" aria-hidden />
           )}
         </Button>
-        <Button type="button" variant="ghost" size="xs" onClick={() => brief('help')}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="relative z-10"
+          onClick={() => brief('help')}
+        >
           <CopilotBotIcon className="size-3" aria-hidden />
           {t('artifacts.discover.askMyBot', 'Ask my Bot')}
         </Button>
@@ -191,6 +223,7 @@ export function ArtifactsDiscoverMachineCard({
           type="button"
           variant="secondary-pill"
           size="xs"
+          className="after:absolute after:inset-0"
           onClick={() => {
             const result = dispatchUcpDeepLink(item.canonical_uri)
             if (!result.ok && item.https_url) {
@@ -205,6 +238,7 @@ export function ArtifactsDiscoverMachineCard({
             type="button"
             variant="ghost"
             size="xs"
+            className="relative z-10"
             data-discover-negotiate=""
             onClick={() => (facts.version ? setNegotiating(true) : brief('negotiate'))}
           >

@@ -61,9 +61,7 @@ function Checks({
       <div className="bg-background p-4 text-foreground">
         {variant === 'compact' ? (
           // Why: same card the PR page's Conversation sidebar wraps the compact Checks tab in.
-          <aside className="overflow-hidden rounded-lg border border-border/50 bg-card shadow-xs">
-            {tab}
-          </aside>
+          <aside className="overflow-clip rounded-lg bg-surface-inner">{tab}</aside>
         ) : (
           tab
         )}

@@ -95,6 +95,7 @@ function LinearIssueWorkspaceIssue({
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       <LinearIssueWorkspaceHeader
         issue={detail.displayed}
+        comments={detail.comments}
         issueLoading={detail.issueLoading}
         attachedWorkspace={attachedWorkspace !== null}
         variant={variant}
@@ -129,7 +130,6 @@ function LinearIssueWorkspaceIssue({
           </main>
           <LinearIssueWorkspaceSidebar
             issue={detail.displayed}
-            comments={detail.comments}
             editState={detail.editState}
             attachedWorkspaceLabel={attachedWorkspaceLabel}
             onOpenAttachedWorkspace={handleOpenOrUseIssue}
@@ -146,7 +146,8 @@ function LinearIssueWorkspaceIssue({
 
   if (variant === 'page') {
     return (
-      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-border/50 bg-background shadow-sm">
+      // The page frame sits on the page itself; the header's hairline is its only edge.
+      <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-md bg-background">
         {content}
       </div>
     )
@@ -193,7 +194,7 @@ export default function LinearIssueWorkspace({
   if (!issue) {
     if (variant === 'page') {
       return (
-        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-border/50 bg-background shadow-sm" />
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-md bg-background" />
       )
     }
     return <Sheet open={false} onOpenChange={(open) => !open && onClose()} />

@@ -97,7 +97,7 @@ export function ConversationTabPRSidebar({
         onMutated={onMutated}
       />
       {people}
-      <aside className="overflow-hidden rounded-lg border border-border/50 bg-card/50 shadow-xs">
+      <aside className="overflow-clip rounded-lg bg-surface-inner">
         <ChecksTab
           item={item}
           repoPath={repoPath}

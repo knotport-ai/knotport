@@ -50,10 +50,11 @@ export function SkillInstallRiskNotice({
   return (
     <section
       className={cn(
-        'space-y-1.5 rounded-lg border p-3',
+        // A pale fill without an outline; the caution tint stays in the fill, icon and title.
+        'space-y-1.5 rounded-lg p-3',
         summary.requiresAcknowledgement
-          ? 'border-amber-500/30 bg-amber-500/5 text-foreground'
-          : 'border-border/50 bg-muted/20 text-muted-foreground'
+          ? 'bg-status-warning/7 text-foreground'
+          : 'bg-muted/40 text-muted-foreground'
       )}
       role="note"
     >

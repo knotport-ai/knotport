@@ -87,7 +87,7 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
   return (
     <TabsContent value="description" className="mt-0">
       {details && isMR ? (
-        <div className="mb-4 rounded-md border border-border/50 bg-muted/20 p-3">
+        <div className="mb-4 rounded-md bg-muted/20 p-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-xs font-medium text-foreground">
@@ -115,7 +115,7 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
               currentReviewers.map((reviewer) => (
                 <span
                   key={gitLabUserKey(reviewer)}
-                  className="inline-flex h-6 items-center gap-1 rounded-full border border-border/50 bg-background px-2 text-[11px] text-foreground"
+                  className="inline-flex h-6 items-center gap-1 rounded-full bg-status-wash px-2 text-[11px] text-foreground"
                 >
                   {reviewer.username}
                   <button
@@ -244,7 +244,7 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
             {labelOptionsLoading || labelSuggestionOptions.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {labelOptionsLoading ? (
-                  <span className="inline-flex h-6 items-center gap-1 rounded-full border border-border/50 px-2 text-[11px] text-muted-foreground">
+                  <span className="inline-flex h-6 items-center gap-1 rounded-full bg-status-wash px-2 text-[11px] text-muted-foreground">
                     <LoaderCircle className="size-3 animate-spin" />
                     {t('auto.components.GitLabItemDialog.717b706849', 'Loading labels')}
                   </span>
@@ -260,10 +260,10 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
                       disabled={detailsSaving}
                       onClick={() => setLabelDraft(toggleGitLabLabelDraft(labelDraft, label))}
                       className={cn(
-                        'inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] transition-colors',
+                        'inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] transition-colors',
                         selected
-                          ? 'border-primary/40 bg-primary/10 text-primary'
-                          : 'border-border/50 bg-muted/30 text-muted-foreground hover:bg-muted/60'
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-muted/30 text-muted-foreground hover:bg-muted/60'
                       )}
                     >
                       {selected ? <Check className="size-3" /> : null}

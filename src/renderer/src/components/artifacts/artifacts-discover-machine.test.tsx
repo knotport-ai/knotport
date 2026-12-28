@@ -87,7 +87,9 @@ describe('Discover machine-first cards', () => {
     expect(card.querySelector('[data-discover-transport="download"]')?.textContent).toBe('Download')
     const risk = card.querySelector('[data-discover-risk-line="R2"]')?.textContent ?? ''
     expect(risk).toContain('R2 · Runs sandboxed, declares no access')
-    expect(risk).toContain('In sha256:cccccccccccc')
+    const input = card.querySelector('[data-discover-risk-fact="input"]')
+    expect(input?.querySelector('dt')?.textContent).toBe('In')
+    expect(input?.querySelector('dd')?.textContent).toBe('sha256:cccccccccccc')
     // A published version can always be negotiated on typed, zero-amount terms.
     expect(card.querySelector('[data-discover-negotiate]')).toBeTruthy()
   })

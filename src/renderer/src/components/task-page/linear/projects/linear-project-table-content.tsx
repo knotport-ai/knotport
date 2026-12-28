@@ -1,7 +1,7 @@
 import React from 'react'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { Badge, BadgeOverflow } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -23,6 +23,9 @@ import {
   linearProjectWorkspaceLabel,
   type LinearProjectPresentation
 } from './linear-project-presentation'
+
+// Labels a row shows before the rest fold into a "+N" that names them.
+const ROW_LABEL_LIMIT = 2
 
 export type LinearProjectTableContentProps = {
   projects: LinearProjectSummary[]
@@ -63,6 +66,10 @@ function LinearProjectStatusBadge({
   )
 }
 
+/** The projects table's columns, shared by its header and rows so they can never drift apart. */
+export const LINEAR_PROJECT_TABLE_COLUMNS =
+  'grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px]'
+
 function LinearProjectTableSkeleton(): React.JSX.Element {
   return (
     <div className="divide-y divide-border/50">
@@ -70,7 +77,8 @@ function LinearProjectTableSkeleton(): React.JSX.Element {
         <div
           key={index}
           className={cn(
-            'grid gap-3 px-3 py-3 grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px]',
+            'grid gap-3 px-3 py-3',
+            LINEAR_PROJECT_TABLE_COLUMNS,
             LIST_TABLE_SPAN_TRACKS_CLASS
           )}
         >
@@ -139,7 +147,8 @@ export function LinearProjectTableContent({
       {projects.map((project) => {
         const presentation = project as LinearProjectPresentation
         const selected = project.id === selectedProjectId
-        const labels = linearProjectMetadataLabels(presentation.labels, 2)
+        const allLabels = linearProjectMetadataLabels(presentation.labels, Number.POSITIVE_INFINITY)
+        const labels = allLabels.slice(0, ROW_LABEL_LIMIT)
         const workspace = linearProjectWorkspaceLabel(workspaceSelection, project.workspaceName)
         const progress = linearProjectProgressPercent(presentation)
         return (
@@ -160,7 +169,8 @@ export function LinearProjectTableContent({
               }
             }}
             className={cn(
-              'group/row grid min-h-12 cursor-pointer grid-cols-[minmax(180px,1.5fr)_110px_100px_90px_120px_110px_80px_70px] items-center gap-3 px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              'group/row grid min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-start transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+              LINEAR_PROJECT_TABLE_COLUMNS,
               LIST_TABLE_SPAN_TRACKS_CLASS,
               LIST_TABLE_ROW_HIGHLIGHT_CLASS,
               selected && LIST_TABLE_ROW_SELECTED_CLASS
@@ -180,6 +190,11 @@ export function LinearProjectTableContent({
                     {label}
                   </Badge>
                 ))}
+                <BadgeOverflow
+                  variant="compactOutline"
+                  focusable={false}
+                  hidden={allLabels.slice(ROW_LABEL_LIMIT)}
+                />
               </div>
             </div>
             <div className="min-w-0">
@@ -198,7 +213,7 @@ export function LinearProjectTableContent({
             <span className="truncate text-[12px] text-muted-foreground">
               {linearProjectDateLabel(project.targetDate, t, intlLocale)}
             </span>
-            <span className="text-[12px] text-muted-foreground">
+            <span className="text-end text-[12px] text-muted-foreground tabular-nums">
               {typeof project.issueCount === 'number'
                 ? project.issueCount
                 : typeof project.scope === 'number'

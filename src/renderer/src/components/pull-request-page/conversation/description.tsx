@@ -11,6 +11,12 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { MentionOption } from '../page-types'
 import { MentionTextarea } from '../mentions/textarea'
 import { DescriptionBodyLoading } from './conversation-loading'
+import { cn } from '@/lib/class-names'
+import {
+  COMMENT_BODY_CLASS,
+  COMMENT_HEADER_CLASS,
+  COMMENT_SURFACE_CLASS
+} from '@/lib/source-control/review/comments/comment-surface-classes'
 
 export function ConversationDescription({
   imageUploadAddress,
@@ -62,8 +68,8 @@ export function ConversationDescription({
     }
   }
   return (
-    <div className="rounded-lg border border-border/50 bg-card shadow-xs">
-      <div className="flex items-center gap-2 border-b border-border/50 px-3 py-2 text-[12px] text-muted-foreground">
+    <div className={COMMENT_SURFACE_CLASS}>
+      <div className={cn(COMMENT_HEADER_CLASS, 'text-[12px] text-muted-foreground')}>
         <span className="font-medium text-foreground">{authorLabel}</span>
         <span>
           {t('auto.components.PullRequestPage.updatedRelativeTime', 'updated {{time}}', {
@@ -72,7 +78,7 @@ export function ConversationDescription({
         </span>
         {canEditBody && !loading && detailsLoaded ? (
           bodyEditing ? (
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -106,7 +112,7 @@ export function ConversationDescription({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="ml-auto size-7"
+                  className="ms-auto size-7"
                   onClick={onStartEdit}
                   aria-label={t('auto.components.PullRequestPage.da9aaa8bcf', 'Edit description')}
                 >
@@ -120,10 +126,10 @@ export function ConversationDescription({
           )
         ) : canEditBody && loading && !detailsLoaded ? (
           // Why: holds the edit button's slot so the header does not reflow when the details land.
-          <span aria-hidden="true" className="ml-auto size-7 shrink-0" />
+          <span aria-hidden="true" className="ms-auto size-7 shrink-0" />
         ) : null}
       </div>
-      <div className="px-4 py-4 text-[13px] leading-relaxed text-foreground">
+      <div className={cn(COMMENT_BODY_CLASS, 'text-[13px] leading-relaxed text-foreground')}>
         {loading && !detailsLoaded ? (
           <DescriptionBodyLoading />
         ) : bodyEditing ? (

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { BadgeOverflow } from '@/components/ui/badge'
 import { StatusBadge, statusInk, type StatusBadgeTone } from '@/components/ui/status-badge'
 import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
@@ -265,6 +266,11 @@ export const TaskBoardCard = React.memo(
                   <span className="truncate">{label}</span>
                 </StatusBadge>
               ))}
+              <BadgeOverflow
+                variant="tag"
+                focusable={false}
+                hidden={item.labels.slice(MAX_LABELS)}
+              />
             </div>
           )}
           {closable && onClose ? (

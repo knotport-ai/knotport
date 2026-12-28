@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Check, ChevronDown, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { PropertyBlockItem } from '@/components/ui/property-block'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -164,33 +165,31 @@ export function BotItemAssigneeRow(p: { bot: Bot; item: BotItem; disabled?: bool
     <AssigneeOptions bot={bot} assignee={assignee} pending={pending} onPick={pick} />
   )
   return (
-    <>
-      <dt className="leading-6 text-muted-foreground">
-        {t('bots.items.field.assignee', 'Assignee')}
-      </dt>
-      <dd className="flex h-6 min-w-0 items-center">
-        {editable ? (
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={pending}
-                aria-label={aria}
-                className="-ml-1.5 max-w-full"
-              >
-                {row}
-                <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-[180px]">
-              {menu}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <span className="flex min-w-0 items-center gap-1.5 text-foreground">{row}</span>
-        )}
-      </dd>
-    </>
+    <PropertyBlockItem
+      label={t('bots.items.field.assignee', 'Assignee')}
+      valueClassName="flex h-6 items-center"
+    >
+      {editable ? (
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={pending}
+              aria-label={aria}
+              className="-ms-1.5 max-w-full"
+            >
+              {row}
+              <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-[180px]">
+            {menu}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <span className="flex min-w-0 items-center gap-1.5 text-foreground">{row}</span>
+      )}
+    </PropertyBlockItem>
   )
 }

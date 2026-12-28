@@ -20,7 +20,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getWorkItemStateTone } from '@/components/github/work-item-state-badge'
 import { cn } from '@/lib/class-names'
 import { parseGitHubItemRepository as parseOwnerRepoFromItemUrl } from '../../../../../shared/github/work-items/work-item-target'
 import { formatRelativeTime } from '@/components/github/work-item-state-presentation'
@@ -79,21 +81,19 @@ export function GitHubItemDialogIssueHeader({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const ownerRepo = parseOwnerRepoFromItemUrl(workItem.url)
-  const issueStateBadgeTone =
-    localState === 'closed' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
 
   return (
     <>
-      <div className="flex-none border-b border-border/60 bg-muted/30 px-6 py-2.5">
+      <div className="flex-none px-6 pt-2.5">
         <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
           {backLabel !== null && (
             <>
               <Button
                 type="button"
-                variant="ghost"
+                variant="ghost-muted"
                 size="sm"
                 onClick={onClose}
-                className="-ml-2 h-7 gap-1 px-2 text-muted-foreground hover:text-foreground"
+                className="-ms-2 h-7"
                 aria-label={backLabel}
               >
                 <ChevronLeft className="size-4" />
@@ -113,7 +113,7 @@ export function GitHubItemDialogIssueHeader({
             </>
           ) : null}
           <span className="font-mono text-muted-foreground">#{workItem.number}</span>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ms-auto flex items-center gap-1">
             {refreshTask ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -184,12 +184,13 @@ export function GitHubItemDialogIssueHeader({
       </div>
 
       {/* A narrow pane (the board's detail panel) gets the S1 panel title, the state once (the Status
-          control below, or a small badge without one) and one quiet workspace entry beside the metadata. */}
-      <div className="@container/issue-head flex-none border-b border-border/60 bg-card px-6 py-4">
+          control below, or a small badge without one) and one quiet workspace entry beside the metadata.
+          The tool row above and this title block read as one band with a single hairline below. */}
+      <div className="@container/issue-head flex-none border-b border-border/60 px-6 pt-2 pb-4">
         <div className="flex flex-col items-start gap-2.5 @3xl/issue-head:flex-row @3xl/issue-head:gap-4">
           <h1 className="min-w-0 self-stretch break-words text-settings-heading font-semibold text-foreground @3xl/issue-head:flex-1 @3xl/issue-head:self-auto @3xl/issue-head:text-[28px] @3xl/issue-head:font-medium @3xl/issue-head:leading-tight">
             <span>{workItem.title}</span>
-            <span className="ml-1 font-normal text-muted-foreground @3xl/issue-head:ml-2 @3xl/issue-head:font-light">
+            <span className="ms-1 font-normal text-muted-foreground @3xl/issue-head:ms-2 @3xl/issue-head:font-light">
               #{workItem.number}
             </span>
           </h1>
@@ -250,21 +251,22 @@ export function GitHubItemDialogIssueHeader({
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-          <span
-            className={cn(
-              'hidden items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium @3xl/issue-head:inline-flex',
-              issueStateBadgeTone
-            )}
+          <StatusBadge
+            variant="wash"
+            tone={getWorkItemStateTone({ type: 'issue', state: localState }, 'neutral')}
+            icon={
+              localState === 'closed' ? (
+                <CircleDashed className="size-3" />
+              ) : (
+                <CircleDot className="size-3" />
+              )
+            }
+            className="hidden @3xl/issue-head:inline-flex"
           >
-            {localState === 'closed' ? (
-              <CircleDashed className="size-3.5" />
-            ) : (
-              <CircleDot className="size-3.5" />
-            )}
             {localState === 'closed'
               ? t('auto.components.GitHubItemDialog.ab050dffec', 'Closed')
               : t('auto.components.GitHubItemDialog.dc1ca081a8', 'Open')}
-          </span>
+          </StatusBadge>
           {statusEditable ? null : (
             <WorkItemStateBadge
               item={{ ...workItem, state: localState }}

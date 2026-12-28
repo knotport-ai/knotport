@@ -36,7 +36,7 @@ export function TaskPageLinearIssueList({
 
       {linearViewMode === 'list' && linearGroupBy === 'none' ? (
         <div
-          className="grid h-8 flex-none items-center gap-3 border-b border-border/50 bg-muted/25 px-(--rail-page-gutter) text-[11px] font-semibold text-muted-foreground max-lg:!hidden lg:grid-cols-[var(--linear-grid-template)] [&>span]:min-w-0 [&>span]:truncate"
+          className="grid h-8 flex-none items-center gap-3 border-b border-border/50 px-(--rail-page-gutter) text-[11px] font-semibold text-muted-foreground max-lg:!hidden lg:grid-cols-[var(--linear-grid-template)] [&>span]:min-w-0 [&>span]:truncate"
           style={linearIssueGridStyle}
         >
           <span>{t('auto.components.TaskPage.37e7ee311e', 'Key')}</span>
@@ -56,7 +56,7 @@ export function TaskPageLinearIssueList({
             </span>
           ) : null}
           {effectiveLinearDisplayProperties.has('updated') ? (
-            <span>{t('auto.components.TaskPage.f362667d55', 'Updated')}</span>
+            <span className="text-end">{t('auto.components.TaskPage.f362667d55', 'Updated')}</span>
           ) : null}
           <span>{t('auto.components.TaskPage.linearWorktreesColumn', 'Workspaces')}</span>
         </div>

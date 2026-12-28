@@ -15,19 +15,25 @@ export type AutomationProperty = {
 export function AutomationPropertyCard({
   title,
   properties,
+  plain = false,
   className
 }: {
   title: string
   properties: readonly AutomationProperty[]
+  /** Rows on the page's own surface under a group label, without the tonal card. */
+  plain?: boolean
   className?: string
 }): React.JSX.Element {
   return (
-    <ContentCard label={title} flush className={className}>
+    <ContentCard label={title} flush plain={plain} className={className}>
       <dl className="py-[3px]">
         {properties.map((property) => (
           <div
             key={property.key}
-            className="grid min-h-7 grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-3 px-3"
+            className={cn(
+              'grid min-h-7 grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-3',
+              !plain && 'px-3'
+            )}
           >
             <dt className="text-xs text-muted-foreground">{property.label}</dt>
             <dd

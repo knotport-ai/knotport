@@ -1,10 +1,11 @@
 import React from 'react'
-import { ChevronDown, Gauge, LoaderCircle, Tag, UserRound } from 'lucide-react'
+import { Gauge, LoaderCircle, Tag, UserRound } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
+import { LinearIssueSidebarGroup } from '@/components/task-page/linear/issue-workspace/linear-issue-sidebar-group'
 import { getLinearStateMarkerStyle } from '@/components/task-page/linear/issues/linear-state-pill-style'
 import { LinearPriorityIcon } from '@/components/task-page/linear/issues/linear-priority-icon'
 import { getLinearPriorityLabel } from '@/components/task-page/task-page-localized-options'
@@ -57,17 +58,16 @@ export function renderLinearIssuePropertiesLayout(
   } = controller
 
   const propertyRowClass =
-    'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-80'
+    'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-80'
   const propertyIconClass = 'size-4 shrink-0 text-muted-foreground'
 
   return (
-    <div className="space-y-3">
-      <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
-        <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
-          <span>{t('auto.components.LinearItemDrawer.dd304de85a', 'Properties')}</span>
-          <ChevronDown className="size-3.5" />
-        </div>
-        <div className="space-y-1 p-3">
+    <>
+      <LinearIssueSidebarGroup
+        label={t('auto.components.LinearItemDrawer.dd304de85a', 'Properties')}
+      >
+        {/* Two columns only where every value still fits; the 320px sidebar keeps one. */}
+        <div className="grid grid-cols-1 gap-1 @min-[22rem]/linear-side:grid-cols-2">
           <Popover>
             <PopoverTrigger asChild>
               <button
@@ -289,14 +289,10 @@ export function renderLinearIssuePropertiesLayout(
             </PopoverContent>
           </Popover>
         </div>
-      </section>
+      </LinearIssueSidebarGroup>
 
-      <section className="rounded-xl border border-border/60 bg-card text-card-foreground shadow-xs">
-        <div className="flex h-10 items-center gap-1 border-b border-border/50 px-4 text-sm font-medium text-muted-foreground">
-          <span>{t('auto.components.LinearItemDrawer.64bfffc4dd', 'Labels')}</span>
-          <ChevronDown className="size-3.5" />
-        </div>
-        <div className="p-3">
+      <LinearIssueSidebarGroup label={t('auto.components.LinearItemDrawer.64bfffc4dd', 'Labels')}>
+        <div>
           <Popover open={labelPopoverOpen} onOpenChange={setLabelPopoverOpen}>
             <PopoverTrigger asChild>
               <button
@@ -369,7 +365,7 @@ export function renderLinearIssuePropertiesLayout(
             </PopoverContent>
           </Popover>
         </div>
-      </section>
-    </div>
+      </LinearIssueSidebarGroup>
+    </>
   )
 }

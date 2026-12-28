@@ -58,6 +58,7 @@ import { BotItemNavRow } from './BotItemStepper'
 import { BotItemCloseNote } from './BotItemCloseNote'
 import { BotItemQuietDeliveryHint, botItemQuietDeliveryId } from './BotItemQuietDelivery'
 import { BotItemAssigneeRow, useBotItemHostOwnership } from './BotItemAssigneeMenu'
+import { PropertyBlock, PropertyBlockItem } from '@/components/ui/property-block'
 import { BotItemChatLink } from './BotItemChatLink'
 import { BotItemOngoingGoalButton } from './BotItemOngoingGoal'
 import { useBotItemChatTarget } from './use-bot-item-chat-target'
@@ -294,29 +295,27 @@ export function BotItemBody({
                           {quietDelivery && !deleted ? (
                             <BotItemQuietDeliveryHint bot={bot} />
                           ) : null}
-                          <dl className="grid grid-cols-[76px_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5 text-xs @max-[284px]:grid-cols-[68px_minmax(0,1fr)]">
+                          <PropertyBlock>
                             <BotItemAssigneeRow
                               bot={bot}
                               item={item}
                               disabled={deleted || Boolean(viewBot.itemsPeopleScope)}
                             />
-                            <dt className="leading-6 text-muted-foreground">
-                              {t('bots.items.field.chat', 'Chat')}
-                            </dt>
-                            <dd className="flex h-6 items-center">
+                            <PropertyBlockItem
+                              label={t('bots.items.field.chat', 'Chat')}
+                              valueClassName="flex h-6 items-center"
+                            >
                               <BotItemChatLink bot={bot} chat={chat} title={chatTitle} />
-                            </dd>
+                            </PropertyBlockItem>
                             {item.doneMeans ? (
-                              <>
-                                <dt className="leading-[18px] text-muted-foreground">
-                                  {t('bots.items.field.doneMeans', 'Done means')}
-                                </dt>
-                                <dd className="leading-[18px] text-foreground [overflow-wrap:anywhere]">
-                                  {item.doneMeans}
-                                </dd>
-                              </>
+                              <PropertyBlockItem
+                                wide
+                                label={t('bots.items.field.doneMeans', 'Done means')}
+                              >
+                                {item.doneMeans}
+                              </PropertyBlockItem>
                             ) : null}
-                          </dl>
+                          </PropertyBlock>
                           {shared.links}
                           <section className="pb-5">
                             <h3 className="mb-1.5 text-2xs font-semibold text-muted-foreground">

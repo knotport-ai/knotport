@@ -14,12 +14,29 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { gitHubSlugApiForTarget } from '@/runtime/repository-github/github-slug-owner-api'
 import { githubProjectHost } from '../../../../../../shared/github/projects/project-identity'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
+import { AvatarStack } from '@/components/ui/avatar-stack'
 import { cn } from '@/lib/class-names'
 import { LoaderCircle, ChevronDown, Check } from 'lucide-react'
 import type { TaskPageGitHubWorkItemMutationRunner } from '../mutations/task-page-github-work-item-mutation-types'
 import { GitHubAssigneeAvatar } from './Avatars'
 import { GitHubUserAvatar } from '@/components/github/github-user-avatar'
 import { codeHostErrorText } from '@/lib/source-control/remote/code-host-error-copy'
+// The trigger around the stack already names every assignee, so the stack itself takes no focus.
+function AssigneeStack({
+  assignees
+}: {
+  assignees: readonly GitHubAssignableUser[]
+}): React.JSX.Element | null {
+  return (
+    <AvatarStack
+      avatars={assignees.map((assignee) => (
+        <GitHubAssigneeAvatar key={assignee.login} assignee={assignee} />
+      ))}
+      names={assignees.map((assignee) => assignee.login)}
+    />
+  )
+}
+
 type GHAssigneesCellProps = {
   item: GitHubWorkItem
   repo: Repo | null
@@ -60,16 +77,7 @@ export function GHAssigneesCell(props: GHAssigneesCellProps): React.JSX.Element 
     >
       {assignees.length > 0 ? (
         <>
-          <div className="flex min-w-0 -space-x-1 overflow-hidden">
-            {assignees.slice(0, 3).map((assignee) => (
-              <GitHubAssigneeAvatar key={assignee.login} assignee={assignee} />
-            ))}
-          </div>
-          {assignees.length > 3 ? (
-            <span className="ml-1 shrink-0 text-3xs font-medium text-muted-foreground">
-              +{assignees.length - 3}
-            </span>
-          ) : null}
+          <AssigneeStack assignees={assignees} />
           <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
         </>
       ) : (
@@ -227,18 +235,7 @@ function GHAssigneesCellActive({
   )
   const triggerContent =
     assignees.length > 0 ? (
-      <>
-        <div className="flex min-w-0 -space-x-1 overflow-hidden">
-          {assignees.slice(0, 3).map((assignee) => (
-            <GitHubAssigneeAvatar key={assignee.login} assignee={assignee} />
-          ))}
-        </div>
-        {assignees.length > 3 ? (
-          <span className="ml-1 shrink-0 text-[10px] font-medium text-muted-foreground">
-            +{assignees.length - 3}
-          </span>
-        ) : null}
-      </>
+      <AssigneeStack assignees={assignees} />
     ) : (
       <span className="text-xs text-muted-foreground/60">-</span>
     )

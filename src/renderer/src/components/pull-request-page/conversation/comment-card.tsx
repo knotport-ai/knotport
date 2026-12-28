@@ -6,6 +6,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { cn } from '@/lib/class-names'
 import {
+  COMMENT_BODY_CLASS,
+  COMMENT_HEADER_CLASS,
+  COMMENT_SURFACE_CLASS,
+  COMMENT_TAG_CLASS
+} from '@/lib/source-control/review/comments/comment-surface-classes'
+import {
   PR_COMMENT_OPEN_AUTHOR_CLASS,
   PR_COMMENT_RESOLVED_AUTHOR_CLASS,
   PR_COMMENT_RESOLVED_CONTAINER_CLASS
@@ -64,12 +70,12 @@ export function ConversationCommentCard({
   return (
     <div
       className={cn(
-        'min-w-0 overflow-hidden rounded-lg border border-border/40 bg-card shadow-xs',
-        isReply && 'ml-6 max-w-[calc(100%-1.5rem)]',
+        COMMENT_SURFACE_CLASS,
+        isReply && 'ms-6 max-w-[calc(100%-1.5rem)]',
         comment.isResolved && PR_COMMENT_RESOLVED_CONTAINER_CLASS
       )}
     >
-      <div className="flex min-w-0 items-center gap-2 border-b border-border/40 px-3 py-2">
+      <div className={COMMENT_HEADER_CLASS}>
         <GitHubUserAvatar
           login={comment.author}
           avatarUrl={comment.authorAvatarUrl}
@@ -98,11 +104,11 @@ export function ConversationCommentCard({
           </span>
         )}
         {comment.isResolved && (
-          <span className="rounded-full border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span className={COMMENT_TAG_CLASS}>
             {t('auto.components.PullRequestPage.76b2a0ac5b', 'resolved')}
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ms-auto flex shrink-0 items-center gap-1">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -143,7 +149,7 @@ export function ConversationCommentCard({
           )}
         </div>
       </div>
-      <div className="min-w-0 px-3 py-2">
+      <div className={COMMENT_BODY_CLASS}>
         <CommentCodeContext
           comment={comment}
           repoPath={repoPath}

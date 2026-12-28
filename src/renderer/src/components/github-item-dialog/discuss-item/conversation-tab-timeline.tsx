@@ -187,7 +187,7 @@ export function renderTimelineActivity(
       key={`activity-${activity.id}`}
       className="flex min-w-0 items-start gap-3 rounded-md px-1 py-1.5 text-[13px] text-muted-foreground"
     >
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-border/50 bg-muted/30 text-muted-foreground">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/30 text-muted-foreground">
         <Icon className="size-3.5" />
       </span>
       {activity.actorAvatarUrl ? (

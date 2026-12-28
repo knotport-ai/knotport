@@ -4,6 +4,7 @@
 import { BarChart3, Bot, Eye, Globe, Loader2, Search, User, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { StatCard, StatGrid } from '@/components/stats/StatCard'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type {
@@ -93,10 +94,7 @@ function AnalyticsTrendChart({
   const labelStep = count <= 7 ? 1 : count <= 14 ? 3 : 6
 
   return (
-    <div
-      data-ucp-analytics-chart=""
-      className="rounded-md border border-border bg-muted/20 px-2.5 pt-2 pb-1.5"
-    >
+    <div data-ucp-analytics-chart="" className="rounded-md bg-muted/20 px-2.5 pt-2 pb-1.5">
       <div className="mb-1 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
         <span className="font-medium text-foreground">
           {t('ucp.analytics.dailyTrend', 'Daily activity')}
@@ -227,7 +225,7 @@ export function ResourceAnalyticsSection({
         </div>
 
         <div
-          className="inline-flex items-center rounded-md border border-border bg-muted/40 p-0.5"
+          className="inline-flex items-center rounded-md bg-muted/40 p-0.5"
           role="group"
           aria-label={t('ucp.analytics.windowLabel', 'Analytics time range')}
         >
@@ -241,7 +239,7 @@ export function ResourceAnalyticsSection({
               className={cn(
                 'h-5 rounded px-1.5 text-2xs font-medium tabular-nums transition-colors',
                 days === option
-                  ? 'bg-background text-foreground shadow-2xs'
+                  ? 'bg-settings-segment-active text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -257,7 +255,7 @@ export function ResourceAnalyticsSection({
           <span>{t('ucp.analytics.loading', 'Loading access analytics…')}</span>
         </div>
       ) : error && !analytics ? (
-        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
           <span>{error}</span>
           {onRetry ? (
             <Button type="button" size="xs" variant="outline" onClick={onRetry}>
@@ -267,66 +265,39 @@ export function ResourceAnalyticsSection({
         </div>
       ) : analytics && summary ? (
         <>
-          <div data-ucp-analytics-kpis="" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-md border border-border bg-muted/25 px-2.5 py-2">
-              <div className="flex items-center gap-1 text-2xs text-muted-foreground">
-                <Eye className="size-3" aria-hidden />
-                <span>{t('ucp.analytics.kpiViews', 'Views')}</span>
-              </div>
-              <div
-                data-kpi-views=""
-                className="mt-0.5 text-sm font-semibold tabular-nums text-foreground"
-              >
-                {summary.total_views}
-              </div>
-            </div>
-
-            <div className="rounded-md border border-border bg-muted/25 px-2.5 py-2">
-              <div className="flex items-center gap-1 text-2xs text-muted-foreground">
-                <Users className="size-3" aria-hidden />
-                <span>{t('ucp.analytics.kpiUniqueVisitors', 'Unique visitors')}</span>
-              </div>
-              <div
-                data-kpi-unique-visitors=""
-                className="mt-0.5 text-sm font-semibold tabular-nums text-foreground"
-              >
-                {summary.unique_visitors}
-              </div>
-            </div>
-
-            <div className="rounded-md border border-border bg-muted/25 px-2.5 py-2">
-              <div className="flex items-center gap-1 text-2xs text-muted-foreground">
-                <Search className="size-3" aria-hidden />
-                <span>{t('ucp.analytics.kpiSearchImpressions', 'Search impressions')}</span>
-              </div>
-              <div
-                data-kpi-search-impressions=""
-                className="mt-0.5 text-sm font-semibold tabular-nums text-foreground"
-              >
-                {summary.search_appearances}
-              </div>
-            </div>
-
-            <div className="rounded-md border border-border bg-muted/25 px-2.5 py-2">
-              <div className="flex items-center gap-1 text-2xs text-muted-foreground">
-                <Bot className="size-3" aria-hidden />
-                <span>{t('ucp.analytics.kpiAgentCalls', 'Agent / tool calls')}</span>
-              </div>
-              <div
-                data-kpi-agent-calls=""
-                className="mt-0.5 text-sm font-semibold tabular-nums text-foreground"
-              >
-                {summary.agent_calls}
-              </div>
-            </div>
-          </div>
+          <StatGrid data-ucp-analytics-kpis="" className="sm:grid-cols-4">
+            <StatCard
+              data-kpi-views=""
+              icon={<Eye className="size-3" aria-hidden />}
+              label={t('ucp.analytics.kpiViews', 'Views')}
+              value={String(summary.total_views)}
+            />
+            <StatCard
+              data-kpi-unique-visitors=""
+              icon={<Users className="size-3" aria-hidden />}
+              label={t('ucp.analytics.kpiUniqueVisitors', 'Unique visitors')}
+              value={String(summary.unique_visitors)}
+            />
+            <StatCard
+              data-kpi-search-impressions=""
+              icon={<Search className="size-3" aria-hidden />}
+              label={t('ucp.analytics.kpiSearchImpressions', 'Search impressions')}
+              value={String(summary.search_appearances)}
+            />
+            <StatCard
+              data-kpi-agent-calls=""
+              icon={<Bot className="size-3" aria-hidden />}
+              label={t('ucp.analytics.kpiAgentCalls', 'Agent / tool calls')}
+              value={String(summary.agent_calls)}
+            />
+          </StatGrid>
 
           <AnalyticsTrendChart daily={analytics.daily} t={t} />
 
           {totalActorEvents > 0 ? (
             <div
               data-ucp-analytics-actors=""
-              className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/20 px-2.5 py-2"
+              className="flex flex-col gap-1.5 border-t border-settings-divider pt-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-2xs">
                 <span className="font-medium text-foreground">
@@ -385,7 +356,7 @@ export function ResourceAnalyticsSection({
             {!hasAnyActivity || analytics.recent_events.length === 0 ? (
               <div
                 data-ucp-analytics-empty=""
-                className="rounded-md border border-border/80 bg-muted/20 px-3 py-3 text-xs text-muted-foreground"
+                className="rounded-md bg-muted/20 px-3 py-3 text-xs text-muted-foreground"
               >
                 {t(
                   'ucp.analytics.emptyState',
@@ -393,14 +364,11 @@ export function ResourceAnalyticsSection({
                 )}
               </div>
             ) : (
-              <div
-                data-ucp-analytics-recent=""
-                className="divide-y divide-border rounded-md border border-border"
-              >
+              <div data-ucp-analytics-recent="" className="divide-y divide-settings-divider">
                 {analytics.recent_events.slice(0, 8).map((ev) => (
                   <div
                     key={ev.id}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-2xs"
+                    className="flex items-center justify-between gap-2 py-1.5 text-2xs"
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
                       <Badge variant="compactMuted">{getEventKindLabel(ev.event_kind, t)}</Badge>

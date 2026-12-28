@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
+import { PropertyBlock, PropertyBlockItem } from '../../ui/property-block'
 import type { PluginListEntry } from '../list/plugin-list-entries'
 import { PluginCategoryBadges } from '../list/PluginCategoryBadge'
 import { pluginFilterKinds } from '../list/plugin-list-filter'
@@ -24,23 +25,18 @@ import { PluginAuthorCard } from './PluginAuthor'
 function InfoRow({
   label,
   value,
-  mono = false
+  mono = false,
+  wide = false
 }: {
   label: string
   value: React.ReactNode
   mono?: boolean
+  wide?: boolean
 }) {
   return (
-    <div className="flex justify-between gap-3 py-1 text-xs">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd
-        data-mono={mono}
-        className="min-w-0 truncate text-right data-[mono=true]:font-mono"
-        title={typeof value === 'string' ? value : undefined}
-      >
-        {value}
-      </dd>
-    </div>
+    <PropertyBlockItem label={label} wide={wide} mono={mono}>
+      {value}
+    </PropertyBlockItem>
   )
 }
 
@@ -52,7 +48,7 @@ function ExternalLink({ url, label }: { url: string | null; label: string }) {
     <Button
       variant="link"
       size="xs"
-      className="-ml-1.5"
+      className="-ms-1.5"
       onClick={(event) => openAppHttpLink(url, { event })}
     >
       {label}
@@ -96,11 +92,12 @@ export function PluginDetailInfo({
           profileUrl={pluginAuthorGithubUrl(entry)}
         />
       ) : null}
-      <section className="mt-4 rounded-xl bg-surface-inner p-3.5 first:mt-0">
+      {/* The facts sit on the page's surface, their text in line with the author card's. */}
+      <section className="mt-5 px-3.5 first:mt-0">
         <h3 className="mb-2 text-2xs font-semibold text-muted-foreground">
           {t('auto.components.settings.PluginDetailPage.info', 'Info')}
         </h3>
-        <dl>
+        <PropertyBlock>
           {version ? (
             <InfoRow
               label={t('auto.components.settings.PluginDetailPage.version', 'Version')}
@@ -151,16 +148,18 @@ export function PluginDetailInfo({
             <InfoRow
               label={t('auto.components.settings.PluginDetailPage.categories', 'Categories')}
               value={<PluginCategoryBadges entry={entry} />}
+              wide
             />
           ) : null}
           <InfoRow
             label={t('auto.components.settings.PluginDetailPage.pluginId', 'Plugin ID')}
             value={entry.pluginKey}
             mono
+            wide
           />
-        </dl>
+        </PropertyBlock>
         {repository || readme ? (
-          <div className="mt-2 flex flex-col items-start border-t border-border/50 pt-2">
+          <div className="mt-3 flex flex-col items-start border-t border-settings-divider pt-2">
             <ExternalLink
               url={repository}
               label={t('auto.components.settings.PluginDetailPage.repository', 'Repository')}

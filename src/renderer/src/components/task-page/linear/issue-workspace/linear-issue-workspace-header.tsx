@@ -4,10 +4,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clipboard,
   Copy,
   ExternalLink,
   FolderOpen,
+  GitBranch,
   LoaderCircle,
+  MoreHorizontal,
   Plus,
   X
 } from 'lucide-react'
@@ -23,12 +26,70 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import type { LinearIssue } from '../../../../../../shared/linear/issue-types'
+import { buildLinearIssueContextSnapshot } from '@/lib/work-items/linear/linear-issue-context-snapshot'
+import { buildContainedLinkedContextBlock } from '@/lib/work-items/linked-work-item-context'
+import type { LinearComment, LinearIssue } from '../../../../../../shared/linear/issue-types'
 import { copyLinearIssueText } from './linear-issue-clipboard'
+import { buildLinearIssueBranchName } from './linear-issue-workspace-text'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+
+function LinearIssueMoreMenu({
+  issue,
+  comments
+}: {
+  issue: LinearIssue
+  comments: LinearComment[]
+}): React.JSX.Element {
+  const t = useTranslate()
+  const copyPrompt = (): void => {
+    const renderedText = buildLinearIssueContextSnapshot(issue, comments)
+    const prompt =
+      buildContainedLinkedContextBlock({ provider: 'linear', version: 1, renderedText }) ??
+      renderedText
+    void copyLinearIssueText(prompt, 'prompt')
+  }
+  const moreActionsLabel = t('auto.components.TaskPage.66ae7330f6', 'More actions')
+  return (
+    <DropdownMenu modal={false}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={moreActionsLabel}>
+              <MoreHorizontal className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          {moreActionsLabel}
+        </TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuItem onSelect={() => void copyLinearIssueText(issue.url, 'url')}>
+          <Clipboard className="size-4" />
+          {t('auto.components.LinearIssueWorkspace.9a9a884236', 'Copy URL')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void copyLinearIssueText(issue.identifier, 'identifier')}>
+          <Clipboard className="size-4" />
+          {t('auto.components.LinearIssueWorkspace.30c1242f3a', 'Copy identifier')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void copyLinearIssueText(buildLinearIssueBranchName(issue), 'branchName')}
+        >
+          <GitBranch className="size-4" />
+          {t('auto.components.LinearIssueWorkspace.5d670ec8dc', 'Copy suggested branch name')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={copyPrompt}>
+          <Clipboard className="size-4" />
+          {t('auto.components.LinearIssueWorkspace.f6c6381593', 'Copy prompt')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export function LinearIssueWorkspaceHeader({
   issue,
+  comments,
   issueLoading,
   attachedWorkspace,
   variant,
@@ -38,6 +99,7 @@ export function LinearIssueWorkspaceHeader({
   onUseIssue
 }: {
   issue: LinearIssue
+  comments: LinearComment[]
   issueLoading: boolean
   attachedWorkspace: boolean
   variant: 'sheet' | 'page'
@@ -56,7 +118,7 @@ export function LinearIssueWorkspaceHeader({
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="-ml-2 shrink-0 gap-1.5"
+            className="-ms-2 shrink-0"
             aria-label={backLabel}
           >
             <ChevronLeft className="size-4" />
@@ -163,6 +225,7 @@ export function LinearIssueWorkspaceHeader({
             <ArrowRight className="size-3.5" />
           </Button>
         )}
+        <LinearIssueMoreMenu issue={issue} comments={comments} />
         {variant === 'sheet' ? (
           <Tooltip>
             <TooltipTrigger asChild>

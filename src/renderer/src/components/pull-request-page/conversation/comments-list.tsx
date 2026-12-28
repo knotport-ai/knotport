@@ -74,7 +74,7 @@ export function ConversationCommentsList({
           {t('auto.components.PullRequestPage.3463d10a63', 'Comments')}
         </span>
         {comments.length > 0 && (
-          <span className="rounded-full border border-border/50 bg-muted/30 px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+          <span className="rounded-full bg-status-wash px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
             {comments.length}
           </span>
         )}
@@ -83,7 +83,8 @@ export function ConversationCommentsList({
       {loadingSkeleton && itemType === 'pr' && <CommentAudienceFilterLoading />}
 
       {!loadingSkeleton && itemType === 'pr' && comments.length > 0 && (
-        <div className="grid grid-cols-3 rounded-lg border border-border/50 bg-background p-0.5">
+        // A tonal segmented filter, as in the checks panel's comment list.
+        <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-modal-tonal-surface-hover p-0.5">
           {getPrCommentAudienceFilters().map((filter) => {
             const isActive = commentFilter === filter.value
             return (
@@ -92,7 +93,8 @@ export function ConversationCommentsList({
                 type="button"
                 className={cn(
                   'flex h-8 items-center justify-center gap-1 rounded-md px-2 text-[12px] font-medium text-muted-foreground transition-colors',
-                  isActive && 'bg-muted text-foreground'
+                  isActive &&
+                    'bg-settings-segment-active text-foreground shadow-sm dark:shadow-none'
                 )}
                 aria-pressed={isActive}
                 onClick={() => onFilterChange(filter.value)}
@@ -108,11 +110,11 @@ export function ConversationCommentsList({
       {loadingSkeleton ? (
         <CommentCardsLoading />
       ) : comments.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border/50 px-3 py-6 text-left text-[13px] text-muted-foreground">
+        <div className="py-2 text-start text-[13px] text-muted-foreground">
           {t('auto.components.PullRequestPage.d2d589556c', 'No comments yet.')}
         </div>
       ) : visibleComments.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border/50 px-3 py-6 text-center text-[13px] text-muted-foreground">
+        <div className="py-2 text-center text-[13px] text-muted-foreground">
           {getPRCommentAudienceEmptyLabel(commentFilter, t)}
         </div>
       ) : (

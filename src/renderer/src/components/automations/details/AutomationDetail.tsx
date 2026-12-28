@@ -315,8 +315,10 @@ export function AutomationDetail({
       {/* Why: one 12-column grid, 8 | 4; both columns share their top and bottom edges. */}
       <div className="@container">
         <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-3 @4xl:col-span-8">
+          {/* The facts sit on the page's surface: group labels stay, a hairline splits the groups. */}
+          <div className="flex min-w-0 flex-col divide-y divide-settings-divider *:py-4 *:first:pt-0 @4xl:col-span-8">
             <AutomationDetailHealth
+              plain
               automation={automation}
               runs={runs}
               runsUnavailable={Boolean(runsNotice)}
@@ -327,14 +329,17 @@ export function AutomationDetail({
             <AutomationPromptDisclosure
               key={`${automation.id}:${automation.prompt}`}
               prompt={automation.prompt}
+              plain
             />
             <AutomationPropertyCard
               title={t('auto.components.automations.AutomationDetail.18763ded26', 'Schedule')}
               properties={scheduleProperties}
+              plain
             />
             <AutomationPropertyCard
               title={t('auto.components.automations.AutomationDetail.execution', 'Execution')}
               properties={executionProperties}
+              plain
             />
           </div>
           <AutomationRecentRunsRail

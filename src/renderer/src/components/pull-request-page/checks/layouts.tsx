@@ -98,7 +98,7 @@ export function ChecksTabLayouts({
             </div>
             <div className="shrink-0">{actions}</div>
           </div>
-          <div className="overflow-hidden rounded-lg border border-border/50 bg-card shadow-xs">
+          <div className="overflow-hidden">
             {sorted.map((check, index) => (
               <div
                 key={getCheckDetailsKey(check)}

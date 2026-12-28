@@ -1,6 +1,6 @@
 // Monochrome chips for what a Network resource offers: its UCP capabilities and, when it takes
 // orders over UCP, a `UCP` interface chip. A chip with `onSelect` filters Discover by that capability.
-import { Badge } from '@/components/ui/badge'
+import { Badge, BadgeOverflow } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatCapabilityLabel } from './ucp-format'
 
@@ -25,7 +25,6 @@ export function UcpCapabilityChips({
     return null
   }
   const shown = unique.slice(0, limit)
-  const hidden = unique.length - shown.length
   return (
     <>
       {offersUcp ? (
@@ -69,11 +68,7 @@ export function UcpCapabilityChips({
           </Badge>
         )
       )}
-      {hidden > 0 ? (
-        <Badge variant="compactMuted">
-          <span className="tabular-nums">+{hidden}</span>
-        </Badge>
-      ) : null}
+      <BadgeOverflow hidden={unique.slice(limit).map(formatCapabilityLabel)} />
     </>
   )
 }

@@ -53,7 +53,7 @@ export function CheckDetailsPanel({
   const hasJobs = jobRows.length > 0
 
   return (
-    <div className="mx-2 mb-2 mt-1 min-w-0 rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+    <div className="mx-2 mb-2 mt-1 min-w-0 rounded-md bg-muted/20 px-3 py-2">
       {state?.loading && !state.error ? (
         <div className="flex items-center gap-2 py-2 text-[12px] text-muted-foreground">
           <LoaderCircle className="size-3.5 animate-spin" />
@@ -105,7 +105,7 @@ export function CheckDetailsPanel({
           )}
 
           {hasOutput && (
-            <div className="min-w-0 rounded-md border border-border/40 bg-background/70 px-2.5 py-2">
+            <div className="min-w-0 border-t border-border/40 pt-2">
               {details?.title && (
                 <div className="mb-1 text-[12px] font-medium text-foreground">{details.title}</div>
               )}
@@ -127,8 +127,8 @@ export function CheckDetailsPanel({
           )}
 
           {hasAnnotations && (
-            <div className="min-w-0 rounded-md border border-border/40 bg-background/70">
-              <div className="border-b border-border/40 px-2.5 py-1.5 text-[11px] font-medium text-foreground">
+            <div className="min-w-0 border-t border-border/40 pt-2">
+              <div className="pb-1 text-[11px] font-medium text-foreground">
                 {t('auto.components.PullRequestPage.8432d17901', 'Annotations')}
               </div>
               <div className="flex flex-col">
@@ -136,7 +136,7 @@ export function CheckDetailsPanel({
                   <div
                     key={key}
                     className={cn(
-                      'min-w-0 px-2.5 py-2 text-[12px]',
+                      'min-w-0 py-2 text-[12px]',
                       index > 0 && 'border-t border-border/30'
                     )}
                   >
@@ -172,15 +172,15 @@ export function CheckDetailsPanel({
           )}
 
           {hasJobs && (
-            <div className="min-w-0 rounded-md border border-border/40 bg-background/70">
-              <div className="border-b border-border/40 px-2.5 py-1.5 text-[11px] font-medium text-foreground">
+            <div className="min-w-0 border-t border-border/40 pt-2">
+              <div className="pb-1 text-[11px] font-medium text-foreground">
                 {t('auto.components.PullRequestPage.7720c9c3f5', 'Jobs')}
               </div>
               <div className="flex flex-col">
                 {jobRows.map(({ item: job, key }, index) => (
                   <div
                     key={key}
-                    className={cn('min-w-0 px-2.5 py-2', index > 0 && 'border-t border-border/30')}
+                    className={cn('min-w-0 py-2', index > 0 && 'border-t border-border/30')}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-foreground">

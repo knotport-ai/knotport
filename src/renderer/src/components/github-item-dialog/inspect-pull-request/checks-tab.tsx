@@ -356,7 +356,7 @@ export function ChecksTab({
           </div>
           {actions}
         </div>
-        <div className="overflow-hidden rounded-lg border border-border/50 bg-card/50 shadow-xs">
+        <div className="overflow-hidden">
           {sorted.map((check, index) => (
             <div
               key={getCheckDetailsKey(check)}

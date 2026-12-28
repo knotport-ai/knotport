@@ -3,6 +3,12 @@ import type { GitHubImageUploadAddress } from '@/components/github/github-image-
 import { Check, LoaderCircle, Pencil, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
+import {
+  COMMENT_BODY_CLASS,
+  COMMENT_HEADER_CLASS,
+  COMMENT_SURFACE_CLASS
+} from '@/lib/source-control/review/comments/comment-surface-classes'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { GitHubMarkdownComposer } from '@/components/github/GitHubMarkdownComposer'
 import { formatRelativeTime } from '@/components/github/work-item-state-presentation'
@@ -54,8 +60,8 @@ export function ConversationTabDescription({
     }
   }
   return (
-    <div className="rounded-lg border border-border/50 bg-card/50 shadow-xs">
-      <div className="flex items-center gap-2 border-b border-border/50 px-3 py-2 text-[12px] text-muted-foreground">
+    <div className={COMMENT_SURFACE_CLASS}>
+      <div className={cn(COMMENT_HEADER_CLASS, 'text-[12px] text-muted-foreground')}>
         <span className="font-medium text-foreground">{authorLabel}</span>
         <span>
           {t('auto.components.GitHubItemDialog.updatedRelativeTime', 'updated {{time}}', {
@@ -64,7 +70,7 @@ export function ConversationTabDescription({
         </span>
         {canEditBody && !loading && detailsLoaded ? (
           bodyEditing ? (
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
@@ -101,7 +107,7 @@ export function ConversationTabDescription({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="ml-auto size-7"
+                  className="ms-auto size-7"
                   onClick={() => {
                     setBodyDraft(body)
                     setBodyEditing(true)
@@ -118,7 +124,7 @@ export function ConversationTabDescription({
           )
         ) : null}
       </div>
-      <div className="px-4 py-4 text-[13px] leading-relaxed text-foreground">
+      <div className={cn(COMMENT_BODY_CLASS, 'text-[13px] leading-relaxed text-foreground')}>
         {loading && !detailsLoaded ? (
           <div className="flex items-center justify-center py-5">
             <LoaderCircle className="size-4 animate-spin text-muted-foreground" />
