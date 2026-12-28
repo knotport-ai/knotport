@@ -183,7 +183,46 @@ describe('describeLoadFailure', () => {
     expect(result.details).not.toContain('sk-reviewfake0123456789abcdefXYZ')
   })
 
-  it('capitalises sentence-initial interpolated nouns across every title template (e.g. Turkish)', () => {
+  it('maps ChatError.kind to curated copy without putting bare JSON into Details', () => {
+    const unreachable = describeLoadFailure({ kind: 'unreachable' }, 'messages', t)
+    expect(unreachable.failureClass).toBe('unreachable')
+    expect(unreachable.description).toMatch(/connection/i)
+    expect(unreachable.details).toBeNull()
+
+    const rateLimited = describeLoadFailure(
+      { kind: 'rate-limited', retryAfterSeconds: 30 },
+      'messages',
+      t
+    )
+    expect(rateLimited.failureClass).toBe('rate-limited')
+    expect(rateLimited.description).toMatch(/too many requests/i)
+    expect(rateLimited.details).toBeNull()
+
+    const signedOut = describeLoadFailure({ kind: 'off' }, 'messages', t)
+    expect(signedOut.failureClass).toBe('unauthenticated')
+    expect(signedOut.kind).toBe('no-access')
+    expect(signedOut.details).toBeNull()
+
+    const notFound = describeLoadFailure({ kind: 'not-found' }, 'this group', t)
+    expect(notFound.failureClass).toBe('not-found')
+    expect(notFound.details).toBeNull()
+
+    const refused = describeLoadFailure({ kind: 'refused', reason: 'blocked' }, 'this group', t)
+    expect(refused.failureClass).toBe('forbidden')
+    expect(refused.kind).toBe('no-access')
+    expect(refused.details).toBeNull()
+
+    const refusedTooLarge = describeLoadFailure(
+      { kind: 'refused', reason: 'too-large' },
+      'this message',
+      t
+    )
+    expect(refusedTooLarge.failureClass).toBe('too-large')
+    expect(refusedTooLarge.kind).toBe('no-access')
+    expect(refusedTooLarge.details).toBeNull()
+  })
+
+  it('capitalises only sentence-initial translated nouns with the active locale and never alters caller titles or identifiers', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub simulating Turkish noun-first templates
     const trT = ((key: string, _fallback: string, vars?: Record<string, unknown>) => {
       const thing = String(vars?.thing ?? '')
@@ -199,18 +238,34 @@ describe('describeLoadFailure', () => {
       return `${thing} yüklenemedi`
     }) as Translate
 
-    expect(describeLoadFailure({ status: 403 }, 'bu konuşma', trT).title).toBe(
+    expect(describeLoadFailure({ status: 403 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
       'Bu konuşma için erişiminiz yok'
     )
-    expect(describeLoadFailure({ status: 401 }, 'bu konuşma', trT).title).toBe(
+    expect(describeLoadFailure({ status: 401 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
       'Bu konuşma görmek için oturum açın'
     )
-    expect(describeLoadFailure({ status: 413 }, 'bu konuşma', trT).title).toBe(
+    expect(describeLoadFailure({ status: 413 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
       'Bu konuşma burada gösterilemeyecek kadar büyük'
     )
-    expect(describeLoadFailure(new Error('boom'), 'bu konuşma', trT).title).toBe(
-      'Bu konuşma yüklenemedi'
+    // Turkish dotted i must capitalise to İ, never ASCII I.
+    expect(describeLoadFailure(new Error('boom'), 'iletişim', trT, { locale: 'tr' }).title).toBe(
+      'İletişim yüklenemedi'
     )
+    // Caller-supplied titles starting with identifiers (refs, hosts) must never be altered.
+    expect(
+      describeLoadFailure(new Error('boom'), 'origin/main', trT, {
+        title: 'origin/main ile karşılaştırılamadı',
+        preserveTitle: true,
+        locale: 'tr'
+      }).title
+    ).toBe('origin/main ile karşılaştırılamadı')
+    expect(
+      describeLoadFailure(new Error('boom'), 'ports', t, {
+        title: 'devbox のポートをスキャンできませんでした',
+        preserveTitle: true,
+        locale: 'ja'
+      }).title
+    ).toBe('devbox のポートをスキャンできませんでした')
   })
 
   it('capitalises sentence-initial nouns on too-large without capitalising mid-sentence nouns', () => {

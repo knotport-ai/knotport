@@ -26,6 +26,11 @@ type TauriInvokeWindow = {
   }
 }
 
+export type TauriLocalRuntimeErrorCode =
+  | 'bridge-unavailable'
+  | 'bridge-timeout'
+  | 'invalid-loopback'
+
 export type TauriLocalRuntimeBootstrapResult =
   | {
       kind: 'ready'
@@ -33,7 +38,7 @@ export type TauriLocalRuntimeBootstrapResult =
       bootstrap: TauriLocalRuntimeBootstrap
     }
   | { kind: 'disabled' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; code?: TauriLocalRuntimeErrorCode; message: string }
 
 function normalizeLoopbackWsEndpoint(endpoint: string): string {
   if (endpoint.startsWith('http://')) {
@@ -134,6 +139,7 @@ export async function bootstrapTauriLocalDesktopEnvironment(
   if (!runtime) {
     return {
       kind: 'error',
+      code: 'bridge-unavailable',
       message: translate('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.')
     }
   }
@@ -177,6 +183,7 @@ export async function bootstrapTauriLocalDesktopEnvironment(
   if (!invoke) {
     return {
       kind: 'error',
+      code: 'bridge-timeout',
       message: translate(
         'desktop.bridgeTimeout',
         'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
@@ -210,6 +217,7 @@ export async function bootstrapTauriLocalDesktopEnvironment(
   if (!environment) {
     return {
       kind: 'error',
+      code: 'invalid-loopback',
       message: translate(
         'desktop.invalidLoopback',
         'Local Knotport runtime reported ready without valid loopback credentials.'

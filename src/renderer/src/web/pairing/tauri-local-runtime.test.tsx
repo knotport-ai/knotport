@@ -150,7 +150,10 @@ describe('Tauri local desktop runtime auto-connect', () => {
     await waitFor(() => {
       expect(screen.getByText('Couldn’t start Knotport')).toBeTruthy()
     })
-    // Known Tauri start messages stay visible as the description.
+    // Uncoded errors from the external Tauri shell show curated generic copy and keep raw text in Details.
+    expect(screen.getByText('Knotport could not start its local desktop backend.')).toBeTruthy()
+    expect(screen.queryByText('Node.js 24 or newer was not found.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByText('Node.js 24 or newer was not found.')).toBeTruthy()
     expect(screen.queryByText(/Connect to Knotport/i)).toBeNull()
     expect(screen.queryByText(/Paste a pairing URL/i)).toBeNull()
@@ -187,6 +190,38 @@ describe('Tauri local desktop runtime auto-connect', () => {
     expect(screen.queryByText(/unexpected launcher crash/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByText(/unexpected launcher crash/)).toBeTruthy()
+  })
+
+  it('shows translated curated copy without Details for structured Tauri bridge error codes', async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      status: 'ready',
+      mode: 'local-desktop',
+      hostName: 'Local Mac',
+      wsUrl: null,
+      httpUrl: null,
+      authToken: null,
+      pairingUrl: null,
+      publicKeyB64: null,
+      error: null
+    })
+
+    Reflect.set(window, '__KNOTPORT_TAURI__', {
+      version: '2',
+      shell: 'tauri-v2',
+      browserBackend: 'external-chromium',
+      localRuntime: { mode: 'local-desktop', hostName: 'Local Mac', enabled: true }
+    })
+    Reflect.set(window, '__TAURI__', { core: { invoke, Channel: class {} } })
+
+    render(<WebRoot shellComponent={FakeWorkspaceShell} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Couldn’t start Knotport')).toBeTruthy()
+    })
+    expect(
+      screen.getByText('Local Knotport runtime reported ready without valid loopback credentials.')
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull()
   })
 
   it('keeps WebConnect unchanged in normal remote web browsers without __KNOTPORT_TAURI__', () => {

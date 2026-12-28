@@ -14,6 +14,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+const CHAT_ERROR_KIND_MAP: Readonly<Record<string, LoadFailureClass>> = {
+  unreachable: 'unreachable',
+  'rate-limited': 'rate-limited',
+  off: 'unauthenticated',
+  'not-found': 'not-found',
+  refused: 'forbidden'
+}
+
+function isStructuredChatError(error: Record<string, unknown>): boolean {
+  return typeof error.kind === 'string' && error.kind in CHAT_ERROR_KIND_MAP
+}
+
 export function extractRawErrorText(error: unknown): string | null {
   if (error == null) {
     return null
@@ -31,6 +43,9 @@ export function extractRawErrorText(error: unknown): string | null {
       if (typeof field === 'string' && field.trim().length > 0) {
         return field.trim()
       }
+    }
+    if (isStructuredChatError(error)) {
+      return null
     }
     try {
       const serialized = JSON.stringify(error)
@@ -145,6 +160,16 @@ export function classifyLoadFailure(error: unknown): LoadFailureClass {
     const mapped = STRUCTURED_CODE_MAP[normalizedCode]
     if (mapped) {
       return mapped
+    }
+  }
+
+  if (isRecord(error) && typeof error.kind === 'string') {
+    if (error.kind === 'refused' && error.reason === 'too-large') {
+      return 'too-large'
+    }
+    const mappedKind = CHAT_ERROR_KIND_MAP[error.kind]
+    if (mappedKind) {
+      return mappedKind
     }
   }
 
