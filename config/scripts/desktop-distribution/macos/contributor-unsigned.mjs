@@ -149,6 +149,7 @@ export function buildRecipe(platform, arch) {
         'config/scripts/native-build/macos/build-computer-macos.mjs',
         '--unsigned-contributor'
       ],
+      // The package targets one architecture, so its helpers do not carry the other slice.
       ...[
         'keyboard-layout',
         'notification-status',
@@ -156,7 +157,7 @@ export function buildRecipe(platform, arch) {
         'menu-bar',
         'socket-owner',
         'speech-recognition'
-      ].map((helper) => ['pnpm', 'run', `build:${helper}-macos`]),
+      ].map((helper) => ['pnpm', 'run', `build:${helper}-macos`, '--single-arch']),
       ['pnpm', 'run', 'ensure:electron-runtime'],
       ['pnpm', 'run', 'build:knotportd-template', '--targets', target]
     ],

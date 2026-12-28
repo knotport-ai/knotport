@@ -23,8 +23,7 @@ if (process.platform !== 'darwin') {
 const args = process.argv.slice(2)
 const bundleId = readArg('--bundle-id') ?? 'ai.knotport.app'
 const outputPath = readArg('--output') ?? defaultOutputPath
-// Why: dev launches only need the host architecture; release builds ship a
-// universal binary matching the app's x64 + arm64 targets.
+// Why: dev launches and packages run on one architecture; only a standalone build is universal.
 const singleArch = args.includes('--single-arch')
 
 const workDir = path.join(tmpdir(), `knotport-notification-status-${process.pid}`)

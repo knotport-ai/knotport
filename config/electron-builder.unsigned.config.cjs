@@ -13,6 +13,12 @@ const {
   MACOS_PRIVACY_USAGE_DESCRIPTIONS,
   verifyMacPrivacyUsageDescriptions
 } = require('./scripts/desktop-distribution/macos/macos-privacy-usage-descriptions.cjs')
+const {
+  MAC_APP_ICON_INPUT,
+  macElectronLanguages,
+  shareMobileWebBundle,
+  verifyTrimmedMacPackage
+} = require('./scripts/desktop-distribution/macos/macos-package-trimming.cjs')
 const notificationToneHashes = new Set(Object.values(notificationTones))
 
 const root = resolve(__dirname, '..')
@@ -106,7 +112,7 @@ const appEntries = [
   'out/renderer/index.html',
   'out/renderer/.knotport-web-client-files.json',
   'out/cli/index.js',
-  'resources/build/icon.icns',
+  MAC_APP_ICON_INPUT,
   ...Object.keys(notificationTones)
 ]
 const nativeEntries = [
@@ -344,8 +350,12 @@ module.exports = {
   publish: null,
   asar: true,
   asarUnpack: unpackedRuntime,
+  electronLanguages: macElectronLanguages,
   // Keep automatic project dependencies from shadowing the staged Resources tree.
-  files: [...app.keys(), '!**/node_modules/**/*'],
+  files: [
+    ...[...app.keys()].filter((file) => file !== MAC_APP_ICON_INPUT),
+    '!**/node_modules/**/*'
+  ],
   extraResources: [...resourceFileSets(), ...cloudGatewayFileSets()],
   extraFiles: [{ from: join(input, 'macos'), to: 'MacOS', filter: [...extraFiles.keys()] }],
   npmRebuild: false,
@@ -355,7 +365,7 @@ module.exports = {
     extendInfo: { ...MACOS_PRIVACY_USAGE_DESCRIPTIONS },
     notarize: false,
     hardenedRuntime: false,
-    icon: join(input, 'app', 'resources', 'build', 'icon.icns'),
+    icon: join(input, 'app', MAC_APP_ICON_INPUT),
     target: ['dir']
   },
   async beforePack(context) {
@@ -433,6 +443,11 @@ module.exports = {
     if (!lstatSync(remoteDaemon, { throwIfNoEntry: false })?.isFile()) {
       throw new Error('Missing packaged unsigned daemon template')
     }
+    shareMobileWebBundle(resourcesDir, `darwin-${metadata.arch}`)
+    verifyTrimmedMacPackage(join(context.appOutDir, 'Knotport.app'), {
+      arch: metadata.arch,
+      helpers
+    })
     assertPackagedWebClient(resourcesDir)
     verifyPackagedMacNodePtySpawnHelper(resourcesDir, metadata.arch)
   }

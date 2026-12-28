@@ -36,6 +36,7 @@ const NON_SIGNABLE_COMMON_EXTENSIONS = new Set([
   '.webp',
   '.woff2'
 ])
+const SHARED_COMMON_PREFIXES = ['out/mobile-web/', 'out/cli/', 'node_modules/']
 const EXECUTABLE_MAGICS = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe'])
 
 function sha256(path) {
@@ -83,9 +84,14 @@ function pruneEmptyDirs(dir, rootDir) {
 /**
  * Deduplicates byte-identical common files (`out/mobile-web/**`, `out/cli/**`, `node_modules/**`)
  * in the desktop's copy of `knotportd-template` against `Resources/`. Only regular, non-symlink files
- * whose SHA-256 matches the template manifest are shared.
+ * whose SHA-256 matches the template manifest are shared. `prefixes` narrows which of the three
+ * trees a package shares.
  */
-function compactPackagedKnotportdTemplate(resourcesDir, targets) {
+function compactPackagedKnotportdTemplate(
+  resourcesDir,
+  targets,
+  prefixes = SHARED_COMMON_PREFIXES
+) {
   const templateDir = join(resourcesDir, 'knotportd-template')
   const manifestPath = join(templateDir, KNOTPORTD_TEMPLATE_MANIFEST_FILENAME)
   verifyPackagedKnotportdTemplate(resourcesDir, targets)
@@ -95,7 +101,10 @@ function compactPackagedKnotportdTemplate(resourcesDir, targets) {
   let removedBytes = 0
   let removedCount = 0
   for (const [filename, expectedHash] of Object.entries(manifest.commonSha256 ?? {})) {
-    if (Object.hasOwn(packagedCommonPaths, filename)) {
+    if (
+      Object.hasOwn(packagedCommonPaths, filename) ||
+      !prefixes.some((prefix) => filename.startsWith(prefix))
+    ) {
       continue
     }
     const sharedRel = candidateResourcesRelPath(filename)

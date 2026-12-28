@@ -117,7 +117,12 @@ describe('bundled macOS speech helper', () => {
       source: 'native/speech-recognition-macos/.build/release/knotport-speech-recognition',
       file: 'knotport-speech-recognition'
     })
-    expect(recipe.commands).toContainEqual(['pnpm', 'run', 'build:speech-recognition-macos'])
+    expect(recipe.commands).toContainEqual([
+      'pnpm',
+      'run',
+      'build:speech-recognition-macos',
+      '--single-arch'
+    ])
     expect(recipe.nativeFolders).toContain('native/speech-recognition-macos/.build/release')
   })
 
