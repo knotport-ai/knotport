@@ -114,9 +114,13 @@ test('profile mutations keep the entire form anchored', async ({ page }, info) =
   ]) {
     const input = page.locator(`${card} [id$="-${field}"]`)
     const label = value ? field : 'invalid name'
-    await measure(info, `Edit ${label}`, input, profile, async () => {
+    const type = async () => {
       await input.click()
       await input.fill(value)
+    }
+    // The card repeats the name and ID as they are typed.
+    await measure(info, `Edit ${label}`, input, profile, type, {
+      freeWidth: ['identity', 'contact']
     })
     await measure(info, `Save ${label}`, save, profile)
     await (value
@@ -159,7 +163,7 @@ const panes: [string, string, string?][] = [
   ['Knotport Account', 'knotport-account'],
   ['General', 'general', 'Preview tabs'],
   ['Workspace Cleanup', 'workspace-cleanup'],
-  ['Integrations', 'integrations'],
+  ['Connections', 'integrations'],
   ['Bots', 'bots', 'Ask before a new Home Chat'],
   ['Phone & Gateways', 'mobile', 'Show Knotport Mobile button'],
   ['Automations', 'automations', 'Show automations button'],
@@ -236,7 +240,7 @@ test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ pa
   const chat = {
     transcript: '[data-native-chat-scroll]',
     composer: '[data-composer-field] [data-native-chat-dock-pinned]',
-    status: '[data-knotport-status-bar]',
+    status: '[data-status-strip]',
     rail: '[data-app-rail-item="account"]'
   }
   const button = (name: string | RegExp) =>
@@ -249,8 +253,7 @@ test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ pa
     'Copy message',
     'Model and effort',
     'Chat settings',
-    'Refresh rate limits',
-    'Terminals, ports, and remote hosts'
+    'Control center'
   ]) {
     if (name === 'Copy message') {
       await page.locator('[data-native-chat-message-author="agent"]').last().hover()
@@ -270,9 +273,10 @@ test('sidebar, chat tools and bot panel preserve adjacent surfaces', async ({ pa
   await measure(info, 'Account menu', page.locator(chat.rail), chat)
   await page.keyboard.press('Escape')
   for (const name of ['Connectors', 'History', /^Files /, /^Home, /, 'Bot settings…']) {
-    await measure(info, `Panel ${String(name)}`, button(name), {
-      ...chat,
-      header: '.right-sidebar-header-no-drag button'
+    const anchors = { ...chat, header: '.right-sidebar-header-no-drag button' }
+    // Only the open tab spells out its name.
+    await measure(info, `Panel ${String(name)}`, button(name), anchors, undefined, {
+      freeWidth: ['header']
     })
   }
   for (const name of ['Dream', 'Mute notifications', 'Task complete']) {

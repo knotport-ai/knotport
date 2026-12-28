@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: pnpm fixtures:shot <id|glob>... [--theme dark|light|both] [--scale 2] [--out dir]
+// Usage: pnpm fixtures:shot <id|glob>... [--theme dark|light|quiet|both] [--scale 2] [--out dir]
 //        pnpm fixtures:shot --list | --stop
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -30,7 +30,7 @@ async function main() {
   }
   if (!values.list && positionals.length === 0) {
     console.error(
-      'Usage: pnpm fixtures:shot <id|glob>... [--theme dark|light|both] | --list | --stop'
+      'Usage: pnpm fixtures:shot <id|glob>... [--theme dark|light|quiet|both] | --list | --stop'
     )
     process.exitCode = 2
     return

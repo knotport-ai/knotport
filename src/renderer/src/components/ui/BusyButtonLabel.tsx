@@ -1,3 +1,6 @@
+import * as React from 'react'
+import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from './LoadingSpinner'
 
 // The idle content owns the intrinsic size in both states, including localized labels.
@@ -25,5 +28,79 @@ export function BusyButtonLabel({
         </span>
       ) : null}
     </span>
+  )
+}
+
+/** An svg, or a component drawing one, as opposed to text or a host element holding the label. */
+function isIconElement(node: React.ReactNode): node is React.ReactElement<{ className?: string }> {
+  return (
+    React.isValidElement(node) &&
+    (node.type === 'svg' || (typeof node.type !== 'string' && node.type !== React.Fragment))
+  )
+}
+
+const LAYER_CLASS =
+  'col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-[inherit]'
+
+/**
+ * What a Button draws once it has a `busy` prop. The idle label and the busy label share one grid cell,
+ * so the button is as wide as the wider of the two in every language and never resizes. A leading icon
+ * keeps its place and turns into the spinner; without one, the spinner leads the busy label. An icon
+ * button swaps its only icon, and its `aria-label` stays its name.
+ */
+export function BusyButtonContent({
+  busy,
+  busyLabel,
+  iconOnly,
+  children
+}: {
+  busy: boolean
+  busyLabel?: React.ReactNode
+  iconOnly: boolean
+  children: React.ReactNode
+}): React.JSX.Element {
+  const parts = React.Children.toArray(children)
+  const [first, ...rest] = parts
+  const icon = isIconElement(first) && (iconOnly || rest.length > 0) ? first : null
+  const label = icon ? rest : parts
+  const hasBusyLabel = busyLabel !== undefined && busyLabel !== null
+  // Without words of its own the busy state only needs the icon's place, or the label's.
+  const hidesLabel = busy && (hasBusyLabel || !icon)
+  return (
+    <>
+      {icon && busy
+        ? // The caller's size on the icon applies to what replaces it.
+          React.createElement(LoadingSpinner, { className: icon.props.className })
+        : icon}
+      {label.length > 0 ? (
+        <span
+          data-slot="button-label"
+          className={cn(
+            'inline-grid min-w-0 gap-[inherit]',
+            icon ? 'justify-items-start' : 'justify-items-center'
+          )}
+        >
+          <span
+            data-button-layer="idle"
+            aria-hidden={hidesLabel && hasBusyLabel ? true : undefined}
+            // With no busy label to replace it, the idle one stays the button's name.
+            className={cn(LAYER_CLASS, hidesLabel && (hasBusyLabel ? 'invisible' : 'opacity-0'))}
+          >
+            {label}
+          </span>
+          {hasBusyLabel || !icon ? (
+            <span
+              data-button-layer="busy"
+              aria-hidden={busy ? undefined : true}
+              className={cn(LAYER_CLASS, !busy && 'invisible')}
+            >
+              {/* A still glyph holds the spinner's place while idle, without an animation to run. */}
+              {icon ? null : busy ? <LoadingSpinner /> : <Loader2 aria-hidden />}
+              {busyLabel}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </>
   )
 }
