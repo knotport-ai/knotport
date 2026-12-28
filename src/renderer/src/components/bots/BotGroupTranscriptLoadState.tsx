@@ -1,5 +1,5 @@
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 
@@ -35,8 +35,8 @@ export function BotGroupTranscriptLoadState({
       aria-label={t('bots.groups.loadingGroup', 'Loading group…')}
       className="space-y-3 py-6"
     >
-      <Skeleton className="h-12 w-3/5" />
-      <Skeleton className="h-12 w-2/3" />
+      <Skeleton shape="control" className="h-12 w-3/5" />
+      <Skeleton shape="control" className="h-12 w-2/3" />
     </div>
   )
 }

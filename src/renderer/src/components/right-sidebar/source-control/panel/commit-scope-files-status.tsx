@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useRef } from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SourceControlCommitScopeFiles } from './change-scope'

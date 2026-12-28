@@ -1,7 +1,7 @@
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { openWslHostsSetting } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { BotRef } from '@/lib/bot-hosts'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useTranslate } from '@/i18n/use-translate'
@@ -71,7 +71,7 @@ function BotHomeFileBody({
       className="space-y-2 py-2"
     >
       <Skeleton className="h-4 w-48" />
-      <Skeleton className="h-20 w-full" />
+      <Skeleton shape="control" className="h-20 w-full" />
     </div>
   )
 }

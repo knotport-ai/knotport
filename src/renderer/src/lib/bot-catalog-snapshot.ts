@@ -262,6 +262,18 @@ export function readKnownNoBot(): boolean {
   })
 }
 
+/**
+ * Whether every listed host's bots are known: answered this session or shown from its kept last read,
+ * with none still making its default bots. A host still pending (offline included) or whose read failed
+ * may have more, so a count of the bots isn't known.
+ */
+export function readBotCountKnown(): boolean {
+  return hostIds.every((id) => {
+    const entry = entryOf(id)
+    return (entry?.listed === 'read' || entry?.listed === 'kept') && !entry.defaultBotsPending
+  })
+}
+
 /** Whether no bot is known and at least one host failed or is offline without ever answering, with no live read still pending. */
 export function readBotCatalogLoadFailed(): boolean {
   let anyFailedOrOfflinePending = false

@@ -32815,6 +32815,7 @@
       "removedHostsLoadFailed": "Kaldırılan ana bilgisayarlar yüklenemedi",
       "savedPasswordsLoadFailed": "Kayıtlı parolalar yüklenemedi",
       "savedPasswordsNoun": "kayıtlı parolalar",
+      "savedPasswordsRefreshFailed": "Kayıtlı parolalar yenilenemedi. Son okunan durum gösteriliyor.",
       "settingsNoun": "ayarlar",
       "sharedMcpLoadFailed": "Paylaşılan MCP sunucuları yüklenemedi",
       "sharedMcpNoun": "paylaşılan MCP sunucuları",

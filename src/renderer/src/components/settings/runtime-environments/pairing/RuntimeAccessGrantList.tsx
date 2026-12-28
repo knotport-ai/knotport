@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { Button } from '../../../ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/class-names'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -134,8 +134,8 @@ export function RuntimeAccessGrantList({
           aria-label={t('emptyState.settings.loadingActiveLinks', 'Loading active links')}
           className="space-y-2 py-1"
         >
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+          <Skeleton shape="control" className="h-10 w-full" />
+          <Skeleton shape="control" className="h-10 w-full" />
         </div>
       ) : grants.length === 0 ? (
         <EmptyState

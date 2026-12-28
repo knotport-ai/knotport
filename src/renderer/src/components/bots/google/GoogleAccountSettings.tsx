@@ -3,7 +3,7 @@ import { SettingsSubsectionHeader } from '@/components/settings/form-controls/Se
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -275,7 +275,7 @@ export function GoogleAccountSettings({
         aria-label={t('emptyState.bots.loadingGoogle', 'Loading Google')}
         className="space-y-2"
       >
-        <Skeleton className="h-11 w-full" />
+        <Skeleton shape="control" className="h-11 w-full" />
       </div>
     )
   } else if (view.status === 'update-server') {

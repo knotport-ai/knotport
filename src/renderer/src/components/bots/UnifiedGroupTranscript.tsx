@@ -5,7 +5,7 @@ import { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
 import { DuotoneMessages } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -303,9 +303,9 @@ export function UnifiedGroupTranscript({
                   aria-label={t('bots.groups.loadingMessages', 'Loading messages…')}
                   className="space-y-3 py-8"
                 >
-                  <Skeleton className="h-12 w-3/5" />
-                  <Skeleton className="h-12 w-2/3" />
-                  <Skeleton className="h-10 w-1/2" />
+                  <Skeleton shape="control" className="h-12 w-3/5" />
+                  <Skeleton shape="control" className="h-12 w-2/3" />
+                  <Skeleton shape="control" className="h-10 w-1/2" />
                 </div>
               ) : loadError ? (
                 (() => {

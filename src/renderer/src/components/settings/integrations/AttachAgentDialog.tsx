@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
@@ -329,8 +329,8 @@ export function AttachAgentDialog({
             aria-label={t('emptyState.settings.loadingAttachPlan', 'Loading attach plan')}
             className="space-y-2 py-2"
           >
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
           </div>
         )}
         {attachError ? (

@@ -32384,6 +32384,7 @@
       "removedHostsLoadFailed": "Entfernte Hosts konnten nicht geladen werden",
       "savedPasswordsLoadFailed": "Gespeicherte Passwörter konnten nicht geladen werden",
       "savedPasswordsNoun": "gespeicherte Passwörter",
+      "savedPasswordsRefreshFailed": "Gespeicherte Passwörter konnten nicht aktualisiert werden. Zuletzt gelesener Stand wird angezeigt.",
       "settingsNoun": "Einstellungen",
       "sharedMcpLoadFailed": "Geteilte MCP-Server konnten nicht geladen werden",
       "sharedMcpNoun": "geteilte MCP-Server",

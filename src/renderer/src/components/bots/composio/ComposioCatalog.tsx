@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   ComposioAppsErrorRow,
   ComposioAppsLoadingSkeleton,
+  ComposioConnectedLabel,
   ComposioSignInsErrorRow
 } from './ComposioCatalogStates'
 import { translate } from '@/i18n/i18n'
@@ -30,6 +31,7 @@ import {
   disconnectComposioApp,
   openComposioPage,
   readComposioApps,
+  rereadComposioBot,
   type ComposioBotView
 } from './composio-client'
 
@@ -269,6 +271,8 @@ export function ComposioCatalog({
   const [expanded, setExpanded] = useState(false)
   const search = query.trim()
   const { listing, showMore } = useComposioApps(bot, filter === 'all' ? search : '', attempt)
+  // Counts and "no apps connected" wait for a sign-ins answer: none read yet, or the read refused.
+  const signInsKnown = view.connections !== null
   const connections = view.connections?.connections ?? []
   const pending = view.connections?.pending ?? []
   const added = view.status?.added ?? false
@@ -318,11 +322,17 @@ export function ComposioCatalog({
         >
           <ToggleGroupItem value="all">{t('bots.composio.filterAll', 'All')}</ToggleGroupItem>
           <ToggleGroupItem value="connected">
-            {t('bots.composio.filterConnected', 'Connected {{count}}', {
-              count: new Set(
-                connections.filter((entry) => entry.status === 'active').map((entry) => entry.app)
-              ).size
-            })}
+            <ComposioConnectedLabel
+              count={
+                signInsKnown
+                  ? new Set(
+                      connections
+                        .filter((entry) => entry.status === 'active')
+                        .map((entry) => entry.app)
+                    ).size
+                  : null
+              }
+            />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -330,7 +340,7 @@ export function ComposioCatalog({
         <ComposioSignInsErrorRow
           botName={botName}
           error={view.error}
-          onRetry={() => setAttempt((value) => value + 1)}
+          onRetry={() => rereadComposioBot(bot)}
         />
       ) : null}
       <ul className="flex flex-col">
@@ -373,7 +383,7 @@ export function ComposioCatalog({
           })}
         </p>
       ) : null}
-      {filter === 'connected' && signedIn.length === 0 ? (
+      {filter === 'connected' && signInsKnown && signedIn.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">
           {t('bots.composio.noneConnected', '{{bot}} has no apps connected yet.', {
             bot: botName

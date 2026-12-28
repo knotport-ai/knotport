@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { useManageHostsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
@@ -311,8 +311,8 @@ export function ImportBotDialog({
             aria-label={t('emptyState.bots.scanningImportBots', 'Checking this computer for bots')}
             className="space-y-2 py-1"
           >
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
           </div>
         ) : null}
         {read.status === 'failed'

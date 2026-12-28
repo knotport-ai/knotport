@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react'
 import { DuotonePlug } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { ConnectionsUnavailable } from './ConnectionsUnavailable'
@@ -51,27 +52,40 @@ export function ExternalAgentsGroup({
           aria-label={t('emptyState.settings.loadingExternalAgents', 'Loading external agents')}
           className="space-y-2 py-2"
         >
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : clients.length === 0 ? (
-        <div className="py-2">
-          <EmptyState
-            size="card"
-            kind="first-use"
-            picture={<DuotonePlug size={22} />}
-            title={t('emptyState.settings.noExternalAgents', 'No external agents yet')}
-          />
+          <Skeleton shape="control" className="h-10 w-full" />
+          <Skeleton shape="control" className="h-10 w-full" />
         </div>
       ) : (
-        clients.map((client) => (
-          <ExternalAgentRow
-            key={client.id}
-            client={client}
-            agents={agents}
-            initiallyOpen={initiallyOpen?.includes(client.id)}
-          />
-        ))
+        <>
+          {/* A refused refresh keeps the last list and says so once. */}
+          <NoticeSlot open={failed}>
+            <p data-settings-row="" role="status" className="py-2.5 text-xs text-muted-foreground">
+              {t(
+                'emptyState.settings.externalAgentsRefreshFailed',
+                'Couldn’t refresh external agents. Showing the last read.'
+              )}
+            </p>
+          </NoticeSlot>
+          {clients.length === 0 ? (
+            <div className="py-2">
+              <EmptyState
+                size="card"
+                kind="first-use"
+                picture={<DuotonePlug size={22} />}
+                title={t('emptyState.settings.noExternalAgents', 'No external agents yet')}
+              />
+            </div>
+          ) : (
+            clients.map((client) => (
+              <ExternalAgentRow
+                key={client.id}
+                client={client}
+                agents={agents}
+                initiallyOpen={initiallyOpen?.includes(client.id)}
+              />
+            ))
+          )}
+        </>
       )}
     </SettingsGroup>
   )

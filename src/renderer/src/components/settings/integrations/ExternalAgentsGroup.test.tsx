@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
-import { PLAN } from './connections-pane.test-fixture'
+import { CLIENTS, PLAN } from './connections-pane.test-fixture'
 import {
   dialog,
   fakeHost,
@@ -10,6 +10,7 @@ import {
   pickFromMenu,
   renderConnections
 } from './connections-page-test-harness'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 import { setupEntryText } from './SetupEntry'
 
 let host = fakeHost()
@@ -179,5 +180,55 @@ describe('an attached agent', () => {
     fireEvent.click(await screen.findByRole('button', { name: choice }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(host.calls('mcpHub.clients.detach')).toEqual(expected)
+  })
+})
+
+describe('the external agents list', () => {
+  const NOTICE = 'Couldn’t refresh external agents. Showing the last read.'
+  it.each([
+    ['agents', CLIENTS, 'Claude Code'],
+    ['none', [], 'No external agents yet']
+  ])('keeps a list of %s through a refused refresh and says so once', async (_, clients, kept) => {
+    let refuse = false
+    host = fakeHost({
+      'mcpHub.clients.list': () => {
+        if (refuse) {
+          throw new Error('list refused')
+        }
+        return { clients }
+      }
+    })
+    renderConnections()
+    const group = within(
+      await waitFor(() => {
+        const found = document.getElementById(INTEGRATION_SETTING_TARGET_IDS.externalAgents)
+        if (!found) {
+          throw new Error('No external agents group')
+        }
+        return found
+      })
+    )
+    expect((await group.findAllByText(kept)).length).toBeGreaterThan(0)
+    expect(group.queryByText(NOTICE)).toBeNull()
+    const reads = host.calls('mcpHub.clients.list').length
+
+    refuse = true
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    const notice = await group.findByText(NOTICE)
+    expect(host.calls('mcpHub.clients.list')).toHaveLength(reads + 1)
+    expect(notice.getAttribute('role')).toBe('status')
+    expect(group.getAllByText(NOTICE)).toHaveLength(1)
+    expect(group.getAllByText(kept).length).toBeGreaterThan(0)
+
+    refuse = false
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => {
+      const left = group.queryByText(NOTICE)
+      expect(left === null || left.closest('[hidden], [inert]') !== null).toBe(true)
+    })
   })
 })

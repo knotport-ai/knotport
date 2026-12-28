@@ -34531,6 +34531,7 @@
       "removedHostsLoadFailed": "无法加载已移除的主机",
       "savedPasswordsLoadFailed": "无法加载已保存的密码",
       "savedPasswordsNoun": "已保存的密码",
+      "savedPasswordsRefreshFailed": "无法刷新已保存的密码，当前显示上次读取的内容。",
       "settingsNoun": "设置",
       "sharedMcpLoadFailed": "无法加载共享 MCP 服务器",
       "sharedMcpNoun": "共享 MCP 服务器",

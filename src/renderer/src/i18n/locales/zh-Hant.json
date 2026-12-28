@@ -33539,6 +33539,7 @@
       "removedHostsLoadFailed": "無法載入已移除的主機",
       "savedPasswordsLoadFailed": "無法載入已儲存的密碼",
       "savedPasswordsNoun": "已儲存的密碼",
+      "savedPasswordsRefreshFailed": "無法重新整理已儲存的密碼，目前顯示上次讀取的內容。",
       "settingsNoun": "設定",
       "sharedMcpLoadFailed": "無法載入共用 MCP 伺服器",
       "sharedMcpNoun": "共用 MCP 伺服器",

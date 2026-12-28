@@ -33,6 +33,8 @@ const STALE_MS = 60_000
 type Entry = { read: PairedServerHostRead; at: number }
 
 const entries = new Map<ExecutionHostId, Entry>()
+// Hosts whose latest read of their servers was refused, so the servers kept are an older answer.
+const refusedServerReads = new Set<ExecutionHostId>()
 const reading = new Set<ExecutionHostId>()
 const readAgain = new Set<ExecutionHostId>()
 const listeners = new Set<() => void>()
@@ -42,7 +44,7 @@ let snapshot: ReadonlyMap<ExecutionHostId, PairedServerHostRead> = new Map()
 async function readHost(
   hostId: ExecutionHostId,
   kept: PairedServerHostRead | undefined
-): Promise<PairedServerHostRead> {
+): Promise<{ read: PairedServerHostRead; serversRefused: boolean }> {
   const target = botHostTarget(hostId)
   const [status, servers] = await Promise.allSettled([
     callRuntimeRpc(target, 'status.get', {}).then(
@@ -68,8 +70,11 @@ async function readHost(
     }
   }
   return {
-    installationId: status.status === 'fulfilled' ? status.value : (kept?.installationId ?? null),
-    servers: servers.status === 'fulfilled' ? servers.value : (kept?.servers ?? [])
+    read: {
+      installationId: status.status === 'fulfilled' ? status.value : (kept?.installationId ?? null),
+      servers: servers.status === 'fulfilled' ? servers.value : (kept?.servers ?? [])
+    },
+    serversRefused: servers.status === 'rejected'
   }
 }
 
@@ -113,12 +118,21 @@ export function requestPairedServerHost(hostId: ExecutionHostId, fresh = false):
   }
   reading.add(hostId)
   readHost(hostId, entry?.read)
-    .then((read) => {
+    .then(({ read, serversRefused }) => {
       entries.set(hostId, { read, at: Date.now() })
+      if (serversRefused) {
+        refusedServerReads.add(hostId)
+      } else {
+        refusedServerReads.delete(hostId)
+      }
       publish()
     })
     .catch((error: unknown) => {
       console.error('Failed to read an agent host’s pairings:', error)
+      if (entries.has(hostId) && !refusedServerReads.has(hostId)) {
+        refusedServerReads.add(hostId)
+        publish()
+      }
     })
     .finally(() => {
       reading.delete(hostId)
@@ -167,6 +181,12 @@ export function usePairedServerHosts(
     }
     return shown
   }, [wanted, live, reads])
+}
+
+/** Whether `hostId`'s latest read of its servers was refused while older ones stay on screen. */
+export function usePairedServerReadRefused(hostId: ExecutionHostId): boolean {
+  const read = (): boolean => refusedServerReads.has(hostId)
+  return useSyncExternalStore(subscribe, read, read)
 }
 
 /** This computer's installation id once read; null until then. */

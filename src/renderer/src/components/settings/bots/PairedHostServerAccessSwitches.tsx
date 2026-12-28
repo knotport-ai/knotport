@@ -6,7 +6,8 @@ import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import {
   requestPairedServerHost,
   showPairedServerAccess,
-  usePairedServerHosts
+  usePairedServerHosts,
+  usePairedServerReadRefused
 } from '@/components/bots/use-paired-server-client-mentions'
 import { setPairedServerAgentAccess } from './use-paired-server-agent-access'
 import { PairedServerAgentAccessSection } from './PairedServerAgentAccessSwitch'
@@ -28,6 +29,7 @@ export function PairedHostServerAccessSwitches({
   hostId: ExecutionHostId
 }): React.JSX.Element | null {
   const read = usePairedServerHosts(true).get(hostId)?.servers ?? NO_SERVERS
+  const refused = usePairedServerReadRefused(hostId)
   // Choices still on their way, in whichever window shows these switches.
   const pending = useSyncExternalStore(
     subscribeHostSwitchWrites,
@@ -52,5 +54,7 @@ export function PairedHostServerAccessSwitches({
       settled: () => requestPairedServerHost(hostId, true)
     })
   }
-  return <PairedServerAgentAccessSection servers={servers} onChange={change} />
+  return (
+    <PairedServerAgentAccessSection servers={servers} refreshFailed={refused} onChange={change} />
+  )
 }

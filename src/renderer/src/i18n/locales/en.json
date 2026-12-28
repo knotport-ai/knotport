@@ -37202,6 +37202,7 @@
       "removedHostsLoadFailed": "Couldn’t load removed hosts",
       "savedPasswordsLoadFailed": "Couldn’t load saved passwords",
       "savedPasswordsNoun": "saved passwords",
+      "savedPasswordsRefreshFailed": "Couldn’t refresh saved passwords. Showing the last read.",
       "settingsNoun": "settings",
       "sharedMcpLoadFailed": "Couldn’t load shared MCP servers",
       "sharedMcpNoun": "shared MCP servers",

@@ -3,9 +3,11 @@ import type { ExecutionHostId } from '../../../shared/execution-host/execution-h
 import { subscribeToBotCatalog } from './bot-catalog'
 import {
   readBotCatalogLoadFailed,
+  readBotCountKnown,
   readBotHostListFailed,
   readBotHostListed,
-  readKnownNoBot
+  readKnownNoBot,
+  readLiveBotHostIds
 } from './bot-catalog-snapshot'
 
 const readNotKnown = (): boolean => false
@@ -17,9 +19,25 @@ export function useKnownNoBot(enabled: boolean): boolean {
   return useSyncExternalStore(enabled ? subscribeToBotCatalog : subscribeToNothing, read, read)
 }
 
+/** `readBotCountKnown`, kept current while `enabled`; false while it isn't. */
+export function useBotCountKnown(enabled: boolean): boolean {
+  const read = enabled ? readBotCountKnown : readNotKnown
+  return useSyncExternalStore(enabled ? subscribeToBotCatalog : subscribeToNothing, read, read)
+}
+
 /** Whether the bot catalog failed to load with no bots available and no live read pending. */
 export function useBotCatalogLoadFailed(enabled: boolean): boolean {
   const read = enabled ? readBotCatalogLoadFailed : readNotKnown
+  return useSyncExternalStore(enabled ? subscribeToBotCatalog : subscribeToNothing, read, read)
+}
+
+/** `readBotCatalogLoadFailed` with a connected computer's list refused, which a retry reads again. */
+const readBotCatalogRefused = (): boolean =>
+  readBotCatalogLoadFailed() && readLiveBotHostIds().some(readBotHostListFailed)
+
+/** `useBotCatalogLoadFailed` only for a refused read: a computer away refused nothing a retry could reach. */
+export function useBotCatalogRefused(enabled: boolean): boolean {
+  const read = enabled ? readBotCatalogRefused : readNotKnown
   return useSyncExternalStore(enabled ? subscribeToBotCatalog : subscribeToNothing, read, read)
 }
 

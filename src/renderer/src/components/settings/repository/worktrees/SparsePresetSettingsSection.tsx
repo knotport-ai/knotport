@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { SparsePreset } from '../../../../../../shared/worktree/create-types'
 import { useAppStore } from '../../../../store/index'
@@ -309,8 +309,8 @@ export function SparsePresetSettingsSection({
               )}
               className="space-y-2 py-2"
             >
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-9 w-full" />
+              <Skeleton shape="control" className="h-9 w-full" />
+              <Skeleton shape="control" className="h-9 w-full" />
             </div>
           )
         ) : sortedPresets.length === 0 && !draft ? (

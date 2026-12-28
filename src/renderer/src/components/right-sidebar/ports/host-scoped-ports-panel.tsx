@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
@@ -9,7 +9,7 @@ import {
   type HostScopedPortHost
 } from '@/lib/workspace-ports/workspace-port-scan-client'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type {
   WorkspacePort,
@@ -53,12 +53,20 @@ export function HostScopedPortsPanel({
   const [detailsPort, setDetailsPort] = useState<WorkspacePort | null>(null)
   const scan = scanned?.key === hostKey ? scanned.scan : null
 
+  // Only the latest scan started may land: a slow earlier one would undo a newer answer.
+  const latestScan = useRef(0)
   const refresh = useCallback(async () => {
+    const turn = ++latestScan.current
     setRefreshing(true)
     try {
       const next = await scanWorkspacePortsOnExecutionHost(host)
-      setScanned({ key: hostKey, scan: next })
+      if (turn === latestScan.current) {
+        setScanned({ key: hostKey, scan: next })
+      }
     } catch (error) {
+      if (turn !== latestScan.current) {
+        return
+      }
       const message = error instanceof Error ? error.message : String(error)
       setScanned({
         key: hostKey,
@@ -76,7 +84,9 @@ export function HostScopedPortsPanel({
         }
       })
     } finally {
-      setRefreshing(false)
+      if (turn === latestScan.current) {
+        setRefreshing(false)
+      }
     }
   }, [host, hostKey])
 
@@ -149,6 +159,8 @@ export function HostScopedPortsPanel({
   })
   const hostLabel = resolvedHostLabel ?? t('emptyState.rightSidebar.thisHost', 'this host')
   const hostLabelIsFallback = resolvedHostLabel === null
+  // While the failed scan's card offers Try again, Refresh Ports steps aside in its place: one way to scan.
+  const cardRetries = Boolean(scan?.unavailableReason && !scan.unsupportedCode)
 
   return (
     <div className="flex flex-col h-full overflow-y-auto scrollbar-sleek">
@@ -157,14 +169,15 @@ export function HostScopedPortsPanel({
           {t('auto.components.right.sidebar.PortsPanel.6bc058dbe1', 'Ports')}
         </span>
         <Tooltip>
-          <TooltipTrigger asChild>
+          <TooltipTrigger asChild className={cardRetries ? 'invisible' : undefined}>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-foreground"
               onClick={() => void refresh()}
-              disabled={refreshing}
+              disabled={refreshing || cardRetries}
+              aria-hidden={cardRetries || undefined}
               aria-label={t('auto.components.right.sidebar.PortsPanel.7822e3edc6', 'Refresh Ports')}
             >
               <RefreshCw size={14} className={cn(refreshing && 'animate-spin')} />
@@ -191,8 +204,8 @@ export function HostScopedPortsPanel({
           aria-label={t('auto.components.right.sidebar.PortsPanel.0d63d94db3', 'Scanning...')}
           className="space-y-2 px-3 py-3"
         >
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-full" />
         </div>
       ) : ports.length === 0 ? (
         <div className="flex flex-col items-center justify-center flex-1 px-4 text-center text-muted-foreground">

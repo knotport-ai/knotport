@@ -34292,6 +34292,7 @@
       "removedHostsLoadFailed": "Не удалось загрузить удалённые хосты",
       "savedPasswordsLoadFailed": "Не удалось загрузить сохранённые пароли",
       "savedPasswordsNoun": "сохранённые пароли",
+      "savedPasswordsRefreshFailed": "Не удалось обновить сохранённые пароли. Показаны последние загруженные данные.",
       "settingsNoun": "настройки",
       "sharedMcpLoadFailed": "Не удалось загрузить общие серверы MCP",
       "sharedMcpNoun": "общие серверы MCP",

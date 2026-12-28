@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import type React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
@@ -11,12 +10,9 @@ import { TaskFolderRepoCard } from './TaskFolderRepoCard'
 const ANCHOR_ROOT = '/tmp/task-folder/anchor'
 const MEMBER_ROOT = '/tmp/task-folder/member-b'
 
-function renderToastDescription(toastCall: readonly unknown[]): HTMLElement {
-  const opts = toastCall[1]
-  const description =
-    typeof opts === 'object' && opts !== null && 'description' in opts
-      ? (opts.description as React.ReactNode)
-      : null
+function renderToastDescription(callIndex: number): HTMLElement {
+  const raw = vi.mocked(toast.error).mock.calls[callIndex]?.[1]?.description
+  const description = typeof raw === 'function' ? raw() : raw
   const { container } = render(<div data-testid="toast-desc">{description}</div>)
   return container
 }
@@ -152,7 +148,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
           expect.objectContaining({ description: expect.anything() })
         )
       })
-      const batchContainer = renderToastDescription(toastErrorSpy.mock.calls[0]!)
+      const batchContainer = renderToastDescription(0)
       const repoRows = batchContainer.querySelectorAll('.whitespace-pre-line')
       expect(repoRows).toHaveLength(2)
       expect(repoRows[0]!.textContent).toContain('anchor:')
@@ -172,7 +168,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
           expect.objectContaining({ description: expect.anything() })
         )
       })
-      const pushContainer = renderToastDescription(toastErrorSpy.mock.calls[0]!)
+      const pushContainer = renderToastDescription(0)
       const pushBlock = pushContainer.querySelector('.whitespace-pre-line')
       expect(pushBlock).toBeTruthy()
       const pushText = pushBlock!.textContent ?? ''

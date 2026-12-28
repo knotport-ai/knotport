@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { NoticeSlot } from '@/components/ui/notice-slot'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   DropdownMenu,
@@ -164,8 +164,8 @@ export function BotSharedLinksList(): React.JSX.Element {
         aria-label={t('bots.share.loadingLinks', 'Loading shared links…')}
         className="space-y-2"
       >
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
+        <Skeleton shape="control" className="h-11 w-full" />
+        <Skeleton shape="control" className="h-11 w-full" />
       </div>
     )
   }

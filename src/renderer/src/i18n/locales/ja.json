@@ -31962,6 +31962,7 @@
       "removedHostsLoadFailed": "削除されたホストを読み込めませんでした",
       "savedPasswordsLoadFailed": "保存済みパスワードを読み込めませんでした",
       "savedPasswordsNoun": "保存済みパスワード",
+      "savedPasswordsRefreshFailed": "保存済みパスワードを更新できませんでした。前回の読み込み結果を表示しています。",
       "settingsNoun": "設定",
       "sharedMcpLoadFailed": "共有 MCP サーバーを読み込めませんでした",
       "sharedMcpNoun": "共有 MCP サーバー",

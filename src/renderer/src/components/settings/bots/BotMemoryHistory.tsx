@@ -3,7 +3,7 @@ import { ChevronRight, Minus, Pencil, Plus, RotateCcw, ListCollapse, Undo2 } fro
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { SettingsInsetGroup } from '@/components/bots/settings-view/BotSettingsRows'
 import { getIntlLocale, translate } from '@/i18n/i18n'
@@ -226,8 +226,8 @@ export function BotMemoryHistory({
         aria-label={t('emptyState.settings.loadingHistory', 'Loading history')}
         className="space-y-2 py-1"
       >
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
+        <Skeleton shape="control" className="h-9 w-full" />
+        <Skeleton shape="control" className="h-9 w-full" />
       </div>
     )
   }

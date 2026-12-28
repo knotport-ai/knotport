@@ -32896,6 +32896,7 @@
       "removedHostsLoadFailed": "Impossible de charger les hôtes supprimés",
       "savedPasswordsLoadFailed": "Impossible de charger les mots de passe enregistrés",
       "savedPasswordsNoun": "les mots de passe enregistrés",
+      "savedPasswordsRefreshFailed": "Impossible d’actualiser les mots de passe enregistrés. Affichage de la dernière lecture.",
       "settingsNoun": "les paramètres",
       "sharedMcpLoadFailed": "Impossible de charger les serveurs MCP partagés",
       "sharedMcpNoun": "les serveurs MCP partagés",

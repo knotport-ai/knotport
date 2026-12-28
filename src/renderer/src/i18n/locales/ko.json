@@ -32729,6 +32729,7 @@
       "removedHostsLoadFailed": "제거된 호스트를 불러올 수 없습니다",
       "savedPasswordsLoadFailed": "저장된 비밀번호를 불러올 수 없습니다",
       "savedPasswordsNoun": "저장된 비밀번호",
+      "savedPasswordsRefreshFailed": "저장된 비밀번호를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
       "settingsNoun": "설정",
       "sharedMcpLoadFailed": "공유 MCP 서버를 불러올 수 없습니다",
       "sharedMcpNoun": "공유 MCP 서버",

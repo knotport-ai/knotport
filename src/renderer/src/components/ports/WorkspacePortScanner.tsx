@@ -21,6 +21,7 @@ import {
 } from '@/lib/workspace-ports/workspace-port-scan-debounce'
 import type { WorkspacePortScanResult } from '../../../../shared/workspace/ports/workspace-ports'
 import { buildExecutionHostRegistry } from '../../../../shared/execution-host/execution-host-registry'
+import { startWorkspacePortScanTurn } from '@/lib/workspace-ports/workspace-port-scan-turns'
 
 const WORKSPACE_PORT_SCAN_INTERVAL_MS = 30_000
 const WORKSPACE_PORT_ADVERTISED_URL_SETTLE_MS = 1_000
@@ -106,7 +107,10 @@ export function WorkspacePortScanner({ enabled = true }: { enabled?: boolean }):
         return Promise.resolve()
       }
       for (const target of targets) {
-        lastRefreshStartedAtByKeyRef.current.set(workspacePortScanKeyForTarget(target), now)
+        const key = workspacePortScanKeyForTarget(target)
+        lastRefreshStartedAtByKeyRef.current.set(key, now)
+        // A refresh started before this poll is older than it: it may no longer publish.
+        startWorkspacePortScanTurn(key)
       }
 
       const generation = generationRef.current

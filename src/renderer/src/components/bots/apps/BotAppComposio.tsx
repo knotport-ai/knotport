@@ -4,9 +4,7 @@ import React from 'react'
 import type { BotRef } from '@/lib/bot-hosts'
 import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ComposioApp } from '../../../../../shared/composio/composio-apps'
 import {
@@ -15,7 +13,8 @@ import {
 } from '../../../../../shared/composio/composio-curated-apps'
 import { composioCuratedAppLine, composioSlugLine } from '../../../../../shared/bots/bot-app-lines'
 import { useComposioApps } from '../composio/ComposioCatalog'
-import type { ComposioBotView } from '../composio/composio-client'
+import { ComposioAppsErrorRow } from '../composio/ComposioCatalogStates'
+import { rereadComposioBot, type ComposioBotView } from '../composio/composio-client'
 import { BotAppCaption, BotAppGrid, BotAppLogo, BotAppRow, BotAppRowButton } from './BotAppRow'
 import { COMPOSIO_FIRST_LOOK, curatedComposioApps, matchesAppQuery } from './bot-app-catalog'
 
@@ -186,26 +185,16 @@ export function ComposioCatalogList({
         aria-label={t('bots.composio.loading', 'Reading Composio’s apps…')}
         className="space-y-2 px-2 py-2"
       >
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-9 w-full" />
+        <Skeleton shape="control" className="h-9 w-full" />
+        <Skeleton shape="control" className="h-9 w-full" />
       </div>
     )
   }
   if (listing.status === 'error') {
-    const failure = describeLoadFailure(
-      listing.message,
-      t('emptyState.bots.composioAppsNoun', 'Composio’s apps'),
-      t,
-      { title: t('emptyState.bots.composioAppsLoadFailed', 'Couldn’t load Composio’s apps') }
-    )
     return (
-      <EmptyState
-        size="row"
-        kind={failure.kind}
-        title={failure.title}
-        description={failure.description}
-        details={failure.details}
-        primaryAction={{ retry: true, onClick: () => setAttempt((value) => value + 1) }}
+      <ComposioAppsErrorRow
+        error={listing.message}
+        onRetry={() => setAttempt((value) => value + 1)}
       />
     )
   }
@@ -278,6 +267,22 @@ export function ComposioSearchGroup({
       />
     )
   }
+  // Until the key's status is read, whether Composio's catalog adds matches isn't known: the curated
+  // matches aren't counted and none isn't "no match". A refused status read says so, with Try again.
+  if (view.status === null) {
+    const failed = view.statusFailed ? (
+      <ComposioAppsErrorRow error={null} onRetry={() => rereadComposioBot(bot)} />
+    ) : null
+    if (curated.length > 0) {
+      return (
+        <>
+          <ComposioGroup apps={curated} view={view} actions={actions} counted={false} />
+          {failed}
+        </>
+      )
+    }
+    return failed ?? (divided ? null : <ComposioSearchReading />)
+  }
   return curated.length > 0 ? (
     <ComposioGroup apps={curated} view={view} actions={actions} />
   ) : divided ? null : (
@@ -303,40 +308,69 @@ function ComposioSearchWithCatalog({
   empty: React.ReactNode
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const { listing } = useComposioApps(bot, query.trim(), 0)
+  const [attempt, setAttempt] = React.useState(0)
+  const { listing } = useComposioApps(bot, query.trim(), attempt)
   const found = listing.status === 'ready' ? listing.page.apps.map(fromCatalog(t)) : []
   const seen = new Set(curated.map((app) => app.slug))
   const apps = [...curated, ...found.filter((app) => !seen.has(app.slug))]
+  // A refused search isn't "no match": it says so, with Try again, under any curated matches.
+  const failed =
+    listing.status === 'error' ? (
+      <ComposioAppsErrorRow
+        error={listing.message}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
+    ) : null
   if (apps.length > 0) {
-    return <ComposioGroup apps={apps} view={view} actions={actions} />
+    return (
+      <>
+        {/* Counted once Composio's search has answered; until then the curated matches aren't all. */}
+        <ComposioGroup
+          apps={apps}
+          view={view}
+          actions={actions}
+          counted={listing.status === 'ready'}
+        />
+        {failed}
+      </>
+    )
+  }
+  if (failed) {
+    return failed
   }
   if (divided) {
     return null
   }
-  return listing.status === 'loading' ? (
+  return listing.status === 'loading' ? <ComposioSearchReading /> : <>{empty}</>
+}
+
+function ComposioSearchReading(): React.JSX.Element {
+  const t = useTranslate()
+  return (
     <p role="status" className="px-2 py-3 text-xs text-muted-foreground">
       {t('bots.composio.loading', 'Reading Composio’s apps…')}
     </p>
-  ) : (
-    <>{empty}</>
   )
 }
 
 function ComposioGroup({
   apps,
   view,
-  actions
+  actions,
+  counted = true
 }: {
   apps: ComposioPick[]
   view: ComposioBotView
   actions: ComposioActions
+  /** Whether `apps` is the whole group, so its count can be said. */
+  counted?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   return (
     <section aria-label={t('bots.apps.composio.withComposio', 'With Composio')}>
       <BotAppCaption
         title={t('bots.apps.composio.withComposio', 'With Composio')}
-        count={apps.length}
+        count={counted ? apps.length : undefined}
       />
       <BotAppGrid>
         {apps.map((app) => (

@@ -2,7 +2,7 @@ import React from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Select,
@@ -141,7 +141,7 @@ export function LinearAccountSettings({
           aria-label={t('emptyState.bots.loadingLinear', 'Loading Linear')}
           className="space-y-2"
         >
-          <Skeleton className="h-11 w-full" />
+          <Skeleton shape="control" className="h-11 w-full" />
         </div>
       </section>
     )

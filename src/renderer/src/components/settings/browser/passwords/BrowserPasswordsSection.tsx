@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/Skeleton'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
@@ -30,6 +28,7 @@ import {
 } from './BrowserPasswordImportMenu'
 import { BrowserPasswordList } from './BrowserPasswordList'
 import { BrowserPasswordNeverList } from './BrowserPasswordNeverList'
+import { BrowserPasswordsReadState } from './BrowserPasswordsReadState'
 import { toastBrowserPasswordImportResult } from './browser-password-import-toast'
 import { browserPasswordHostOf, getBrowserPasswordsSearchEntry } from './browser-passwords-copy'
 
@@ -86,23 +85,28 @@ function BrowserPasswordsProfile({
     loadedAt: null
   })
   const [loadError, setLoadError] = useState<unknown>(null)
-  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const loading = refreshing || (view.loadedAt === null && loadError === null)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<BrowserPasswordEntryFormStart | null>(null)
   const editRequest = useRef(0)
+  const latestRead = useRef(0)
   const mountedRef = useMountedRef()
 
+  // Imports, edits and deletes each read the vault again; only the newest read speaks.
   // Why no `finally`: React Compiler skips a component that has one, and this read must stay
   // memoized, since `window.api` can hand out a new object on every render.
   const refresh = useCallback(async () => {
-    setLoading(true)
+    const request = ++latestRead.current
+    const speaks = (): boolean => mountedRef.current && request === latestRead.current
+    setRefreshing(true)
     try {
       const [status, entries, neverOrigins] = await Promise.all([
         api.getStatus({ browserProfileId }),
         api.list({ browserProfileId }),
         api.listNever({ browserProfileId })
       ])
-      if (mountedRef.current) {
+      if (speaks()) {
         setView({
           status,
           entries: entries ?? [],
@@ -110,12 +114,13 @@ function BrowserPasswordsProfile({
           loadedAt: Date.now()
         })
         setLoadError(null)
-        setLoading(false)
+        setRefreshing(false)
       }
     } catch (error) {
-      if (mountedRef.current) {
+      console.error('[browser-passwords] saved passwords read failed', error)
+      if (speaks()) {
         setLoadError(error)
-        setLoading(false)
+        setRefreshing(false)
       }
     }
   }, [api, browserProfileId, mountedRef])
@@ -300,40 +305,13 @@ function BrowserPasswordsProfile({
         reauthMethod={view.status?.reauthMethod ?? null}
       />
 
-      {view.loadedAt === null && loadError ? (
-        (() => {
-          const failure = describeLoadFailure(
-            loadError,
-            t('emptyState.settings.savedPasswordsNoun', 'saved passwords'),
-            t,
-            {
-              title: t(
-                'emptyState.settings.savedPasswordsLoadFailed',
-                'Couldn’t load saved passwords'
-              )
-            }
-          )
-          return (
-            <EmptyState
-              size="row"
-              kind={failure.kind}
-              title={failure.title}
-              description={failure.description}
-              details={failure.details}
-              primaryAction={{ retry: true, busy: loading, onClick: () => void refresh() }}
-            />
-          )
-        })()
-      ) : view.loadedAt === null && !unavailableReason ? (
-        <div
-          role="status"
-          aria-label={t('emptyState.settings.loadingSavedPasswords', 'Loading saved passwords')}
-          className="space-y-2 py-1"
-        >
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : null}
+      <BrowserPasswordsReadState
+        loaded={view.loadedAt !== null}
+        loadError={loadError}
+        unavailable={Boolean(unavailableReason)}
+        busy={loading}
+        onRetry={() => void refresh()}
+      />
 
       {ready && view.entries.length === 0 ? (
         <EmptyState

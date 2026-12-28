@@ -1,5 +1,5 @@
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -28,8 +28,8 @@ export function WorkspaceCleanupActivitySection({
           aria-label={t('emptyState.settings.loadingActivity', 'Loading activity')}
           className="space-y-2 py-2"
         >
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-full" />
         </div>
       ) : hostReport.state === 'error' ? (
         (() => {

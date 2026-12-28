@@ -32906,6 +32906,7 @@
       "removedHostsLoadFailed": "No se pudieron cargar los hosts eliminados",
       "savedPasswordsLoadFailed": "No se pudieron cargar las contraseñas guardadas",
       "savedPasswordsNoun": "las contraseñas guardadas",
+      "savedPasswordsRefreshFailed": "No se pudieron actualizar las contraseñas guardadas. Se muestra la última lectura.",
       "settingsNoun": "los ajustes",
       "sharedMcpLoadFailed": "No se pudieron cargar los servidores MCP compartidos",
       "sharedMcpNoun": "los servidores MCP compartidos",
