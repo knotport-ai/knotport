@@ -128,7 +128,7 @@ function ComputerBots({
         <EmptyState
           size="row"
           kind="failed"
-          title={t('emptyState.bots.loadFailed', 'Couldn’t load bots')}
+          title={t('emptyState.startPage.loadFailed', 'Couldn’t load bots')}
           primaryAction={{
             retry: true,
             busy: retrying,

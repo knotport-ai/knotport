@@ -397,7 +397,7 @@ export function BotGroupChat({
                       kind: 'error',
                       text: describeLoadFailure(
                         error,
-                        t('emptyState.bots.groupChatNoun', 'messages'),
+                        t('emptyState.bots.messagesNoun', 'messages'),
                         t
                       ).description
                     }

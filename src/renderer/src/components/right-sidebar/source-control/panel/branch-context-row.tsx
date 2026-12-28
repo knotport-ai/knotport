@@ -59,7 +59,7 @@ function curatedCompareStatusLabel(
         ref: baseLabel
       })
     case 'invalid-base':
-      return t('emptyState.rightSidebar.compareInvalidBase', 'Base branch {{ref}} wasn’t found', {
+      return t('emptyState.rightSidebar.compareInvalidBase', 'Base ref {{ref}} wasn’t found', {
         ref: baseLabel
       })
     case 'unborn-head':
