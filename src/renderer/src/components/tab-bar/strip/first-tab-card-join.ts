@@ -20,6 +20,11 @@ function setJoined(card: Element, row: Element, joined: boolean): void {
   }
 }
 
+/** Whether a [data-tab-strip-row]'s first tab is selected, so it joins the card wherever the row starts on its edge. */
+export function isFirstTabSelected(row: Element): boolean {
+  return row.querySelector(JOINED_FIRST_TAB) !== null
+}
+
 /** Ref callback for a [data-tab-strip-row] that can sit flush with its card's left edge. */
 export function trackFirstTabCardJoin(row: HTMLElement | null): (() => void) | undefined {
   if (!row) {
@@ -33,9 +38,7 @@ export function trackFirstTabCardJoin(row: HTMLElement | null): (() => void) | u
     }
     card = next
     if (card) {
-      const joined =
-        row.hasAttribute('data-tab-strip-flush') && row.querySelector(JOINED_FIRST_TAB) !== null
-      setJoined(card, row, joined)
+      setJoined(card, row, row.hasAttribute('data-tab-strip-flush') && isFirstTabSelected(row))
     }
   }
   sync()

@@ -2,9 +2,12 @@ import { expect, it } from 'vitest'
 import {
   capKeyframe,
   capWidth,
+  cornerSquareAt,
   foldShift,
+  foldStops,
   restOfCardKeyframe,
   shiftKeyframe,
+  squaringCorner,
   type FoldFrame
 } from './sidebar-fold-geometry'
 
@@ -46,8 +49,44 @@ it('draws everything in place with the list folded', () => {
 it('ends the sliding corner of the card where the rest of it begins, all the way', () => {
   const rest = inset(restOfCardKeyframe(frame))[3]
   for (const open of [0, 0.3, 1]) {
-    const cap = capKeyframe(frame, open)
+    const cap = capKeyframe(frame, () => 14, open)
     const x = Number.parseFloat(String(cap.transform).slice('translateX('.length))
     expect(x + capWidth(frame.listWidth) - inset(cap)[1]).toBeCloseTo(rest)
   }
+})
+
+it('squares the corner before the shoulder of the first tab can touch it', () => {
+  const [tabRoom, shoulder, radius] = [110, 10, 14]
+  const squareAt = cornerSquareAt(tabRoom, shoulder)
+  const corner = squaringCorner(radius, squareAt)
+  for (const open of [0, 0.25, 0.5, 0.75, squareAt, 1]) {
+    // How far the shoulder still is from the card's edge, where the curve of the corner starts.
+    const gap = tabRoom * (1 - open) - shoulder
+    expect(corner(open)).toBeLessThanOrEqual(Math.max(0, gap) + 1e-9)
+  }
+  expect(corner(0)).toBe(radius)
+  expect(corner(1)).toBe(0)
+})
+
+it('takes the whole motion to square a corner the shoulder already touches', () => {
+  expect(cornerSquareAt(10, 10)).toBe(1)
+  expect(cornerSquareAt(6, 10)).toBe(1)
+})
+
+it('adds a stop where the corner turns square, only when the motion passes it', () => {
+  expect(foldStops(0, 1, null).map(({ open }) => open)).toEqual([0, 1])
+  expect(foldStops(0, 1, 0.8).map(({ open }) => open)).toEqual([0, 0.8, 1])
+  expect(foldStops(0.5, 0, 0.8).map(({ open }) => open)).toEqual([0.5, 0])
+  expect(foldStops(0.8, 1, 0.8).map(({ open }) => open)).toEqual([0.8, 1])
+  const back = foldStops(1, 0.6, 0.8)
+  expect(back.map(({ open }) => open)).toEqual([1, 0.8, 0.6])
+  expect(back[1]!.offset).toBeCloseTo(0.5)
+  expect(back[2]!.offset).toBe(1)
+})
+
+it('leaves the offsets of a motion that goes nowhere to the browser', () => {
+  expect(foldStops(0.4, 0.4, 0.8)).toEqual([
+    { open: 0.4, offset: null },
+    { open: 0.4, offset: null }
+  ])
 })

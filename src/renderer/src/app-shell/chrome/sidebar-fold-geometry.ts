@@ -17,11 +17,14 @@ export type FoldBox = {
   startRoom?: number
 }
 
+/** The radius of the card's top left corner with the list `open` by 0 to 1. */
+export type CardCorner = (open: number) => number
+
 /**
  * How far a box moves, and how much of each side its group no longer has room for, with the list fully open.
  * `cardCorner` rounds the top left of a pane that fills the card's own corner.
  */
-export type FoldShift = { x: number; clipLeft: number; clipRight: number; cardCorner?: number }
+export type FoldShift = { x: number; clipLeft: number; clipRight: number; cardCorner?: CardCorner }
 
 /** Splits share the width in proportion, so any x inside the card scales with it. */
 function besideOpenList(x: number, frame: FoldFrame): number {
@@ -42,13 +45,43 @@ export function foldShift(box: FoldBox, align: FoldAlign, frame: FoldFrame): Fol
   }
 }
 
+/**
+ * How far the list is open when the card's top left corner turns square. The first tab, selected, comes to stand on
+ * that corner from `tabRoom` away; it is square from the moment the tab's shoulder reaches the card's edge.
+ */
+export function cornerSquareAt(tabRoom: number, shoulder: number): number {
+  return tabRoom > shoulder ? 1 - shoulder / tabRoom : 1
+}
+
+/** A corner that gives way as the first tab comes closer. */
+export function squaringCorner(radius: number, squareAt: number): CardCorner {
+  return (open) => radius * Math.max(0, 1 - open / squareAt)
+}
+
+/** Where a motion's keyframes stand: its two ends, and the point between them where the corner turns square. */
+export function foldStops(
+  from: number,
+  to: number,
+  squareAt: number | null
+): { open: number; offset: number | null }[] {
+  const turns = squareAt !== null && (squareAt - from) * (squareAt - to) < 0
+  return (turns ? [from, squareAt, to] : [from, to]).map((open) => ({
+    open,
+    // Turned back before anything moved, the two ends are one point and keep the offsets they get by default.
+    offset: from === to ? null : (open - from) / (to - from)
+  }))
+}
+
 const px = (value: number): string => `${Math.round(value * 1000) / 1000}px`
 
-/** `open` runs from 0 (folded, at rest) to 1. Every value is linear in it, so all parts keep to one moving edge. */
+/**
+ * `open` runs from 0 (folded, at rest) to 1. Every value is linear in it, so all parts keep to one moving edge; only a
+ * squaring corner bends, once, at a stop of its own.
+ */
 export function shiftKeyframe(shift: FoldShift, open: number): Keyframe {
   const keyframe: Keyframe = { transform: `translateX(${px(shift.x * open)})` }
   if (shift.cardCorner) {
-    keyframe.clipPath = `inset(0px ${px(shift.clipRight * open)} 0px ${px(shift.clipLeft * open)} round ${px(shift.cardCorner)} 0px 0px 0px)`
+    keyframe.clipPath = `inset(0px ${px(shift.clipRight * open)} 0px ${px(shift.clipLeft * open)} round ${px(shift.cardCorner(open))} 0px 0px 0px)`
     return keyframe
   }
   if (shift.clipLeft > 0 || shift.clipRight > 0) {
@@ -92,10 +125,11 @@ export function capWidth(listWidth: number): number {
   return listWidth + SEAM_ROOM * 2
 }
 
-export function capKeyframe(frame: FoldFrame, open: number): Keyframe {
+export function capKeyframe(frame: FoldFrame, corner: CardCorner, open: number): Keyframe {
   const x = frame.listWidth * open
   return {
     transform: `translateX(${px(x)})`,
+    borderTopLeftRadius: px(corner(open)),
     clipPath: `inset(-${SHADOW_ROOM}px ${px(SEAM_ROOM + x)} -${SHADOW_ROOM}px -${SHADOW_ROOM}px)`
   }
 }

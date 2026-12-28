@@ -178,8 +178,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       </div>
       {/* Show shared workspace/page history wherever its shortcut is available. */}
       {showsHistory && (
-        // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
-        <div data-titlebar-history="" className="ml-auto mr-3 flex items-center pl-2">
+        // Beside the toggle at any list width, so folding never moves them. Over a folded list the header is as wide as
+        // its controls, and the margin keeps them off the first tab.
+        <div className="mr-3 flex items-center pl-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

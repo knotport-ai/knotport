@@ -1,12 +1,17 @@
+import { isFirstTabSelected } from '@/components/tab-bar/strip/first-tab-card-join'
 import {
   capKeyframe,
   capWidth,
+  cornerSquareAt,
   foldShift,
+  foldStops,
   listKeyframe,
   pageKeyframe,
   restOfCardKeyframe,
   shiftKeyframe,
+  squaringCorner,
   topBarKeyframe,
+  type CardCorner,
   type FoldAlign,
   type FoldBox,
   type FoldFrame
@@ -14,6 +19,8 @@ import {
 
 const FOLD_MS = 210
 const FOLD_EASING = 'cubic-bezier(0.25, 0.7, 0.25, 1)'
+
+const STRIPS = '.titlebar, [data-tab-group-strip-id]'
 
 /** One moving element: how it is drawn with the list `open` by 0 to 1. */
 type FoldPart = { element: Element; pseudoElement?: string; at: (open: number) => Keyframe }
@@ -31,13 +38,17 @@ function isShown(element: Element): boolean {
   return element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 }
 
+function readPx(element: Element, property: string): number {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue(property)) || 0
+}
+
 function movePart(
   parts: FoldPart[],
   element: Element,
   align: FoldAlign,
   group: Span,
   frame: FoldFrame,
-  { startRoom = 0, cardCorner = 0 }: { startRoom?: number; cardCorner?: number } = {}
+  { startRoom = 0, cardCorner }: { startRoom?: number; cardCorner?: CardCorner } = {}
 ): void {
   const { left, right, top, bottom } = element.getBoundingClientRect()
   if (right <= left || bottom - top <= 1) {
@@ -53,7 +64,7 @@ function movePart(
   const shift = foldShift(box, align, frame)
   if (group.left === frame.left) {
     // The page's own moving edge cuts the first group; only a pane at the card's corner is shaped by it.
-    if (cardCorner > 0) {
+    if (cardCorner) {
       shift.cardCorner = cardCorner
     } else {
       shift.clipLeft = 0
@@ -64,6 +75,28 @@ function movePart(
   }
 }
 
+/** Beside the open list the header's room and the first tab's inset both go, so the tab stands on the card's edge. */
+function releasedStartRoom(strip: Element, row: Element): number {
+  const headerRoom = strip.querySelector('[data-collapsed-header-room]')
+  return headerRoom
+    ? headerRoom.getBoundingClientRect().width + readPx(row, '--tab-strip-inset')
+    : 0
+}
+
+/** How far the list is open when the card's corner turns square; null when no selected tab comes to stand on it. */
+function findCornerSquareAt(card: Element): number | null {
+  for (const strip of card.querySelectorAll(STRIPS)) {
+    const row = strip.querySelector('[data-tab-strip-row]')
+    if (row && isFirstTabSelected(row) && isShown(strip)) {
+      const tabRoom = releasedStartRoom(strip, row)
+      if (tabRoom > 0) {
+        return cornerSquareAt(tabRoom, readPx(row, '--tab-surface-shoulder'))
+      }
+    }
+  }
+  return null
+}
+
 /** A strip's tabs keep to its start and its buttons to its end. */
 function moveStrip(parts: FoldPart[], strip: Element, frame: FoldFrame): void {
   const group = strip.getBoundingClientRect()
@@ -71,12 +104,7 @@ function moveStrip(parts: FoldPart[], strip: Element, frame: FoldFrame): void {
   if (!row) {
     return
   }
-  // Beside the open list the header's room and the first tab's inset both go, so the tab stands on the card's edge.
-  const headerRoom = strip.querySelector('[data-collapsed-header-room]')
-  const startRoom = headerRoom
-    ? headerRoom.getBoundingClientRect().width +
-      (Number.parseFloat(getComputedStyle(row).getPropertyValue('--tab-strip-inset')) || 0)
-    : 0
+  const startRoom = releasedStartRoom(strip, row)
   if (row.hasAttribute('data-contact-chat-tab-strip')) {
     movePart(parts, row, 'start', group, frame, { startRoom })
     return
@@ -90,13 +118,13 @@ function moveStrip(parts: FoldPart[], strip: Element, frame: FoldFrame): void {
   }
 }
 
-function movePage(parts: FoldPart[], card: Element, frame: FoldFrame, radius: number): void {
+function movePage(parts: FoldPart[], card: Element, frame: FoldFrame, corner: CardCorner): void {
   const column = card.querySelector('[data-app-page-column]')
   const whole = { left: frame.left, right: frame.left + frame.width }
   const cardTop = card.querySelector('[data-shell-card-cap]')?.getBoundingClientRect().top ?? 0
-  const cornerFor = (box: DOMRect): number =>
-    box.left === frame.left && Math.abs(box.top - cardTop) < 2 ? radius : 0
-  for (const strip of card.querySelectorAll('.titlebar, [data-tab-group-strip-id]')) {
+  const cornerFor = (box: DOMRect): CardCorner | undefined =>
+    box.left === frame.left && Math.abs(box.top - cardTop) < 2 ? corner : undefined
+  for (const strip of card.querySelectorAll(STRIPS)) {
     moveStrip(parts, strip, frame)
   }
   for (const page of column?.children ?? []) {
@@ -170,7 +198,7 @@ function uncutSplitGroups(card: Element, frame: FoldFrame): () => void {
 function foldParts(
   shell: Element,
   listWidth: number
-): { parts: FoldPart[]; restore: () => void } | null {
+): { parts: FoldPart[]; squareAt: number | null; restore: () => void } | null {
   const card = shell.querySelector('[data-workspace-shell-content]')
   const cap = card?.querySelector<HTMLElement>(':scope > [data-shell-card-cap]')
   const page = card?.querySelector('[data-app-page-column]')
@@ -190,33 +218,27 @@ function foldParts(
   // A page below its own top bar is the whole card; a workspace's strips stand above the card's top corners.
   const cornersAtTop =
     page.closest('[data-shell-page-frame]')?.getAttribute('data-shell-page-frame') === 'card'
-  const corners = { top: cornersAtTop ? radius : 0, bottom: radius }
+  const squareAt = findCornerSquareAt(card)
+  const corner: CardCorner = squareAt === null ? () => radius : squaringCorner(radius, squareAt)
   const parts: FoldPart[] = [
     { element: list, at: (open) => listKeyframe(frame, open) },
-    { element: page, at: (open) => pageKeyframe(frame, corners, open) },
-    { element: cap, at: (open) => capKeyframe(frame, open) },
+    {
+      element: page,
+      at: (open) =>
+        pageKeyframe(frame, { top: cornersAtTop ? corner(open) : 0, bottom: radius }, open)
+    },
+    { element: cap, at: (open) => capKeyframe(frame, corner, open) },
     { element: card, pseudoElement: '::before', at: () => restOfCardKeyframe(frame) }
   ]
-  movePage(parts, card, frame, radius)
+  movePage(parts, card, frame, corner)
   const topBar = card.querySelector(':scope > .titlebar')
   if (topBar) {
     parts.push({ element: topBar, at: (open) => topBarKeyframe(frame, open) })
   }
-  const history = shell.querySelector('[data-titlebar-history]')
-  const header = history?.closest('.titlebar-left')
-  if (history && header) {
-    // Back and Forward ride the list's edge until their own row stops them.
-    const room = left + listWidth - header.getBoundingClientRect().right
-    if (room > 0) {
-      parts.push({
-        element: history,
-        at: (open) => ({ transform: `translateX(${room * open}px)` })
-      })
-    }
-  }
   const recut = uncutSplitGroups(card, frame)
   return {
     parts,
+    squareAt,
     restore: () => {
       recut()
       cap.style.display = ''
@@ -247,14 +269,21 @@ export function playSidebarFold(
     const progress = animations[0]?.effect?.getComputedTiming().progress ?? 1
     from = from + (to - from) * progress
     to = target
+    const stops = foldStops(from, to, moving.squareAt)
     const replaced = animations
     animations = moving.parts.map(({ element, pseudoElement, at }) =>
-      element.animate([at(from), at(to)], {
-        duration: FOLD_MS * Math.abs(to - from),
-        easing: FOLD_EASING,
-        fill: 'both',
-        pseudoElement
-      })
+      element.animate(
+        // Chromium shows a composited clip-path a frame later than a composited transform, which tears the moving edge
+        // open. One changing property the compositor cannot animate keeps every part on the main thread, so they all
+        // land in the same frame. A scroll margin draws nothing and moves no layout.
+        stops.map(({ open, offset }) => ({ ...at(open), scrollMarginLeft: `${open}px`, offset })),
+        {
+          duration: FOLD_MS * Math.abs(to - from),
+          easing: FOLD_EASING,
+          fill: 'both',
+          pseudoElement
+        }
+      )
     )
     for (const animation of replaced) {
       animation.onfinish = null

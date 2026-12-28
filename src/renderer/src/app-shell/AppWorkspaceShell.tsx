@@ -282,8 +282,8 @@ export function AppWorkspaceShell(props: {
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
-                // Why: a rail page lays the left segment out as Workspaces does for the saved state, so Back/Forward
-                // keep their x across the switch; untinted, because the list itself is not on screen.
+                // Why: a rail page lays the left segment out as Workspaces does for the saved state, so the rest of the
+                // row keeps its x across the switch; untinted, because the list itself is not on screen.
                 style={
                   layout.railPageKeepsListWidth
                     ? {
