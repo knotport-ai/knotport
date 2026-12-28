@@ -1,10 +1,12 @@
 import { createContext } from 'react'
+import type { Root } from 'mdast'
 import type { Extension } from 'mdast-util-from-markdown'
 import type { Position } from 'unist'
 import type { Processor } from 'unified'
 import { isKpUiFenceLanguage } from '../../../../shared/kp-ui/compiler/kp-ui-message-blocks'
 
 export const MARKDOWN_CLOSING_FENCE = 'dataMarkdownClosingFence'
+export const MARKDOWN_TOP_LEVEL_FENCE = 'dataMarkdownTopLevelFence'
 
 type ClosingFenceCheck = (position: Position | undefined) => boolean
 
@@ -31,6 +33,18 @@ const closingFenceTokens: Extension = {
 export function remarkMarkdownClosingFence(this: Processor): void {
   const data = this.data()
   data.fromMarkdownExtensions = [...(data.fromMarkdownExtensions ?? []), closingFenceTokens]
+}
+
+/** Marks the fences that are blocks of the text itself, unlike one inside a quote or a list. */
+export function remarkMarkdownTopLevelFence(): (tree: Root) => void {
+  return (tree) => {
+    for (const node of tree.children) {
+      if (node.type === 'code') {
+        node.data ??= {}
+        node.data.hProperties = { ...node.data.hProperties, [MARKDOWN_TOP_LEVEL_FENCE]: 'true' }
+      }
+    }
+  }
 }
 
 function endWithoutTrailingSpacing(text: string, start: number, end: number): number {

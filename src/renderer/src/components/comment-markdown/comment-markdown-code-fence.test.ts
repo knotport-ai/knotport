@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 import {
   createClosingFenceCheck,
   MARKDOWN_CLOSING_FENCE,
-  remarkMarkdownClosingFence
+  MARKDOWN_TOP_LEVEL_FENCE,
+  remarkMarkdownClosingFence,
+  remarkMarkdownTopLevelFence
 } from './comment-markdown-code-fence'
 
 const parser = unified().use(remarkParse).use(remarkMarkdownClosingFence)
@@ -45,5 +47,28 @@ describe('authored fence closure', () => {
     const code = '> ```html\n> <html>\n> '
     expect(confirmed(`${code}\`\`junk\n`, `${code}\`\`\`\n`)).toEqual([false])
     expect(confirmed(`${code}\`\`\` \t\n> <div`, `${code}\`\`\``)).toEqual([true])
+  })
+})
+
+describe('fences of the text itself', () => {
+  it('marks those outside every quote and list, beside what is known of their closing', () => {
+    const pipeline = parser().use(remarkMarkdownTopLevelFence)
+    const source =
+      '```html\na\n```\n\n> ```html\n> b\n> ```\n\n- c\n\n  ```html\n  c\n  ```\n\nAfter.\n\n  ~~~ts\nd\n~~~\n'
+    const tree = pipeline.parse(source)
+    pipeline.runSync(tree)
+    const marks: Record<string, unknown> = {}
+    visit(tree, 'code', (node) => {
+      marks[node.value] = [
+        node.data?.hProperties?.[MARKDOWN_TOP_LEVEL_FENCE],
+        node.data?.hProperties?.[MARKDOWN_CLOSING_FENCE]
+      ]
+    })
+    expect(marks).toEqual({
+      a: ['true', 'true'],
+      b: [undefined, 'true'],
+      c: [undefined, 'true'],
+      d: ['true', undefined]
+    })
   })
 })

@@ -1,31 +1,48 @@
 // A message's cells: what its blocks declare, under what the reader has changed.
 import { evaluateKpUiExpression } from './expression/kp-ui-expression-evaluator'
-import {
-  EMPTY_KP_UI_SCOPE,
-  KpUiBudget,
-  type KpUiFormula,
-  type KpUiScope
-} from './expression/kp-ui-scope'
+import { KP_UI_FUNCTIONS } from './expression/kp-ui-expression-functions'
+import { isKpUiListFunction } from './expression/kp-ui-list-functions'
+import { KpUiBudget, type KpUiFormula, type KpUiScope } from './expression/kp-ui-scope'
 import type { KpUiLiteral, KpUiValue } from './expression/kp-ui-expression'
 import type { KpUiStateCell } from './document/kp-ui-document'
 
+export type KpUiReading = KpUiScope & {
+  /** The same cells, worked out afresh: adds each name asked for that is not one to `unknown`. */
+  readonly noting: (unknown: Set<string>) => KpUiScope
+}
+
 /** One immutable reading of the cells. Formulas are worked out when first read, then kept. */
-class KpUiStateReading implements KpUiScope {
+class KpUiStateReading implements KpUiReading {
   private readonly values = new Map<string, KpUiValue>()
   private readonly resolving = new Set<string>()
   readonly budget = new KpUiBudget()
 
   constructor(
     private readonly held: ReadonlyMap<string, KpUiStateCell>,
-    private readonly changed: ReadonlyMap<string, KpUiValue>
+    private readonly changed: ReadonlyMap<string, KpUiValue>,
+    private readonly unknown?: Set<string>
   ) {}
 
+  readonly noting = (unknown: Set<string>): KpUiScope =>
+    new KpUiStateReading(this.held, this.changed, unknown)
+
+  private note(name: string): void {
+    if (this.unknown && !this.held.has(name) && !this.changed.has(name)) {
+      this.unknown.add(name)
+    }
+  }
+
   readonly formula = (name: string): KpUiFormula | null => {
+    // Only a call finds the function; read as a value, the same name is a cell.
+    if (!KP_UI_FUNCTIONS.has(name) && !isKpUiListFunction(name)) {
+      this.note(name)
+    }
     const cell = this.changed.has(name) ? undefined : this.held.get(name)
     return cell?.[1] === 'fx' && cell[2][0] === 'fn' ? cell[2] : null
   }
 
   readonly get = (name: string): KpUiValue => {
+    this.note(name)
     const change = this.changed.get(name)
     if (change !== undefined) {
       return change
@@ -55,14 +72,14 @@ export class KpUiMessageState {
   private readonly changed = new Map<string, KpUiValue>()
   private readonly listeners = new Set<() => void>()
   private cells: ReadonlyMap<string, KpUiStateCell> = new Map()
-  private reading: KpUiScope = EMPTY_KP_UI_SCOPE
+  private reading: KpUiReading = new KpUiStateReading(new Map(), new Map())
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
 
-  readonly getReading = (): KpUiScope => this.reading
+  readonly getReading = (): KpUiReading => this.reading
 
   /** What a cell holds before the reader touches it; null for a formula or an unknown name. */
   readonly startOf = (name: string): KpUiLiteral => {

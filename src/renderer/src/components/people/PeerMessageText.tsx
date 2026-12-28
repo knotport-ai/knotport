@@ -1,13 +1,8 @@
 import { cn } from '@/lib/class-names'
 import type { MessageView } from '../../../../shared/conversations/chat-view'
-import { COMPACT_CHAT_MARKDOWN_CLASS } from '../forward-message/compact-chat-markdown'
-import { NativeChatMarkdown } from '../native-chat/markdown/NativeChatMarkdown'
-import {
-  NativeChatCodeBlock,
-  NativeChatDeferredCodeBlock
-} from '../native-chat/markdown/code/NativeChatCodeBlock'
 import { ChatTextBubble } from './ChatTextBubble'
 import { MessageTextWithMeta } from './ContactChatMessageMeta'
+import { SharedChatBotMarkdown } from './SharedChatBotMarkdown'
 
 /** The text bubble of someone else's message: Markdown from a bot, plain text from a person. */
 export function PeerMessageText({
@@ -47,12 +42,11 @@ export function PeerMessageText({
     >
       {quoteHeader}
       <MessageTextWithMeta message={message} isOwn={false}>
-        <NativeChatMarkdown
+        <SharedChatBotMarkdown
+          conversationId={message.conversationId}
+          messageId={message.clientId}
           content={message.body}
-          variant="document"
-          renderCodeBlock={virtualized ? NativeChatCodeBlock : NativeChatDeferredCodeBlock}
-          linkifyFilePaths
-          className={COMPACT_CHAT_MARKDOWN_CLASS}
+          deferHighlight={!virtualized}
         />
       </MessageTextWithMeta>
       {files}

@@ -3,9 +3,6 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
 import { BotAvatar, BotAvatarTile } from '../../bots/BotAvatar'
-import { COMPACT_CHAT_MARKDOWN_CLASS } from '../../forward-message/compact-chat-markdown'
-import { NativeChatDeferredCodeBlock } from '../../native-chat/markdown/code/NativeChatCodeBlock'
-import { NativeChatMarkdown } from '../../native-chat/markdown/NativeChatMarkdown'
 import {
   CHAT_MESSAGE_BADGE_CLASS,
   CHAT_MESSAGE_COLUMN_CLASS,
@@ -14,6 +11,7 @@ import {
   formatBotOwnerBadge
 } from '../ContactChatMessageRow'
 import { CHAT_BUBBLE_FOLLOWER_MARGIN_CLASS, chatBubbleShapeClass } from '../chat-bubble-shape'
+import { SharedChatBotMarkdown } from '../SharedChatBotMarkdown'
 import { MessageQuoteHeader } from '../../conversations/message-actions/ConversationQuotePreviewBar'
 import { MessageSelectCheckbox } from '../../conversations/message-actions/ConversationSelectionBar'
 import {
@@ -122,12 +120,11 @@ export function PrivateBotMessageRow({
           )}
         >
           {quote ? <MessageQuoteHeader quote={quote} onJumpToMessage={onJumpToMessage} /> : null}
-          <NativeChatMarkdown
+          <SharedChatBotMarkdown
+            conversationId={msg.peerEndpointId}
+            messageId={msg.messageId}
             content={msg.body}
-            variant="document"
-            renderCodeBlock={NativeChatDeferredCodeBlock}
-            linkifyFilePaths
-            className={COMPACT_CHAT_MARKDOWN_CLASS}
+            deferHighlight
           />
         </div>
         {!selectionMode && anchoredDiscussion && onOpenDiscussionThread ? (

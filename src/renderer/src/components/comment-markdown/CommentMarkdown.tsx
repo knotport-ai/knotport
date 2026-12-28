@@ -32,7 +32,12 @@ import {
   type FileLinkExists
 } from '../../../../shared/native-chat/file-access/native-chat-file-link-tree'
 import { CommentMarkdownBlockLineContext } from './comment-markdown-code-renderers'
-import { MARKDOWN_CLOSING_FENCE, remarkMarkdownClosingFence } from './comment-markdown-code-fence'
+import {
+  MARKDOWN_CLOSING_FENCE,
+  MARKDOWN_TOP_LEVEL_FENCE,
+  remarkMarkdownClosingFence,
+  remarkMarkdownTopLevelFence
+} from './comment-markdown-code-fence'
 import { htmlRendersAsText } from '../../../../shared/markdown/comment-markdown-unknown-html-as-text'
 import {
   commentMarkdownRehypePlugins,
@@ -100,7 +105,7 @@ function extensionRehypePlugins(
     attributes[tagName] = [...(attributes[tagName] ?? []), ...names]
   }
   if (trackCodeFences) {
-    attributes.code = [...(attributes.code ?? []), MARKDOWN_CLOSING_FENCE]
+    attributes.code = [...(attributes.code ?? []), MARKDOWN_CLOSING_FENCE, MARKDOWN_TOP_LEVEL_FENCE]
   }
   return [
     rehypeRaw,
@@ -223,7 +228,9 @@ const CommentMarkdown = React.memo(
         ? [...basePlugins, remarkNativeChatFileLinks(fileLinkExists, fileLinkWindowsHost)]
         : basePlugins
       const withMath: RemarkPlugins = math ? [...plugins, remarkChatMath] : plugins
-      const withFences = trackCodeFences ? [...withMath, remarkMarkdownClosingFence] : withMath
+      const withFences = trackCodeFences
+        ? [...withMath, remarkMarkdownClosingFence, remarkMarkdownTopLevelFence]
+        : withMath
       const withExtension = extension ? [...withFences, ...extension.remarkPlugins] : withFences
       return githubRepo || linkQualifiedGitHubReferences
         ? [...withExtension, remarkGitHubReferences(githubRepo ?? null)]

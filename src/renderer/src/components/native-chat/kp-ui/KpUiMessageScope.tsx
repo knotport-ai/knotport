@@ -11,10 +11,13 @@ const KEPT_MESSAGES = 64
 export function KpUiMessageScope({
   messageId,
   content,
+  readOnly = false,
   children
 }: {
   messageId: string
   content: string
+  /** For a chat other people share, where one reader must not act or search for everyone. */
+  readOnly?: boolean
   children: ReactNode
 }): React.JSX.Element {
   const lineList = kpUiBlockLines(content).join()
@@ -34,9 +37,10 @@ export function KpUiMessageScope({
     () => ({
       messageId,
       state,
+      readOnly,
       blockLines: lineList === '' ? [] : lineList.split(',').map(Number)
     }),
-    [messageId, state, lineList]
+    [messageId, state, readOnly, lineList]
   )
   return <KpUiMessageContext.Provider value={value}>{children}</KpUiMessageContext.Provider>
 }

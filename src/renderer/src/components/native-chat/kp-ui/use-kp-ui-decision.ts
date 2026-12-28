@@ -20,13 +20,14 @@ import { NativeChatBotKickoffContext } from '../native-chat-bot-kickoff-view'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 import { NativeChatInSubagentSheet } from '../subagents/native-chat-subagent-sheet-context'
 import type { KpUiDecision } from './kp-ui-block-context'
+import type { KpUiMessage } from './kp-ui-message-context'
 
 /** How many blocks of a chat tab remember the button that was pressed. */
 const KEPT_DECISIONS = 64
 
 /** A block takes one decision. It is sent as the reader's own message, once. */
 export function useKpUiDecision(
-  messageId: string | undefined,
+  { messageId, readOnly }: Pick<KpUiMessage, 'messageId' | 'readOnly'>,
   blockId: string,
   settled: boolean
 ): {
@@ -96,5 +97,5 @@ export function useKpUiDecision(
       )
     }
   }
-  return { decision, decide: chat && !inSheet && settled ? decide : null }
+  return { decision, decide: chat && !inSheet && !readOnly && settled ? decide : null }
 }

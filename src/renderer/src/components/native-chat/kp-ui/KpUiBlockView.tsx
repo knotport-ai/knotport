@@ -1,55 +1,41 @@
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
 import { KpUiBlockReader } from '../../../../../shared/kp-ui/compiler/kp-ui-block-reader'
-import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import {
-  kpUiToMarkdown,
-  type KpUiMarkdownWords
-} from '../../../../../shared/kp-ui/document/kp-ui-markdown'
-import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
-import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
+  isKpUiElement,
+  kpUiChildren,
+  type KpUiElementNode
+} from '../../../../../shared/kp-ui/document/kp-ui-document'
 import type { KpUiScope } from '../../../../../shared/kp-ui/expression/kp-ui-scope'
 import { KpUiBlockContext } from './kp-ui-block-context'
 import type { KpUiMessage } from './kp-ui-message-context'
 import { KpUiChildren } from './KpUiElement'
+import { KpUiBlockMarkdown } from './KpUiReadableBlock'
 import { useKpUiDecision } from './use-kp-ui-decision'
+import { useKpUiWords } from './use-kp-ui-words'
 import './kp-ui-block.css'
-
-function useKpUiWords(): KpUiMarkdownWords {
-  const t = useTranslate()
-  return {
-    yes: t('components.native-chat.visualBlock.yes', 'Yes'),
-    no: t('components.native-chat.visualBlock.no', 'No'),
-    tooLarge: t(
-      'components.native-chat.visualBlock.tooLarge',
-      'This visual was too large to display.'
-    ),
-    replyToChoose: (label) =>
-      t('components.native-chat.visualBlock.replyToChoose', 'Reply “{{label}}” to choose.', {
-        label
-      })
-  }
-}
 
 /** One visual block of a reply, drawn as it arrives. */
 export function KpUiBlockView({
   index,
   source,
   settled,
+  growing = false,
   message
 }: {
   index: number
   source: string
   settled: boolean
+  /** More of the message may still arrive, even once this block has. */
+  growing?: boolean
   message: KpUiMessage
 }): React.JSX.Element {
   const words = useKpUiWords()
   const [reader] = useState(() => new KpUiBlockReader(index))
   const { root, state: cells } = reader.read(source, settled)
-  const { state } = message
+  const { state, readOnly = false } = message
   useLayoutEffect(() => state.declare(index, cells), [state, index, cells])
   const scope = useSyncExternalStore(state.subscribe, state.getReading)
-  const { decision, decide } = useKpUiDecision(message.messageId, root.id, settled)
+  const { decision, decide } = useKpUiDecision(message, root.id, settled)
 
   const value = useMemo(
     () => ({
@@ -59,22 +45,26 @@ export function KpUiBlockView({
       startOf: state.startOf,
       set: (changes: Parameters<typeof state.set>[0]) => state.set(changes),
       arriving: !settled,
+      readOnly,
       decision,
       decide:
         decide &&
         ((button: KpUiElementNode, key: string, from: KpUiScope) =>
           decide(button, key, from, words))
     }),
-    [scope, words, state, settled, decision, decide]
+    [scope, words, state, settled, readOnly, decision, decide]
   )
 
-  if (root.degraded) {
+  // Words alone become Markdown when the block ends, so they are that while they arrive too.
+  const onlyWords = cells.length === 0 && !kpUiChildren(root).some(isKpUiElement)
+  if (root.degraded || (!settled && onlyWords)) {
     return (
-      <NativeChatMarkdown
-        content={kpUiToMarkdown(root, scope, words)}
-        variant="document"
-        className="text-sm"
-        renderCodeBlock={NativeChatCodeBlock}
+      <KpUiBlockMarkdown
+        root={root}
+        reading={scope}
+        whole
+        growing={growing || !settled}
+        readOnly={readOnly}
       />
     )
   }
