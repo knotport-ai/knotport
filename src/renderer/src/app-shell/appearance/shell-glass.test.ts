@@ -62,6 +62,17 @@ describe('shell glass', () => {
   })
 })
 
+describe('window material and theme image', () => {
+  it('hides the card behind the page, and the copy of its left end a fold displays', () => {
+    const root = ':root:is([data-window-material], [data-theme-background]) [data-shell-card]'
+    const hidden = [...css.matchAll(/([^{}]+)\{\s*visibility: hidden;\s*\}/g)].flatMap((match) =>
+      match[1].split(',\n').map((selector) => selector.replace(/\s+/g, ' ').trim())
+    )
+    expect(hidden).toContain(`${root} [data-workspace-shell-content]::before`)
+    expect(hidden).toContain(`${root} [data-shell-card-cap]`)
+  })
+})
+
 describe('Quiet', () => {
   it('has no hue in its glass or its accents', () => {
     for (const color of lightGlass('quiet')) {

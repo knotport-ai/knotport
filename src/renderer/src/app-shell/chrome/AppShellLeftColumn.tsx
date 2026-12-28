@@ -39,7 +39,7 @@ export function AppShellLeftColumn({
         <div
           className={`titlebar-left absolute top-0 left-0 z-10${
             isFloating
-              ? // As wide as its own controls; Back and Forward ride the list's edge while it folds.
+              ? // As wide as its own controls, which stay in place while the list folds.
                 ' titlebar-left-floating right-0 min-w-max border-r border-border'
               : ' right-0 min-w-min'
           }`}

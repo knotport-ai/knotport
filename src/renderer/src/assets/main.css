@@ -2808,10 +2808,12 @@ body[data-modal-overlay-open]
   box-shadow: none;
 }
 
+/* Hidden, not removed: a fold displays the cap by itself and measures the card from it. */
 :root:is([data-window-material], [data-theme-background])
   [data-shell-card]
-  [data-workspace-shell-content]::before {
-  display: none;
+  [data-workspace-shell-content]::before,
+:root:is([data-window-material], [data-theme-background]) [data-shell-card] [data-shell-card-cap] {
+  visibility: hidden;
 }
 
 :root:is([data-window-material], [data-theme-background])
@@ -3214,7 +3216,7 @@ html.native-shell .app-layout {
 
 /* Why: when the sidebar is collapsed this header floats over the tab strip, so it takes the strip's canvas. */
 .titlebar-left-floating {
-  /* As wide as its controls, so nothing is cut; Back and Forward ride past it with the opening list. */
+  /* As wide as its controls, so nothing is cut. */
   overflow: visible;
   background: var(--bg-titlebar, var(--app-canvas));
 }
