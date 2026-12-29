@@ -89,7 +89,8 @@ export function WorkspaceCleanupSettingsPane({
     runRules,
     previewRules,
     adoptPreview,
-    reloadActivity
+    reloadActivity,
+    activityRereading
   } = useWorkspaceCleanupHostActivity(owner, botRuleOnly ? null : rules, supportsBotWorkspaces)
   const matches = useMemo(() => summarizeMatches(preview), [preview])
   const [pending, setPending] = useState<{
@@ -418,7 +419,11 @@ export function WorkspaceCleanupSettingsPane({
         />
       ) : null}
       {showActivity ? (
-        <WorkspaceCleanupActivitySection hostReport={hostReport} onRetry={reloadActivity} />
+        <WorkspaceCleanupActivitySection
+          hostReport={hostReport}
+          onRetry={reloadActivity}
+          retrying={activityRereading}
+        />
       ) : null}
       {changeDialog}
       <WorkspaceCleanupRuleChangeDialog

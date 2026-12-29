@@ -28,6 +28,8 @@ type Call = {
   fail: () => Promise<void>
 }
 const calls: Call[] = []
+/** How many report reads fail before one answers, and how many were asked for. */
+const reportReads = { failing: 0, asked: 0 }
 const asked = (method: string): Call[] => calls.filter((call) => call.method === method)
 const previews = (): Call[] => asked('workspaceCleanup.preview')
 const runs = (): Call[] => asked('workspaceCleanup.runNow')
@@ -78,6 +80,8 @@ const dialog = (): HTMLElement | null => screen.queryByRole('dialog')
 
 beforeEach(() => {
   calls.length = 0
+  reportReads.failing = 0
+  reportReads.asked = 0
   clearAsyncCache(hostReports)
   clearAsyncCache(lastPreviews)
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -85,6 +89,11 @@ beforeEach(() => {
     runtime: {
       call: ({ method }: { method: string }) => {
         if (method === 'workspaceCleanup.report') {
+          reportReads.asked += 1
+          if (reportReads.failing > 0) {
+            reportReads.failing -= 1
+            return Promise.reject(new Error('The host is away'))
+          }
           return Promise.resolve({ id: 'test', ok: true, result: report })
         }
         return new Promise((resolve, reject) =>
@@ -161,6 +170,25 @@ describe('what the rules match', () => {
     await settle()
     await previews()[1].answer(matching('old-api'))
     await previews()[0].answer(matching('login-form', 'old-api'))
+    expect(screen.getByText(/Matches 1 workspace now/)).toBeTruthy()
+  })
+})
+
+describe('activity', () => {
+  it('reads only the report again when its Try again is pressed', async () => {
+    reportReads.failing = 1
+    await openPage()
+    await previews()[0].answer(matching('login-form'))
+    expect(screen.getByText('Couldn’t load activity')).toBeTruthy()
+    expect(reportReads.asked).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await settle()
+
+    expect(reportReads.asked).toBe(2)
+    expect(screen.getByText('No cleanup runs yet')).toBeTruthy()
+    // What the rules match was read once and still stands.
+    expect(previews()).toHaveLength(1)
     expect(screen.getByText(/Matches 1 workspace now/)).toBeTruthy()
   })
 })
