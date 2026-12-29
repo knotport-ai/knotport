@@ -11,14 +11,23 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 
 const DEFAULT_SKELETON_ROWS = 3
+// The failed card is about as tall as three rows; standing in for fewer, the failed row does.
+const FAILED_CARD_MIN_ROWS = 3
 
-function LoadingSessions({ rowCount }: { rowCount: number }): React.JSX.Element {
+function LoadingSessions({
+  rowCount,
+  announce = true
+}: {
+  rowCount: number
+  /** Off where the placeholder only holds the space of something else. */
+  announce?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
-  const loading = (
+  const loading = announce ? (
     <span role="status" className="sr-only">
       {t('emptyState.sessions.loading', 'Loading sessions')}
     </span>
-  )
+  ) : null
   if (rowCount === 0) {
     // The box of the row-size empty state below, so an empty answer lands in place.
     return (
@@ -96,8 +105,15 @@ export function ManageSessionsTable({
   const t = useTranslate()
   const rowCount =
     useRememberedRowCount('terminal-sessions', loaded, sessionCount) ?? DEFAULT_SKELETON_ROWS
-  // The failed card below offers Try again, so the header's refresh keeps its place unseen.
-  const failedCard = !loading && !loaded && loadError !== null
+  // The failed state below offers Try again, so the header's refresh keeps its place unseen.
+  const firstReadFailed = !loading && !loaded && loadError !== null
+  const failedTitle = t('emptyState.sessions.loadFailed', 'Couldn’t load sessions')
+  const tryAgain = {
+    label: t('emptyState.retry', 'Try again'),
+    retry: true,
+    busy: isRefreshing,
+    onClick: onRefresh
+  }
   return (
     <div className="flex flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-settings-divider pb-2">
@@ -113,7 +129,7 @@ export function ManageSessionsTable({
             </span>
           </span>
           {/* The wrapper adds no box of its own; it only hides the button in place. */}
-          <span className={failedCard ? 'invisible contents' : 'contents'}>
+          <span className={firstReadFailed ? 'invisible contents' : 'contents'}>
             <Button
               variant="ghost"
               size="icon-xs"
@@ -188,19 +204,27 @@ export function ManageSessionsTable({
         <LoadingSessions rowCount={rowCount} />
       ) : !loaded ? (
         loadError === null ? null : (
-          <div className="p-3">
-            <EmptyState
-              size="card"
-              kind="failed"
-              picture={<DuotoneAlertTriangle size={22} />}
-              title={t('emptyState.sessions.loadFailed', 'Couldn’t load sessions')}
-              primaryAction={{
-                label: t('emptyState.retry', 'Try again'),
-                retry: true,
-                busy: isRefreshing,
-                onClick: onRefresh
-              }}
-            />
+          // The failure takes the placeholder's place and height, held by an unseen copy of it, so
+          // nothing below moves whether the first answer brings sessions or a failure.
+          <div className="grid">
+            <div aria-hidden className="invisible col-start-1 row-start-1">
+              <LoadingSessions rowCount={rowCount} announce={false} />
+            </div>
+            <div className="col-start-1 row-start-1 self-center">
+              {rowCount >= FAILED_CARD_MIN_ROWS ? (
+                <div className="p-3">
+                  <EmptyState
+                    size="card"
+                    kind="failed"
+                    picture={<DuotoneAlertTriangle size={22} />}
+                    title={failedTitle}
+                    primaryAction={tryAgain}
+                  />
+                </div>
+              ) : (
+                <EmptyState size="row" kind="failed" title={failedTitle} primaryAction={tryAgain} />
+              )}
+            </div>
           </div>
         )
       ) : sessions.length === 0 ? (
