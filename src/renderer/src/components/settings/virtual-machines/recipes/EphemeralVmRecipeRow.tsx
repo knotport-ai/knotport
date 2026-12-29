@@ -59,8 +59,14 @@ export function EphemeralVmRecipeRowSkeleton(): React.JSX.Element {
   return (
     <div className="flex items-center gap-3 px-3 py-[9px]">
       <div className="min-w-0 flex-1">
-        <div className="text-sm">
-          <SkeletonLine width={144} />
+        {/* The repository's name sets the first line's height, so it stands here too. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="text-sm">
+            <SkeletonLine width={144} />
+          </span>
+          <span className="text-[11px]">
+            <SkeletonLine width={64} />
+          </span>
         </div>
         <div className="text-xs">
           <SkeletonLine width={256} />
