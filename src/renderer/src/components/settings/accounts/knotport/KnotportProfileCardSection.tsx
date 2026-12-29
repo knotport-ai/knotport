@@ -44,26 +44,29 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       wrapAction
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-scan-agent-markdown=""
-            disabled={editor.isScanning || editor.isBuilding}
-            onClick={() => void editor.handleScan()}
-          >
-            <BusyButtonLabel
-              busy={editor.isScanning}
-              busyLabel={t('settings.profileCard.scanningButton', 'Scanning…')}
+          {/* While the failed scan offers Try again, that is the one way to scan again. */}
+          <span className={editor.scanError ? 'invisible contents' : 'contents'}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-scan-agent-markdown=""
+              disabled={editor.isScanning || editor.isBuilding}
+              onClick={() => void editor.handleScan()}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <FolderSearch className="size-3.5" />{' '}
-                {editor.sources === null
-                  ? t('settings.profileCard.scanButton', 'Scan local agent files')
-                  : t('settings.profileCard.rescanButton', 'Rescan local files')}
-              </span>
-            </BusyButtonLabel>
-          </Button>
+              <BusyButtonLabel
+                busy={editor.isScanning}
+                busyLabel={t('settings.profileCard.scanningButton', 'Scanning…')}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <FolderSearch className="size-3.5" />{' '}
+                  {editor.sources === null
+                    ? t('settings.profileCard.scanButton', 'Scan local agent files')
+                    : t('settings.profileCard.rescanButton', 'Rescan local files')}
+                </span>
+              </BusyButtonLabel>
+            </Button>
+          </span>
           <Button
             variant="outline"
             type="button"
@@ -169,7 +172,10 @@ export function KnotportProfileCardSection(): React.JSX.Element {
           : null}
       </NoticeSlot>
 
-      <NoticeSlot open={editor.sources !== null}>
+      {/* A failed scan keeps the files an earlier one found, but can't say none were found. */}
+      <NoticeSlot
+        open={editor.sources !== null && !(editor.scanError && editor.sources.length === 0)}
+      >
         {editor.sources !== null ? (
           <div data-settings-row="" className="space-y-3 py-4">
             {editor.sources.length === 0 ? (
