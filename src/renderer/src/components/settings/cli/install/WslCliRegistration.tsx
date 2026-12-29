@@ -20,6 +20,7 @@ import { Switch } from '../../../ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatCliUserFacingDetail } from '@/lib/cli/cli-user-facing-detail'
+import { cn } from '@/lib/class-names'
 
 type WslCliRegistrationProps = {
   currentPlatform: string
@@ -76,6 +77,9 @@ export function WslCliRegistration({
   const isEnabled = status?.state === 'installed'
   const isSupported = status?.supported ?? false
   const commandName = status?.commandName ?? 'knotport-ide'
+  // Nothing is known after a failed first check: the failed row below is the one way to check again,
+  // and the switch and refresh keep their places unseen rather than show "off".
+  const statusFailed = status === null && loadError !== null
 
   const handleInstall = async (): Promise<void> => {
     setBusyAction('install')
@@ -171,7 +175,7 @@ export function WslCliRegistration({
                   )}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className={cn('flex items-center gap-2', statusFailed && 'invisible')}>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
