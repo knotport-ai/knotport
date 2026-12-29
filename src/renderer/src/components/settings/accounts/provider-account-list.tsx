@@ -5,7 +5,9 @@ import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { NumericText } from '../../ui/numeric-text'
 import { Skeleton } from '../../ui/skeleton'
+import { SwapLabel } from '../../ui/swap-label'
 import {
   useRememberedRowCount,
   useRememberedRowShapes
@@ -53,7 +55,14 @@ export function AccountRowActionButton({
           aria-pressed={pressed}
           className={cn('size-[26px] aria-disabled:cursor-default', className)}
         >
-          {pending ? <Loader2 className="size-3.5 animate-spin" /> : icon}
+          <SwapLabel
+            align="center"
+            active={pending ? 'pending' : 'idle'}
+            options={{
+              idle: icon,
+              pending: <Loader2 className={cn('size-3.5', pending && 'animate-spin')} />
+            }}
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
@@ -230,6 +239,9 @@ function SavedAccountListBody<T extends { id: string }>({
 }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  // As tall as every account was when the search began, so fewer matches pull nothing up below.
+  const [fullHeight, setFullHeight] = useState<number>()
 
   const trimmedQuery = query.trim()
   const normalizedQuery = normalizeSearchValue(trimmedQuery)
@@ -240,6 +252,11 @@ function SavedAccountListBody<T extends { id: string }>({
     : accounts
   const canReorder = reorder && accounts.length > 1 && !normalizedQuery
 
+  const matchCount = (matches: number): string =>
+    t('accounts.search.matchCount', '{{value0}} of {{value1}}', {
+      value0: matches,
+      value1: accounts.length
+    })
   const placeholder = searchPlaceholder ?? t('accounts.search.placeholder', 'Search accounts…')
   const ariaLabel = searchAriaLabel ?? t('accounts.search.ariaLabel', 'Search accounts')
   const liveStatus = trimmedQuery
@@ -259,7 +276,12 @@ function SavedAccountListBody<T extends { id: string }>({
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            if (!query) {
+              setFullHeight(bodyRef.current?.offsetHeight)
+            }
+            setQuery(event.target.value)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && query) {
               event.preventDefault()
@@ -271,67 +293,79 @@ function SavedAccountListBody<T extends { id: string }>({
           aria-label={ariaLabel}
           className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <span
-          aria-hidden="true"
-          className="shrink-0 text-[11px] tabular-nums text-muted-foreground"
-        >
-          {trimmedQuery
-            ? t('accounts.search.matchCount', '{{value0}} of {{value1}}', {
-                value0: filteredAccounts.length,
-                value1: accounts.length
-              })
-            : accounts.length}
-        </span>
-        {query ? (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('')
-              inputRef.current?.focus()
+        <div className="flex shrink-0 text-[11px] text-muted-foreground">
+          <SwapLabel
+            align="end"
+            className="items-center"
+            active={query ? 'search' : 'all'}
+            options={{
+              all: (
+                <span aria-hidden="true" className="tabular-nums">
+                  {accounts.length}
+                </span>
+              ),
+              search: (
+                <span className="flex items-center gap-2">
+                  <NumericText
+                    aria-hidden="true"
+                    value={matchCount(filteredAccounts.length)}
+                    reserve={matchCount(accounts.length)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('')
+                      inputRef.current?.focus()
+                    }}
+                    aria-label={t('accounts.search.clear', 'Clear search')}
+                    className="grid size-[18px] shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              )
             }}
-            aria-label={t('accounts.search.clear', 'Clear search')}
-            className="grid size-[18px] shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="size-3" />
-          </button>
-        ) : null}
+          />
+        </div>
       </div>
       <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveStatus}
       </span>
 
-      {filteredAccounts.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-center gap-3 py-4 text-center text-xs text-muted-foreground">
-          <span>
-            {t('accounts.search.noMatches', 'No accounts match “{{value0}}”', {
-              value0: trimmedQuery
-            })}
-          </span>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => {
-              setQuery('')
-              inputRef.current?.focus()
-            }}
-          >
-            {t('accounts.search.clearButton', 'Clear')}
-          </Button>
-        </div>
-      ) : (
-        <AccountListScroller listRef={cards}>
-          {canReorder ? (
-            <SortableAccountRows
-              accounts={filteredAccounts}
-              renderAccount={renderAccount}
-              reorder={reorder}
-              t={t}
-            />
-          ) : (
-            filteredAccounts.map((account) => renderAccount(account))
-          )}
-        </AccountListScroller>
-      )}
+      <div ref={bodyRef} style={{ minHeight: query ? fullHeight : undefined }}>
+        {filteredAccounts.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-center gap-3 py-4 text-center text-xs text-muted-foreground">
+            <span>
+              {t('accounts.search.noMatches', 'No accounts match “{{value0}}”', {
+                value0: trimmedQuery
+              })}
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => {
+                setQuery('')
+                inputRef.current?.focus()
+              }}
+            >
+              {t('accounts.search.clearButton', 'Clear')}
+            </Button>
+          </div>
+        ) : (
+          <AccountListScroller listRef={cards}>
+            {canReorder ? (
+              <SortableAccountRows
+                accounts={filteredAccounts}
+                renderAccount={renderAccount}
+                reorder={reorder}
+                t={t}
+              />
+            ) : (
+              filteredAccounts.map((account) => renderAccount(account))
+            )}
+          </AccountListScroller>
+        )}
+      </div>
     </div>
   )
 }

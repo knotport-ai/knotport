@@ -5,6 +5,7 @@ import { useId } from 'react'
 import { ChevronRight, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,11 +76,13 @@ export function ConnectionRow({
             {detail ? (
               <div className="mt-0.5 text-xs text-badge-neutral wrap-anywhere">{detail}</div>
             ) : null}
-            {problem ? (
-              <div className="mt-0.5 text-settings-detail text-destructive wrap-anywhere">
-                {problem}
-              </div>
-            ) : null}
+            <NoticeSlot open={Boolean(problem)}>
+              {problem ? (
+                <div className="pt-0.5 text-settings-detail text-destructive wrap-anywhere">
+                  {problem}
+                </div>
+              ) : null}
+            </NoticeSlot>
           </div>
         </div>
         <div

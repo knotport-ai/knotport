@@ -1,4 +1,4 @@
-import { Info, Loader2 } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -98,9 +98,14 @@ export function SshDestructiveActionDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
             {t('auto.components.settings.SshDestructiveActionDialog.895b216267', 'Cancel')}
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isBusy} className="gap-1.5">
-            {isBusy ? <Loader2 className="size-3 animate-spin" /> : null}
-            {isBusy ? (busyLabel ?? actionLabel) : actionLabel}
+          <Button
+            variant="destructive"
+            onClick={onConfirm}
+            busy={isBusy}
+            busyLabel={busyLabel}
+            className="gap-1.5"
+          >
+            {actionLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

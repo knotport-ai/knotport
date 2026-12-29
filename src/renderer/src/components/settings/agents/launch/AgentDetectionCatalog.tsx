@@ -4,6 +4,7 @@ import { getAgentCatalog, type AgentCatalogEntry } from '@/lib/agent-catalog/age
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import type { AgentCatalogRowProps } from './AgentCatalogRow'
 import { agentCatalogRowInitiallyExpanded } from './agent-catalog-row-expansion'
 import { AgentCatalogRowHost } from './AgentCatalogRowHost'
@@ -51,6 +52,7 @@ export function AgentDetectionCatalog({
         { agents: undetectedAgents, installed: false }
       ]
   const answered = !detectionPending && !detectionFailed
+  const noAgents = answered && detectedAgents.length === 0
   // Rows with their own command or environment start open, so each place keeps its row's height.
   const installedHeights =
     useRememberedRowShapes(
@@ -100,16 +102,21 @@ export function AgentDetectionCatalog({
   })
   return (
     <>
-      {detectedAgents.length === 0 && !detectionPending && !detectionFailed && (
-        <div className="flex items-center justify-between gap-3 py-3 text-sm text-muted-foreground">
-          <span>
-            {t(
-              'auto.components.settings.AgentsPane.noAgentsDetected',
-              'No agents detected. If one is installed, the probe may have timed out.'
-            )}
-          </span>
-          <RefreshButton isRefreshing={isRefreshing} onRefresh={onRefresh} />
-        </div>
+      {/* The first answer brings its notice along with the rows; only a later one slides in. */}
+      {pending ? null : (
+        <NoticeSlot open={noAgents}>
+          {noAgents ? (
+            <div className="flex items-center justify-between gap-3 py-3 text-sm text-muted-foreground">
+              <span>
+                {t(
+                  'auto.components.settings.AgentsPane.noAgentsDetected',
+                  'No agents detected. If one is installed, the probe may have timed out.'
+                )}
+              </span>
+              <RefreshButton isRefreshing={isRefreshing} onRefresh={onRefresh} />
+            </div>
+          ) : null}
+        </NoticeSlot>
       )}
 
       <section
@@ -208,26 +215,30 @@ export function AgentDetectionCatalog({
         ))}
       </section>
 
-      {detectionFailed && (
-        <div className="flex items-start justify-between gap-3 py-2 text-xs text-destructive">
-          <span className="flex min-w-0 items-start gap-2">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            {t(
-              'auto.components.settings.AgentsPane.remoteDetectionFailed',
-              'Couldn’t detect installed agents. Check the host connection and try again.'
-            )}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={onRefresh}
-            className="h-6 shrink-0 gap-1.5 px-2 text-destructive hover:text-destructive"
-          >
-            <RefreshCw className="size-3" />
-            {t('auto.components.settings.AgentsPane.retryDetection', 'Retry')}
-          </Button>
-        </div>
+      {pending ? null : (
+        <NoticeSlot open={detectionFailed}>
+          {detectionFailed ? (
+            <div className="flex items-start justify-between gap-3 py-2 text-xs text-destructive">
+              <span className="flex min-w-0 items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                {t(
+                  'auto.components.settings.AgentsPane.remoteDetectionFailed',
+                  'Couldn’t detect installed agents. Check the host connection and try again.'
+                )}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onRefresh}
+                className="h-6 shrink-0 gap-1.5 px-2 text-destructive hover:text-destructive"
+              >
+                <RefreshCw className="size-3" />
+                {t('auto.components.settings.AgentsPane.retryDetection', 'Retry')}
+              </Button>
+            </div>
+          ) : null}
+        </NoticeSlot>
       )}
     </>
   )

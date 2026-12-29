@@ -10,6 +10,7 @@ import type {
 } from '../../../../../shared/keybindings/types'
 import { cn } from '../../../lib/class-names'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 import { TruncatedSidebarLabel } from '../../ui/truncated-sidebar-label'
@@ -182,7 +183,7 @@ export function ShortcutCommandBlock({
     >
       <div
         ref={rowSurfaceRef}
-        className="group/shortcut -mx-2.5 -my-1 flex flex-col gap-1 rounded-md px-2.5 py-1 transition-colors hover:bg-settings-row-hover focus-within:bg-settings-row-hover has-[[data-state=open]]:bg-settings-row-hover @max-[416px]/shortcut-row:my-0 @max-[416px]/shortcut-row:py-1.5"
+        className="group/shortcut -mx-2.5 -my-1 flex flex-col rounded-md px-2.5 py-1 transition-colors hover:bg-settings-row-hover focus-within:bg-settings-row-hover has-[[data-state=open]]:bg-settings-row-hover @max-[416px]/shortcut-row:my-0 @max-[416px]/shortcut-row:py-1.5"
       >
         <div className="flex min-h-7 w-full items-center justify-between gap-3 @max-[416px]/shortcut-row:flex-col @max-[416px]/shortcut-row:items-stretch @max-[416px]/shortcut-row:gap-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-2 @max-[416px]/shortcut-row:flex-wrap @max-[416px]/shortcut-row:gap-y-1">
@@ -336,10 +337,10 @@ export function ShortcutCommandBlock({
           </div>
         </div>
 
-        {error || recordingHint || warningMessage ? (
+        <NoticeSlot open={Boolean(error || recordingHint || warningMessage)}>
           <span
             className={cn(
-              'block whitespace-normal text-2xs leading-4',
+              'block pt-1 whitespace-normal text-2xs leading-4',
               helperTone === 'error' ? 'text-destructive' : 'text-muted-foreground'
             )}
             aria-live="polite"
@@ -351,7 +352,7 @@ export function ShortcutCommandBlock({
             ) : null}
             {warningMessage}
           </span>
-        ) : null}
+        </NoticeSlot>
       </div>
 
       {isMulti

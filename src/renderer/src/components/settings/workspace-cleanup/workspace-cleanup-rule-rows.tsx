@@ -11,7 +11,9 @@ import {
   type WorkspaceCleanupRules
 } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { WorkspaceCleanupPreviewRow } from '../../../../../shared/workspace-cleanup/workspace-cleanup-run'
+import { cn } from '@/lib/class-names'
 import { Collapse } from '@/components/ui/collapse'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '../../ui/switch'
 import {
   NumberField,
@@ -60,6 +62,8 @@ type RuleRowsProps = {
   onChange: (change: (rules: WorkspaceCleanupRules) => WorkspaceCleanupRules) => void
   /** What each rule that is on would remove now; omitted where no preview is read. */
   matches?: Partial<Record<WorkspaceCleanupRuleKey, WorkspaceCleanupRuleMatches>>
+  /** Rules that matched something last time, while the host is asked what they match now. */
+  awaitingRules?: ReadonlySet<WorkspaceCleanupRuleKey>
   operation?: WorkspaceCleanupRuleOperation
   /** Changes after a change that was not saved, so the Inactive fields show the saved values. */
   inactiveDraftKey?: number
@@ -84,6 +88,7 @@ export function WorkspaceCleanupRuleRows({
   onToggle,
   onChange,
   matches,
+  awaitingRules,
   operation,
   inactiveDraftKey,
   disabled = false,
@@ -116,7 +121,12 @@ export function WorkspaceCleanupRuleRows({
     const phase = operation?.pending?.key === key ? operation.pending.phase : null
     const failed = operation?.failedKey === key && !rules[key].enabled
     const errorId = `${idPrefix}-${key}-check-failed`
-    const shownOn = phase === 'checking' || phase === 'enabling' ? true : rules[key].enabled
+    const turningOn = phase === 'checking' || phase === 'enabling'
+    const shownOn = turningOn || rules[key].enabled
+    const found = rules[key].enabled ? matches?.[key] : undefined
+    const matching = found && found.rows.length > 0 ? found : null
+    // Holds the line's place without the old count, which may name workspaces that are gone.
+    const awaiting = rules[key].enabled && awaitingRules?.has(key) === true
     // Every switch ignores a toggle while a change is in flight, the pending one included.
     const held = Boolean(operation?.busy) || phase !== null
     return (
@@ -126,31 +136,37 @@ export function WorkspaceCleanupRuleRows({
           description={
             <>
               {description}
-              {phase === 'checking' ? (
-                <span role="status" className="mt-1 flex items-center gap-1.5 text-foreground">
-                  <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" />
-                  {t(
-                    'components.settings.workspaceCleanup.rules.checking',
-                    'Checking which workspaces match…'
-                  )}
-                </span>
-              ) : failed ? (
-                <span id={errorId} role="alert" className="mt-1 block text-destructive">
-                  {t(
-                    'components.settings.workspaceCleanup.rules.checkFailed',
-                    "Couldn't check which workspaces match."
-                  )}{' '}
-                  <button
-                    type="button"
-                    onClick={operation?.onRetry}
-                    className="font-medium underline decoration-destructive/50 underline-offset-4 hover:decoration-destructive"
+              <NoticeSlot open={turningOn || failed || matching !== null || awaiting}>
+                {turningOn || awaiting ? (
+                  <span
+                    // Only a check someone asked for is read out, not every rule's on opening the page.
+                    role={turningOn ? 'status' : undefined}
+                    className={cn('mt-1 flex items-center gap-1.5', turningOn && 'text-foreground')}
                   >
-                    {t('components.settings.workspaceCleanup.retry', 'Try again')}
-                  </button>
-                </span>
-              ) : matches?.[key] && rules[key].enabled ? (
-                <RuleMatchesLine matches={matches[key]} />
-              ) : null}
+                    <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" />
+                    {t(
+                      'components.settings.workspaceCleanup.rules.checking',
+                      'Checking which workspaces match…'
+                    )}
+                  </span>
+                ) : failed ? (
+                  <span id={errorId} role="alert" className="mt-1 block text-destructive">
+                    {t(
+                      'components.settings.workspaceCleanup.rules.checkFailed',
+                      "Couldn't check which workspaces match."
+                    )}{' '}
+                    <button
+                      type="button"
+                      onClick={operation?.onRetry}
+                      className="font-medium underline decoration-destructive/50 underline-offset-4 hover:decoration-destructive"
+                    >
+                      {t('components.settings.workspaceCleanup.retry', 'Try again')}
+                    </button>
+                  </span>
+                ) : matching ? (
+                  <RuleMatchesLine matches={matching} />
+                ) : null}
+              </NoticeSlot>
             </>
           }
           control={
@@ -294,16 +310,9 @@ function InactiveRuleOptions({
   )
 }
 
-function RuleMatchesLine({
-  matches
-}: {
-  matches: WorkspaceCleanupRuleMatches
-}): React.JSX.Element | null {
+function RuleMatchesLine({ matches }: { matches: WorkspaceCleanupRuleMatches }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  if (matches.rows.length === 0) {
-    return null
-  }
   return (
     <>
       <span className="mt-1 block tabular-nums">

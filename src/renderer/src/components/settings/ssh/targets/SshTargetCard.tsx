@@ -15,6 +15,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../../../ui/dropdown-menu'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapLabel } from '../../../ui/swap-label'
 import { isConnectingSshStatus } from '../../../../ssh/ssh-connection-recoverability'
 import type { SshTargetBusyAction } from './ssh-target-action-state'
 import { sshIdentityFileName } from './ssh-target-list-model'
@@ -166,37 +168,37 @@ export function SshTargetCard({
     )
   }
 
-  const renderPrimaryAction = (): React.JSX.Element => {
-    if (status === 'connected') {
-      return (
-        <Button variant="ghost" size="xs" onClick={handleDisconnect} disabled={hasActionInFlight}>
-          {t('auto.components.settings.SshTargetCard.4c86f30877', 'Disconnect')}
-        </Button>
-      )
-    }
-    if (isConnectingSshStatus(status)) {
-      return (
-        <Button variant="ghost" size="xs" disabled>
-          {t('auto.components.settings.SshTargetCard.1810b51482', 'Connecting')}
-        </Button>
-      )
-    }
-    const button = (
-      <Button variant="ghost" size="xs" onClick={handleConnect} disabled={hasActionInFlight}>
-        {actionInFlight === 'connect' ? <Loader2 className="size-3 animate-spin" /> : null}
-        {t('auto.components.settings.SshTargetCard.ec6543cee9', 'Connect')}
+  // One button for every state, as wide as its longest name, so the status and the menu stay put.
+  const primaryAction =
+    status === 'connected' ? 'disconnect' : isConnectingSshStatus(status) ? 'connecting' : 'connect'
+  const renderPrimaryAction = (): React.JSX.Element => (
+    <span
+      className={cn(
+        // Reveal repetitive Connect labels on hover/focus while retaining width to avoid shifts.
+        status === 'disconnected' &&
+          actionInFlight !== 'connect' &&
+          "opacity-0 transition-opacity group-hover/row:opacity-100 [[class~='group/row']:has(:focus-visible)_&]:opacity-100"
+      )}
+    >
+      <Button
+        variant="ghost"
+        size="xs"
+        onClick={primaryAction === 'disconnect' ? handleDisconnect : handleConnect}
+        busy={actionInFlight === 'connect' && primaryAction === 'connect'}
+        disabled={hasActionInFlight || primaryAction === 'connecting'}
+      >
+        <SwapLabel
+          align="center"
+          active={primaryAction}
+          options={{
+            connect: t('auto.components.settings.SshTargetCard.ec6543cee9', 'Connect'),
+            connecting: t('auto.components.settings.SshTargetCard.1810b51482', 'Connecting'),
+            disconnect: t('auto.components.settings.SshTargetCard.4c86f30877', 'Disconnect')
+          }}
+        />
       </Button>
-    )
-    if (status !== 'disconnected' || actionInFlight === 'connect') {
-      return button
-    }
-    // Reveal repetitive Connect labels on hover/focus while retaining width to avoid shifts.
-    return (
-      <span className="opacity-0 transition-opacity group-hover/row:opacity-100 [[class~='group/row']:has(:focus-visible)_&]:opacity-100">
-        {button}
-      </span>
-    )
-  }
+    </span>
+  )
 
   return (
     <div
@@ -242,9 +244,9 @@ export function SshTargetCard({
         </div>
         {/* Wrap host-key errors so the trailing recovery command remains reachable. */}
         {/* An unserved host's status line below says why, translated; this is its English twin. */}
-        {state?.error && state.managedServer?.kind !== 'relay' ? (
-          <p className="mt-0.5 text-xs text-destructive [overflow-wrap:anywhere]">{state.error}</p>
-        ) : null}
+        <NoticeSlot open={Boolean(state?.error) && state?.managedServer?.kind !== 'relay'}>
+          <p className="pt-0.5 text-xs text-destructive [overflow-wrap:anywhere]">{state?.error}</p>
+        </NoticeSlot>
         <SshTargetServerStatusLine target={target} state={state} onOpenDialog={setServerDialog} />
       </div>
 

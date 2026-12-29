@@ -11,6 +11,7 @@ import {
   DialogTrigger
 } from '../../../ui/dialog'
 import { DialogCancel, DialogError } from '../../../ui/dialog-parts'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { SettingsRow } from '../../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { getTerminalWindowsAdministratorSearchEntry } from './terminal-windows-search'
@@ -179,50 +180,58 @@ export function TerminalWindowsAdministratorSection(): React.JSX.Element {
               </p>
             </div>
           )}
-          {restartError ? (
-            <DialogError onRetry={() => void restartAsAdministrator()}>
-              {t('settings.terminal.windows.knotportCouldNotRestart', 'Knotport couldn’t restart.')}
-            </DialogError>
-          ) : null}
-          <DialogFooter
-            start={
-              showConfirmation ? (
+          <div>
+            <NoticeSlot open={restartError}>
+              {restartError ? (
+                <div className="pb-3">
+                  <DialogError onRetry={() => void restartAsAdministrator()}>
+                    {t(
+                      'settings.terminal.windows.knotportCouldNotRestart',
+                      'Knotport couldn’t restart.'
+                    )}
+                  </DialogError>
+                </div>
+              ) : null}
+            </NoticeSlot>
+            <DialogFooter
+              start={
+                showConfirmation ? (
+                  <Button
+                    variant="link-muted"
+                    size="inline"
+                    disabled={restarting}
+                    onClick={() => {
+                      setManualInstructions(true)
+                      setRestartError(false)
+                    }}
+                  >
+                    {t('settings.terminal.windows.manualAdministratorSteps', 'Manual steps')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              <DialogCancel>
+                {showConfirmation
+                  ? t('settings.terminal.windows.cancelAdministratorRestart', 'Cancel')
+                  : t('settings.terminal.windows.closeAdministratorHelp', 'Close')}
+              </DialogCancel>
+              {showConfirmation ? (
                 <Button
-                  variant="link-muted"
-                  size="inline"
-                  disabled={restarting}
-                  onClick={() => {
-                    setManualInstructions(true)
-                    setRestartError(false)
-                  }}
+                  size="sm"
+                  variant="destructive"
+                  busy={restarting}
+                  busyLabel={t('settings.terminal.windows.restartingAdministrator', 'Restarting…')}
+                  onClick={() => void restartAsAdministrator()}
                 >
-                  {t('settings.terminal.windows.manualAdministratorSteps', 'Manual steps')}
+                  {t('settings.terminal.windows.restartKnotport', 'Restart')}
                 </Button>
-              ) : undefined
-            }
-          >
-            <DialogCancel>
-              {showConfirmation
-                ? t('settings.terminal.windows.cancelAdministratorRestart', 'Cancel')
-                : t('settings.terminal.windows.closeAdministratorHelp', 'Close')}
-            </DialogCancel>
-            {showConfirmation ? (
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={restarting}
-                onClick={() => void restartAsAdministrator()}
-              >
-                {restarting
-                  ? t('settings.terminal.windows.restartingAdministrator', 'Restarting…')
-                  : t('settings.terminal.windows.restartKnotport', 'Restart')}
-              </Button>
-            ) : (
-              <Button size="sm" onClick={openManageSessions}>
-                {t('settings.terminal.windows.10aafff216', 'Open manage sessions')}
-              </Button>
-            )}
-          </DialogFooter>
+              ) : (
+                <Button size="sm" onClick={openManageSessions}>
+                  {t('settings.terminal.windows.10aafff216', 'Open manage sessions')}
+                </Button>
+              )}
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </SearchableSetting>

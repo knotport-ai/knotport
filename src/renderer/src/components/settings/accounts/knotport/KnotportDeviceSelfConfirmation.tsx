@@ -1,7 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { NumericPhrase } from '@/components/ui/numeric-text'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { DeviceConfirmationFlow, DeviceConfirmationSnapshot } from './device-confirmation-flow'
 
@@ -155,8 +158,13 @@ function DeviceProofForm({
           className="h-7 w-44"
         />
       ) : null}
-      <Button type="submit" size="xs" data-confirm-this-device="" disabled={!canConfirm}>
-        {state.busy === 'confirming' ? <Loader2 className="animate-spin" /> : null}
+      <Button
+        type="submit"
+        size="xs"
+        data-confirm-this-device=""
+        busy={state.busy === 'confirming'}
+        disabled={!canConfirm}
+      >
         {t('settings.knotportAccount.selfConfirmAction', 'Confirm this device')}
       </Button>
       {sendButton}
@@ -184,6 +192,8 @@ export function KnotportDeviceSelfConfirmation({
   const { busy, challenge, confirmWaitSeconds, feedback, sendWaitSeconds } = state
   const message = feedbackMessage(feedback, destination, t)
   const verified = feedback === 'confirmed'
+  // The answer to a request names the address, so it takes the address line's place.
+  const answersInPlace = feedback === 'accepted' && destination !== null
 
   useEffect(() => {
     if (
@@ -202,10 +212,10 @@ export function KnotportDeviceSelfConfirmation({
       variant={challenge ? 'outline' : 'default'}
       size="xs"
       data-request-device-confirmation-code={challenge ? undefined : ''}
+      busy={busy === 'sending'}
       disabled={refreshing || busy !== null || sendWaitSeconds > 0}
       onClick={() => void flow.send()}
     >
-      {busy === 'sending' ? <Loader2 className="animate-spin" /> : null}
       {challenge
         ? t('settings.knotportAccount.selfConfirmResend', 'Send a new code')
         : t('settings.knotportAccount.selfConfirmSendCode', 'Email me a code')}
@@ -242,55 +252,80 @@ export function KnotportDeviceSelfConfirmation({
             </p>
           ) : null}
         </div>
-        {email && !verified ? (
-          challenge ? (
-            <DeviceProofForm
-              key={`${challenge.verificationId}:${challenge.expiresAt}`}
-              flow={flow}
-              state={state}
-              passwordSet={passwordSet}
-              refreshing={refreshing}
-              verificationId={challenge.verificationId}
-              sendButton={sendButton}
-            />
-          ) : (
-            sendButton
-          )
-        ) : null}
-        {destination && !verified && feedback !== 'accepted' ? (
-          <p className="text-xs text-muted-foreground">
-            {t('settings.knotportAccount.selfConfirmEmailDestination', 'Email address: {{email}}', {
-              email: destination
-            })}
-          </p>
-        ) : null}
-        {message ? (
-          <p role="status" className="text-xs text-muted-foreground">
-            {message}
-          </p>
-        ) : null}
-        {!verified && sendWaitSeconds > 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'settings.knotportAccount.selfConfirmSendWait',
-              'Next code request in {{seconds}} s.',
-              {
-                seconds: sendWaitSeconds
-              }
-            )}
-          </p>
-        ) : null}
-        {challenge && confirmWaitSeconds > 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'settings.knotportAccount.selfConfirmProofWait',
-              'Try confirming again in {{seconds}} s.',
-              {
-                seconds: confirmWaitSeconds
-              }
-            )}
-          </p>
-        ) : null}
+        <div>
+          {email && !verified ? (
+            challenge ? (
+              <DeviceProofForm
+                key={`${challenge.verificationId}:${challenge.expiresAt}`}
+                flow={flow}
+                state={state}
+                passwordSet={passwordSet}
+                refreshing={refreshing}
+                verificationId={challenge.verificationId}
+                sendButton={sendButton}
+              />
+            ) : (
+              sendButton
+            )
+          ) : null}
+          {destination && !verified ? (
+            <div className="mt-2 text-xs text-muted-foreground">
+              <SwapLabel
+                className="grid"
+                active={answersInPlace ? 'requested' : 'address'}
+                options={{
+                  address: t(
+                    'settings.knotportAccount.selfConfirmEmailDestination',
+                    'Email address: {{email}}',
+                    { email: destination }
+                  ),
+                  requested: feedbackMessage('accepted', destination, t)
+                }}
+              />
+            </div>
+          ) : null}
+          <NoticeSlot open={message !== null && !answersInPlace}>
+            {message ? <p className="pt-2 text-xs text-muted-foreground">{message}</p> : null}
+          </NoticeSlot>
+          {/* Both waits come and go while a code is entered, so their line stays from the first code on. */}
+          {!verified && (challenge || sendWaitSeconds > 0) ? (
+            <p className="mt-2 flex min-h-[1lh] flex-wrap gap-x-3 text-xs text-muted-foreground">
+              {sendWaitSeconds > 0 ? (
+                <span data-send-wait="">
+                  <NumericPhrase
+                    sentence={(seconds) =>
+                      t(
+                        'settings.knotportAccount.selfConfirmSendWait',
+                        'Next code request in {{seconds}} s.',
+                        { seconds }
+                      )
+                    }
+                    value={sendWaitSeconds}
+                    reserve="00"
+                  />
+                </span>
+              ) : null}
+              {challenge && confirmWaitSeconds > 0 ? (
+                <span data-confirm-wait="">
+                  <NumericPhrase
+                    sentence={(seconds) =>
+                      t(
+                        'settings.knotportAccount.selfConfirmProofWait',
+                        'Try confirming again in {{seconds}} s.',
+                        { seconds }
+                      )
+                    }
+                    value={confirmWaitSeconds}
+                    reserve="00"
+                  />
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
+        <span role="status" className="sr-only">
+          {message}
+        </span>
       </div>
     </div>
   )

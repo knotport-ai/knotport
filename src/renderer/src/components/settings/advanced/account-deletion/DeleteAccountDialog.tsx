@@ -1,6 +1,5 @@
 import type React from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { Trans } from 'react-i18next'
 import { toast } from 'sonner'
 import type { AccountDeletionPreview } from '../../../../../../shared/knotport-profiles/account-deletion'
@@ -361,12 +360,9 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
               form="knotport-delete-account-form"
               variant="destructive"
               size="sm"
+              busy={submitting}
               disabled={!canDelete}
-              aria-busy={submitting || undefined}
             >
-              {submitting ? (
-                <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-              ) : null}
               {t('settings.deleteAccount.confirmButton', 'Delete account')}
             </Button>
           ) : null}

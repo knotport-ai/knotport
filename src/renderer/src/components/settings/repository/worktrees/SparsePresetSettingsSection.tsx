@@ -8,6 +8,7 @@ import {
 } from '@/components/sparse/sparse-preset-draft'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { getSparsePresetOperationErrorMessage } from './sparse-preset-operation-error'
 import { SparsePresetInlineEditor } from '../../../sparse/SparsePresetInlineEditor'
 import type { SparsePresetDraft } from '../../../sparse/SparseCheckoutPresetDraftForm'
@@ -231,14 +232,16 @@ export function SparsePresetSettingsSection({
           </Button>
         }
       >
-        {visibleError ? (
-          <div
-            role="alert"
-            className="my-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-          >
-            {visibleError}
+        <NoticeSlot open={Boolean(visibleError)}>
+          <div className="py-3">
+            <div
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
+              {visibleError}
+            </div>
           </div>
-        ) : null}
+        </NoticeSlot>
 
         {draft?.mode === 'new' ? <div className="py-3">{draftEditor}</div> : null}
 

@@ -3,10 +3,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Activity, Bot, HardDrive, KeyRound, Palette, Terminal } from 'lucide-react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { useFixtureStep } from '../../../component-fixtures/fixture-step'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { WorkspaceCleanupCandidate } from '../../../../../shared/workspace-cleanup/workspace-cleanup'
 import { TaskPageViewToggle } from '../../task-page/board/TaskPageViewToggle'
-import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group'
@@ -28,23 +28,6 @@ function Page({ children }: { children: ReactNode }): React.JSX.Element {
       <div className="space-y-6">{children}</div>
     </div>
   )
-}
-
-/** Counts its presses, for a scene that moves on one state at a time. */
-function useStep(name: string): [number, ReactNode] {
-  const [step, setStep] = useState(0)
-  return [
-    step,
-    <Button
-      key={name}
-      size="xs"
-      variant="ghost"
-      data-step={name}
-      onClick={() => setStep((current) => current + 1)}
-    >
-      Next
-    </Button>
-  ]
 }
 
 function Segments(): React.JSX.Element {
@@ -136,8 +119,8 @@ function Segments(): React.JSX.Element {
 }
 
 function Rows(): React.JSX.Element {
-  const [errorStep, nextError] = useStep('error')
-  const [valueStep, nextValue] = useStep('value')
+  const [errorStep, nextError] = useFixtureStep('error')
+  const [valueStep, nextValue] = useFixtureStep('value')
   const failed = errorStep % 2 === 1
   return (
     <>
@@ -192,7 +175,7 @@ function savedHost(name: string): PublicKnownRuntimeEnvironment {
 const HOST_NAMES = ['Mini', 'A build machine with a name that never fits']
 
 function HostPicker(): React.JSX.Element {
-  const [step, next] = useStep('host')
+  const [step, next] = useFixtureStep('host')
   // The saved host's name arrives after the picker, then changes.
   const environments = step > 0 ? [savedHost(HOST_NAMES[(step - 1) % HOST_NAMES.length])] : []
   return (
@@ -251,7 +234,7 @@ function cleanupCandidate(index: number): WorkspaceCleanupCandidate {
 
 function Navigation(): React.JSX.Element {
   const [active, setActive] = useState('agents')
-  const [step, next] = useStep('cleanup')
+  const [step, next] = useFixtureStep('cleanup')
   useEffect(() => {
     const store = useWorkspaceCleanupRunStore
     if (step === 0) {

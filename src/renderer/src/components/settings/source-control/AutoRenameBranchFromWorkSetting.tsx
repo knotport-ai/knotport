@@ -277,17 +277,17 @@ export function AutoRenameBranchFromWorkSetting({
                     variant="secondary"
                     size="xs"
                     onClick={() => void onSavePrompt()}
-                    disabled={!branchNamePromptDirty || isSavingPrompt}
+                    busy={isSavingPrompt}
+                    busyLabel={t(
+                      'auto.components.settings.AutoRenameBranchFromWorkSetting.cfd82406dd',
+                      'Saving...'
+                    )}
+                    disabled={!branchNamePromptDirty}
                   >
-                    {isSavingPrompt
-                      ? t(
-                          'auto.components.settings.AutoRenameBranchFromWorkSetting.cfd82406dd',
-                          'Saving...'
-                        )
-                      : t(
-                          'auto.components.settings.AutoRenameBranchFromWorkSetting.ec3e0c388e',
-                          'Save'
-                        )}
+                    {t(
+                      'auto.components.settings.AutoRenameBranchFromWorkSetting.ec3e0c388e',
+                      'Save'
+                    )}
                   </Button>
                 </div>
               </div>

@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ResourceCleanupSnapshot } from '../../../../../shared/workspace-cleanup/resource-cleanup'
-import { ResourceManagerSection } from './resource-manager-section'
+import { clearAsyncCache } from '@/hooks/use-cached-async'
+import { ResourceManagerSection, resourceSnapshots } from './resource-manager-section'
 
 const resources = vi.fn<() => Promise<ResourceCleanupSnapshot>>()
 const gib = 1024 ** 3
@@ -17,6 +18,7 @@ const sample = {
 }
 beforeEach(() => {
   resources.mockReset()
+  clearAsyncCache(resourceSnapshots)
   vi.stubGlobal('api', { workspaceCleanup: { resources } })
 })
 afterEach(() => {
@@ -67,6 +69,21 @@ it('keeps empty rows visible without false alerts on a healthy host', async () =
   expect(screen.getAllByRole('button').every((button) => button.hasAttribute('disabled'))).toBe(
     true
   )
+})
+it('shows the last sizes at once on coming back, and clears nothing until they are read again', async () => {
+  resources.mockResolvedValueOnce(sample)
+  render(<ResourceManagerSection />)
+  await screen.findByText('8 GiB')
+  cleanup()
+  const read = Promise.withResolvers<ResourceCleanupSnapshot>()
+  resources.mockReturnValueOnce(read.promise)
+  render(<ResourceManagerSection />)
+  expect(screen.getByText('8 GiB')).toBeTruthy()
+  const clear = screen.getByRole('button', { name: 'Clear caches' })
+  expect(clear.hasAttribute('disabled')).toBe(true)
+  read.resolve({ ...sample, caches: { ...sample.caches, bytes: 2 * gib } })
+  await screen.findByText('2 GiB')
+  expect(clear.hasAttribute('disabled')).toBe(false)
 })
 it('offers a read-only retry when a request fails', async () => {
   resources.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(sample)

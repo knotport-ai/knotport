@@ -9,6 +9,7 @@ import { resolveProjectExecutionRuntime } from '../../../../../../shared/executi
 import { useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { WeightStableLabel } from '../../../ui/weight-stable-label'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import type { ProjectRuntimeSessionSummary } from './repository-runtime-session-summary'
@@ -66,7 +67,6 @@ export function ProjectWindowsRuntimeSetting({
   const distroOptions = getVisibleDistroOptions(selectedPreference, wslDistros)
   const runtimeSessionWarning = getRuntimeSessionWarning(runtimeSessionSummary, t)
   const hasRuntimeSessions = hasActiveRuntimeSessions(runtimeSessionSummary)
-  const hasPendingPreference = pendingPreference !== null
   const defaultRuntimeLabel = getDefaultRuntimeLabel(settings, t)
   const commitRuntimePreference = (nextPreference: LocalWindowsRuntimePreference): void => {
     setPendingPreference(null)
@@ -125,7 +125,7 @@ export function ProjectWindowsRuntimeSetting({
         alignTop
         description={getProjectRuntimeDescription(resolution, t)}
         control={
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-col items-end">
             <SettingsSegmentedControl<ProjectRuntimeSegment>
               ariaLabel={t(
                 'auto.components.settings.ProjectWindowsRuntimeSetting.projectRuntime',
@@ -156,74 +156,78 @@ export function ProjectWindowsRuntimeSetting({
                 }
               ]}
             />
-            {isWslSelected ? (
-              <Select
-                value={selectedPreference.kind === 'wsl' ? selectedPreference.distro : ''}
-                onValueChange={handleDistroChange}
-                disabled={wslCapabilitiesLoading || !wslAvailable}
-              >
-                <SelectTrigger size="sm" className="w-full min-w-52">
-                  <SelectValue
-                    placeholder={t(
-                      'auto.components.settings.ProjectWindowsRuntimeSetting.selectDistro',
-                      'Select distro'
-                    )}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {distroOptions.map((distro) => (
-                    <SelectItem key={distro} value={distro}>
-                      {distro}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
+            <NoticeSlot open={isWslSelected} className="w-full">
+              <div className="pt-2">
+                <Select
+                  value={selectedPreference.kind === 'wsl' ? selectedPreference.distro : ''}
+                  onValueChange={handleDistroChange}
+                  disabled={wslCapabilitiesLoading || !wslAvailable}
+                >
+                  <SelectTrigger size="sm" className="w-full min-w-52">
+                    <SelectValue
+                      placeholder={t(
+                        'auto.components.settings.ProjectWindowsRuntimeSetting.selectDistro',
+                        'Select distro'
+                      )}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {distroOptions.map((distro) => (
+                      <SelectItem key={distro} value={distro}>
+                        {distro}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </NoticeSlot>
           </div>
         }
       />
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'auto.components.settings.ProjectWindowsRuntimeSetting.runtimeChangeHelp',
-          'Runtime changes apply to new terminals, agent checks, and skill discovery for this project. Existing terminals keep their current runtime.'
-        )}
-      </p>
-      {runtimeSessionWarning ? (
-        <p className="text-xs text-muted-foreground">{runtimeSessionWarning}</p>
-      ) : null}
-      {hasPendingPreference ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <p className="mr-auto text-xs text-muted-foreground">
-            {t(
-              'auto.components.settings.ProjectWindowsRuntimeSetting.pendingRuntimeChange',
-              'Runtime change pending. New project work will use the selected runtime after you apply.'
-            )}
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setPendingPreference(null)}
-          >
-            {t('auto.components.settings.ProjectWindowsRuntimeSetting.cancel', 'Cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={() => {
-              if (pendingPreference) {
-                commitRuntimePreference(pendingPreference)
-              }
-            }}
-          >
-            {t(
-              'auto.components.settings.ProjectWindowsRuntimeSetting.applyRuntimeChange',
-              'Apply runtime change'
-            )}
-          </Button>
-        </div>
-      ) : null}
+      <div>
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'auto.components.settings.ProjectWindowsRuntimeSetting.runtimeChangeHelp',
+            'Runtime changes apply to new terminals, agent checks, and skill discovery for this project. Existing terminals keep their current runtime.'
+          )}
+        </p>
+        <NoticeSlot open={runtimeSessionWarning !== null}>
+          <p className="pt-3 text-xs text-muted-foreground">{runtimeSessionWarning}</p>
+        </NoticeSlot>
+        <NoticeSlot open={pendingPreference !== null}>
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
+            <p className="mr-auto text-xs text-muted-foreground">
+              {t(
+                'auto.components.settings.ProjectWindowsRuntimeSetting.pendingRuntimeChange',
+                'Runtime change pending. New project work will use the selected runtime after you apply.'
+              )}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setPendingPreference(null)}
+            >
+              {t('auto.components.settings.ProjectWindowsRuntimeSetting.cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => {
+                if (pendingPreference) {
+                  commitRuntimePreference(pendingPreference)
+                }
+              }}
+            >
+              {t(
+                'auto.components.settings.ProjectWindowsRuntimeSetting.applyRuntimeChange',
+                'Apply runtime change'
+              )}
+            </Button>
+          </div>
+        </NoticeSlot>
+      </div>
     </section>
   )
 }

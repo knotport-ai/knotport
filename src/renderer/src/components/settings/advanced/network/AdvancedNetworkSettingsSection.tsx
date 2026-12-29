@@ -13,6 +13,7 @@ import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
 import { Collapse } from '../../../ui/collapse'
 import { Collapsible, CollapsibleTrigger } from '../../../ui/collapsible'
+import { FieldHintRow } from '../../../ui/field-hint-row'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { Textarea } from '../../../ui/textarea'
@@ -312,18 +313,13 @@ export function AdvancedNetworkSettingsSection({
                 aria-invalid={httpProxyUrlError ? true : undefined}
                 variant="code"
               />
-              {httpProxyUrlError ? (
-                <p className="text-xs text-destructive">
-                  {proxyUrlErrorText(httpProxyUrlError, t)}
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.AdvancedNetworkSettingsSection.0adfce9fa7',
-                    'Supports http, https, socks, socks4, and socks5 URLs.'
-                  )}
-                </p>
-              )}
+              <FieldHintRow
+                error={httpProxyUrlError ? proxyUrlErrorText(httpProxyUrlError, t) : undefined}
+                description={t(
+                  'auto.components.settings.AdvancedNetworkSettingsSection.0adfce9fa7',
+                  'Supports http, https, socks, socks4, and socks5 URLs.'
+                )}
+              />
             </div>
 
             <div className="space-y-2">

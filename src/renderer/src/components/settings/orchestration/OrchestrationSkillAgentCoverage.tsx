@@ -20,6 +20,7 @@ import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 
 type AgentCoverageStatus = OrchestrationSkillAgentStatus & { needsAttention?: boolean }
 
@@ -86,16 +87,28 @@ export function AgentCoverageChip({ status }: { status: AgentCoverageStatus }): 
     <span className="flex min-w-0 items-center gap-2 text-xs">
       <AgentIcon agent={status.agent} size={14} />
       <span className="min-w-0 flex-1 truncate text-foreground">{status.label}</span>
-      <StatusBadge
+      <SwapLabel
+        active={status.needsAttention ? 'attention' : status.installed ? 'ready' : 'missing'}
+        align="end"
         className="shrink-0"
-        tone={status.needsAttention ? 'warning' : status.installed ? 'success' : 'neutral'}
-      >
-        {status.needsAttention
-          ? t('auto.components.skills.skillPlanOpCopy.needsAttention', 'Needs attention')
-          : status.installed
-            ? t('auto.components.settings.OrchestrationSkillAgentCoverage.1e8f8d8fae', 'Ready')
-            : t('auto.components.settings.OrchestrationSkillAgentCoverage.ffe13e36fb', 'Missing')}
-      </StatusBadge>
+        options={{
+          attention: (
+            <StatusBadge tone="warning">
+              {t('auto.components.skills.skillPlanOpCopy.needsAttention', 'Needs attention')}
+            </StatusBadge>
+          ),
+          ready: (
+            <StatusBadge tone="success">
+              {t('auto.components.settings.OrchestrationSkillAgentCoverage.1e8f8d8fae', 'Ready')}
+            </StatusBadge>
+          ),
+          missing: (
+            <StatusBadge>
+              {t('auto.components.settings.OrchestrationSkillAgentCoverage.ffe13e36fb', 'Missing')}
+            </StatusBadge>
+          )
+        }}
+      />
     </span>
   )
 }

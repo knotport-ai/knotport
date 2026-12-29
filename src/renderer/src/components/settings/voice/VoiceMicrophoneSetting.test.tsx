@@ -1,0 +1,130 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearAsyncCache } from '@/hooks/use-cached-async'
+import { getDefaultVoiceSettings } from '../../../../../shared/knotport-profiles/constants'
+import { microphoneDeviceScans } from './use-voice-microphone-devices'
+import { VoiceMicrophoneSetting } from './VoiceMicrophoneSetting'
+
+type Scan = { find: (...labels: string[]) => Promise<void>; fail: (error: Error) => Promise<void> }
+const scans: Scan[] = []
+const settle = (): Promise<void> => act(async () => {})
+const getUserMedia = vi.fn(() => Promise.reject(new DOMException('No', 'NotAllowedError')))
+const mediaDevices = {
+  enumerateDevices: () =>
+    new Promise((resolve, reject) =>
+      scans.push({
+        find: async (...labels) => {
+          resolve(labels.map((label) => ({ kind: 'audioinput', deviceId: label, label })))
+          await settle()
+        },
+        fail: async (error) => {
+          reject(error)
+          await settle()
+        }
+      })
+    ),
+  getUserMedia,
+  addEventListener: () => {},
+  removeEventListener: () => {}
+}
+
+const REQUEST = 'Allow microphone access to list input devices.'
+
+function visit(): void {
+  cleanup()
+  render(
+    <VoiceMicrophoneSetting
+      voiceSettings={getDefaultVoiceSettings()}
+      onUpdateVoiceSettings={() => {}}
+    />
+  )
+}
+/** The request as someone sees it: held space for it is there, but not shown or reachable. */
+const request = (): HTMLElement | null => screen.queryByRole('button', { name: 'Allow access' })
+const heldSpace = (): HTMLElement | null =>
+  screen.queryByText(REQUEST)?.closest<HTMLElement>('[inert]') ?? null
+const picker = (): HTMLElement => screen.getByRole('combobox', { name: 'Microphone' })
+
+beforeEach(() => {
+  scans.length = 0
+  window.localStorage.clear()
+  clearAsyncCache(microphoneDeviceScans)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+  )
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: mediaDevices })
+})
+
+afterEach(() => {
+  cleanup()
+  Reflect.deleteProperty(navigator, 'mediaDevices')
+  vi.unstubAllGlobals()
+})
+
+describe('asking for access to the microphone', () => {
+  it('waits for this visit to look, whatever the last one found', async () => {
+    visit()
+    await scans[0].find()
+    expect(request()).toBeTruthy()
+
+    // Granted in the system settings since. Only the space is there until the new scan answers.
+    visit()
+    expect(request()).toBeNull()
+    expect(heldSpace()?.className).toContain('invisible')
+    await scans[1].find('Built-in')
+    expect(request()).toBeNull()
+    expect(screen.queryByText(REQUEST)).toBeNull()
+  })
+
+  it('comes back when this visit finds nothing either', async () => {
+    visit()
+    await scans[0].find()
+    visit()
+    await scans[1].find()
+    expect(request()).toBeTruthy()
+    expect(screen.getByText(REQUEST)).toBeTruthy()
+  })
+})
+
+describe('a scan that fails', () => {
+  it('is said to have failed, not to have found nothing, and can be tried again', async () => {
+    visit()
+    await scans[0].fail(new Error('Audio service stopped.'))
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Could not open the microphone. Audio service stopped.'
+    )
+    expect(request()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(getUserMedia).not.toHaveBeenCalled()
+    await scans[1].find('Built-in')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('forgets no microphone found before', async () => {
+    visit()
+    await scans[0].find('Built-in', 'Desk')
+    visit()
+    await scans[1].fail(new Error('Audio service stopped.'))
+    fireEvent.click(picker())
+    expect(screen.getByRole('option', { name: 'Desk' })).toBeTruthy()
+    // Nor does the next visit take the failure for an empty list.
+    visit()
+    expect(heldSpace()?.className).toContain('invisible')
+    await scans.at(-1)?.find('Built-in', 'Desk')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says so where there is no way to look at all', async () => {
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+    visit()
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe('Could not open the microphone.')
+    expect(request()).toBeNull()
+  })
+})

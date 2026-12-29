@@ -8,7 +8,6 @@ import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-ru
 import type { UpdateCheckOptions } from '../../../../../../shared/updater/update-status-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { duplicatePairedServerNames } from '@/lib/workspace/ownership/duplicate-paired-servers'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import { migrationPhaseLabel } from '../managed-servers/managed-server-copy'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
@@ -154,10 +153,10 @@ export function RuntimeServerList({
               type="button"
               size="xs"
               variant="ghost"
+              busy={resumingId === row.migrationId}
               disabled={resumingId !== null}
               onClick={() => void resume(row)}
             >
-              {resumingId === row.migrationId ? <LoadingSpinner className="size-3" /> : null}
               {t('auto.components.settings.managedServers.pending.resume', 'Resume')}
             </Button>
           }

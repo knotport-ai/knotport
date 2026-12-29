@@ -137,6 +137,50 @@ describe('useCachedAsync', () => {
     expect([one.result.current.data, two.result.current.data]).toEqual(['shared', 'shared'])
   })
 
+  it('rechecks without a sign of it, and leaves a failure to whoever asked', async () => {
+    const cache = createAsyncCache<string>()
+    const { fetcher, answer, fail } = heldFetcher<string>()
+    const { result } = renderHook(() => useCachedAsync(cache, HOST, fetcher))
+    await answer(0, 'first')
+    const failed = result.current.recheck()
+    const caught = expect(failed).rejects.toThrow('away')
+    expect(result.current.refreshing).toBe(false)
+    await fail(1, new Error('away'))
+    await caught
+    expect(result.current).toMatchObject({ data: 'first', error: null })
+    act(() => void result.current.recheck())
+    await answer(2, 'second')
+    expect(result.current.data).toBe('second')
+  })
+
+  it('drops a recheck that a newer load has overtaken, whichever answers last', async () => {
+    const cache = createAsyncCache<string>()
+    const { fetcher, answer, fail } = heldFetcher<string>()
+    const { result } = renderHook(() => useCachedAsync(cache, HOST, fetcher))
+    await answer(0, 'first')
+    const slow = result.current.recheck()
+    const failing = result.current.recheck()
+    act(() => void result.current.recheck())
+    await answer(3, 'newest')
+    await answer(1, 'old')
+    await fail(2, new Error('away'))
+    await expect(slow).resolves.toBeUndefined()
+    await expect(failing).resolves.toBeUndefined()
+    expect(result.current.data).toBe('newest')
+  })
+
+  it('does not wait for a recheck on a new visit, which would never hear of its failure', async () => {
+    const cache = createAsyncCache<string>()
+    const { fetcher, answer } = heldFetcher<string>()
+    const first = renderHook(() => useCachedAsync(cache, HOST, fetcher))
+    await answer(0, 'first')
+    act(() => void first.result.current.recheck())
+    const second = renderHook(() => useCachedAsync(cache, HOST, fetcher))
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    await answer(2, 'second')
+    expect(second.result.current).toMatchObject({ data: 'second', upToDate: true })
+  })
+
   it('waits while disabled', async () => {
     const cache = createAsyncCache<string>()
     const { fetcher } = heldFetcher<string>()

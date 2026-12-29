@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
@@ -15,6 +17,8 @@ import {
   type WorkspaceCleanupRules
 } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { serializeWorkspaceCleanupRulesForHost } from './use-workspace-cleanup-host-rules'
+import { matchedRules } from './workspace-cleanup-preview-matches'
+import type { WorkspaceCleanupRuleKey } from './workspace-cleanup-rule-keys'
 import type {
   WorkspaceCleanupPreview,
   WorkspaceCleanupReport
@@ -31,6 +35,15 @@ export type WorkspaceCleanupHostReport =
   /** `readAt` is when the report was read; relative times are shown as of then. */
   | { state: 'ready'; report: WorkspaceCleanupReport; readAt: number }
 
+const LOADING: WorkspaceCleanupHostReport = { state: 'loading' }
+
+export const hostReports = createAsyncCache<WorkspaceCleanupHostReport>()
+/** What each host's rules matched when last asked. Workspaces come and go, so it only holds space. */
+export const lastPreviews = createAsyncCache<WorkspaceCleanupPreview | null>()
+
+/** Whether `preview` speaks for the workspaces as they are now. `idle`: no rule is on to match any. */
+export type WorkspaceCleanupPreviewStatus = 'idle' | 'checking' | 'verified' | 'failed'
+
 /** What the selected host's runner did and would do now; refreshed when it finishes a run. */
 export function useWorkspaceCleanupHostActivity(
   owner: RuntimeClientTarget,
@@ -38,10 +51,20 @@ export function useWorkspaceCleanupHostActivity(
   supportsBotWorkspaces = true
 ): {
   hostReport: WorkspaceCleanupHostReport
-  /** What the host's current rules match now; null until read or while no rule is on. */
+  /** What the host's current rules match now: read in this visit, or null. */
   preview: WorkspaceCleanupPreview | null
-  cleaningUp: boolean
-  cleanUpNow: () => Promise<void>
+  previewStatus: WorkspaceCleanupPreviewStatus
+  /**
+   * While `checking`: the rules that matched something last time, to hold their lines' space. What they
+   * matched may be long gone, so it is not handed out.
+   */
+  awaitingRules: ReadonlySet<WorkspaceCleanupRuleKey> | undefined
+  /** Asks the host again. Rejects when it cannot say; `previewStatus` tells the page either way. */
+  readPreview: () => Promise<WorkspaceCleanupPreview>
+  /** Checks again after a failure. */
+  retryPreview: () => void
+  /** Has the host apply its rules now, and says so when it could not. */
+  runRules: () => Promise<void>
   previewRules: (rules: WorkspaceCleanupRules) => Promise<WorkspaceCleanupPreview>
   /** Makes a preview of rules that were just saved the page's matches, instead of scanning them again. */
   adoptPreview: (rules: WorkspaceCleanupRules, preview: WorkspaceCleanupPreview) => void
@@ -51,18 +74,18 @@ export function useWorkspaceCleanupHostActivity(
   const ownerKey = environmentId ?? 'local'
   const rulesKey = rules ? JSON.stringify(rules) : null
   const anyRuleOn = rules ? hasEnabledWorkspaceCleanupRule(rules) : false
-  const [reportState, setReportState] = useState<{
-    ownerKey: string
-    hostReport: WorkspaceCleanupHostReport
-  } | null>(null)
-  // Keyed by the rules it evaluated, so a rule change never shows the old rules' matches.
-  const [previewState, setPreviewState] = useState<{
+  const [hostReport, setHostReport] = useCachedState(hostReports, { host: ownerKey }, LOADING)
+  const [lastPreview, setLastPreview] = useCachedState(lastPreviews, { host: ownerKey }, null)
+  // What the host last answered in this visit, and to which question; no preview when it could not say.
+  const [answer, setAnswer] = useState<{
     ownerKey: string
     rulesKey: string
     revision: number
-    preview: WorkspaceCleanupPreview
+    preview: WorkspaceCleanupPreview | null
   } | null>(null)
-  const [cleaningUp, setCleaningUp] = useState(false)
+  // Only the latest question's answer counts: an older one can come back last with what is now gone.
+  const asked = useRef(0)
+  const mountedRef = useMountedRef()
   const [revision, setRevision] = useState(0)
 
   useEffect(
@@ -87,17 +110,16 @@ export function useWorkspaceCleanupHostActivity(
     }).then(
       (report) => {
         if (current) {
-          setReportState({ ownerKey, hostReport: { state: 'ready', report, readAt: Date.now() } })
+          setHostReport({ state: 'ready', report, readAt: Date.now() })
         }
       },
       (error: unknown) => {
         if (current) {
-          setReportState({
-            ownerKey,
-            hostReport: hasRuntimeRpcErrorCode(error, 'method_not_found')
+          setHostReport(
+            hasRuntimeRpcErrorCode(error, 'method_not_found')
               ? { state: 'unsupported' }
               : { state: 'error', message: errorMessage(error) }
-          })
+          )
         }
       }
     )
@@ -105,41 +127,61 @@ export function useWorkspaceCleanupHostActivity(
       current = false
     }
     // A rule change reschedules the next run, so the report is read again with the rules.
-  }, [environmentId, ownerKey, rulesKey, revision])
+  }, [environmentId, rulesKey, revision, setHostReport])
 
-  const previewIsCurrent =
-    previewState?.ownerKey === ownerKey &&
-    previewState.rulesKey === rulesKey &&
-    previewState.revision === revision
-  useEffect(() => {
-    // A rule change already previewed its rules before saving them.
-    if (!anyRuleOn || !rulesKey || previewIsCurrent) {
-      return
-    }
-    let current = true
-    const target = runtimeTargetForOwnerEnvironment(environmentId)
-    void callRuntimeRpc<WorkspaceCleanupPreview>(
-      target,
-      'workspaceCleanup.preview',
-      {},
-      {
-        timeoutMs: EVALUATE_TIMEOUT_MS
+  const current =
+    answer?.ownerKey === ownerKey && answer.rulesKey === rulesKey && answer.revision === revision
+      ? answer
+      : null
+  const previewStatus: WorkspaceCleanupPreviewStatus = !anyRuleOn
+    ? 'idle'
+    : !current
+      ? 'checking'
+      : current.preview
+        ? 'verified'
+        : 'failed'
+
+  const awaitingRules = useMemo(
+    () => (previewStatus === 'checking' ? matchedRules(lastPreview) : undefined),
+    [previewStatus, lastPreview]
+  )
+
+  const readPreview = useCallback(async (): Promise<WorkspaceCleanupPreview> => {
+    const question = ++asked.current
+    const record = (preview: WorkspaceCleanupPreview | null): void => {
+      if (!rulesKey || !mountedRef.current || question !== asked.current) {
+        return
       }
-    ).then(
-      (preview) => {
-        if (current) {
-          setPreviewState({ ownerKey, rulesKey, revision, preview })
-        }
-      },
-      (error: unknown) => console.warn('[workspace-cleanup] preview failed', error)
-    )
-    return () => {
-      current = false
+      setAnswer({ ownerKey, rulesKey, revision, preview })
+      if (preview) {
+        setLastPreview(preview)
+      }
     }
-  }, [anyRuleOn, environmentId, ownerKey, rulesKey, revision, previewIsCurrent])
+    try {
+      const preview = await callRuntimeRpc<WorkspaceCleanupPreview>(
+        runtimeTargetForOwnerEnvironment(environmentId),
+        'workspaceCleanup.preview',
+        {},
+        { timeoutMs: EVALUATE_TIMEOUT_MS }
+      )
+      record(preview)
+      return preview
+    } catch (error) {
+      console.warn('[workspace-cleanup] preview failed', error)
+      record(null)
+      throw error
+    }
+  }, [environmentId, mountedRef, ownerKey, rulesKey, revision, setLastPreview])
 
-  const cleanUpNow = useCallback(async () => {
-    setCleaningUp(true)
+  // A rule change already previewed its rules before saving them.
+  useEffect(() => {
+    if (previewStatus === 'checking') {
+      // The page shows the failure and offers to try again.
+      void readPreview().catch(() => undefined)
+    }
+  }, [previewStatus, readPreview])
+
+  const runRules = useCallback(async () => {
     try {
       await callRuntimeRpc(
         owner,
@@ -155,7 +197,6 @@ export function useWorkspaceCleanupHostActivity(
       })
     }
     // The host's finished-run event refreshes the report and the matches.
-    setCleaningUp(false)
   }, [owner, t])
 
   const previewRules = useCallback(
@@ -170,15 +211,18 @@ export function useWorkspaceCleanupHostActivity(
   )
 
   return {
-    hostReport: reportState?.ownerKey === ownerKey ? reportState.hostReport : { state: 'loading' },
-    preview:
-      anyRuleOn && previewState?.ownerKey === ownerKey && previewState.rulesKey === rulesKey
-        ? previewState.preview
-        : null,
-    cleaningUp,
-    cleanUpNow,
+    hostReport,
+    preview: anyRuleOn && current ? current.preview : null,
+    previewStatus,
+    awaitingRules,
+    readPreview,
+    retryPreview: () => setAnswer(null),
+    runRules,
     previewRules,
-    adoptPreview: (savedRules, preview) =>
-      setPreviewState({ ownerKey, rulesKey: JSON.stringify(savedRules), revision, preview })
+    adoptPreview: (savedRules, preview) => {
+      asked.current += 1
+      setAnswer({ ownerKey, rulesKey: JSON.stringify(savedRules), revision, preview })
+      setLastPreview(preview)
+    }
   }
 }

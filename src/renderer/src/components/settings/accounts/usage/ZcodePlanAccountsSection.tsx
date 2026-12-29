@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
-import { ExternalLink, Loader2, Lock, LockOpen, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -11,7 +11,6 @@ import {
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import { useNow } from '../../../../lib/window-activity/use-now'
-import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
@@ -19,6 +18,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { collectZcodeUsageWindows, ZcodeUsageWindowView } from './zcode-plan-usage-windows'
 import { useZcodePlanCredentials } from './use-zcode-plan-credentials'
+import {
+  ForgetCredentialButton,
+  SaveCredentialLabel,
+  SavedCredentialBadge
+} from './usage-credential-controls'
 import { ZcodeCliSetupSection } from '../../agents/launch/ZcodeCliSetupSection'
 import { UnsealedCredentialNotice } from '../../../provider-accounts/UnsealedCredentialNotice'
 import {
@@ -220,15 +224,11 @@ export function ZcodePlanAccountsSection({
             <Button
               variant="outline"
               size="xs"
-              disabled={refreshing}
+              busy={refreshing}
               onClick={() => void handleRefreshUsage()}
               className="shrink-0"
             >
-              {refreshing ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <RefreshCw className="size-3" />
-              )}
+              <RefreshCw className="size-3" />
               {t('auto.components.settings.ZcodePlanAccountsSection.refreshUsage', 'Refresh usage')}
             </Button>
           ) : null}
@@ -290,12 +290,14 @@ export function ZcodePlanAccountsSection({
                 {t('auto.components.settings.ZcodePlanAccountsSection.keyTitle', 'API key')}
               </Label>
               {!detailsUnavailable ? (
-                <Badge variant={apiKeyConfigured ? 'secondary' : 'outline'}>
-                  {apiKeyConfigured ? <Lock className="size-3" /> : <LockOpen className="size-3" />}
-                  {apiKeyConfigured
-                    ? t('auto.components.settings.ZcodePlanAccountsSection.saved', 'Saved')
-                    : t('auto.components.settings.ZcodePlanAccountsSection.notSaved', 'Not saved')}
-                </Badge>
+                <SavedCredentialBadge
+                  saved={apiKeyConfigured}
+                  savedLabel={t('auto.components.settings.ZcodePlanAccountsSection.saved', 'Saved')}
+                  missingLabel={t(
+                    'auto.components.settings.ZcodePlanAccountsSection.notSaved',
+                    'Not saved'
+                  )}
+                />
               ) : null}
             </div>
           </div>
@@ -323,29 +325,31 @@ export function ZcodePlanAccountsSection({
               spellCheck={false}
               className="flex-1"
             />
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={() => void saveApiKey()}
-              disabled={credentialBusy || !keyEditable || !apiKeyDraft.trim()}
-              className="shrink-0"
-            >
-              {credentialBusy ? <Loader2 className="size-3 animate-spin" /> : null}
-              {apiKeyConfigured
-                ? t('auto.components.settings.ZcodePlanAccountsSection.replace', 'Replace')
-                : t('auto.components.settings.ZcodePlanAccountsSection.save', 'Save')}
-            </Button>
-            {apiKeyConfigured ? (
+            <div className="flex shrink-0">
               <Button
-                variant="ghost"
+                variant="outline"
                 size="xs"
+                onClick={() => void saveApiKey()}
+                busy={credentialBusy}
+                disabled={!keyEditable || !apiKeyDraft.trim()}
+              >
+                <SaveCredentialLabel
+                  saved={apiKeyConfigured}
+                  saveLabel={t('auto.components.settings.ZcodePlanAccountsSection.save', 'Save')}
+                  replaceLabel={t(
+                    'auto.components.settings.ZcodePlanAccountsSection.replace',
+                    'Replace'
+                  )}
+                />
+              </Button>
+              <ForgetCredentialButton
+                present={apiKeyConfigured}
                 onClick={() => void clearApiKey()}
                 disabled={credentialBusy || !credentialEditable}
-                className="shrink-0"
               >
                 {t('auto.components.settings.ZcodePlanAccountsSection.forgetKey', 'Forget key')}
-              </Button>
-            ) : null}
+              </ForgetCredentialButton>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             {t(

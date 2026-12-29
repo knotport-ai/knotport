@@ -589,7 +589,6 @@ src/components/settings/repository/identity/RepositoryIconColorSection.tsx ring-
 src/components/settings/repository/identity/RepositoryIconColorSection.tsx ring-2 80470db5ff01
 src/components/settings/repository/identity/RepositoryIconEmojiPicker.tsx border 10ec1851066c
 src/components/settings/repository/project/ProjectMemberCard.tsx border 8490b61cae7e
-src/components/settings/repository/worktrees/SparsePresetSettingsSection.tsx border f71f04cfc06e
 src/components/settings/repository/worktrees/WorktreeSymlinksSection.tsx border 2c03dcf23e3b
 src/components/settings/repository/worktrees/sparse-preset-directory-preview.tsx border b21dcdcf309f
 src/components/settings/repository/worktrees/sparse-preset-directory-preview.tsx border e07e5e059d04
@@ -627,7 +626,6 @@ src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 42b
 src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 7322b29cf741
 src/components/settings/virtual-machines/runtimes/EphemeralVmCleanupStopDialog.tsx border 904121ba24e1
 src/components/settings/virtual-machines/runtimes/EphemeralVmRuntimesSection.tsx border f608b83323c7
-src/components/settings/voice/VoiceMicrophoneTestPanel.tsx border 099553a1a573
 src/components/settings/workspace-cleanup/workspace-cleanup-rule-change-dialog.tsx border 8c779aa8803a
 src/components/settings/wsl/hosts/WslHostsSection.tsx border b67f9db6f57e
 src/components/setup-guide/QuickTipsTour.tsx border 656e8801bbe9

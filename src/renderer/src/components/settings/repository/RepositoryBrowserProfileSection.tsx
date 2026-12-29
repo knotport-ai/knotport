@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
@@ -95,8 +96,8 @@ export function RepositoryBrowserProfileSection({
         <div className="text-sm font-semibold">{entry.title}</div>
         <p className="text-xs text-muted-foreground">{entry.description}</p>
       </div>
-      <div className="space-y-1.5">
-        <span id={selectLabelId} className="text-xs text-muted-foreground">
+      <div>
+        <span id={selectLabelId} className="block pb-1.5 text-xs text-muted-foreground">
           {t('components.RepositoryBrowserProfileSection.selectLabel', 'Profile for new tabs')}
         </span>
         <Select
@@ -142,23 +143,23 @@ export function RepositoryBrowserProfileSection({
             ))}
           </SelectContent>
         </Select>
+        <NoticeSlot open={pickMissing}>
+          <p className="pt-1.5 text-xs text-muted-foreground">
+            {t(
+              'components.RepositoryBrowserProfileSection.deleted',
+              'The profile picked for this project was deleted, so new tabs follow the Browser setting.'
+            )}
+          </p>
+        </NoticeSlot>
+        <NoticeSlot open={saveFailed}>
+          <p role="alert" className="pt-1.5 text-xs text-destructive">
+            {t(
+              'components.RepositoryBrowserProfileSection.saveFailed',
+              "Couldn't save the browser profile. The Knotport on this project's host may need an update."
+            )}
+          </p>
+        </NoticeSlot>
       </div>
-      {pickMissing ? (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'components.RepositoryBrowserProfileSection.deleted',
-            'The profile picked for this project was deleted, so new tabs follow the Browser setting.'
-          )}
-        </p>
-      ) : null}
-      {saveFailed ? (
-        <p className="text-xs text-destructive">
-          {t(
-            'components.RepositoryBrowserProfileSection.saveFailed',
-            "Couldn't save the browser profile. The Knotport on this project's host may need an update."
-          )}
-        </p>
-      ) : null}
     </SearchableSetting>
   )
 }

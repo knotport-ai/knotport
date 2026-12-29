@@ -10,7 +10,6 @@ import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/rem
 import type { KnotportdWslDeploymentLink } from '../../../../../../shared/remote-runtime/host-catalog/wsl-host-deployment-link'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import {
   getWslHostNotConnectedLabel,
   getWslHostRowDetail,
@@ -202,10 +201,10 @@ export function WslHostRow({
             type="button"
             size="xs"
             variant="ghost"
+            busy={connectingId === environment.id}
             disabled={connectDisabled}
             onClick={() => void connect(environment.id)}
           >
-            {connectingId === environment.id ? <LoadingSpinner className="size-3" /> : null}
             {t('auto.components.settings.wslHosts.connect', 'Connect')}
           </Button>
         )

@@ -8,6 +8,7 @@ import { SettingsGroup } from '@/components/settings/section-layout/SettingsGrou
 import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -84,29 +85,31 @@ export function KnotportProfileCardSection(): React.JSX.Element {
         </div>
       }
     >
-      {editor.buildError ? (
-        <div
-          data-settings-row=""
-          data-profile-build-error=""
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs text-destructive"
-        >
-          <span className="inline-flex min-w-0 flex-1 items-start gap-1.5 break-words">
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>{editor.buildError}</span>
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={buildDisabled}
-            onClick={() => void editor.handleBuildWithAgent()}
+      <NoticeSlot open={Boolean(editor.buildError)}>
+        {editor.buildError ? (
+          <div
+            data-settings-row=""
+            data-profile-build-error=""
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs text-destructive"
           >
-            <RefreshCw className="size-3" />
-            {t('people.details.retry', 'Retry')}
-          </Button>
-        </div>
-      ) : null}
+            <span className="inline-flex min-w-0 flex-1 items-start gap-1.5 break-words">
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span>{editor.buildError}</span>
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={buildDisabled}
+              onClick={() => void editor.handleBuildWithAgent()}
+            >
+              <RefreshCw className="size-3" />
+              {t('people.details.retry', 'Retry')}
+            </Button>
+          </div>
+        ) : null}
+      </NoticeSlot>
 
       <div data-settings-row="" className="py-4">
         <LocalProfileCardPreview
@@ -130,32 +133,38 @@ export function KnotportProfileCardSection(): React.JSX.Element {
         />
       </div>
 
-      {editor.scanError ? (
-        <div data-settings-row="" className="py-3">
-          <p className="text-xs text-destructive">{editor.scanError}</p>
-        </div>
-      ) : null}
-
-      {editor.sources !== null ? (
-        <div data-settings-row="" className="space-y-3 py-4">
-          {editor.sources.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'settings.profileCard.noSourcesFound',
-                'No local agent markdown files were found in ~/.claude, ~/.codex, ~/.gemini, ~/.agents, ~/.knotport, or your known workspaces.'
-              )}
+      <NoticeSlot open={Boolean(editor.scanError)}>
+        {editor.scanError ? (
+          <div data-settings-row="" className="py-3">
+            <p role="alert" className="text-xs text-destructive">
+              {editor.scanError}
             </p>
-          ) : (
-            <LocalAgentMarkdownSourcesList
-              sources={editor.sources}
-              selectedIds={editor.selectedIds}
-              onToggle={editor.toggleSource}
-              onSelectAll={editor.selectAllSources}
-              onClearSelection={editor.clearSelectedSources}
-            />
-          )}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
+      </NoticeSlot>
+
+      <NoticeSlot open={editor.sources !== null}>
+        {editor.sources !== null ? (
+          <div data-settings-row="" className="space-y-3 py-4">
+            {editor.sources.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'settings.profileCard.noSourcesFound',
+                  'No local agent markdown files were found in ~/.claude, ~/.codex, ~/.gemini, ~/.agents, ~/.knotport, or your known workspaces.'
+                )}
+              </p>
+            ) : (
+              <LocalAgentMarkdownSourcesList
+                sources={editor.sources}
+                selectedIds={editor.selectedIds}
+                onToggle={editor.toggleSource}
+                onSelectAll={editor.selectAllSources}
+                onClearSelection={editor.clearSelectedSources}
+              />
+            )}
+          </div>
+        ) : null}
+      </NoticeSlot>
 
       <SettingsRow
         label={t('settings.profileCard.headlineLabel', 'Headline')}

@@ -64,8 +64,7 @@ export function RuntimeEnvironmentSwitchDialog({
           <Button variant="outline" onClick={onCancel} disabled={switchingValue !== null}>
             {t('auto.components.settings.RuntimeEnvironmentsPane.af53761f31', 'Cancel')}
           </Button>
-          <Button onClick={onConfirm} disabled={switchingValue !== null}>
-            {switchingValue !== null ? <Loader2 className="animate-spin" /> : null}
+          <Button onClick={onConfirm} busy={switchingValue !== null}>
             {t('auto.components.settings.RuntimeEnvironmentsPane.d2e00809e4', 'Switch')}
           </Button>
         </DialogFooter>

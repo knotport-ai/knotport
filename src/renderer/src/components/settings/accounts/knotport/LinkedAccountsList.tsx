@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -181,11 +182,13 @@ function LinkedAccountsSourceRows({
           </div>
         </div>
       ) : null}
-      {trip?.error ? (
-        <p role="alert" className="px-2.5 pb-1 pl-9 text-xs text-destructive">
-          {trip.error}
-        </p>
-      ) : null}
+      <NoticeSlot open={Boolean(trip?.error)}>
+        {trip?.error ? (
+          <p role="alert" className="px-2.5 pb-1 pl-9 text-xs text-destructive">
+            {trip.error}
+          </p>
+        ) : null}
+      </NoticeSlot>
     </>
   )
 }

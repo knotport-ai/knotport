@@ -45,14 +45,14 @@ export function RepositorySourceControlAiActionSaveControls({
           variant="secondary"
           size="xs"
           onClick={onSave}
-          disabled={!actionDirty || isSavingAction}
+          busy={isSavingAction}
+          busyLabel={t(
+            'auto.components.settings.SourceControlAiActionRecipeDefaults.4f549a5fa8',
+            'Saving...'
+          )}
+          disabled={!actionDirty}
         >
-          {isSavingAction
-            ? t(
-                'auto.components.settings.SourceControlAiActionRecipeDefaults.4f549a5fa8',
-                'Saving...'
-              )
-            : t('auto.components.settings.SourceControlAiActionRecipeDefaults.d18d665e12', 'Save')}
+          {t('auto.components.settings.SourceControlAiActionRecipeDefaults.d18d665e12', 'Save')}
         </Button>
       </div>
     </div>

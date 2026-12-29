@@ -11,6 +11,7 @@ import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { NoticeSlot } from '../../ui/notice-slot'
 import {
   loadLocalNetworkConnectionSuccess,
   saveLocalNetworkConnectionSuccess,
@@ -154,11 +155,13 @@ export function LocalNetworkConnectionTest(): React.JSX.Element {
               'Enter a service on another device on your local network. Knotport tests the same network path used by terminal tools.'
             )}
           </p>
-          {failure && (
-            <p className="mt-1 text-xs text-destructive" role="status">
-              {failureMessage(failure, t)}
-            </p>
-          )}
+          <NoticeSlot open={failure !== null}>
+            {failure ? (
+              <p className="pt-1 text-xs text-destructive" role="status">
+                {failureMessage(failure, t)}
+              </p>
+            ) : null}
+          </NoticeSlot>
           <form className="mt-3 flex items-end gap-3" onSubmit={(event) => void submit(event)}>
             <div className="space-y-1">
               <Label htmlFor="local-network-test-host" className="text-[11px]">
@@ -190,16 +193,17 @@ export function LocalNetworkConnectionTest(): React.JSX.Element {
                 disabled={running}
               />
             </div>
-            <Button type="submit" variant="outline" disabled={running || !host || !port}>
-              {running
-                ? t(
-                    'auto.components.settings.DeveloperPermissionsPane.connectionTestRunning',
-                    'Testing...'
-                  )
-                : t(
-                    'auto.components.settings.DeveloperPermissionsPane.a162df27d5',
-                    'Test connection'
-                  )}
+            <Button
+              type="submit"
+              variant="outline"
+              busy={running}
+              busyLabel={t(
+                'auto.components.settings.DeveloperPermissionsPane.connectionTestRunning',
+                'Testing...'
+              )}
+              disabled={!host || !port}
+            >
+              {t('auto.components.settings.DeveloperPermissionsPane.a162df27d5', 'Test connection')}
             </Button>
           </form>
         </div>

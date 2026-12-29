@@ -30,6 +30,8 @@ type CacheEntry<T> = {
   pending: Promise<void> | null
   /** What the latest load was asked for; a load for an older revision doesn't answer a newer one. */
   revision: unknown
+  /** The latest load tells only its caller when it fails, so nobody else may wait for it. */
+  quiet: boolean
   /** Everyone who asked for the latest load has gone, so the next visit asks for itself. */
   abandoned: boolean
 }
@@ -54,6 +56,11 @@ type CachedAsyncResult<T> = CachedAsyncSnapshot<T> & {
   upToDate: boolean
   /** Loads again and marks `refreshing` meanwhile. Never rejects; a failure lands in `error`. */
   refresh: () => Promise<void>
+  /**
+   * Loads again without a sign of it, to follow something that changes by itself. A failure is only the
+   * caller's: it rejects, and what has loaded stays as it is. A newer load takes over like any other.
+   */
+  recheck: () => Promise<void>
   /**
    * Shows a value that came another way, such as an action's answer. A load already running is dropped,
    * as it may have read the value from before the action. An updater changes only what has loaded.
@@ -120,6 +127,7 @@ function ensureEntry<T>(cache: AsyncCache<T>, id: string): CacheEntry<T> {
     run: 0,
     pending: null,
     revision: undefined,
+    quiet: false,
     abandoned: false
   }
   cache.entries.set(id, entry)
@@ -134,15 +142,21 @@ function load<T>(
   cache: AsyncCache<T>,
   id: string,
   fetcher: (last: T | undefined) => Promise<T>,
-  { refreshing, revision }: { refreshing: boolean; revision: unknown }
+  {
+    refreshing,
+    revision,
+    quiet = false
+  }: { refreshing: boolean; revision: unknown; quiet?: boolean }
 ): Promise<void> {
   const entry = ensureEntry(cache, id)
   const run = ++entry.run
   entry.revision = revision
+  entry.quiet = quiet
   entry.abandoned = false
   publish(cache, id, entry, { ...entry.snapshot, refreshing })
   const pending = (async (): Promise<void> => {
     let next: (current: CachedAsyncSnapshot<T>) => CachedAsyncSnapshot<T>
+    let failure: { error: unknown } | null = null
     try {
       const value = await fetcher(entry.snapshot.data)
       // An equal value keeps the old object, so nothing below it renders again.
@@ -152,11 +166,19 @@ function load<T>(
           current.reads + 1
         )
     } catch (error) {
-      next = (current) => ({ ...current, error, refreshing: false })
+      failure = { error }
+      next = (current) => ({
+        ...current,
+        error: quiet && current.loaded ? current.error : error,
+        refreshing: false
+      })
     }
     if (entry.run === run) {
       entry.pending = null
       publish(cache, id, entry, next(entry.snapshot))
+      if (quiet && failure) {
+        throw failure.error
+      }
     }
   })()
   entry.pending = pending
@@ -250,12 +272,19 @@ export function useCachedAsync<T>(
     // A load another component started answers this one too, but not one left over from an earlier visit
     // or from before the revision changed.
     const entry = cache.entries.get(id)
-    if (!entry?.pending || entry.abandoned || !Object.is(entry.revision, revision)) {
+    if (!entry?.pending || entry.quiet || entry.abandoned || !Object.is(entry.revision, revision)) {
       void load(cache, id, (last) => fetchLatest(last), { refreshing: false, revision })
     }
   }, [cache, id, enabled, revision])
   const refresh = useCallback(
     () => (enabled ? load(cache, id, fetcher, { refreshing: true, revision }) : Promise.resolve()),
+    [cache, id, enabled, fetcher, revision]
+  )
+  const recheck = useCallback(
+    () =>
+      enabled
+        ? load(cache, id, fetcher, { refreshing: false, revision, quiet: true })
+        : Promise.resolve(),
     [cache, id, enabled, fetcher, revision]
   )
   const update = useCallback(
@@ -274,6 +303,7 @@ export function useCachedAsync<T>(
     loading: enabled && !snapshot.loaded && snapshot.error === null,
     upToDate: enabled && opened.id === id && snapshot.reads > opened.reads,
     refresh,
+    recheck,
     update
   }
 }

@@ -35,3 +35,31 @@ export function NumericText({
     </span>
   )
 }
+
+/** Stands in for the number while its sentence is translated; no wording can contain it. */
+const NUMBER_PLACE = '\uE000'
+
+/**
+ * A translated sentence with a number that changes in place, such as "Downloading 42%". `sentence` puts
+ * whatever it is given where the number goes, so the words keep each language's own order around a slot
+ * that is always as wide as `reserve`.
+ */
+export function NumericPhrase({
+  sentence,
+  value,
+  reserve
+}: {
+  sentence: (number: string) => string
+  value: React.ReactNode
+  reserve: string
+}): React.JSX.Element {
+  const [before, after] = sentence(NUMBER_PLACE).split(NUMBER_PLACE)
+  return (
+    <>
+      {before}
+      {/* A number that ends the sentence keeps its first digit by the words and grows into the free space. */}
+      <NumericText value={value} reserve={reserve} align={after ? 'end' : 'start'} />
+      {after}
+    </>
+  )
+}

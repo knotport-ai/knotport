@@ -10,7 +10,6 @@ import type { UpdateCheckOptions } from '../../../../../../shared/updater/update
 import { getRuntimeServerProblemLine, getRuntimeServerRoute } from './runtime-server-row-meta'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
 import {
@@ -265,8 +264,7 @@ export function RuntimeServerRow({
         {t('auto.components.settings.RuntimeEnvironmentsPane.repair', 'Re-pair…')}
       </Button>
     ) : primary === 'recheck' ? (
-      <Button type="button" variant="ghost" size="xs" onClick={onRecheck} disabled={rechecking}>
-        {rechecking ? <LoadingSpinner className="size-3" /> : null}
+      <Button type="button" variant="ghost" size="xs" onClick={onRecheck} busy={rechecking}>
         {t('auto.components.settings.serverList.retry', 'Retry')}
       </Button>
     ) : primary === 'connect' || primary === 'retry' ? (
@@ -275,9 +273,9 @@ export function RuntimeServerRow({
         variant="ghost"
         size="xs"
         onClick={() => onConnect(environment)}
+        busy={connecting}
         disabled={actionBusy || row.connectionState === 'checking'}
       >
-        {connecting ? <LoadingSpinner className="size-3" /> : null}
         {primary === 'retry'
           ? t('auto.components.settings.serverList.retry', 'Retry')
           : t('auto.components.settings.RuntimeEnvironmentsPane.connect', 'Connect')}

@@ -3,6 +3,7 @@ import type React from 'react'
 import type { KnotportHooks } from '../../../../../../shared/workspace-setup/knotport-yaml-hook-types'
 import { isRecipeEnvNamePassed } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-env'
 import { Button } from '../../../ui/button'
+import { Skeleton, SkeletonLine } from '../../../ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 
@@ -49,6 +50,23 @@ export function EphemeralVmRecipeRow({
           {t('auto.components.settings.EphemeralVmRecipeRow.useInWorkspace', 'Use in workspace')}
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** A recipe still being read, in a row's own frame. */
+export function EphemeralVmRecipeRowSkeleton(): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-3 px-3 py-[9px]">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm">
+          <SkeletonLine width={144} />
+        </div>
+        <div className="text-xs">
+          <SkeletonLine width={256} />
+        </div>
+      </div>
+      <Skeleton shape="control" className="h-6 w-32 shrink-0" />
     </div>
   )
 }

@@ -9,6 +9,7 @@ import type {
 } from '../../../../../../shared/workspace-setup/knotport-yaml-hook-types'
 import type { WorkspaceHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
@@ -274,16 +275,18 @@ export function RepositoryHooksSection({
             />
           </SearchableSetting>
         ) : null}
-        {localCommandSourceNotice ? (
-          <div data-settings-row="" className="py-4">
-            <LocalCommandSourceNotice
-              notice={localCommandSourceNotice}
-              onSelectPolicy={(commandSourcePolicy) =>
-                updateHookSettingsPolicyDraft({ commandSourcePolicy })
-              }
-            />
-          </div>
-        ) : null}
+        <NoticeSlot open={Boolean(localCommandSourceNotice)}>
+          {localCommandSourceNotice ? (
+            <div data-settings-row="" className="py-4">
+              <LocalCommandSourceNotice
+                notice={localCommandSourceNotice}
+                onSelectPolicy={(commandSourcePolicy) =>
+                  updateHookSettingsPolicyDraft({ commandSourcePolicy })
+                }
+              />
+            </div>
+          ) : null}
+        </NoticeSlot>
         {gitRepo && !isFolder ? (
           <RepositoryIssueCommandRow
             repo={gitRepo}

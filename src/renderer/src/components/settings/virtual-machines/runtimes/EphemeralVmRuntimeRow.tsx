@@ -1,10 +1,11 @@
-import { AlertTriangle, Copy, Loader2, Square, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Copy, Square, Trash2, X } from 'lucide-react'
 import type { EphemeralVmRuntimeRecord } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { getEphemeralVmRecipeResultProjectRoot } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipes'
 import { useTranslate } from '@/i18n/use-translate'
 import { ephemeralVmCleanupErrorText } from '@/runtime/ephemeral-vm/ephemeral-vm-error-copy'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 
 type EphemeralVmRuntimeRowProps = {
   runtime: EphemeralVmRuntimeRecord
@@ -59,9 +60,9 @@ export function EphemeralVmRuntimeRow({
             ? getEphemeralVmRecipeResultProjectRoot(runtime.recipeResult)
             : runtime.id}
         </p>
-        {cleanupError ? (
-          <p className="mt-0.5 truncate text-xs text-destructive">{cleanupError}</p>
-        ) : null}
+        <NoticeSlot open={Boolean(cleanupError)}>
+          <p className="truncate pt-0.5 text-xs text-destructive">{cleanupError}</p>
+        </NoticeSlot>
         {isUntracked ? (
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t(
@@ -109,22 +110,15 @@ export function EphemeralVmRuntimeRow({
             size="xs"
             className="gap-1.5 text-muted-foreground hover:text-foreground"
             onClick={onStopCleanup}
-            disabled={disabled || isStopping}
-          >
-            {isStopping ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <Square className="size-3" />
+            busy={isStopping}
+            busyLabel={t(
+              'auto.components.settings.EphemeralVmRuntimesSection.stoppingCleanup',
+              'Stopping…'
             )}
-            {isStopping
-              ? t(
-                  'auto.components.settings.EphemeralVmRuntimesSection.stoppingCleanup',
-                  'Stopping…'
-                )
-              : t(
-                  'auto.components.settings.EphemeralVmRuntimesSection.stopCleanup',
-                  'Stop cleanup'
-                )}
+            disabled={disabled}
+          >
+            <Square className="size-3" />
+            {t('auto.components.settings.EphemeralVmRuntimesSection.stopCleanup', 'Stop cleanup')}
           </Button>
         ) : (
           <Button

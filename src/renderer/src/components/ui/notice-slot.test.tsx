@@ -1,11 +1,17 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { NoticeSlot } from './notice-slot'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
-it('slides, and still shows the last message while it closes', () => {
+it('slides, and still shows the last message until it has closed', () => {
+  vi.useFakeTimers()
+  // What makes the slot able to slide; without a grid to animate it closes at once.
+  render(<style>{'.knotport-collapse-mounted { display: grid }'}</style>)
   const { container, rerender } = render(<NoticeSlot open={false}>{null}</NoticeSlot>)
   expect(container.querySelector('[inert]')).not.toBeNull()
   rerender(<NoticeSlot open>Paused</NoticeSlot>)
@@ -13,6 +19,13 @@ it('slides, and still shows the last message while it closes', () => {
   // The caller drops the message together with `open`.
   rerender(<NoticeSlot open={false}>{null}</NoticeSlot>)
   expect(screen.getByText('Paused').closest('[inert]')).not.toBeNull()
+  act(() => vi.advanceTimersByTime(300))
+  expect(screen.queryByText('Paused')).toBeNull()
+})
+
+it('mounts nothing before it first opens', () => {
+  render(<NoticeSlot open={false}>Paused</NoticeSlot>)
+  expect(screen.queryByText('Paused')).toBeNull()
 })
 
 it('keeps the space of a reserved notice, out of reach until it opens', () => {

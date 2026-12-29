@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ContextConnectionStatus } from '../../../../../shared/context-adapters/types'
 
@@ -35,22 +36,39 @@ export function ConnectionStatusBadge({
   status: ContextConnectionStatus
 }): React.JSX.Element {
   const t = useTranslate()
-  const labels: Record<ContextConnectionStatus, string> = {
-    connected: t('settings.contextConnectors.status.connected', 'Connected'),
-    disconnected: t('settings.contextConnectors.status.disconnected', 'Disconnected'),
-    needs_reauth: t('settings.contextConnectors.status.needsReauth', 'Needs reconnect'),
-    syncing: t('settings.contextConnectors.status.syncing', 'Syncing'),
-    error: t('settings.contextConnectors.status.error', 'Sync error')
-  }
-  const tone =
-    status === 'connected'
-      ? 'success'
-      : status === 'needs_reauth' || status === 'error'
-        ? 'error'
-        : 'neutral'
+  // Each state's badge is laid out, so the text beside it wraps the same whichever one shows.
   return (
-    <StatusBadge tone={tone} busy={status === 'syncing'}>
-      {labels[status]}
-    </StatusBadge>
+    <SwapLabel
+      active={status}
+      align="end"
+      className="shrink-0"
+      options={{
+        connected: (
+          <StatusBadge tone="success">
+            {t('settings.contextConnectors.status.connected', 'Connected')}
+          </StatusBadge>
+        ),
+        disconnected: (
+          <StatusBadge>
+            {t('settings.contextConnectors.status.disconnected', 'Disconnected')}
+          </StatusBadge>
+        ),
+        needs_reauth: (
+          <StatusBadge tone="error">
+            {t('settings.contextConnectors.status.needsReauth', 'Needs reconnect')}
+          </StatusBadge>
+        ),
+        syncing: (
+          <StatusBadge busy={status === 'syncing'}>
+            {t('settings.contextConnectors.status.syncing', 'Syncing')}
+          </StatusBadge>
+        ),
+        error: (
+          <StatusBadge tone="error">
+            {t('settings.contextConnectors.status.error', 'Sync error')}
+          </StatusBadge>
+        )
+      }}
+    />
   )
 }

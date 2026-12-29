@@ -4,10 +4,14 @@ import { toast } from 'sonner'
 import type {
   ComputerUsePermissionId,
   ComputerUsePermissionState,
-  ComputerUsePermissionStatus
+  ComputerUsePermissionStatus,
+  ComputerUsePermissionStatusResult
 } from '../../../../../shared/computer/computer-use-permissions-types'
 import { KNOTPORT_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/knotport-profiles/knotport-cloud-team-policy'
 import { useAppStore } from '@/store/index'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
+import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
 import { computerUsePurpose } from '@/lib/computer-use-purpose'
 import { Switch } from '../../ui/switch'
@@ -22,6 +26,7 @@ import { COMPUTER_USE_SETTINGS_TARGET_ID } from './computer-use-search'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 
 function statusLabel(
   status: ComputerUsePermissionStatus | undefined,
@@ -41,6 +46,9 @@ function statusLabel(
 function statusTone(status: ComputerUsePermissionStatus | undefined): StatusBadgeTone {
   return status === 'granted' ? 'success' : 'neutral'
 }
+
+const computerUseAccess = createAsyncCache<ComputerUsePermissionStatusResult>()
+const NO_PERMISSIONS: ComputerUsePermissionState[] = []
 
 export function ComputerUsePane(): React.JSX.Element {
   const t = useTranslate()
@@ -83,16 +91,25 @@ export function ComputerUsePane(): React.JSX.Element {
 
 function ComputerUseSetup(): React.JSX.Element {
   const t = useTranslate()
-  const [platform, setPlatform] = useState<NodeJS.Platform | null>(null)
-  const [states, setStates] = useState<ComputerUsePermissionState[]>([])
-  const [loading, setLoading] = useState(true)
+  const access = useCachedAsync(computerUseAccess, { host: 'local' }, () =>
+    window.api.computerUsePermissions.getStatus()
+  )
+  useLoadFailureToast(access.error, (error) =>
+    error instanceof Error
+      ? error.message
+      : t(
+          'auto.components.settings.ComputerUsePane.2168fa5ab0',
+          'Could not load Computer Use permissions'
+        )
+  )
+  const states = access.data?.permissions ?? NO_PERMISSIONS
+  const helperUnavailableReason = access.data?.helperUnavailableReason ?? null
+  const loading = access.loading || access.refreshing
   const [pendingId, setPendingId] = useState<ComputerUsePermissionId | null>(null)
   const [resetting, setResetting] = useState(false)
-  // Permission resets invalidate older status probes.
+  // A reset answers with the new status, so nothing reads it while one runs.
   const resettingRef = useRef(false)
-  const permissionOperationSequence = useRef(0)
-  const mountedRef = useRef(true)
-  const [helperUnavailableReason, setHelperUnavailableReason] = useState<string | null>(null)
+  const mountedRef = useMountedRef()
 
   const stateById = useMemo(
     () => new Map(states.map((state) => [state.id, state.status] as const)),
@@ -150,54 +167,12 @@ function ComputerUseSetup(): React.JSX.Element {
             }
           )
 
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      permissionOperationSequence.current += 1
-    }
-  }, [])
-
+  const reload = access.refresh
   const refresh = useCallback(async (): Promise<void> => {
-    if (resettingRef.current) {
-      return
+    if (!resettingRef.current) {
+      await reload()
     }
-
-    const operationId = ++permissionOperationSequence.current
-    setLoading(true)
-    try {
-      const result = await window.api.computerUsePermissions.getStatus()
-      if (operationId !== permissionOperationSequence.current) {
-        return
-      }
-      if (!mountedRef.current) {
-        return
-      }
-      setPlatform(result.platform)
-      setStates(result.permissions)
-      setHelperUnavailableReason(result.helperUnavailableReason)
-    } catch (error) {
-      if (operationId !== permissionOperationSequence.current || !mountedRef.current) {
-        return
-      }
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : translate(
-              'auto.components.settings.ComputerUsePane.2168fa5ab0',
-              'Could not load Computer Use permissions'
-            )
-      )
-    } finally {
-      if (operationId === permissionOperationSequence.current && mountedRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  }, [reload])
 
   // Refresh after returning from System Settings instead of polling an idle pane.
   useEffect(() => {
@@ -283,44 +258,31 @@ function ComputerUseSetup(): React.JSX.Element {
     }
 
     resettingRef.current = true
-    const operationId = ++permissionOperationSequence.current
     setResetting(true)
     try {
-      const result = await window.api.computerUsePermissions.reset()
-      if (operationId !== permissionOperationSequence.current) {
-        return
+      access.update(await window.api.computerUsePermissions.reset())
+      if (mountedRef.current) {
+        toast.message(
+          t('auto.components.settings.ComputerUsePane.f189f448a3', 'Reset Computer Use access')
+        )
       }
-      if (!mountedRef.current) {
-        return
-      }
-      setPlatform(result.platform)
-      setStates(result.permissions)
-      setHelperUnavailableReason(result.helperUnavailableReason)
-      toast.message(
-        t('auto.components.settings.ComputerUsePane.f189f448a3', 'Reset Computer Use access')
-      )
     } catch (error) {
-      if (operationId !== permissionOperationSequence.current || !mountedRef.current) {
-        return
-      }
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t(
-              'auto.components.settings.ComputerUsePane.3383ea1aab',
-              'Could not reset Computer Use permissions'
-            )
-      )
-    } finally {
-      if (operationId === permissionOperationSequence.current && mountedRef.current) {
-        resettingRef.current = false
-        setResetting(false)
-        setLoading(false)
+      if (mountedRef.current) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : t(
+                'auto.components.settings.ComputerUsePane.3383ea1aab',
+                'Could not reset Computer Use permissions'
+              )
+        )
       }
     }
+    resettingRef.current = false
+    setResetting(false)
   }
 
-  const isMac = platform === null || platform === 'darwin'
+  const isMac = !access.data || access.data.platform === 'darwin'
 
   return (
     <div className="space-y-3">
@@ -380,9 +342,17 @@ function ComputerUseSetup(): React.JSX.Element {
               disabled={resetAccessDisabled}
               onClick={() => void resetAccess()}
             >
-              {resetting
-                ? t('auto.components.settings.ComputerUsePane.506f2acf7a', 'Resetting access...')
-                : t('auto.components.settings.ComputerUsePane.6b17602073', 'Reset access')}
+              <SwapLabel
+                active={resetting ? 'resetting' : 'reset'}
+                align="end"
+                options={{
+                  resetting: t(
+                    'auto.components.settings.ComputerUsePane.506f2acf7a',
+                    'Resetting access...'
+                  ),
+                  reset: t('auto.components.settings.ComputerUsePane.6b17602073', 'Reset access')
+                }}
+              />
             </SettingsTextAction>
           </div>
         </SettingsGroup>

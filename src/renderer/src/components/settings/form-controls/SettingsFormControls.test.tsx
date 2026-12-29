@@ -33,7 +33,9 @@ describe('SettingsRow', () => {
     const description = screen.getByText('Shown to others.')
     expect(description.getAttribute('aria-hidden')).toBe('true')
     expect(description.classList.contains('invisible')).toBe(true)
-    expect(description.parentElement).toBe(screen.getByRole('alert').parentElement)
+    expect(screen.getByRole('alert').closest('[data-slot="field-hint-row"]')).toBe(
+      description.parentElement
+    )
   })
 
   it('adds no empty line to a row that has neither', () => {

@@ -8,6 +8,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { Button } from '../../ui/button'
+import { FieldHintRow } from '../../ui/field-hint-row'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { Textarea } from '../../ui/textarea'
@@ -134,16 +135,19 @@ export function RepositoryFormatterSection({
               )}
             </p>
           </div>
-          {error ? (
-            <p role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" size="sm" disabled={!changed || saving}>
-            {saving
-              ? t('settings.repositoryFormatter.saving', 'Saving…')
-              : t('settings.repositoryFormatter.save', 'Save formatter')}
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button
+              type="submit"
+              size="sm"
+              busy={saving}
+              busyLabel={t('settings.repositoryFormatter.saving', 'Saving…')}
+              disabled={!changed}
+            >
+              {t('settings.repositoryFormatter.save', 'Save formatter')}
+            </Button>
+            {/* Beside the button, where two lines are already as tall as the button. */}
+            <FieldHintRow error={error ?? undefined} lines={2} className="flex-1 items-center" />
+          </div>
         </form>
       </SettingsGroup>
     </SearchableSetting>

@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useState } from 'react'
 import { normalizeNodeDistMirrorUrl } from '../../../../../../shared/node-runtime/node-dist-mirror'
+import { FieldHintRow } from '../../../ui/field-hint-row'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { useTranslate } from '@/i18n/use-translate'
@@ -69,16 +70,14 @@ export function NodeDistMirrorSettingField({
         aria-invalid={current.error ? true : undefined}
         className="font-mono text-xs"
       />
-      {current.error ? (
-        <p className="text-xs text-destructive">{current.error}</p>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.AdvancedNetworkSettingsSection.nodeDistMirrorDescription',
-            'Optional. A copy of nodejs.org/dist that Knotport uses first when it installs Node on SSH and WSL servers. Each file is still checked against the release Knotport expects.'
-          )}
-        </p>
-      )}
+      <FieldHintRow
+        lines={2}
+        error={current.error ?? undefined}
+        description={t(
+          'auto.components.settings.AdvancedNetworkSettingsSection.nodeDistMirrorDescription',
+          'Optional. A copy of nodejs.org/dist that Knotport uses first when it installs Node on SSH and WSL servers. Each file is still checked against the release Knotport expects.'
+        )}
+      />
     </div>
   )
 }

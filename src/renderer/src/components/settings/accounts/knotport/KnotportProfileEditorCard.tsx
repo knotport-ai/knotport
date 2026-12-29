@@ -9,6 +9,7 @@ import { SettingsGroup } from '@/components/settings/section-layout/SettingsGrou
 import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SwapSlot } from '@/components/ui/swap-label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AvatarDescriptor } from '../../../../../../shared/conversations/people'
@@ -118,7 +119,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
                   </StatusBadge>
                 ) : null}
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+              {/* As tall as the ID's copy button, which only comes with the profile. */}
+              <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 <span className="truncate">{email}</span>
                 {publicHandle ? (
                   <span className="inline-flex items-center gap-0.5 font-mono text-xs text-foreground/80">
@@ -289,7 +291,18 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
           tz: systemTimeZone
         })}
         control={
-          <div className="flex w-64 max-w-full items-center gap-1.5">
+          // The button waits on the left, so the field keeps the edges of the ones above it.
+          <div className="flex max-w-full items-center gap-1.5">
+            <SwapSlot present={draft.timeZone.trim() !== systemTimeZone}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => updateField('timeZone', systemTimeZone)}
+              >
+                {t('settings.knotportAccount.useLocalTz', 'Use local')}
+              </Button>
+            </SwapSlot>
             <Input
               id={fieldId('time-zone')}
               variant="code"
@@ -303,18 +316,8 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
                   void handleSave()
                 }
               }}
-              className="min-w-0 flex-1"
+              className="w-64 min-w-0"
             />
-            {draft.timeZone.trim() !== systemTimeZone ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => updateField('timeZone', systemTimeZone)}
-              >
-                {t('settings.knotportAccount.useLocalTz', 'Use local')}
-              </Button>
-            ) : null}
           </div>
         }
       />

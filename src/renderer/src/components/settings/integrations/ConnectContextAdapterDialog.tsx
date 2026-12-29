@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ExternalLink, Eye, EyeOff, KeyRound, LoaderCircle, Plug } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, KeyRound, Plug } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,6 +12,7 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ContextConnectorId } from '../../../../../shared/context-adapters/types'
 
@@ -228,7 +229,7 @@ export function ConnectContextAdapterDialog({
         </DialogHeader>
 
         {oauthAvailable && onStartOAuth ? (
-          <div className="space-y-2 rounded-md bg-surface-inner p-3">
+          <div className="rounded-md bg-surface-inner p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-medium text-foreground">
@@ -245,33 +246,32 @@ export function ConnectContextAdapterDialog({
                 type="button"
                 variant="default"
                 size="xs"
+                busy={startingOAuth}
                 disabled={isBusy}
                 onClick={() => onStartOAuth(connectorId)}
               >
-                {startingOAuth ? (
-                  <LoaderCircle className="size-3 animate-spin" />
-                ) : (
-                  <ExternalLink className="size-3" />
-                )}
+                <ExternalLink className="size-3" />
                 {t('settings.contextConnectors.dialog.signInWithGoogle', 'Sign in with Google')}
               </Button>
             </div>
-            {oauthNotice ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
-                <p className="text-xs text-muted-foreground">{oauthNotice}</p>
-                {onRetryAutoConnect ? (
-                  <Button
-                    type="button"
-                    variant="secondary-pill"
-                    size="xs"
-                    disabled={isBusy}
-                    onClick={() => onRetryAutoConnect(connectorId)}
-                  >
-                    {t('settings.contextConnectors.dialog.finishSignIn', 'Complete connection')}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
+            <NoticeSlot open={Boolean(oauthNotice)}>
+              {oauthNotice ? (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+                  <p className="text-xs text-muted-foreground">{oauthNotice}</p>
+                  {onRetryAutoConnect ? (
+                    <Button
+                      type="button"
+                      variant="secondary-pill"
+                      size="xs"
+                      disabled={isBusy}
+                      onClick={() => onRetryAutoConnect(connectorId)}
+                    >
+                      {t('settings.contextConnectors.dialog.finishSignIn', 'Complete connection')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </NoticeSlot>
           </div>
         ) : null}
 
@@ -333,34 +333,42 @@ export function ConnectContextAdapterDialog({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <Label htmlFor="context-connector-account-label" variant="dialog-field">
-              {t('settings.contextConnectors.dialog.accountLabel', 'Account label (optional)')}
-            </Label>
-            <Input
-              id="context-connector-account-label"
-              type="text"
-              autoComplete="off"
-              placeholder={copy.accountLabelPlaceholder}
-              value={accountLabel}
-              disabled={isBusy}
-              onChange={(event) => setAccountLabel(event.target.value)}
-            />
-          </div>
+          <div>
+            <div className="space-y-1.5">
+              <Label htmlFor="context-connector-account-label" variant="dialog-field">
+                {t('settings.contextConnectors.dialog.accountLabel', 'Account label (optional)')}
+              </Label>
+              <Input
+                id="context-connector-account-label"
+                type="text"
+                autoComplete="off"
+                placeholder={copy.accountLabelPlaceholder}
+                value={accountLabel}
+                disabled={isBusy}
+                onChange={(event) => setAccountLabel(event.target.value)}
+              />
+            </div>
 
-          {error ? <DialogError>{error}</DialogError> : null}
+            <NoticeSlot open={Boolean(error)}>
+              {error ? (
+                <div className="pt-3">
+                  <DialogError>{error}</DialogError>
+                </div>
+              ) : null}
+            </NoticeSlot>
+          </div>
 
           <DialogFooter>
             <DialogCancel />
-            <Button type="submit" size="sm" disabled={!canSubmit}>
-              {submitting ? (
-                <LoaderCircle className="size-3.5 animate-spin" />
-              ) : (
-                <Plug className="size-3.5" />
-              )}
-              {submitting
-                ? t('settings.contextConnectors.connecting', 'Connecting…')
-                : t('settings.contextConnectors.connect', 'Connect')}
+            <Button
+              type="submit"
+              size="sm"
+              busy={submitting}
+              busyLabel={t('settings.contextConnectors.connecting', 'Connecting…')}
+              disabled={!canSubmit}
+            >
+              <Plug className="size-3.5" />
+              {t('settings.contextConnectors.connect', 'Connect')}
             </Button>
           </DialogFooter>
         </form>

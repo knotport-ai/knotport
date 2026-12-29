@@ -9,6 +9,7 @@ import {
 import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -125,11 +126,13 @@ function NeedsYouRow({ request }: { request: WriteApprovalRequest }): React.JSX.
           ))}
         </dl>
       </Collapse>
-      {failed ? (
-        <p role="alert" className="mt-1 pl-8 text-xs text-destructive">
-          {t('sharedTask.approvalFailed', 'Approval failed')}
-        </p>
-      ) : null}
+      <NoticeSlot open={failed}>
+        {failed ? (
+          <p role="alert" className="pt-1 pl-8 text-xs text-destructive">
+            {t('sharedTask.approvalFailed', 'Approval failed')}
+          </p>
+        ) : null}
+      </NoticeSlot>
     </div>
   )
 }

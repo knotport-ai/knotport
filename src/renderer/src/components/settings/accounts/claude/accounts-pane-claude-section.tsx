@@ -10,6 +10,8 @@ import {
 import { Button } from '../../../ui/button'
 import { ButtonGroup } from '../../../ui/button-group'
 import { Label } from '../../../ui/label'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapSlot } from '../../../ui/swap-label'
 import { ClaudeIcon } from '../../../status-bar/accounts/provider-icons'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { RunningSessionSwitchSetting } from '../running-session-switch-setting'
@@ -143,6 +145,26 @@ export function renderClaudeAccountsSection(
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              {/* Follow the running addition; hide Cancel only when its server prompt already offers it. */}
+              <SwapSlot
+                present={
+                  claudeAction === 'adding' && !accountAdditionShownInPrompt('claude', accountOwner)
+                }
+              >
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() =>
+                    void cancelAccountAddition('claude', () =>
+                      window.api.claudeAccounts.cancelPendingLogin()
+                    )
+                  }
+                  className="gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3" />
+                  {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
+                </Button>
+              </SwapSlot>
               <ButtonGroup>
                 <Button
                   variant="outline"
@@ -166,23 +188,6 @@ export function renderClaudeAccountsSection(
                   />
                 ) : null}
               </ButtonGroup>
-              {/* Follow the running addition; hide Cancel only when its server prompt already offers it. */}
-              {claudeAction === 'adding' &&
-              !accountAdditionShownInPrompt('claude', accountOwner) ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() =>
-                    void cancelAccountAddition('claude', () =>
-                      window.api.claudeAccounts.cancelPendingLogin()
-                    )
-                  }
-                  className="gap-1.5 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="size-3" />
-                  {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
-                </Button>
-              ) : null}
             </div>
           </div>
           {remoteAccountScopeNotice}
@@ -195,60 +200,64 @@ export function renderClaudeAccountsSection(
           ) : null}
 
           <div className="space-y-2">
-            <AccountCard
-              title={
-                systemDefaultEmail
-                  ? t('accounts.claude.systemDefaultNamed', 'System default: {{value0}}', {
-                      value0: systemDefaultEmail
+            <div>
+              <AccountCard
+                title={
+                  systemDefaultEmail
+                    ? t('accounts.claude.systemDefaultNamed', 'System default: {{value0}}', {
+                        value0: systemDefaultEmail
+                      })
+                    : t('auto.components.settings.AccountsPane.f2a265f8c7', 'System default')
+                }
+                active={systemClaudeActive}
+                detail={
+                  <span className="truncate">
+                    {skipsWslLanes || shownLaneBlocked
+                      ? t(
+                          'accounts.selection.claudeWslLanesNotReset',
+                          "WSL Claude accounts can't be reset from here yet."
+                        )
+                      : t(
+                          'auto.components.settings.AccountsPane.e05d0ff737',
+                          'Use your current {{value0}} Claude login.',
+                          { value0: accountRuntimeSentenceLabel }
+                        )}
+                  </span>
+                }
+                onSelect={() =>
+                  void runClaudeAccountAction('select:system', () =>
+                    selectClaudeProviderAccount(accountOwner, {
+                      accountId: null,
+                      runtime: accountRuntime.runtime,
+                      wslDistro: accountRuntime.wslDistro
                     })
-                  : t('auto.components.settings.AccountsPane.f2a265f8c7', 'System default')
-              }
-              active={systemClaudeActive}
-              detail={
-                <span className="truncate">
-                  {skipsWslLanes || shownLaneBlocked
-                    ? t(
-                        'accounts.selection.claudeWslLanesNotReset',
-                        "WSL Claude accounts can't be reset from here yet."
-                      )
-                    : t(
-                        'auto.components.settings.AccountsPane.e05d0ff737',
-                        'Use your current {{value0}} Claude login.',
-                        { value0: accountRuntimeSentenceLabel }
-                      )}
-                </span>
-              }
-              onSelect={() =>
-                void runClaudeAccountAction('select:system', () =>
-                  selectClaudeProviderAccount(accountOwner, {
-                    accountId: null,
-                    runtime: accountRuntime.runtime,
-                    wslDistro: accountRuntime.wslDistro
-                  })
-                )
-              }
-              selectDisabled={
-                claudeAction !== 'idle' || accountRuntimeUnavailable || shownLaneBlocked
-              }
-            />
-            {systemDefaultIsSaved ? (
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'accounts.claude.systemDefaultIsSaved',
-                    'System default is signed in as {{value0}}, which is also a saved account. An earlier Knotport version may have copied that login there. If it is not your own login, select System default and run claude /login.',
-                    { value0: systemDefaultEmail }
-                  )}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => updateSettings({ claudeCopiedSystemDefaultNoticeDismissed: true })}
-                >
-                  {t('accounts.claude.systemDefaultIsSavedDismiss', 'Dismiss')}
-                </Button>
-              </div>
-            ) : null}
+                  )
+                }
+                selectDisabled={
+                  claudeAction !== 'idle' || accountRuntimeUnavailable || shownLaneBlocked
+                }
+              />
+              <NoticeSlot open={systemDefaultIsSaved}>
+                <div className="flex items-start justify-between gap-2 pt-2">
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      'accounts.claude.systemDefaultIsSaved',
+                      'System default is signed in as {{value0}}, which is also a saved account. An earlier Knotport version may have copied that login there. If it is not your own login, select System default and run claude /login.',
+                      { value0: systemDefaultEmail }
+                    )}
+                  </p>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() =>
+                      updateSettings({ claudeCopiedSystemDefaultNoticeDismissed: true })
+                    }
+                  >
+                    {t('accounts.claude.systemDefaultIsSavedDismiss', 'Dismiss')}
+                  </Button>
+                </div>
+              </NoticeSlot>
+            </div>
             <SavedAccountList
               list="accounts:claude"
               loaded={model.claudeAccountsLoaded}

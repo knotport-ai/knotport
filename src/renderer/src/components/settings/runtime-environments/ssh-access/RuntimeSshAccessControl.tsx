@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -132,14 +131,7 @@ export function RuntimeSshAccessControl({
             }
           )}
         </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => void submit()}
-        >
-          {busy ? <Loader2 className="animate-spin" /> : null}
+        <Button type="button" size="sm" variant="outline" busy={busy} onClick={() => void submit()}>
           {t('auto.components.settings.managedServers.access.unlink', 'Stop using SSH')}
         </Button>
       </div>
@@ -185,11 +177,14 @@ export function RuntimeSshAccessControl({
       </div>
       <div className="flex justify-end gap-2">
         {footerStart}
-        <Button type="submit" size="sm" disabled={busy || !valid}>
-          {busy ? <Loader2 className="animate-spin" /> : null}
-          {busy
-            ? t('auto.components.settings.managedServers.access.linking', 'Connecting…')
-            : t('auto.components.settings.managedServers.access.connect', 'Connect')}
+        <Button
+          type="submit"
+          size="sm"
+          busy={busy}
+          busyLabel={t('auto.components.settings.managedServers.access.linking', 'Connecting…')}
+          disabled={!valid}
+        >
+          {t('auto.components.settings.managedServers.access.connect', 'Connect')}
         </Button>
       </div>
     </form>

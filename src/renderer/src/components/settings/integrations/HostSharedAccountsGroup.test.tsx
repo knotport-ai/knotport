@@ -60,8 +60,11 @@ describe('host shared accounts', () => {
     const group = await accounts()
     const connects = within(group).getAllByRole('button', { name: 'Connect' })
     expect(connects).toHaveLength(5)
-    // Connect alone says the service is signed out.
-    expect(connects.every((button) => button.querySelector('svg') === null)).toBe(true)
+    // Connect alone says the service is signed out; the only icon is the spinner waiting for its turn.
+    const icons = connects.flatMap((button) => [...button.querySelectorAll('svg')])
+    expect(icons.every((icon) => icon.closest('[data-button-layer="busy"][aria-hidden]'))).toBe(
+      true
+    )
     expect(within(group).queryByText('Disconnected')).toBeNull()
     expect(within(group).getAllByRole('button', { name: /^Who can use/ })).toHaveLength(5)
     const badges = group.querySelectorAll('[data-integration-icon-badge]')

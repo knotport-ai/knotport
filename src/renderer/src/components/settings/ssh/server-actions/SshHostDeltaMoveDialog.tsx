@@ -152,9 +152,9 @@ export function SshHostDeltaMoveDialog({
           </Button>
           <Button
             onClick={() => void move()}
-            disabled={running || !preview || preview.added.length === 0 || blocked}
+            busy={running}
+            disabled={!preview || preview.added.length === 0 || blocked}
           >
-            {running ? <Loader2 className="animate-spin" /> : null}
             {t('auto.components.settings.deltaMove.confirm', 'Move new projects')}
           </Button>
         </DialogFooter>

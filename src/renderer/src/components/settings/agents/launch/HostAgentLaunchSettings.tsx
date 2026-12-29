@@ -19,6 +19,7 @@ import {
   type AgentLaunchSettingsOwner
 } from '../../../../runtime/agent-launch-settings/agent-launch-settings-transport'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import {
   useAgentPermissionOverrideNotice,
   type SelectPermissionOverrides
@@ -182,7 +183,7 @@ export function HostAgentLaunchSettings({
     )
   }
   return (
-    <div className="space-y-3">
+    <div>
       <fieldset className="min-w-0 space-y-3">
         <AgentLaunchSettingsCatalog
           settings={read.settings}
@@ -197,14 +198,16 @@ export function HostAgentLaunchSettings({
           refreshSettings={() => void refresh()}
         />
       </fieldset>
-      {saveFailed ? (
-        <p role="alert" className="text-xs text-destructive">
-          {t(
-            'settings.agents.saveFailed',
-            'Couldn’t save agent settings. Check the host connection and try again.'
-          )}
-        </p>
-      ) : null}
+      <NoticeSlot open={saveFailed}>
+        {saveFailed ? (
+          <p role="alert" className="pt-3 text-xs text-destructive">
+            {t(
+              'settings.agents.saveFailed',
+              'Couldn’t save agent settings. Check the host connection and try again.'
+            )}
+          </p>
+        ) : null}
+      </NoticeSlot>
     </div>
   )
 }

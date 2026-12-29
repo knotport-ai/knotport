@@ -3,6 +3,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
+import { SwapSlot } from '../../../ui/swap-label'
 import { OpenAIIcon } from '../../../status-bar/accounts/provider-icons'
 import { CodexLoginLinkNotice } from './CodexLoginLinkNotice'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
@@ -164,6 +165,26 @@ export function renderCodexAccountsSection(
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              {/* Follow the running addition; hide Cancel only when its server prompt already offers it. */}
+              <SwapSlot
+                present={
+                  codexAction === 'adding' && !accountAdditionShownInPrompt('codex', accountOwner)
+                }
+              >
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() =>
+                    void cancelAccountAddition('codex', () =>
+                      window.api.codexAccounts.cancelPendingLogin()
+                    )
+                  }
+                  className="gap-1.5"
+                >
+                  <X />
+                  {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
+                </Button>
+              </SwapSlot>
               <Button
                 variant="outline"
                 size="xs"
@@ -192,22 +213,6 @@ export function renderCodexAccountsSection(
                 )}
                 {t('auto.components.settings.AccountsPane.7e9977b560', 'Add account')}
               </Button>
-              {/* Follow the running addition; hide Cancel only when its server prompt already offers it. */}
-              {codexAction === 'adding' && !accountAdditionShownInPrompt('codex', accountOwner) ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() =>
-                    void cancelAccountAddition('codex', () =>
-                      window.api.codexAccounts.cancelPendingLogin()
-                    )
-                  }
-                  className="gap-1.5"
-                >
-                  <X />
-                  {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
-                </Button>
-              ) : null}
             </div>
           </div>
           {remoteAccountScopeNotice}
