@@ -5,6 +5,7 @@ import { Goal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
+import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   dismissSuggestedGoal,
@@ -19,6 +20,7 @@ import {
   NativeChatCardFrame,
   NativeChatCardStatus
 } from './NativeChatCardFrame'
+import { GOAL_CARD_HEADING_CLASS, GOAL_CARD_SCALE_CLASS } from './native-chat-goal-card-type'
 
 type SuggestedGoalProps = {
   card: { botId: string; suggestionId: string; title: string }
@@ -68,11 +70,17 @@ function KnownSuggestedGoal({
   const changes = suggestion?.draft.kind === 'change'
   // A goal it started is shown as it stands: renamed, paused or ended since.
   const goal = state === 'enabled' && !changes ? read?.goal : null
+  const title = goal?.title ?? card.title
   return (
     <NativeChatCardFrame
       connector
-      heading={heading}
-      title={goal?.title ?? card.title}
+      label={title}
+      heading={<span className={GOAL_CARD_HEADING_CLASS}>{heading}</span>}
+      title={
+        <p className={cn(GOAL_CARD_SCALE_CLASS, 'text-sm leading-[max(18px,1.44em)] font-medium')}>
+          {title}
+        </p>
+      }
       status={
         goal?.status === 'paused' || goal?.status === 'archived' ? (
           <NativeChatCardStatus tone="muted">
@@ -95,27 +103,31 @@ function KnownSuggestedGoal({
         ) : undefined
       }
     >
-      {line ? <p className="text-muted-foreground [overflow-wrap:anywhere]">{line}</p> : null}
+      {line ? (
+        <p className="text-xs leading-[max(18px,1.5em)] text-muted-foreground [overflow-wrap:anywhere]">
+          {line}
+        </p>
+      ) : null}
       {state === 'open' ? (
         <>
           {changes ? null : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs leading-[max(18px,1.5em)] text-muted-foreground">
               {t(
                 'bots.goals.card.firstWeek',
                 'For its first week it only watches and proposes. Nothing is merged or sent without you.'
               )}
             </p>
           )}
-          <NativeChatCardActions stretchOnNarrow={false}>
+          <NativeChatCardActions compact stretchOnNarrow={false}>
             <Button
               variant="ghost"
-              size="sm"
+              size="xs-answer"
               disabled={sending}
               onClick={() => send(dismissSuggestedGoal)}
             >
               {t('bots.goals.notNow', 'Not now')}
             </Button>
-            <Button size="sm" disabled={sending} onClick={() => send(enableSuggestedGoal)}>
+            <Button size="xs-answer" disabled={sending} onClick={() => send(enableSuggestedGoal)}>
               {accept}
             </Button>
           </NativeChatCardActions>
@@ -129,7 +141,12 @@ function KnownSuggestedGoal({
                 })
               : null}
           </p>
-          <Button variant="ghost" size="sm" onClick={() => openBotGoals(bot.id)}>
+          <Button
+            variant="ghost"
+            size="xs-answer"
+            className="-mr-2"
+            onClick={() => openBotGoals(bot.id)}
+          >
             {t('bots.goals.card.open', 'Open goals')}
           </Button>
         </div>

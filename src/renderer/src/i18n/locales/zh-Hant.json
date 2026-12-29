@@ -30914,7 +30914,9 @@
       "viewDraft": "查看草稿",
       "notNow": "先不用",
       "lessLikeThis": "少推薦這類",
-      "draftNextTime": "下次先準備草稿",
+      "lessLikeThisLine": "減少這個主題的提議",
+      "draftNextTime": "開始，並在下次自動準備草稿",
+      "draftNextTimeLine": "現在就開始這一則，以後遇到類似的會先在工作樹裡備好草稿",
       "archived": "已封存",
       "evidence_one": "為什麼？· {{count}} 則相關訊號",
       "evidence_other": "為什麼？· {{count}} 則相關訊號",
@@ -30973,7 +30975,11 @@
       "snoozeUntil": "推遲到 {{when}}",
       "snoozeFailed": "無法推遲，請重試。",
       "trouble": "無法處理新訊號，{{time}} 重試。",
-      "troubleSoon": "無法處理新訊號，稍後重試。"
+      "troubleSoon": "無法處理新訊號，稍後重試。",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · 執行 #{{number}}"
+      }
     }
   },
   "plugins": {

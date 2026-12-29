@@ -27,7 +27,10 @@ import { useBotGroupHeldTurns } from './use-bot-group-held-turns'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
 import { botGroupRoomTimeline } from '../../../../shared/bots/bot-group-room-order'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
-import { BOT_GROUP_TRANSCRIPT_COLUMN_CLASS } from '../native-chat/appearance/native-chat-appearance-style'
+import {
+  BOT_GROUP_TIMELINE_GUTTER_CLASS,
+  BOT_GROUP_TRANSCRIPT_COLUMN_CLASS
+} from '../native-chat/appearance/native-chat-appearance-style'
 import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscriptViewport'
 import { NativeChatDock, NativeChatDockTranscript } from '../native-chat/pane/dock/NativeChatDock'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
@@ -308,7 +311,10 @@ export function BotGroupChat({
               >
                 <NativeChatTranscriptColumn
                   ref={follow.contentRef}
-                  className={cn(BOT_GROUP_TRANSCRIPT_COLUMN_CLASS, timelineFits && 'px-11')}
+                  className={cn(
+                    BOT_GROUP_TRANSCRIPT_COLUMN_CLASS,
+                    timelineFits && BOT_GROUP_TIMELINE_GUTTER_CLASS
+                  )}
                   onRunToggled={heldTurns.onRunToggled}
                 >
                   {data?.hasEarlier ? (

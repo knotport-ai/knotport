@@ -23143,7 +23143,9 @@
       "viewDraft": "View draft",
       "notNow": "Not now",
       "lessLikeThis": "Less like this",
-      "draftNextTime": "Prepare drafts next time",
+      "lessLikeThisLine": "Show fewer proposals on this topic",
+      "draftNextTime": "Start & auto-draft next time",
+      "draftNextTimeLine": "Starts this now, and pre-builds drafts in a worktree for future matches",
       "archived": "archived",
       "evidence_one": "Why? · {{count}} linked signal",
       "evidence_other": "Why? · {{count}} linked signals",
@@ -23202,7 +23204,11 @@
       "snoozeUntil": "Snooze until {{when}}",
       "snoozeFailed": "Could not snooze that. Try again.",
       "trouble": "Could not go through new signals. Trying again {{time}}.",
-      "troubleSoon": "Could not go through new signals. Trying again soon."
+      "troubleSoon": "Could not go through new signals. Trying again soon.",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · run #{{number}}"
+      }
     }
   },
   "browser": {

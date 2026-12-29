@@ -30926,6 +30926,16 @@
       "stopping": "Deteniendo…",
       "viewRun": "Ver ejecución",
       "viewRunOf": "Ver la ejecución en vivo de {{bot}}"
+    },
+    "goals": {
+      "lessLikeThis": "Menos como esto",
+      "lessLikeThisLine": "Mostrar menos propuestas sobre este tema",
+      "draftNextTime": "Empezar y preparar borradores la próxima vez",
+      "draftNextTimeLine": "Empieza esto ahora y prepara borradores en un worktree para futuras coincidencias",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · ejecución #{{number}}"
+      }
     }
   },
   "plugins": {

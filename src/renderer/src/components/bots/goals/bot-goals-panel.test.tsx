@@ -107,20 +107,28 @@ it('sends each answer, and asks before a watching goal may draft', async () => {
       response,
       ...more
     })
+  const choose = (name: RegExp): void => {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More' }), { key: 'Enter' })
+    fireEvent.click(screen.getByRole('menuitem', { name }))
+  }
   for (const [name, response] of [
     ['Go ahead', 'accept'],
     ['Not now', 'not_now'],
-    ['Less like this', 'less_like_this'],
-    ['Prepare drafts next time', 'auto_draft_next']
+    [/^Less like this/, 'less_like_this'],
+    [/^Start & auto-draft next time/, 'auto_draft_next']
   ] as const) {
     const shown = render(card('prep'))
-    fireEvent.click(screen.getByRole('button', { name }))
+    if (typeof name === 'string') {
+      fireEvent.click(screen.getByRole('button', { name }))
+    } else {
+      choose(name)
+    }
     answered(response)
     shown.unmount()
   }
   render(card('observe'))
   call.mockClear()
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare drafts next time' }))
+  choose(/^Start & auto-draft next time/)
   expect(call).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Go ahead and allow drafts' }))
   answered('auto_draft_next', { allowDrafts: true })
@@ -138,7 +146,7 @@ it('snoozes the item that carries a proposal in one click, and says until when',
   expect(call).toHaveBeenLastCalledWith(cos, 'bots.items.owner.snooze', {
     botId: cos.id,
     items: [{ item: flakyProposal.itemUid, othersLastEventId: 'e7' }],
-    until: botItemSnoozePresets(Date.now()).find(({ id }) => id === 'tomorrow')?.at
+    until: botItemSnoozePresets(goalsNow).find(({ id }) => id === 'tomorrow')?.at
   })
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Go ahead' })).toHaveProperty('disabled', false)
@@ -163,7 +171,7 @@ it('counts a first week as seven days at most, whichever minute the clock is at'
 it('says in one line when new signals could not be read', async () => {
   const results = {
     ...sampleGoalResults,
-    'bots.goals.list': { ...sampleGoals, trouble: { retryAt: Date.now() + 600_000 } }
+    'bots.goals.list': { ...sampleGoals, trouble: { retryAt: goalsNow + 600_000 } }
   }
   stubBotPanel(activity, cos, [], [], results)()
   showBotPanelView(cos.id, 'goals')

@@ -31556,7 +31556,9 @@
       "viewDraft": "查看草稿",
       "notNow": "先不用",
       "lessLikeThis": "少推荐这类",
-      "draftNextTime": "下次先准备草稿",
+      "lessLikeThisLine": "减少这个话题的提议",
+      "draftNextTime": "开始，并在下次自动准备草稿",
+      "draftNextTimeLine": "现在就开始这一条，以后遇到类似的会先在工作树里备好草稿",
       "archived": "已归档",
       "evidence_one": "为什么？· {{count}} 条相关信号",
       "evidence_other": "为什么？· {{count}} 条相关信号",
@@ -31615,7 +31617,11 @@
       "snoozeUntil": "暂缓至 {{when}}",
       "snoozeFailed": "无法暂缓，请重试。",
       "trouble": "无法处理新信号，{{time}} 重试。",
-      "troubleSoon": "无法处理新信号，稍后重试。"
+      "troubleSoon": "无法处理新信号，稍后重试。",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · 运行 #{{number}}"
+      }
     }
   },
   "speechModelUpdate": {

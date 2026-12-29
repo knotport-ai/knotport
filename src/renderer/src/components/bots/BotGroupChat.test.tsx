@@ -112,7 +112,13 @@ vi.mock('../native-chat/NativeChatTranscriptViewport', () => ({
   )
 }))
 vi.mock('../native-chat/NativeChatTranscriptColumn', () => ({
-  NativeChatTranscriptColumn: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+  NativeChatTranscriptColumn: ({
+    children,
+    className
+  }: {
+    children: React.ReactNode
+    className?: string
+  }) => <div className={className}>{children}</div>
 }))
 vi.mock('../native-chat/composer/NativeChatComposer', () => ({
   NativeChatComposer: () => null
@@ -171,6 +177,7 @@ vi.mock('./BotGroupSessionReader', async (importOriginal) => {
 })
 
 import { BotGroupChat } from './BotGroupChat'
+import { BOT_GROUP_TIMELINE_GUTTER_CLASS } from '../native-chat/appearance/native-chat-appearance-style'
 import { resetStructuredAgentSessionReadOwnersForTests } from '../native-chat/session/structured/read/structured-agent-session-read-owner-registry'
 
 afterEach(() => {
@@ -203,4 +210,14 @@ it('settles without React #185 for a thread room while loading and on repeated i
     <BotGroupChat roomId="thread-1" tabId="tab-1" isVisible={false} isFocusedGroup={false} />
   )
   third.unmount()
+})
+
+it('gives its transcript the timeline’s own gutter while the timeline shows', () => {
+  const { container } = render(
+    <BotGroupChat roomId="thread-1" tabId="tab-1" isVisible={false} isFocusedGroup={false} />
+  )
+  // A plain step would shrink with small text, and a card beside it would run under the marks.
+  const column = container.querySelector('[class*="--chat-card-bleed"]')
+  expect(column?.className).toContain(BOT_GROUP_TIMELINE_GUTTER_CLASS)
+  expect(column?.className).not.toMatch(/(^|\s)px-11(\s|$)/)
 })

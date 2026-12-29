@@ -38,7 +38,7 @@ export function BotFindingRow({
   const { url } = finding
   const body = (
     <>
-      <span className="flex h-[18px] w-4 shrink-0 items-center justify-center text-muted-foreground">
+      <span className="flex h-[1lh] w-4 shrink-0 items-center justify-center text-muted-foreground">
         <Icon className="size-3" />
       </span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -52,9 +52,9 @@ export function BotFindingRow({
       </span>
     </>
   )
-  const className = 'flex w-full min-w-0 items-start gap-1.5 rounded-sm px-1 py-1 text-left'
+  const className = 'flex w-full min-w-0 items-start gap-1.5 rounded-sm px-[4px] py-1 text-left'
   return (
-    <li className="text-xs leading-[18px]">
+    <li className="text-xs leading-[max(18px,1.5em)]">
       {url ? (
         <button
           type="button"
@@ -96,11 +96,12 @@ export function BotProposalEvidence({
   }
   return (
     <div>
+      {/* It and the rows below reach out 4px at any text size: with a 1px ring, all a group chat has. */}
       <button
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        className="-ml-1 flex items-center gap-0.5 rounded-sm px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="-ml-[4px] flex items-center gap-0.5 rounded-sm px-[4px] py-px text-xs leading-[max(18px,1.5em)] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         onClick={() => setOpen(!open)}
       >
         {t('bots.goals.evidence', 'Why? · {{count}} linked signals', {
@@ -112,9 +113,9 @@ export function BotProposalEvidence({
           aria-hidden
         />
       </button>
-      <ul id={listId} hidden={!open} className="mt-0.5">
+      <ul id={listId} hidden={!open} className="-mx-[4px] mt-0.5">
         {open && failed ? (
-          <li className="px-1 text-xs text-muted-foreground">
+          <li className="px-[4px] text-xs text-muted-foreground">
             {t('bots.goals.evidenceFailed', 'Could not read these signals.')}
           </li>
         ) : null}

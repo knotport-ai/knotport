@@ -30076,6 +30076,16 @@
       "stopping": "停止中…",
       "viewRun": "実行を表示",
       "viewRunOf": "{{bot}} の実行中の様子を表示"
+    },
+    "goals": {
+      "lessLikeThis": "このような提案を減らす",
+      "lessLikeThisLine": "このトピックの提案を少なく表示します",
+      "draftNextTime": "開始し、次回から下書きも自動で準備",
+      "draftNextTimeLine": "今すぐ開始し、今後似たものが見つかるとワークツリーに下書きを用意しておきます",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · 実行 #{{number}}"
+      }
     }
   },
   "speechModelUpdate": {

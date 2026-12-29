@@ -129,10 +129,13 @@ export function NativeChatCardStatus({
 export function NativeChatCardActions({
   start,
   stretchOnNarrow = true,
+  compact = false,
   children
 }: {
   start?: ReactNode
   stretchOnNarrow?: boolean
+  /** 24px buttons, for a card set in small type. */
+  compact?: boolean
   children?: ReactNode
 }): React.JSX.Element {
   return (
@@ -141,7 +144,8 @@ export function NativeChatCardActions({
       {children ? (
         <div
           className={cn(
-            'ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 *:h-auto *:min-h-8 *:max-w-full *:py-1.5 *:whitespace-normal',
+            'ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 *:h-auto *:max-w-full *:whitespace-normal',
+            compact ? '*:min-h-6 *:py-0.5' : '*:min-h-8 *:py-1.5',
             stretchOnNarrow && '@max-[420px]/card:w-full @max-[420px]/card:*:flex-1'
           )}
         >
