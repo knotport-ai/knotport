@@ -34239,7 +34239,6 @@
       "agentMarkdownLoadFailed": "Не удалось загрузить Markdown-файлы агентов",
       "agentMarkdownNoun": "Markdown-файлы агентов",
       "agyAccountsLoadFailed": "Не удалось загрузить аккаунты agy",
-      "agyAccountsNoun": "аккаунты agy",
       "attachPlanLoadFailed": "Не удалось загрузить план подключения",
       "attachPlanNoun": "план подключения",
       "browserIdentityLoadFailed": "Не удалось загрузить идентификатор браузера",

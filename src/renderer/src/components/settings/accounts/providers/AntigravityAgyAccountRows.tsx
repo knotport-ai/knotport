@@ -122,6 +122,8 @@ export function AntigravityAgyAccountRows({
   )
   // What the rows showed last time, for the places a first load holds.
   const loading = !state && !error
+  // The first read failed: its failure stands where the places stood, over an unseen copy of them.
+  const unanswered = !state && error !== null
   const currentCardPlaces = useRememberedRowCount(
     'accounts:antigravity:current',
     state !== null && !signingIn,
@@ -160,15 +162,6 @@ export function AntigravityAgyAccountRows({
       <p key="error" className="text-xs">
         <ActionError message={error.message} />
       </p>
-    )
-  } else if (error && !state) {
-    cards.push(
-      <AntigravityAccountsLoadFailed
-        key="error"
-        message={error.message}
-        busy={busy}
-        onRetry={() => run('List')}
-      />
     )
   } else if (loading && currentCardPlaces !== 0) {
     cards.push(<AccountCardSkeleton key="loading" />)
@@ -304,7 +297,7 @@ export function AntigravityAgyAccountRows({
       key="saved-accounts"
       list="accounts:antigravity"
       loaded={state !== null}
-      loading={loading}
+      loading={loading || unanswered}
       accounts={savedAccounts}
       t={t}
       reorder={
@@ -365,6 +358,7 @@ export function AntigravityAgyAccountRows({
           <Label>{t('auto.components.settings.AccountsPane.94d351af4a', 'Accounts')}</Label>
           <AntigravityAccountsHelp
             loading={loading}
+            unanswered={unanswered}
             answered={state !== null && !signingIn}
             addsAccount={addsAccount}
             signIn={signIn}
@@ -398,7 +392,17 @@ export function AntigravityAgyAccountRows({
           }
         />
       ) : null}
-      {cards.length > 0 || savedAccounts.length > 0 || loading ? (
+      {unanswered ? (
+        <div className="grid">
+          <div aria-hidden className="invisible col-start-1 row-start-1 space-y-2">
+            {currentCardPlaces !== 0 ? <AccountCardSkeleton /> : null}
+            {savedList}
+          </div>
+          <div className="col-start-1 row-start-1 self-center">
+            <AntigravityAccountsLoadFailed busy={busy} onRetry={() => run('List')} />
+          </div>
+        </div>
+      ) : cards.length > 0 || savedAccounts.length > 0 || loading ? (
         <div className="space-y-2">
           {cards}
           {savedList}

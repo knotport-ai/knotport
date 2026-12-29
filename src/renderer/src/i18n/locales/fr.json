@@ -32843,7 +32843,6 @@
       "agentMarkdownLoadFailed": "Impossible de charger les fichiers Markdown d’agents",
       "agentMarkdownNoun": "les fichiers Markdown d’agents",
       "agyAccountsLoadFailed": "Impossible de charger les comptes agy",
-      "agyAccountsNoun": "les comptes agy",
       "attachPlanLoadFailed": "Impossible de charger le plan d’association",
       "attachPlanNoun": "le plan d’association",
       "browserIdentityLoadFailed": "Impossible de charger l’identité du navigateur",
