@@ -32326,7 +32326,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Konten konnten nicht geladen werden",
-      "accountsNoun": "Konten",
       "activityLoadFailed": "Aktivität konnte nicht geladen werden",
       "activityNoun": "Aktivität",
       "agentMarkdownLoadFailed": "Agenten-Markdown-Dateien konnten nicht geladen werden",

@@ -42,14 +42,12 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     null
   )
   const [answeredHost, setAnsweredHost] = useState<string | null>(null)
-  // A host that fails before anything of it is known shows the failed state in place of the accounts.
-  const [failure, setFailure] = useState<{ host: string; error: unknown } | null>(null)
   const [retrying, setRetrying] = useState(false)
-  const remembered = codexAccountsLoaded || claudeAccountsLoaded
-  const rememberedRef = useRef(remembered)
+  // Which providers' accounts this host already shows, so a failed read knows what it leaves unknown.
+  const knownRef = useRef({ codex: codexAccountsLoaded, claude: claudeAccountsLoaded })
   useEffect(() => {
-    rememberedRef.current = remembered
-  }, [remembered])
+    knownRef.current = { codex: codexAccountsLoaded, claude: claudeAccountsLoaded }
+  }, [codexAccountsLoaded, claudeAccountsLoaded])
   const reloadRoster = useCallback(() => {
     setRetrying(true)
     nextRoster()
@@ -57,18 +55,20 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
 
   useEffect(() => {
     let answered = false
+    const read = { codex: false, claude: false }
     // Keep remote watchers open for streamed usage after the initial snapshot; local watchers resolve once.
     const watcher = watchProviderAccounts(ownerTarget(scopeEnvironmentId), {
       onSnapshot: (snapshot) => {
         answered = true
         setAnsweredHost(host)
-        setFailure(null)
         setRetrying(false)
         // Failed-provider rosters are substituted empty data; retain prior state and keep the loaded gate shut.
         if (!snapshot.failedProviders?.includes('codex')) {
+          read.codex = true
           setCodexAccounts(snapshot.codex)
         }
         if (!snapshot.failedProviders?.includes('claude')) {
+          read.claude = true
           setClaudeAccounts(snapshot.claude)
         }
         if (scopeEnvironmentId) {
@@ -84,16 +84,16 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
           setOwnerUsage(null)
         }
         console.error('[accounts] provider accounts failed to load', error)
-        if (answered || rememberedRef.current) {
-          // The accounts on screen stay; the toast says so in the person's words.
+        const known = knownRef.current
+        // A provider left with nothing known says so in its own place, beside the one Try again; the
+        // toast speaks only when every list on screen is kept.
+        if ((known.codex || read.codex) && (known.claude || read.claude)) {
           toast.error(
             translate(
               'auto.components.settings.AccountsPane.loadAccountsFailed',
               'Could not load provider accounts.'
             )
           )
-        } else {
-          setFailure({ host, error })
         }
       }
     })
@@ -112,8 +112,6 @@ export function useAccountsPaneRoster(scopeEnvironmentId: string | null) {
     /** This host has answered since the page opened, even if only with an error. */
     rosterAnswered: answeredHost === host,
     ownerUsage: scopeEnvironmentId ? ownerUsage : null,
-    /** The first read of this host failed and nothing of it is remembered. */
-    rosterError: failure?.host === host ? failure.error : null,
     /** A reload asked for is on its way. */
     rosterLoading: retrying,
     reloadRoster

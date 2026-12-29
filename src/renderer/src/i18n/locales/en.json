@@ -37144,7 +37144,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Couldn’t load accounts",
-      "accountsNoun": "accounts",
       "activityLoadFailed": "Couldn’t load activity",
       "activityNoun": "activity",
       "agentMarkdownLoadFailed": "Couldn’t load agent markdown files",

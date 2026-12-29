@@ -33481,7 +33481,6 @@
     },
     "settings": {
       "accountsLoadFailed": "無法載入帳號",
-      "accountsNoun": "帳號",
       "activityLoadFailed": "無法載入活動記錄",
       "activityNoun": "活動記錄",
       "agentMarkdownLoadFailed": "無法載入代理程式 Markdown 檔案",

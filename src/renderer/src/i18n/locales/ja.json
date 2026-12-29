@@ -31904,7 +31904,6 @@
     },
     "settings": {
       "accountsLoadFailed": "アカウントを読み込めませんでした",
-      "accountsNoun": "アカウント",
       "activityLoadFailed": "アクティビティを読み込めませんでした",
       "activityNoun": "アクティビティ",
       "agentMarkdownLoadFailed": "エージェントの Markdown ファイルを読み込めませんでした",

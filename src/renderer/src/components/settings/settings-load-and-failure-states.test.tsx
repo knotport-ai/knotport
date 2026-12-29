@@ -10,9 +10,6 @@ import { microphoneAccessErrorMessage } from './voice/voice-microphone-access-er
 import { VoiceMicrophoneTestPanel } from './voice/VoiceMicrophoneTestPanel'
 import { BrowserUserAgentSetting } from './browser/BrowserUserAgentSetting'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useAccountsPaneRoster } from './accounts/use-accounts-pane-roster'
-import * as providerAccountsClient from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
-import { toast } from 'sonner'
 
 describe('Settings empty, loading, and failure states', () => {
   afterEach(() => {
@@ -216,52 +213,5 @@ describe('Settings empty, loading, and failure states', () => {
       vi.unstubAllGlobals()
       logged.mockRestore()
     }
-  })
-
-  it('keeps loaded accounts visible when a post-reorder reload fails and only resets hasSnapshot on scope change', () => {
-    const callbacks: Parameters<typeof providerAccountsClient.watchProviderAccounts>[1][] = []
-    const watchSpy = vi
-      .spyOn(providerAccountsClient, 'watchProviderAccounts')
-      .mockImplementation((_owner, cbs) => {
-        callbacks.push(cbs)
-        return { close: vi.fn() }
-      })
-    const toastSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
-
-    let latest: ReturnType<typeof useAccountsPaneRoster> | null = null
-    function Harness({ scope }: { scope: string | null }) {
-      latest = useAccountsPaneRoster(scope)
-      return null
-    }
-
-    const { rerender } = render(<Harness scope={null} />)
-    expect(callbacks).toHaveLength(1)
-    // Initial snapshot succeeds
-    callbacks[0]!.onSnapshot({
-      codex: providerAccountsClient.emptyCodexAccountsState(),
-      claude: providerAccountsClient.emptyClaudeAccountsState(),
-      rateLimits: null
-    })
-    rerender(<Harness scope={null} />)
-    expect(latest!.rosterError).toBeNull()
-
-    // Trigger reloadRoster (same scope, as after a reorder) and fail it
-    latest!.reloadRoster()
-    rerender(<Harness scope={null} />)
-    expect(callbacks).toHaveLength(2)
-    callbacks[1]!.onError(new Error('temporary refresh failure'))
-    rerender(<Harness scope={null} />)
-    expect(latest!.rosterError).toBeNull()
-    expect(toastSpy).toHaveBeenCalledTimes(1)
-
-    // Changing scope resets hasSnapshotRef so a failure on the new scope sets rosterError
-    rerender(<Harness scope="env-remote" />)
-    expect(callbacks).toHaveLength(3)
-    callbacks[2]!.onError(new Error('remote unreachable'))
-    rerender(<Harness scope="env-remote" />)
-    expect(latest!.rosterError).toBeInstanceOf(Error)
-
-    watchSpy.mockRestore()
-    toastSpy.mockRestore()
   })
 })

@@ -32838,7 +32838,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Impossible de charger les comptes",
-      "accountsNoun": "les comptes",
       "activityLoadFailed": "Impossible de charger l’activité",
       "activityNoun": "l’activité",
       "agentMarkdownLoadFailed": "Impossible de charger les fichiers Markdown d’agents",

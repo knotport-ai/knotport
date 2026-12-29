@@ -34473,7 +34473,6 @@
     },
     "settings": {
       "accountsLoadFailed": "无法加载账号",
-      "accountsNoun": "账号",
       "activityLoadFailed": "无法加载活动记录",
       "activityNoun": "活动记录",
       "agentMarkdownLoadFailed": "无法加载代理 Markdown 文件",

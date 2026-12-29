@@ -103,8 +103,8 @@ export type AccountsPaneSectionModel = {
   claudeAccountsLoaded: boolean
   /** Its first read is still running, so the list holds placeholders. */
   claudeAccountsLoading: boolean
-  /** This host's first read failed with nothing remembered, so no list can say it is empty. */
-  rosterFailed?: boolean
+  /** This host answered without its Claude accounts and none are remembered, so "none" isn't known. */
+  claudeAccountsUnknown?: boolean
   claudeAction: ProviderAccountAction
   visibleClaudeAccounts: ClaudeRateLimitAccountsState['accounts']
   systemClaudeActive: boolean
@@ -117,6 +117,9 @@ export type AccountsPaneSectionModel = {
   codexAccounts: CodexRateLimitAccountsState
   codexAccountsLoaded: boolean
   codexAccountsLoading: boolean
+  codexAccountsUnknown?: boolean
+  /** The one Try again for lists left unknown, shown by `provider`'s list (null: none is unknown). */
+  rosterRetry?: { provider: 'claude' | 'codex' | null; busy: boolean; onClick: () => void }
   codexAction: ProviderAccountAction
   visibleCodexAccounts: CodexRateLimitAccountsState['accounts']
   systemCodexActive: boolean

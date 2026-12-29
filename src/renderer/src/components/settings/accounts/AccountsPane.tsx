@@ -49,7 +49,6 @@ import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
-import { AccountsRosterFailure } from './accounts-roster-failure'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 
@@ -136,7 +135,6 @@ export function AccountsPane({
     claudeAccountsLoaded,
     rosterAnswered,
     ownerUsage,
-    rosterError,
     rosterLoading,
     reloadRoster
   } = useAccountsPaneRoster(scopeEnvironmentId)
@@ -284,7 +282,7 @@ export function AccountsPane({
     claudeAccounts,
     claudeAccountsLoaded,
     claudeAccountsLoading: !claudeAccountsLoaded && !rosterAnswered,
-    rosterFailed: rosterError !== null,
+    claudeAccountsUnknown: !claudeAccountsLoaded && rosterAnswered,
     claudeAction,
     visibleClaudeAccounts,
     systemClaudeActive:
@@ -303,6 +301,18 @@ export function AccountsPane({
     codexAccounts,
     codexAccountsLoaded,
     codexAccountsLoading: !codexAccountsLoaded && !rosterAnswered,
+    codexAccountsUnknown: !codexAccountsLoaded && rosterAnswered,
+    rosterRetry: {
+      // One Try again reads both lists again; the first list shown without its accounts carries it.
+      provider:
+        claudeSectionShown && !claudeAccountsLoaded
+          ? 'claude'
+          : codexSectionShown && !codexAccountsLoaded
+            ? 'codex'
+            : null,
+      busy: rosterLoading,
+      onClick: reloadRoster
+    },
     codexAction,
     visibleCodexAccounts,
     systemCodexActive:
@@ -387,7 +397,6 @@ export function AccountsPane({
 
   return (
     <div className="space-y-3">
-      <AccountsRosterFailure error={rosterError} busy={rosterLoading} onRetry={reloadRoster} />
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <AccountRenameDialog
         target={

@@ -1,32 +1,22 @@
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 
-/** The failed state above the accounts when this host's first read failed and nothing is remembered. */
+/**
+ * Stands where a provider's accounts would be when this host answered without them and none are
+ * remembered. Only one list carries the Try again, which reads every list again.
+ */
 export function AccountsRosterFailure({
-  error,
-  busy,
-  onRetry
+  retry
 }: {
-  error: unknown
-  busy: boolean
-  onRetry: () => void
-}): React.JSX.Element | null {
+  retry: { busy: boolean; onClick: () => void } | null
+}): React.JSX.Element {
   const t = useTranslate()
-  if (!error) {
-    return null
-  }
-  const failure = describeLoadFailure(error, t('emptyState.settings.accountsNoun', 'accounts'), t, {
-    title: t('emptyState.settings.accountsLoadFailed', 'Couldn’t load accounts')
-  })
   return (
     <EmptyState
       size="row"
-      kind={failure.kind}
-      title={failure.title}
-      description={failure.description}
-      details={failure.details}
-      primaryAction={{ retry: true, busy, onClick: onRetry }}
+      kind="failed"
+      title={t('emptyState.settings.accountsLoadFailed', 'Couldn’t load accounts')}
+      primaryAction={retry ? { retry: true, busy: retry.busy, onClick: retry.onClick } : undefined}
     />
   )
 }

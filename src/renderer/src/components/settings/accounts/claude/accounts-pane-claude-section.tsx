@@ -32,6 +32,7 @@ import {
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { renderClaudeAccountRow } from './accounts-pane-claude-account-row'
 import { AccountCard, AccountCardPlaceholder } from '../account-card'
+import { AccountsRosterFailure } from '../accounts-roster-failure'
 import { getProviderAccountRuntime } from '../../../provider-accounts/provider-account-visibility'
 import { getClaudeAccountRuntimeLabel } from '../scope/accounts-pane-runtime'
 import { getObservedAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
@@ -262,6 +263,13 @@ export function renderClaudeAccountsSection(
               list="accounts:claude"
               loaded={model.claudeAccountsLoaded}
               loading={model.claudeAccountsLoading}
+              failure={
+                model.claudeAccountsUnknown ? (
+                  <AccountsRosterFailure
+                    retry={model.rosterRetry?.provider === 'claude' ? model.rosterRetry : null}
+                  />
+                ) : null
+              }
               {...orderedAccountList(
                 model.accountOrder,
                 'claude',
@@ -289,10 +297,7 @@ export function renderClaudeAccountsSection(
                   .join(' ')
               }}
               emptyState={
-                <AccountCardPlaceholder
-                  loading={model.claudeAccountsLoading}
-                  unknown={model.rosterFailed}
-                >
+                <AccountCardPlaceholder loading={model.claudeAccountsLoading}>
                   {isRemoteAccountScope
                     ? t(
                         'auto.components.settings.AccountsPane.remoteEmptyClaudeAccounts',

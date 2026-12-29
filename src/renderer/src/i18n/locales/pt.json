@@ -33269,7 +33269,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Não foi possível carregar as contas",
-      "accountsNoun": "as contas",
       "activityLoadFailed": "Não foi possível carregar a atividade",
       "activityNoun": "a atividade",
       "agentMarkdownLoadFailed": "Não foi possível carregar os arquivos Markdown de agentes",

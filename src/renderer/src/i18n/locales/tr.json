@@ -32757,7 +32757,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Hesaplar yüklenemedi",
-      "accountsNoun": "hesaplar",
       "activityLoadFailed": "Etkinlik yüklenemedi",
       "activityNoun": "etkinlik",
       "agentMarkdownLoadFailed": "Aracı Markdown dosyaları yüklenemedi",

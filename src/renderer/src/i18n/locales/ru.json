@@ -34234,7 +34234,6 @@
     },
     "settings": {
       "accountsLoadFailed": "Не удалось загрузить аккаунты",
-      "accountsNoun": "аккаунты",
       "activityLoadFailed": "Не удалось загрузить активность",
       "activityNoun": "активность",
       "agentMarkdownLoadFailed": "Не удалось загрузить Markdown-файлы агентов",
