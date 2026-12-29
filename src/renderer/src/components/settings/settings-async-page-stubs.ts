@@ -2,6 +2,7 @@
 // sections: the MCP servers page, the CLI install status, and a bot's skills.
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import type { Bot } from '../../../../shared/bot-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { McpServer } from '../../../../shared/mcp-servers/mcp-servers'
 import { stubApi } from './settings-async-page-fixtures'
 
@@ -13,14 +14,36 @@ const mcpServer = {
   sharedProcess: false
 } satisfies Omit<McpServer, 'id' | 'name' | 'detail'>
 
-/** The MCP servers page's reads: two servers of the host's own, and one found in an agent's file. */
-export function stubMcpServers(): void {
+/** Two servers that came with a plugin, listed with the host's own. */
+const pluginServers: McpServer[] = [
+  {
+    ...mcpServer,
+    id: 'p1',
+    name: 'Notes',
+    detail: 'https://notes.example.test/mcp',
+    plugin: { key: 'notes', name: 'Notes plugin' }
+  },
+  {
+    ...mcpServer,
+    id: 'p2',
+    name: 'Planner',
+    detail: 'https://planner.example.test/mcp',
+    plugin: { key: 'planner', name: 'Planner plugin' }
+  }
+]
+
+/**
+ * The MCP servers page's reads: two servers of the host's own, and one found in an agent's file; with
+ * `plugins`, two more from plugins.
+ */
+export function stubMcpServers({ plugins = false }: { plugins?: boolean } = {}): void {
   stubBots([], undefined, {
     results: {
       'mcpServers.list': {
         servers: [
           { ...mcpServer, id: 's1', name: 'Docs', detail: 'https://docs.example.test/mcp' },
-          { ...mcpServer, id: 's2', name: 'Tracker', detail: 'https://tracker.example.test/mcp' }
+          { ...mcpServer, id: 's2', name: 'Tracker', detail: 'https://tracker.example.test/mcp' },
+          ...(plugins ? pluginServers : [])
         ],
         agentFiles: {}
       },
@@ -73,8 +96,30 @@ export const skillsBot = {
   skillProjects: ['repo-1']
 } as unknown as Bot & { hostId: 'local' }
 
-/** The skills a bot loads: one of its own, and two from its linked project. */
-export function stubBotSkills(): void {
+/** Three projects on this computer, the first of them the one the fixture bot links. */
+export const skillRepos: Repo[] = [
+  {
+    id: 'repo-1',
+    path: '/home/fixture/website',
+    displayName: 'website',
+    badgeColor: '',
+    addedAt: 1
+  },
+  {
+    id: 'repo-2',
+    path: '/home/fixture/handbook',
+    displayName: 'handbook',
+    badgeColor: '',
+    addedAt: 2
+  },
+  { id: 'repo-3', path: '/srv/fixture/archive', displayName: 'archive', badgeColor: '', addedAt: 3 }
+]
+
+/**
+ * The skills a bot loads: one of its own, and two from its linked project; with `everyProject`, the
+ * other two of `skillRepos` as well, one without skills and one on another host.
+ */
+export function stubBotSkills({ everyProject = false }: { everyProject?: boolean } = {}): void {
   stubBots([skillsBot], undefined, {
     results: {
       'bots.skillProjects.scan': {
@@ -88,7 +133,25 @@ export function stubBotSkills(): void {
               { name: 'release', description: 'Cut a release.' },
               { name: 'review', description: null }
             ]
-          }
+          },
+          ...(everyProject
+            ? [
+                {
+                  repoId: 'repo-2',
+                  name: 'handbook',
+                  status: 'local',
+                  skillsDir: null,
+                  skills: []
+                },
+                {
+                  repoId: 'repo-3',
+                  name: 'archive',
+                  status: 'remote',
+                  skillsDir: null,
+                  skills: []
+                }
+              ]
+            : [])
         ],
         own: {
           skillsDir: '/home/fixture/bots/mara/skills',

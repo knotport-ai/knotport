@@ -5,7 +5,10 @@ import { Toaster } from '@/components/ui/sonner'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type { UiLanguage } from '../../../../shared/i18n/ui-language'
-import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
+import {
+  getDefaultSettings,
+  getDefaultVoiceSettings
+} from '../../../../shared/knotport-profiles/constants'
 import { getDefaultWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { WorkspaceCleanupReport } from '../../../../shared/workspace-cleanup/workspace-cleanup-run'
 import { AccountsPane } from './accounts/AccountsPane'
@@ -19,12 +22,14 @@ import { useMobilePanePairedDevices } from './mobile/use-mobile-pane-paired-devi
 import { stubAccountCalls, stubAccountsPage } from './settings-async-account-stubs'
 import { FIXTURE_TIME, page, stubApi, WithSettings } from './settings-async-page-fixtures'
 import {
+  skillRepos,
   skillsBot,
   stubBotSkills,
   stubInstalledCli,
   stubMcpServers
 } from './settings-async-page-stubs'
 import { EphemeralVmsPane } from './virtual-machines/recipes/EphemeralVmsPane'
+import { VoiceMicrophoneSetting } from './voice/VoiceMicrophoneSetting'
 import { WorkspaceCleanupSettingsPane } from './workspace-cleanup/WorkspaceCleanupSettingsPane'
 
 const LOCAL = { kind: 'local' } as const
@@ -40,7 +45,8 @@ function withToaster(
     () => (
       <>
         {render()}
-        <Toaster />
+        {/* A close button, so a test can dismiss a toast the way a person does. */}
+        <Toaster closeButton />
       </>
     ),
     setup,
@@ -84,7 +90,17 @@ export const mcpServers = withToaster(
       <McpServersPane target={LOCAL} hostName="This computer" onOpenServer={() => {}} />
     </div>
   ),
-  stubMcpServers
+  () => stubMcpServers()
+)
+
+// The same page with two servers from plugins, which come with the host's list.
+export const mcpPluginServers = withToaster(
+  () => (
+    <div className="flex flex-col gap-7">
+      <McpServersPane target={LOCAL} hostName="This computer" onOpenServer={() => {}} />
+    </div>
+  ),
+  () => stubMcpServers({ plugins: true })
 )
 
 export const agyAccounts = withToaster(
@@ -112,7 +128,14 @@ export const cli = withToaster(
 
 export const botSkills = withToaster(
   () => <BotSkillsSection bot={skillsBot} onChange={() => {}} />,
-  stubBotSkills
+  () => stubBotSkills()
+)
+
+// The same bot on a computer with three projects to choose from in Link a project.
+export const botSkillProjects = withToaster(
+  () => <BotSkillsSection bot={skillsBot} onChange={() => {}} />,
+  () => stubBotSkills({ everyProject: true }),
+  { repos: skillRepos }
 )
 
 const cleanupStartedAt = FIXTURE_TIME - 60 * 60 * 1000
@@ -288,3 +311,32 @@ const noPhonesIn = (uiLanguage: UiLanguage): typeof noPhones => ({
 export const noPhonesRussian = noPhonesIn('ru')
 export const noPhonesGerman = noPhonesIn('de')
 export const noPhonesPortuguese = noPhonesIn('pt')
+
+// A computer whose microphones are listed without names until access is granted, which the system then
+// refuses when asked.
+export const microphoneDenied = withToaster(
+  () => (
+    <VoiceMicrophoneSetting
+      voiceSettings={getDefaultVoiceSettings()}
+      onUpdateVoiceSettings={() => {}}
+    />
+  ),
+  () => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        enumerateDevices: async () => [
+          { kind: 'audioinput', deviceId: '', groupId: '', label: '' }
+        ],
+        getUserMedia: async () => {
+          throw new DOMException('Permission denied', 'NotAllowedError')
+        },
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      }
+    })
+    stubApi('developerPermissions', {
+      request: async () => ({ id: 'microphone', status: 'denied', openedSystemSettings: false })
+    })
+  }
+)
