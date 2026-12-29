@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { ChevronDown, Server } from 'lucide-react'
 import type { NotificationSourceId } from '../../../../../shared/notifications/notification-source'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
+import { SwapSlot } from '../../ui/swap-label'
 import { NotificationSettingToggle } from './NotificationSettingToggle'
 import { useNotificationSourceOptions } from './use-notification-source-options'
 import { pickerExecutionHosts } from '../../../../../shared/execution-host/managed-knotportd-execution-host'
@@ -64,17 +65,17 @@ export function NotificationHostToggles({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2">
-            {mutedCount > 0 && (
-              <span className="text-xs text-muted-foreground">
+            <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+              <SwapSlot present={mutedCount > 0}>
                 {t('auto.components.settings.NotificationHostToggles.offCount', '{{count}} off', {
-                  count: mutedCount
+                  count: Math.max(mutedCount, 1)
                 })}
-              </span>
-            )}
+              </SwapSlot>
+            </span>
             <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
           </span>
         </CollapsibleTrigger>
-        <CollapsibleContent>
+        <CollapsibleContent animation="height">
           <div className={SETTINGS_GROUP_NESTED_INSET_CLASS}>
             {rows.searchable ? (
               <HostListSearchField value={rows.query} onChange={rows.setQuery} />

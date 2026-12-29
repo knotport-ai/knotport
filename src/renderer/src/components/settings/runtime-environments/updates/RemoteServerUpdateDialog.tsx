@@ -10,7 +10,9 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Progress } from '@/components/ui/progress'
+import { SwapLabel, SwapSlot } from '@/components/ui/swap-label'
 import { useAppStore } from '@/store/index'
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import type { RemoteServerUpdateCheck } from '@/store/slices/runtime-host-updates/remote-server-updates'
@@ -45,7 +47,7 @@ function OfflineServerHelp({ details }: { details: string | null }): React.JSX.E
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   return (
-    <div className="space-y-1.5 text-xs text-muted-foreground">
+    <div className="text-xs text-muted-foreground">
       <p className="break-words">
         {t(
           'auto.components.settings.RemoteServerUpdateDialog.offlineHelp',
@@ -61,21 +63,30 @@ function OfflineServerHelp({ details }: { details: string | null }): React.JSX.E
               aria-expanded={open}
               onClick={() => setOpen((value) => !value)}
             >
-              {open
-                ? t('auto.components.settings.RemoteServerUpdateDialog.hideDetails', 'Hide details')
-                : t(
+              <SwapLabel
+                active={open ? 'hide' : 'show'}
+                options={{
+                  hide: t(
+                    'auto.components.settings.RemoteServerUpdateDialog.hideDetails',
+                    'Hide details'
+                  ),
+                  show: t(
                     'auto.components.settings.RemoteServerUpdateDialog.showDetails',
                     'Show details'
-                  )}
+                  )
+                }}
+              />
             </Button>
           </>
         ) : null}
       </p>
-      {details && open ? (
-        <pre className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-2xs scrollbar-sleek">
-          {details}
-        </pre>
-      ) : null}
+      <NoticeSlot open={Boolean(details) && open}>
+        <div className="pt-1.5">
+          <pre className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-2xs scrollbar-sleek">
+            {details}
+          </pre>
+        </div>
+      </NoticeSlot>
     </div>
   )
 }
@@ -93,7 +104,7 @@ function ServerUpdateRow({
   const canUpdate = entry.phase === 'available' || entry.phase === 'failed'
   const help = entryHelp(entry, t)
   return (
-    <div className="space-y-2 px-3 py-3">
+    <div className="px-3 py-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -102,37 +113,51 @@ function ServerUpdateRow({
           </div>
           <p className="text-xs text-muted-foreground">{versionDescription(entry, t)}</p>
         </div>
-        {canUpdate ? (
+        <SwapSlot present={canUpdate} className="shrink-0">
           <Button type="button" variant="outline" size="xs" onClick={onUpdate} disabled={disabled}>
-            {entry.phase === 'failed'
-              ? t('auto.components.settings.RemoteServerUpdateDialog.retry', 'Retry')
-              : t('auto.components.settings.RemoteServerUpdateDialog.update', 'Update server')}
+            <SwapLabel
+              align="center"
+              active={entry.phase === 'failed' ? 'retry' : 'update'}
+              options={{
+                retry: t('auto.components.settings.RemoteServerUpdateDialog.retry', 'Retry'),
+                update: t(
+                  'auto.components.settings.RemoteServerUpdateDialog.update',
+                  'Update server'
+                )
+              }}
+            />
           </Button>
-        ) : null}
+        </SwapSlot>
       </div>
-      {entry.phase === 'downloading' && entry.progress !== null ? (
-        <Progress
-          value={entry.progress}
-          aria-label={t(
-            'auto.components.settings.RemoteServerUpdateDialog.downloadProgress',
-            '{{value0}} download progress',
-            { value0: entry.name }
+      <NoticeSlot open={entry.phase === 'downloading' && entry.progress !== null}>
+        <div className="pt-2">
+          <Progress
+            value={entry.progress}
+            aria-label={t(
+              'auto.components.settings.RemoteServerUpdateDialog.downloadProgress',
+              '{{value0}} download progress',
+              { value0: entry.name }
+            )}
+          />
+        </div>
+      </NoticeSlot>
+      <NoticeSlot open={entry.phase === 'offline' || Boolean(help)}>
+        <div className="pt-2">
+          {entry.phase === 'offline' ? (
+            <OfflineServerHelp details={entry.error} />
+          ) : (
+            <p
+              className={
+                entry.phase === 'failed'
+                  ? 'text-xs break-words text-destructive'
+                  : 'text-xs break-words text-muted-foreground'
+              }
+            >
+              {help}
+            </p>
           )}
-        />
-      ) : null}
-      {entry.phase === 'offline' ? (
-        <OfflineServerHelp details={entry.error} />
-      ) : help ? (
-        <p
-          className={
-            entry.phase === 'failed'
-              ? 'text-xs break-words text-destructive'
-              : 'text-xs break-words text-muted-foreground'
-          }
-        >
-          {help}
-        </p>
-      ) : null}
+        </div>
+      </NoticeSlot>
     </div>
   )
 }
@@ -235,38 +260,43 @@ export function RemoteServerUpdateDialog(): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
+        steadyTop
         className="flex max-h-[min(720px,calc(100vh-2rem))] flex-col sm:max-w-2xl"
         onCloseAutoFocus={restoreUpdateDialogFocus}
       >
-        <DialogHeader>
-          <DialogTitle>
-            {t(
-              'auto.components.settings.RemoteServerUpdateDialog.dca6780b3a',
-              'Update remote Knotport servers'
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {t(
-              'auto.components.settings.RemoteServerUpdateDialog.description',
-              'Review paired servers and update supported installs from this Knotport client.'
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
-        {eligible.length > 0 && (liveTabCount > 0 || liveLeafCount > 0) ? (
-          <div className="flex gap-2 rounded-lg bg-surface-inner p-3 text-xs">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <p>
+        <div className="shrink-0">
+          <DialogHeader>
+            <DialogTitle>
               {t(
-                'auto.components.settings.RemoteServerUpdateDialog.restartWarning',
-                'Updating restarts these servers. {{value0}} and {{value1}} may briefly disconnect.',
-                { value0: liveTabLabel, value1: liveLeafLabel }
+                'auto.components.settings.RemoteServerUpdateDialog.dca6780b3a',
+                'Update remote Knotport servers'
               )}
-            </p>
-          </div>
-        ) : null}
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                'auto.components.settings.RemoteServerUpdateDialog.description',
+                'Review paired servers and update supported installs from this Knotport client.'
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <NoticeSlot open={eligible.length > 0 && (liveTabCount > 0 || liveLeafCount > 0)}>
+            <div className="pt-4">
+              <div className="flex gap-2 rounded-lg bg-surface-inner p-3 text-xs">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <p>
+                  {t(
+                    'auto.components.settings.RemoteServerUpdateDialog.restartWarning',
+                    'Updating restarts these servers. {{value0}} and {{value1}} may briefly disconnect.',
+                    { value0: liveTabLabel, value1: liveLeafLabel }
+                  )}
+                </p>
+              </div>
+            </div>
+          </NoticeSlot>
+        </div>
 
-        <div className="scrollbar-sleek min-h-0 overflow-y-auto rounded-xl bg-settings-surface-subtle">
+        {/* Keeps about one server in view; in a shorter window the whole dialog scrolls instead. */}
+        <div className="scrollbar-sleek min-h-15 overflow-y-auto rounded-xl bg-settings-surface-subtle">
           {entries.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-muted-foreground">
               {checking ? (
@@ -303,60 +333,72 @@ export function RemoteServerUpdateDialog(): React.JSX.Element {
           )}
         </div>
 
-        {checking ? (
-          <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
-            {t(
-              'auto.components.settings.RemoteServerUpdateDialog.checking',
-              'Checking paired servers…'
-            )}
-          </div>
-        ) : refreshFailed ? (
-          <p className="text-xs text-destructive">
-            {t(
-              'auto.components.settings.RemoteServerUpdateDialog.refreshFailed',
-              'Could not check paired servers.'
-            )}{' '}
-            <Button
-              type="button"
-              variant="link"
-              size="inlineInherit"
-              disabled={running}
-              onClick={runRefresh}
-            >
-              {t('auto.components.settings.RemoteServerUpdateDialog.retry', 'Retry')}
-            </Button>
-          </p>
-        ) : allCurrent ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'auto.components.settings.RemoteServerUpdateDialog.noUpdates',
-              'All servers are up to date.'
-            )}
-          </p>
-        ) : null}
+        {/* Each notice brings its own gap, so with none open the list is the last thing. */}
+        <div className="-mt-4 shrink-0">
+          <NoticeSlot open={checking || refreshFailed || allCurrent}>
+            <div className="pt-4 text-xs text-muted-foreground">
+              <SwapLabel
+                active={checking ? 'checking' : refreshFailed ? 'failed' : 'current'}
+                options={{
+                  checking: (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="size-3.5 animate-spin" />
+                      {t(
+                        'auto.components.settings.RemoteServerUpdateDialog.checking',
+                        'Checking paired servers…'
+                      )}
+                    </span>
+                  ),
+                  failed: (
+                    <span className="text-destructive">
+                      {t(
+                        'auto.components.settings.RemoteServerUpdateDialog.refreshFailed',
+                        'Could not check paired servers.'
+                      )}{' '}
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="inlineInherit"
+                        disabled={running}
+                        onClick={runRefresh}
+                      >
+                        {t('auto.components.settings.RemoteServerUpdateDialog.retry', 'Retry')}
+                      </Button>
+                    </span>
+                  ),
+                  current: t(
+                    'auto.components.settings.RemoteServerUpdateDialog.noUpdates',
+                    'All servers are up to date.'
+                  )
+                }}
+              />
+            </div>
+          </NoticeSlot>
 
-        {eligible.length > 1 ? (
-          <DialogFooter>
-            <Button
-              type="button"
-              size="sm"
-              autoFocus={eligible.length > 0}
-              onClick={() => {
-                if (currentCheck) {
-                  void start(undefined, currentCheck)
-                }
-              }}
-              disabled={updatesBlocked}
-            >
-              {t(
-                'auto.components.settings.RemoteServerUpdateDialog.updateAll',
-                'Update all ({{value0}})',
-                { value0: eligible.length }
-              )}
-            </Button>
-          </DialogFooter>
-        ) : null}
+          <NoticeSlot open={eligible.length > 1}>
+            <div className="pt-4">
+              <DialogFooter>
+                <Button
+                  type="button"
+                  size="sm"
+                  autoFocus
+                  onClick={() => {
+                    if (currentCheck) {
+                      void start(undefined, currentCheck)
+                    }
+                  }}
+                  disabled={updatesBlocked}
+                >
+                  {t(
+                    'auto.components.settings.RemoteServerUpdateDialog.updateAll',
+                    'Update all ({{value0}})',
+                    { value0: eligible.length }
+                  )}
+                </Button>
+              </DialogFooter>
+            </div>
+          </NoticeSlot>
+        </div>
       </DialogContent>
     </Dialog>
   )

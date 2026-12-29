@@ -28,7 +28,8 @@ const eligible: KnotportdManagedStaleLockReclaimResult = {
 
 function clickButton(label: string): void {
   const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
-    (candidate) => candidate.textContent?.trim() === label
+    // A button that can be busy also holds its busy label.
+    (candidate) => candidate.textContent?.trim().startsWith(label)
   )
   button?.click()
 }
@@ -38,7 +39,7 @@ async function confirmAndClear(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 50))
   document.querySelector<HTMLButtonElement>('button[role="checkbox"]')?.click()
   await new Promise((resolve) => requestAnimationFrame(resolve))
-  clickButton('Clear lock and restart')
+  clickButton('Clear lock & restart')
 }
 
 function dialogFixture(

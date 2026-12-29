@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { Slider } from '../../../ui/slider'
+import { SwapLabel } from '../../../ui/swap-label'
 import {
   NumberField,
   SettingsRow,
   SettingsSegmentedControl
 } from '../../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 import { LIGHT_BG_MIN_CONTRAST } from '../../../../../../shared/terminal-themes/terminal-contrast-correction'
 import {
   MIN_TERMINAL_CONTRAST_RATIO,
@@ -71,20 +73,23 @@ export function TerminalContrastSetting({ settings, updateSettings }: Props): Re
       <SettingsRow
         label={title}
         description={
-          mode === 'auto'
-            ? t(
+          <SwapLabel
+            active={mode}
+            options={{
+              auto: t(
                 'auto.components.settings.contrast.autoDescription',
                 'Balances readability with your terminal theme. Recommended.'
+              ),
+              off: t(
+                'auto.components.settings.contrast.offDescription',
+                'Keeps program colors unchanged, including dim text and Powerline separators.'
+              ),
+              custom: t(
+                'auto.components.settings.contrast.customDescription',
+                'Choose how much to increase contrast between text and its background.'
               )
-            : mode === 'off'
-              ? t(
-                  'auto.components.settings.contrast.offDescription',
-                  'Keeps program colors unchanged, including dim text and Powerline separators.'
-                )
-              : t(
-                  'auto.components.settings.contrast.customDescription',
-                  'Choose how much to increase contrast between text and its background.'
-                )
+            }}
+          />
         }
         className="flex-wrap [&>div:first-child]:min-w-48"
         control={
@@ -106,7 +111,7 @@ export function TerminalContrastSetting({ settings, updateSettings }: Props): Re
           />
         }
       />
-      {mode === 'custom' && (
+      <SettingsConditional open={mode === 'custom'}>
         <div className="space-y-3 pb-4">
           <NumberField
             label={ratioLabel}
@@ -136,7 +141,7 @@ export function TerminalContrastSetting({ settings, updateSettings }: Props): Re
             <span>{t('auto.components.settings.contrast.strong', 'Strong')}</span>
           </div>
         </div>
-      )}
+      </SettingsConditional>
     </SearchableSetting>
   )
 }

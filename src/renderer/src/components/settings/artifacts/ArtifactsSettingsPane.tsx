@@ -1,7 +1,9 @@
 import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { useKnotportProfileAuthStatusRefresh } from '@/components/knotport-profiles/use-knotport-profile-auth-status-refresh'
 import { useAppStore } from '@/store/index'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
@@ -50,12 +52,13 @@ export function ArtifactsSettingsPane({
   const t = useTranslate()
   const openArtifactsPage = useAppStore((state) => state.openArtifactsPage)
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
-  const signedIn = authStatus?.state === 'connected'
   // A remote browser cannot change the host's sharing; the desktop host can.
   const isWebClient = !isLocalDesktopHost()
   const localTeamBlocked = useKnotportTeamFeatureBlocked(
     KNOTPORT_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
   )
+  // Until the account status arrives there is nothing to offer, or a signed-in person would see the row leave.
+  const offersSignIn = authStatus !== null && authStatus.state !== 'connected' && !localTeamBlocked
   const environmentId = runtimeTargetEnvironmentId(hostScope.target)
   const hostLabel = useSettingsHostLabel(hostScope.target)
   const { setting, update } = useServerSettingValue({
@@ -109,26 +112,19 @@ export function ArtifactsSettingsPane({
   }
 
   const howToSteps: HowToStep[] = [
-    ...(!showEnableInstructions
-      ? []
-      : [
-          {
-            key: 'enable',
-            title: t(
-              'auto.components.settings.artifacts.enableStepTitle',
-              'Enable artifact sharing'
-            ),
-            description: isWebClient
-              ? t(
-                  'auto.components.settings.artifacts.enableStepWebDescription',
-                  'Open Settings → Network in the Knotport desktop app on the host device and enable publishing.'
-                )
-              : t(
-                  'auto.components.settings.artifacts.enableStepDescription',
-                  'Turn on “Allow publishing public artifact links” above.'
-                )
-          }
-        ]),
+    {
+      key: 'enable',
+      title: t('auto.components.settings.artifacts.enableStepTitle', 'Enable artifact sharing'),
+      description: isWebClient
+        ? t(
+            'auto.components.settings.artifacts.enableStepWebDescription',
+            'Open Settings → Network in the Knotport desktop app on the host device and enable publishing.'
+          )
+        : t(
+            'auto.components.settings.artifacts.enableStepDescription',
+            'Turn on “Allow publishing public artifact links” above.'
+          )
+    },
     {
       key: 'share',
       title: t('auto.components.settings.artifacts.shareStepTitle', 'Choose a file to share'),
@@ -188,7 +184,7 @@ export function ArtifactsSettingsPane({
             void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })
           }
         />
-        {!signedIn && !localTeamBlocked ? (
+        <SettingsConditional open={offersSignIn}>
           <section data-settings-row="" className="flex flex-wrap items-center gap-4 py-3">
             <div className="min-w-0 flex-1 space-y-1">
               <h3 className="text-sm font-medium">
@@ -208,7 +204,7 @@ export function ArtifactsSettingsPane({
             </KnotportSignInButton>
             <KnotportSignInWaitNotice className="basis-full" />
           </section>
-        ) : null}
+        </SettingsConditional>
       </SettingsGroup>
       <NetworkSkillSharingSection
         settings={settings}
@@ -218,36 +214,46 @@ export function ArtifactsSettingsPane({
       <SettingsGroup
         title={t('auto.components.settings.artifacts.howToTitle', 'How to use Network')}
         description={
-          teamBlocked || (!sharingEnabled && !showEnableInstructions)
-            ? undefined
-            : sharingEnabled
-              ? t(
+          teamBlocked ? undefined : (
+            <SwapLabel
+              active={sharingEnabled ? 'on' : showEnableInstructions ? 'off' : 'unknown'}
+              options={{
+                on: t(
                   'auto.components.settings.artifacts.howToDescription',
                   'Publish HTML or Markdown files as public links, then share them with your team.'
-                )
-              : t(
+                ),
+                off: t(
                   'auto.components.settings.artifacts.howToDescriptionDisabled',
                   'Enable artifact sharing above to publish HTML or Markdown files as public links.'
-                )
+                ),
+                unknown: null
+              }}
+            />
+          )
         }
       >
-        {!teamBlocked && (
-          <ol className="space-y-3 py-3">
+        <SettingsConditional open={!teamBlocked}>
+          <ol className="pt-3">
             {howToSteps.map((step, index) => (
-              <li key={step.key} className="flex items-start gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-settings-control text-[11px] font-semibold text-muted-foreground">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-sm font-medium">{step.title}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {step.description}
-                  </p>
-                </div>
+              <li key={step.key}>
+                {/* The first step goes away once it is done, and the rest slide up into its place. */}
+                <SettingsConditional open={step.key !== 'enable' || showEnableInstructions}>
+                  <div className="flex items-start gap-3 pb-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-settings-control text-[11px] font-semibold text-muted-foreground">
+                      {showEnableInstructions ? index + 1 : index}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-sm font-medium">{step.title}</p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                </SettingsConditional>
               </li>
             ))}
           </ol>
-        )}
+        </SettingsConditional>
 
         <SettingsNavigationRow
           icon={<KnotportNetworkIcon className="size-4" />}

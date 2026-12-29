@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 const TITLE_CLOSE_SPACE_CLASS = '[&>[data-slot=dialog-title]]:pr-8'
 
@@ -142,4 +146,57 @@ describe('DialogContent raised surface', () => {
       expect(classList.contains('plugin-security-chrome')).toBe(surface === 'security-raised')
     }
   )
+})
+
+describe('DialogContent steady top', () => {
+  it('measures where it opened, and centres again only when the window is resized', () => {
+    let height = 200
+    const observed: (() => void)[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observed.push(callback)
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height)
+    render(
+      <Dialog open>
+        <DialogContent steadyTop>
+          <DialogTitle>Delete your account?</DialogTitle>
+          <DialogDescription>Description</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    )
+    const { style } = screen.getByRole('dialog')
+    const heights = (): string[] => [
+      style.getPropertyValue('--dialog-opened-height'),
+      style.getPropertyValue('--dialog-height')
+    ]
+    expect(heights()).toEqual(['200px', '200px'])
+    height = 320
+    for (const deliver of observed) {
+      deliver()
+    }
+    expect(heights()).toEqual(['200px', '320px'])
+    window.dispatchEvent(new Event('resize'))
+    expect(heights()).toEqual(['320px', '320px'])
+  })
+
+  it('leaves other dialogs centred', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Rename</DialogTitle>
+          <DialogDescription>Description</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.style.getPropertyValue('--dialog-opened-height')).toBe('')
+    expect(dialog.className).not.toContain('--dialog-opened-height')
+  })
 })

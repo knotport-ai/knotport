@@ -9,6 +9,7 @@ import { MobileEmulatorAgentControlRow } from './MobileEmulatorAgentControlRow'
 import { MobileEmulatorAvailabilityDetails } from './MobileEmulatorAvailabilityDetails'
 import { MobileEmulatorAvailabilityBadge } from './MobileEmulatorAvailabilityBadge'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SettingsSwitchRow } from '../../form-controls/SettingsFormControls'
 import {
@@ -123,7 +124,7 @@ export function MobileEmulatorSettingsPane({
 
   const devices = availability?.devices ?? []
   return (
-    <div className="space-y-3">
+    <div>
       <SettingsGroup>
         <SearchableSetting
           title={t(
@@ -189,7 +190,7 @@ export function MobileEmulatorSettingsPane({
               </div>
             </div>
 
-            {enabled ? (
+            <SettingsConditional open={enabled}>
               <MobileEmulatorAvailabilityDetails
                 availability={availability}
                 configuredPath={settings.androidSdkPath ?? null}
@@ -198,7 +199,7 @@ export function MobileEmulatorSettingsPane({
                   await refreshAvailability()
                 }}
               />
-            ) : null}
+            </SettingsConditional>
           </div>
 
           <EmulatorOpeningSettings
@@ -210,22 +211,24 @@ export function MobileEmulatorSettingsPane({
         </SearchableSetting>
       </SettingsGroup>
 
-      {enabled ? (
-        <SearchableSetting
-          id={MOBILE_EMULATOR_SETTING_ANCHORS.agentControl}
-          title={t(
-            'auto.components.settings.MobileEmulatorSettingsPane.fd698d2d47',
-            'Agent mobile emulator control'
-          )}
-          description={t(
-            'auto.components.settings.MobileEmulatorSettingsPane.19d39113b6',
-            'Let coding agents control the active mobile emulator with Knotport CLI commands.'
-          )}
-          keywords={getMobileEmulatorSearchEntries()[3]?.keywords}
-        >
-          <MobileEmulatorAgentControlRow />
-        </SearchableSetting>
-      ) : null}
+      <SettingsConditional open={enabled}>
+        <div className="pt-7">
+          <SearchableSetting
+            id={MOBILE_EMULATOR_SETTING_ANCHORS.agentControl}
+            title={t(
+              'auto.components.settings.MobileEmulatorSettingsPane.fd698d2d47',
+              'Agent mobile emulator control'
+            )}
+            description={t(
+              'auto.components.settings.MobileEmulatorSettingsPane.19d39113b6',
+              'Let coding agents control the active mobile emulator with Knotport CLI commands.'
+            )}
+            keywords={getMobileEmulatorSearchEntries()[3]?.keywords}
+          >
+            <MobileEmulatorAgentControlRow />
+          </SearchableSetting>
+        </div>
+      </SettingsConditional>
     </div>
   )
 }

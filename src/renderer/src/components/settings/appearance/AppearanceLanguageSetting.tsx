@@ -154,8 +154,8 @@ export function AppearanceLanguageSetting({
     t
   })
   const allOptions = dropdownGroups.flatMap((group) => group.options)
-  // Why: main shows no description; text appears only when there is something to act on.
-  const showDescription = hint.kind !== 'browse' || pending !== null || error !== null
+  // Why: main shows no description; a notice appears only when there is something to act on.
+  const showNotice = hint.kind !== 'browse' || pending !== null || error !== null
 
   return (
     <SearchableSetting
@@ -168,8 +168,8 @@ export function AppearanceLanguageSetting({
       <SettingsRow
         id={LANGUAGE_ROW_ID}
         label={languageTitle}
-        description={
-          showDescription ? (
+        notice={
+          showNotice ? (
             <LanguagePackDiscoverySummary
               hint={hint}
               busy={selection.busy}

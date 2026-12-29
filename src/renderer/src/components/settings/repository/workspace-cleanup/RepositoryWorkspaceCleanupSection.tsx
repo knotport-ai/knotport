@@ -10,6 +10,8 @@ import { useAppStore } from '@/store'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { SwapLabel } from '../../../ui/swap-label'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import {
   serializeWorkspaceCleanupRulesForHost,
@@ -107,22 +109,26 @@ export function RepositoryWorkspaceCleanupSection({
         { name: repo.displayName }
       )}
     >
-      <SearchableSetting {...entry} className="space-y-2 py-3" forceVisible={forceVisible}>
+      <SearchableSetting {...entry} className="py-3" forceVisible={forceVisible}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-semibold">{entry.title}</p>
             <p className="text-xs text-muted-foreground">
-              {choice === 'global'
-                ? t(
+              <SwapLabel
+                active={choice === 'global' ? 'global' : 'own'}
+                options={{
+                  global: t(
                     'components.settings.repository.workspaceCleanup.usingGlobal',
                     'Using global: {{rules}}',
                     { rules: globalSummary }
-                  )
-                : t(
+                  ),
+                  own: t(
                     'components.settings.repository.workspaceCleanup.globalDefault',
                     'Global default: {{rules}}',
                     { rules: globalSummary }
-                  )}
+                  )
+                }}
+              />
             </p>
           </div>
           <Select value={choice} onValueChange={choose} disabled={saving}>
@@ -142,27 +148,29 @@ export function RepositoryWorkspaceCleanupSection({
             </SelectContent>
           </Select>
         </div>
-        {policy?.mode === 'custom' ? (
-          <div className="ml-4 border-l border-border pl-4">
-            <WorkspaceCleanupRuleRows
-              rules={policy.rules}
-              botRule={supportsBotWorkspaces ? 'included' : 'hidden'}
-              forceVisible
-              disabled={saving}
-              onToggle={(key) =>
-                save({
-                  mode: 'custom',
-                  rules: setWorkspaceCleanupRuleEnabled(
-                    policy.rules,
-                    key,
-                    !policy.rules[key].enabled
-                  )
-                })
-              }
-              onChange={(change) => save({ mode: 'custom', rules: change(policy.rules) })}
-            />
-          </div>
-        ) : null}
+        <SettingsConditional open={policy?.mode === 'custom'}>
+          {policy?.mode === 'custom' ? (
+            <div className="mt-2 ml-4 border-l border-border pl-4">
+              <WorkspaceCleanupRuleRows
+                rules={policy.rules}
+                botRule={supportsBotWorkspaces ? 'included' : 'hidden'}
+                forceVisible
+                disabled={saving}
+                onToggle={(key) =>
+                  save({
+                    mode: 'custom',
+                    rules: setWorkspaceCleanupRuleEnabled(
+                      policy.rules,
+                      key,
+                      !policy.rules[key].enabled
+                    )
+                  })
+                }
+                onChange={(change) => save({ mode: 'custom', rules: change(policy.rules) })}
+              />
+            </div>
+          ) : null}
+        </SettingsConditional>
       </SearchableSetting>
     </SettingsGroup>
   )

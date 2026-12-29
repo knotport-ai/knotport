@@ -12,6 +12,7 @@ import { ChatPermissionSetting } from './ChatPermissionSetting'
 import { NativeChatShellEnvironmentSetting } from './NativeChatShellEnvironmentSetting'
 import { NativeChatIdleStopSetting } from './NativeChatIdleStopSetting'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { nativeChatQueueFollowUps } from '../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import {
   nativeChatMarksNewMessages,
@@ -121,7 +122,7 @@ export function ChatBehaviorSetting({
           description={entries.idleStop.description}
         />
       </SearchableSetting>
-      {hostContinuesUsageLimits ? (
+      <SettingsConditional open={hostContinuesUsageLimits}>
         <SearchableSetting
           {...entries.autoContinueAfterUsageLimit}
           id={entries.autoContinueAfterUsageLimit.targetSectionId}
@@ -140,7 +141,7 @@ export function ChatBehaviorSetting({
             )}
           />
         </SearchableSetting>
-      ) : null}
+      </SettingsConditional>
       <SearchableSetting
         {...entries.idleCompaction}
         id={entries.idleCompaction.targetSectionId}
@@ -159,7 +160,7 @@ export function ChatBehaviorSetting({
           )}
         />
       </SearchableSetting>
-      {hostQueuesMessages ? (
+      <SettingsConditional open={hostQueuesMessages}>
         <SearchableSetting
           {...entries.queueFollowUps}
           id={entries.queueFollowUps.targetSectionId}
@@ -174,7 +175,7 @@ export function ChatBehaviorSetting({
             onChange={() => updateSettings({ nativeChatQueueFollowUps: !queueFollowUps })}
           />
         </SearchableSetting>
-      ) : null}
+      </SettingsConditional>
       <SearchableSetting
         {...entries.markNewMessages}
         id={entries.markNewMessages.targetSectionId}

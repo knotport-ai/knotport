@@ -1,6 +1,7 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import { getEmulatorOpeningMode } from '../../../../../../shared/emulator/emulator-opening-preferences'
 import { SettingsRow } from '../../form-controls/SettingsFormControls'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 import { MOBILE_EMULATOR_SETTING_ANCHORS } from './mobile-emulator-search'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
 import { useTranslate } from '@/i18n/use-translate'
@@ -20,7 +21,7 @@ export function EmulatorOpeningSettings({ settings, devices, enabled, updateSett
   const selected = devices.find((device) => device.udid === fixed)
   const missing = fixed && !selected
   return (
-    <>
+    <div>
       <SettingsRow
         id={MOBILE_EMULATOR_SETTING_ANCHORS.opening}
         alignTop
@@ -54,57 +55,59 @@ export function EmulatorOpeningSettings({ settings, devices, enabled, updateSett
           </Select>
         }
       />
-      {mode === 'specific' && (
-        <SettingsRow
-          alignTop
-          label={t('emulator.opening.fixed', 'Default device')}
-          description={t(
-            'emulator.opening.fixedDescription',
-            'Choose an existing device. A missing or unavailable device prompts for another selection instead of starting a different platform.'
-          )}
-          control={
-            <Select
-              value={fixed}
-              disabled={!enabled}
-              onValueChange={(value) =>
-                void updateSettings({ mobileEmulatorDefaultDeviceUdid: value })
-              }
-            >
-              <SelectTrigger size="sm" className="w-56 max-w-full">
-                <SelectValue placeholder={t('emulator.opening.choose', 'Choose device')}>
-                  {selected
-                    ? [selected.name, simulatorRuntimeLabel(selected.runtime)]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : fixed || undefined}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent position="popper" align="end">
-                {missing && (
-                  <SelectItem value={fixed} disabled>
-                    {fixed} · {t('emulator.opening.notFound', 'Not found')}
-                  </SelectItem>
-                )}
-                {devices.map((device) => (
-                  <SelectItem
-                    key={device.udid}
-                    value={device.udid}
-                    disabled={device.isAvailable === false}
-                    textValue={device.name}
-                  >
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{device.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {simulatorRuntimeLabel(device.runtime) ?? device.runtime}
+      <SettingsConditional open={mode === 'specific'}>
+        <div className="border-t border-settings-divider">
+          <SettingsRow
+            alignTop
+            label={t('emulator.opening.fixed', 'Default device')}
+            description={t(
+              'emulator.opening.fixedDescription',
+              'Choose an existing device. A missing or unavailable device prompts for another selection instead of starting a different platform.'
+            )}
+            control={
+              <Select
+                value={fixed}
+                disabled={!enabled}
+                onValueChange={(value) =>
+                  void updateSettings({ mobileEmulatorDefaultDeviceUdid: value })
+                }
+              >
+                <SelectTrigger size="sm" className="w-56 max-w-full">
+                  <SelectValue placeholder={t('emulator.opening.choose', 'Choose device')}>
+                    {selected
+                      ? [selected.name, simulatorRuntimeLabel(selected.runtime)]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : fixed || undefined}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent position="popper" align="end">
+                  {missing && (
+                    <SelectItem value={fixed} disabled>
+                      {fixed} · {t('emulator.opening.notFound', 'Not found')}
+                    </SelectItem>
+                  )}
+                  {devices.map((device) => (
+                    <SelectItem
+                      key={device.udid}
+                      value={device.udid}
+                      disabled={device.isAvailable === false}
+                      textValue={device.name}
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{device.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {simulatorRuntimeLabel(device.runtime) ?? device.runtime}
+                        </span>
                       </span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-      )}
-    </>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        </div>
+      </SettingsConditional>
+    </div>
   )
 }

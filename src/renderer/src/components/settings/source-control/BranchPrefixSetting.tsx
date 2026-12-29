@@ -3,6 +3,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { SwapLabel } from '../../ui/swap-label'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSegmentedControl } from '../form-controls/SettingsSegmentedControl'
 import { BranchPrefixFeedback } from './BranchPrefixFeedback'
@@ -84,7 +85,6 @@ export function BranchPrefixSetting({
     usesGitUsername && !onServer && !displayedGitUsername
   )
   const localGitUsername = displayedGitUsername || globalGitUsername
-  const inputValue = usesGitUsername ? (onServer ? '' : localGitUsername) : customPrefixDraft
   // "Set username" switches to Custom; focus the field once it renders.
   const customInputRef = useRef<HTMLInputElement>(null)
   const focusCustomRef = useRef(false)
@@ -142,60 +142,66 @@ export function BranchPrefixSetting({
             }
           ]}
         />
-        {usesGitUsername ? (
-          onServer ? (
-            <span className="text-xs text-muted-foreground">
-              {t(
-                'components.settings.git.branchPrefixHostGitUsername',
-                'Git username on {{host}}',
-                {
-                  host: hostLabel
-                }
-              )}
-            </span>
-          ) : localGitUsername ? (
-            <BranchPrefixFeedback rawPrefix={localGitUsername} />
-          ) : (
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              {t(
-                'components.settings.git.branchPrefixNoUsername',
-                'No Git username in git config.'
-              )}
-              <Button
-                type="button"
-                variant="link"
-                size="inlineText"
-                disabled={!ready}
-                onClick={() => {
-                  focusCustomRef.current = true
-                  void strategy.update('custom')
-                }}
-              >
-                {t('components.settings.git.branchPrefixSetUsername', 'Set username')}
-              </Button>
-            </span>
-          )
-        ) : null}
-        {branchPrefix === 'custom' ? (
-          <>
-            <Input
-              ref={customInputRef}
-              id={inputId}
-              density="compact"
-              value={inputValue}
-              onChange={(e) => {
-                const next = e.target.value
-                lastCommittedPrefixRef.current = next
-                setCustomPrefixDraft(next)
-                void custom.update(next)
-              }}
-              placeholder={t('auto.components.settings.GitPane.b559bf9899', 'e.g. feature')}
-              className="w-36"
-              readOnly={!ready}
-            />
-            <BranchPrefixFeedback rawPrefix={inputValue} />
-          </>
-        ) : null}
+        {/* Each choice's value has its place kept, so picking one doesn't move the settings below. */}
+        <SwapLabel
+          active={branchPrefix ?? 'none'}
+          className="max-w-full items-center"
+          options={{
+            'git-username': onServer ? (
+              <span className="text-xs text-muted-foreground">
+                {t(
+                  'components.settings.git.branchPrefixHostGitUsername',
+                  'Git username on {{host}}',
+                  {
+                    host: hostLabel
+                  }
+                )}
+              </span>
+            ) : localGitUsername ? (
+              <BranchPrefixFeedback rawPrefix={localGitUsername} />
+            ) : (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                {t(
+                  'components.settings.git.branchPrefixNoUsername',
+                  'No Git username in git config.'
+                )}
+                <Button
+                  type="button"
+                  variant="link"
+                  size="inlineText"
+                  disabled={!ready}
+                  onClick={() => {
+                    focusCustomRef.current = true
+                    void strategy.update('custom')
+                  }}
+                >
+                  {t('components.settings.git.branchPrefixSetUsername', 'Set username')}
+                </Button>
+              </span>
+            ),
+            custom: (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Input
+                  ref={customInputRef}
+                  id={inputId}
+                  density="compact"
+                  value={customPrefixDraft}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    lastCommittedPrefixRef.current = next
+                    setCustomPrefixDraft(next)
+                    void custom.update(next)
+                  }}
+                  placeholder={t('auto.components.settings.GitPane.b559bf9899', 'e.g. feature')}
+                  className="w-36"
+                  readOnly={!ready}
+                />
+                <BranchPrefixFeedback rawPrefix={customPrefixDraft} />
+              </span>
+            ),
+            none: null
+          }}
+        />
       </div>
     </SearchableSetting>
   )

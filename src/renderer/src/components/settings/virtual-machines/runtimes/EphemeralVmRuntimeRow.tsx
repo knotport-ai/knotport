@@ -6,6 +6,7 @@ import { ephemeralVmCleanupErrorText } from '@/runtime/ephemeral-vm/ephemeral-vm
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
 import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapLabel, SwapSlot } from '../../../ui/swap-label'
 
 type EphemeralVmRuntimeRowProps = {
   runtime: EphemeralVmRuntimeRecord
@@ -38,6 +39,8 @@ export function EphemeralVmRuntimeRow({
   const isProvisioning = runtime.status === 'provisioning'
   // Write-ahead rows never got a recipe result, so destroy only knows the instance id.
   const isUntracked = !runtime.recipeResult && !isProvisioning
+  // The list can say a cleanup has stopped before the request to stop it is over.
+  const cannotCleanOrRemove = disabled || isStopping
   return (
     <div className="flex items-center gap-3 px-3 py-[9px]">
       <div
@@ -74,67 +77,82 @@ export function EphemeralVmRuntimeRow({
         ) : null}
       </div>
       <div className={cn('flex shrink-0 items-center gap-1', isProvisioning && 'hidden')}>
-        {isUntracked && !cleanupRunning ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={onForget}
-            disabled={disabled}
-          >
-            <X className="size-3" />
-            {t(
-              'auto.components.settings.EphemeralVmRuntimesSection.removeFromList',
-              'Remove from list'
-            )}
-          </Button>
+        {isUntracked ? (
+          <SwapSlot present={!cleanupRunning}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="gap-1.5 text-muted-foreground hover:text-foreground"
+              onClick={onForget}
+              disabled={cannotCleanOrRemove}
+            >
+              <X className="size-3" />
+              {t(
+                'auto.components.settings.EphemeralVmRuntimesSection.removeFromList',
+                'Remove from list'
+              )}
+            </Button>
+          </SwapSlot>
         ) : null}
-        {runtime.cleanupStatus === 'failed' ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={onCopyCleanupCommand}
-            disabled={disabled}
-          >
-            <Copy className="size-3" />
-            {t('auto.components.settings.EphemeralVmRuntimesSection.copyCleanup', 'Copy command')}
-          </Button>
+        {/* The untracked hint beside it wraps, so there its place is kept before it is needed. */}
+        {isUntracked || runtime.cleanupStatus === 'failed' ? (
+          <SwapSlot present={runtime.cleanupStatus === 'failed'}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="gap-1.5 text-muted-foreground hover:text-foreground"
+              onClick={onCopyCleanupCommand}
+              disabled={disabled}
+            >
+              <Copy className="size-3" />
+              {t('auto.components.settings.EphemeralVmRuntimesSection.copyCleanup', 'Copy command')}
+            </Button>
+          </SwapSlot>
         ) : null}
-        {cleanupRunning ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={onStopCleanup}
-            busy={isStopping}
-            busyLabel={t(
-              'auto.components.settings.EphemeralVmRuntimesSection.stoppingCleanup',
-              'Stopping…'
-            )}
-            disabled={disabled}
-          >
-            <Square className="size-3" />
-            {t('auto.components.settings.EphemeralVmRuntimesSection.stopCleanup', 'Stop cleanup')}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={onCleanup}
-            disabled={disabled}
-          >
-            <Trash2 className="size-3" />
-            {cleanupFailed
-              ? t('auto.components.settings.EphemeralVmRuntimesSection.retry', 'Retry cleanup')
-              : t('auto.components.settings.EphemeralVmRuntimesSection.cleanup', 'Cleanup')}
-          </Button>
-        )}
+        <SwapLabel
+          align="end"
+          active={cleanupRunning ? 'stop' : 'cleanup'}
+          options={{
+            stop: (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="gap-1.5 text-muted-foreground hover:text-foreground"
+                onClick={onStopCleanup}
+                busy={isStopping}
+                busyLabel={t(
+                  'auto.components.settings.EphemeralVmRuntimesSection.stoppingCleanup',
+                  'Stopping…'
+                )}
+                disabled={disabled}
+              >
+                <Square className="size-3" />
+                {t(
+                  'auto.components.settings.EphemeralVmRuntimesSection.stopCleanup',
+                  'Stop cleanup'
+                )}
+              </Button>
+            ),
+            cleanup: (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="gap-1.5 text-muted-foreground hover:text-foreground"
+                onClick={onCleanup}
+                disabled={cannotCleanOrRemove}
+              >
+                <Trash2 className="size-3" />
+                {cleanupFailed
+                  ? t('auto.components.settings.EphemeralVmRuntimesSection.retry', 'Retry cleanup')
+                  : t('auto.components.settings.EphemeralVmRuntimesSection.cleanup', 'Cleanup')}
+              </Button>
+            )
+          }}
+        />
       </div>
     </div>
   )

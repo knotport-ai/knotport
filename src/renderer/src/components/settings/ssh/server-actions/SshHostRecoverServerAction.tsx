@@ -28,6 +28,8 @@ import {
   DialogWarning
 } from '../../../ui/dialog-parts'
 import { Label } from '../../../ui/label'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapLabel } from '../../../ui/swap-label'
 import { getManagedKnotportdApi } from '../../../../runtime/hosts/installation/managed-knotportd-api-availability'
 
 /** Offered only when the slot's own refusal named the command, so that build supports it. */
@@ -149,11 +151,12 @@ function OpenRecoverServerDialog({
   }
   const eligible = check?.status === 'eligible'
   // Pin confirmation to the evidence nonce the user reviewed.
-  const approvedNonce = eligible ? check.evidence?.nonce : undefined
-  const host = eligible ? check.evidence?.host : undefined
+  const evidence = eligible ? check.evidence : undefined
+  const approvedNonce = evidence?.nonce
+  const host = evidence?.host
   return (
     <Dialog open onOpenChange={(next) => !next && onOpenChange(false)}>
-      <DialogContent size="confirm" surface="security" busy={busy} initialFocus="cancel" scrollable>
+      <DialogContent size="confirm" surface="security" busy={busy} initialFocus="cancel" steadyTop>
         <DialogHeader>
           <DialogTitle>
             {host
@@ -173,73 +176,75 @@ function OpenRecoverServerDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        {!check && !error ? (
-          <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
-            {t('auto.components.settings.recoverServer.checking', 'Checking the lock…')}
-          </p>
-        ) : null}
-        {eligible ? (
-          <div className="flex items-start gap-2">
-            <Checkbox
-              id="ssh-host-recover-server-confirm"
-              className="mt-0.5"
-              checked={confirmed}
-              disabled={busy}
-              onCheckedChange={(next) => setConfirmed(next === true)}
-            />
-            <Label htmlFor="ssh-host-recover-server-confirm" variant="dialog">
-              {t(
-                'components.settings.recoverServer.confirmCheckHomeFolder',
-                'No other machine sharing this home folder is running Knotport'
-              )}
-            </Label>
-          </div>
-        ) : null}
-        {eligible && check.evidence && !error ? <EligibleLock evidence={check.evidence} /> : null}
-        {check && !eligible ? <CheckOutcome check={check} detail={detail} /> : null}
-        {error ? (
-          <>
-            <DialogError onRetry={eligible ? undefined : checkAgain}>{error}</DialogError>
-            {/* Why one disclosure: the lock evidence and the manual fallback read as one set of details. */}
-            <DialogDisclosure label={t('components.settings.recoverServer.details', 'Details')}>
-              <div className="space-y-2">
-                {eligible && check.evidence ? <LockEvidence evidence={check.evidence} /> : null}
-                <ManualReclaim detail={detail} />
-              </div>
-            </DialogDisclosure>
-          </>
-        ) : null}
+        <div>
+          <NoticeSlot open={!check && !error}>
+            <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+              {t('auto.components.settings.recoverServer.checking', 'Checking the lock…')}
+            </p>
+          </NoticeSlot>
+          <NoticeSlot open={eligible}>
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="ssh-host-recover-server-confirm"
+                className="mt-0.5"
+                checked={confirmed}
+                disabled={busy}
+                onCheckedChange={(next) => setConfirmed(next === true)}
+              />
+              <Label htmlFor="ssh-host-recover-server-confirm" variant="dialog">
+                {t(
+                  'components.settings.recoverServer.confirmCheckHomeFolder',
+                  'No other machine sharing this home folder is running Knotport'
+                )}
+              </Label>
+            </div>
+          </NoticeSlot>
+          <NoticeSlot open={Boolean(check) && !eligible}>
+            {check && !eligible ? <CheckOutcome check={check} detail={detail} /> : null}
+          </NoticeSlot>
+          <NoticeSlot open={error !== null}>
+            <div className={eligible ? 'pt-3' : undefined}>
+              <DialogError onRetry={eligible ? undefined : checkAgain}>{error}</DialogError>
+            </div>
+          </NoticeSlot>
+          {/* Why one disclosure: the lock evidence and the manual fallback read as one set of details. */}
+          <NoticeSlot open={Boolean(evidence) || error !== null}>
+            <div className="pt-3">
+              <DialogDisclosure label={t('components.settings.recoverServer.details', 'Details')}>
+                <div className="space-y-2">
+                  {evidence ? <LockEvidence evidence={evidence} /> : null}
+                  {error ? <ManualReclaim detail={detail} /> : null}
+                </div>
+              </DialogDisclosure>
+            </div>
+          </NoticeSlot>
+        </div>
         <DialogFooter>
           <DialogCancel>
-            {check?.status === 'reclaimed'
-              ? t('auto.components.settings.recoverServer.close', 'Close')
-              : t('auto.components.settings.recoverServer.cancel', 'Cancel')}
+            <SwapLabel
+              align="center"
+              active={check?.status === 'reclaimed' ? 'close' : 'cancel'}
+              options={{
+                close: t('auto.components.settings.recoverServer.close', 'Close'),
+                cancel: t('auto.components.settings.recoverServer.cancel', 'Cancel')
+              }}
+            />
           </DialogCancel>
-          {eligible ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => approvedNonce && void reclaim(approvedNonce)}
-              busy={busy}
-              busyLabel={t('components.settings.recoverServer.clearing', 'Clearing…')}
-              disabled={!confirmed || !approvedNonce}
-            >
-              {t('auto.components.settings.recoverServer.confirm', 'Clear lock & restart')}
-            </Button>
-          ) : null}
+          {/* Here from the start, so an answer never moves Cancel. */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => approvedNonce && void reclaim(approvedNonce)}
+            busy={busy}
+            busyLabel={t('components.settings.recoverServer.clearing', 'Clearing…')}
+            disabled={!confirmed || !approvedNonce}
+          >
+            {t('auto.components.settings.recoverServer.confirm', 'Clear lock & restart')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function EligibleLock({ evidence }: { evidence: KnotportdStaleLockEvidence }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <DialogDisclosure label={t('components.settings.recoverServer.details', 'Details')}>
-      <LockEvidence evidence={evidence} />
-    </DialogDisclosure>
   )
 }
 
@@ -272,7 +277,7 @@ function CheckOutcome({
   const t = useTranslate()
   if (check.status === 'reclaimed') {
     return (
-      <>
+      <div className="space-y-3">
         <p className="text-[13px]">
           {t(
             'auto.components.settings.recoverServer.reclaimedNotStarted',
@@ -280,7 +285,7 @@ function CheckOutcome({
           )}
         </p>
         {check.notRestarted ? <DialogError>{check.notRestarted}</DialogError> : null}
-      </>
+      </div>
     )
   }
   if (check.status === 'none') {
@@ -303,14 +308,14 @@ function CheckOutcome({
       <ManualLockDelete lockPath={check.lockPath} />
     ) : null
   return (
-    <>
+    <div className="space-y-3">
       <DialogError>{check.message}</DialogError>
       {manual ? (
         <DialogDisclosure label={t('components.settings.recoverServer.details', 'Details')}>
           {manual}
         </DialogDisclosure>
       ) : null}
-    </>
+    </div>
   )
 }
 

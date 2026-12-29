@@ -12,6 +12,7 @@ import {
   AgentPermissionChoiceItems,
   AgentPermissionChoiceName
 } from '../../../agent/launch-settings/AgentPermissionChoiceItems'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 
 export function AllAgentsPermissionSetting({
   chatOwnSupported = false,
@@ -71,55 +72,62 @@ export function AllAgentsPermissionSetting({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'settings.agents.permissionsChoiceExplanation',
-          'Choose what agents can do without asking, with individual exceptions below.'
-        )}
-      </p>
-      {choice === 'auto' ? (
-        <div className="flex items-center gap-2 pt-1">
-          <span className="text-xs text-muted-foreground">
-            {t('settings.agents.permissionWithoutAuto', 'Agents without Approve for me')}
-          </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                aria-label={withoutAutoTitle}
-                className="min-w-0 max-w-full"
+      <div>
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'settings.agents.permissionsChoiceExplanation',
+            'Choose what agents can do without asking, with individual exceptions below.'
+          )}
+        </p>
+        <SettingsConditional open={choice === 'auto'}>
+          <div className="flex items-center gap-2 pt-2">
+            <span className="text-xs text-muted-foreground">
+              {t('settings.agents.permissionWithoutAuto', 'Agents without Approve for me')}
+            </span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  aria-label={withoutAutoTitle}
+                  className="min-w-0 max-w-full"
+                >
+                  {withoutAutoChoice === null ? (
+                    <span className="truncate">
+                      {t('settings.agents.permissionMixed', 'Mixed')}
+                    </span>
+                  ) : (
+                    <AgentPermissionChoiceName
+                      choice={withoutAutoChoice}
+                      ownLabel={ownLabel}
+                      truncate
+                    />
+                  )}
+                  <ChevronDown className="size-3 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                collisionPadding={8}
+                className="w-72 max-w-(--radix-dropdown-menu-content-available-width)"
               >
-                {withoutAutoChoice === null ? (
-                  <span className="truncate">{t('settings.agents.permissionMixed', 'Mixed')}</span>
-                ) : (
-                  <AgentPermissionChoiceName
-                    choice={withoutAutoChoice}
+                <DropdownMenuRadioGroup
+                  aria-label={withoutAutoTitle}
+                  value={withoutAutoChoice ?? ''}
+                >
+                  <AgentPermissionChoiceItems
+                    choices={['full-access', 'own']}
                     ownLabel={ownLabel}
-                    truncate
+                    chatOwnSupported={chatOwnSupported}
+                    onSelect={onChangeWithoutAuto}
                   />
-                )}
-                <ChevronDown className="size-3 shrink-0" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              collisionPadding={8}
-              className="w-72 max-w-(--radix-dropdown-menu-content-available-width)"
-            >
-              <DropdownMenuRadioGroup aria-label={withoutAutoTitle} value={withoutAutoChoice ?? ''}>
-                <AgentPermissionChoiceItems
-                  choices={['full-access', 'own']}
-                  ownLabel={ownLabel}
-                  chatOwnSupported={chatOwnSupported}
-                  onSelect={onChangeWithoutAuto}
-                />
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : null}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </SettingsConditional>
+      </div>
     </section>
   )
 }

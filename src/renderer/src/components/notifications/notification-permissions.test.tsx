@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { NotificationDeliveryProbeResult } from '../../../../shared/notifications/notification-settings-types'
 import { getDefaultNotificationSettings } from '../../../../shared/notifications/notification-settings-defaults'
 import { NotificationSoundSection } from '../settings/notifications/NotificationSoundSection'
 import { getNotificationSoundOptions } from './notification-sound-options'
@@ -59,6 +60,73 @@ it('requests permission on demand and rechecks silently on returning from Settin
   fireEvent(window, new Event('focus'))
   await screen.findByText('Notifications are enabled')
   expect(probeDelivery).toHaveBeenLastCalledWith({ observeOnly: true })
+})
+
+it('shows the last answer at once on coming back, and keeps the card while asking again', async () => {
+  const answers: ((probe: NotificationDeliveryProbeResult) => void)[] = []
+  vi.stubGlobal('api', {
+    notifications: {
+      probeDelivery: () =>
+        new Promise<NotificationDeliveryProbeResult>((resolve) => answers.push(resolve)),
+      getPermissionStatus: async () => ({ platform: 'darwin', supported: true, requested: true })
+    }
+  })
+  const first = render(<Permission />)
+  await waitFor(() => expect(answers).toHaveLength(1))
+  await act(async () => answers[0]({ state: 'unknown', authoritative: true }))
+  first.unmount()
+
+  const screen = render(<Permission />)
+  const card = screen.container.querySelector('[data-mac-notification-permission]')
+  expect(card?.getAttribute('data-mac-notification-permission')).toBe('unknown')
+  const ask = screen.getByRole('button', { name: 'Request permission' })
+  fireEvent.click(ask)
+  await waitFor(() =>
+    expect(card?.getAttribute('data-mac-notification-permission')).toBe('checking')
+  )
+  expect(ask.isConnected).toBe(true)
+  expect(ask.getAttribute('aria-busy')).toBe('true')
+  await act(async () => answers.at(-1)?.({ state: 'delivered', authoritative: true }))
+  expect(card?.getAttribute('data-mac-notification-permission')).toBe('granted')
+  expect(screen.queryByRole('button', { name: 'Request permission' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Open System Settings' })).toBeTruthy()
+})
+
+it('forgets a remembered answer once notifications are not supported', async () => {
+  let supported = true
+  const statuses: (() => void)[] = []
+  vi.stubGlobal('api', {
+    notifications: {
+      probeDelivery: async () => ({ state: 'delivered', authoritative: true }),
+      getPermissionStatus: () =>
+        new Promise((resolve) => {
+          const status = { platform: 'darwin', supported, requested: true }
+          statuses.push(() => resolve(status))
+        })
+    }
+  })
+  const answerStatus = (index: number) => act(async () => statuses[index]?.())
+  const first = render(<Permission />)
+  await answerStatus(0)
+  expect(first.getByText('Notifications are enabled')).toBeTruthy()
+  first.unmount()
+
+  supported = false
+  const second = render(<Permission />)
+  expect(second.getByText('Notifications are enabled')).toBeTruthy()
+  supported = true
+  fireEvent(window, new Event('focus'))
+  // A question that a newer one replaced decides nothing.
+  await answerStatus(1)
+  expect(second.getByText('Notifications are enabled')).toBeTruthy()
+  supported = false
+  fireEvent(window, new Event('focus'))
+  await answerStatus(3)
+  expect(second.container.childElementCount).toBe(0)
+  second.unmount()
+
+  const third = render(<Permission />)
+  expect(third.container.childElementCount).toBe(0)
 })
 
 it('cancels pending permission retries when disabled or unmounted', async () => {

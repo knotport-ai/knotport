@@ -5,12 +5,14 @@ import { DIALOG_FADE_ONLY_CLASS, DIALOG_MOTION_CLASS, SCRIM_MOTION_CLASS } from 
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import * as DialogPrimitive from 'radix-ui/dialog'
+import { useComposedRefs } from 'radix-ui/internal'
 
 import { usePortalContainer } from './portal-container-context'
 import { DialogContentCloseButton } from './dialog-parts'
 import { OVERLAY_TIER, OverlayLayerContext, useOverlayLayerZ } from './overlay-layer-context'
 import { cn } from '@/lib/class-names'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
+import { DIALOG_TOP_ANCHOR_CLASS, useDialogTopAnchor } from './use-dialog-top-anchor'
 import { OverlayFocusScope, useOverlayFocusScope } from './use-overlay-focus-scope'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { useTranslate } from '@/i18n/use-translate'
@@ -148,6 +150,7 @@ function DialogContent({
   density,
   size,
   scrollable = false,
+  steadyTop = false,
   phoneSheet = false,
   busy = false,
   initialFocus,
@@ -165,6 +168,9 @@ function DialogContent({
     size?: 'default' | 'compact' | 'flush' | UnifiedDialogSize
     /** The whole dialog scrolls within the viewport instead of growing past it. */
     scrollable?: boolean
+    /** The top edge stays where it opened while the body changes height, for a dialog that checks,
+     *  works or can fail while it is open. Once it outgrows the window it scrolls, as `scrollable`. */
+    steadyTop?: boolean
     /** In a phone-width window it sits on the bottom edge, full width, as a bottom sheet. */
     phoneSheet?: boolean
     /** Work is running: Esc, outside presses and `DialogCancel` cannot close the dialog. */
@@ -173,6 +179,7 @@ function DialogContent({
     initialFocus?: 'cancel'
   }) {
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(props.ref)
+  const contentRef = useComposedRefs(focusScopeRef, useDialogTopAnchor(steadyTop))
   const unified = isUnifiedDialogSize(size)
   const hasCloseButton = showCloseButton ?? !unified
   const layout = React.useMemo<DialogLayout>(
@@ -210,15 +217,16 @@ function DialogContent({
               unifiedDialogSizeClass[size]
             ),
           dialogContentVariants({ density, surface }),
-          scrollable &&
+          (scrollable || steadyTop) &&
             'max-h-[calc(100vh-3rem)] overflow-y-auto scroll-stable-both scrollbar-sleek',
+          steadyTop && DIALOG_TOP_ANCHOR_CLASS,
           phoneSheet &&
             'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none',
           className
         )}
         style={layer.style}
         {...props}
-        ref={focusScopeRef}
+        ref={contentRef}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event)
           if (event.defaultPrevented || initialFocus !== 'cancel') {

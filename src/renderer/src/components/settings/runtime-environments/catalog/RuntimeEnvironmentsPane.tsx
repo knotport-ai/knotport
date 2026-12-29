@@ -3,6 +3,7 @@ import type { GlobalSettings } from '../../../../../../shared/settings/global-se
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { EphemeralVmRuntimesSection } from '../../virtual-machines/runtimes/EphemeralVmRuntimesSection'
 import {
@@ -239,14 +240,14 @@ export function RuntimeEnvironmentsPane({
         />
       </div>
 
-      {managedCatalog.loadFailed ? (
-        <p className="text-xs text-destructive">
+      <NoticeSlot open={managedCatalog.loadFailed} className="mb-0">
+        <p className="pb-3 text-xs text-destructive">
           {t(
             'auto.components.settings.managedServers.loadFailed',
             'Knotport couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.'
           )}
         </p>
-      ) : null}
+      </NoticeSlot>
 
       {/* Why gated on the managed API: WSL hosts, like managed servers, need the desktop. */}
       {managedCatalog.api ? <WslHostsSection onChanged={reloadAll} /> : null}

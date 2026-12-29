@@ -16,6 +16,7 @@ import {
 } from '../../../ui/dialog'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { SwapLabel } from '../../../ui/swap-label'
 import { managedServerOutcomeLabel } from './managed-server-copy'
 import { HostCombobox } from '../../../host-picker/HostCombobox'
@@ -106,7 +107,7 @@ export function RuntimeInstallServerDialog({
   return (
     // Allow closing long SSH installs because deployment continues in the background.
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent steadyTop>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
@@ -155,35 +156,37 @@ export function RuntimeInstallServerDialog({
                 'Choose an SSH host without Knotport'
               )}
             />
-            <p className="text-xs text-muted-foreground">
-              {emptyTargets.length === 0
-                ? t(
-                    'auto.components.settings.serverList.installNoHosts',
-                    'No SSH hosts without a Knotport server.'
-                  )
-                : t(
-                    'auto.components.settings.serverList.installHostHelp',
-                    'Only hosts without a Knotport server.'
-                  )}{' '}
-              <button
-                type="button"
-                className="cursor-pointer text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => {
-                  onOpenChange(false)
-                  openSettingsTarget({ pane: 'ssh', repoId: null })
-                }}
-              >
-                {t('auto.components.settings.serverList.addSshHost', 'Add an SSH host')}
-              </button>
-            </p>
-            {loadFailed ? (
-              <p className="text-xs text-destructive">
-                {t(
-                  'auto.components.settings.managedServers.loadFailed',
-                  'Knotport couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.'
-                )}
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {emptyTargets.length === 0
+                  ? t(
+                      'auto.components.settings.serverList.installNoHosts',
+                      'No SSH hosts without a Knotport server.'
+                    )
+                  : t(
+                      'auto.components.settings.serverList.installHostHelp',
+                      'Only hosts without a Knotport server.'
+                    )}{' '}
+                <button
+                  type="button"
+                  className="cursor-pointer text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => {
+                    onOpenChange(false)
+                    openSettingsTarget({ pane: 'ssh', repoId: null })
+                  }}
+                >
+                  {t('auto.components.settings.serverList.addSshHost', 'Add an SSH host')}
+                </button>
               </p>
-            ) : null}
+              <NoticeSlot open={loadFailed}>
+                <p className="pt-2 text-xs text-destructive">
+                  {t(
+                    'auto.components.settings.managedServers.loadFailed',
+                    'Knotport couldn’t load SSH hosts and unfinished moves. Reopen Settings to try again.'
+                  )}
+                </p>
+              </NoticeSlot>
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor={nameFieldId}>

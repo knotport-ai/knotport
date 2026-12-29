@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CircleAlert, Loader2, ShieldCheck } from 'lucide-react'
+import { CircleAlert, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import type { WindowsMobileFirewallStatus } from '../../../../shared/remote-runtime/pairing/windows-mobile-firewall'
 import { useMountedRef } from '../../hooks/useMountedRef'
 import { useTranslate } from '../../i18n/use-translate'
 import { Button } from '../ui/button'
+import { NoticeSlot } from '../ui/notice-slot'
 import { cn } from '../../lib/class-names'
 
 type WindowsFirewallNoticeProps = {
@@ -12,7 +13,23 @@ type WindowsFirewallNoticeProps = {
   address?: string
   /** Relay offers still carry a LAN endpoint, but a blocked one is not fatal. */
   usingRelay?: boolean
+  /** Styles the card, its outer margin too: the space above folds away with it. */
   className?: string
+}
+
+type SupportedFirewallStatus = Extract<WindowsMobileFirewallStatus, { supported: true }>
+
+/** The status to warn about, or null while Windows lets phones in or can't be asked. */
+function blockingFirewallStatus(
+  status: WindowsMobileFirewallStatus | null
+): SupportedFirewallStatus | null {
+  // Why: a Private-profile allow rule cannot help on managed domain networks.
+  if (!status?.supported || status.networkCategory === 'domain') {
+    return null
+  }
+  const allowed =
+    !status.privateFirewallEnabled || (status.ruleAllowed && !status.blockingRuleDetected)
+  return status.networkCategory !== 'public' && allowed ? null : status
 }
 
 export function WindowsFirewallNotice({
@@ -20,7 +37,7 @@ export function WindowsFirewallNotice({
   address,
   usingRelay = false,
   className
-}: WindowsFirewallNoticeProps): React.JSX.Element | null {
+}: WindowsFirewallNoticeProps): React.JSX.Element {
   const t = useTranslate()
   const [status, setStatus] = useState<WindowsMobileFirewallStatus | null>(null)
   const [repairing, setRepairing] = useState(false)
@@ -56,23 +73,7 @@ export function WindowsFirewallNotice({
     return () => window.removeEventListener('focus', inspect)
   }, [inspect])
 
-  if (!status?.supported) {
-    return null
-  }
-  const firewallStatus = status
-  const networkIsPublic = firewallStatus.networkCategory === 'public'
-  const blockingRuleDetected = firewallStatus.blockingRuleDetected
-  // Why: a Private-profile allow rule cannot help on managed domain networks.
-  if (!pairingReady || firewallStatus.networkCategory === 'domain') {
-    return null
-  }
-  if (
-    !networkIsPublic &&
-    (!firewallStatus.privateFirewallEnabled ||
-      (firewallStatus.ruleAllowed && !blockingRuleDetected))
-  ) {
-    return null
-  }
+  const firewallStatus = pairingReady ? blockingFirewallStatus(status) : null
 
   async function repair(): Promise<void> {
     setRepairing(true)
@@ -136,6 +137,37 @@ export function WindowsFirewallNotice({
   }
 
   return (
+    <NoticeSlot open={firewallStatus !== null}>
+      {firewallStatus ? (
+        <WindowsFirewallCard
+          status={firewallStatus}
+          usingRelay={usingRelay}
+          repairing={repairing}
+          onRepair={() => void repair()}
+          className={className}
+        />
+      ) : null}
+    </NoticeSlot>
+  )
+}
+
+function WindowsFirewallCard({
+  status,
+  usingRelay,
+  repairing,
+  onRepair,
+  className
+}: {
+  status: SupportedFirewallStatus
+  usingRelay: boolean
+  repairing: boolean
+  onRepair: () => void
+  className?: string
+}): React.JSX.Element {
+  const t = useTranslate()
+  const networkIsPublic = status.networkCategory === 'public'
+  const { blockingRuleDetected } = status
+  return (
     <div className={cn('rounded-lg border border-border bg-muted/40 p-3', className)}>
       <div className="flex items-start gap-2.5">
         <CircleAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -167,12 +199,12 @@ export function WindowsFirewallNotice({
                   ? t(
                       'auto.components.mobile.WindowsFirewallNotice.blocked-description',
                       'An existing inbound Block rule can override the pairing exception. Repair removes conflicting TCP rules for this Knotport app, then allows port {{port}} on Private networks.',
-                      { port: firewallStatus.port }
+                      { port: status.port }
                     )
                   : t(
                       'auto.components.mobile.WindowsFirewallNotice.missing-description',
                       'Windows may block the pairing server. Add a rule for this Knotport app and TCP port {{port}} on Private networks.',
-                      { port: firewallStatus.port }
+                      { port: status.port }
                     )}
             </p>
             {usingRelay ? (
@@ -197,23 +229,23 @@ export function WindowsFirewallNotice({
               )}
             </Button>
           ) : (
-            <Button type="button" size="sm" onClick={() => void repair()} disabled={repairing}>
-              {repairing ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <ShieldCheck aria-hidden="true" />
+            <Button
+              type="button"
+              size="sm"
+              onClick={onRepair}
+              busy={repairing}
+              busyLabel={t(
+                'auto.components.mobile.WindowsFirewallNotice.waiting',
+                'Waiting for Windows…'
               )}
-              {repairing
-                ? t('auto.components.mobile.WindowsFirewallNotice.waiting', 'Waiting for Windows…')
-                : blockingRuleDetected
-                  ? t(
-                      'auto.components.mobile.WindowsFirewallNotice.repair',
-                      'Repair firewall access'
-                    )
-                  : t(
-                      'auto.components.mobile.WindowsFirewallNotice.allow',
-                      'Allow phone connections'
-                    )}
+            >
+              <ShieldCheck aria-hidden="true" />
+              {blockingRuleDetected
+                ? t('auto.components.mobile.WindowsFirewallNotice.repair', 'Repair firewall access')
+                : t(
+                    'auto.components.mobile.WindowsFirewallNotice.allow',
+                    'Allow phone connections'
+                  )}
             </Button>
           )}
         </div>

@@ -53,11 +53,11 @@ function describePlanParts(plan: KnotportUninstallPlan, t: Translate, intlLocale
 function KnotportUninstallSummary({
   model
 }: {
-  model: Pick<KnotportUninstallModel, 'plan' | 'loadFailed' | 'phase'>
+  model: Pick<KnotportUninstallModel, 'plan' | 'lastPlan' | 'loadFailed' | 'phase'>
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const { plan } = model
+  const plan = model.plan ?? (model.loadFailed ? null : model.lastPlan)
   if (!plan) {
     return (
       <>

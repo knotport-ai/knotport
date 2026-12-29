@@ -9,6 +9,7 @@ import {
 } from '../../../../../shared/settings/card-exit-motion'
 import { useTranslate } from '@/i18n/use-translate'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import {
   CARD_EXIT_MOTION_SETTING_ID,
@@ -60,7 +61,7 @@ export function CardExitMotionSetting({
           }
         />
       </SearchableSetting>
-      {motion === 'expressive' ? (
+      <SettingsConditional open={motion === 'expressive'}>
         <SearchableSetting
           title={cancelEntry.title}
           description={cancelEntry.description}
@@ -93,7 +94,7 @@ export function CardExitMotionSetting({
             }
           />
         </SearchableSetting>
-      ) : null}
+      </SettingsConditional>
     </>
   )
 }

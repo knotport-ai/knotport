@@ -1,17 +1,113 @@
 import type React from 'react'
+import { useId } from 'react'
 import { ExternalLink, Loader2, Mail, Users } from 'lucide-react'
+import { Trans } from 'react-i18next'
 import type { AccountDeletionTeamBlocker } from '../../../../../../shared/knotport-profiles/account-deletion'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { SkeletonLine } from '@/components/ui/skeleton'
+import { SwapLabel } from '@/components/ui/swap-label'
+import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { ACCOUNT_DELETION_SUPPORT_MAILTO } from './DeleteAccountErrorNotices'
+import {
+  ACCOUNT_DELETION_SUPPORT_MAILTO,
+  AccountDeletionSubmitFailureNotice,
+  type AccountDeletionSubmitFailure
+} from './DeleteAccountErrorNotices'
 
-export function AccountDeletionCheckingBox(): React.JSX.Element {
+/**
+ * Typing the email confirms. While the account is still being checked the same form is laid out with its
+ * field off, so the answer only turns it on.
+ */
+export function AccountDeletionConfirmForm({
+  id,
+  email,
+  checking,
+  answers,
+  typedEmail,
+  locked,
+  failure,
+  onTypedEmailChange,
+  onSubmit
+}: {
+  id: string
+  email: string
+  checking: boolean
+  /** How many checks have finished. */
+  answers: number
+  typedEmail: string
+  locked: boolean
+  failure: AccountDeletionSubmitFailure | null
+  onTypedEmailChange: (value: string) => void
+  onSubmit: () => void
+}): React.JSX.Element {
   const t = useTranslate()
+  const emailInputId = useId()
   return (
-    <p className="flex items-center gap-2 py-1 text-[13px] text-muted-foreground">
-      <Loader2 aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
-      <span>{t('settings.deleteAccount.checking', 'Checking your account…')}</span>
-    </p>
+    <form
+      id={id}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit()
+      }}
+    >
+      <p className="text-xs text-muted-foreground">
+        <SwapLabel
+          active={checking ? 'checking' : 'stays'}
+          options={{
+            checking: (
+              <span className="flex items-center gap-2">
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                />
+                {t('settings.deleteAccount.checking', 'Checking your account…')}
+              </span>
+            ),
+            stays: t(
+              'settings.deleteAccount.localDataStays',
+              'Projects and files on this computer stay.'
+            )
+          }}
+        />
+      </p>
+      <div className="space-y-2 pt-3.5">
+        <label
+          htmlFor={emailInputId}
+          className="block text-[13px] leading-[18px] text-muted-foreground"
+        >
+          {email ? (
+            <Trans
+              i18n={i18n}
+              i18nKey="settings.deleteAccount.confirmEmailLabel"
+              defaults="Type <email>{{email}}</email> to confirm"
+              values={{ email }}
+              components={{ email: <span className="font-medium text-foreground" /> }}
+            />
+          ) : (
+            <SkeletonLine width={220} />
+          )}
+        </label>
+        <Input
+          // Each answer brings a fresh field, which takes the focus from the button that asked.
+          key={answers}
+          id={emailInputId}
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus={answers > 0}
+          placeholder={email}
+          value={typedEmail}
+          disabled={checking || locked}
+          onChange={(event) => onTypedEmailChange(event.target.value)}
+        />
+      </div>
+      <NoticeSlot open={failure !== null}>
+        <div className="pt-3.5">
+          {failure ? <AccountDeletionSubmitFailureNotice failure={failure} /> : null}
+        </div>
+      </NoticeSlot>
+    </form>
   )
 }
 

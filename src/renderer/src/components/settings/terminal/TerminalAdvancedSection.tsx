@@ -11,9 +11,11 @@ import {
 } from '../../../../../shared/terminal/replay/terminal-scrollback-policy'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
+import { SwapSlot } from '../../ui/swap-label'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { getTerminalWindowsPowershellImplementationSearchEntry } from './platform/terminal-windows-search'
 import { TerminalMacKeyboardSection } from './platform/TerminalMacKeyboardSection'
@@ -119,14 +121,14 @@ export function TerminalAdvancedSection({
         keywords={['terminal', 'scrollback', 'rows', 'buffer', 'memory']}
       >
         <SettingsRow
-          alignTop={scrollbackMode === 'custom'}
+          alignTop
           label={scrollbackLabel}
           description={t(
             'auto.components.settings.TerminalPane.81d86b2dd2',
             'Retained desktop terminal rows for new and open panes.'
           )}
           control={
-            <div className="flex flex-col items-end gap-2">
+            <div className="flex flex-col items-end">
               <SettingsSegmentedControl
                 wrap
                 // A pick trims every open terminal at once, so an arrow on its way past must not make one.
@@ -163,8 +165,8 @@ export function TerminalAdvancedSection({
                   }
                 ]}
               />
-              {scrollbackMode === 'custom' ? (
-                <div className="flex items-center gap-2">
+              <SettingsConditional open={scrollbackMode === 'custom'}>
+                <div className="flex items-center gap-2 pt-2">
                   <Input
                     type="number"
                     min={DESKTOP_TERMINAL_SCROLLBACK_ROWS_MIN}
@@ -184,7 +186,7 @@ export function TerminalAdvancedSection({
                     {t('auto.components.settings.TerminalPane.12e06178fa', 'rows')}
                   </span>
                 </div>
-              ) : null}
+              </SettingsConditional>
             </div>
           }
         />
@@ -207,17 +209,9 @@ export function TerminalAdvancedSection({
             'Choose which characters, including spaces, end a double-click selection.'
           )}
           control={
-            <div className="flex w-56 flex-col items-end gap-1">
-              <div className="flex w-full items-center gap-1">
-                <Input
-                  aria-label={wordSeparatorsLabel}
-                  value={wordSeparatorDraft}
-                  onChange={(e) => commitWordSeparatorDraft(e.target.value)}
-                  variant="code"
-                  spellCheck={false}
-                  className="min-w-0 flex-1"
-                />
-                {wordSeparatorDraft !== TERMINAL_DEFAULT_WORD_SEPARATOR ? (
+            <div className="flex flex-col items-end">
+              <div className="flex items-center gap-1">
+                <SwapSlot present={wordSeparatorDraft !== TERMINAL_DEFAULT_WORD_SEPARATOR}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -226,16 +220,26 @@ export function TerminalAdvancedSection({
                   >
                     {t('auto.components.settings.AgentsPane.5200dac9da', 'Reset')}
                   </Button>
-                ) : null}
+                </SwapSlot>
+                <Input
+                  aria-label={wordSeparatorsLabel}
+                  value={wordSeparatorDraft}
+                  onChange={(e) => commitWordSeparatorDraft(e.target.value)}
+                  variant="code"
+                  spellCheck={false}
+                  className="w-44"
+                />
               </div>
-              {wordSeparatorDraft && !wordSeparatorDraft.includes(' ') ? (
-                <p className="text-xs text-status-warning">
+              <SettingsConditional
+                open={wordSeparatorDraft !== '' && !wordSeparatorDraft.includes(' ')}
+              >
+                <p className="w-44 pt-1 text-xs text-status-warning">
                   {t(
                     'settings.terminal.wordSeparators.noSpaceHint',
                     'No space included — double-click will select across spaces.'
                   )}
                 </p>
-              ) : null}
+              </SettingsConditional>
             </div>
           }
         />

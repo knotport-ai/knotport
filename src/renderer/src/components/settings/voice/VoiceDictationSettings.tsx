@@ -15,6 +15,7 @@ import {
   type VoiceQuickLanguage
 } from '@/components/voice/use-voice-language'
 import { Button } from '../../ui/button'
+import { SwapLabel } from '../../ui/swap-label'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { VOICE_SETTING_ANCHORS } from './voice-pane-search'
@@ -41,7 +42,7 @@ export function VoiceDictationSettings({
   const mode = dictationShortcutMode(voiceSettings)
   const languageLabel = t('components.settings.voice.language.title', 'Language')
   const modeLabel = t('components.settings.voice.mode.label', 'Dictation mode')
-  const modeDescription = {
+  const modeDescriptions = {
     auto: t(
       'components.settings.voice.mode.auto',
       'Tap {{shortcut}} to start or stop, or hold to talk.',
@@ -55,7 +56,7 @@ export function VoiceDictationSettings({
       'Press {{shortcut}} to start, and again to stop.',
       { shortcut }
     )
-  }[mode]
+  }
 
   return (
     <SettingsGroup>
@@ -111,7 +112,7 @@ export function VoiceDictationSettings({
       <SettingsRow
         id={VOICE_SETTING_ANCHORS.mode}
         label={modeLabel}
-        description={modeDescription}
+        description={<SwapLabel active={mode} options={modeDescriptions} />}
         control={
           <SettingsSegmentedControl<DictationShortcutMode>
             size="sm"

@@ -61,8 +61,9 @@ export function SettingsGroup({
       id={id}
       data-settings-group-card=""
       className={cn(
-        // Search can filter out every row; hide the empty card but keep the header and its action.
-        'overflow-hidden has-[>[data-settings-group-body]:empty]:hidden',
+        // Search can filter out every row; hide the card but keep the header and its action. A body that
+        // then starts with a conditional slot is not empty, but holds no row.
+        'overflow-hidden has-[>[data-settings-group-body]:empty]:hidden has-[>[data-settings-group-body]>[data-slot=collapse]:first-child]:not-has-[[data-settings-row]]:hidden',
         !openList && !openSurface && SETTINGS_CARD_CLASS,
         // On the open canvas rows align with the page title, so there is no side inset.
         !openSurface && SETTINGS_GROUP_INSET_CLASS,

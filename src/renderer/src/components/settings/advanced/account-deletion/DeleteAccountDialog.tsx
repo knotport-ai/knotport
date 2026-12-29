@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { toast } from 'sonner'
 import type { AccountDeletionPreview } from '../../../../../../shared/knotport-profiles/account-deletion'
@@ -14,22 +14,26 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel } from '@/components/ui/dialog-parts'
-import { Input } from '@/components/ui/input'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { SwapLabel, SwapSlot } from '@/components/ui/swap-label'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { currentAccountId, signedInAccountId, signOutAccount } from './account-deletion-sign-out'
 import {
   AccountDeletionBlockersBox,
-  AccountDeletionCheckingBox
+  AccountDeletionConfirmForm
 } from './DeleteAccountDialogContent'
 import {
   AccountDeletionPreviewErrorNotice,
-  AccountDeletionSubmitFailureNotice,
   type AccountDeletionPreviewErrorReason,
   type AccountDeletionSubmitFailure
 } from './DeleteAccountErrorNotices'
 
+const CONFIRM_FORM_ID = 'knotport-delete-account-form'
+
+/** The last answer; a later check leaves it on screen until the next one arrives. */
 type PreviewPhase =
   | { kind: 'loading' }
   | { kind: 'blocked'; preview: AccountDeletionPreview }
@@ -42,8 +46,8 @@ function emailsMatch(typed: string, accountEmail: string): boolean {
   return normalizedAccount.length > 0 && normalizedTyped === normalizedAccount
 }
 
-function previewAnnouncementText(phase: PreviewPhase, t: Translate): string {
-  if (phase.kind === 'loading') {
+function previewAnnouncementText(phase: PreviewPhase, checking: boolean, t: Translate): string {
+  if (checking) {
     return t('settings.deleteAccount.checking', 'Checking your account…')
   }
   if (phase.kind === 'blocked') {
@@ -66,16 +70,42 @@ function previewAnnouncementText(phase: PreviewPhase, t: Translate): string {
   return ''
 }
 
-function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React.JSX.Element {
+async function readPreviewPhase(): Promise<PreviewPhase> {
+  try {
+    const result = await window.api.knotportProfiles.accountDeletionPreview()
+    if (result.status === 'ok') {
+      return { kind: result.preview.blocked ? 'blocked' : 'ready', preview: result.preview }
+    }
+    return {
+      kind: 'preview-error',
+      reason:
+        result.status === 'rate-limited' || result.status === 'reconnect-required'
+          ? result.status
+          : 'failed'
+    }
+  } catch {
+    return { kind: 'preview-error', reason: 'failed' }
+  }
+}
+
+/** One account's session: its check, its typed email and its sign-out never pass to another account. */
+function DeleteAccountDialogSession({
+  account,
+  onClose
+}: {
+  account: string
+  onClose: () => void
+}): React.JSX.Element {
   const t = useTranslate()
   const mountedRef = useMountedRef()
-  const emailInputId = useId()
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
-  const signOutCurrentKnotportProfile = useAppStore((state) => state.signOutCurrentKnotportProfile)
   const fallbackEmail = authStatus?.cloud?.email ?? ''
   const consoleOrigin = authStatus?.capabilities?.consoleOrigin
 
   const [phase, setPhase] = useState<PreviewPhase>({ kind: 'loading' })
+  const [rechecking, setRechecking] = useState(false)
+  const checking = phase.kind === 'loading' || rechecking
+  const [answers, setAnswers] = useState(0)
   const [typedEmail, setTypedEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitFailure, setSubmitFailure] = useState<AccountDeletionSubmitFailure | null>(null)
@@ -89,39 +119,29 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
       return
     }
     signOutOnDismissRef.current = false
-    void signOutCurrentKnotportProfile({ suppressSuccessToast: true })
-  }, [signOutCurrentKnotportProfile])
+    void signOutAccount(account)
+  }, [account])
 
   useEffect(() => () => finishPendingSignOut(), [finishPendingSignOut])
 
   const loadPreview = useCallback(async (): Promise<void> => {
     const requestId = ++previewRequestIdRef.current
-    setPhase({ kind: 'loading' })
-    setSubmitFailure(null)
-    try {
-      const result = await window.api.knotportProfiles.accountDeletionPreview()
-      if (!mountedRef.current || requestId !== previewRequestIdRef.current) {
-        return
-      }
-      if (result.status === 'ok') {
-        setPhase(
-          result.preview.blocked
-            ? { kind: 'blocked', preview: result.preview }
-            : { kind: 'ready', preview: result.preview }
-        )
-        return
-      }
-      if (result.status === 'rate-limited' || result.status === 'reconnect-required') {
-        setPhase({ kind: 'preview-error', reason: result.status })
-        return
-      }
-      setPhase({ kind: 'preview-error', reason: 'failed' })
-    } catch {
-      if (mountedRef.current && requestId === previewRequestIdRef.current) {
-        setPhase({ kind: 'preview-error', reason: 'failed' })
-      }
+    setRechecking(true)
+    // The answer puts the focus back in this field, so a repeated Enter must find nothing to confirm.
+    setTypedEmail('')
+    const answer = await readPreviewPhase()
+    if (
+      !mountedRef.current ||
+      requestId !== previewRequestIdRef.current ||
+      currentAccountId() !== account
+    ) {
+      return
     }
-  }, [mountedRef])
+    setPhase(answer)
+    setSubmitFailure(null)
+    setAnswers((count) => count + 1)
+    setRechecking(false)
+  }, [account, mountedRef])
 
   useEffect(() => {
     void loadPreview()
@@ -158,16 +178,17 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
   const deleteLocked = isPostFreezeFailure || isUnknownOutcome || isAlreadyFrozen
   const canDelete =
     phase.kind === 'ready' &&
+    !checking &&
     !submitting &&
     !deleteLocked &&
     emailsMatch(typedEmail, phase.preview.email)
 
   const handleConfirmDelete = async (): Promise<void> => {
-    if (phase.kind !== 'ready' || submitting || deleteLocked) {
+    if (phase.kind !== 'ready' || checking || submitting || deleteLocked) {
       return
     }
     const confirmedEmail = phase.preview.email
-    if (!emailsMatch(typedEmail, confirmedEmail)) {
+    if (!emailsMatch(typedEmail, confirmedEmail) || currentAccountId() !== account) {
       return
     }
     setSubmitting(true)
@@ -178,19 +199,27 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
       })
       // Handle terminal outcomes even if the dialog unmounted mid-POST (e.g. session invalidation).
       if (result.status === 'deleting') {
-        const signOutResult = await signOutCurrentKnotportProfile({ suppressSuccessToast: true })
+        const outcome = await signOutAccount(account)
         if (mountedRef.current) {
           setSubmitting(false)
+        }
+        // Signing out took this session away, but the dialog is still asked to be open. Once another
+        // account is signed in here, it is that account's dialog and stays.
+        const shown = currentAccountId()
+        if (shown === null || shown === account) {
           onClose()
         }
-        const signedOut = Boolean(signOutResult && signOutResult.auth.state !== 'connected')
+        if (outcome === 'someone-else') {
+          return
+        }
         toast.success(t('settings.deleteAccount.toast.title', 'Deleting your Knotport account'), {
-          description: signedOut
-            ? t('settings.deleteAccount.toast.description', 'You’re signed out.')
-            : t(
-                'settings.deleteAccount.toast.descriptionSignOutFailed',
-                'Sign out manually to clear this device.'
-              )
+          description:
+            outcome === 'signed-out'
+              ? t('settings.deleteAccount.toast.description', 'You’re signed out.')
+              : t(
+                  'settings.deleteAccount.toast.descriptionSignOutFailed',
+                  'Sign out manually to clear this device.'
+                )
         })
         return
       }
@@ -200,7 +229,7 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
           setSubmitFailure('after-freeze')
           signOutOnDismissRef.current = true
         } else {
-          void signOutCurrentKnotportProfile({ suppressSuccessToast: true })
+          void signOutAccount(account)
           toast.error(
             t(
               'settings.deleteAccount.error.afterFreezeTitle',
@@ -241,13 +270,14 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
     }
   }
 
-  const isTeamBlocked = phase.kind === 'blocked' && phase.preview.teams.length > 0
-  const isCatchAllBlocked = phase.kind === 'blocked' && phase.preview.teams.length === 0
-  const statusAnnouncement = previewAnnouncementText(phase, t)
+  const isBlocked = phase.kind === 'blocked'
+  const offersCheckAgain = isBlocked || isUnknownOutcome
+  const offersRecheck = offersCheckAgain || phase.kind === 'preview-error'
+  const statusAnnouncement = previewAnnouncementText(phase, checking, t)
 
   return (
     <Dialog open onOpenChange={(nextOpen) => (!nextOpen ? requestClose() : undefined)}>
-      <DialogContent size="form" surface="security" scrollable busy={submitting}>
+      <DialogContent size="form" surface="security" steadyTop busy={submitting}>
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {statusAnnouncement}
         </div>
@@ -256,116 +286,109 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
             {t('settings.deleteAccount.dialogTitle', 'Delete your Knotport account?')}
           </DialogTitle>
           <DialogDescription>
-            {isTeamBlocked ? (
-              t(
-                'settings.deleteAccount.teamBlockedDescription',
-                'Self-serve deletion is for accounts that aren’t in a team.'
-              )
-            ) : isCatchAllBlocked ? (
-              t(
-                'settings.deleteAccount.catchAllBlockedDescription',
-                'We can’t delete this account automatically.'
-              )
-            ) : displayEmail ? (
-              <Trans
-                i18n={i18n}
-                i18nKey="settings.deleteAccount.dialogDescription"
-                defaults="This permanently deletes your Knotport account (<email>{{email}}</email>) and its cloud data. You can’t undo it."
-                values={{ email: displayEmail }}
-                components={{ email: <span className="font-medium text-foreground" /> }}
-              />
-            ) : (
-              t(
-                'settings.deleteAccount.dialogDescriptionNoEmail',
-                'This permanently deletes your Knotport account and its cloud data. You can’t undo it.'
-              )
-            )}
+            <SwapLabel
+              active={!isBlocked ? 'warning' : phase.preview.teams.length > 0 ? 'team' : 'manual'}
+              options={{
+                warning: displayEmail ? (
+                  <Trans
+                    i18n={i18n}
+                    i18nKey="settings.deleteAccount.dialogDescription"
+                    defaults="This permanently deletes your Knotport account (<email>{{email}}</email>) and its cloud data. You can’t undo it."
+                    values={{ email: displayEmail }}
+                    components={{ email: <span className="font-medium text-foreground" /> }}
+                  />
+                ) : (
+                  t(
+                    'settings.deleteAccount.dialogDescriptionNoEmail',
+                    'This permanently deletes your Knotport account and its cloud data. You can’t undo it.'
+                  )
+                ),
+                team: t(
+                  'settings.deleteAccount.teamBlockedDescription',
+                  'Self-serve deletion is for accounts that aren’t in a team.'
+                ),
+                manual: t(
+                  'settings.deleteAccount.catchAllBlockedDescription',
+                  'We can’t delete this account automatically.'
+                )
+              }}
+            />
           </DialogDescription>
         </DialogHeader>
 
-        {phase.kind === 'loading' ? <AccountDeletionCheckingBox /> : null}
-        {phase.kind === 'blocked' ? (
-          <AccountDeletionBlockersBox
-            teams={phase.preview.teams}
-            openingTeam={openingTeam}
-            onOpenTeam={handleOpenTeam}
-          />
-        ) : null}
-        {phase.kind === 'preview-error' ? (
-          <AccountDeletionPreviewErrorNotice reason={phase.reason} />
-        ) : null}
-
-        {phase.kind === 'ready' ? (
-          <form
-            id="knotport-delete-account-form"
-            className="space-y-3.5"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void handleConfirmDelete()
-            }}
-          >
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'settings.deleteAccount.localDataStays',
-                'Projects and files on this computer stay.'
-              )}
-            </p>
-            <div className="space-y-2">
-              <label
-                htmlFor={emailInputId}
-                className="block text-[13px] leading-[18px] text-muted-foreground"
-              >
-                <Trans
-                  i18n={i18n}
-                  i18nKey="settings.deleteAccount.confirmEmailLabel"
-                  defaults="Type <email>{{email}}</email> to confirm"
-                  values={{ email: phase.preview.email }}
-                  components={{ email: <span className="font-medium text-foreground" /> }}
-                />
-              </label>
-              <Input
-                id={emailInputId}
-                autoComplete="off"
-                spellCheck={false}
-                autoFocus
-                placeholder={phase.preview.email}
-                value={typedEmail}
-                disabled={submitting || deleteLocked}
-                onChange={(event) => setTypedEmail(event.target.value)}
+        <div>
+          <NoticeSlot open={isBlocked}>
+            {isBlocked ? (
+              <AccountDeletionBlockersBox
+                teams={phase.preview.teams}
+                openingTeam={openingTeam}
+                onOpenTeam={handleOpenTeam}
               />
-            </div>
-            {submitFailure ? <AccountDeletionSubmitFailureNotice failure={submitFailure} /> : null}
-          </form>
-        ) : null}
+            ) : null}
+          </NoticeSlot>
+          <NoticeSlot open={phase.kind === 'preview-error'}>
+            {phase.kind === 'preview-error' ? (
+              <AccountDeletionPreviewErrorNotice reason={phase.reason} />
+            ) : null}
+          </NoticeSlot>
+          <NoticeSlot open={phase.kind === 'loading' || phase.kind === 'ready'}>
+            <AccountDeletionConfirmForm
+              id={CONFIRM_FORM_ID}
+              email={displayEmail}
+              checking={checking}
+              answers={answers}
+              typedEmail={typedEmail}
+              locked={submitting || deleteLocked}
+              failure={submitFailure}
+              onTypedEmailChange={setTypedEmail}
+              onSubmit={() => void handleConfirmDelete()}
+            />
+          </NoticeSlot>
+        </div>
 
-        <DialogFooter>
+        <DialogFooter
+          // On the far side from Delete, so a second press on it never lands on deleting.
+          start={
+            <SwapSlot present={offersRecheck}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                busy={checking && offersRecheck}
+                onClick={() => void loadPreview()}
+              >
+                <SwapLabel
+                  align="center"
+                  active={offersCheckAgain ? 'check' : 'retry'}
+                  options={{
+                    check: t('settings.deleteAccount.checkAgain', 'Check again'),
+                    retry: t('settings.deleteAccount.tryAgain', 'Try again')
+                  }}
+                />
+              </Button>
+            </SwapSlot>
+          }
+        >
           <DialogCancel>
-            {isPostFreezeFailure
-              ? t('settings.deleteAccount.close', 'Close')
-              : t('settings.deleteAccount.cancel', 'Cancel')}
+            <SwapLabel
+              align="center"
+              active={isPostFreezeFailure ? 'close' : 'cancel'}
+              options={{
+                close: t('settings.deleteAccount.close', 'Close'),
+                cancel: t('settings.deleteAccount.cancel', 'Cancel')
+              }}
+            />
           </DialogCancel>
-          {phase.kind === 'blocked' || isUnknownOutcome ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => void loadPreview()}>
-              {t('settings.deleteAccount.checkAgain', 'Check again')}
-            </Button>
-          ) : null}
-          {phase.kind === 'preview-error' ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => void loadPreview()}>
-              {t('settings.deleteAccount.tryAgain', 'Try again')}
-            </Button>
-          ) : null}
-          {phase.kind === 'ready' ? (
-            <Button
-              type="submit"
-              form="knotport-delete-account-form"
-              variant="destructive"
-              size="sm"
-              busy={submitting}
-              disabled={!canDelete}
-            >
-              {t('settings.deleteAccount.confirmButton', 'Delete account')}
-            </Button>
-          ) : null}
+          <Button
+            type="submit"
+            form={CONFIRM_FORM_ID}
+            variant="destructive"
+            size="sm"
+            busy={submitting}
+            disabled={!canDelete}
+          >
+            {t('settings.deleteAccount.confirmButton', 'Delete account')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -379,5 +402,12 @@ export function DeleteAccountDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element | null {
-  return open ? <DeleteAccountDialogSession onClose={() => onOpenChange(false)} /> : null
+  const account = useAppStore((state) => signedInAccountId(state.knotportProfileAuthStatus))
+  return open && account !== null ? (
+    <DeleteAccountDialogSession
+      key={account}
+      account={account}
+      onClose={() => onOpenChange(false)}
+    />
+  ) : null
 }

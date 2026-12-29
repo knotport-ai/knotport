@@ -16,6 +16,7 @@ const fixtureModuleLoaders =
         '../components/settings/form-controls/settings-shared-controls.fixture.tsx',
         '../components/settings/settings-async-accounts.fixture.tsx',
         '../components/settings/settings-async-pages.fixture.tsx',
+        '../components/settings/settings-dialog-stability.fixture.tsx',
         '../components/settings/settings-press-stability.fixture.tsx',
         '../components/ui/scroll-lanes.fixture.tsx'
       ])

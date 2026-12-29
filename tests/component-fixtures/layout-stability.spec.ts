@@ -151,6 +151,15 @@ test('the recorder catches a wider button, a pushed line and the resize itself',
 test.describe('conditional rows', () => {
   const after = { after: '#after-conditional' }
 
+  test('leave no empty card once a search has filtered every row out', async ({ page }) => {
+    await openDesktop(page, `${ROWS}:filteredRows`)
+    await expect(page.locator('#card-with-a-row')).toBeVisible()
+    for (const card of ['#card-without-rows', '#card-without-slots']) {
+      await expect(page.locator(card)).toHaveCSS('display', 'none')
+    }
+    await expect(page.getByText('Microphone')).toBeVisible()
+  })
+
   test('slide open and shut in one direction', async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await openDesktop(page, `${ROWS}:conditionalRows`)

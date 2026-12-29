@@ -1,9 +1,10 @@
 import type React from 'react'
-import { Collapse } from '@/components/ui/collapse'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 
 /**
- * Rows of a SettingsGroup that only apply while another setting is on. They slide open under it; each
- * row's divider belongs to the row, so it folds away with it and leaves no line behind.
+ * Settings that only apply while another one is on. They slide open under it and shut again, and are
+ * gone once shut, so they read and watch nothing while they don't apply. A row's divider belongs to the
+ * row and folds away with it; any other space above the settings goes inside too, or it would jump.
  */
 export function SettingsConditional({
   open,
@@ -12,9 +13,5 @@ export function SettingsConditional({
   open: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  return (
-    <Collapse open={open} keepMounted>
-      {children}
-    </Collapse>
-  )
+  return <NoticeSlot open={open}>{children}</NoticeSlot>
 }

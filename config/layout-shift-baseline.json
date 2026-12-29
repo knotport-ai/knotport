@@ -31,7 +31,7 @@
     "components/macos-update-requirement": 1,
     "components/maintenance/terminal-daemon": 1,
     "components/maintenance/update-card": 1,
-    "components/mobile": 9,
+    "components/mobile": 8,
     "components/mobile/pairing": 1,
     "components/mobile/popover": 1,
     "components/native-chat/attachments/chips": 1,
