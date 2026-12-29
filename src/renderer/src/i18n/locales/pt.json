@@ -31304,6 +31304,16 @@
       "stopping": "Parando…",
       "viewRun": "Ver execução",
       "viewRunOf": "Ver a execução ao vivo de {{bot}}"
+    },
+    "goals": {
+      "lessLikeThis": "Menos como este",
+      "lessLikeThisLine": "Mostrar menos propostas sobre este assunto",
+      "draftNextTime": "Iniciar e preparar rascunhos da próxima vez",
+      "draftNextTimeLine": "Inicia isto agora e já prepara rascunhos em uma worktree para os próximos casos parecidos",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · execução #{{number}}"
+      }
     }
   },
   "speechModelUpdate": {

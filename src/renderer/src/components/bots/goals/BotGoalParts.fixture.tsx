@@ -50,7 +50,7 @@ export const proposals = defineFixture({
   width: 340,
   setup: stub,
   render: () => (
-    <div className="flex flex-col gap-2 bg-sidebar p-3">
+    <div className="divide-y divide-border bg-sidebar p-3">
       <BotProposalCard bot={cos} proposal={flakyProposal} autonomy="observe" now={goalsNow} />
       <BotProposalCard
         bot={cos}
@@ -80,6 +80,41 @@ export const proposals = defineFixture({
   ),
   interact: async (frame) => {
     frame.querySelector<HTMLElement>('[aria-expanded="false"]')?.click()
+    await settle()
+  }
+})
+
+const openMore = async (frame: HTMLElement): Promise<void> => {
+  const more = frame.querySelector<HTMLElement>('[aria-haspopup="menu"]')
+  more?.focus()
+  more?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await settle()
+}
+
+/** The two answers behind ···, each saying what it changes. */
+export const proposalMore = defineFixture({
+  width: 340,
+  setup: stub,
+  render: () => (
+    <div className="h-[290px] bg-sidebar p-3">
+      <BotProposalCard bot={cos} proposal={flakyProposal} autonomy="observe" now={goalsNow} />
+    </div>
+  ),
+  interact: openMore
+})
+
+/** A goal that only watches asks before it may prepare drafts. */
+export const proposalConfirm = defineFixture({
+  width: 340,
+  setup: stub,
+  render: () => (
+    <div className="bg-sidebar p-3">
+      <BotProposalCard bot={cos} proposal={flakyProposal} autonomy="observe" now={goalsNow} />
+    </div>
+  ),
+  interact: async (frame) => {
+    await openMore(frame)
+    document.querySelector<HTMLElement>('[role="menuitem"]')?.click()
     await settle()
   }
 })

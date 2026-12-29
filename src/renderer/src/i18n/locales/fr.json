@@ -30916,6 +30916,16 @@
       "stopping": "Arrêt en cours…",
       "viewRun": "Voir l’exécution",
       "viewRunOf": "Voir l’exécution en direct de {{bot}}"
+    },
+    "goals": {
+      "lessLikeThis": "Moins de ce type",
+      "lessLikeThisLine": "Afficher moins de propositions sur ce sujet",
+      "draftNextTime": "Démarrer et préparer des brouillons la prochaine fois",
+      "draftNextTimeLine": "Démarre ceci maintenant et prépare des brouillons dans un worktree pour les prochains cas similaires",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · exécution #{{number}}"
+      }
     }
   },
   "plugins": {

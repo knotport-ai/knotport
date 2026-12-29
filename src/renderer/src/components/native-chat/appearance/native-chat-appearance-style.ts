@@ -28,6 +28,12 @@ import {
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 
 export const NATIVE_CHAT_APPEARANCE_ROOT_CLASS = 'native-chat-appearance bg-chat-canvas'
+/** `--chat-card-bleed`: how far a card may reach past the text on each side and still be drawn whole.
+ *  Every gutter leaves 15px, at the smallest text size too. Beside the timeline it is what the pane
+ *  has left once the marks have their 39px of the edge, so a card never runs under them. */
+const CARD_BLEED = '[--chat-card-bleed:15px]'
+const CARD_BLEED_BESIDE_TIMELINE =
+  '[--chat-card-bleed:clamp(5px,calc((100cqi_-_100%)/2_-_39px),15px)]'
 /** A subagent sheet's header already tops its transcript, so it pads like the sheet's body. */
 export function nativeChatTranscriptOuterClass(
   timelineGutter: boolean,
@@ -35,16 +41,21 @@ export function nativeChatTranscriptOuterClass(
   dockedBotChat = false
 ): string {
   if (inSheet) {
-    return 'overflow-x-clip px-4 py-3'
+    return `overflow-x-clip px-4 py-3 ${CARD_BLEED}`
   }
-  return `native-chat-transcript-inset overflow-x-clip pt-10 ${dockedBotChat ? 'native-chat-compact-transcript flex min-h-full flex-col justify-end pb-2' : 'pb-8'} ${timelineGutter ? 'px-11' : 'px-3 sm:px-4'}`
+  return `native-chat-transcript-inset overflow-x-clip pt-10 ${dockedBotChat ? 'native-chat-compact-transcript flex min-h-full flex-col justify-end pb-2' : 'pb-8'} ${timelineGutter ? `px-11 ${CARD_BLEED_BESIDE_TIMELINE}` : `px-3 sm:px-4 ${CARD_BLEED}`}`
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'
 /** A group chat's column clips sideways with no gutter around it, so reply actions keep their first
- *  button inside it rather than pulling its glyph onto the reply's edge, where the clip cuts its ring. */
+ *  button inside it rather than pulling its glyph onto the reply's edge, where the clip cuts its ring.
+ *  A card has only the column's own 5px to reach into. */
 export const BOT_GROUP_TRANSCRIPT_COLUMN_CLASS =
-  'min-h-full justify-end space-y-6 overflow-x-clip pt-6 pb-2 [&_[data-native-chat-reply-actions]]:ml-0'
+  'min-h-full justify-end space-y-6 overflow-x-clip pt-6 pb-2 [--chat-card-bleed:5px] [&_[data-native-chat-reply-actions]]:ml-0'
+/** Added while the timeline shows. Its marks keep their 39px at any text size, so this gutter never
+ *  follows small text below 44px, and a card reaches into what is left of it. */
+export const BOT_GROUP_TIMELINE_GUTTER_CLASS =
+  '[--timeline-gutter:max(44px,calc(var(--spacing)*11))] px-(--timeline-gutter) [--chat-card-bleed:min(15px,calc(var(--timeline-gutter)_-_39px))]'
 
 export type NativeChatAppearanceStyle = CSSProperties &
   Record<`--${string}`, string | number> & {

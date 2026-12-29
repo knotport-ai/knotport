@@ -30685,6 +30685,16 @@
       "stopping": "Durduruluyor…",
       "viewRun": "Çalışmayı görüntüle",
       "viewRunOf": "{{bot}} botunun canlı çalışmasını görüntüle"
+    },
+    "goals": {
+      "lessLikeThis": "Bunun gibileri azalt",
+      "lessLikeThisLine": "Bu konuda daha az öneri gösterir",
+      "draftNextTime": "Başlat ve sonraki sefere taslak hazırla",
+      "draftNextTimeLine": "Bunu şimdi başlatır ve gelecekteki benzer durumlar için taslakları bir worktree'de önceden hazırlar",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · çalıştırma #{{number}}"
+      }
     }
   },
   "plugins": {

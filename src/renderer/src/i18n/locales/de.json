@@ -30297,6 +30297,16 @@
       "stopping": "Wird gestoppt…",
       "viewRun": "Ausführung ansehen",
       "viewRunOf": "Laufende Ausführung von {{bot}} ansehen"
+    },
+    "goals": {
+      "lessLikeThis": "Weniger davon",
+      "lessLikeThisLine": "Weniger Vorschläge zu diesem Thema anzeigen",
+      "draftNextTime": "Starten und künftig Entwürfe vorbereiten",
+      "draftNextTimeLine": "Startet dies jetzt und bereitet bei künftigen Treffern Entwürfe in einem Worktree vor",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · Lauf #{{number}}"
+      }
     }
   },
   "plugins": {

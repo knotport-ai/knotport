@@ -1,9 +1,12 @@
 // What a bot's goals bring its owner: a digest at its set time, or one proposal that could not wait.
 // Each proposal is answered here, in the panel or on its item, and reads the same in all three.
+// One faint surface reaches past the column by its own padding, so every line in it, and Go ahead,
+// starts on the same edge as the chat's text.
 import { Goal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
+import { cn } from '@/lib/class-names'
 import { useNow } from '@/lib/window-activity/use-now'
 import type { Bot } from '../../../../shared/bot-types'
 import type { GoalDigestCard, GoalUrgentCard } from '../../../../shared/bots/bot-goal-cards'
@@ -11,7 +14,7 @@ import { BotProposalCard } from '../bots/goals/BotProposalCard'
 import { openBotGoals } from '../bots/goals/bot-goal-actions'
 import { useBotGoals, useNamedProposals } from '../bots/goals/use-bot-goals'
 import { NativeChatEventRow } from './messages/events/NativeChatEventRow'
-import { NativeChatCardFrame } from './NativeChatCardFrame'
+import { GOAL_CARD_HEADING_CLASS, GOAL_CARD_SCALE_CLASS } from './native-chat-goal-card-type'
 
 type ProposalRef = GoalUrgentCard['proposal']
 
@@ -36,7 +39,7 @@ export function NativeChatGoalDigestCard({
       refs={card.proposals}
     >
       {card.handledCount > 0 ? (
-        <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+        <p className="py-2.5 text-xs leading-[max(18px,1.5em)] text-muted-foreground last:pb-0 [overflow-wrap:anywhere]">
           {t('bots.goals.card.handled', 'Handled without asking ({{count}}): {{what}}', {
             count: card.handledCount,
             what: card.handled.join('; ')
@@ -102,37 +105,59 @@ function GoalProposals({
   )
   const { goals } = useBotGoals(bot)
   return (
-    <NativeChatCardFrame
-      connector
-      label={heading}
-      heading={heading}
-      trailing={
-        // Only its owner can read them, so a teammate reading along gets no way in.
-        read ? (
-          <Button variant="ghost" size="xs" onClick={() => openBotGoals(bot.id)}>
+    <div
+      role="group"
+      aria-label={heading}
+      data-goal-proposals=""
+      className={cn(
+        'mx-[calc(-1*var(--chat-card-bleed,0px))] min-w-0 rounded-xl bg-card px-[var(--chat-card-bleed,15px)] pt-2 pb-3 text-sm text-card-foreground',
+        '[--card:color-mix(in_srgb,var(--chat-source-foreground)_2.5%,var(--chat-canvas))] dark:[--card:color-mix(in_srgb,var(--chat-source-foreground)_3%,var(--chat-canvas))]',
+        // The light hover fill is made for white; on this grey it would hardly show.
+        'not-dark:[--accent:color-mix(in_srgb,var(--chat-source-foreground)_7%,var(--chat-canvas))]',
+        GOAL_CARD_SCALE_CLASS
+      )}
+    >
+      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2">
+        <div className={cn(GOAL_CARD_HEADING_CLASS, 'min-w-0 flex-1 [overflow-wrap:anywhere]')}>
+          {heading}
+        </div>
+        {/* Only its owner can read them, so a teammate reading along gets no way in. */}
+        {read ? (
+          // Out by its own padding, so its words end on the text's edge, but never past the surface:
+          // a group chat clips there, so its focus ring is drawn inside too.
+          <Button
+            variant="ghost-muted-inset"
+            size="xs-answer"
+            className="-mr-[min(calc(var(--spacing)*2),var(--chat-card-bleed,15px))]"
+            onClick={() => openBotGoals(bot.id)}
+          >
             {t('bots.goals.card.open', 'Open goals')}
           </Button>
-        ) : undefined
-      }
-    >
-      {refs.map(({ id, title }) => {
-        const proposal = read?.find((entry) => entry.id === id)
-        return proposal ? (
-          <BotProposalCard
-            key={id}
-            bot={bot}
-            proposal={proposal}
-            autonomy={goals?.goals.find((goal) => goal.id === proposal.goalId)?.autonomy ?? null}
-            now={now}
-          />
-        ) : (
-          // Until it is read, or once its host no longer keeps it.
-          <p key={id} className="rounded-lg bg-foreground/4 px-3 py-2.5 text-sm leading-[18px]">
-            {title}
-          </p>
-        )
-      })}
-      {children}
-    </NativeChatCardFrame>
+        ) : null}
+      </div>
+      <div className="mt-1 divide-y divide-border">
+        {refs.map(({ id, title }) => {
+          const proposal = read?.find((entry) => entry.id === id)
+          return proposal ? (
+            <BotProposalCard
+              key={id}
+              bot={bot}
+              proposal={proposal}
+              autonomy={goals?.goals.find((goal) => goal.id === proposal.goalId)?.autonomy ?? null}
+              now={now}
+            />
+          ) : (
+            // Until it is read, or once its host no longer keeps it.
+            <p
+              key={id}
+              className="py-2.5 text-sm leading-[max(18px,1.44em)] font-medium first:pt-0 last:pb-0 [overflow-wrap:anywhere]"
+            >
+              {title}
+            </p>
+          )
+        })}
+        {children}
+      </div>
+    </div>
   )
 }

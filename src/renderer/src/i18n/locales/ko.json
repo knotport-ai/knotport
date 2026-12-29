@@ -30787,6 +30787,16 @@
       "stopping": "중지하는 중…",
       "viewRun": "실행 보기",
       "viewRunOf": "{{bot}}의 실시간 실행 보기"
+    },
+    "goals": {
+      "lessLikeThis": "이런 제안 줄이기",
+      "lessLikeThisLine": "이 주제의 제안을 더 적게 표시합니다",
+      "draftNextTime": "시작하고 다음부터 초안 자동 준비",
+      "draftNextTimeLine": "지금 시작하고, 앞으로 비슷한 항목이 나오면 워크트리에 초안을 미리 만들어 둡니다",
+      "link": {
+        "pull": "{{repo}} PR #{{number}}",
+        "run": "{{repo}} · 실행 #{{number}}"
+      }
     }
   },
   "plugins": {

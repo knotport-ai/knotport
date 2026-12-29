@@ -44,9 +44,9 @@ function SuggestionRow({
   }
   const about = suggestion.preview || suggestion.intent
   return (
-    <li className="flex min-w-0 items-start gap-2 rounded-lg bg-foreground/4 px-3 py-2">
+    <li className="flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5 hover:bg-accent/50">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] leading-[18px] font-medium" title={suggestion.title}>
+        <p className="truncate text-sm leading-[18px] font-medium" title={suggestion.title}>
           {suggestion.title}
         </p>
         <p className="line-clamp-2 text-xs leading-[18px] text-muted-foreground" title={about}>
@@ -126,13 +126,13 @@ export function BotGoalSuggestionShelf({
     ...suggestions.filter((entry) => !askedFor(entry))
   ].slice(0, GOAL_LIMITS.shelfSuggestions)
   return (
-    <section className="flex flex-col gap-1.5">
+    <section className="flex flex-col gap-0.5">
       <h3 className="px-2 text-xs font-medium text-muted-foreground">
         {shown.every(askedFor)
           ? t('bots.goals.waitingTitle', 'Waiting for your yes')
           : t('bots.goals.shelfTitle', 'Can hand to {{bot}}', { bot: bot.name })}
       </h3>
-      <ul className="flex flex-col gap-1.5">
+      <ul>
         {shown.map((suggestion) => (
           <SuggestionRow key={suggestion.id} bot={bot} suggestion={suggestion} offline={offline} />
         ))}

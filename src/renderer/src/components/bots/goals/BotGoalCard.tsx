@@ -141,7 +141,8 @@ function BotGoalBody({
   ]
   const isDefault = goal.kind === 'default'
   return (
-    <div className="flex min-w-0 flex-col gap-2 pt-1 pb-2 pl-5">
+    // In from both sides to the goal's name and the panel's text, so hairlines end where words do.
+    <div className="flex min-w-0 flex-col gap-2 pt-1 pr-2 pb-2 pl-[22px]">
       {isDefault ? null : (
         <p className="text-xs leading-[18px] text-muted-foreground [overflow-wrap:anywhere]">
           {goal.intent}
@@ -152,16 +153,20 @@ function BotGoalBody({
           {t('bots.goals.detailFailed', 'Could not read this goal.')}
         </p>
       ) : null}
-      {presented.map((proposal) => (
-        <BotProposalCard
-          key={proposal.id}
-          bot={bot}
-          proposal={proposal}
-          autonomy={goal.autonomy}
-          now={now}
-          offline={offline}
-        />
-      ))}
+      {presented.length > 0 ? (
+        <div className="divide-y divide-border">
+          {presented.map((proposal) => (
+            <BotProposalCard
+              key={proposal.id}
+              bot={bot}
+              proposal={proposal}
+              autonomy={goal.autonomy}
+              now={now}
+              offline={offline}
+            />
+          ))}
+        </div>
+      ) : null}
       {waiting.length > 0 ? (
         <p className="text-xs text-muted-foreground">
           {t('bots.goals.forNextDigest', '{{count}} more for the next digest', {
@@ -170,7 +175,7 @@ function BotGoalBody({
         </p>
       ) : null}
       {upNext ? (
-        <div className="-ml-2">
+        <div className="-mx-2">
           <BotUpNextSection bot={bot} upNext={upNext} />
         </div>
       ) : null}

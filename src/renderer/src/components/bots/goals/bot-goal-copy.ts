@@ -9,7 +9,7 @@ import type {
 import { GOAL_TIMES } from '../../../../../shared/bots/bot-goals'
 import type { GoalProbe } from '../../../../../shared/bots/bot-goal-probes'
 import type { GoalListEntry, GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
-import { lookedDay } from '../../../../../shared/bots/bot-look-around'
+import { lookedDay, suggestionLinkLabel } from '../../../../../shared/bots/bot-look-around'
 
 const TIME = { hour: 'numeric', minute: '2-digit' } as const
 const DATE = { month: 'short', day: 'numeric' } as const
@@ -85,6 +85,21 @@ export function blastRadiusText(radius: BlastRadius, t: Translate): string {
   return `${placeOf(radius.where, t)} · ${acceptText(radius.onAccept, t)}`
 }
 
+const NUMBERED_GITHUB_LINK =
+  /^https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/([\w.-]+)\/(pull|actions\/runs)\/(\d+)(?![^/?#])/i
+
+/** A link inside a proposal's reason, short enough to read in a sentence. A pull request and a run say
+ *  what they are; every other link reads as it does on a suggestion. */
+export function proposalLinkLabel(link: string, t: Translate): string {
+  const [, repo, kind, number] = NUMBERED_GITHUB_LINK.exec(link) ?? []
+  if (!repo || !number) {
+    return suggestionLinkLabel(link)
+  }
+  return kind?.toLowerCase() === 'pull'
+    ? t('bots.goals.link.pull', '{{repo}} PR #{{number}}', { repo, number })
+    : t('bots.goals.link.run', '{{repo}} · run #{{number}}', { repo, number })
+}
+
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /** What one source is, by the place it reads, as it stands inside a sentence. */
@@ -150,6 +165,11 @@ export function goalStateLine(goal: GoalListEntry, now: number, t: Translate): s
         : t('bots.goals.notChecked', 'Not checked yet')
   ]
   return parts.filter(Boolean).join(' · ')
+}
+
+/** Its work began, on a yes or by itself; one passed on, expired or withdrawn never did. */
+export function proposalStarted({ state }: Pick<GoalProposalView, 'state'>): boolean {
+  return state === 'accepted' || state === 'done'
 }
 
 /** How an answered proposal ended; null while it still waits. */

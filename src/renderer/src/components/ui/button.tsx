@@ -155,6 +155,8 @@ const buttonVariants = cva(
         // A quiet action beside 11px metadata, e.g. under a voice message's waveform.
         micro: 'h-[22px] max-w-full gap-1 rounded-[6px] px-2 text-[11px] leading-none font-medium',
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        // `xs` with a 6px radius, for the answers under a goal or a proposal.
+        'xs-answer': 'h-6 gap-1 rounded-sm px-2 text-xs',
         // `xs` at 13px with a 6px radius, for the one action in a 36px browser notice bar.
         'xs-notice': 'h-6 gap-1 rounded-sm px-2.5 text-[13px]',
         // `sm` at 13px/600, for primary and ghost action buttons inside toast cards.
