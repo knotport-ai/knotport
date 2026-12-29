@@ -37158,7 +37158,6 @@
       "cleanupRulesLoadFailed": "Couldn’t load cleanup rules",
       "cleanupRulesNoun": "cleanup rules",
       "cliStatusLoadFailed": "Couldn’t load CLI status",
-      "cliStatusNoun": "CLI status",
       "cloudVmRuntimesLoadFailed": "Couldn’t load Cloud VM runtimes",
       "cloudVmRuntimesNoun": "Cloud VM runtimes",
       "computerUsePermissionsLoadFailed": "Couldn’t load Computer Use permissions",

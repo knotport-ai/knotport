@@ -32685,7 +32685,6 @@
       "cleanupRulesLoadFailed": "정리 규칙을 불러올 수 없습니다",
       "cleanupRulesNoun": "정리 규칙",
       "cliStatusLoadFailed": "CLI 상태를 불러올 수 없습니다",
-      "cliStatusNoun": "CLI 상태",
       "cloudVmRuntimesLoadFailed": "Cloud VM 런타임을 불러올 수 없습니다",
       "cloudVmRuntimesNoun": "Cloud VM 런타임",
       "computerUsePermissionsLoadFailed": "Computer Use 권한을 불러올 수 없습니다",

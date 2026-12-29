@@ -34248,7 +34248,6 @@
       "cleanupRulesLoadFailed": "Не удалось загрузить правила очистки",
       "cleanupRulesNoun": "правила очистки",
       "cliStatusLoadFailed": "Не удалось загрузить статус CLI",
-      "cliStatusNoun": "статус CLI",
       "cloudVmRuntimesLoadFailed": "Не удалось загрузить среды выполнения Cloud VM",
       "cloudVmRuntimesNoun": "среды выполнения Cloud VM",
       "computerUsePermissionsLoadFailed": "Не удалось загрузить разрешения Computer Use",

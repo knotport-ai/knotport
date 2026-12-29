@@ -13,8 +13,7 @@ import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { Label } from '../../../ui/label'
 import { SkeletonText } from '../../../ui/skeleton'
 import { Switch } from '../../../ui/switch'
@@ -84,7 +83,7 @@ export function CliSection({
   useEffect(() => {
     statusShown.current = status !== null
   }, [status])
-  // Nothing is known after a failed check: the failed row below is the one way to check again, and the
+  // Nothing is known after a failed check: the failed line is the one way to check again, and the
   // switch and refresh keep their places unseen rather than show "off".
   const statusFailed = status === null && loadError !== null
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -206,7 +205,14 @@ export function CliSection({
               <p
                 className={`text-xs ${pathStatusUnknown ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
               >
-                {loading ? (
+                {statusFailed ? (
+                  // The first check failed: it says so where the line's bars stood.
+                  <EmptyStateFailedLine
+                    title={t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')}
+                    busy={checking}
+                    onRetry={() => void refreshStatus()}
+                  />
+                ) : loading ? (
                   <>
                     <SkeletonText>{usualDescription}</SkeletonText>
                     <span role="status" className="sr-only">
@@ -257,33 +263,6 @@ export function CliSection({
               ) : null}
             </div>
           </div>
-
-          {statusFailed
-            ? (() => {
-                const failure = describeLoadFailure(
-                  loadError,
-                  t('emptyState.settings.cliStatusNoun', 'CLI status'),
-                  t,
-                  {
-                    title: t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')
-                  }
-                )
-                return (
-                  <EmptyState
-                    size="row"
-                    kind={failure.kind}
-                    title={failure.title}
-                    description={failure.description}
-                    details={failure.details}
-                    primaryAction={{
-                      retry: true,
-                      busy: checking,
-                      onClick: () => void refreshStatus()
-                    }}
-                  />
-                )
-              })()
-            : null}
 
           {showDiagnostics && status?.commandPath ? (
             <p className="text-xs text-muted-foreground">

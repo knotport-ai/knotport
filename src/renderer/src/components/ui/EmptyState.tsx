@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 export { EmptyStateRetryButton, EmptyStateRetryIcon }
+export { EmptyStateFailedLine } from './EmptyStateFailedLine'
 
 export type EmptyStateSize = 'page' | 'card' | 'row' | 'menu'
 export type EmptyStateKind = 'first-use' | 'no-results' | 'all-done' | 'failed' | 'no-access'

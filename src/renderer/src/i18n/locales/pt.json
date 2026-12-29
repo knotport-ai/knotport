@@ -33283,7 +33283,6 @@
       "cleanupRulesLoadFailed": "Não foi possível carregar as regras de limpeza",
       "cleanupRulesNoun": "as regras de limpeza",
       "cliStatusLoadFailed": "Não foi possível carregar o status da CLI",
-      "cliStatusNoun": "o status da CLI",
       "cloudVmRuntimesLoadFailed": "Não foi possível carregar os runtimes de Cloud VM",
       "cloudVmRuntimesNoun": "os runtimes de Cloud VM",
       "computerUsePermissionsLoadFailed": "Não foi possível carregar as permissões do Computer Use",

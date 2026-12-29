@@ -34487,7 +34487,6 @@
       "cleanupRulesLoadFailed": "无法加载清理规则",
       "cleanupRulesNoun": "清理规则",
       "cliStatusLoadFailed": "无法加载 CLI 状态",
-      "cliStatusNoun": "CLI 状态",
       "cloudVmRuntimesLoadFailed": "无法加载 Cloud VM 运行时",
       "cloudVmRuntimesNoun": "Cloud VM 运行时",
       "computerUsePermissionsLoadFailed": "无法加载 Computer Use 权限",

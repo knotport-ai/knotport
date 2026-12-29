@@ -32340,7 +32340,6 @@
       "cleanupRulesLoadFailed": "Bereinigungsregeln konnten nicht geladen werden",
       "cleanupRulesNoun": "Bereinigungsregeln",
       "cliStatusLoadFailed": "CLI-Status konnte nicht geladen werden",
-      "cliStatusNoun": "den CLI-Status",
       "cloudVmRuntimesLoadFailed": "Cloud-VM-Laufzeiten konnten nicht geladen werden",
       "cloudVmRuntimesNoun": "Cloud-VM-Laufzeiten",
       "computerUsePermissionsLoadFailed": "Berechtigungen für Computer Use konnten nicht geladen werden",
