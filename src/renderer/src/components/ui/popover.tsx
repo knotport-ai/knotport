@@ -24,7 +24,15 @@ import {
 // React delegates wheel passively, so native defaultPrevented may not reflect synthetic cancellation.
 const consumerPreventedWheelEvents = new WeakSet<WheelEvent>()
 
-type PopoverTone = 'default' | 'inverted' | 'menu' | 'panel' | 'activity' | 'status' | 'requests'
+type PopoverTone =
+  | 'default'
+  | 'inverted'
+  | 'menu'
+  | 'panel'
+  | 'list'
+  | 'activity'
+  | 'status'
+  | 'requests'
 
 const popoverToneVariants = cva('', {
   variants: {
@@ -37,6 +45,8 @@ const popoverToneVariants = cva('', {
       menu: cn('overflow-hidden', MENU_SURFACE_CLASS),
       // Rich floating panel with no inner padding, sharing the Balanced frosted glass surface.
       panel: 'knotport-popover-glass overflow-hidden rounded-xl p-0 text-popover-foreground',
+      // Rows over a transcript. No fade or zoom: glass fading in showed the transcript through them.
+      list: 'knotport-popover-glass scroll-stable scrollbar-sleek overflow-y-auto rounded-xl text-popover-foreground data-[state=closed]:animate-none data-[state=open]:animate-none',
       // A downward sheet over the People list needs elevation even when dark menus have no shadow.
       requests:
         'knotport-popover-glass scroll-stable scrollbar-sleek overflow-y-auto rounded-xl p-0 text-popover-foreground shadow-[var(--surface-popover-glass-shadow),var(--shadow-floating)] dark:shadow-[var(--shadow-floating),var(--surface-modal-glass-shadow)]',
