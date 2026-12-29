@@ -33,6 +33,7 @@ type WarpThemeImportModalProps = Pick<
   | 'selectedThemeIds'
   | 'handlePreviewSource'
   | 'handleRetryPreview'
+  | 'retrySource'
   | 'handleToggleTheme'
   | 'handleToggleAll'
   | 'handleApply'
@@ -94,6 +95,7 @@ export function WarpThemeImportModal({
   selectedThemeIds,
   handlePreviewSource,
   handleRetryPreview,
+  retrySource,
   handleToggleTheme,
   handleToggleAll,
   handleApply,
@@ -105,6 +107,8 @@ export function WarpThemeImportModal({
   const selectedCount = selectedThemeIds.size
   const skippedCount = preview?.skippedFiles.length ?? 0
   const skippedListed = visibleWithOverflow(preview?.skippedFiles ?? [], SKIPPED_FILES_SHOWN)
+  // While a failed pick offers Try again, that reopens its picker: its Choose button keeps its place unseen.
+  const pickerRetried = !loading && preview?.found === false && preview.error ? retrySource : null
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -131,26 +135,32 @@ export function WarpThemeImportModal({
         <div className="space-y-3">
           {!desktopOnly ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                disabled={loading}
-                onClick={() => void handlePreviewSource({ kind: 'chooseFile' })}
+              <span className={pickerRetried === 'chooseFile' ? 'invisible contents' : 'contents'}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={loading}
+                  onClick={() => void handlePreviewSource({ kind: 'chooseFile' })}
+                >
+                  <FileUp className="size-4" />
+                  {t('auto.components.settings.WarpThemeImportModal.77f3e3d390', 'Choose file')}
+                </Button>
+              </span>
+              <span
+                className={pickerRetried === 'chooseFolder' ? 'invisible contents' : 'contents'}
               >
-                <FileUp className="size-4" />
-                {t('auto.components.settings.WarpThemeImportModal.77f3e3d390', 'Choose file')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                disabled={loading}
-                onClick={() => void handlePreviewSource({ kind: 'chooseFolder' })}
-              >
-                <FolderOpen className="size-4" />
-                {t('auto.components.settings.WarpThemeImportModal.00aaf588da', 'Choose folder')}
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={loading}
+                  onClick={() => void handlePreviewSource({ kind: 'chooseFolder' })}
+                >
+                  <FolderOpen className="size-4" />
+                  {t('auto.components.settings.WarpThemeImportModal.00aaf588da', 'Choose folder')}
+                </Button>
+              </span>
             </div>
           ) : null}
 

@@ -69,6 +69,25 @@ describe('useWarpThemeImport', () => {
     expect(result.current.selectedThemeIds.has('warp-dusk')).toBe(true)
   })
 
+  it('drops a chosen file’s themes when the next choice fails, so they can’t be imported as the new one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    stubPreview(found, new Error('EACCES /home/fixture/other.yaml'))
+    const update = vi.fn()
+    const { result } = renderHook(() => useWarpThemeImport(update, getDefaultSettings('/home')))
+
+    await act(() => result.current.handleImportYamlClick())
+    expect(result.current.selectedThemeIds.has('warp-dusk')).toBe(true)
+    await act(() => result.current.handlePreviewSource({ kind: 'chooseFile' }))
+
+    expect(result.current.previewFailed).toBe(false)
+    expect(result.current.preview?.found).toBe(false)
+    expect(result.current.preview?.themes).toEqual([])
+    expect(result.current.selectedThemeIds.size).toBe(0)
+    expect(result.current.retrySource).toBe('chooseFile')
+    await act(() => result.current.handleApply())
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('says a failed import in plain words and logs why', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     stubPreview(found)

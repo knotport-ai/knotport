@@ -321,6 +321,7 @@ export function TerminalAppearanceSection({
             onApply={terminalConfigImport.handleApply}
             onChooseFile={terminalConfigImport.handleChooseFile}
             onRetryPreview={terminalConfigImport.handleRetryPreview}
+            retrySource={terminalConfigImport.retrySource}
             applied={terminalConfigImport.applied}
             applyError={terminalConfigImport.applyError}
           />
@@ -335,6 +336,7 @@ export function TerminalAppearanceSection({
             selectedThemeIds={warpThemes.selectedThemeIds}
             handlePreviewSource={warpThemes.handlePreviewSource}
             handleRetryPreview={warpThemes.handleRetryPreview}
+            retrySource={warpThemes.retrySource}
             handleToggleTheme={warpThemes.handleToggleTheme}
             handleToggleAll={warpThemes.handleToggleAll}
             handleApply={warpThemes.handleApply}

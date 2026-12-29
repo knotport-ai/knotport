@@ -1,7 +1,8 @@
 import { FileUp } from 'lucide-react'
 import type {
   TerminalConfigImportFormat,
-  TerminalConfigImportPreview
+  TerminalConfigImportPreview,
+  TerminalConfigImportSource
 } from '../../../../../../shared/terminal/appearance/terminal-config-import-preview'
 import { Button } from '../../../ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -29,6 +30,8 @@ type TerminalConfigImportModalProps = {
   onApply: () => void | Promise<void>
   onChooseFile: () => void | Promise<void>
   onRetryPreview?: () => void | Promise<void>
+  /** The place Try again reads; a chosen file means it opens the file picker again. */
+  retrySource?: TerminalConfigImportSource['kind']
   applied?: boolean
   applyError?: string | null
 }
@@ -115,6 +118,7 @@ export function TerminalConfigImportModal({
   onApply,
   onChooseFile,
   onRetryPreview,
+  retrySource = 'auto',
   applied = false,
   applyError = null
 }: TerminalConfigImportModalProps): React.JSX.Element {
@@ -123,6 +127,14 @@ export function TerminalConfigImportModal({
   const hasChanges = preview?.found === true && Object.keys(preview.diff).length > 0
   const configPaths =
     preview?.configPaths ?? (preview?.configPath !== undefined ? [preview.configPath] : [])
+  // While a failed chosen file offers Try again, that reopens the picker: Choose config file keeps its
+  // place unseen.
+  const pickerRetried =
+    !loading &&
+    preview?.found === false &&
+    Boolean(preview.error) &&
+    onRetryPreview !== undefined &&
+    retrySource === 'chooseFile'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -134,16 +146,18 @@ export function TerminalConfigImportModal({
 
         {!applied ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={loading || choosingFile}
-              onClick={() => void onChooseFile()}
-            >
-              <FileUp className="size-4" />
-              {t('auto.components.settings.GhosttyImportModal.80e9b42a86', 'Choose config file')}
-            </Button>
+            <span className={pickerRetried ? 'invisible contents' : 'contents'}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={loading || choosingFile}
+                onClick={() => void onChooseFile()}
+              >
+                <FileUp className="size-4" />
+                {t('auto.components.settings.GhosttyImportModal.80e9b42a86', 'Choose config file')}
+              </Button>
+            </span>
           </div>
         ) : null}
 
@@ -273,7 +287,12 @@ export function TerminalConfigImportModal({
                   details={failure.details}
                   primaryAction={
                     onRetryPreview
-                      ? { retry: true, busy: loading, onClick: () => void onRetryPreview() }
+                      ? {
+                          retry: true,
+                          // Held while the picker it opens is open.
+                          busy: loading || choosingFile,
+                          onClick: () => void onRetryPreview()
+                        }
                       : undefined
                   }
                 />

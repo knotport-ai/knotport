@@ -30,6 +30,8 @@ export type UseWarpThemeImportReturn = {
   handlePreviewSource: (source: WarpThemeImportSource) => Promise<void>
   /** Reads the place the showing preview or failure came from again, opening its picker if it had one. */
   handleRetryPreview: () => Promise<void>
+  /** The place Try again reads: a chosen file or folder means its picker opens again. */
+  retrySource: WarpThemeImportSource['kind']
   handleToggleTheme: (id: string) => void
   handleToggleAll: (checked: boolean) => void
   handleApply: () => Promise<void>
@@ -56,8 +58,10 @@ export function useWarpThemeImport(
   async function previewSource(source: WarpThemeImportSource): Promise<WarpThemeImportPreview> {
     setLoading(true)
     setApplyError(null)
-    // A failed read of the same place keeps the themes it gave before, with their selection.
-    const keepsShown = preview?.found === true && shownSource.kind === source.kind
+    // Only a failed automatic read is known to be of the same place, so only it keeps the themes it
+    // gave before, with their selection. Two picks of a file or folder may be different files.
+    const keepsShown =
+      preview?.found === true && source.kind === 'auto' && shownSource.kind === 'auto'
     const show = (result: WarpThemeImportPreview): void => {
       if (!mountedRef.current) {
         return
@@ -224,6 +228,7 @@ export function useWarpThemeImport(
     handleImportYamlClick,
     handlePreviewSource,
     handleRetryPreview,
+    retrySource: shownSource.kind,
     handleToggleTheme,
     handleToggleAll,
     handleApply,
