@@ -227,7 +227,7 @@ describe('Run rules now', () => {
     await previews()[1].fail()
     expect(runs()).toHaveLength(0)
     expect(toast.error).toHaveBeenCalledWith("Couldn't run cleanup.", {
-      description: 'The host is away'
+      description: 'Nothing was lost; try again in a moment.'
     })
     expect(screen.getByRole('alert').textContent).toContain('Try again')
     expect(screen.queryByText(/Matches/)).toBeNull()

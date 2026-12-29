@@ -122,7 +122,8 @@ it('offers no action once the list can not be read, and all of them when it can 
   await openWith(running)
   fireEvent.click(button('Refresh Cloud VM runtimes'))
   await reads[1].fail()
-  expect(toast.error).toHaveBeenCalledWith('The list is locked')
+  // Said in plain words; the read's own message stays out of the toast.
+  expect(toast.error).toHaveBeenCalledWith('Couldn’t load Cloud VM runtimes.')
   expect(button('Cleanup')).toHaveProperty('disabled', true)
   fireEvent.click(button('Refresh Cloud VM runtimes'))
   await reads[2].answer([running])
