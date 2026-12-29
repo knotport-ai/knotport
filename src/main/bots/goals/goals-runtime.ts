@@ -8,12 +8,12 @@ import type {
 } from '../../../shared/connectors/connector-cloud-contract'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
-import { runtimeBotAutomationSessions } from '../bot-automation-sessions'
 import { writeOnceInChat } from '../bot-chat-status-line'
 import { startBotSession } from '../start-bot-session'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { botMessageBody } from '../bot-run-message-body'
 import { randomUUID } from 'node:crypto'
+import { GoalBriefings } from './goal-briefings'
 import {
   buildGoalTriggers,
   goalFindingsOfDelivery,
@@ -25,11 +25,16 @@ import { goalPreferences } from './goal-feedback-memory'
 import { GoalHost } from './goal-host-reading'
 import { goalHostAdapters } from './goal-host-adapters'
 import { goalHostPrep } from './goal-host-prep'
-import { syncDefaultGoal } from './goal-look-around-migration'
+import { openSuggestions, syncDefaultGoal } from './goal-look-around-migration'
 import { GoalPrepDispatcher } from './goal-prep-dispatch'
 import { GoalProbeRunner } from './goal-probe-runner'
 import { alertProposal, carryProposal, closeProposalItem } from './goal-proposal-item'
-import { closeAbandonedGoalRuns, goalRunPower, runGoalSession } from './goal-run-session'
+import {
+  closeAbandonedGoalRuns,
+  goalRunPower,
+  runGoalReading,
+  runGoalSession
+} from './goal-run-session'
 import type { GoalStoreRemote } from './goal-store-ops'
 import { settleProposalsOfItems } from './goal-item-settlement'
 import { admitGoalTriage, goalBudgetDayStart } from './goal-triage-admission'
@@ -46,6 +51,7 @@ export class GoalEngine {
   readonly triage: GoalTriageRunner
   readonly prep: GoalPrepDispatcher
   readonly presenter: GoalPresenter
+  readonly briefings: GoalBriefings
   private active: OwnedGoalProbe[] = []
   private readonly triggerListeners = new Set<() => void>()
   private readonly host: GoalHost
@@ -71,22 +77,7 @@ export class GoalEngine {
       reading: (bot) => this.host.reading(bot),
       busy: (bot) => this.host.busy(bot),
       passedQuietly: (goalId, slotKey) => this.presenter.passedQuietly(goalId, slotKey),
-      run: (bot, run) =>
-        runGoalSession(runtime, bot, {
-          sessionId: run.sessionId,
-          limitMs: TRIAGE_LIMIT_MS,
-          start: (gates) =>
-            runtimeBotAutomationSessions(runtime, {
-              refuseDuringShutdown: true,
-              explicitAgent: true
-            }).startConversation(bot, {
-              sessionId: run.sessionId,
-              title: run.title,
-              text: run.text,
-              actsFor: { actsFor: [...OWNER_ACTS_FOR] },
-              ...gates
-            })
-        }),
+      run: (bot, run) => runGoalReading(runtime, bot, run, TRIAGE_LIMIT_MS),
       preferences: (bot) => goalPreferences(runtime, bot),
       suggestionFacts: (bot) => this.host.suggestionFacts(bot),
       now
@@ -133,7 +124,15 @@ export class GoalEngine {
       carry: (bot, proposal) => carryProposal(runtime, bot, proposal),
       note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
       alert: (bot, proposal) => alertProposal(runtime, bot, proposal),
+      drop: (proposal) => closeProposalItem(runtime, proposal, 'withdrawn'),
       now
+    })
+    this.briefings = new GoalBriefings(runtime, {
+      host: this.host,
+      digests: this.presenter,
+      bots: () => this.bots(),
+      reading: (bot) => this.triage.isRunning(bot.id),
+      changed: (botId) => this.changed(botId)
     })
     runtime.botItems.ownerWatch.onChanged((uids) => {
       void settleProposalsOfItems(runtime, uids)
@@ -146,8 +145,14 @@ export class GoalEngine {
     return this.runtime.bots.enabled() ? this.runtime.bots.list().filter((bot) => !bot.paused) : []
   }
 
+  /** What changed for a bot changed for the Superagent that counts its proposals too. */
   changed(botId: string): void {
-    this.runtime.notifyBotsChanged({ botIds: [botId], kinds: ['lookAround'] })
+    const bot = this.runtime.bots.list().find(({ id }) => id === botId)
+    const superagent = bot && this.briefings.superagentOf(bot)
+    this.runtime.notifyBotsChanged({
+      botIds: [...new Set([botId, ...(superagent ? [superagent.id] : [])])],
+      kinds: ['lookAround']
+    })
   }
 
   /** What a restart left half done, once, before anything new. */
@@ -165,6 +170,7 @@ export class GoalEngine {
     const { proposals } = await store.closeAbandoned()
     await this.prep.recover(proposals)
     for (const bot of this.bots()) {
+      await store.adoptSuggestions(bot.id, openSuggestions(this.runtime.lookAround.get(bot.id)))
       await this.presenter.recover(bot)
     }
     await this.refreshTriggers()
@@ -190,32 +196,50 @@ export class GoalEngine {
         await closeProposalItem(this.runtime, proposal, 'expired')
         this.changed(proposal.botId)
       }
+      await this.briefings.recover()
       await this.prep.cleanUp()
       if (now - this.decayedAt >= DECAY_EVERY_MS) {
         this.decayedAt = now
         await store.decay(now)
       }
       const active = new Set(await store.activeBots())
-      for (const bot of this.bots().filter(({ id }) => active.has(id))) {
-        void this.work(bot).catch((error: unknown) =>
-          console.warn('[goals] a bot’s goals could not run', error)
-        )
+      const unsent = new Set(await store.botsWithUnsentDigests())
+      for (const bot of this.bots()) {
+        if (active.has(bot.id) || unsent.has(bot.id)) {
+          void this.work(bot, { active: active.has(bot.id), unsent: unsent.has(bot.id) }).catch(
+            (error: unknown) => console.warn('[goals] a bot’s goals could not run', error)
+          )
+        }
       }
+      void this.briefings.brief()
     } finally {
       this.ticking = false
     }
   }
 
-  /** Judge, prepare, present, in that order, so a digest holds what was just found. */
-  private async work(bot: Bot): Promise<void> {
+  /** Judge, prepare, present, in that order, so a digest holds what was just found. A card its chat
+   *  did not take before is tried first, for a bot whose goals are off by now too. */
+  private async work(bot: Bot, has: { active: boolean; unsent: boolean }): Promise<void> {
     if (this.working.has(bot.id)) {
       return
     }
     this.working.add(bot.id)
     try {
+      if (has.unsent && (await this.presenter.recover(bot))) {
+        this.changed(bot.id)
+      }
+      if (!has.active) {
+        return
+      }
       const outcome = await this.triage.consider(bot)
-      const urgent = await this.presenter.urgent(bot)
-      const presented = await this.presenter.digest(bot)
+      const superagent = this.briefings.superagentOf(bot)
+      const urgent = await this.presenter.urgent(
+        bot,
+        superagent && !bot.goalUrgentDirect
+          ? (proposal) => this.briefings.urgent(superagent, proposal)
+          : undefined
+      )
+      const presented = superagent ? 0 : await this.presenter.digest(bot)
       const failed = !outcome.ran && outcome.reason === 'run_failed'
       if (outcome.ran || failed || urgent + presented > 0) {
         this.changed(bot.id)
@@ -223,6 +247,8 @@ export class GoalEngine {
     } finally {
       this.working.delete(bot.id)
     }
+    await this.briefings.brief()
+    // What a briefing brought went out as it was; the rest is prepared for the next one.
     if (!isHostShuttingDown() && (await this.prep.next(bot))) {
       this.changed(bot.id)
     }

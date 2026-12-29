@@ -6,17 +6,20 @@ import {
   BotSuggest,
   BotSuggestionAct,
   BotUpNextSeen,
-  type BotLookAroundSetParams
+  type BotLookAroundSetParams,
+  type BotSuggestionActParams
 } from '../../../../shared/rpc-contract/bots-look-around-params'
 import {
   botLookAround,
   lookAroundSupported,
   LOOK_AROUND_EVERY_LABELS,
-  type BotLookAround
+  type BotLookAround,
+  type Suggestion
 } from '../../../../shared/bots/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
 import { resolve, suggest } from '../../../bots/bot-look-around-state'
-import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
+import { markUpNextSeen } from '../../../bots/bot-look-around-seen'
+import { upNextCounts } from '../../../bots/goals/goal-briefed-counts'
 import {
   mirrorSuggestion,
   settleProposalOfSuggestion
@@ -25,6 +28,7 @@ import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
 import { noteInChat } from '../../../bots/bot-chat-status-line'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
+import { goalOwner } from './bots-goals-caller'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
 function callerOf(
@@ -90,6 +94,32 @@ async function setLookAround(params: BotLookAroundSetParams, context: RpcContext
   return { bot: saved, change }
 }
 
+/** The owner's answer to a suggestion, which answers the proposal that mirrors it too. So it takes the
+ *  owner's own hand, as an answer on the proposal does, before either is touched. */
+function answerSuggestion(
+  { botId, suggestionId }: BotSuggestionActParams,
+  context: RpcContext,
+  to: 'started' | 'dismissed'
+): Suggestion {
+  const { bot } = goalOwner(context, botId)
+  const { runtime } = context
+  const outcome = runtime.lookAround.update(bot.id, (state) => {
+    const next = resolve(state, suggestionId, to, Date.now())
+    return { state: next.state, result: next.outcome }
+  })
+  if (!outcome.ok) {
+    throw new InvalidArgumentError(outcome.refusal)
+  }
+  const { suggestion } = outcome
+  settleProposalOfSuggestion(
+    runtime,
+    bot.id,
+    suggestion.id,
+    to === 'started' ? 'accepted' : 'declined'
+  )
+  return suggestion
+}
+
 export const BOT_LOOK_AROUND_METHODS = [
   defineMethod({
     name: 'bots.suggest',
@@ -111,7 +141,7 @@ export const BOT_LOOK_AROUND_METHODS = [
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
-      mirrorSuggestion(runtime, botId, input)
+      mirrorSuggestion(runtime, botId, outcome.suggestion)
       return { suggestion: { id: outcome.suggestion.id, title: outcome.suggestion.title } }
     }
   }),
@@ -120,24 +150,8 @@ export const BOT_LOOK_AROUND_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotSuggestionAct,
-    handler: (params, context) => {
-      botById(context, params.botId)
-      const outcome = context.runtime.lookAround.update(params.botId, (state) => {
-        const next = resolve(state, params.suggestionId, 'started', Date.now())
-        return { state: next.state, result: next.outcome }
-      })
-      if (!outcome.ok) {
-        throw new InvalidArgumentError(outcome.refusal)
-      }
-      settleProposalOfSuggestion(
-        context.runtime,
-        params.botId,
-        outcome.suggestion.title,
-        'accepted'
-      )
-      // The client puts this in the bot's message box, unsent.
-      return { ask: outcome.suggestion.ask }
-    }
+    // The client puts this in the bot's message box, unsent.
+    handler: (params, context) => ({ ask: answerSuggestion(params, context, 'started').ask })
   }),
   defineMethod({
     name: 'bots.suggestions.dismiss',
@@ -145,20 +159,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     share: 'not-shared',
     params: BotSuggestionAct,
     handler: (params, context) => {
-      botById(context, params.botId)
-      const outcome = context.runtime.lookAround.update(params.botId, (state) => {
-        const next = resolve(state, params.suggestionId, 'dismissed', Date.now())
-        return { state: next.state, result: next.outcome }
-      })
-      if (!outcome.ok) {
-        throw new InvalidArgumentError(outcome.refusal)
-      }
-      settleProposalOfSuggestion(
-        context.runtime,
-        params.botId,
-        outcome.suggestion.title,
-        'declined'
-      )
+      answerSuggestion(params, context, 'dismissed')
       return { dismissed: true }
     }
   }),
@@ -182,9 +183,7 @@ export const BOT_LOOK_AROUND_METHODS = [
     share: 'not-shared',
     params: null,
     // Each bot's new Up next count, for its sidebar dot and Activity tab.
-    handler: (_params, { runtime }) => ({
-      unseen: upNextUnseenByBot(runtime.lookAround, runtime.bots.list(), Date.now())
-    })
+    handler: (_params, { runtime }) => upNextCounts(runtime)
   }),
   defineMethod({
     name: 'bots.upNext.seen',

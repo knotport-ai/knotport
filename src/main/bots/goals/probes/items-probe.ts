@@ -15,8 +15,9 @@ export type ItemsReader = {
       'uid' | 'number' | 'title' | 'status' | 'lastEventId' | 'lastActivityAt'
     >[]
   >
-  /** Items that carry a proposal: what a goal brought must not come back to it as news. */
-  proposalItems: (botId: string) => Promise<ReadonlySet<string>>
+  /** Which of these carry a proposal, or did: what a goal brought must not come back to it as news,
+   *  however many it has brought since. */
+  ofProposals: (uids: readonly string[]) => Promise<ReadonlySet<string>>
 }
 
 export function itemsProbe(items: ItemsReader): GoalProbeAdapter {
@@ -31,7 +32,10 @@ export function itemsProbe(items: ItemsReader): GoalProbeAdapter {
       const recent = (await items.recent(botId, PROBE_PAGE)).filter(
         (item) => item.lastEventId > since
       )
-      const own = recent.length > 0 ? await items.proposalItems(botId) : new Set<string>()
+      const own =
+        recent.length > 0
+          ? await items.ofProposals(recent.map(({ uid }) => uid))
+          : new Set<string>()
       return {
         facts: recent
           .filter((item) => !own.has(item.uid))

@@ -86,6 +86,11 @@ export class GoalRuns {
         `UPDATE goal_triage_runs SET ended_at = ?, error = '${INTERRUPTED}' WHERE ended_at IS NULL`
       )
       .run(now)
+    this.db
+      .prepare(
+        `UPDATE goal_rollup_triages SET ended_at = ?, error = '${INTERRUPTED}' WHERE ended_at IS NULL`
+      )
+      .run(now)
     const proposals = this.db
       .prepare("SELECT id FROM goal_proposals WHERE prep_state = 'running'")
       .all()
@@ -128,6 +133,14 @@ export class GoalRuns {
       )
       .all(botId)
       .map((row) => ({ id: String(row.id), slot: String(row.slot) }))
+  }
+
+  /** Bots with one begun and never sent. */
+  botsWithUnsentDigests(): string[] {
+    return this.db
+      .prepare('SELECT DISTINCT bot_id FROM goal_digests WHERE delivered_at IS NULL ORDER BY 1')
+      .all()
+      .map((row) => String(row.bot_id))
   }
 
   /** The slot's digest was begun. */

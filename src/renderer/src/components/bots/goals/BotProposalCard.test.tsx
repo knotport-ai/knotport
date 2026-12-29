@@ -152,6 +152,19 @@ it.each(['declined', 'expired', 'withdrawn', 'candidate', 'queued', 'presented']
   }
 )
 
+it.each([
+  ['starting', 'Starting…'],
+  ['failed', 'Could not start yet, trying again']
+] as const)(
+  'still says how far it would reach, with no tick, while its start is %s',
+  (start, says) => {
+    show(sampleProposal({ id: start, title: 'Answer it', state: 'accepted', start }))
+    expect(screen.getByText(says).querySelector('svg')).toBeNull()
+    expect(screen.getByText(SCOPE)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Go ahead' })).toBeNull()
+  }
+)
+
 it('steps an answered proposal back: a quiet title, how it ended, and nothing to decide', () => {
   const { rerender } = show(sampleProposal({ id: 's', title: 'Answer it', state: 'accepted' }))
   const title = screen.getByText('Answer it')

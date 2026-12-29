@@ -16,8 +16,10 @@ import {
   type GoalUrgency
 } from '../../../shared/bots/bot-goals'
 import { goalBlastRadius } from './goal-blast-radius'
+import { goalProposalScope } from './goal-proposal-scope'
+import { probeOf } from './goal-store-rows'
 import { goalAudience, type GoalFindings, type GoalRefusal } from './goal-findings'
-import { GoalProposalLifecycle, SELECT_PROPOSALS } from './goal-proposal-lifecycle'
+import { GoalProposalLifecycle, OPEN_PROPOSALS, SELECT_PROPOSALS } from './goal-proposal-lifecycle'
 import { proposalOf, type StoredGoalProposal } from './goal-proposal-row'
 import { GOAL_PROPOSAL_REFUSALS } from './goal-store-types'
 
@@ -33,6 +35,12 @@ export type GoalProposalInput = {
   autoAction?: GoalAllowedAction
   urgency: GoalUrgency
   evidence: readonly string[]
+}
+
+/** Where a proposal comes from: the run that drafts it, or a look's suggestion that it mirrors. */
+export type GoalProposalSource = {
+  sessionId?: string
+  suggestion?: { id: string; link?: string }
 }
 
 export type GoalProposalOutcome =
@@ -113,12 +121,12 @@ export class GoalProposals extends GoalProposalLifecycle {
       .map((row) => String(row.finding_id))
   }
 
-  /** `from: 'look'` is a look-around's suggestion, which cites its link instead of findings. */
+  /** A look's suggestion cites its link instead of findings. */
   draft(
     goal: Goal | null,
     input: GoalProposalInput,
     now: number,
-    from: { sessionId?: string; look?: boolean } = {}
+    from: GoalProposalSource = {}
   ): GoalProposalOutcome {
     const refuse = (refusal: string): GoalRefusal => ({ ok: false, refusal })
     if (!goal || goal.status !== 'active') {
@@ -135,7 +143,7 @@ export class GoalProposals extends GoalProposalLifecycle {
       return refuse(GOAL_PROPOSAL_REFUSALS.autoAction)
     }
     const ids = [...new Set(input.evidence)].slice(0, GOAL_LIMITS.evidence)
-    if (ids.length === 0 && !from.look) {
+    if (ids.length === 0 && !from.suggestion) {
       return refuse(GOAL_PROPOSAL_REFUSALS.evidence)
     }
     return this.transaction((): GoalProposalOutcome => {
@@ -150,21 +158,42 @@ export class GoalProposals extends GoalProposalLifecycle {
       if (!radius.ok) {
         return radius
       }
+      const mirrored = from.suggestion && this.ofSuggestion(goal.botId, from.suggestion.id)
+      if (mirrored) {
+        // Suggested again, in other words even: the one that mirrors it still does.
+        return { ok: true, proposal: mirrored, created: false }
+      }
       const clusterId = evidence.find((finding) => finding.clusterId !== null)?.clusterId ?? null
       const key = goalProposalKey(goal.id, { clusterId, title: input.title }, input.actionKind)
+      const scopeKey = goalProposalScope(goal, this.watchedBy(goal.id), {
+        where: radius.blastRadius.where,
+        actionKind: input.actionKind,
+        ...(input.target ? { target: input.target } : {}),
+        ...(from.suggestion?.link ? { link: from.suggestion.link } : {})
+      })
       const earlier = this.db
         .prepare(`${SELECT_PROPOSALS} WHERE p.goal_id = ? AND p.proposal_key = ?`)
         .all(goal.id, key)
         .flatMap(proposalOf)[0]
       if (earlier && ['candidate', 'queued', 'presented'].includes(earlier.state)) {
         this.cite(goal.id, earlier.id, ids, now)
-        return { ok: true, proposal: earlier, created: false }
+        // Its title alone does not make it the same. It is on the same thing, or says the very same.
+        const same =
+          scopeKey === null
+            ? earlier.why === input.why && earlier.ask === input.ask
+            : earlier.scopeKey === scopeKey
+        if (from.suggestion && same) {
+          this.mirror(earlier.id, from.suggestion.id)
+        }
+        return { ok: true, proposal: this.get(earlier.id)!, created: false }
       }
       if (earlier && now - (earlier.resolvedAt ?? earlier.createdAt) < GOAL_TIMES.notNow) {
         if (earlier.state === 'declined') {
           return refuse(GOAL_PROPOSAL_REFUSALS.declined)
         }
-        if (earlier.state === 'accepted' || earlier.state === 'done') {
+        // Another bot's proposal of the same thing was taken up in its place.
+        const covered = earlier.state === 'withdrawn' && earlier.mergedInto !== null
+        if (covered || earlier.state === 'accepted' || earlier.state === 'done') {
           return refuse(GOAL_PROPOSAL_REFUSALS.handled)
         }
       }
@@ -181,8 +210,9 @@ export class GoalProposals extends GoalProposalLifecycle {
       this.db
         .prepare(
           `INSERT INTO goal_proposals (id, goal_id, cluster_id, proposal_key, title, why, ask,
-             action_kind, auto_action, blast_radius, urgency, rank, state, expires_at, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+             action_kind, auto_action, blast_radius, scope_key, suggestion_id, urgency, rank, state,
+             expires_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           id,
@@ -195,6 +225,8 @@ export class GoalProposals extends GoalProposalLifecycle {
           input.actionKind,
           input.autoAction ?? null,
           JSON.stringify(radius.blastRadius),
+          scopeKey,
+          from.suggestion?.id ?? null,
           input.urgency,
           goalProposalRank(evidence),
           input.urgency === 'urgent' ? 'candidate' : 'queued',
@@ -204,6 +236,32 @@ export class GoalProposals extends GoalProposalLifecycle {
       this.cite(goal.id, id, ids, now)
       return { ok: true, proposal: this.get(id)!, created: true }
     })
+  }
+
+  /** The open proposal that mirrors a look's suggestion. */
+  ofSuggestion(botId: string, suggestionId: string): StoredGoalProposal | null {
+    return (
+      this.db
+        .prepare(
+          `${SELECT_PROPOSALS} WHERE g.bot_id = ? AND p.suggestion_id = ?
+             AND p.state IN ${OPEN_PROPOSALS} ORDER BY p.created_at DESC, p.id LIMIT 1`
+        )
+        .all(botId, suggestionId)
+        .flatMap(proposalOf)[0] ?? null
+    )
+  }
+
+  private mirror(id: string, suggestionId: string): void {
+    this.db
+      .prepare('UPDATE goal_proposals SET suggestion_id = ? WHERE id = ?')
+      .run(suggestionId, id)
+  }
+
+  private watchedBy(goalId: string) {
+    return this.db
+      .prepare('SELECT * FROM goal_probes WHERE goal_id = ?')
+      .all(goalId)
+      .flatMap(probeOf)
   }
 
   /** Said about the same story before, even where its proposal is gone or was another surface's. */

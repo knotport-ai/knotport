@@ -18,22 +18,24 @@ export function writeInChat(
 }
 
 /** The same line under an id of its own: written again, the chat still holds it once. Resolves when
- *  the write is over, however it went. */
+ *  the write is over; false when the chat did not take it. */
 export async function writeOnceInChat(
   sessionId: string | undefined,
   body: AgentJournalPlainStatusItem,
   messageId: string
-): Promise<void> {
+): Promise<boolean> {
   if (!sessionId) {
-    return
+    return false
   }
   try {
     const host = getStructuredAgentSessionHost()
     const captured = await host?.captureAgentStartDestination(sessionId)
     if (host && captured) {
       await host.appendAgentStart(captured, { body, messageId }, Date.now())
+      return true
     }
   } catch (error) {
     console.warn('[bots] chat status line failed', error)
   }
+  return false
 }

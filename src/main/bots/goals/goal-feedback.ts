@@ -70,10 +70,11 @@ export class GoalFeedback {
       .flatMap(feedbackOf)
   }
 
-  /** The goal's last urgent proposals were each passed on, so its next ones wait for a digest. */
+  /** The goal's last urgent proposals were each passed on, so its next ones wait for a digest. Putting
+   *  one off says nothing of that either way. */
   urgentQuieted(goalId: string, now: number): boolean {
     const last = this.recent(goalId, now - GOAL_TIMES.notNow)
-      .filter((entry) => entry.urgent)
+      .filter((entry) => entry.urgent && entry.kind !== 'snooze')
       .slice(0, URGENT_PASSES_TO_QUIET)
     return (
       last.length === URGENT_PASSES_TO_QUIET &&

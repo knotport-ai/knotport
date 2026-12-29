@@ -9,6 +9,8 @@ import type {
   ChiefOfStaffDelegation,
   ChiefOfStaffItemDigest,
   ChiefOfStaffOverview,
+  ChiefOfStaffProposalDigest,
+  ChiefOfStaffProposalPlan,
   ChiefOfStaffSessionDigest,
   ChiefOfStaffWatermark
 } from '../../shared/bots/chief-of-staff-types'
@@ -29,6 +31,8 @@ import {
   formatCosDelegations,
   formatCosItems,
   formatCosOverview,
+  formatCosProposalPlan,
+  formatCosProposals,
   formatCosSessions,
   formatCosWatermark
 } from './cos-format'
@@ -60,6 +64,15 @@ export function normalizeCosItemStatusFlag(value: string): BotItemStatus {
     `--status takes ${botItemStatusFlagWords()} (or working)`
   )
 }
+
+/** Repeated, or several in one with commas between. */
+const proposalIdsFlag = (flags: Map<string, string | boolean>, name: string): string[] =>
+  getRepeatedStringFlag(flags, name).flatMap((value) =>
+    value
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+  )
 
 export const COS_HANDLERS: Record<string, CommandHandler> = {
   'cos overview': async ({ flags, client, json }) => {
@@ -206,5 +219,29 @@ export const COS_HANDLERS: Record<string, CommandHandler> = {
       }
     )
     printResult(response, json, (result) => formatCosWatermark(result.watermark))
+  },
+
+  'cos proposals': async ({ flags, client, json }) => {
+    const response = await client.call<{ proposals: ChiefOfStaffProposalDigest[]; total: number }>(
+      'cos.proposals',
+      commonCosParams(flags)
+    )
+    printResult(response, json, (result) => formatCosProposals(result.proposals))
+  },
+
+  'cos proposals plan': async ({ flags, client, json }) => {
+    const until = getOptionalStringFlag(flags, 'until')
+    const snoozeUntil = until === undefined ? undefined : Date.parse(until)
+    if (snoozeUntil !== undefined && Number.isNaN(snoozeUntil)) {
+      throw new RuntimeClientError('invalid_argument', '--until takes an ISO date and time')
+    }
+    const response = await client.call<ChiefOfStaffProposalPlan>('cos.proposals.plan', {
+      ...commonCosParams(flags),
+      accept: proposalIdsFlag(flags, 'accept'),
+      notNow: proposalIdsFlag(flags, 'not-now'),
+      snooze: proposalIdsFlag(flags, 'snooze'),
+      ...(snoozeUntil === undefined ? {} : { snoozeUntil })
+    })
+    printResult(response, json, formatCosProposalPlan)
   }
 }

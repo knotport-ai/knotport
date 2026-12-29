@@ -180,6 +180,10 @@ export const BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY = 'bots.item-supersedes.v1'
 // client shows goals, and the CLI offers them, only where this is advertised.
 export const BOTS_GOALS_RUNTIME_CAPABILITY = 'bots.goals.v1' as const
 
+// Host shows bots' proposals in the Superagent's briefing: `goalRollup` and `goalUrgentDirect` on bots.update,
+// bots.proposals.snooze, .plan and .confirmPlan, and cos.proposals with its plan. An older host refuses each.
+export const BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY = 'bots.goal-rollup.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -225,5 +229,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_CHAT_SIDEBAR_RUNTIME_CAPABILITY,
   BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
   BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY,
-  BOTS_GOALS_RUNTIME_CAPABILITY
+  BOTS_GOALS_RUNTIME_CAPABILITY,
+  BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY
 ] as const

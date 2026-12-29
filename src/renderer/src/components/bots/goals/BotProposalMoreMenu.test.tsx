@@ -37,3 +37,24 @@ it('turns off every answer in a menu that was already open', () => {
   }
   expect(answer).not.toHaveBeenCalled()
 })
+
+it('lists every other bot that could take it first, and starts nothing by choosing one', () => {
+  const take = vi.fn()
+  const answer = vi.fn()
+  render(
+    <BotProposalMoreMenu
+      disabled={false}
+      takers={[{ id: 'api', name: 'API', onTake: take }]}
+      onDraftNextTime={null}
+      onLessLikeThis={answer}
+    />
+  )
+  open()
+  expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual([
+    'Give it to APIIt proposed the same thing. Nothing starts yet',
+    'Less like thisShow fewer proposals on this topic'
+  ])
+  fireEvent.click(screen.getByRole('menuitem', { name: /^Give it to API/ }))
+  expect(take).toHaveBeenCalledTimes(1)
+  expect(answer).not.toHaveBeenCalled()
+})

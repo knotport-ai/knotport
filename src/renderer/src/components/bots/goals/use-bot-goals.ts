@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { botRefKey, callBotRpc, useStableBotRef, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { BotChangeKind } from '../../../../../shared/bots/bot-change-scope'
+import { BOT_GOAL_KINDS } from '../../../../../shared/bots/bot-change-scope'
 import type { GoalFinding, GoalSuggestion } from '../../../../../shared/bots/bot-goals'
 import type {
   BotGoalDetail,
@@ -16,14 +16,13 @@ import type {
 import { createBotStoredRecord } from '../bot-stored-record'
 import { createBotHostRead, useBotHostRead } from '../use-bot-host-read'
 
-const GOAL_KINDS: readonly BotChangeKind[] = ['lookAround', 'bot']
 const KEPT_BOTS = 8
 
 const goalsRead = createBotHostRead<BotGoalsRead>(
   'bots.goals.list',
   (result: BotGoalsRead) => result,
   'Failed to read goals:',
-  GOAL_KINDS,
+  BOT_GOAL_KINDS,
   0,
   KEPT_BOTS
 )
@@ -78,7 +77,7 @@ function useGoalRead<T>(
         })
     }
     load()
-    const stop = onBotsChanged(load, hostId, { botId: id, kinds: GOAL_KINDS })
+    const stop = onBotsChanged(load, hostId, { botId: id, kinds: BOT_GOAL_KINDS })
     return () => {
       live = false
       stop()

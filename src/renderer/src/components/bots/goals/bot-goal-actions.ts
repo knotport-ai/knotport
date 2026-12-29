@@ -5,6 +5,7 @@ import { openBotHomeTab } from '@/lib/bot-catalog'
 import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { GoalPatch, GoalProposalResponse } from '../../../../../shared/bots/bot-goals'
+import type { GoalPlanConfirmation } from '../../../../../shared/bots/bot-goal-plans'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemSnoozePresets } from '../../../../../shared/bots/bot-item-snooze'
@@ -51,19 +52,28 @@ export function dismissSuggestedGoal(bot: Bot, suggestionId: string): Promise<bo
   )
 }
 
+/** Where an answer in a briefing was given: the other bots' proposals it goes to as well, which its
+ *  owner saw beside this one, and that briefing, whose answer it is only while it has the proposal. */
+type Briefed = { covers?: readonly string[]; rollupId?: string }
+const briefed = ({ covers = [], rollupId }: Briefed): Briefed => ({
+  ...(covers.length > 0 ? { covers } : {}),
+  ...(rollupId ? { rollupId } : {})
+})
+
 /** `allowDrafts`: the owner also said yes to this goal preparing drafts from now on. */
 export function respondToProposal(
   bot: Bot,
   proposalId: string,
   response: GoalProposalResponse,
-  allowDrafts = false
+  { allowDrafts = false, ...where }: Briefed & { allowDrafts?: boolean } = {}
 ): Promise<boolean> {
   return said(
     callBotRpc(bot, 'bots.proposals.respond', {
       botId: bot.id,
       proposalId,
       response,
-      ...(allowDrafts ? { allowDrafts } : {})
+      ...(allowDrafts ? { allowDrafts } : {}),
+      ...briefed(where)
     }),
     translate('bots.goals.answerFailed', 'Could not send that answer. Try again.')
   )
@@ -73,18 +83,39 @@ export function respondToProposal(
 export const proposalSnoozeUntil = (now: number): number | undefined =>
   botItemSnoozePresets(now).find(({ id }) => id === 'tomorrow')?.at
 
-/** Snoozes the item that carries a proposal, as its Snooze in Items does. */
+/** Only one its item or its briefing still holds can be put off. */
+export const canSnoozeProposal = ({ item, rollupId }: GoalProposalView): boolean =>
+  item !== undefined || Boolean(rollupId)
+
+/** Puts a proposal off: on the item that carries it, as Snooze in Items does, or in its briefing. One
+ *  put off on a briefing's card always goes that way, though an item carries it again: only so does the
+ *  host check that this briefing still has it, and that nothing its owner said there is unread. */
 export function snoozeProposal(
   bot: Bot,
-  { itemUid, item }: Pick<GoalProposalView, 'itemUid' | 'item'>
+  proposal: GoalProposalView,
+  where: Briefed = {}
 ): Promise<boolean> {
+  const { id, itemUid, item } = proposal
   const until = proposalSnoozeUntil(Date.now())
-  return itemUid && item && until !== undefined
-    ? said(
-        snoozeBotItems(bot, [{ uid: itemUid, othersLastEventId: item.othersLastEventId }], until),
-        translate('bots.goals.snoozeFailed', 'Could not snooze that. Try again.')
-      )
-    : Promise.resolve(false)
+  if (until === undefined || !canSnoozeProposal(proposal)) {
+    return Promise.resolve(false)
+  }
+  return said(
+    !where.rollupId && itemUid && item
+      ? snoozeBotItems(bot, [{ uid: itemUid, othersLastEventId: item.othersLastEventId }], until)
+      : callBotRpc(bot, 'bots.proposals.snooze', {
+          botId: bot.id,
+          proposalId: id,
+          until,
+          ...briefed(where)
+        }),
+    translate('bots.goals.snoozeFailed', 'Could not snooze that. Try again.')
+  )
+}
+
+/** Carries out a whole plan, or none of it, and says what each line came to. */
+export function confirmGoalPlan(superagent: BotRef, planId: string): Promise<GoalPlanConfirmation> {
+  return callBotRpc(superagent, 'bots.proposals.confirmPlan', { botId: superagent.id, planId })
 }
 
 /** Whether the host began suggesting goals; false while it has no room, or no model can run. */

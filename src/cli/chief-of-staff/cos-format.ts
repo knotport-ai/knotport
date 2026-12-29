@@ -7,6 +7,8 @@ import type {
   ChiefOfStaffDelegation,
   ChiefOfStaffItemDigest,
   ChiefOfStaffOverview,
+  ChiefOfStaffProposalDigest,
+  ChiefOfStaffProposalPlan,
   ChiefOfStaffSessionDigest,
   ChiefOfStaffWatermark
 } from '../../shared/bots/chief-of-staff-types'
@@ -138,6 +140,38 @@ export function formatCosWatermark(watermark: ChiefOfStaffWatermark | null): str
     return 'Watermark: not set yet.'
   }
   return `Watermark: lastSweepAt=${formatTimestamp(watermark.lastSweepAt)}, seenKeys=${watermark.seenEventKeys.length}, updatedAt=${formatTimestamp(watermark.updatedAt)}`
+}
+
+export function formatCosProposals(proposals: readonly ChiefOfStaffProposalDigest[]): string {
+  return proposals.length === 0
+    ? 'No proposals waiting.'
+    : proposals
+        .map((proposal) => {
+          const marks = [
+            proposal.urgent ? 'urgent' : '',
+            proposal.snoozedUntil ? `snoozed until ${formatTimestamp(proposal.snoozedUntil)}` : '',
+            proposal.sameAs ? `same as ${proposal.sameAs}` : ''
+          ].filter(Boolean)
+          return [
+            `- ${proposal.id} ${proposal.botName}: ${proposal.title} (${[proposal.where, ...marks].join('; ')})`,
+            ...(proposal.why ? [`  Why: ${proposal.why}`] : [])
+          ].join('\n')
+        })
+        .join('\n')
+}
+
+const PLAN_WORDS = { accept: 'Go ahead', not_now: 'Not now', snooze: 'Snooze' } as const
+
+export function formatCosProposalPlan({ actions, snoozeUntil }: ChiefOfStaffProposalPlan): string {
+  return [
+    'Shown to your owner. Nothing changes until they confirm:',
+    ...actions.map(
+      ({ action, botName, title }) =>
+        `- ${PLAN_WORDS[action]}: ${title} (${botName})${
+          action === 'snooze' ? ` until ${formatTimestamp(snoozeUntil)}` : ''
+        }`
+    )
+  ].join('\n')
 }
 
 export function formatCosOverview(overview: ChiefOfStaffOverview): string {

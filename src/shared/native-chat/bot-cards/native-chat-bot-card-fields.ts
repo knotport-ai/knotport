@@ -4,6 +4,7 @@ import type {
   GoalSuggestedCard,
   GoalUrgentCard
 } from '../../bots/bot-goal-cards'
+import type { GoalPlanCard, GoalRollupCard } from '../../bots/bot-goal-rollup-cards'
 import type { BotMemoryUpdatedNote } from '../../bot-memory/views'
 import type { ConnectorOffer } from '../../bots/bot-connector-offer'
 import type { BotCreateOffer } from '../../bots/bot-proposal'
@@ -37,6 +38,9 @@ export type NativeChatBotCardFieldValues = {
   goalSuggested: GoalSuggestedCard
   goalDigest: GoalDigestCard
   goalUrgent: GoalUrgentCard
+  /** What every bot proposed, in the Superagent's chat, and a plan it drew up over them. */
+  goalRollup: GoalRollupCard
+  goalPlan: GoalPlanCard
 }
 
 /** Clients read these only through `nativeChatBotCardOf`, so a new field needs a kind (and a phone

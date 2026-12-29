@@ -25,6 +25,8 @@ import { GatewayShadowStore } from '../../runtime/gateway/gateway-shadow-store'
 import type { RpcCallerIdentity } from '../../runtime/rpc/callers/rpc-caller-identity'
 import type { RpcContext } from '../../runtime/rpc/core'
 import { BOT_GOAL_METHODS } from '../../runtime/rpc/methods/bots-goals'
+import { BOT_LOOK_AROUND_METHODS } from '../../runtime/rpc/methods/bots-look-around'
+import { COS_METHODS } from '../../runtime/rpc/methods/chief-of-staff'
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from '../../runtime/rpc/methods/bots-items-owner-comment'
 import { BotItemOwnerWatch } from '../bot-item-owed-mail'
 import { BotItemsStore } from '../bot-items-store'
@@ -36,7 +38,7 @@ import { runBotDream } from '../memory/dream-runtime'
 import { JourneyCheckout } from './goal-journey-checkout.test-fixture'
 import { GoalStore } from './goal-store'
 import { remoteOf } from './goal-store.test-fixture'
-import { runtimeGoals } from './goals-runtime'
+import { runtimeGoals, type GoalEngine } from './goals-runtime'
 
 const appRoot = vi.hoisted(() => ({ path: '' }))
 vi.mock('../../persistence/loading-store/user-data-path', async (original) => ({
@@ -45,7 +47,12 @@ vi.mock('../../persistence/loading-store/user-data-path', async (original) => ({
 }))
 
 const MINUTE = 60_000
-const METHODS = [...BOT_GOAL_METHODS, BOT_ITEM_OWNER_COMMENT_METHOD]
+const METHODS = [
+  ...BOT_GOAL_METHODS,
+  ...BOT_LOOK_AROUND_METHODS,
+  ...COS_METHODS,
+  BOT_ITEM_OWNER_COMMENT_METHOD
+]
 /** `day` days after Wednesday, 10 June 2026, at this time on the host's clock. */
 export const on = (day: number, hour: number, minute = 0): number =>
   new Date(2026, 5, 10 + day, hour, minute).getTime()
@@ -109,6 +116,7 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     dismissMobileNotification: () => {},
     notifyBotsChanged: () => {},
     listRepos: () => checkout.repos(),
+    listFolderWorkspaces: () => [],
     createManagedWorktree: checkout.add,
     removeManagedWorktree: checkout.remove,
     createHostedReview: checkout.openReview
@@ -205,8 +213,14 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     presented: async (owner = botId): Promise<GoalProposalView[]> =>
       (await call<{ proposals: GoalProposalView[] }>('bots.proposals.list', { botId: owner }))
         .proposals,
-    respond: async (id: string, response: GoalProposalResponse, owner = botId): Promise<void> => {
-      await call('bots.proposals.respond', { botId: owner, proposalId: id, response })
+    /** `covers`: other bots' proposals of the same thing its card showed beside it. */
+    respond: async (
+      id: string,
+      response: GoalProposalResponse,
+      owner = botId,
+      covers: string[] = []
+    ): Promise<void> => {
+      await call('bots.proposals.respond', { botId: owner, proposalId: id, response, covers })
       await settle()
     },
     needsYou: (owner = botId): number =>
@@ -252,17 +266,20 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
 
 export type Journey = ReturnType<typeof openJourney>
 
-/** Each bot's work goes on after the minute that began it; the tests wait for it. */
-function trackWork(engine: object): { finished: () => Promise<void> } {
+/** Each bot's work, and the briefing after it, go on past the minute that began them; the tests wait. */
+function trackWork(engine: GoalEngine): { finished: () => Promise<void> } {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the engine has this method; it is private because only its own minute calls it.
-  const inner = engine as { work: (bot: Bot) => Promise<void> }
+  const inner = engine as unknown as { work: (...minute: unknown[]) => Promise<void> }
+  const { briefings } = engine
   const work = inner.work.bind(engine)
+  const brief = briefings.brief.bind(briefings)
   const going = new Set<Promise<void>>()
-  inner.work = (bot) => {
-    const run = work(bot)
+  const tracked = (run: Promise<void>): Promise<void> => {
     going.add(run)
     return run
   }
+  inner.work = (...minute) => tracked(work(...minute))
+  briefings.brief = () => tracked(brief())
   return {
     finished: async () => {
       const runs = [...going]

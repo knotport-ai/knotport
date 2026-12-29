@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -31,9 +32,14 @@ function AnswerItem({
   )
 }
 
+/** Another bot that proposed the same thing, and so could do it. */
+export type ProposalTaker = { id: string; name: string; onTake: () => void }
+const NO_TAKERS: readonly ProposalTaker[] = []
+
 export function BotProposalMoreMenu({
   ref,
   disabled,
+  takers = NO_TAKERS,
   onDraftNextTime,
   onLessLikeThis
 }: {
@@ -41,6 +47,7 @@ export function BotProposalMoreMenu({
   ref?: Ref<HTMLButtonElement>
   /** The button and, in a menu already open, each answer. */
   disabled: boolean
+  takers?: readonly ProposalTaker[]
   /** Null once its draft is ready: there is nothing left to start. */
   onDraftNextTime: (() => void) | null
   onLessLikeThis: () => void
@@ -68,6 +75,16 @@ export function BotProposalMoreMenu({
         variant="borderless"
         className="w-[272px]"
       >
+        {takers.map(({ id, name, onTake }) => (
+          <AnswerItem
+            key={id}
+            label={t('bots.goals.giveTo', 'Give it to {{bot}}', { bot: name })}
+            line={t('bots.goals.giveToLine', 'It proposed the same thing. Nothing starts yet')}
+            disabled={disabled}
+            onSelect={onTake}
+          />
+        ))}
+        {takers.length > 0 ? <DropdownMenuSeparator /> : null}
         {onDraftNextTime ? (
           <AnswerItem
             label={t('bots.goals.draftNextTime', 'Start & auto-draft next time')}

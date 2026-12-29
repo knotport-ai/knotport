@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { BOT_ITEM_STATUSES } from '../bots/bot-items'
+import { GOAL_CARD_ROWS } from '../bots/bot-goal-rollup-cards'
 import { CHIEF_OF_STAFF_DELEGATION_STATUSES } from '../bots/chief-of-staff-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
@@ -89,4 +90,30 @@ export const CosWatermarkParams = lazyZodSchema(() =>
     seenKeys: z.array(z.string().min(1).max(256)).max(500).optional(),
     at: z.number().int().nonnegative().optional()
   })
+)
+
+export const CosProposalsParams = lazyZodSchema(() =>
+  z.object({ botId: OptionalString, callerSessionId: OptionalString })
+)
+
+const proposalIds = () => z.array(z.string().min(1).max(64)).max(GOAL_CARD_ROWS).default([])
+
+/** Strict, so a plan can never carry an answer that is only its owner's to give. */
+export const CosProposalsPlanParams = lazyZodSchema(() =>
+  z
+    .object({
+      botId: OptionalString,
+      callerSessionId: OptionalString,
+      accept: proposalIds(),
+      notNow: proposalIds(),
+      snooze: proposalIds(),
+      snoozeUntil: z.number().int().positive().optional()
+    })
+    .strict()
+    // What one card lists, whichever answers they are.
+    .refine(
+      ({ accept, notNow, snooze }) =>
+        accept.length + notNow.length + snooze.length <= GOAL_CARD_ROWS,
+      `A plan takes at most ${GOAL_CARD_ROWS} proposals.`
+    )
 )

@@ -8,6 +8,8 @@ import {
 import { botItemWaitingAsk, botItemAskLine } from '../../../shared/bots/bot-item-question-answers'
 import { itemRecordOf, eventRecordOf, eventViewOf } from '../../bots/bot-items-rows'
 import { compactGatewayText } from './gateway-compact-text'
+import { readGoalBriefings } from './gateway-goal-briefings'
+import { readGoalPlans } from './gateway-goal-plans'
 import { readCarriedProposals } from './gateway-goal-proposals'
 import { readGatewaySourceDatabase as readDatabase } from './gateway-source-database'
 import type { GatewayFact } from './gateway-shadow-facts'
@@ -29,7 +31,9 @@ function deliverySummary(data: unknown): string {
   return event.success ? compactGatewayText(visibleBotText(event.data.text), 240) : ''
 }
 
-/** Every item with what it asks. An item's first question is its proposal's, when it carries one. */
+/** Every item with what it asks, and the briefings whose proposals wait without one, with the plans
+ *  waiting for their owner to confirm. An item's first
+ *  question is its proposal's, when it carries one. */
 export async function readGatewayBotItems(
   path: string,
   now: number,
@@ -40,7 +44,7 @@ export async function readGatewayBotItems(
   const carried = await readCarriedProposals(goalsPath, [
     ...new Set(read.flatMap(({ firstAskOf }) => (firstAskOf === undefined ? [] : [firstAskOf])))
   ])
-  return read.map(({ fact, firstAskOf }) => {
+  const facts = read.map(({ fact, firstAskOf }) => {
     const held = firstAskOf === undefined ? undefined : carried.get(firstAskOf)
     if (!held || fact.kind !== 'attention' || fact.attention.kind !== 'decision') {
       return fact
@@ -61,6 +65,11 @@ export async function readGatewayBotItems(
       ...(held.alerts ? {} : { alert: false as const })
     }
   })
+  return [
+    ...facts,
+    ...(await readGoalBriefings(goalsPath, now)),
+    ...(await readGoalPlans(goalsPath, now))
+  ]
 }
 
 type ItemFact = { fact: GatewayFact; firstAskOf?: string }

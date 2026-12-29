@@ -21449,7 +21449,11 @@
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
       "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it.",
-      "writeAsked": "{{asker}} needs your approval"
+      "writeAsked": "{{asker}} needs your approval",
+      "briefingMorning": "Morning briefing",
+      "briefingAfternoon": "Afternoon briefing",
+      "briefingUrgent": "{{bot}} found something urgent",
+      "briefingMore": "{{title}}, and {{count}} more"
     },
     "offline": "Offline",
     "options": {
@@ -21497,7 +21501,9 @@
       "showEverything": "Show everything",
       "sidebarSearchUnifiedLabel": "Search people, groups, bots, repositories, and tabs",
       "upNext_one": "{{count}} new suggestion",
-      "upNext_other": "{{count}} new suggestions"
+      "upNext_other": "{{count}} new suggestions",
+      "briefed_one": "{{count}} proposal to decide",
+      "briefed_other": "{{count}} proposals to decide"
     },
     "panel": {
       "disconnected": "Disconnected",
@@ -21696,6 +21702,15 @@
         "tierFor": "Sign-off with {{name}}",
         "everyoneElse": "Everyone else: ask every time",
         "detail": "You approve each final draft this Bot agrees with another person's Bot."
+      },
+      "goalRollup": {
+        "title": "Proposals in the Superagent’s briefing",
+        "direct": "They come in this bot’s own chat.",
+        "briefed": "{{bot}} lists them with every other bot’s, morning and afternoon.",
+        "several": "More than one Superagent is on, so they come in this bot’s own chat for now.",
+        "none": "No Superagent is on, so they come in this bot’s own chat for now.",
+        "urgent": "Urgent ones straight to me",
+        "urgentDetail": "On, an urgent proposal comes in this bot’s own chat instead of the Superagent’s."
       }
     },
     "setup": {
@@ -22704,7 +22719,9 @@
       "newSuggestions_other": "{{count}} new suggestions · click to see",
       "start": "Start",
       "startFailed": "That suggestion is no longer listed.",
-      "title": "Suggestions"
+      "title": "Suggestions",
+      "briefed_one": "{{count}} proposal to decide · click to see",
+      "briefed_other": "{{count}} proposals to decide · click to see"
     },
     "upcoming": {
       "dueNow": "Due now",
@@ -23182,7 +23199,9 @@
         "passed": "Passed",
         "expired": "Expired",
         "withdrawn": "No longer applies",
-        "waiting": "In the next digest"
+        "waiting": "In the next digest",
+        "starting": "Starting…",
+        "retrying": "Could not start yet, trying again"
       },
       "fromItem": "Make this an ongoing goal",
       "card": {
@@ -23208,7 +23227,50 @@
       "link": {
         "pull": "{{repo}} PR #{{number}}",
         "run": "{{repo}} · run #{{number}}"
-      }
+      },
+      "giveTo": "Give it to {{bot}}",
+      "giveToLine": "It proposed the same thing. Nothing starts yet",
+      "routedTo": "Routed to {{bot}}",
+      "rollup": {
+        "morning": "Morning briefing",
+        "afternoon": "Afternoon briefing",
+        "urgent": "From {{bot}}, sooner than the briefing",
+        "from_one": "{{proposals}} from {{count}} bot",
+        "from_other": "{{proposals}} from {{count}} bots",
+        "later": "In a later briefing",
+        "inChat": "Waiting in {{bot}}’s chat",
+        "open": "Open",
+        "more": "{{count}} more",
+        "filtered": "{{count}} filtered",
+        "waiting": "{{count}} still waiting in earlier briefings",
+        "show": "Show",
+        "reason": {
+          "routine": "Routine",
+          "moving": "Already under way",
+          "thin": "Little to go on",
+          "later": "Can wait"
+        },
+        "together": "Answered together: {{title}} · {{bot}}",
+        "unread": "Could not check how these stand now.",
+        "retry": "Try again"
+      },
+      "plan": {
+        "title": "Confirm these answers",
+        "answered": "Your answers",
+        "snoozed": "Snoozed",
+        "confirm": "Confirm",
+        "line": "Nothing changes until you confirm.",
+        "over": "Not confirmed",
+        "already": "Answered",
+        "goalEnded": "Its goal ended",
+        "goalPaused": "Its goal is paused",
+        "moved": "Changed since",
+        "unkept": "This plan is no longer kept. Ask {{bot}} for a new one.",
+        "expired": "This plan ran out, so nothing was answered. Ask {{bot}} for a new one.",
+        "changed": "Some of these changed, so nothing was answered. Ask {{bot}} for a new plan.",
+        "failed": "Could not confirm that. Try again."
+      },
+      "willDo": "Will do: {{ask}}"
     }
   },
   "browser": {

@@ -28210,7 +28210,10 @@
       "section": "Bots",
       "upNext_one": "{{count}} sugerencia nueva",
       "upNext_other": "{{count}} sugerencias nuevas",
-      "upNext_many": "{{count}} sugerencias nuevas"
+      "upNext_many": "{{count}} sugerencias nuevas",
+      "briefed_one": "{{count}} propuesta por decidir",
+      "briefed_other": "{{count}} propuestas por decidir",
+      "briefed_many": "{{count}} propuestas por decidir"
     },
     "settingsPage": {
       "paused": "En pausa",
@@ -29835,7 +29838,10 @@
       "newSuggestions_many": "{{count}} sugerencias nuevas · haz clic para verlas",
       "newCount": "{{count}} nuevas",
       "newSuggestions": "{{count}} sugerencias nuevas · haz clic para verlas",
-      "lookingShort": "Revisando"
+      "lookingShort": "Revisando",
+      "briefed_one": "{{count}} propuesta por decidir · haz clic para verla",
+      "briefed_other": "{{count}} propuestas por decidir · haz clic para verlas",
+      "briefed_many": "{{count}} propuestas por decidir · haz clic para verlas"
     },
     "firstScreen": {
       "namesMore": "{{names}} y {{count}} más",
@@ -30438,6 +30444,15 @@
         "tierFor": "Aprobación con {{name}}",
         "everyoneElse": "Todos los demás: preguntar siempre",
         "detail": "Apruebas cada borrador final que este Bot acuerda con el Bot de otra persona."
+      },
+      "goalRollup": {
+        "title": "Propuestas en el resumen del Superagent",
+        "direct": "Llegan en el chat de este bot.",
+        "briefed": "{{bot}} las reúne con las de los demás bots, por la mañana y por la tarde.",
+        "several": "Hay más de un Superagent activo, así que por ahora llegan en el chat de este bot.",
+        "none": "No hay ningún Superagent activo, así que por ahora llegan en el chat de este bot.",
+        "urgent": "Las urgentes, directamente a mí",
+        "urgentDetail": "Si está activado, una propuesta urgente llega en el chat de este bot y no en el del Superagent."
       }
     },
     "failures": {
@@ -30732,7 +30747,11 @@
       "accessAsked": "{{person}} pidió usar {{bot}}",
       "webhookNeedsLook": "El webhook de {{bot}} necesita revisión",
       "webhookRefusals": "«{{automation}}» rechazó {{refused}} llamadas en los últimos 10 minutos. Si no las esperas, ponla en pausa.",
-      "webhookHourlyCap": "«{{automation}}» alcanzó su límite de {{limit}} ejecuciones por hora; las demás llamadas esperan. Para detenerlas, ponla en pausa."
+      "webhookHourlyCap": "«{{automation}}» alcanzó su límite de {{limit}} ejecuciones por hora; las demás llamadas esperan. Para detenerlas, ponla en pausa.",
+      "briefingMorning": "Resumen de la mañana",
+      "briefingAfternoon": "Resumen de la tarde",
+      "briefingUrgent": "{{bot}} encontró algo urgente",
+      "briefingMore": "{{title}} y {{count}} más"
     },
     "tools": {
       "pasteInvalid": "Lo pegado no es válido.",
@@ -30935,7 +30954,78 @@
       "link": {
         "pull": "{{repo}} PR #{{number}}",
         "run": "{{repo}} · ejecución #{{number}}"
-      }
+      },
+      "goAhead": "Adelante",
+      "notNow": "Ahora no",
+      "snoozeUntil": "Posponer hasta {{when}}",
+      "snoozeFailed": "No se pudo posponer. Inténtalo de nuevo.",
+      "answerFailed": "No se pudo enviar la respuesta. Inténtalo de nuevo.",
+      "outcome": {
+        "started": "Iniciado",
+        "handled": "Resuelto sin preguntar",
+        "done": "Hecho",
+        "passed": "Descartado",
+        "expired": "Caducado",
+        "withdrawn": "Ya no aplica",
+        "waiting": "En el próximo resumen",
+        "starting": "Iniciando…",
+        "retrying": "Aún no pudo empezar, se vuelve a intentar"
+      },
+      "radius": {
+        "here": "Solo este equipo",
+        "works": "el bot empieza a trabajar en ello",
+        "draftPr": "un pull request en borrador para que lo revises",
+        "patch": "un cambio para que lo revises",
+        "reply": "una respuesta para que la envíes",
+        "local": "un cambio local"
+      },
+      "card": {
+        "handled": "Resuelto sin preguntar ({{count}}): {{what}}"
+      },
+      "giveTo": "Dárselo a {{bot}}",
+      "giveToLine": "Propuso lo mismo. Todavía no empieza nada",
+      "routedTo": "Se envían a {{bot}}",
+      "rollup": {
+        "morning": "Resumen de la mañana",
+        "afternoon": "Resumen de la tarde",
+        "urgent": "De {{bot}}, antes del resumen",
+        "from_one": "{{proposals}} de {{count}} bot",
+        "from_other": "{{proposals}} de {{count}} bots",
+        "later": "En un resumen posterior",
+        "inChat": "En espera en el chat de {{bot}}",
+        "open": "Abrir",
+        "more": "{{count}} más",
+        "filtered": "Filtradas: {{count}}",
+        "waiting": "Pendientes en resúmenes anteriores: {{count}}",
+        "show": "Mostrar",
+        "reason": {
+          "routine": "Rutina",
+          "moving": "Ya en marcha",
+          "thin": "Pocos indicios",
+          "later": "Puede esperar"
+        },
+        "from_many": "{{proposals}} de {{count}} bots",
+        "together": "Se responde a la vez: {{title}} · {{bot}}",
+        "unread": "No se pudo comprobar cómo están ahora.",
+        "retry": "Intentar de nuevo"
+      },
+      "plan": {
+        "title": "Confirma estas respuestas",
+        "answered": "Tus respuestas",
+        "snoozed": "Pospuesto",
+        "confirm": "Confirmar",
+        "line": "Nada cambia hasta que confirmes.",
+        "over": "Sin confirmar",
+        "already": "Respondido",
+        "goalEnded": "Su objetivo terminó",
+        "goalPaused": "Su objetivo está en pausa",
+        "moved": "Cambió desde entonces",
+        "unkept": "Este plan ya no se conserva. Pide uno nuevo a {{bot}}.",
+        "expired": "Este plan caducó, así que no se respondió nada. Pide uno nuevo a {{bot}}.",
+        "changed": "Algo de esto cambió, así que no se respondió nada. Pide un plan nuevo a {{bot}}.",
+        "failed": "No se pudo confirmar. Inténtalo de nuevo."
+      },
+      "willDo": "Hará esto: {{ask}}"
     }
   },
   "plugins": {

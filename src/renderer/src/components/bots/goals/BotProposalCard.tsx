@@ -9,14 +9,21 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { GoalAutonomy, GoalProposalResponse } from '../../../../../shared/bots/bot-goals'
+import { proposalSnoozedUntil } from '../../../../../shared/bots/bot-goal-rollup-row'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import { formatBotItemSnoozeTime } from '../items/bot-item-snooze-time'
 import { openBotItem } from '../items/bot-item-open'
+import { BotProposalAsk } from './BotProposalAsk'
 import { BotProposalEvidence } from './BotProposalEvidence'
 import { BotProposalMoreMenu } from './BotProposalMoreMenu'
 import { BotProposalReason } from './BotProposalReason'
 import { blastRadiusText, proposalOutcome, proposalStarted } from './bot-goal-copy'
-import { proposalSnoozeUntil, respondToProposal, snoozeProposal } from './bot-goal-actions'
+import {
+  canSnoozeProposal,
+  proposalSnoozeUntil,
+  respondToProposal,
+  snoozeProposal
+} from './bot-goal-actions'
 
 // Choosing it in the menu takes the answers away, and focus with them.
 const focusOnMount = (node: HTMLElement | null): void => node?.focus({ preventScroll: true })
@@ -42,8 +49,8 @@ export function BotProposalCard({
   const inFlight = useRef(false)
   const more = useRef<HTMLButtonElement>(null)
   const outcome = proposalOutcome(proposal, t)
-  const { itemUid, item } = proposal
-  const snoozedUntil = item?.snoozedUntil && item.snoozedUntil > now ? item.snoozedUntil : null
+  const { itemUid } = proposal
+  const snoozedUntil = proposalSnoozedUntil(proposal, now)
   const aside =
     outcome ??
     (snoozedUntil === null
@@ -62,7 +69,7 @@ export function BotProposalCard({
       return
     }
     setBusy(true)
-    void respondToProposal(bot, proposal.id, response, allowDrafts).then((sent) => {
+    void respondToProposal(bot, proposal.id, response, { allowDrafts }).then((sent) => {
       // Once sent, the host's own change replaces these buttons.
       if (!sent) {
         setBusy(false)
@@ -114,6 +121,7 @@ export function BotProposalCard({
         ) : null}
       </div>
       <BotProposalReason bot={bot} text={proposal.why} quiet={outcome !== null} />
+      {outcome ? null : <BotProposalAsk proposal={proposal} />}
       {/* How far it would reach is for deciding, or for one that never ran. */}
       {started ? null : (
         <p
@@ -193,7 +201,7 @@ export function BotProposalCard({
           >
             {t('bots.goals.notNow', 'Not now')}
           </Button>
-          {item && snoozedUntil === null && snoozeUntil !== undefined ? (
+          {canSnoozeProposal(proposal) && snoozedUntil === null && snoozeUntil !== undefined ? (
             <Button
               variant="ghost-muted"
               size="xs-answer"

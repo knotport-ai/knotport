@@ -27406,7 +27406,8 @@
       "matchesPurpose": "目的が一致しています。",
       "scopedStatus_other": "bots のみ表示中。{{count}} 件の結果が見つかりました。",
       "section": "Bots",
-      "upNext_other": "新規提案 {{count}} 件"
+      "upNext_other": "新規提案 {{count}} 件",
+      "briefed_other": "判断待ちの提案 {{count}} 件"
     },
     "settingsPage": {
       "paused": "一時停止中",
@@ -28992,7 +28993,8 @@
       "newSuggestions_other": "新規提案 {{count}} 件 · クリックして表示",
       "newCount": "新規 {{count}} 件",
       "newSuggestions": "新規提案 {{count}} 件 · クリックして表示",
-      "lookingShort": "見回り中"
+      "lookingShort": "見回り中",
+      "briefed_other": "判断待ちの提案 {{count}} 件 · クリックして表示"
     },
     "firstScreen": {
       "namesMore": "{{names}} ほか {{count}} 件",
@@ -29592,6 +29594,15 @@
         "tierFor": "{{name}}との承認方法",
         "everyoneElse": "その他の人: 毎回確認",
         "detail": "このBotがほかの人のBotとまとめた最終案は、毎回あなたが承認します。"
+      },
+      "goalRollup": {
+        "title": "提案を Superagent のブリーフィングに載せる",
+        "direct": "このボットのチャットに届きます。",
+        "briefed": "{{bot}} が朝と午後に、ほかのボットの提案とまとめて一覧にします。",
+        "several": "複数の Superagent がオンのため、当面はこのボットのチャットに届きます。",
+        "none": "オンの Superagent がないため、当面はこのボットのチャットに届きます。",
+        "urgent": "緊急の提案は直接届ける",
+        "urgentDetail": "オンにすると、緊急の提案は Superagent ではなくこのボットのチャットに届きます。"
       }
     },
     "failures": {
@@ -29886,7 +29897,11 @@
       "accessAsked": "{{person}} が {{bot}} の利用をリクエストしました",
       "webhookNeedsLook": "{{bot}} の Webhook を確認してください",
       "webhookRefusals": "「{{automation}}」は直近 10 分間に {{refused}} 件の呼び出しを拒否しました。想定外であれば一時停止してください。",
-      "webhookHourlyCap": "「{{automation}}」は 1 時間あたり {{limit}} 回の実行上限に達しました。以降の呼び出しは待機します。止めるには一時停止してください。"
+      "webhookHourlyCap": "「{{automation}}」は 1 時間あたり {{limit}} 回の実行上限に達しました。以降の呼び出しは待機します。止めるには一時停止してください。",
+      "briefingMorning": "朝のブリーフィング",
+      "briefingAfternoon": "午後のブリーフィング",
+      "briefingUrgent": "{{bot}} が緊急の件を見つけました",
+      "briefingMore": "{{title}}、他 {{count}} 件"
     },
     "tools": {
       "pasteInvalid": "貼り付けた内容が無効です。",
@@ -30085,7 +30100,76 @@
       "link": {
         "pull": "{{repo}} PR #{{number}}",
         "run": "{{repo}} · 実行 #{{number}}"
-      }
+      },
+      "goAhead": "進める",
+      "notNow": "後で",
+      "snoozeUntil": "{{when}} までスヌーズ",
+      "snoozeFailed": "スヌーズできませんでした。もう一度お試しください。",
+      "answerFailed": "回答を送信できませんでした。もう一度お試しください。",
+      "outcome": {
+        "started": "開始済み",
+        "handled": "確認なしで対応済み",
+        "done": "完了",
+        "passed": "見送り",
+        "expired": "期限切れ",
+        "withdrawn": "対象外になりました",
+        "waiting": "次のまとめに掲載",
+        "starting": "開始しています…",
+        "retrying": "まだ開始できず、再試行しています"
+      },
+      "radius": {
+        "here": "このコンピュータのみ",
+        "works": "ボットが着手します",
+        "draftPr": "レビュー用の下書きプルリクエスト",
+        "patch": "レビュー用の変更",
+        "reply": "送信前の返信案",
+        "local": "ローカルの変更"
+      },
+      "card": {
+        "handled": "確認なしで対応済み（{{count}}）: {{what}}"
+      },
+      "giveTo": "{{bot}} に任せる",
+      "giveToLine": "同じ内容を提案しています。まだ何も始まりません",
+      "routedTo": "{{bot}} に集約",
+      "rollup": {
+        "morning": "朝のブリーフィング",
+        "afternoon": "午後のブリーフィング",
+        "urgent": "{{bot}} から、ブリーフィングより先に",
+        "from_other": "ボット {{count}} 体から {{proposals}} 件",
+        "later": "後のブリーフィングに掲載",
+        "inChat": "{{bot}} のチャットで回答待ち",
+        "open": "開く",
+        "more": "他 {{count}} 件",
+        "filtered": "{{count}} 件を除外",
+        "waiting": "以前のブリーフィングに未回答 {{count}} 件",
+        "show": "表示",
+        "reason": {
+          "routine": "定型的な内容",
+          "moving": "すでに進行中",
+          "thin": "根拠が少ない",
+          "later": "急ぎではない"
+        },
+        "together": "同じ回答の対象: {{title}} · {{bot}}",
+        "unread": "現在の状態を確認できませんでした。",
+        "retry": "もう一度試す"
+      },
+      "plan": {
+        "title": "これらの回答を確認",
+        "answered": "あなたの回答",
+        "snoozed": "スヌーズ中",
+        "confirm": "確定",
+        "line": "確定するまで何も変わりません。",
+        "over": "未確定",
+        "already": "回答済み",
+        "goalEnded": "目標が終了しました",
+        "goalPaused": "目標は一時停止中です",
+        "moved": "その後変更あり",
+        "unkept": "このプランはもう保存されていません。{{bot}} に新しいプランを依頼してください。",
+        "expired": "このプランは期限切れのため、何も回答していません。{{bot}} に新しいプランを依頼してください。",
+        "changed": "一部が変わったため、何も回答していません。{{bot}} に新しいプランを依頼してください。",
+        "failed": "確定できませんでした。もう一度お試しください。"
+      },
+      "willDo": "行うこと: {{ask}}"
     }
   },
   "speechModelUpdate": {

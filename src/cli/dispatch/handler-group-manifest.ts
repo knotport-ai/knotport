@@ -5,6 +5,7 @@ import { AUTH_HANDLER_GROUP } from '../accounts/auth-handler-group'
 import { BOT_HANDLER_GROUPS } from '../bots/bot-handler-groups'
 import { BROWSER_HANDLER_GROUPS } from '../browser/browser-handler-groups'
 import { COLLAB_HANDLER_GROUP } from '../collab/collab-handler-group'
+import { COS_HANDLER_GROUP } from '../chief-of-staff/cos-handler-group'
 import { EMULATOR_HANDLER_GROUP } from '../emulator/emulator-handler-group'
 import { LINEAR_HANDLER_GROUP } from '../linear/linear-handler-group'
 import { REFERENCE_HANDLER_GROUP } from '../references/reference-handler-group'
@@ -232,20 +233,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   ...AGENT_HANDLER_GROUPS,
   ...BOT_HANDLER_GROUPS,
   COLLAB_HANDLER_GROUP,
-  {
-    name: 'chief-of-staff',
-    keys: [
-      'cos overview',
-      'cos items',
-      'cos sessions',
-      'cos activity',
-      'cos connectors',
-      'cos delegate',
-      'cos delegations',
-      'cos watermark'
-    ],
-    load: async () => (await import('../chief-of-staff/cos.js')).COS_HANDLERS
-  },
+  COS_HANDLER_GROUP,
   {
     name: 'profile-state',
     keys: ['profile state exports', 'profile state rollback'],

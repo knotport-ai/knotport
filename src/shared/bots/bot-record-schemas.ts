@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { BotImportedFromSchema } from './bot-import'
 import { BotSharedFromSchema } from './bot-shared-from'
 import { BotDeliveriesSchema } from './bot-delivery-policy'
+import { GoalRollupModeSchema } from './bot-goal-rollup'
 import {
   AGENT_CHAT_PERMISSION_MODES,
   type AgentChatPermissionMode
@@ -313,6 +314,11 @@ export const BotSchema = lazyZodSchema(() =>
     /** What `bot item deliver` does: `close` the item quietly (absent too), or `ask` its owner to accept it
      *  first. Older hosts drop it and always ask. */
     deliveries: BotDeliveriesSchema.optional().catch(undefined),
+    /** Where its proposals are shown: the Superagent's briefing (absent too), or its own chat. Older
+     *  hosts drop it. */
+    goalRollup: GoalRollupModeSchema.optional().catch(undefined),
+    /** Its urgent proposals still come in its own chat while the rest go to the briefing. */
+    goalUrgentDirect: z.boolean().optional().catch(undefined),
     /** The newest item event its owner has seen in its Items tab; absent is none. Older hosts drop it. */
     itemsSeen: z.number().int().nonnegative().optional().catch(undefined),
     ...BotSharePeopleFields,

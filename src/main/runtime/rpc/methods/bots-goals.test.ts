@@ -109,7 +109,8 @@ function rig() {
   const presenter: GoalPresenter = new Presenter({
     store: () => runtime.goals,
     carry: (owner, proposal) => carryProposal(runtime, owner, proposal),
-    note: async () => {},
+    drop: async () => {},
+    note: async () => true,
     alert: async () => {},
     now: () => WEDNESDAY
   })
@@ -237,9 +238,16 @@ describe('what a client reads', () => {
       newestProposalAt: WEDNESDAY,
       suggestions: 0
     })
-    const { proposals } = await call('bots.proposals.list', { botId: 'bot-1', ids: [id] })
+    const { proposals, missing } = await call('bots.proposals.list', {
+      botId: 'bot-1',
+      ids: [id, 'p_gone']
+    })
     expect(proposals).toMatchObject([{ id, evidenceCount: 1, handledAlone: false }])
-    expect(JSON.stringify(proposals)).not.toMatch(/worktreeId|alerts/)
+    // An id it has nothing for is named, so a client knows it is gone rather than not read.
+    expect(missing).toEqual(['p_gone'])
+    expect(JSON.stringify(proposals)).not.toMatch(
+      /worktreeId|alerts|startAnswer|scopeKey|suggestionId|decisions/
+    )
     const cited = await call('bots.findings.list', { botId: 'bot-1', proposalId: id })
     expect(cited.findings).toMatchObject([{ id: evidence[0] }])
   })

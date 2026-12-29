@@ -1,3 +1,4 @@
+import type { GoalPlanCard } from './bot-goal-rollup-cards'
 import type { BotItemStatus } from './bot-items'
 
 export type ChiefOfStaffDelegationType = 'handoff' | 'question' | 'worker'
@@ -162,6 +163,29 @@ export type ChiefOfStaffConnectorStatus = {
   indexedItemCount: number
   lastSyncedAt?: number
   lastError?: string
+}
+
+/** A proposal in one of the Superagent's briefings, still waiting for its owner. */
+export type ChiefOfStaffProposalDigest = {
+  id: string
+  botId: string
+  botName: string
+  title: string
+  why: string
+  /** The repository or channel its work would go to. */
+  where: string
+  urgent: boolean
+  briefedAt: number | null
+  snoozedUntil: number | null
+  /** The proposal it was merged into: answering that one answers both. */
+  sameAs: string | null
+}
+
+/** A plan shown to the owner; nothing on it is done until they confirm. */
+export type ChiefOfStaffProposalPlan = {
+  planId: string
+  actions: GoalPlanCard['actions']
+  snoozeUntil: number | null
 }
 
 export type ChiefOfStaffOverview = {

@@ -145,7 +145,7 @@ const sources: [GoalProbeInput, () => { adapter: GoalProbeAdapter; add: () => vo
         adapter: itemsProbe({
           latestEventId: async () => Math.max(...items.map(({ lastEventId }) => lastEventId)),
           recent: async (_bot, limit) => items.toReversed().slice(0, limit),
-          proposalItems: async () => new Set()
+          ofProposals: async () => new Set()
         }),
         add: () => items.push(item(HISTORY + 1))
       }

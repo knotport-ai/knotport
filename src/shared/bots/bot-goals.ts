@@ -68,7 +68,8 @@ export const GOAL_FEEDBACK_KINDS = [
   'less_like_this',
   'auto_draft_next',
   'accepted',
-  'dismissed_suggestion'
+  'dismissed_suggestion',
+  'snooze'
 ] as const
 export type GoalFeedbackKind = (typeof GOAL_FEEDBACK_KINDS)[number]
 
@@ -109,7 +110,18 @@ export const GOAL_LIMITS = {
   triageRunsPerDay: 8,
   urgentTriageRunsPerDay: 4,
   urgentPerGoalPerDay: 2,
-  shelfSuggestions: 3
+  shelfSuggestions: 3,
+  /** Proposals a briefing lists at once; the rest open from under them. */
+  rollupVisible: 5,
+  /** Proposals one briefing takes, which is also all a triage run is handed. */
+  rollupProposals: 24,
+  /** With this many or fewer a briefing needs no triage run. */
+  rollupUntriaged: 3,
+  /** Triage runs all briefings of one computer may have in a day. */
+  rollupRunsPerDay: 2,
+  /** Urgent cards all bots of one computer together may send in a day, wherever they show; past it they
+   *  wait for a briefing or a digest. */
+  urgentCardsPerDay: 3
 } as const
 
 export const GOAL_TIMES = {
@@ -122,6 +134,8 @@ export const GOAL_TIMES = {
   presentedProposal: 7 * DAY_MS,
   notNow: 14 * DAY_MS,
   urgentFreshness: 4 * 60 * 60 * 1000,
+  /** How long a plan waits to be confirmed. */
+  plan: DAY_MS,
   patternSuggestion: 7 * DAY_MS
 } as const
 

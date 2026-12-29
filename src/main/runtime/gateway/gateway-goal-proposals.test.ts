@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncDatabase from '../../sqlite/sync-database'
+import type { Goal } from '../../../shared/bots/bot-goals'
 import { GatewayCommandSchema, GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
 import { BotItemsStore } from '../../bots/bot-items-store'
 import { goalProposalAsk } from '../../bots/goals/goal-proposal-item'
@@ -18,6 +19,7 @@ import { GatewayShadowStore } from './gateway-shadow-store'
 
 const agent = { kind: 'bot', botId: 'bot-1', chatId: 'home' } as const
 const AT = WEDNESDAY + 1000
+const phone = { kind: 'owner', device: 'phone' } as const
 
 let root: string
 let items: BotItemsStore
@@ -215,4 +217,289 @@ it('reads records of a host without goals, and drops nothing when goals has no f
       attentionEventId: '0f8fad5b-d9cb-469f-a165-70867728950e'
     }).success
   ).toBe(true)
+})
+
+it('tells a phone of a briefing once, and no longer than something on it waits', async () => {
+  const goal = madeGoal(goals, { botId: 'docs', title: 'Watch the docs' })
+  const drafted = goals.draftProposal(
+    'docs',
+    proposalInput(goal.id, [foundIn(goals, goal)], { title: 'Update the setup guide' }),
+    {},
+    AT
+  )
+  if (!drafted.ok) {
+    throw new Error(drafted.refusal)
+  }
+  const { id } = drafted.proposal
+  const rollup = goals.openRollup(
+    {
+      botId: 'chief',
+      slot: '2026-06-10:morning',
+      sessionId: 'home-chief',
+      alerts: true,
+      draft: {
+        botId: 'chief',
+        briefing: 'morning',
+        rows: [{ botId: 'docs', botName: 'Docs', id, title: 'Update the setup guide' }],
+        more: [],
+        filtered: [],
+        waiting: 0,
+        handled: [],
+        handledCount: 0
+      },
+      standsFor: []
+    },
+    AT
+  )!
+  const records = () => shadow.snapshot().records
+  await decisions()
+  // Not before its card is in the chat it opens.
+  expect(records()).toEqual([])
+  goals.rollupDelivered(rollup.id, AT)
+  expect(await decisions()).toEqual([])
+  expect(records()).toMatchObject([
+    {
+      kind: 'attention',
+      attention: {
+        kind: 'information',
+        summary: 'Morning briefing: 1 from 1 bot. Update the setup guide (Docs)'
+      }
+    },
+    {
+      kind: 'task',
+      task: { title: 'Morning briefing', botId: 'chief', conversationId: 'home-chief' }
+    }
+  ])
+  expect(records().every((record) => GatewayRecordSchema.safeParse(record).success)).toBe(true)
+  expect(alerts()).toBe(1)
+  await decisions()
+  expect(alerts()).toBe(1)
+  goals.snoozeProposal('docs', id, AT + 1000, phone, AT)
+  await decisions()
+  expect(records()).toEqual([])
+  goals.snoozeProposal('docs', id, null, phone, AT)
+  goals.respond('docs', id, 'not_now', phone, false, AT)
+  await decisions()
+  expect(records()).toEqual([])
+})
+
+describe('a plan the owner has not confirmed', () => {
+  function proposed(goal: Goal, title: string): string {
+    const evidence = [foundIn(goals, goal, { key: title })]
+    const input = proposalInput(goal.id, evidence, { title })
+    const drafted = goals.draftProposal('docs', input, {}, AT)
+    if (!drafted.ok) {
+      throw new Error(drafted.refusal)
+    }
+    return drafted.proposal.id
+  }
+  function drawn(asked: Parameters<GoalStore['drawPlan']>[2], at = AT): string {
+    const plan = goals.drawPlan('chief', 'home-chief', asked, null, at)
+    if (!plan.ok) {
+      throw new Error(plan.refusal)
+    }
+    return plan.reading.plan.id
+  }
+  /** Two proposals in the Superagent's briefing, and a plan for both, its card in the chat. */
+  function planned(said = 'Waiting for you to confirm. Go ahead: Update the setup guide (Docs)') {
+    const goal = madeGoal(goals, { botId: 'docs', title: 'Watch the docs' })
+    const release = madeGoal(goals, { botId: 'docs', title: 'Watch the release' })
+    const guide = proposed(goal, 'Update the setup guide')
+    const typo = proposed(goal, 'Fix a typo')
+    const notes = proposed(release, 'Gather the notes')
+    goals.openRollup(
+      {
+        botId: 'chief',
+        slot: '2026-06-10:morning',
+        sessionId: 'home-chief',
+        alerts: false,
+        draft: {
+          botId: 'chief',
+          briefing: 'morning',
+          rows: [guide, typo, notes].map((id) => ({
+            botId: 'docs',
+            botName: 'Docs',
+            id,
+            title: id
+          })),
+          more: [],
+          filtered: [],
+          waiting: 0,
+          handled: [],
+          handledCount: 0
+        },
+        standsFor: []
+      },
+      AT
+    )
+    const planId = drawn([
+      { id: guide, action: 'accept' },
+      { id: typo, action: 'not_now' }
+    ])
+    const deliver = () => goals.planDelivered(planId, said, AT)
+    return { goal, release, guide, typo, notes, planId, deliver }
+  }
+
+  it('waits on them in the phone’s list, opens its chat, and is confirmed only there', async () => {
+    const { planId, deliver } = planned()
+    // Not before there is a card to open.
+    expect(await decisions()).toEqual([])
+    deliver()
+    const [waiting, ...rest] = await decisions()
+    expect(rest).toEqual([])
+    expect(waiting).toMatchObject({
+      kind: 'decision',
+      decisionType: 'needsYou',
+      status: 'open',
+      taskId: `goal-plan:${planId}`,
+      conversationId: 'home-chief',
+      summary: 'Waiting for you to confirm. Go ahead: Update the setup guide (Docs)',
+      expiresAt: AT + 24 * 60 * 60 * 1000
+    })
+    // Nothing a phone could answer blind: a decision without a target takes no answer.
+    expect(waiting).not.toHaveProperty('target')
+    const { records } = shadow.snapshot()
+    expect(records.every((record) => GatewayRecordSchema.safeParse(record).success)).toBe(true)
+    expect(records).toContainEqual(
+      expect.objectContaining({
+        kind: 'task',
+        task: expect.objectContaining({
+          id: `goal-plan:${planId}`,
+          status: 'blocked',
+          botId: 'chief',
+          conversationId: 'home-chief'
+        })
+      })
+    )
+    // Its owner just asked for it in that chat, so nothing rings.
+    expect(alerts()).toBe(0)
+  })
+
+  it.each([
+    [
+      'is confirmed',
+      ({ planId }: ReturnType<typeof planned>) => void goals.confirmPlan('chief', planId, phone, AT)
+    ],
+    [
+      'can no longer be confirmed, as one line was answered',
+      ({ typo }: ReturnType<typeof planned>) =>
+        void goals.respond('docs', typo, 'accept', phone, false, AT)
+    ],
+    [
+      'can no longer be confirmed, as a goal of it ended',
+      ({ goal }: ReturnType<typeof planned>) =>
+        void goals.updateGoal('docs', goal.id, { status: 'archived' }, AT)
+    ],
+    [
+      'can no longer be confirmed, as a goal of it is paused',
+      ({ goal }: ReturnType<typeof planned>) =>
+        void goals.updateGoal('docs', goal.id, { status: 'paused' }, AT)
+    ],
+    [
+      'can no longer be confirmed, as one line was put off since',
+      ({ typo }: ReturnType<typeof planned>) =>
+        void goals.snoozeProposal('docs', typo, AT + 60_000, phone, AT)
+    ]
+  ])('leaves the list once it %s', async (_when, end) => {
+    const plan = planned()
+    plan.deliver()
+    expect(await decisions()).toHaveLength(1)
+    end(plan)
+    expect(await decisions()).toEqual([])
+    expect(
+      shadow.snapshot().records.filter((record) => JSON.stringify(record).includes(plan.planId))
+    ).toEqual([])
+  })
+
+  it.each([
+    ['one of its lines', false],
+    ['one it also answers', true]
+  ])(
+    'is not told while the old item of %s is to be let go, and is once it was',
+    async (_what, twin) => {
+      // It asked in its bot's own chat before there was a briefing, so an item carries it.
+      const { proposal: asked } = carried(false, 'Update the setup guide')
+      const rows = [
+        { botId: 'bot-1', botName: 'Bot', id: asked.id, title: 'Update the setup guide' }
+      ]
+      const goal = madeGoal(goals, { botId: 'docs', title: 'Watch the docs' })
+      const same = proposed(goal, 'Rewrite the setup guide')
+      const lead = { botId: 'docs', botName: 'Docs', id: same, title: 'Rewrite the setup guide' }
+      goals.openRollup(
+        {
+          botId: 'chief',
+          slot: '2026-06-10:morning',
+          sessionId: 'home-chief',
+          alerts: false,
+          draft: {
+            botId: 'chief',
+            briefing: 'morning',
+            rows: twin ? [{ ...lead, also: rows }] : rows,
+            more: [],
+            filtered: [],
+            waiting: 0,
+            handled: [],
+            handledCount: 0
+          },
+          standsFor: []
+        },
+        AT
+      )
+      const planId = drawn([{ id: twin ? same : asked.id, action: 'accept' }])
+      goals.planDelivered(planId, 'A plan', AT)
+      const told = async () =>
+        (await decisions()).flatMap(({ taskId }) =>
+          taskId?.startsWith('goal-plan:') ? [taskId] : []
+        )
+      expect(await told()).toEqual([])
+      // It can't be confirmed either, though nothing about it changed.
+      expect(goals.confirmPlan('chief', planId, phone, AT)).toMatchObject({ ok: false })
+      expect(goals.readPlan('chief', planId, AT)).toMatchObject({
+        standing: 'waiting',
+        moving: true
+      })
+      goals.itemRetired(asked.id)
+      expect(await told()).toEqual([`goal-plan:${planId}`])
+      expect(goals.confirmPlan('chief', planId, phone, AT)).toMatchObject({ outcome: 'confirmed' })
+    }
+  )
+
+  it('is hidden by no newer ones that can’t be confirmed, however many', async () => {
+    const { release, guide, notes, planId: oldest, deliver } = planned()
+    deliver()
+    const delivered = (id: string, minute: number): string => {
+      const plan = drawn([{ id, action: 'accept' }], AT + minute)
+      goals.planDelivered(plan, `Plan ${minute}`, AT + minute)
+      return plan
+    }
+    // Every other one is of a goal that is paused before the phone reads.
+    const made = Array.from({ length: 50 }, (_, index) => ({
+      holds: index % 2 === 0,
+      id: delivered(index % 2 === 0 ? guide : notes, index + 1)
+    }))
+    goals.updateGoal('docs', release.id, { status: 'paused' }, AT)
+    const listed = async () =>
+      (await decisions()).map(({ taskId }) => taskId!.replace('goal-plan:', '')).toSorted()
+    // The newest twenty that hold, and none that does not.
+    const holding = made.flatMap(({ holds, id }) => (holds ? [id] : []))
+    expect(await listed()).toEqual(holding.slice(-20).toSorted())
+    // With all of those over as well, the one from before them is there to confirm.
+    const db = new SyncDatabase(join(root, 'goals.sqlite'))
+    db.prepare('DELETE FROM goal_plans WHERE id IN (SELECT value FROM json_each(?))').run(
+      JSON.stringify(holding)
+    )
+    db.close()
+    expect(await listed()).toEqual([oldest])
+  })
+
+  it('leaves the list once its time runs out', async () => {
+    planned().deliver()
+    const at = async (now: number) =>
+      (
+        await readGatewayBotItems(join(root, 'items.sqlite'), now, join(root, 'goals.sqlite'))
+      ).filter((fact) => fact.kind === 'attention' && fact.attention.kind === 'decision')
+    const day = 24 * 60 * 60 * 1000
+    expect(await at(AT + day - 1)).toHaveLength(1)
+    expect(await at(AT + day)).toEqual([])
+  })
 })

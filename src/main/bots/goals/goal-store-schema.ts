@@ -201,7 +201,119 @@ CREATE TABLE goal_triage_runs (
 CREATE INDEX goal_triage_runs_bot ON goal_triage_runs(bot_id, started_at);
 `
 
-const GOAL_MIGRATIONS: readonly SqliteMigration[] = [{ sql: GOALS_STEP, raisesWriteFloor: true }]
+const ROLLUP_STEP = `
+-- When a proposal its owner put off comes back. One an item carries is snoozed on the item instead.
+ALTER TABLE goal_proposals ADD COLUMN snoozed_until INTEGER;
+-- The briefing that shows it. It has no item then, until its owner says yes.
+ALTER TABLE goal_proposals ADD COLUMN rollup_id TEXT;
+-- The proposal of the same briefing it says the same as; answering either answers both.
+ALTER TABLE goal_proposals ADD COLUMN merged_into TEXT;
+-- The item that carried it until a briefing took it over, and whether that item is still to close.
+ALTER TABLE goal_proposals ADD COLUMN retired_item_uid TEXT;
+ALTER TABLE goal_proposals ADD COLUMN retire_owed INTEGER NOT NULL DEFAULT 0;
+-- How that item stood when the briefing took the proposal. Changed since, it is not closed.
+ALTER TABLE goal_proposals ADD COLUMN retired_item_version INTEGER;
+-- Its owner said yes and the item that starts it is not made yet, and how often making it failed.
+ALTER TABLE goal_proposals ADD COLUMN start_owed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE goal_proposals ADD COLUMN start_failures INTEGER NOT NULL DEFAULT 0;
+-- What its owner said then, and who said it from where, for however late that item is made.
+ALTER TABLE goal_proposals ADD COLUMN start_answer TEXT;
+-- How often its owner put it off or brought it back, so a plan knows a later word than its own.
+ALTER TABLE goal_proposals ADD COLUMN decisions INTEGER NOT NULL DEFAULT 0;
+-- The one Look around suggestion it mirrors. Ending either ends the other.
+ALTER TABLE goal_proposals ADD COLUMN suggestion_id TEXT;
+-- Exactly what its work is on, as the host worked it out. Null: it can't tell, so it is never merged.
+ALTER TABLE goal_proposals ADD COLUMN scope_key TEXT;
+CREATE INDEX goal_proposals_rollup ON goal_proposals(rollup_id) WHERE rollup_id IS NOT NULL;
+CREATE INDEX goal_proposals_retired ON goal_proposals(retired_item_uid)
+  WHERE retired_item_uid IS NOT NULL;
+CREATE INDEX goal_proposals_suggestion ON goal_proposals(suggestion_id)
+  WHERE suggestion_id IS NOT NULL;
+CREATE INDEX goal_proposals_owed ON goal_proposals(id) WHERE retire_owed = 1 OR start_owed = 1;
+
+CREATE TABLE goal_rollups (
+  id TEXT PRIMARY KEY,
+  -- The Superagent whose chat holds it.
+  bot_id TEXT NOT NULL,
+  slot TEXT NOT NULL,
+  session_id TEXT,
+  card TEXT NOT NULL,
+  alerts INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  delivered_at INTEGER,
+  UNIQUE (bot_id, slot)
+);
+
+CREATE TABLE goal_rollup_triages (
+  session_id TEXT PRIMARY KEY,
+  bot_id TEXT NOT NULL,
+  slot TEXT NOT NULL,
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER,
+  error TEXT,
+  -- A briefing is triaged at most once, however its run ended.
+  UNIQUE (bot_id, slot)
+);
+
+-- What every bot here together spent of a day's budget. Apart from the bots' own rows, so neither
+-- another Superagent nor a deleted bot gives any of it back.
+CREATE TABLE goal_host_spending (
+  kind TEXT NOT NULL CHECK(kind IN ('briefing_run','urgent_card')),
+  -- What it went on, so the same thing is never counted twice.
+  ref TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (kind, ref)
+);
+CREATE INDEX goal_host_spending_day ON goal_host_spending(kind, at);
+
+-- A plan its owner was asked to confirm: every proposal it would answer, as it stood when it was drawn
+-- up. One Confirm carries out all of it, once.
+CREATE TABLE goal_plans (
+  id TEXT PRIMARY KEY,
+  -- The Superagent that drew it up, and the chat its card is in.
+  bot_id TEXT NOT NULL,
+  session_id TEXT NOT NULL,
+  actions TEXT NOT NULL,
+  snooze_until INTEGER,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  delivered_at INTEGER,
+  -- What its card says, for a phone that lists it.
+  summary TEXT,
+  confirmed_at INTEGER
+);
+CREATE INDEX goal_plans_open ON goal_plans(expires_at) WHERE confirmed_at IS NULL;
+
+-- The same table, which takes 'snooze' as well.
+CREATE TABLE goal_feedback_kinds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  bot_id TEXT NOT NULL,
+  goal_id TEXT REFERENCES goals(id) ON DELETE CASCADE,
+  proposal_id TEXT,
+  kind TEXT NOT NULL CHECK(kind IN
+    ('not_now','less_like_this','auto_draft_next','accepted','dismissed_suggestion','snooze')),
+  proposal_key TEXT,
+  title TEXT NOT NULL,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  actor TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  consolidated INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO goal_feedback_kinds (id, bot_id, goal_id, proposal_id, kind, proposal_key, title, urgent,
+    actor, at, consolidated)
+  SELECT id, bot_id, goal_id, proposal_id, kind, proposal_key, title, urgent, actor, at, consolidated
+    FROM goal_feedback;
+DROP TABLE goal_feedback;
+ALTER TABLE goal_feedback_kinds RENAME TO goal_feedback;
+CREATE INDEX goal_feedback_goal ON goal_feedback(goal_id, at);
+CREATE INDEX goal_feedback_owed ON goal_feedback(bot_id, id) WHERE consolidated = 0;
+`
+
+const GOAL_MIGRATIONS: readonly SqliteMigration[] = [
+  { sql: GOALS_STEP, raisesWriteFloor: true },
+  // A presented proposal may have no item now. An older build would take a yes to one and start nothing.
+  { sql: ROLLUP_STEP, raisesWriteFloor: true }
+]
 
 export function migrateGoals(db: SyncDatabase): SqliteSchemaAccess {
   return migrateSqliteSchema(db, GOAL_MIGRATIONS)

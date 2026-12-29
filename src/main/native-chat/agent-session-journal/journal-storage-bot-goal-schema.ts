@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  GoalPlanCardSchema,
+  StoredGoalRollupCardSchema
+} from '../../../shared/bots/bot-goal-rollup-cards'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
 const proposal = lazyZodSchema(() => z.object({ id: z.string(), title: z.string() }))
@@ -36,5 +40,7 @@ export const storedBotGoalNotes = {
       })
       .optional()
   ),
-  goalUrgent: lazyZodSchema(() => z.object({ botId: z.string(), proposal }).optional())
+  goalUrgent: lazyZodSchema(() => z.object({ botId: z.string(), proposal }).optional()),
+  goalRollup: lazyZodSchema(() => StoredGoalRollupCardSchema.optional()),
+  goalPlan: lazyZodSchema(() => GoalPlanCardSchema.optional())
 }

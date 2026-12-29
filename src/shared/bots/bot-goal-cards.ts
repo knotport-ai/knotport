@@ -1,12 +1,20 @@
 // The goal cards Knotport writes into a bot's Home Chat: a goal waiting for its owner's yes, one the
-// bot suggests, a digest, and an urgent proposal. Each rides on a plain status line, so a client that
-// can't draw the card shows the line. A card names what it is about and reads how it stands live.
+// bot suggests, a digest, an urgent proposal, and the Superagent's briefing and plan. Each rides on a
+// plain status line, so a client that can't draw the card shows the line. A card names what it is about
+// and reads how it stands live.
 import * as z from 'zod'
 import type {
   AgentJournalItemBody,
   AgentJournalPlainStatusItem
 } from '../agent-session/journal/agent-session-journal-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import {
+  GOAL_ROLLUP_PRESENTATIONS,
+  GoalPlanCardSchema,
+  GoalRollupCardSchema,
+  type GoalPlanCard,
+  type GoalRollupCard
+} from './bot-goal-rollup-cards'
 
 const id = () => z.string().min(1)
 
@@ -51,13 +59,16 @@ export type GoalCardFields = {
   goalSuggested: GoalSuggestedCard
   goalDigest: GoalDigestCard
   goalUrgent: GoalUrgentCard
+  goalRollup: GoalRollupCard
+  goalPlan: GoalPlanCard
 }
 
 export const GOAL_CARD_PRESENTATIONS = {
   goalConfirm: 'goal-confirm',
   goalSuggested: 'goal-suggested',
   goalDigest: 'goal-digest',
-  goalUrgent: 'goal-urgent'
+  goalUrgent: 'goal-urgent',
+  ...GOAL_ROLLUP_PRESENTATIONS
 } as const satisfies Record<keyof GoalCardFields, string>
 
 /** Display-only: exactly one goal card on a status line. */
@@ -119,10 +130,15 @@ export function goalCardsOf(body: AgentJournalItemBody): Partial<GoalCardFields>
     'goalDigest' in body ? GoalDigestCardSchema.safeParse(body.goalDigest).data : undefined
   const urgent =
     'goalUrgent' in body ? GoalUrgentCardSchema.safeParse(body.goalUrgent).data : undefined
+  const rollup =
+    'goalRollup' in body ? GoalRollupCardSchema.safeParse(body.goalRollup).data : undefined
+  const plan = 'goalPlan' in body ? GoalPlanCardSchema.safeParse(body.goalPlan).data : undefined
   return {
     ...(confirm ? { goalConfirm: confirm } : {}),
     ...(suggested ? { goalSuggested: suggested } : {}),
     ...(digest ? { goalDigest: digest } : {}),
-    ...(urgent ? { goalUrgent: urgent } : {})
+    ...(urgent ? { goalUrgent: urgent } : {}),
+    ...(rollup ? { goalRollup: rollup } : {}),
+    ...(plan ? { goalPlan: plan } : {})
   }
 }

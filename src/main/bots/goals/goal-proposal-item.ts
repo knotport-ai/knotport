@@ -18,11 +18,13 @@ export const GOAL_CLOSE_NOTES = {
   declined: 'Your owner passed on this.',
   expired: 'Nobody answered this in time.',
   withdrawn: 'This no longer applies.',
-  started: 'Your owner started this from Up next.'
+  started: 'Your owner started this from Up next.',
+  ended: 'The goal this came from has ended.',
+  briefed: 'Your owner sees this in the Superagent’s briefing now.'
 } as const
 
-/** The answer a reply on the item picked. Only the answers' own words count, or an accept as
- *  Knotport writes it, with the ask after it. Anything else is null: the owner is talking to the
+/** The answer a reply on the item picked. Only the answers' own words count, or an accept as an
+ *  earlier Knotport wrote it, with the ask after it. Anything else is null: the owner is talking to the
  *  bot, and nothing they did not say yes to may start. */
 export function goalResponseOfReply(text: string): GoalProposalResponse | null {
   const said = text.trim()
@@ -36,7 +38,8 @@ export function goalResponseOfReply(text: string): GoalProposalResponse | null {
   return accepts.some((words) => said === words || said.startsWith(`${words}: `)) ? 'accept' : null
 }
 
-export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
+/** What was prepared for it, for whoever opens its item. */
+export function preparedContext(proposal: StoredGoalProposal): string {
   const drafted =
     proposal.prepState === 'ready'
       ? [
@@ -50,7 +53,11 @@ export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
       : proposal.prepState === 'failed'
         ? ['No draft could be prepared for this one.']
         : []
-  const context = drafted.filter(Boolean).join('\n\n')
+  return drafted.filter(Boolean).join('\n\n')
+}
+
+export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
+  const context = preparedContext(proposal)
   return {
     ...(context ? { context } : {}),
     intent: 'decision',
@@ -151,7 +158,8 @@ export async function answerProposalItem(
   if (response === 'accept' || response === 'auto_draft_next') {
     await items.ownerComment(
       item.uid,
-      `${GOAL_ANSWERS[response]}: ${proposal.ask}`,
+      // Only what they said: the ask is its bot's text, and the item has it as its description.
+      GOAL_ANSWERS[response],
       actor,
       [],
       undefined,

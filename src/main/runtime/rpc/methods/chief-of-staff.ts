@@ -5,9 +5,15 @@ import {
   CosDelegationsParams,
   CosItemsParams,
   CosOverviewParams,
+  CosProposalsParams,
+  CosProposalsPlanParams,
   CosSessionsParams,
   CosWatermarkParams
 } from '../../../../shared/rpc-contract/chief-of-staff-params'
+import {
+  listCosProposals,
+  planCosProposals
+} from '../../../bots/chief-of-staff/chief-of-staff-proposals'
 import { createRuntimeChiefOfStaffService } from '../../../bots/chief-of-staff/chief-of-staff-runtime'
 import {
   ChiefOfStaffAuthorizationError,
@@ -203,6 +209,42 @@ export const COS_METHODS = [
           })
         }
         return service.getWatermark({ botId, trustContext })
+      } catch (error) {
+        rethrowRpcError(error)
+      }
+    }
+  }),
+  defineMethod({
+    name: 'cos.proposals',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: CosProposalsParams,
+    handler: async (params, ctx) => {
+      try {
+        return await listCosProposals(ctx.runtime, {
+          botId: resolveCosBotId(params, ctx),
+          trustContext: buildCosTrustContext(ctx, params.callerSessionId)
+        })
+      } catch (error) {
+        rethrowRpcError(error)
+      }
+    }
+  }),
+  defineMethod({
+    name: 'cos.proposals.plan',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: CosProposalsPlanParams,
+    handler: async ({ accept, notNow, snooze, snoozeUntil, ...params }, ctx) => {
+      try {
+        const callerSessionId = ctx.agentPrincipal?.sessionId ?? params.callerSessionId
+        return await planCosProposals(ctx.runtime, {
+          botId: resolveCosBotId(params, ctx),
+          trustContext: buildCosTrustContext(ctx, params.callerSessionId),
+          ...(callerSessionId ? { callerSessionId } : {}),
+          ids: { accept, not_now: notNow, snooze },
+          ...(snoozeUntil === undefined ? {} : { snoozeUntil })
+        })
       } catch (error) {
         rethrowRpcError(error)
       }

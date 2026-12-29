@@ -9,6 +9,7 @@ import { BotGoalCard } from './BotGoalCard'
 import { BotGoalSuggestionShelf } from './BotGoalSuggestionShelf'
 import { goalTime } from './bot-goal-copy'
 import { useBotGoals, useMarkProposalsSeen, useSuggestionsMovedHint } from './use-bot-goals'
+import { useGoalRollupRoute } from './use-goal-rollup-target'
 
 export function BotGoalsView({
   bot,
@@ -28,6 +29,7 @@ export function BotGoalsView({
   useMarkProposalsSeen(bot.id, summary)
   const moved = useSuggestionsMovedHint(bot.id, upNext !== undefined)
   const goals = read?.goals ?? []
+  const briefedBy = useGoalRollupRoute(bot)?.target ?? null
   const hasDefault = goals.some(({ kind }) => kind === 'default')
   const waiting = goals.reduce((sum, goal) => sum + goal.presentedProposals, 0)
   const line = [
@@ -46,7 +48,18 @@ export function BotGoalsView({
   return (
     <div className="flex min-w-0 flex-col gap-3" data-bot-goals="">
       {read && goals.length > 0 ? (
-        <p className="px-2 text-xs text-muted-foreground tabular-nums">{line.join(' · ')}</p>
+        <p className="px-2 text-xs text-muted-foreground tabular-nums">
+          {line.join(' · ')}
+          {briefedBy && briefedBy.id !== bot.id ? (
+            <>
+              {' · '}
+              {/* Its name stays with it when the line wraps. */}
+              <span className="inline-block max-w-full">
+                {t('bots.goals.routedTo', 'Routed to {{bot}}', { bot: briefedBy.name })}
+              </span>
+            </>
+          ) : null}
+        </p>
       ) : null}
       {read?.trouble ? (
         <p className="px-2 text-xs leading-[18px] text-muted-foreground tabular-nums">
