@@ -103,3 +103,33 @@ export function nativeChatFindScrollDelta(match: Box, view: Box, bar: Box | null
   const top = underBar ? Math.max(view.top, bar.bottom) : view.top
   return (match.top + match.bottom) / 2 - (top + view.bottom) / 2
 }
+
+/** Where a new search starts: the first match in view, else the next below, else the last. */
+export function firstVisibleMatch(
+  matches: readonly Range[],
+  scroller: Element | null,
+  bar: DOMRectReadOnly | null
+): { index: number; inView: boolean } {
+  if (matches.length === 0) {
+    return { index: -1, inView: false }
+  }
+  if (!scroller) {
+    return { index: 0, inView: false }
+  }
+  const geometry = nativeChatFindGeometry(scroller)
+  const viewTop = scroller.getBoundingClientRect().top
+  let below = -1
+  for (const [index, match] of matches.entries()) {
+    const rect = match.getBoundingClientRect()
+    if (rect.bottom < viewTop) {
+      continue
+    }
+    if (geometry.inView(match, bar)) {
+      return { index, inView: true }
+    }
+    if (below === -1 && rect.top >= viewTop) {
+      below = index
+    }
+  }
+  return { index: below === -1 ? matches.length - 1 : below, inView: false }
+}

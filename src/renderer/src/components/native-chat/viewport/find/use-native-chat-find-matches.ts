@@ -14,10 +14,12 @@ import {
   type DomTextSearchInstance,
   type DomTextSearchScope
 } from '@/lib/text-search/dom-text-search-highlights'
-import { nativeChatFindGeometry } from './native-chat-find-visibility'
+import { useNativeChatFindFirstReveal } from './native-chat-find-first-reveal'
+import { firstVisibleMatch, nativeChatFindGeometry } from './native-chat-find-visibility'
 import {
   NATIVE_CHAT_BOT_FIND_UNFOLDED_ATTRIBUTE,
   NATIVE_CHAT_FIND_FOLD_ATTRIBUTE,
+  nativeChatFindAwaitsUnfold,
   nativeChatFindQuery
 } from './native-chat-find-query'
 
@@ -72,35 +74,6 @@ function visibleTextScope(reuse: Range[]): DomTextSearchScope {
   }
 }
 
-function firstVisibleMatch(
-  matches: readonly Range[],
-  scroller: Element | null,
-  bar: DOMRectReadOnly | null
-): { index: number; inView: boolean } {
-  if (matches.length === 0) {
-    return { index: -1, inView: false }
-  }
-  if (!scroller) {
-    return { index: 0, inView: false }
-  }
-  const geometry = nativeChatFindGeometry(scroller)
-  const viewTop = scroller.getBoundingClientRect().top
-  let below = -1
-  for (const [index, match] of matches.entries()) {
-    const rect = match.getBoundingClientRect()
-    if (rect.bottom < viewTop) {
-      continue
-    }
-    if (geometry.inView(match, bar)) {
-      return { index, inView: true }
-    }
-    if (below === -1 && rect.top >= viewTop) {
-      below = index
-    }
-  }
-  return { index: below === -1 ? matches.length - 1 : below, inView: false }
-}
-
 export type NativeChatFindMatches = {
   matchCount: number
   /** -1 when there is no match. */
@@ -108,6 +81,8 @@ export type NativeChatFindMatches = {
   step: (direction: 1 | -1) => void
   /** Makes this drawn match the active one and brings it into view. */
   select: (index: number) => void
+  /** Whether the reader scrolled on since the query was new, so its first match moves nothing. */
+  readerMoved: () => boolean
 }
 
 export function useNativeChatFindMatches({
@@ -117,7 +92,8 @@ export function useNativeChatFindMatches({
   isVisible,
   revealMatch,
   restoredQuery = null,
-  onSearched
+  onSearched,
+  onReaderMoved
 }: {
   rootRef: React.RefObject<HTMLDivElement | null>
   barRef: React.RefObject<HTMLElement | null>
@@ -128,6 +104,8 @@ export function useNativeChatFindMatches({
   restoredQuery?: string | null
   /** After each search, with its matches: a caller picks its own match among them. */
   onSearched?: (matches: readonly Range[], allMatches: readonly Range[]) => void
+  /** The reader scrolled on: a caller drops what it was still bringing in on its own. */
+  onReaderMoved?: () => void
 }): NativeChatFindMatches {
   const query = nativeChatFindQuery(inputQuery)
   const [instance] = useState<DomTextSearchInstance>(() => ({}))
@@ -145,6 +123,7 @@ export function useNativeChatFindMatches({
   const keptRef = useNativeChatViewRef<KeptMatch | null>('find-active', null)
   // Until its row draws, a remount shows what's on screen without replacing the kept match; a step or new query ends it.
   const resumingRef = useRef(true)
+  const firstReveal = useNativeChatFindFirstReveal(rootRef, barRef, isVisible, onReaderMoved)
 
   const activate = useCallback(
     (matches: readonly Range[], index: number) => {
@@ -170,6 +149,9 @@ export function useNativeChatFindMatches({
     const matches = geometry ? found.filter((match) => !geometry.clippedAway(match)) : found
     const newQuery = searchedQueryRef.current !== query
     searchedQueryRef.current = query
+    // Text still folded, or cut off in a preview, is no match yet: the query keeps its one scroll.
+    const folded = nativeChatFindAwaitsUnfold(column, query)
+    const picksFirst = firstReveal.owed({ newQuery, folded })
     matchesRef.current = matches
     matchNodesRef.current = new Set(
       matches.flatMap((match) => [match.startContainer, match.endContainer])
@@ -185,19 +167,27 @@ export function useNativeChatFindMatches({
       return found
     }
     const anchor = anchorRef.current
-    if (!newQuery && matches.length > 0 && anchor?.node.isConnected) {
+    if (!picksFirst && matches.length > 0 && anchor?.node.isConnected) {
       activate(matches, survivingMatchIndex(matches, anchor))
       return found
     }
     // A new query, or the active match's row scrolled out of the window: start from what is on screen.
-    const bar = barRef.current?.getBoundingClientRect() ?? null
-    const first = firstVisibleMatch(matches, scroller, bar)
+    const bar = (): DOMRect | null => barRef.current?.getBoundingClientRect() ?? null
+    const first = firstVisibleMatch(matches, scroller, bar())
     activate(matches, first.index)
-    if (newQuery && first.index !== -1 && !first.inView) {
-      revealMatch(matches[first.index])
+    if (picksFirst && !folded) {
+      if (first.index !== -1 && !first.inView) {
+        revealMatch(matches[first.index])
+      }
+      firstReveal.searched(first.index !== -1, {
+        scroller,
+        bar,
+        match: () => matchesRef.current[activeIndexRef.current],
+        reveal: revealMatch
+      })
     }
     return found
-  }, [activate, barRef, instance, keptRef, query, revealMatch, rootRef])
+  }, [activate, barRef, firstReveal, instance, keptRef, query, revealMatch, rootRef])
   // Latest caller's handler, so a new one each render never re-runs the search effect.
   const onSearchedRef = useRef(onSearched)
   useLayoutEffect(() => {
@@ -313,19 +303,21 @@ export function useNativeChatFindMatches({
             : matches.length - 1
           : (current + direction + matches.length) % matches.length
       resumingRef.current = false
+      firstReveal.drop()
       activate(matches, index)
       revealMatch(matches[index])
     },
-    [activate, revealMatch, search]
+    [activate, firstReveal, revealMatch, search]
   )
 
   const select = useCallback(
     (index: number) => {
       resumingRef.current = false
+      firstReveal.drop()
       activate(matchesRef.current, index)
       revealMatch(matchesRef.current[index])
     },
-    [activate, revealMatch]
+    [activate, firstReveal, revealMatch]
   )
-  return { matchCount, activeIndex, step, select }
+  return { matchCount, activeIndex, step, select, readerMoved: firstReveal.readerMoved }
 }

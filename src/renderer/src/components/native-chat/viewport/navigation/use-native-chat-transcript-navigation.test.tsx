@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   targetBotLinkItem,
+  targetBotSidebarTask,
   useBotLinkItemTarget
 } from '@/lib/agent-session/open/bot-link-item-target'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -51,7 +52,7 @@ const railItem = (id: string, slotIndex: number | null): NativeChatJumpItem => (
 
 afterEach(() => {
   cleanup()
-  useBotLinkItemTarget.setState({ target: null, prompt: null })
+  useBotLinkItemTarget.setState({ target: null, prompt: null, revealedTask: null })
 })
 
 const visual = { html: '', path: 'wheel.html', revision: 'wheel-test' }
@@ -63,7 +64,7 @@ type ChatState = {
   visible: boolean
 }
 
-function mountNavigation(withVisual = false) {
+function mountNavigation(withVisual = false, start: readonly NativeChatMessageSlot[] = beforePage) {
   const page = Promise.withResolvers<NativeChatOlderPageResult>()
   const loadEarlier = vi.fn(() => page.promise)
   const land = vi.fn()
@@ -72,7 +73,7 @@ function mountNavigation(withVisual = false) {
   const noop = () => {}
   function Chat({ memberMounted, historyLoaded, transcript, visible }: ChatState) {
     const scrollRef = useRef<HTMLDivElement>(null)
-    const slots = historyLoaded ? afterPage : beforePage
+    const slots = historyLoaded ? afterPage : start
     const request = useNativeChatNavigationRequest(slots, transcript, visible)
     const foldedTick = railItem(member.id, historyLoaded ? 1 : 0)
     const olderTick = railItem(older.id, historyLoaded ? 0 : null)
@@ -221,6 +222,38 @@ it('abandons the pending fold as soon as an item link starts paging', async () =
 
   await act(async () => chat.resolveHistory())
   await waitFor(() => expect(chat.activate).toHaveBeenCalledExactlyOnceWith(older.id))
+})
+
+const handedOver: NativeChatMessage = {
+  ...first,
+  id: 'handed-over',
+  botItemNote: {
+    noteId: 'n1',
+    by: 'bot',
+    entries: [{ uid: 'item-here', number: 7, title: 'Export', status: 'working', event: 'made' }]
+  }
+}
+const asked = { uid: 'item-there', question: 'Ship on Tuesday?' }
+
+// A handed-over item goes by the first bot's uid in its question and by this bot's in its note.
+it.each([
+  ['the open question', 'item-there', { needsYou: [{ ...asked, number: 7, title: 'Export' }] }],
+  ['the answered question', 'item-there', { answeredAsks: [asked] }],
+  ['the note', 'item-here', { answeredAsks: [asked] }]
+])('lands a link to a handed-over item on %s, without paging for it', async (_row, uid, shows) => {
+  const { needsYou, ...answered } = { needsYou: undefined, ...shows }
+  const slot = {
+    ...fold,
+    message: { ...handedOver, ...answered },
+    updates: undefined,
+    needsYou
+  }
+  const chat = mountNavigation(false, [slot])
+  await act(async () => {
+    targetBotSidebarTask('bot-home', uid)
+  })
+  await waitFor(() => expect(chat.activate).toHaveBeenCalledExactlyOnceWith('handed-over'))
+  expect(chat.loadEarlier).not.toHaveBeenCalled()
 })
 
 it('keeps the folded jump when the visual consumes the wheel', async () => {

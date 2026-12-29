@@ -1,4 +1,7 @@
-import type { BotDecisionScope } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import type {
+  BotDecisionScope,
+  NativeChatBotAskedItem
+} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
@@ -12,6 +15,8 @@ import type { OrchestrationSessionWorker } from '../../../../../../shared/orches
 import type { NativeChatMarkdownImageSources } from '../../../../../../shared/native-chat/transcript/images/native-chat-generated-image-answers'
 
 export type NativeChatTranscriptSlotsInput = {
+  /** This transcript within its chat tab: what a fold is known by is kept apart for each. */
+  transcriptKey?: string
   imageSources?: NativeChatMarkdownImageSources
   messages: readonly NativeChatMessage[]
   unresolvedRowIds?: ReadonlySet<string>
@@ -43,11 +48,15 @@ export type NativeChatTranscriptSlotsInput = {
   leavingTurnKeys?: ReadonlySet<string>
   /** Agent rows here are a bot's answers, whose quiet marker never draws. */
   botAnswers?: boolean
-  /** A bot's own chat: item bookkeeping leaves it, asks draw as Needs you cards, and background
-   *  updates fold (`nativeChatBotChatFolds`). */
+  /** A bot's own chat: item bookkeeping leaves it, open asks draw as Needs you cards, and turns that
+   *  left nothing to see lose their bar. */
   botChat?: boolean
   decisionScope?: BotDecisionScope
+  /** Whether this device knows the owner answered all of an ask, beyond what the chat's notes show. */
+  askAnswered?: (item: NativeChatBotAskedItem) => boolean
   revealedBotItemUid?: string | null
+  /** Find has a query, so folded updates stand apart where it can reach them; in a bot's chat, so does
+   *  the work its turns hide. */
   unfoldBotUpdates?: boolean
   /** A subagent's sheet: read-only history whose replies draw no action row. */
   inSubagentSheet?: boolean

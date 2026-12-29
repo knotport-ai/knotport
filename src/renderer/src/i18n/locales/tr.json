@@ -22095,8 +22095,8 @@
         "details": "{{name}} için ayrıntılar"
       },
       "botFold": {
-        "count": "{{count}} güncelleme",
-        "created": "Oluşturuldu"
+        "answered": "Yanıtlandı: {{question}}",
+        "count": "{{count}} güncelleme"
       },
       "usage": {
         "description": "Bu sohbette kullanılan Codex hesabının kullanım bilgilerini göster",

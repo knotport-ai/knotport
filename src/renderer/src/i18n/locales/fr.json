@@ -21984,8 +21984,8 @@
         "details": "Détails de {{name}}"
       },
       "botFold": {
-        "count": "{{count}} mises à jour",
-        "created": "Créé"
+        "answered": "Répondue : {{question}}",
+        "count": "{{count}} mises à jour"
       },
       "usage": {
         "description": "Afficher l’utilisation du compte Codex de ce chat",

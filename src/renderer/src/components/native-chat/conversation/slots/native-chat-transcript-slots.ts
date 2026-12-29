@@ -29,7 +29,7 @@ import {
   nativeChatRowSpeaksOrActs
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
 import { nativeChatTranscriptWorkRuns } from '../../tools/runs/native-chat-transcript-work-runs'
-import { nativeChatGroupedSlots } from './native-chat-bot-chat-folds'
+import { nativeChatGroupedSlots } from './native-chat-update-strips'
 import {
   markNativeChatActivityJoins,
   markNativeChatTurnContinuations,
@@ -41,6 +41,7 @@ import {
 } from '../../messages/rows/native-chat-message-row-words'
 
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
+import type { NativeChatLoadedAsks } from '../../bot-items/use-native-chat-ask-answered'
 import {
   nativeChatSlotOffersFork,
   type NativeChatSideChatForkPoint
@@ -78,6 +79,8 @@ export function buildNativeChatTranscript(
   forkPoint: NativeChatSideChatForkPoint | null
   /** Settled quiet turns, drawn or still fading out. */
   quietTurnKeys: ReadonlySet<string>
+  /** The asks its rows hold, and which of them are still to be read from their items. */
+  asks: NativeChatLoadedAsks
 } {
   const {
     imageSources = nativeChatMarkdownImageSources,
@@ -101,13 +104,15 @@ export function buildNativeChatTranscript(
       .filter(([, status]) => status.workedSeconds != null)
       .map(([turnKey]) => turnKey)
   )
-  const { quiet, leaving, messages, decisions } = nativeChatShownRows(
+  const { quiet, leaving, messages, decisions, asks } = nativeChatShownRows(
     input,
     settledTurnKeys,
     imageSources
   )
   const automationTurns = nativeChatAutomationTurnKeys(messages, turnKeys)
   const actingTurns = nativeChatActingTurnKeys(messages, turnKeys)
+  // Find reaches the work a bot's chat hides; elsewhere a turn's work opens from its bar.
+  const showsHiddenWork = input.botChat === true && input.unfoldBotUpdates === true
   const working = isWorking || lifecycleWorking
   const workingRows = messages.map((message, index) =>
     isNativeChatRowInLiveWorkingTurn(
@@ -168,7 +173,7 @@ export function buildNativeChatTranscript(
     }
   }
   for (const [index, message] of messages.entries()) {
-    if (!input.unfoldBotUpdates && quiet.rows.has(index)) {
+    if (!showsHiddenWork && quiet.rows.has(index)) {
       continue
     }
     pushHeadsBefore(message)
@@ -186,7 +191,7 @@ export function buildNativeChatTranscript(
     const turnDiff = endsTurn ? turnDiffs.get(turnKey) : undefined
     const openedPullRequests = endsTurn ? openedPullRequestsByTurn?.get(turnKey) : undefined
     // An undrawn answer draws only its bar, as a folded row does.
-    const folded = !input.unfoldBotUpdates && (foldedRows.has(index) || undrawn.rows.has(index))
+    const folded = !showsHiddenWork && (foldedRows.has(index) || undrawn.rows.has(index))
     // Exclude nondrawing folded rows so virtualized estimates cannot leave empty gaps.
     const drawsRow =
       receipt !== undefined ||
@@ -208,7 +213,7 @@ export function buildNativeChatTranscript(
           ? usageLimits.get(turnKey)
           : {}),
         statusAbove: bar?.above === true && status !== undefined,
-        ...(!input.unfoldBotUpdates && leaving.rows.has(index)
+        ...(!showsHiddenWork && leaving.rows.has(index)
           ? { leaving: 'row' as const }
           : status !== undefined && leaving.turns.has(turnKey!) && { leaving: 'bar' as const }),
         folded,
@@ -227,7 +232,6 @@ export function buildNativeChatTranscript(
     }
   }
   pushHeadsBefore(undefined)
-  // Item notes cluster; a bot's chat folds its background updates instead.
   const drawn = foldAdjacentProviderFailoverNotices(
     nativeChatGroupedSlots(
       nativeChatTranscriptWorkRuns(foldNativeChatRestartResumeSlots(slots, typography), typography),
@@ -298,6 +302,7 @@ export function buildNativeChatTranscript(
   return {
     slots: drawn,
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,
+    asks,
     forkPoint: forkOffer ? undrawn.forkPoint(newestOffered, forkOffer, working) : null
   }
 }

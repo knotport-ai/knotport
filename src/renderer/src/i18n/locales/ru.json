@@ -24033,10 +24033,10 @@
         "preview": "Открыть предпросмотр вложения"
       },
       "botFold": {
+        "answered": "Отвечено: {{question}}",
         "automationCreated": "Автоматизация создана",
         "automationUpdated": "Автоматизация обновлена",
         "count": "Обновлений: {{count}}",
-        "created": "Создано",
         "memoryUpdated": "Память обновлена",
         "ran": "Выполнено",
         "toolAdded": "Инструмент добавлен",

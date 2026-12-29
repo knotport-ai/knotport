@@ -171,22 +171,53 @@ it('reserves each row its own drawn height and never re-adjusts scroll for settl
   })
 })
 
-it('keeps keys unique when a merged lead keeps its turn bar or shares an oldest id with another update', () => {
-  const x = { ...mail('x'), mergedInto: 'h' }
-  const h = { ...mail('h'), mergedEvents: [x] }
+it("keeps each update's own key where a turn bar or a person's words split one worker's rows", () => {
+  const messages = [mail('x', 'Quill', 'd-1'), mail('h', 'Quill', 'd-1')]
   const you = row('you', 'user', 'Hi.')
   const barSlots = buildNativeChatTranscriptSlots({
-    ...slotInput([you, x, h]),
+    ...slotInput([you, ...messages]),
     turnKeys: ['you', 'T', 'T'],
-    turnStatuses: { active: null, completedByTurn: { T: WORKED_STATUS } }
+    turnStatuses: {
+      active: null,
+      completedByTurn: { T: { ...WORKED_STATUS, verdict: 'failure' } }
+    }
   })
   expect(barSlots.map(nativeChatSlotKey)).toEqual(['you', 'x', 'h'])
+  const splitSlots = buildNativeChatTranscriptSlots(slotInput([messages[0]!, you, messages[1]!]))
+  expect(splitSlots.map(nativeChatSlotKey)).toEqual(['x', 'you', 'h'])
+})
 
-  const shared = mail('oldest')
-  const first = { ...mail('first'), mergedEvents: [shared] }
-  const second = { ...mail('second'), mergedEvents: [shared] }
-  const splitSlots = buildNativeChatTranscriptSlots(slotInput([first, you, second]))
-  expect(splitSlots.map(nativeChatSlotKey)).toEqual(['oldest', 'you', 'second'])
+it('names the folds one took in, and gives each its key back when they come apart', () => {
+  const stream = createNativeChatStreamedTranscript()
+  const above = [mail('a1'), mail('a2')]
+  const ask = row('ask', 'user', 'Ship on Tuesday?')
+  const below = [mail('b1'), mail('b2')]
+  const draw = (between: readonly NativeChatMessage[]) => {
+    const messages = [...above, ...between, ...below]
+    return stream(slotInput(messages), messages, messages).slots.map((slot) => ({
+      key: nativeChatSlotKey(slot),
+      merged: slot.kind === 'message' ? slot.mergedFoldKeys : undefined
+    }))
+  }
+  expect(draw([ask])).toEqual([{ key: 'a1' }, { key: 'ask' }, { key: 'b1' }])
+  // The question between them is answered and gone: one fold, which recalls the other.
+  expect(draw([])).toEqual([{ key: 'a1', merged: ['b1'] }])
+  expect(draw([])).toEqual([{ key: 'a1', merged: ['b1'] }])
+  expect(draw([ask])).toEqual([{ key: 'a1' }, { key: 'ask' }, { key: 'b1' }])
+})
+
+it('starts each chat from its own folds', () => {
+  const stream = createNativeChatStreamedTranscript()
+  const shared = [mail('m1'), mail('m2')]
+  const older = mail('m0')
+  const draw = (transcriptKey: string, messages: NativeChatMessage[]) =>
+    stream({ ...slotInput(messages), transcriptKey }, messages, messages).slots.map(
+      nativeChatSlotKey
+    )
+  expect(draw('one', shared)).toEqual(['m1'])
+  // Another chat with the same rows and one more above: no key of the first chat's carries over.
+  expect(draw('two', [older, ...shared])).toEqual(['m0'])
+  expect(draw('one', [older, ...shared])).toEqual(['m1'])
 })
 
 it('fuzz: live ticks never produce duplicate slot keys', () => {

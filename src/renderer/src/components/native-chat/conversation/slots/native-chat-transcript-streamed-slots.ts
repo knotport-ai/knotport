@@ -30,6 +30,7 @@ import {
 } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import { retainBotUpdateKeys } from './native-chat-bot-fold-key-retention'
+import { KEPT_TRANSCRIPTS_PER_TAB } from '../../pane/ownership/native-chat-view-memory'
 
 /** Where each row is drawn: a slot's own row or a work run's member (`member` its run position)
  *  by the slot's index; a note cluster's rows as -1. */
@@ -245,7 +246,9 @@ export function createNativeChatStreamedTranscript(): (
     rows: readonly NativeChatMessage[]
     built: Built
   } | null = null
-  let grouped: readonly NativeChatTranscriptSlot[] = []
+  // The updates last drawn, per transcript: another chat can hold the same rows (a fork), and one the
+  // reader comes back to knows its folds again.
+  const grouped = new Map<string, readonly NativeChatTranscriptSlot[]>()
   // The last window's rows and slots: a window revising those rows in place patches only there.
   let last: { rows: readonly NativeChatMessage[]; slots: NativeChatTranscriptSlot[] } | null = null
   function build(
@@ -254,9 +257,18 @@ export function createNativeChatStreamedTranscript(): (
     t?: Translate
   ): Built {
     const built = buildNativeChatTranscript({ ...input, messages }, t)
-    if (input.botChat && !input.unfoldBotUpdates) {
-      retainBotUpdateKeys(built.slots, grouped)
-      grouped = built.slots
+    if (!input.unfoldBotUpdates) {
+      const transcript = input.transcriptKey ?? ''
+      retainBotUpdateKeys(built.slots, grouped.get(transcript) ?? [])
+      grouped.delete(transcript)
+      grouped.set(
+        transcript,
+        built.slots.filter((slot) => slot.kind === 'message' && slot.botUpdateKey !== undefined)
+      )
+      const oldest = grouped.keys().next().value
+      if (grouped.size > KEPT_TRANSCRIPTS_PER_TAB && oldest !== undefined) {
+        grouped.delete(oldest)
+      }
     }
     return built
   }

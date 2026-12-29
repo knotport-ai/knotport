@@ -22059,8 +22059,8 @@
         "details": "Details zu {{name}}"
       },
       "botFold": {
-        "count": "{{count}} Aktualisierungen",
-        "created": "Erstellt"
+        "answered": "Beantwortet: {{question}}",
+        "count": "{{count}} Aktualisierungen"
       },
       "usage": {
         "description": "Nutzung für das Codex-Konto dieses Chats anzeigen",

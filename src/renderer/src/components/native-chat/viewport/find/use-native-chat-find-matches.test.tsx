@@ -25,11 +25,15 @@ const TAB = { tabId: 'tab-1', worktreeId: 'wt-1', conversation: 'claude:s1' }
 function Transcript({
   restoredQuery,
   report,
-  rows
+  rows,
+  unfolded,
+  onReveal
 }: {
   restoredQuery: string | null
   report: (find: NativeChatFindMatches) => void
   rows: readonly string[]
+  unfolded?: boolean
+  onReveal?: () => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLElement>(null)
@@ -38,7 +42,7 @@ function Transcript({
     barRef,
     query: 'cat',
     isVisible: true,
-    revealMatch: () => {},
+    revealMatch: () => onReveal?.(),
     restoredQuery
   })
   useLayoutEffect(() => {
@@ -46,7 +50,7 @@ function Transcript({
   })
   return (
     <div ref={rootRef}>
-      <div data-native-chat-transcript-column="">
+      <div data-native-chat-transcript-column="" data-native-chat-bot-find-unfolded={unfolded}>
         {rows.map((row) => (
           <div key={row} data-native-chat-row-key={row}>
             cat cat
@@ -163,4 +167,33 @@ it("a chat whose kept match's row draws after the first search still lands on th
     await new Promise((resolve) => requestAnimationFrame(resolve))
   })
   expect(back.find().activeIndex).toBe(1)
+})
+
+it('brings a match into view once the fold that held it opens, and only then', async () => {
+  const reveal = vi.fn()
+  const at = (rows: readonly string[], unfolded: boolean) => (
+    <Transcript
+      restoredQuery={null}
+      report={() => {}}
+      rows={rows}
+      unfolded={unfolded}
+      onReveal={reveal}
+    />
+  )
+  // Rows that draw are searched on the next frame.
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+  const view = render(at([], false))
+  await settle()
+  expect(reveal).not.toHaveBeenCalled()
+  view.rerender(at(['m1'], true))
+  await settle()
+  expect(reveal).toHaveBeenCalledTimes(1)
+  // Rows that draw later leave the reader where they are.
+  view.rerender(at(['m1', 'm2'], true))
+  await settle()
+  expect(reveal).toHaveBeenCalledTimes(1)
 })

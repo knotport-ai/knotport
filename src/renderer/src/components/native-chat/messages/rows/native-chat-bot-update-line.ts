@@ -18,8 +18,6 @@ export type NativeChatBotUpdateLine = {
   /** Who it is from: an agent's name or an automation's; null when nothing names one. */
   sender: string | null
   line: string
-  /** What draws its mark: the sending agent's avatar, or an automation's or Knotport's own. */
-  mark: 'agent' | 'automation' | 'knotport'
 }
 
 function firstLine(text: string): string {
@@ -40,20 +38,26 @@ function cardLine(kind: string, t: Translate): string {
 const lines = new WeakMap<NativeChatMessage, Map<Translate, NativeChatBotUpdateLine>>()
 
 function deriveLine(message: NativeChatMessage, t: Translate): NativeChatBotUpdateLine {
+  if (message.answeredAsks) {
+    return {
+      sender: null,
+      line: t('components.native-chat.botFold.answered', 'Answered {{question}}', {
+        question: message.answeredAsks.map(({ question }) => question).join(' · ')
+      })
+    }
+  }
   if (message.from) {
     const text = agentMessageTranscriptText(message.blocks, message.from, message.shortened)
     return {
       sender: agentMessagePrimarySender(message.from)?.name ?? null,
-      line: firstLine(text),
-      mark: 'agent'
+      line: firstLine(text)
     }
   }
   const run = message.automationRun
   if (run) {
     return {
       sender: run.automation.name,
-      line: t('components.native-chat.botFold.ran', 'Ran'),
-      mark: 'automation'
+      line: t('components.native-chat.botFold.ran', 'Ran')
     }
   }
   if (message.automationSaved) {
@@ -62,15 +66,13 @@ function deriveLine(message: NativeChatMessage, t: Translate): NativeChatBotUpda
       line:
         message.automationSaved.change === 'created'
           ? t('components.native-chat.botFold.automationCreated', 'Automation created')
-          : t('components.native-chat.botFold.automationUpdated', 'Automation updated'),
-      mark: 'automation'
+          : t('components.native-chat.botFold.automationUpdated', 'Automation updated')
     }
   }
   if (message.waitEnded) {
     return {
       sender: message.waitEnded.automation.name,
-      line: t('components.native-chat.botFold.waitOver', 'Wait over'),
-      mark: 'automation'
+      line: t('components.native-chat.botFold.waitOver', 'Wait over')
     }
   }
   if (message.botItemNote) {
@@ -78,30 +80,27 @@ function deriveLine(message: NativeChatMessage, t: Translate): NativeChatBotUpda
     const items = botItemNoteItems(message.botItemNote)
     return {
       sender: null,
-      line: `${items.map((item) => item.title).join(', ')} · ${botItemStatusName(items.at(-1)!.status, t)}`,
-      mark: 'knotport'
+      line: `${items.map((item) => item.title).join(', ')} · ${botItemStatusName(items.at(-1)!.status, t)}`
     }
   }
   const card = nativeChatBotMessageCardOf(message)
   if (card) {
-    return { sender: null, line: cardLine(card.kind, t), mark: 'knotport' }
+    return { sender: null, line: cardLine(card.kind, t) }
   }
   const notice = nativeChatNoticeBlock(message.blocks)
   if (notice?.automationResult) {
     return {
       sender: notice.automationResult.automationName,
-      line: firstLine(notice.automationResult.result),
-      mark: 'automation'
+      line: firstLine(notice.automationResult.result)
     }
   }
   const noticeCard = notice ? nativeChatBotCardOf(notice) : null
   if (noticeCard) {
-    return { sender: null, line: cardLine(noticeCard.kind, t), mark: 'knotport' }
+    return { sender: null, line: cardLine(noticeCard.kind, t) }
   }
   return {
     sender: null,
-    line: firstLine(deriveNativeChatRowContent(message.blocks).markdown),
-    mark: 'knotport'
+    line: firstLine(deriveNativeChatRowContent(message.blocks).markdown)
   }
 }
 

@@ -21315,8 +21315,8 @@
         "details": "{{name}} 세부 정보"
       },
       "botFold": {
-        "count": "업데이트 {{count}}개",
-        "created": "생성됨"
+        "answered": "답변함: {{question}}",
+        "count": "업데이트 {{count}}개"
       },
       "usage": {
         "description": "이 채팅의 Codex 계정 사용량 표시",

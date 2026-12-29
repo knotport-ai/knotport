@@ -19,6 +19,10 @@ import { createNativeChatStreamedTranscript } from './native-chat-transcript-str
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
 import { useBotRequestFoldedMail } from '../../bot-request-folded-mail'
+import {
+  useNativeChatAskAnswered,
+  useNativeChatAskChecks
+} from '../../bot-items/use-native-chat-ask-answered'
 import { NativeChatToolRunWindowContext } from '../../tools/runs/native-chat-tool-run-window-context'
 import { useBotForWorkspace } from '@/components/bots/bot-workspace'
 import { useSharedTaskRequests } from '@/components/bots/items/shared-task-requests-store'
@@ -151,11 +155,13 @@ export function useNativeChatTranscriptSlots({
   const revealedBotItemUid = useRevealedBotItemUid(visualOwner?.sessionId)
   const botAnswers = useContext(NativeChatBotAnswerContext) || botChat
   const { findActive } = useContext(NativeChatToolRunWindowContext)
-  const unfoldedForFind = useDeferredValue(botChat && findActive, false)
+  const askAnswered = useNativeChatAskAnswered(decisionScope)
+  const unfoldedForFind = useDeferredValue(findActive, false)
   const imageSources = visualOwner
     ? nativeChatVisualMarkdownImageSources
     : nativeChatMarkdownImageSources
   const {
+    transcriptKey,
     messages,
     unresolvedRowIds,
     typography,
@@ -177,7 +183,7 @@ export function useNativeChatTranscriptSlots({
   const working = isWorking || lifecycleWorking
   // Which rows are in the live turn is structure: found once per save, not per streamed frame.
   const structureRows = structureMessages?.length === messages.length ? structureMessages : messages
-  const foldedRequestMail = useBotRequestFoldedMail(botChat ? structureRows : undefined)
+  const foldedRequestMail = useBotRequestFoldedMail(structureRows)
   const liveTurnHasRows = useMemo(
     () =>
       structureRows.some((message, index) =>
@@ -228,6 +234,7 @@ export function useNativeChatTranscriptSlots({
   const saved = structureRows
   const buildInput = useMemo(
     () => ({
+      transcriptKey,
       imageSources,
       unresolvedRowIds,
       typography,
@@ -247,17 +254,19 @@ export function useNativeChatTranscriptSlots({
       botAnswers,
       botChat,
       decisionScope,
+      askAnswered,
       revealedBotItemUid,
       usageLimitNoticeDraws,
       unfoldBotUpdates: unfoldedForFind,
       inSubagentSheet,
       foldedRequestMail,
-      timedRows: botChat ? timedRows : undefined
+      timedRows
     }),
     [
       botAnswers,
       botChat,
       decisionScope,
+      askAnswered,
       revealedBotItemUid,
       unfoldedForFind,
       inSubagentSheet,
@@ -279,14 +288,16 @@ export function useNativeChatTranscriptSlots({
       turnKeys,
       turnStatuses,
       typography,
+      transcriptKey,
       unresolvedRowIds
     ]
   )
   const [streamedTranscript] = useState(createNativeChatStreamedTranscript)
-  const { slots, forkPoint, quietTurnKeys } = useMemo(
+  const { slots, forkPoint, quietTurnKeys, asks } = useMemo(
     () => streamedTranscript(buildInput, saved, messages),
     [streamedTranscript, buildInput, saved, messages]
   )
+  useNativeChatAskChecks(asks, bot)
   useNativeChatQuietTurnLeave({
     quietTurnKeys,
     liveTurnKey,

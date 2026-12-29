@@ -1,48 +1,43 @@
-import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBots } from '@/lib/bot-catalog'
-import { botRefKey } from '@/lib/bot-hosts'
-import { useBotForWorkspace } from '@/components/bots/bot-workspace'
+import { botRefKey, useStableBotRef } from '@/lib/bot-hosts'
 import { botErrorMessage } from '@/components/bots/bot-presentation'
 import { botTakesDismiss, dismissBotItems } from '@/components/bots/items/bot-item-bulk-writes'
 import { openBotItem } from '@/components/bots/items/bot-item-open'
 import {
   BotDecisionLabel,
   BotDecisionSummary,
-  decisionText,
   useLiveDecision
 } from '@/components/bots/items/BotDecision'
+import { decisionText } from '@/components/bots/items/bot-decision-text'
 import { useRevealedBotItemUid } from '@/lib/agent-session/open/bot-link-item-target'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
+import { decisionOutcome } from '../../../../../shared/bots/bot-decision-state'
 import type { NativeChatBotAskedItem } from '../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { useNativeChatVisualOwner } from '../media/visuals/native-chat-visual-owner'
+import {
+  reportNativeChatAskAnswered,
+  verifyNativeChatAskAnswered
+} from './use-native-chat-ask-answered'
+import { useNativeChatAskedBot } from './use-native-chat-asked-bot'
 
 export function NativeChatBotNeedsYouCards({
   items
 }: {
   items: readonly NativeChatBotAskedItem[]
 }): React.JSX.Element | null {
-  const owner = useNativeChatVisualOwner()
-  const revealed = useRevealedBotItemUid(owner?.sessionId)
-  const home = useBotForWorkspace(
-    owner?.worktreeId ?? null,
-    owner ? getRuntimeTargetHostId(owner.target) : undefined
-  )
-  const bots = useBots()
-  if (!home) {
+  const revealed = useRevealedBotItemUid(useNativeChatVisualOwner()?.sessionId)
+  const botOf = useNativeChatAskedBot()
+  if (!botOf(undefined)) {
     return null
   }
   return (
     <div className="flex flex-col gap-1.5">
       {items.map((item) => {
-        const bot =
-          !item.ownerId || item.ownerId === home.id
-            ? home
-            : bots.find((b) => b.hostId === home.hostId && b.id === item.ownerId)
+        const bot = botOf(item.ownerId)
         return bot ? (
           <NativeChatBotNeedsYouCard
             key={`${botRefKey(bot)}\0${item.uid}`}
@@ -67,15 +62,31 @@ export function NativeChatBotNeedsYouCard({
 }) {
   const t = useTranslate()
   const [expanded, setExpanded] = useState(false)
-  const { item, question, answer, intent, delivery, revision, unavailable } = useLiveDecision(
-    bot,
-    anchor.uid,
-    anchor.questionId
-  )
+  const { item, question, answer, events, intent, delivery, revision, unavailable } =
+    useLiveDecision(bot, anchor.uid, anchor.questionId)
   const status = item?.status
+  const ref = useStableBotRef(bot)
+  const { uid, questionId } = anchor
+  // While the item waits on the owner again the card shows that question, so it stays a card.
+  const outcome =
+    item !== null && status !== 'needs_you' && questionId !== undefined
+      ? decisionOutcome(item, events, questionId)
+      : null
+  // The card reads the item's newest events; an older ask is read back to.
+  const askUnread = events.length > 0 && !events.some(({ id }) => id === questionId)
+  const version = item?.version
+  useEffect(() => {
+    if (questionId === undefined) {
+      return
+    }
+    if (outcome === 'answered') {
+      reportNativeChatAskAnswered(ref, { uid, questionId })
+    } else if (outcome === 'unknown' && askUnread) {
+      verifyNativeChatAskAnswered(ref, { uid, questionId }, `version ${version}`)
+    }
+  }, [askUnread, outcome, questionId, ref, uid, version])
   const dismissLabel = t('bots.items.dismiss.action', 'Dismiss')
   const dismiss = (): void => {
-    const uid = anchor.uid
     void dismissBotItems(bot, [uid], question ? { [uid]: question.eventId } : {}).catch(
       (error: unknown) => toast.error(botErrorMessage(error))
     )

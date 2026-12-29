@@ -1,6 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotRef } from '@/lib/bot-hosts'
-import { basename } from '@/lib/path'
 import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
 import {
   botItemHostWaitingAsk,
@@ -13,10 +12,6 @@ import {
   type BotItemOwnerActionKind
 } from '../../../../../shared/bots/bot-item-owner-action'
 import { projectDecisionItem, decisionAnswer } from '../../../../../shared/bots/bot-decision-state'
-import {
-  isAbsoluteChatPath,
-  nativeChatTextAttachmentParts
-} from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
 import { botItemStatusName } from './bot-item-status-name'
 import { useBotItemView } from './use-bot-item-view'
@@ -24,13 +19,7 @@ import { useDecisionWrites } from './decision-writes'
 import { botItemLastRead } from './use-bot-items'
 import type { BotItemDeliveryRevisionMark } from '../../../../../shared/bots/bot-item-delivery-revision'
 import { BotItemDeliveryMark } from './BotItemDeliveryMark'
-
-export function decisionText(text: string): string {
-  return nativeChatTextAttachmentParts(text, true, isAbsoluteChatPath)
-    .map((part) => (part.path ? basename(part.path) : part.text))
-    .join('')
-    .trim()
-}
+import { decisionText } from './bot-decision-text'
 
 export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed?: BotItem) {
   const writes = useDecisionWrites(bot)

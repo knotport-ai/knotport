@@ -5,7 +5,6 @@ import type { BotItemNoteView } from '../../../../../../shared/bots/bot-item-not
 import type { OrchestrationSessionWorker } from '../../../../../../shared/orchestration-session-workers'
 import { buildNativeChatTranscriptSlots } from './native-chat-transcript-slots'
 import { nativeChatSlotIndexOf, nativeChatSlotKey } from './native-chat-transcript-slot-selection'
-import { nativeChatBotFoldCount, nativeChatBotFoldKey } from './native-chat-bot-chat-folds'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import { createNativeChatStreamedTranscript } from './native-chat-transcript-streamed-slots'
@@ -26,13 +25,18 @@ const row = (
 })
 
 /** Mail from another bot's agent. */
-const mail = (id: string, sender = 'Quill', dispatchId: string | null = null): NativeChatMessage =>
+const mail = (
+  id: string,
+  sender = 'Quill',
+  dispatchId: string | null = null,
+  address = `term_${id}`
+): NativeChatMessage =>
   row(id, 'user', `${sender} says ${id}.`, {
     from: {
       kind: 'agent',
       senders: [
         {
-          party: { address: `term_${id}`, terminalHandle: `term_${id}`, knotportSessionId: null },
+          party: { address, terminalHandle: address, knotportSessionId: null },
           name: sender,
           relation: 'worker'
         }
@@ -80,6 +84,26 @@ const askNote = (id: string, questionId?: string): NativeChatMessage =>
   })
 
 const NO_WORKERS: OrchestrationSessionWorker[] = []
+const settledWorker = (
+  dispatchId: string,
+  address: string,
+  state: 'completed' | 'failed'
+): OrchestrationSessionWorker => ({
+  dispatchId,
+  taskId: 't',
+  runId: 'r',
+  title: 'Sync job',
+  agent: 'claude',
+  state,
+  liveness: 'exited',
+  host: 'local',
+  worktreeId: null,
+  address,
+  paneKey: null,
+  chatSessionId: null,
+  startedAt: 0,
+  settledAt: 1
+})
 
 function slotInput(
   messages: NativeChatMessage[],
@@ -197,23 +221,6 @@ it('keeps one update plain and folds it with the second, in the same slot', () =
 })
 
 it("ends a fold at the owner's words, the bot's answer, a Needs you card and a failure", () => {
-  // The worker that sent m9, by its mailbox address; its Dispatch failed.
-  const failed: OrchestrationSessionWorker = {
-    dispatchId: 'd-fail',
-    taskId: 't',
-    runId: 'r',
-    title: 'Sync job',
-    agent: 'claude',
-    state: 'failed',
-    liveness: 'exited',
-    host: 'local',
-    worktreeId: null,
-    address: 'term_m9',
-    paneKey: null,
-    chatSessionId: null,
-    startedAt: 0,
-    settledAt: 1
-  }
   const messages = [
     mail('m1'),
     mail('m2'),
@@ -229,7 +236,9 @@ it("ends a fold at the owner's words, the bot's answer, a Needs you card and a f
     mail('m9', 'Relay', 'd-fail'),
     mail('m10')
   ]
-  expect(shape(slotsOf(messages, { workers: [failed] }))).toEqual([
+  expect(
+    shape(slotsOf(messages, { workers: [settledWorker('d-fail', 'term_m9', 'failed')] }))
+  ).toEqual([
     'fold:m1,m2',
     'you',
     'fold:m3,m4',
@@ -252,14 +261,6 @@ it("finds a fold's members by id, for jumps and the reader's place", () => {
   expect(nativeChatSlotIndexOf(slots, 'm3')).toBe(1)
 })
 
-it('keeps a fold open by its oldest row, and counts the rows merged into its members', () => {
-  const merged = { ...mail('m2'), mergedEvents: [mail('m1b'), mail('m1a')] }
-  const updates = [mail('m0'), merged]
-  expect(nativeChatBotFoldKey(updates)).toBe('bot-fold:m0')
-  expect(nativeChatBotFoldKey([merged])).toBe('bot-fold:m1a')
-  expect(nativeChatBotFoldCount(updates)).toBe(4)
-})
-
 it('folds a long run into one slot whatever its length', () => {
   const messages = Array.from({ length: 500 }, (_, index) => mail(`m${index}`))
   const slots = slotsOf(messages)
@@ -267,7 +268,7 @@ it('folds a long run into one slot whatever its length', () => {
   expect(slots[0]?.kind === 'message' && slots[0].updates?.length).toBe(500)
 })
 
-it('leaves failed requests and timed approvals in order and treats hidden request mail as a boundary', () => {
+it('leaves failed requests and timed approvals in order and folds on past mail a request card shows', () => {
   const hidden = mail('pointer')
   const from = hidden.from!
   hidden.from = {
@@ -312,23 +313,23 @@ it('leaves failed requests and timed approvals in order and treats hidden reques
         }
       )
     )
-  ).toEqual(['one', 'two', 'approval-anchor', 'request-failed', 'fold:three,four'])
+  ).toEqual(['fold:one,two', 'approval-anchor', 'request-failed', 'fold:three,four'])
 })
 
-it('keeps a loaded fold key when an earlier page joins it and a worker row is merged', () => {
+it("keeps a loaded fold key when an earlier page joins it, with one worker's rows counted apart", () => {
+  const workers = [settledWorker('d-1', 'term_quill', 'completed')]
   const stream = createNativeChatStreamedTranscript()
-  const older = mail('previous-page')
-  const one = mail('one')
-  const two = mail('two')
+  const older = mail('previous-page', 'Quill', 'd-1', 'term_quill')
+  const one = mail('one', 'Quill', 'd-1', 'term_quill')
+  const two = mail('two', 'Quill', 'd-1', 'term_quill')
   const loaded = [one, two]
-  const before = stream(slotInput(loaded), loaded, loaded).slots
-  const merged = { ...two, mergedEvents: [one] }
-  const paged = [older, merged]
-  const after = stream(slotInput(paged), paged, paged).slots
+  const before = stream(slotInput(loaded, { workers }), loaded, loaded).slots
+  expect(shape(before)).toEqual(['fold:one,two'])
+  const paged = [older, one, two]
+  const after = stream(slotInput(paged, { workers }), paged, paged).slots
+  expect(shape(after)).toEqual(['fold:previous-page,one,two'])
   expect(nativeChatSlotKey(before[0]!)).toBe('one')
   expect(nativeChatSlotKey(after[0]!)).toBe('one')
-  expect(nativeChatSlotIndexOf(after, 'two')).toBe(0)
-  expect(shape(after)).toEqual(['fold:previous-page,two'])
 })
 
 it('separates owners and canonicalizes a verified local handoff only on its own host', () => {
@@ -363,21 +364,18 @@ const botMove = (
     entries: [{ ...item, status: to, event: 'status', from: 'planned', to }]
   })
 
-it('folds parallel items apart, each under its item as last told', () => {
+it('folds updates about parallel items into one strip, in the order they came', () => {
   const slots = slotsOf([
     row('you', 'user', 'Ship both.'),
     botMove('a1', ITEM, 'working'),
     botMove('b1', COPY, 'working'),
+    mail('m1'),
     botMove('a2', ITEM, 'done'),
     botMove('b2', COPY, 'working')
   ])
-  expect(shape(slots)).toEqual(['you', 'fold:a1,a2', 'fold:b1,b2'])
-  expect(
-    slots.flatMap((slot) => (slot.kind === 'message' && slot.updateItem ? [slot.updateItem] : []))
-  ).toMatchObject([
-    { uid: 'item-7', status: 'done' },
-    { uid: 'item-8', status: 'working' }
-  ])
+  expect(shape(slots)).toEqual(['you', 'fold:a1,b1,m1,a2,b2'])
+  // Closed it is one 24px line, however much it holds.
+  expect(slots[1]!.estimatedHeight).toBe(24)
 })
 
 it('keeps an item that needs the owner out of every fold', () => {
