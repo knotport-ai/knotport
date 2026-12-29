@@ -30,7 +30,7 @@ type TerminalConfigImportModalProps = {
   onApply: () => void | Promise<void>
   onChooseFile: () => void | Promise<void>
   onRetryPreview?: () => void | Promise<void>
-  /** The place Try again reads; a chosen file means it opens the file picker again. */
+  /** Where the failure showing came from: only a failed search for the config offers Try again. */
   retrySource?: TerminalConfigImportSource['kind']
   applied?: boolean
   applyError?: string | null
@@ -127,14 +127,6 @@ export function TerminalConfigImportModal({
   const hasChanges = preview?.found === true && Object.keys(preview.diff).length > 0
   const configPaths =
     preview?.configPaths ?? (preview?.configPath !== undefined ? [preview.configPath] : [])
-  // While a failed chosen file offers Try again, that reopens the picker: Choose config file keeps its
-  // place unseen.
-  const pickerRetried =
-    !loading &&
-    preview?.found === false &&
-    Boolean(preview.error) &&
-    onRetryPreview !== undefined &&
-    retrySource === 'chooseFile'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -145,26 +137,27 @@ export function TerminalConfigImportModal({
         </DialogHeader>
 
         {!applied ? (
+          // A chosen file that failed is chosen again here, which is what trying it again means.
           <div className="flex flex-wrap items-center gap-2">
-            <span className={pickerRetried ? 'invisible contents' : 'contents'}>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                disabled={loading || choosingFile}
-                onClick={() => void onChooseFile()}
-              >
-                <FileUp className="size-4" />
-                {t('auto.components.settings.GhosttyImportModal.80e9b42a86', 'Choose config file')}
-              </Button>
-            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={loading || choosingFile}
+              onClick={() => void onChooseFile()}
+            >
+              <FileUp className="size-4" />
+              {t('auto.components.settings.GhosttyImportModal.80e9b42a86', 'Choose config file')}
+            </Button>
           </div>
         ) : null}
 
         {/* One height for reading, the preview and its result. Long previews (many unsupported keys) scroll
             here so the header and actions stay on screen. */}
         <div className="-mx-6 h-64 min-h-0 shrink overflow-y-auto px-6 scroll-stable scrollbar-sleek empty:hidden">
-          {loading ? (
+          {/* A failed choice gives way to the loading line while the next one is picked and read, so
+              it never points at the button while that button is held; a dismissed picker brings it back. */}
+          {loading || (choosingFile && preview?.error) ? (
             <p className="text-xs text-muted-foreground">
               {t('auto.components.settings.GhosttyImportModal.023a52c1f7', 'Loading preview…')}
             </p>
@@ -275,7 +268,16 @@ export function TerminalConfigImportModal({
                 t,
                 {
                   title: t('emptyState.settings.importSettingsFailed', 'Couldn’t import settings'),
-                  preserveTitle: true
+                  preserveTitle: true,
+                  // A chosen file is tried again by choosing it again, with its button above.
+                  ...(retrySource === 'chooseFile'
+                    ? {
+                        genericDescription: t(
+                          'emptyState.settings.chooseFileAgain',
+                          'Nothing was lost. Choose the file again.'
+                        )
+                      }
+                    : {})
                 }
               )
               return (
@@ -283,13 +285,15 @@ export function TerminalConfigImportModal({
                   size="row"
                   kind={failure.kind}
                   title={failure.title}
-                  description={failure.description}
+                  // In this narrow dialog its lines break between words and sentences, not inside a
+                  // word written without spaces; a word too long for the line still wraps.
+                  description={<span className="break-keep">{failure.description}</span>}
                   details={failure.details}
+                  // Only a failed search for the config offers Try again; a chosen file has its button.
                   primaryAction={
-                    onRetryPreview
+                    onRetryPreview && retrySource === 'auto'
                       ? {
                           retry: true,
-                          // Held while the picker it opens is open.
                           busy: loading || choosingFile,
                           onClick: () => void onRetryPreview()
                         }

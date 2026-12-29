@@ -30,7 +30,7 @@ export type UseWarpThemeImportReturn = {
   handlePreviewSource: (source: WarpThemeImportSource) => Promise<void>
   /** Reads the place the showing preview or failure came from again, opening its picker if it had one. */
   handleRetryPreview: () => Promise<void>
-  /** The place Try again reads: a chosen file or folder means its picker opens again. */
+  /** Where the preview or failure showing came from: only a failed automatic read offers Try again. */
   retrySource: WarpThemeImportSource['kind']
   handleToggleTheme: (id: string) => void
   handleToggleAll: (checked: boolean) => void

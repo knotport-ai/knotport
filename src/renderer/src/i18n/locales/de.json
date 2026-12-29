@@ -32390,6 +32390,8 @@
       "sparsePresetsNoun": "Sparse-Voreinstellungen",
       "sshHostsLoadFailed": "SSH-Hosts konnten nicht geladen werden",
       "warpThemesLoadFailed": "Warp-Themes konnten nicht geladen werden",
+      "chooseFileAgain": "Es ging nichts verloren. Wähle die Datei erneut aus.",
+      "chooseFolderAgain": "Es ging nichts verloren. Wähle den Ordner erneut aus.",
       "warpThemesNoun": "Warp-Themes",
       "cliStatusRefreshFailed": "CLI-Status konnte nicht aktualisiert werden",
       "skillsNoun": "Skills",

@@ -32821,6 +32821,8 @@
       "sparsePresetsNoun": "sparse ön ayarları",
       "sshHostsLoadFailed": "SSH ana bilgisayarları yüklenemedi",
       "warpThemesLoadFailed": "Warp temaları yüklenemedi",
+      "chooseFileAgain": "Hiçbir veri kaybolmadı. Dosyayı yeniden seçin.",
+      "chooseFolderAgain": "Hiçbir veri kaybolmadı. Klasörü yeniden seçin.",
       "warpThemesNoun": "Warp temaları",
       "cliStatusRefreshFailed": "CLI durumu yenilenemedi",
       "skillsNoun": "beceriler",

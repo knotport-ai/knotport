@@ -33333,6 +33333,8 @@
       "sparsePresetsNoun": "as predefinições sparse",
       "sshHostsLoadFailed": "Não foi possível carregar os hosts SSH",
       "warpThemesLoadFailed": "Não foi possível carregar os temas do Warp",
+      "chooseFileAgain": "Nada foi perdido. Escolha o arquivo novamente.",
+      "chooseFolderAgain": "Nada foi perdido. Escolha a pasta novamente.",
       "warpThemesNoun": "os temas do Warp",
       "cliStatusRefreshFailed": "Não foi possível atualizar o status da CLI",
       "skillsNoun": "as habilidades",

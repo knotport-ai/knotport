@@ -32902,6 +32902,8 @@
       "sparsePresetsNoun": "les préréglages sparse",
       "sshHostsLoadFailed": "Impossible de charger les hôtes SSH",
       "warpThemesLoadFailed": "Impossible de charger les thèmes Warp",
+      "chooseFileAgain": "Rien n’a été perdu. Choisissez à nouveau le fichier.",
+      "chooseFolderAgain": "Rien n’a été perdu. Choisissez à nouveau le dossier.",
       "warpThemesNoun": "les thèmes Warp",
       "cliStatusRefreshFailed": "Impossible d’actualiser l’état de la CLI",
       "skillsNoun": "les compétences",

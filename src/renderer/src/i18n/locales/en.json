@@ -37208,6 +37208,8 @@
       "sparsePresetsNoun": "sparse presets",
       "sshHostsLoadFailed": "Couldn’t load SSH hosts",
       "warpThemesLoadFailed": "Couldn’t load Warp themes",
+      "chooseFileAgain": "Nothing was lost. Choose the file again.",
+      "chooseFolderAgain": "Nothing was lost. Choose the folder again.",
       "warpThemesNoun": "Warp themes",
       "cliStatusRefreshFailed": "Couldn’t refresh CLI status",
       "skillsNoun": "skills",

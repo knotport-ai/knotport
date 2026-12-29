@@ -31968,6 +31968,8 @@
       "sparsePresetsNoun": "スパースプリセット",
       "sshHostsLoadFailed": "SSH ホストを読み込めませんでした",
       "warpThemesLoadFailed": "Warp テーマを読み込めませんでした",
+      "chooseFileAgain": "データは失われていません。ファイルをもう一度選択してください。",
+      "chooseFolderAgain": "データは失われていません。フォルダーをもう一度選択してください。",
       "warpThemesNoun": "Warp テーマ",
       "cliStatusRefreshFailed": "CLI ステータスを更新できませんでした",
       "skillsNoun": "スキル",

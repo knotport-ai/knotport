@@ -32912,6 +32912,8 @@
       "sparsePresetsNoun": "los ajustes preestablecidos dispersos",
       "sshHostsLoadFailed": "No se pudieron cargar los hosts SSH",
       "warpThemesLoadFailed": "No se pudieron cargar los temas de Warp",
+      "chooseFileAgain": "No se perdió nada. Vuelve a elegir el archivo.",
+      "chooseFolderAgain": "No se perdió nada. Vuelve a elegir la carpeta.",
       "warpThemesNoun": "los temas de Warp",
       "cliStatusRefreshFailed": "No se pudo actualizar el estado de la CLI",
       "skillsNoun": "las habilidades",

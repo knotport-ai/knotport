@@ -1,8 +1,7 @@
 import { FileUp, FolderOpen, Loader2 } from 'lucide-react'
 import type { WarpThemeImportPreviewTheme } from '../../../../../../shared/terminal-themes/terminal-custom-themes'
 import { Button } from '../../../ui/button'
-import { EmptyState, EmptyStateRetryButton } from '@/components/ui/EmptyState'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import {
   Dialog,
   DialogContent,
@@ -15,6 +14,7 @@ import { ScrollArea } from '../../../ui/scroll-area'
 import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import type { UseWarpThemeImportReturn } from './useWarpThemeImport'
+import { ThemeImportFailure } from './WarpThemeImportFailure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
@@ -107,8 +107,6 @@ export function WarpThemeImportModal({
   const selectedCount = selectedThemeIds.size
   const skippedCount = preview?.skippedFiles.length ?? 0
   const skippedListed = visibleWithOverflow(preview?.skippedFiles ?? [], SKIPPED_FILES_SHOWN)
-  // While a failed pick offers Try again, that reopens its picker: its Choose button keeps its place unseen.
-  const pickerRetried = !loading && preview?.found === false && preview.error ? retrySource : null
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -134,33 +132,28 @@ export function WarpThemeImportModal({
 
         <div className="space-y-3">
           {!desktopOnly ? (
+            // A chosen file or folder that failed is chosen again here, with its own button.
             <div className="flex flex-wrap items-center gap-2">
-              <span className={pickerRetried === 'chooseFile' ? 'invisible contents' : 'contents'}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  disabled={loading}
-                  onClick={() => void handlePreviewSource({ kind: 'chooseFile' })}
-                >
-                  <FileUp className="size-4" />
-                  {t('auto.components.settings.WarpThemeImportModal.77f3e3d390', 'Choose file')}
-                </Button>
-              </span>
-              <span
-                className={pickerRetried === 'chooseFolder' ? 'invisible contents' : 'contents'}
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={loading}
+                onClick={() => void handlePreviewSource({ kind: 'chooseFile' })}
               >
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  disabled={loading}
-                  onClick={() => void handlePreviewSource({ kind: 'chooseFolder' })}
-                >
-                  <FolderOpen className="size-4" />
-                  {t('auto.components.settings.WarpThemeImportModal.00aaf588da', 'Choose folder')}
-                </Button>
-              </span>
+                <FileUp className="size-4" />
+                {t('auto.components.settings.WarpThemeImportModal.77f3e3d390', 'Choose file')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={loading}
+                onClick={() => void handlePreviewSource({ kind: 'chooseFolder' })}
+              >
+                <FolderOpen className="size-4" />
+                {t('auto.components.settings.WarpThemeImportModal.00aaf588da', 'Choose folder')}
+              </Button>
             </div>
           ) : null}
 
@@ -285,31 +278,11 @@ export function WarpThemeImportModal({
               </div>
             </div>
           ) : preview == null ? null : preview.error ? (
-            (() => {
-              const failure = describeLoadFailure(
-                preview.error,
-                t('emptyState.settings.warpThemesNoun', 'Warp themes'),
-                t,
-                {
-                  title: t('emptyState.settings.warpThemesLoadFailed', 'Couldn’t load Warp themes')
-                }
-              )
-              return (
-                <EmptyState
-                  size="card"
-                  kind={failure.kind}
-                  title={failure.title}
-                  description={failure.description}
-                  details={failure.details}
-                  // Reads the same place again, opening its picker again for a chosen file or folder.
-                  primaryAction={{
-                    retry: true,
-                    busy: loading,
-                    onClick: () => void handleRetryPreview()
-                  }}
-                />
-              )
-            })()
+            <ThemeImportFailure
+              error={preview.error}
+              source={retrySource}
+              onRetry={() => void handleRetryPreview()}
+            />
           ) : (
             <div className="space-y-2 text-xs text-muted-foreground">
               <p>

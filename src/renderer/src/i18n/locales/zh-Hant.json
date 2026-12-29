@@ -33545,6 +33545,8 @@
       "sparsePresetsNoun": "稀疏檢出預設",
       "sshHostsLoadFailed": "無法載入 SSH 主機",
       "warpThemesLoadFailed": "無法載入 Warp 主題",
+      "chooseFileAgain": "沒有資料遺失。請重新選擇檔案。",
+      "chooseFolderAgain": "沒有資料遺失。請重新選擇資料夾。",
       "warpThemesNoun": "Warp 主題",
       "cliStatusRefreshFailed": "無法重新整理 CLI 狀態",
       "skillsNoun": "技能",

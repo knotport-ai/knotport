@@ -34298,6 +34298,8 @@
       "sparsePresetsNoun": "пресеты sparse checkout",
       "sshHostsLoadFailed": "Не удалось загрузить SSH-хосты",
       "warpThemesLoadFailed": "Не удалось загрузить темы Warp",
+      "chooseFileAgain": "Ничего не потеряно. Выберите файл ещё раз.",
+      "chooseFolderAgain": "Ничего не потеряно. Выберите папку ещё раз.",
       "warpThemesNoun": "темы Warp",
       "cliStatusRefreshFailed": "Не удалось обновить статус CLI",
       "skillsNoun": "навыки",

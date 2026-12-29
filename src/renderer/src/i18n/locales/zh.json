@@ -34537,6 +34537,8 @@
       "sparsePresetsNoun": "稀疏检出预设",
       "sshHostsLoadFailed": "无法加载 SSH 主机",
       "warpThemesLoadFailed": "无法加载 Warp 主题",
+      "chooseFileAgain": "没有数据丢失。请重新选择文件。",
+      "chooseFolderAgain": "没有数据丢失。请重新选择文件夹。",
       "warpThemesNoun": "Warp 主题",
       "cliStatusRefreshFailed": "无法刷新 CLI 状态",
       "skillsNoun": "技能",
