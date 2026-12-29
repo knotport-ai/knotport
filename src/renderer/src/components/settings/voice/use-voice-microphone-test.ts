@@ -167,6 +167,8 @@ export function useVoiceMicrophoneTest(
         onFrame: (samples) => framesRef.current.push(samples)
       })
     } catch (error) {
+      // The panel says it in plain words; the reason goes to the log.
+      console.error('[voice] microphone test could not start', error)
       if (runRef.current === run) {
         setPhase({ kind: 'failed', error })
       }

@@ -74,8 +74,9 @@ export function VoiceMicrophoneSetting({
       let result: Awaited<ReturnType<typeof window.api.developerPermissions.request>>
       try {
         result = await window.api.developerPermissions.request({ id: 'microphone' })
-      } catch {
+      } catch (error) {
         // The microphone was never reopened, so this is not an open failure.
+        console.error('[voice] microphone permission request failed', error)
         if (mountedRef.current) {
           setAccessError(
             translate(
@@ -113,6 +114,8 @@ export function VoiceMicrophoneSetting({
         )
       }
     } catch (error) {
+      // The page says it in plain words; the reason goes to the log.
+      console.error('[voice] microphone access failed', error)
       if (mountedRef.current) {
         setAccessError(microphoneAccessErrorMessage(error))
       }

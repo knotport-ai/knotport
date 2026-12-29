@@ -65,6 +65,7 @@ export function useVoiceMicrophoneDevices(rescanKey: unknown): {
       try {
         next = listVoiceMicrophoneDevices(await navigator.mediaDevices.enumerateDevices())
       } catch (error) {
+        console.error('[voice] microphone list failed', error)
         failure = error
       }
     }
