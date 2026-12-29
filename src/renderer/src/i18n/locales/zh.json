@@ -34512,6 +34512,8 @@
       "loadingRemovedHosts": "正在加载已移除的主机",
       "loadingSavedPasswords": "正在加载已保存的密码",
       "mcpLoadFailed": "无法加载 MCP 服务器",
+      "mcpRefreshFailed": "无法刷新 MCP 服务器，当前显示上次读取的内容。",
+      "mcpPluginsLoadWithYours": "与上方的“你的服务器”一起加载",
       "mcpNoun": "MCP 服务器",
       "mcpServerLoadFailed": "无法加载此 MCP 服务器",
       "mcpServerNoun": "此 MCP 服务器",

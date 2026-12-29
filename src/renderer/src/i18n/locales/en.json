@@ -37183,6 +37183,8 @@
       "loadingRemovedHosts": "Loading removed hosts",
       "loadingSavedPasswords": "Loading saved passwords",
       "mcpLoadFailed": "Couldn’t load MCP servers",
+      "mcpRefreshFailed": "Couldn’t refresh MCP servers. Showing the last read.",
+      "mcpPluginsLoadWithYours": "Loads with your servers above",
       "mcpNoun": "MCP servers",
       "mcpServerLoadFailed": "Couldn’t load this MCP server",
       "mcpServerNoun": "this MCP server",

@@ -8,6 +8,7 @@ import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { refreshBotHost } from '@/lib/bot-host-refresh'
 import type { McpServerView } from '@/runtime/mcp-servers/mcp-servers-client'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { logMcpRead } from '../mcp-servers/use-mcp-read-failures'
 import { useMcpServers, useStableMcpTarget } from '../mcp-servers/use-mcp-servers'
 import { announceConnectionsChange } from './connections-changed'
 
@@ -27,7 +28,11 @@ export type SharedMcpServers = {
 }
 
 export function useSharedMcpServers(target: RuntimeClientTarget): SharedMcpServers {
-  const { list, error, refreshing, refresh } = useMcpServers(useStableMcpTarget(target))
+  const { list, error, refreshing, refresh } = useMcpServers(
+    useStableMcpTarget(target),
+    false,
+    logMcpRead
+  )
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set())
   const setForBot = useCallback(
     async (bot: BotRef, server: SharedServer, on: boolean): Promise<void> => {

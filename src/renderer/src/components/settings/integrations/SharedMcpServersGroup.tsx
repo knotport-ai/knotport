@@ -7,6 +7,7 @@ import { BotLogoBare } from '@/components/bots/apps/BotAppRow'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
@@ -180,6 +181,17 @@ export function SharedMcpServersGroup({
           </Button>
         }
       >
+        {/* A refused read after one that answered keeps the servers it answered and says so once. */}
+        <NoticeSlot open={Boolean(shared.error)}>
+          {shared.error ? (
+            <p data-settings-row="" role="status" className="py-2.5 text-xs text-muted-foreground">
+              {t(
+                'emptyState.settings.mcpRefreshFailed',
+                'Couldn’t refresh MCP servers. Showing the last read.'
+              )}
+            </p>
+          ) : null}
+        </NoticeSlot>
         {shared.servers.length === 0 ? (
           <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
             {t('settings.connections.shared.empty', 'No shared MCP servers yet.')}

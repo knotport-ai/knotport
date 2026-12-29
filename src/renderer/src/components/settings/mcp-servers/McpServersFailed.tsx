@@ -50,6 +50,47 @@ export function McpServersFailed({
   )
 }
 
+/**
+ * A group whose read failed with none of its servers known: the failure stands where its bars stood. Only
+ * the failure that offers Try again announces itself; another copy of it says the same thing silently.
+ */
+export function McpRowsFailed({
+  bars,
+  title,
+  retry
+}: {
+  /** The bars the placeholder held for the group. */
+  bars: React.ReactNode
+  title: string
+  retry?: { busy: boolean; onRetry: () => void }
+}): React.JSX.Element {
+  // One column as wide as the card's content, so the row keeps the card's inset at every width. The bars
+  // keep their own width, which can be wider at the narrowest window, so they hold the same height.
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)]">
+      {/* Its first row drops the line above it, as the card's first row does. */}
+      <div
+        aria-hidden
+        inert
+        className="invisible col-start-1 row-start-1 min-w-min [&>[data-settings-row]:first-child]:border-t-0!"
+      >
+        {bars}
+      </div>
+      <div className="col-start-1 row-start-1 self-center">
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={title}
+          announce={retry !== undefined}
+          primaryAction={
+            retry ? { retry: true, busy: retry.busy, onClick: retry.onRetry } : undefined
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
 /** Yours when its list couldn't be read but the agents' servers could: the row stands where its bars stood. */
 export function McpYoursFailed({
   count,
@@ -63,26 +104,11 @@ export function McpYoursFailed({
   busy: boolean
   onRetry: () => void
 }): React.JSX.Element {
-  // One column as wide as the card's content, so the row keeps the card's inset at every width. The bars
-  // keep their own width, which can be wider at the narrowest window, so they hold the same height.
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)]">
-      {/* Its first row drops the line above it, as the card's first row does. */}
-      <div
-        aria-hidden
-        inert
-        className="invisible col-start-1 row-start-1 min-w-min [&>[data-settings-row]:first-child]:border-t-0!"
-      >
-        <McpYoursPlaceholderRows count={count} />
-      </div>
-      <div className="col-start-1 row-start-1 self-center">
-        <EmptyState
-          size="row"
-          kind="failed"
-          title={title}
-          primaryAction={{ retry: true, busy, onClick: onRetry }}
-        />
-      </div>
-    </div>
+    <McpRowsFailed
+      bars={<McpYoursPlaceholderRows count={count} />}
+      title={title}
+      retry={{ busy, onRetry }}
+    />
   )
 }

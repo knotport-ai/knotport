@@ -31943,6 +31943,8 @@
       "loadingRemovedHosts": "削除されたホストを読み込み中",
       "loadingSavedPasswords": "保存済みパスワードを読み込み中",
       "mcpLoadFailed": "MCP サーバーを読み込めませんでした",
+      "mcpRefreshFailed": "MCP サーバーを更新できませんでした。前回の読み込み結果を表示しています。",
+      "mcpPluginsLoadWithYours": "上の「自分のサーバー」と一緒に読み込まれます",
       "mcpNoun": "MCP サーバー",
       "mcpServerLoadFailed": "この MCP サーバーを読み込めませんでした",
       "mcpServerNoun": "この MCP サーバー",

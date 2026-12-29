@@ -32365,6 +32365,8 @@
       "loadingRemovedHosts": "Entfernte Hosts werden geladen",
       "loadingSavedPasswords": "Gespeicherte Passwörter werden geladen",
       "mcpLoadFailed": "MCP-Server konnten nicht geladen werden",
+      "mcpRefreshFailed": "MCP-Server konnten nicht aktualisiert werden. Zuletzt gelesener Stand wird angezeigt.",
+      "mcpPluginsLoadWithYours": "Wird zusammen mit deinen oben aufgeführten Servern geladen",
       "mcpNoun": "MCP-Server",
       "mcpServerLoadFailed": "Dieser MCP-Server konnte nicht geladen werden",
       "mcpServerNoun": "diesen MCP-Server",

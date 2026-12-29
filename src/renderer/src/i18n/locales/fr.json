@@ -32877,6 +32877,8 @@
       "loadingRemovedHosts": "Chargement des hôtes supprimés",
       "loadingSavedPasswords": "Chargement des mots de passe enregistrés",
       "mcpLoadFailed": "Impossible de charger les serveurs MCP",
+      "mcpRefreshFailed": "Impossible d’actualiser les serveurs MCP. Affichage de la dernière lecture.",
+      "mcpPluginsLoadWithYours": "Se charge avec vos serveurs ci-dessus",
       "mcpNoun": "les serveurs MCP",
       "mcpServerLoadFailed": "Impossible de charger ce serveur MCP",
       "mcpServerNoun": "ce serveur MCP",

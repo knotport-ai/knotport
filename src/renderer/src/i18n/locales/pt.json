@@ -33308,6 +33308,8 @@
       "loadingRemovedHosts": "Carregando hosts removidos",
       "loadingSavedPasswords": "Carregando senhas salvas",
       "mcpLoadFailed": "Não foi possível carregar os servidores MCP",
+      "mcpRefreshFailed": "Não foi possível atualizar os servidores MCP. Mostrando a última leitura.",
+      "mcpPluginsLoadWithYours": "Carrega junto com seus servidores acima",
       "mcpNoun": "os servidores MCP",
       "mcpServerLoadFailed": "Não foi possível carregar este servidor MCP",
       "mcpServerNoun": "este servidor MCP",

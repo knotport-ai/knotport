@@ -32710,6 +32710,8 @@
       "loadingRemovedHosts": "제거된 호스트 불러오는 중",
       "loadingSavedPasswords": "저장된 비밀번호 불러오는 중",
       "mcpLoadFailed": "MCP 서버를 불러올 수 없습니다",
+      "mcpRefreshFailed": "MCP 서버를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "mcpPluginsLoadWithYours": "위의 내 서버와 함께 불러옵니다",
       "mcpNoun": "MCP 서버",
       "mcpServerLoadFailed": "이 MCP 서버를 불러올 수 없습니다",
       "mcpServerNoun": "이 MCP 서버",

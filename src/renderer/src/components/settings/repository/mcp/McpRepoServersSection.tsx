@@ -18,7 +18,11 @@ import {
   type McpServerView
 } from '@/runtime/mcp-servers/mcp-servers-client'
 import { SettingsGroup, SettingsGroupSubsection } from '../../section-layout/SettingsGroup'
-import { useMcpServers, useStableMcpTarget } from '../../mcp-servers/use-mcp-servers'
+import {
+  useMcpServers,
+  useStableMcpTarget,
+  type McpReadOutcome
+} from '../../mcp-servers/use-mcp-servers'
 import { isMcpWorkspaceOn, withMcpWorkspace } from '../../mcp-servers/mcp-server-workspace-choice'
 import {
   mcpServerLine,
@@ -94,6 +98,13 @@ function ServerRow({
   )
 }
 
+/** The screen says a failed read in the person's words; its reason goes to the log, once for each read. */
+function logRepoServersRead({ listed }: McpReadOutcome): void {
+  if (listed.status === 'rejected') {
+    console.error('[mcp-servers] repository list read failed', listed.reason)
+  }
+}
+
 export function McpRepoServersSection({
   repo,
   target: given
@@ -105,7 +116,7 @@ export function McpRepoServersSection({
   const isFolder = isFolderRepo(repo)
   const target = useStableMcpTarget(given)
   const hostName = useSettingsHostLabel(target)
-  const { list, error, refreshing, refresh } = useMcpServers(target)
+  const { list, error, refreshing, refresh } = useMcpServers(target, false, logRepoServersRead)
   const files = useRepoMcpConfigs(repo)
   const [adding, setAdding] = useState(false)
   const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)

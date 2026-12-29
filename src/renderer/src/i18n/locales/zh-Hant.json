@@ -33520,6 +33520,8 @@
       "loadingRemovedHosts": "正在載入已移除的主機",
       "loadingSavedPasswords": "正在載入已儲存的密碼",
       "mcpLoadFailed": "無法載入 MCP 伺服器",
+      "mcpRefreshFailed": "無法重新整理 MCP 伺服器，目前顯示上次讀取的內容。",
+      "mcpPluginsLoadWithYours": "與上方的「你的伺服器」一起載入",
       "mcpNoun": "MCP 伺服器",
       "mcpServerLoadFailed": "無法載入此 MCP 伺服器",
       "mcpServerNoun": "此 MCP 伺服器",

@@ -43,6 +43,8 @@ export type EmptyStateProps = {
   animate?: boolean
   /** Optional surface CSS variable so the 38% duotone body blends cleanly over non-background containers. */
   surfaceVar?: string
+  /** False where another copy of the same state on screen already says it, so it is heard once. */
+  announce?: boolean
   /** Row size only: no side padding, so the title and action sit on the edges of list rows that pad their own content. */
   flush?: boolean
   className?: string
@@ -215,12 +217,14 @@ export function EmptyState({
   defaultDetailsOpen = false,
   animate = true,
   surfaceVar,
+  announce = true,
   flush = false,
   className
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
   const resolvedPicture = picture !== undefined ? picture : defaultPictureForKind(kind, size)
   const isNoResults = kind === 'no-results'
+  const liveRole = isNoResults || !announce ? undefined : 'status'
   const showDetails = kind === 'failed' && Boolean(details)
   const surfaceStyle = surfaceVar
     ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React.CSSProperties accepts CSS custom properties at runtime
@@ -240,11 +244,8 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
-        <span
-          role={isNoResults ? undefined : 'status'}
-          className="min-w-0 leading-4 [overflow-wrap:anywhere]"
-        >
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
+        <span role={liveRole} className="min-w-0 leading-4 [overflow-wrap:anywhere]">
           {title}
         </span>
         {inlineAction ? (
@@ -268,9 +269,9 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
         <div className="flex items-center justify-between gap-3">
-          <div role={isNoResults ? undefined : 'status'} className="min-w-0">
+          <div role={liveRole} className="min-w-0">
             <span className="leading-4 [overflow-wrap:anywhere]">{title}</span>
             {description ? (
               <p className="mt-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]">
@@ -305,7 +306,7 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {resolvedPicture ? (
             <div
@@ -317,7 +318,7 @@ export function EmptyState({
               {resolvedPicture}
             </div>
           ) : null}
-          <div role={isNoResults ? undefined : 'status'} className="min-w-[140px] flex-1">
+          <div role={liveRole} className="min-w-[140px] flex-1">
             <p className="text-[13px] leading-[18px] font-medium text-foreground [overflow-wrap:anywhere]">
               {title}
             </p>
@@ -363,7 +364,7 @@ export function EmptyState({
         className
       )}
     >
-      {isNoResults ? <NoResultsKindAnnouncer /> : null}
+      {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
       <div className="min-h-4 flex-[2]" aria-hidden />
       <div className="flex w-full max-w-sm flex-col items-center">
         {resolvedPicture ? (
@@ -375,7 +376,7 @@ export function EmptyState({
             {resolvedPicture}
           </div>
         ) : null}
-        <div role={isNoResults ? undefined : 'status'} className="flex flex-col items-center">
+        <div role={liveRole} className="flex flex-col items-center">
           <p className="text-sm font-medium text-foreground text-balance [overflow-wrap:anywhere]">
             {title}
           </p>

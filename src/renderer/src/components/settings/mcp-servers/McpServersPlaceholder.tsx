@@ -19,17 +19,33 @@ const LISTS = {
 
 export type McpServerCounts = { own: number; plugins: number; found: number }
 
-/** Remembers how many servers each group shows, once they are read; null until then. */
-export function useRememberMcpServerCounts(counts: McpServerCounts | null): void {
+/**
+ * Remembers how many servers each group shows, once they are read; null until the list is. A group whose
+ * own read failed with none of it known (`found: null`) keeps what it had, not zero.
+ */
+export function useRememberMcpServerCounts(
+  counts: { own: number; plugins: number; found: number | null } | null
+): void {
   useRememberedRowCount(LISTS.own, counts !== null, counts?.own ?? 0)
   useRememberedRowCount(LISTS.plugins, counts !== null, counts?.plugins ?? 0)
-  useRememberedRowCount(LISTS.found, counts !== null, counts?.found ?? 0)
+  useRememberedRowCount(LISTS.found, counts !== null && counts.found !== null, counts?.found ?? 0)
 }
 
 function rows(count: number, hasButton = false): React.JSX.Element[] {
   return Array.from({ length: count }, (_, index) => (
     <McpServerSkeletonRow key={index} index={index} hasButton={hasButton} />
   ))
+}
+
+/** A group's bars as the placeholder holds them: the agents' servers carry their Move button. */
+export function McpPlaceholderRows({
+  count,
+  group
+}: {
+  count: number
+  group: 'plugins' | 'found'
+}): React.JSX.Element {
+  return <>{rows(count, group === 'found')}</>
 }
 
 /** Yours as the placeholder holds it: a bar for each server it had, then the add row. */

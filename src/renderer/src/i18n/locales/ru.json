@@ -34273,6 +34273,8 @@
       "loadingRemovedHosts": "Загрузка удалённых хостов",
       "loadingSavedPasswords": "Загрузка сохранённых паролей",
       "mcpLoadFailed": "Не удалось загрузить серверы MCP",
+      "mcpRefreshFailed": "Не удалось обновить серверы MCP. Показаны последние загруженные данные.",
+      "mcpPluginsLoadWithYours": "Загружаются вместе с вашими серверами из раздела выше",
       "mcpNoun": "серверы MCP",
       "mcpServerLoadFailed": "Не удалось загрузить этот сервер MCP",
       "mcpServerNoun": "этот сервер MCP",
