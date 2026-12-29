@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
 import type { BotSkillProjectView } from '../../../../../shared/bots/bot-skill-projects'
@@ -147,3 +148,40 @@ it('logs a refused scan once as it ends, not again when the picker opens over it
   expect(logged).toHaveBeenCalledTimes(2)
   logged.mockRestore()
 })
+
+// Enter and Space press Try again, as on any button; the menu around it never takes them as choosing.
+for (const [name, key] of [
+  ['Enter', '{Enter}'],
+  ['Space', ' ']
+] as const) {
+  it(`reads the scan again on ${name} at Try again beside the projects, choosing none`, async () => {
+    const user = userEvent.setup()
+    const first = heldScan()
+    const { unmount } = openPicker(['repo-a'])
+    await act(async () => first.resolve({ projects: [view('repo-a'), view('repo-b')] }))
+    unmount()
+
+    const second = heldScan()
+    const { onChange } = openPicker(['repo-a'])
+    await act(async () => second.reject(new Error('host unreachable')))
+    // A search leaves one project highlighted, which Enter in the menu would choose.
+    await user.type(screen.getByRole('combobox'), 'beta')
+    heldScan()
+    screen.getByRole('button', { name: 'Try again' }).focus()
+    await user.keyboard(key)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(scan).toHaveBeenCalledTimes(3)
+  })
+
+  it(`reads the scan again on ${name} at Try again standing alone`, async () => {
+    const user = userEvent.setup()
+    const first = heldScan()
+    const { onChange } = openPicker(['repo-a'])
+    await act(async () => first.reject(new Error('host unreachable')))
+    heldScan()
+    screen.getByRole('button', { name: 'Try again' }).focus()
+    await user.keyboard(key)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(scan).toHaveBeenCalledTimes(2)
+  })
+}

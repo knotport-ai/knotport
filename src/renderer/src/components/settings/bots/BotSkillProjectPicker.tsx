@@ -33,6 +33,16 @@ function pickerDetail(view: BotSkillProjectView | undefined): string {
     : translate('settings.bots.skills.noneShort', 'No skills')
 }
 
+/**
+ * Enter and Space on Try again press it, as on any button. Past it, the menu would take Enter as choosing
+ * its highlighted project and stop the press.
+ */
+function keepKeysOnRetry(event: React.KeyboardEvent): void {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.stopPropagation()
+  }
+}
+
 type ProjectPickerProps = {
   bot: Bot
   repos: readonly Repo[]
@@ -109,7 +119,10 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
         className="min-w-0"
         trailing={
           failed && !standsAlone ? (
-            <span className="ml-2 max-w-[65%] shrink-0 text-xs text-muted-foreground">
+            <span
+              className="ml-2 max-w-[65%] shrink-0 text-xs text-muted-foreground"
+              onKeyDown={keepKeysOnRetry}
+            >
               <EmptyStateFailedLine title={failedTitle} busy={refreshing} onRetry={retry} />
             </span>
           ) : undefined
@@ -121,7 +134,7 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
             <div aria-hidden inert className="invisible col-start-1 row-start-1">
               {list(true)}
             </div>
-            <div className="col-start-1 row-start-1 self-center">
+            <div className="col-start-1 row-start-1 self-center" onKeyDown={keepKeysOnRetry}>
               <EmptyState
                 size="menu"
                 kind="failed"
