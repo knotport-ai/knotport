@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyState, EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import {
   Command,
@@ -22,7 +22,7 @@ import { skillCount } from './BotSkillRowParts'
 import { useBotSkillProjects } from './use-bot-skill-projects'
 
 function pickerDetail(view: BotSkillProjectView | undefined): string {
-  if (!view) {
+  if (!view || view.status === 'missing') {
     return ''
   }
   if (view.status === 'remote') {
@@ -49,15 +49,14 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
     'every project',
     props.repos.map((repo) => repo.id)
   )
-  const failedLine = (
-    <EmptyState
-      size="menu"
-      kind="failed"
-      title={t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills')}
-      primaryAction={{ retry: true, busy: refreshing, onClick: retry }}
-    />
-  )
+  const failedTitle = t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills')
   const shown = useMemo(() => searchRepos(props.repos, query), [props.repos, query])
+  // Only a project read as this host's can be linked; a linked one can always be unlinked.
+  const linkable = (repoId: string): boolean => views?.get(repoId)?.status === 'local'
+  const usable = props.repos.some((repo) => linkable(repo.id) || props.linked.includes(repo.id))
+  // With no choice to make, the failure stands alone where the list stood; with choices read before, they
+  // stay, and the failure says so in the search row, which has room for it.
+  const standsAlone = failed && (views === null || !usable)
   const toggle = (repoId: string): void => {
     props.onChange(
       props.linked.includes(repoId)
@@ -65,6 +64,40 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
         : [...props.linked, repoId].slice(0, BOT_MAX_SKILL_PROJECTS)
     )
   }
+  /** The list; `held` draws it as it stood, unseen and unchosen, under a failure standing alone. */
+  const list = (held: boolean): React.JSX.Element => (
+    <>
+      <CommandEmpty>
+        {query.trim()
+          ? t('settings.bots.skills.noMatch', 'No projects match your search.')
+          : t('emptyState.settings.noProjectsYet', 'No projects yet')}
+      </CommandEmpty>
+      {shown.map((repo) => {
+        const view = views?.get(repo.id)
+        const linked = props.linked.includes(repo.id)
+        return (
+          <CommandItem
+            key={repo.id}
+            value={repo.id}
+            disabled={held || (!linked && !linkable(repo.id))}
+            onSelect={() => toggle(repo.id)}
+          >
+            <span className="flex w-full min-w-0 items-center gap-2">
+              <Checkbox checked={linked} tabIndex={-1} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {view === undefined && (held || !failed) ? (
+                  <SkeletonLine width={48} />
+                ) : (
+                  pickerDetail(view)
+                )}
+              </span>
+            </span>
+          </CommandItem>
+        )
+      })}
+    </>
+  )
   return (
     <Command shouldFilter={false}>
       <CommandInput
@@ -72,45 +105,33 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
         placeholder={t('settings.bots.skills.search', 'Search projects')}
         value={query}
         onValueChange={setQuery}
+        // The field gives way to the notice beside it, which keeps its words up to most of the row.
+        className="min-w-0"
+        trailing={
+          failed && !standsAlone ? (
+            <span className="ml-2 max-w-[65%] shrink-0 text-xs text-muted-foreground">
+              <EmptyStateFailedLine title={failedTitle} busy={refreshing} onRetry={retry} />
+            </span>
+          ) : undefined
+        }
       />
       <CommandList>
-        {views === null && failed ? (
-          // Nothing of the projects was ever read, so none can be offered: the failure stands alone.
-          failedLine
+        {standsAlone ? (
+          <div className="grid">
+            <div aria-hidden inert className="invisible col-start-1 row-start-1">
+              {list(true)}
+            </div>
+            <div className="col-start-1 row-start-1 self-center">
+              <EmptyState
+                size="menu"
+                kind="failed"
+                title={failedTitle}
+                primaryAction={{ retry: true, busy: refreshing, onClick: retry }}
+              />
+            </div>
+          </div>
         ) : (
-          <>
-            {failed ? failedLine : null}
-            <CommandEmpty>
-              {query.trim()
-                ? t('settings.bots.skills.noMatch', 'No projects match your search.')
-                : t('emptyState.settings.noProjectsYet', 'No projects yet')}
-            </CommandEmpty>
-            {shown.map((repo) => {
-              const view = views?.get(repo.id)
-              const linked = props.linked.includes(repo.id)
-              return (
-                <CommandItem
-                  key={repo.id}
-                  value={repo.id}
-                  // Only a project read as this host's can be linked; a linked one can always be unlinked.
-                  disabled={(view === undefined || view.status === 'remote') && !linked}
-                  onSelect={() => toggle(repo.id)}
-                >
-                  <span className="flex w-full min-w-0 items-center gap-2">
-                    <Checkbox checked={linked} tabIndex={-1} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {view === undefined && !failed ? (
-                        <SkeletonLine width={48} />
-                      ) : (
-                        pickerDetail(view)
-                      )}
-                    </span>
-                  </span>
-                </CommandItem>
-              )
-            })}
-          </>
+          list(false)
         )}
       </CommandList>
     </Command>

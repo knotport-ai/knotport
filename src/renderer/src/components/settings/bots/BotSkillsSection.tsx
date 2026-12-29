@@ -276,16 +276,6 @@ export function BotSkillsSection({
       sayFailedAgain()
     }
   }, [projects.error, ownRead.error, neverRead])
-  useEffect(() => {
-    if (projects.error !== null) {
-      console.error('[bots] linked projects’ skills failed to load', projects.error)
-    }
-  }, [projects.error])
-  useEffect(() => {
-    if (ownRead.error !== null) {
-      console.error('[bots] the bot’s own skills failed to load', ownRead.error)
-    }
-  }, [ownRead.error])
   const retry = (): void => {
     if (projects.failed) {
       projects.retry()

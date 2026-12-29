@@ -20,6 +20,14 @@ export function scanBotSkillProjects(
   }).then((answer) => answer.projects)
 }
 
+/** Logs why a read failed, once, as it ends; the screen says it in the person's words. */
+function logFailure(line: string): (error: unknown) => never {
+  return (error) => {
+    console.error(line, error)
+    throw error
+  }
+}
+
 /** `views` is null until this host's first read of the list lands. */
 export type BotSkillProjectsRead = {
   views: Map<string, BotSkillProjectView> | null
@@ -46,8 +54,11 @@ export function useBotSkillProjects(
     projectViews,
     { host: hostId, key: list },
     useCallback(
-      () => scanBotSkillProjects({ hostId }, wanted ? wanted.split('\n') : []),
-      [hostId, wanted]
+      () =>
+        scanBotSkillProjects({ hostId }, wanted ? wanted.split('\n') : []).catch(
+          logFailure(`[bots] skills of the projects (${list}) failed to load`)
+        ),
+      [hostId, list, wanted]
     ),
     { revision: wanted }
   )
@@ -79,7 +90,9 @@ export function useBotOwnSkills(bot: BotRef & { agent: string }): {
         callBotRpc<{ own?: BotOwnSkillsView }>({ hostId }, 'bots.skillProjects.scan', {
           repoIds: [],
           botId: id
-        }).then((answer) => answer.own ?? null),
+        })
+          .then((answer) => answer.own ?? null)
+          .catch(logFailure('[bots] the bot’s own skills failed to load')),
       [hostId, id]
     )
   )

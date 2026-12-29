@@ -92,3 +92,58 @@ it('keeps the projects it knows beside a short notice when a later scan fails', 
   expect(projectOption('alpha').getAttribute('aria-disabled')).toBe('false')
   expect(projectOption('beta').getAttribute('aria-disabled')).toBe('false')
 })
+
+it('never offers a project its host no longer has, and still lets a linked one go', async () => {
+  const held = heldScan()
+  openPicker(['repo-b'])
+  await act(async () =>
+    held.resolve({
+      projects: [
+        { ...view('repo-a'), status: 'missing' },
+        { ...view('repo-b'), status: 'missing' }
+      ]
+    })
+  )
+  expect(projectOption('alpha').getAttribute('aria-disabled')).toBe('true')
+  expect(projectOption('beta').getAttribute('aria-disabled')).toBe('false')
+  expect(screen.queryByText('No skills')).toBeNull()
+})
+
+it('lets a failure stand alone when the projects read before offer no choice', async () => {
+  const first = heldScan()
+  const { unmount } = openPicker()
+  const remote = (repoId: string): BotSkillProjectView => ({ ...view(repoId), status: 'remote' })
+  await act(async () => first.resolve({ projects: [remote('repo-a'), remote('repo-b')] }))
+  unmount()
+
+  const second = heldScan()
+  openPicker()
+  await act(async () => second.reject(new Error('host unreachable')))
+  expect(screen.getByText('Couldn’t load skills')).toBeTruthy()
+  expect(screen.queryByRole('option')).toBeNull()
+  // What the list held stays only as its unseen place.
+  for (const held of screen.getAllByText('Not available yet')) {
+    expect(held.closest('[aria-hidden="true"]')).not.toBeNull()
+  }
+  expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
+})
+
+it('logs a refused scan once as it ends, not again when the picker opens over it', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const reason = new Error('host unreachable')
+  const first = heldScan()
+  const { unmount } = openPicker()
+  await act(async () => first.reject(reason))
+  expect(logged.mock.calls).toEqual([
+    ['[bots] skills of the projects (every project) failed to load', reason]
+  ])
+  unmount()
+
+  const second = heldScan()
+  openPicker()
+  await act(async () => {})
+  expect(logged).toHaveBeenCalledTimes(1)
+  await act(async () => second.reject(reason))
+  expect(logged).toHaveBeenCalledTimes(2)
+  logged.mockRestore()
+})
