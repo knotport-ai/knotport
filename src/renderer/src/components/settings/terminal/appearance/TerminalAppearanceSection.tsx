@@ -331,8 +331,10 @@ export function TerminalAppearanceSection({
             loading={warpThemes.loading}
             desktopOnly={warpThemes.desktopOnly}
             applyError={warpThemes.applyError}
+            previewFailed={warpThemes.previewFailed}
             selectedThemeIds={warpThemes.selectedThemeIds}
             handlePreviewSource={warpThemes.handlePreviewSource}
+            handleRetryPreview={warpThemes.handleRetryPreview}
             handleToggleTheme={warpThemes.handleToggleTheme}
             handleToggleAll={warpThemes.handleToggleAll}
             handleApply={warpThemes.handleApply}

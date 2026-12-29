@@ -39,6 +39,8 @@ export function useTerminalConfigImport(
   const mountedRef = useMountedRef()
   // Results from a superseded request (closed modal, newer pick) must not overwrite current state.
   const requestIdRef = useRef(0)
+  // Where the preview showing came from, so Try again reads the same place, picking the file again.
+  const sourceRef = useRef<TerminalConfigImportSource['kind']>('auto')
 
   async function loadPreview(
     previewFormat: TerminalConfigImportFormat,
@@ -57,6 +59,7 @@ export function useTerminalConfigImport(
           : await window.api.settings.previewGhosttyImport(source)
       // A dismissed picker keeps the preview that was already showing.
       if (isCurrent() && !result.canceled) {
+        sourceRef.current = source.kind
         setPreview(result)
         setApplied(false)
         setApplyError(null)
@@ -64,6 +67,7 @@ export function useTerminalConfigImport(
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
       if (isCurrent()) {
+        sourceRef.current = source.kind
         setPreview({ found: false, diff: {}, unsupportedKeys: [], error: message })
       }
     } finally {
@@ -81,7 +85,9 @@ export function useTerminalConfigImport(
   }
 
   async function handleRetryPreview(): Promise<void> {
-    await loadPreview(format, { kind: 'auto' })
+    await (sourceRef.current === 'chooseFile'
+      ? handleChooseFile()
+      : loadPreview(format, { kind: 'auto' }))
   }
 
   async function handleChooseFile(): Promise<void> {
@@ -126,6 +132,7 @@ export function useTerminalConfigImport(
     setOpen(newOpen)
     if (!newOpen) {
       requestIdRef.current++
+      sourceRef.current = 'auto'
       setPreview(null)
       setLoading(false)
       setApplied(false)

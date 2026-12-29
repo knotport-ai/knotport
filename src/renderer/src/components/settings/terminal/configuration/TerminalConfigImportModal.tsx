@@ -222,6 +222,7 @@ export function TerminalConfigImportModal({
                         preserveTitle: true
                       }
                     )
+                    // Apply changes below tries again, so the row offers no second way.
                     return (
                       <EmptyState
                         size="row"
@@ -229,7 +230,6 @@ export function TerminalConfigImportModal({
                         title={failure.title}
                         description={failure.description}
                         details={failure.details}
-                        primaryAction={{ retry: true, onClick: () => void onApply() }}
                       />
                     )
                   })()

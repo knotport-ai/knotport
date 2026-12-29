@@ -1,7 +1,7 @@
 import { FileUp, FolderOpen, Loader2 } from 'lucide-react'
 import type { WarpThemeImportPreviewTheme } from '../../../../../../shared/terminal-themes/terminal-custom-themes'
 import { Button } from '../../../ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyState, EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
@@ -29,8 +29,10 @@ type WarpThemeImportModalProps = Pick<
   | 'loading'
   | 'desktopOnly'
   | 'applyError'
+  | 'previewFailed'
   | 'selectedThemeIds'
   | 'handlePreviewSource'
+  | 'handleRetryPreview'
   | 'handleToggleTheme'
   | 'handleToggleAll'
   | 'handleApply'
@@ -88,8 +90,10 @@ export function WarpThemeImportModal({
   loading,
   desktopOnly,
   applyError,
+  previewFailed,
   selectedThemeIds,
   handlePreviewSource,
+  handleRetryPreview,
   handleToggleTheme,
   handleToggleAll,
   handleApply,
@@ -163,9 +167,22 @@ export function WarpThemeImportModal({
                     )}
                   </span>
                 ) : null}
+                {!loading && preview?.found && previewFailed ? (
+                  // The themes its source gave before stay; this line says the read again failed.
+                  <span className="flex items-center gap-2">
+                    <span role="status">
+                      {t('emptyState.settings.warpThemesLoadFailed', 'Couldn’t load Warp themes')}
+                    </span>
+                    <EmptyStateRetryButton
+                      variant="link-quiet"
+                      size="inlineText"
+                      onClick={() => void handleRetryPreview()}
+                    />
+                  </span>
+                ) : null}
                 {!loading && preview?.found ? (
                   <>
-                    <span>
+                    <span className={previewFailed ? 'hidden' : undefined}>
                       {t(
                         'auto.components.settings.WarpThemeImportModal.found_theme',
                         'Found {{value0}} themes',
@@ -274,15 +291,12 @@ export function WarpThemeImportModal({
                   title={failure.title}
                   description={failure.description}
                   details={failure.details}
-                  primaryAction={
-                    mode !== 'yaml'
-                      ? {
-                          retry: true,
-                          busy: loading,
-                          onClick: () => void handlePreviewSource({ kind: 'auto' })
-                        }
-                      : undefined
-                  }
+                  // Reads the same place again, opening its picker again for a chosen file or folder.
+                  primaryAction={{
+                    retry: true,
+                    busy: loading,
+                    onClick: () => void handleRetryPreview()
+                  }}
                 />
               )
             })()
