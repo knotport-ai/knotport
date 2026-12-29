@@ -24455,8 +24455,7 @@
           "listening": "{{model}} também está ouvindo…",
           "heardLabel": "{{model}} ouviu",
           "heardNothing": "Nenhuma palavra. Tente falar mais alto.",
-          "heardFailed": "{{model}} não conseguiu transcrever a gravação.",
-          "failedTitle": "O teste de microfone não foi iniciado"
+          "heardFailed": "{{model}} não conseguiu transcrever a gravação."
         },
         "pageDescription": "Fale em vez de digitar em qualquer painel.",
         "mode": {
@@ -33315,7 +33314,6 @@
       "mcpNoun": "os servidores MCP",
       "mcpServerLoadFailed": "Não foi possível carregar este servidor MCP",
       "mcpServerNoun": "este servidor MCP",
-      "microphoneOpenFailed": "Não foi possível abrir o microfone",
       "noActiveLinks": "Ainda não há links ativos",
       "noChangesYet": "Ainda não há alterações",
       "noCleanupRuns": "Ainda não há execuções de limpeza",

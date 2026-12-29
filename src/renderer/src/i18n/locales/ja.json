@@ -22223,8 +22223,7 @@
           "listening": "{{model}} も聞き取っています…",
           "heardLabel": "{{model}} の認識結果",
           "heardNothing": "言葉は認識されませんでした。もう少し大きな声で話してください。",
-          "heardFailed": "{{model}} は録音を文字起こしできませんでした。",
-          "failedTitle": "マイクのテストを開始できませんでした"
+          "heardFailed": "{{model}} は録音を文字起こしできませんでした。"
         },
         "pageDescription": "どのペインでも、入力の代わりに話せます。",
         "mode": {
@@ -31950,7 +31949,6 @@
       "mcpNoun": "MCP サーバー",
       "mcpServerLoadFailed": "この MCP サーバーを読み込めませんでした",
       "mcpServerNoun": "この MCP サーバー",
-      "microphoneOpenFailed": "マイクを開けませんでした",
       "noActiveLinks": "アクティブなリンクはまだありません",
       "noChangesYet": "変更はまだありません",
       "noCleanupRuns": "クリーンアップの実行はまだありません",

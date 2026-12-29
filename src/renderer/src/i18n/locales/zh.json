@@ -22805,8 +22805,7 @@
           "listening": "{{model}} 也在听…",
           "heardLabel": "{{model}} 听到的内容",
           "heardNothing": "没有听到任何词，请大声一点",
-          "heardFailed": "{{model}} 无法转写这段录音",
-          "failedTitle": "未能启动麦克风测试"
+          "heardFailed": "{{model}} 无法转写这段录音"
         },
         "pageDescription": "在任意面板中用说话代替打字",
         "mode": {
@@ -34519,7 +34518,6 @@
       "mcpNoun": "MCP 服务器",
       "mcpServerLoadFailed": "无法加载此 MCP 服务器",
       "mcpServerNoun": "此 MCP 服务器",
-      "microphoneOpenFailed": "无法打开麦克风",
       "noActiveLinks": "还没有活跃链接",
       "noChangesYet": "还没有变更",
       "noCleanupRuns": "还没有清理运行记录",

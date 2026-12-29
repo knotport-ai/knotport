@@ -26903,8 +26903,7 @@
           "skip": "Skip",
           "stop": "Stop",
           "test": "Test",
-          "testAgain": "Test again",
-          "failedTitle": "The microphone test didn’t start"
+          "testAgain": "Test again"
         },
         "mode": {
           "auto": "Tap {{shortcut}} to start or stop, or hold to talk.",
@@ -37190,7 +37189,6 @@
       "mcpNoun": "MCP servers",
       "mcpServerLoadFailed": "Couldn’t load this MCP server",
       "mcpServerNoun": "this MCP server",
-      "microphoneOpenFailed": "Couldn’t open the microphone",
       "noActiveLinks": "No active links yet",
       "noChangesYet": "No changes yet",
       "noCleanupRuns": "No cleanup runs yet",

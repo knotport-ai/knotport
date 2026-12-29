@@ -23482,8 +23482,7 @@
           "listening": "{{model}} 也在聽…",
           "heardLabel": "{{model}} 聽到的內容",
           "heardNothing": "沒有聽到任何字詞。請大聲一點。",
-          "heardFailed": "{{model}} 無法轉寫這段錄音。",
-          "failedTitle": "無法啟動麥克風測試"
+          "heardFailed": "{{model}} 無法轉寫這段錄音。"
         },
         "pageDescription": "在任何窗格中用說話取代打字。",
         "mode": {
@@ -33527,7 +33526,6 @@
       "mcpNoun": "MCP 伺服器",
       "mcpServerLoadFailed": "無法載入此 MCP 伺服器",
       "mcpServerNoun": "此 MCP 伺服器",
-      "microphoneOpenFailed": "無法開啟麥克風",
       "noActiveLinks": "還沒有使用中的連結",
       "noChangesYet": "還沒有變更",
       "noCleanupRuns": "還沒有清理執行記錄",

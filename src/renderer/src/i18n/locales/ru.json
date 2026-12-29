@@ -24692,8 +24692,7 @@
           "listening": "{{model}} тоже слушает…",
           "heardLabel": "{{model}} услышала",
           "heardNothing": "Слов нет. Попробуйте говорить громче.",
-          "heardFailed": "{{model}} не удалось распознать запись.",
-          "failedTitle": "Не удалось запустить проверку микрофона"
+          "heardFailed": "{{model}} не удалось распознать запись."
         },
         "pageDescription": "Говорите вместо того, чтобы печатать, в любой панели.",
         "mode": {
@@ -34280,7 +34279,6 @@
       "mcpNoun": "серверы MCP",
       "mcpServerLoadFailed": "Не удалось загрузить этот сервер MCP",
       "mcpServerNoun": "этот сервер MCP",
-      "microphoneOpenFailed": "Не удалось открыть микрофон",
       "noActiveLinks": "Активных ссылок пока нет",
       "noChangesYet": "Изменений пока нет",
       "noCleanupRuns": "Запусков очистки пока нет",

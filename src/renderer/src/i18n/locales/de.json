@@ -23304,8 +23304,7 @@
           "listening": "{{model}} hört ebenfalls zu…",
           "heardLabel": "{{model}} hat verstanden",
           "heardNothing": "Keine Wörter. Sprich lauter.",
-          "heardFailed": "{{model}} konnte die Aufnahme nicht transkribieren.",
-          "failedTitle": "Der Mikrofontest wurde nicht gestartet"
+          "heardFailed": "{{model}} konnte die Aufnahme nicht transkribieren."
         },
         "pageDescription": "Sprechen statt tippen, in jedem Bereich.",
         "mode": {
@@ -32372,7 +32371,6 @@
       "mcpNoun": "MCP-Server",
       "mcpServerLoadFailed": "Dieser MCP-Server konnte nicht geladen werden",
       "mcpServerNoun": "diesen MCP-Server",
-      "microphoneOpenFailed": "Mikrofon konnte nicht geöffnet werden",
       "noActiveLinks": "Noch keine aktiven Links",
       "noChangesYet": "Noch keine Änderungen",
       "noCleanupRuns": "Noch keine Bereinigungsläufe",

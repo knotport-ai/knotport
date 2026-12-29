@@ -23314,8 +23314,7 @@
           "listening": "{{model}} da dinliyor…",
           "heardLabel": "{{model}} şunu duydu",
           "heardNothing": "Hiç kelime yok. Daha yüksek sesle konuşmayı deneyin.",
-          "heardFailed": "{{model}} kaydı yazıya dökemedi.",
-          "failedTitle": "Mikrofon testi başlatılamadı"
+          "heardFailed": "{{model}} kaydı yazıya dökemedi."
         },
         "pageDescription": "Her bölmede yazmak yerine konuşun.",
         "mode": {
@@ -32803,7 +32802,6 @@
       "mcpNoun": "MCP sunucuları",
       "mcpServerLoadFailed": "Bu MCP sunucusu yüklenemedi",
       "mcpServerNoun": "bu MCP sunucusu",
-      "microphoneOpenFailed": "Mikrofon açılamadı",
       "noActiveLinks": "Henüz etkin bağlantı yok",
       "noChangesYet": "Henüz değişiklik yok",
       "noCleanupRuns": "Henüz temizleme çalıştırması yok",
