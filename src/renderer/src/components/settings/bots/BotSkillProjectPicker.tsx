@@ -60,6 +60,7 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
     props.repos.map((repo) => repo.id)
   )
   const failedTitle = t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills')
+  const placeholder = t('settings.bots.skills.search', 'Search projects')
   const shown = useMemo(() => searchRepos(props.repos, query), [props.repos, query])
   // Only a project read as this host's can be linked; a linked one can always be unlinked.
   const linkable = (repoId: string): boolean => views?.get(repoId)?.status === 'local'
@@ -112,18 +113,30 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
     <Command shouldFilter={false}>
       <CommandInput
         autoFocus
-        placeholder={t('settings.bots.skills.search', 'Search projects')}
+        placeholder={placeholder}
         value={query}
         onValueChange={setQuery}
-        // The field gives way to the notice beside it, which keeps its words up to most of the row.
-        className="min-w-0"
+        // The field is never narrower than its placeholder, which an unseen copy holds in its column. A
+        // notice beside it takes the rest of the row and, where a language's words need it, folds onto a
+        // second line, which the row's height has room for.
+        wrapperClassName="grid grid-cols-[auto_minmax(auto,1fr)_auto]"
+        iconClassName="col-start-1 row-start-1"
+        className="col-start-2 row-start-1 min-w-0"
+        leading={
+          <span
+            aria-hidden
+            className="invisible col-start-2 row-start-1 text-[13px] whitespace-nowrap"
+          >
+            {placeholder}
+          </span>
+        }
         trailing={
           failed && !standsAlone ? (
             <span
-              className="ml-2 max-w-[65%] shrink-0 text-xs text-muted-foreground"
+              className="col-start-3 row-start-1 ml-2 text-xs text-muted-foreground"
               onKeyDown={keepKeysOnRetry}
             >
-              <EmptyStateFailedLine title={failedTitle} busy={refreshing} onRetry={retry} />
+              <EmptyStateFailedLine folds title={failedTitle} busy={refreshing} onRetry={retry} />
             </span>
           ) : undefined
         }
