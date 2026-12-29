@@ -5,23 +5,39 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   FIXTURE_THEMES,
   measureAsync,
+  measureGrowth,
   openDesktop,
   recordAsync,
   type FixtureTheme
 } from './click-geometry'
 import { deferApi } from './deferred-api'
 
-type Section = {
+/** A section whose first read is refused. */
+type FirstRead = {
   /** The fixture page that shows it. */
   fixture: string
-  /** The `window.api` call that reads it. */
-  call: string
+  /**
+   * The `window.api` calls that read it; `runtime.call:<method>` is one method of the runtime's, whose
+   * other methods answer as usual.
+   */
+  calls: readonly string[]
   /** Shown once the read has answered. */
-  answered: string
+  answered: string | ((section: Locator) => Locator)
   /** Says the read failed. */
   failed: string
   /** Every control on the section that reads it again. */
   retries: RegExp
+  /**
+   * What answered beside the failure is a list of unknown length: with nothing remembered it may grow
+   * below, as settings-async.spec.ts lets it.
+   */
+  anyLength?: boolean
+}
+
+/** A section whose read again is refused as well, with its rows on screen. */
+type Section = FirstRead & {
+  /** Says a read again failed, where the toast words it differently. */
+  failedAgain?: string
   /** Makes the section read again with its rows on screen. */
   reread: (page: Page, section: Locator) => Promise<void>
   /** How a failed read again says so: a notice sliding open above the rows, or a toast over the page. */
@@ -30,10 +46,39 @@ type Section = {
   retriesWithRows: number
 }
 
+/** Leaving the section and coming back, which reads it again over what it last showed. */
+const revisit = async (page: Page): Promise<void> => {
+  const toggle = page.locator('[data-open-page]')
+  await toggle.click()
+  await toggle.click()
+}
+
+const ACCOUNTS = {
+  fixture: 'settings-failed-answers:providerAccounts',
+  failed: 'Couldn’t load accounts',
+  failedAgain: 'Could not load provider accounts.',
+  retries: /^Try again$/,
+  reread: revisit,
+  notice: 'toast',
+  retriesWithRows: 0,
+  anyLength: true
+} as const
+
+const MCP = {
+  fixture: 'settings-failed-answers:mcpServers',
+  answered: 'tracker.example.test/mcp',
+  failed: 'Couldn’t load MCP servers',
+  retries: /^(Try again|Refresh)$/,
+  reread: (_page: Page, section: Locator) =>
+    section.getByRole('button', { name: 'Refresh', exact: true }).click(),
+  notice: 'toast',
+  retriesWithRows: 1
+} as const
+
 const SECTIONS: Record<string, Section> = {
   sessions: {
     fixture: 'settings-async-pages:sessions',
-    call: 'pty.management.listSessions',
+    calls: ['pty.management.listSessions'],
     answered: 'project-2',
     failed: 'Couldn’t load sessions',
     retries: /^(Try again|Refresh)$/,
@@ -44,7 +89,7 @@ const SECTIONS: Record<string, Section> = {
   },
   recipes: {
     fixture: 'settings-failed-answers:recipes',
-    call: 'ephemeralVm.listRecipeCatalog',
+    calls: ['ephemeralVm.listRecipeCatalog'],
     answered: 'GPU box',
     failed: 'Couldn’t load Cloud VM recipes',
     retries: /^(Try again|Refresh Cloud VM recipes)$/,
@@ -55,7 +100,7 @@ const SECTIONS: Record<string, Section> = {
   },
   phones: {
     fixture: 'settings-failed-answers:phones',
-    call: 'mobile.listDevices',
+    calls: ['mobile.listDevices'],
     answered: 'Test phone',
     failed: 'Couldn’t load paired phones',
     retries: /^Try again$/,
@@ -65,30 +110,99 @@ const SECTIONS: Record<string, Section> = {
       }),
     notice: 'toast',
     retriesWithRows: 0
+  },
+  claudeAccounts: { ...ACCOUNTS, calls: ['claudeAccounts.list'], answered: 'build@example.test' },
+  codexAccounts: { ...ACCOUNTS, calls: ['codexAccounts.list'], answered: 'ci@example.test' },
+  bothAccounts: {
+    ...ACCOUNTS,
+    calls: ['claudeAccounts.list', 'codexAccounts.list'],
+    answered: 'build@example.test'
+  },
+  mcpServers: {
+    ...MCP,
+    calls: ['runtime.call:mcpServers.list', 'runtime.call:mcpServers.discover']
+  },
+  // The agents' servers still answer, below Yours.
+  mcpList: { ...MCP, calls: ['runtime.call:mcpServers.list'], anyLength: true },
+  cli: {
+    fixture: 'settings-failed-answers:cli',
+    calls: ['cli.getInstallStatus'],
+    answered: (section) => section.getByRole('switch', { disabled: false }),
+    failed: 'Couldn’t load CLI status',
+    failedAgain: 'Couldn’t refresh CLI status',
+    retries: /^(Try again|Refresh CLI status)$/,
+    reread: (_page, section) => section.getByRole('button', { name: 'Refresh CLI status' }).click(),
+    notice: 'toast',
+    retriesWithRows: 1
+  },
+  agyAccounts: {
+    fixture: 'settings-failed-answers:agyAccounts',
+    calls: ['runtime.call:accounts.antigravityList'],
+    answered: 'home@example.test',
+    failed: 'Couldn’t load agy accounts',
+    retries: /^(Try again|Refresh accounts)$/,
+    reread: (_page, section) => section.getByRole('button', { name: 'Refresh accounts' }).click(),
+    notice: 'toast',
+    retriesWithRows: 1
+  },
+  botSkills: {
+    fixture: 'settings-failed-answers:botSkills',
+    calls: ['runtime.call:bots.skillProjects.scan'],
+    answered: 'website',
+    failed: 'Couldn’t load skills',
+    retries: /^Try again$/,
+    reread: revisit,
+    notice: 'toast',
+    retriesWithRows: 0
+  }
+}
+
+// Cleanup activity reads again only from its own Try again, which a failed first read offers.
+const FIRST_READS: Record<string, FirstRead> = {
+  cleanupActivity: {
+    fixture: 'settings-failed-answers:cleanupActivity',
+    calls: ['runtime.call:workspaceCleanup.report'],
+    answered: 'login-form',
+    failed: 'Couldn’t load activity',
+    retries: /^Try again$/
   }
 }
 
 test.use({ viewport: { width: 900, height: 1400 } })
 
-/** Holds every call to one `window.api` method until `refuse` fails them; later calls run for real. */
-async function refuseApi(page: Page, path: string) {
-  const handle = await page.evaluateHandle((apiPath) => {
-    const keys = apiPath.split('.')
-    const method = keys.pop() ?? ''
-    const owner = keys.reduce<object>((target, key) => Reflect.get(target, key), window.api)
-    const original: unknown = Reflect.get(owner, method)
-    if (typeof original !== 'function') {
-      throw new Error(`window.api.${apiPath} is not a method`)
-    }
+/** Holds every one of these calls until `refuse` fails them all at once; later calls run for real. */
+async function refuseApi(page: Page, calls: readonly string[]) {
+  const handle = await page.evaluateHandle((wanted) => {
     let refused = false
     const held: ((error: Error) => void)[] = []
-    Reflect.set(owner, method, (...args: unknown[]) =>
-      refused
-        ? Reflect.apply(original, owner, args)
-        : new Promise((_resolve, reject) => {
-            held.push(reject)
-          })
-    )
+    const byPath = new Map<string, Set<string> | null>()
+    for (const call of wanted) {
+      const [path, method] = call.split(':')
+      const methods = byPath.has(path) ? byPath.get(path) : new Set<string>()
+      byPath.set(path, method && methods ? methods.add(method) : null)
+    }
+    for (const [path, methods] of byPath) {
+      const keys = path.split('.')
+      const name = keys.pop() ?? ''
+      const owner = keys.reduce<object>((target, key) => Reflect.get(target, key), window.api)
+      const original: unknown = Reflect.get(owner, name)
+      if (typeof original !== 'function') {
+        throw new Error(`window.api.${path} is not a method`)
+      }
+      const holds = (args: unknown[]): boolean => {
+        const request: unknown = args[0]
+        const method =
+          typeof request === 'object' && request !== null ? Reflect.get(request, 'method') : null
+        return methods === null || methods.has(String(method))
+      }
+      Reflect.set(owner, name, (...args: unknown[]) =>
+        refused || !holds(args)
+          ? Reflect.apply(original, owner, args)
+          : new Promise((_resolve, reject) => {
+              held.push(reject)
+            })
+      )
+    }
     return {
       heldCalls: () => held.length,
       refuse: () => {
@@ -96,12 +210,14 @@ async function refuseApi(page: Page, path: string) {
         held.splice(0).forEach((reject) => reject(new Error('service busy')))
       }
     }
-  }, path)
+  }, calls)
   return {
     untilCalled: () =>
       expect
-        .poll(() => handle.evaluate((held) => held.heldCalls()), { message: `${path} is called` })
-        .toBeGreaterThan(0),
+        .poll(() => handle.evaluate((held) => held.heldCalls()), {
+          message: `${calls.join(', ')} is called`
+        })
+        .toBeGreaterThanOrEqual(calls.length),
     refuse: () => handle.evaluate((held) => held.refuse())
   }
 }
@@ -110,15 +226,19 @@ const ANCHORS = { page: '[data-page]', below: '[data-below]' }
 
 function sectionPage(
   page: Page,
-  { fixture, answered, failed, retries }: Section,
+  { fixture, answered, failed, retries }: FirstRead,
   theme: FixtureTheme
 ) {
   const toggle = page.locator('[data-open-page]')
   const section = page.locator('[data-page]')
   return {
     section,
-    answer: section.getByText(answered).first(),
-    failure: section.getByText(failed, { exact: true }),
+    answer: (typeof answered === 'string'
+      ? section.getByText(answered)
+      : answered(section)
+    ).first(),
+    // Two lists unknown at once say it in each one's place.
+    failure: section.getByText(failed, { exact: true }).first(),
     // Unseen controls keep their places but are no control to anyone, so only seen ones count.
     retries: section.getByRole('button', { name: retries }),
     launch: () => openDesktop(page, `settings/${fixture}`, theme),
@@ -127,7 +247,7 @@ function sectionPage(
   }
 }
 
-for (const [name, spec] of Object.entries(SECTIONS)) {
+for (const [name, spec] of Object.entries({ ...SECTIONS, ...FIRST_READS })) {
   for (const theme of FIXTURE_THEMES) {
     test(`${name} holds still when its first read fails in the ${theme} theme`, async ({
       page
@@ -144,10 +264,11 @@ for (const [name, spec] of Object.entries(SECTIONS)) {
           await page.evaluate(() => localStorage.clear())
           await launch()
         }
-        const held = await refuseApi(page, spec.call)
+        const held = await refuseApi(page, spec.calls)
         await open()
         await held.untilCalled()
-        await measureAsync(info, `${theme} ${name} ${visit} refused`, page, ANCHORS, held.refuse, {
+        const measure = spec.anyLength && visit === 'cold' ? measureGrowth : measureAsync
+        await measure(info, `${theme} ${name} ${visit} refused`, page, ANCHORS, held.refuse, {
           rendered: () => expect(failure).toBeVisible()
         })
         await expect(answer).toBeHidden()
@@ -155,7 +276,11 @@ for (const [name, spec] of Object.entries(SECTIONS)) {
         await expect(retries).toHaveAccessibleName('Try again')
       }
     })
+  }
+}
 
+for (const [name, spec] of Object.entries(SECTIONS)) {
+  for (const theme of FIXTURE_THEMES) {
     test(`${name} keeps its rows when a read again fails in the ${theme} theme`, async ({
       page
     }, info) => {
@@ -163,14 +288,16 @@ for (const [name, spec] of Object.entries(SECTIONS)) {
       await launch()
       await open()
       await expect(answer).toBeVisible()
-      const held = await refuseApi(page, spec.call)
+      const held = await refuseApi(page, spec.calls)
       await spec.reread(page, section)
       await held.untilCalled()
       if (spec.notice === 'toast') {
         // The toast floats over the page, so nothing on it moves.
         await measureAsync(info, `${theme} ${name} refused again`, page, ANCHORS, held.refuse, {
           rendered: () =>
-            expect(page.locator('[data-sonner-toast]').getByText(spec.failed)).toBeVisible()
+            expect(
+              page.locator('[data-sonner-toast]').getByText(spec.failedAgain ?? spec.failed)
+            ).toBeVisible()
         })
       } else {
         // The notice slides open above the rows instead of jumping them down at once; the fixtures reduce
@@ -281,7 +408,7 @@ for (const narrowest of [false, true]) {
   }, info) => {
     const section = page.locator('[data-page]')
     await openNoPhones(page, narrowest)
-    const held = await refuseApi(page, 'mobile.listDevices')
+    const held = await refuseApi(page, ['mobile.listDevices'])
     await page.locator('[data-open-page]').click()
     await held.untilCalled()
     await measureAsync(info, `paired phones refused${at}`, page, ANCHORS, held.refuse, {

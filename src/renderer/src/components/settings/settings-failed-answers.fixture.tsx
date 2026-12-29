@@ -5,10 +5,179 @@ import { Toaster } from '@/components/ui/sonner'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type { UiLanguage } from '../../../../shared/i18n/ui-language'
+import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
+import { getDefaultWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import type { WorkspaceCleanupReport } from '../../../../shared/workspace-cleanup/workspace-cleanup-run'
+import { AccountsPane } from './accounts/AccountsPane'
+import { AntigravityAccountsSection } from './accounts/providers/AntigravityAccountsSection'
+import { BotSkillsSection } from './bots/BotSkillsSection'
+import { CliSection } from './cli/install/CliSection'
+import { LOCAL_SETTINGS_HOST_SCOPE } from './host-scope/settings-host-scope'
+import { McpServersPane } from './mcp-servers/McpServersPane'
 import { MobilePairedDevicesSection } from './mobile/pairing/MobilePairedDevicesSection'
 import { useMobilePanePairedDevices } from './mobile/use-mobile-pane-paired-devices'
-import { FIXTURE_TIME, page, stubApi } from './settings-async-page-fixtures'
+import { stubAccountCalls, stubAccountsPage } from './settings-async-account-stubs'
+import { FIXTURE_TIME, page, stubApi, WithSettings } from './settings-async-page-fixtures'
+import {
+  skillsBot,
+  stubBotSkills,
+  stubInstalledCli,
+  stubMcpServers
+} from './settings-async-page-stubs'
 import { EphemeralVmsPane } from './virtual-machines/recipes/EphemeralVmsPane'
+import { WorkspaceCleanupSettingsPane } from './workspace-cleanup/WorkspaceCleanupSettingsPane'
+
+const LOCAL = { kind: 'local' } as const
+const HOST = { runtime: 'host' } as const
+
+/** A section on the late-loading page, with the toaster its failures may speak through. */
+function withToaster(
+  render: () => React.ReactNode,
+  setup: () => void,
+  store?: Parameters<typeof page>[2]
+) {
+  return page(
+    () => (
+      <>
+        {render()}
+        <Toaster />
+      </>
+    ),
+    setup,
+    store
+  )
+}
+
+// Each provider's list has an account only it shows, so either one failing can be told apart.
+export const providerAccounts = withToaster(
+  () => (
+    <WithSettings>
+      {(settings, updateSettings) => (
+        <AccountsPane
+          settings={settings}
+          updateSettings={updateSettings}
+          updateSettingsOrThrow={updateSettings}
+          hostScope={LOCAL_SETTINGS_HOST_SCOPE}
+        />
+      )}
+    </WithSettings>
+  ),
+  () => {
+    stubAccountsPage()
+    const { list } = window.api.codexAccounts
+    stubApi('codexAccounts', {
+      list: async () => {
+        const roster = await list()
+        return {
+          ...roster,
+          accounts: roster.accounts.map((account) => ({ ...account, email: 'ci@example.test' }))
+        }
+      }
+    })
+  }
+)
+
+// Spaced as Settings spaces the page's groups.
+export const mcpServers = withToaster(
+  () => (
+    <div className="flex flex-col gap-7">
+      <McpServersPane target={LOCAL} hostName="This computer" onOpenServer={() => {}} />
+    </div>
+  ),
+  stubMcpServers
+)
+
+export const agyAccounts = withToaster(
+  () => (
+    <AntigravityAccountsSection
+      owner={LOCAL}
+      accountSwitchingEnabled
+      reorderEnabled
+      target={HOST}
+      label="This computer"
+      ownerPlatform="darwin"
+    />
+  ),
+  stubAccountCalls
+)
+
+export const cli = withToaster(
+  () => (
+    <WithSettings>
+      {(settings) => <CliSection currentPlatform="darwin" settings={settings} />}
+    </WithSettings>
+  ),
+  stubInstalledCli
+)
+
+export const botSkills = withToaster(
+  () => <BotSkillsSection bot={skillsBot} onChange={() => {}} />,
+  stubBotSkills
+)
+
+const cleanupStartedAt = FIXTURE_TIME - 60 * 60 * 1000
+
+/** One hourly run that removed a merged workspace. */
+const cleanupReport: WorkspaceCleanupReport = {
+  running: false,
+  nextRunAt: FIXTURE_TIME,
+  runs: [
+    {
+      id: 'run-1',
+      trigger: 'hourly',
+      startedAt: cleanupStartedAt,
+      finishedAt: cleanupStartedAt + 4_000,
+      counts: { removed: 1, archived: 0, kept: 0, failed: 0 },
+      freedBytes: 412_000_000,
+      chatHistory: { deleted: 38, failed: 0, freedBytes: 214_000_000 },
+      rows: [
+        {
+          worktreeId: 'app::/home/fixture/workspaces/app/login-form',
+          repoId: 'app',
+          repoName: 'app',
+          displayName: 'login-form',
+          branch: 'login-form',
+          path: '/home/fixture/workspaces/app/login-form',
+          outcome: 'removed',
+          reason: 'merged',
+          prNumber: 12,
+          sizeBytes: 412_000_000
+        }
+      ]
+    }
+  ]
+}
+
+function CleanupPane(): React.JSX.Element {
+  const current = useAppStore((state) => state.settings)
+  return (
+    <WorkspaceCleanupSettingsPane
+      hostScope={LOCAL_SETTINGS_HOST_SCOPE}
+      settings={current}
+      updateSettings={(updates) =>
+        useAppStore.setState((state) => ({ settings: { ...state.settings!, ...updates } }))
+      }
+    />
+  )
+}
+
+export const cleanupActivity = withToaster(
+  () => <CleanupPane />,
+  () =>
+    stubApi('runtime', {
+      call: async ({ method }: { method: string }) => ({
+        id: 'fixture',
+        ok: true,
+        result: method === 'workspaceCleanup.report' ? cleanupReport : { evaluatedAt: 0, rows: [] }
+      })
+    }),
+  {
+    settings: {
+      ...getDefaultSettings('/home/fixture'),
+      workspaceCleanupPolicy: { ...getDefaultWorkspaceCleanupRules(), merged: { enabled: true } }
+    }
+  }
+)
 
 /** The event the spec sends for main's devices-changed push, which makes the phone list read again. */
 const DEVICES_CHANGED_EVENT = 'fixture-devices-changed'
