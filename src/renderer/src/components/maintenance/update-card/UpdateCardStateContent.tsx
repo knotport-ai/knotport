@@ -8,6 +8,7 @@ import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/rele
 import { UpdateErrorCardContent, type UpdateErrorCardModel } from './UpdateErrorCardContent'
 import { LinuxPackageInstallRecoveryCard } from './LinuxPackageInstallRecoveryCard'
 import { useTranslate } from '@/i18n/use-translate'
+import { isRestartWaitingForWork } from '@/app-shell/updates/public-update-restart'
 import { UpdateCheckFeedback } from './UpdateCheckFeedback'
 import {
   UpdateAvailableRichContent,
@@ -143,7 +144,7 @@ export function UpdateCardStateContent({
         requiredByTeam={status.requiredByTeam}
         requiredByKnotport={status.requiredByKnotport}
         automaticInstallHeld={status.automaticInstallHeld}
-        restartWhenIdle={status.restartWhenIdle}
+        restartWhenIdle={isRestartWaitingForWork(status)}
         onRestart={onInstallRetry}
         onRestartNow={status.requiredByTeam ? undefined : onRestartNow}
         onClose={onCollapse}

@@ -27,6 +27,7 @@ import {
   canRestartForUpdateNow,
   restartForUpdateNow
 } from '@/app-shell/updates/public-update-restart'
+import { useBackgroundInstallSupport } from '@/app-shell/updates/use-background-install-support'
 import { getUpdateStatusRowModel } from './update-status-row-model'
 import { useAppVersion } from './use-app-version'
 
@@ -42,6 +43,9 @@ export function GeneralUpdateSettingsSection({
   const localPlatform = window.api.platform?.get?.()
   const supportsBackgroundChecks =
     !publicDesktop || (localPlatform?.platform === 'darwin' && localPlatform.arch === 'arm64')
+  const installsInBackground = useBackgroundInstallSupport(
+    publicDesktop && supportsBackgroundChecks
+  )
   const manualUpdates = publicDesktop && updatesManuallyOnLinux(localPlatform?.platform)
   const updateStatus = useAppStore((s) => s.updateStatus)
   // Older hosts omit error versions; retain the target for accurate failure copy. Derived state,
@@ -64,7 +68,9 @@ export function GeneralUpdateSettingsSection({
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const appIcon = useAppStore((s) => s.settings?.appIcon)
   const isDark = useSettingsDarkTheme()
-  const automaticUpdateMode = useAppStore((s) => resolveAutomaticUpdateMode(s.settings))
+  const automaticUpdateMode = useAppStore((s) =>
+    resolveAutomaticUpdateMode(s.settings, installsInBackground !== false)
+  )
   const teamPolicy = useAppStore(
     (s) => getKnotportCloudTeamCapabilities(s.knotportProfileAuthStatus)?.teamPolicy
   )
@@ -165,16 +171,23 @@ export function GeneralUpdateSettingsSection({
             status={updateStatus}
             appVersion={appVersion}
             iconUrl={getBuiltInAppIconUrl(appIcon, isDark)}
+            installsWhenLeaving={publicDesktop}
             onDownload={handleDownload}
             onRestart={() => restartToUpdate(() => window.api.updater.quitAndInstall())}
             onRestartNow={
-              canRestartForUpdateNow() ? () => restartToUpdate(restartForUpdateNow) : undefined
+              canRestartForUpdateNow()
+                ? () => restartToUpdate(() => restartForUpdateNow(updateStatus))
+                : undefined
             }
           />
         )}
       </SearchableSetting>
       {!remoteWeb && supportsBackgroundChecks ? (
-        <AutomaticUpdatesSetting checkOnly={publicDesktop} appVersion={appVersion} />
+        <AutomaticUpdatesSetting
+          checkOnly={publicDesktop && installsInBackground === false}
+          installsInBackground={installsInBackground}
+          appVersion={appVersion}
+        />
       ) : null}
       {showUpdateDelay ? <UpdateDelaySetting /> : null}
       {!publicDesktop && channelSwitcherRevealed ? <ReleaseChannelSection /> : null}

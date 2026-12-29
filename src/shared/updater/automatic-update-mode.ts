@@ -17,29 +17,39 @@ function isAutomaticUpdateMode(value: unknown): value is AutomaticUpdateMode {
 
 export function normalizeAutomaticUpdateMode(
   mode: unknown,
-  legacyAutomaticUpdates?: boolean
+  legacyAutomaticUpdates?: boolean,
+  unsetMode: AutomaticUpdateMode = 'notify'
 ): AutomaticUpdateMode {
-  const explicitMode = isAutomaticUpdateMode(mode) ? mode : null
-  if (!explicitMode) {
-    return legacyAutomaticUpdates === true ? 'auto' : 'notify'
-  }
-  if (
-    typeof legacyAutomaticUpdates === 'boolean' &&
-    legacyAutomaticUpdates !== (explicitMode === 'auto')
-  ) {
-    // Older builds only write the legacy boolean, so disagreement means it was written later.
+  if (!isAutomaticUpdateMode(mode)) {
+    if (typeof legacyAutomaticUpdates !== 'boolean') {
+      return unsetMode
+    }
     return legacyAutomaticUpdates ? 'auto' : 'notify'
   }
-  return explicitMode
+  // Older builds only write the boolean. It can turn installing off, but it never outranks an
+  // explicit choice not to install.
+  return mode === 'auto' && legacyAutomaticUpdates === false ? 'notify' : mode
 }
 
+/**
+ * The saved choice, for both the updater and Settings. Someone who never chose gets updates
+ * installed for them only where `installsInBackground` says the running app may update itself.
+ */
 export function resolveAutomaticUpdateMode(
-  settings?: {
-    automaticUpdateMode?: unknown
-    automaticUpdates?: boolean
-  } | null
+  settings:
+    | {
+        automaticUpdateMode?: unknown
+        automaticUpdates?: boolean
+      }
+    | null
+    | undefined,
+  installsInBackground: boolean
 ): AutomaticUpdateMode {
-  return normalizeAutomaticUpdateMode(settings?.automaticUpdateMode, settings?.automaticUpdates)
+  return normalizeAutomaticUpdateMode(
+    settings?.automaticUpdateMode,
+    settings?.automaticUpdates,
+    installsInBackground ? 'auto' : 'notify'
+  )
 }
 
 export function automaticUpdateSettingsForMode(mode: AutomaticUpdateMode): {

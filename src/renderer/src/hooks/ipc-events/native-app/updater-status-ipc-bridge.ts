@@ -21,16 +21,8 @@ function applyUpdaterStatus(status: UpdateStatus): void {
   const { updateStatus: previous, setUpdateStatus } = useAppStore.getState()
   setUpdateStatus(status)
   const installing = unattendedInstall(status)
-  if (status.automaticDownload && status.state === 'downloading') {
-    if (!previous.automaticDownload || previous.state !== 'downloading') {
-      toast.info(
-        translate('updates.automatic.downloading', 'Downloading Knotport {{version}}…', {
-          version: status.version
-        }),
-        { id: AUTOMATIC_UPDATE_TOAST_ID }
-      )
-    }
-  } else if (installing) {
+  // Background downloads and their retries say nothing here: Settings shows them.
+  if (installing) {
     if (!unattendedInstall(previous)) {
       toast.loading(
         translate('updates.automatic.installing', 'Installing Knotport {{version}}…', {
@@ -49,7 +41,7 @@ function applyUpdaterStatus(status: UpdateStatus): void {
         }
       )
     }
-  } else if (previous.automaticDownload || unattendedInstall(previous)) {
+  } else if (unattendedInstall(previous)) {
     toast.dismiss(AUTOMATIC_UPDATE_TOAST_ID)
   }
 }

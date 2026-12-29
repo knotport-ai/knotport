@@ -71,6 +71,14 @@ class TestHostUpdater extends UpdaterRemoteStatus {
   protected deferPublicUpdateRestart(): void {
     throw new Error('Remote updates must not schedule a public desktop restart')
   }
+  protected isExitInstallHeld(): boolean {
+    return false
+  }
+  protected keepHeldExitOpen(): void {}
+  protected allowsBackgroundDownload(): boolean {
+    return false
+  }
+  protected startBackgroundDownload(): void {}
   protected downloadUpdate(): void {}
   protected quitAndInstall(): void {
     this.restarted = true

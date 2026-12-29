@@ -120,6 +120,7 @@ export function useStatusBarAttention(): StatusBarAttention {
   const remote = useRestartStoreSnapshots(useStableStores(runtimes.map((runtime) => runtime.store)))
 
   const updateStatus = useAppStore((state) => state.updateStatus)
+  const updateUserInitiatedCycle = useAppStore((state) => state.updateUserInitiatedCycle)
   const serverUpdates = useAppStore((state) => state.remoteServerUpdates)
   const serversRunning = useAppStore((state) => state.remoteServerUpdatesRunning)
   const wslPendingHostIds = useAppStore(
@@ -159,12 +160,20 @@ export function useStatusBarAttention(): StatusBarAttention {
   const notices = useMemo(
     () =>
       [
-        appUpdateNotice(updateStatus, t),
+        appUpdateNotice(updateStatus, t, updateUserInitiatedCycle),
         serverUpdatesNotice([...serverUpdates.values()], serversRunning, t),
         wslRuntimeUpdatesNotice(wslPendingHostIds, t),
         skillUpdateNotice(skillRun, t)
       ].filter((notice): notice is AttentionUpdateNotice => notice !== null),
-    [updateStatus, serverUpdates, serversRunning, wslPendingHostIds, skillRun, t]
+    [
+      updateStatus,
+      updateUserInitiatedCycle,
+      serverUpdates,
+      serversRunning,
+      wslPendingHostIds,
+      skillRun,
+      t
+    ]
   )
   const cliFact = useMemo(
     () => agentCliUpdatesFact(cliGroups.flatMap((group) => group.rows)),

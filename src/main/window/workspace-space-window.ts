@@ -11,6 +11,8 @@ import type { NativeSettingsProjection } from '../core-desktop/native-settings-p
 import type { UIZoomDirection } from '../../shared/app-lifecycle/windows/ui-zoom-level'
 import type { KeybindingOverrides } from '../../shared/keybindings/types'
 import { installCompanionWindowZoom, zoomCompanionWindow } from './companion-window-zoom'
+import { trackEditableWindow } from './renderer-relays/editable-window-saves'
+import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { sharedPreloadWindowArguments } from './shared-preload-window-arguments'
 
 let spaceWindow: BrowserWindow | null = null
@@ -72,6 +74,8 @@ export function createOrFocusWorkspaceSpaceWindow(
   })
   spaceWindow = window
   installPrivilegedWindowNavigationPolicy(window.webContents)
+  installNativeUnloadCoordinator(window)
+  trackEditableWindow(window, { holdsDocuments: false })
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
     callback(false)
   )

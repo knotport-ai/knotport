@@ -15,7 +15,12 @@ export function createUiUpdateActions(set: UISliceSet, get: UISliceGet): Partial
     updateStatus: { state: 'idle' },
     retainedUpdateTarget: null,
     setUpdateStatus: (status) => {
-      const { updateStatus: previousStatus, retainedUpdateTarget, updateUserInitiatedCycle } = get()
+      const {
+        updateStatus: previousStatus,
+        retainedUpdateTarget,
+        updateCardCollapsed,
+        updateUserInitiatedCycle
+      } = get()
       const update: Partial<
         Pick<
           UISlice,
@@ -31,7 +36,14 @@ export function createUiUpdateActions(set: UISliceSet, get: UISliceGet): Partial
       }
       if (status.state === 'checking') {
         update.updateUserInitiatedCycle = status.userInitiated === true
-      } else if (status.state === 'idle') {
+      } else if (
+        status.state === 'idle' ||
+        // A minimized background download that will retry later must not reopen its card then.
+        (status.state === 'available' &&
+          status.automaticDownload === true &&
+          previousStatus.state === 'downloading' &&
+          updateCardCollapsed)
+      ) {
         update.updateUserInitiatedCycle = false
       }
       if (status.state === 'available') {
@@ -58,12 +70,15 @@ export function createUiUpdateActions(set: UISliceSet, get: UISliceGet): Partial
         previousStatus.state === 'downloaded' &&
         Boolean(status.installing) !== Boolean(previousStatus.installing)
       if (status.state !== previousStatus.state || errorBecameActionable || installStateChanged) {
-        // Quiet check failures start collapsed so the status bar can still disclose them.
+        // Quiet check failures start collapsed so the status bar can still disclose them, and so
+        // does background work nobody just asked about. An install names itself in a toast instead.
         update.updateCardCollapsed =
           (status.automaticDownload === true &&
-            (status.state === 'downloading' ||
-              (status.state === 'downloaded' && status.installing === true) ||
-              (status.state === 'error' && status.retryAction !== 'install'))) ||
+            ((status.state === 'downloaded' && status.installing === true) ||
+              (!updateUserInitiatedCycle &&
+                (status.state === 'downloading' ||
+                  status.state === 'downloaded' ||
+                  (status.state === 'error' && status.retryAction !== 'install'))))) ||
           (status.state === 'error' &&
             !status.userInitiated &&
             !updateUserInitiatedCycle &&

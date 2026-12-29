@@ -18,6 +18,22 @@ export abstract class PublicDownloadOrigin extends PublicExitInstall {
     return this.cdnDownloadVersion === null && super.shouldHandleUpdaterErrorEvent()
   }
 
+  /** electron-updater downloads from the last manifest it read, whether or not that was accepted. */
+  protected isOfferVerified(): boolean {
+    const digest = this.publicMacRelease?.zip?.sha512
+    return digest !== undefined && digest === this.verifiedFeedDigest
+  }
+
+  /** A click waits for a fresh check when a newer release replaces the offer or its manifest was refused. */
+  protected queueDownloadBehindCheck(): boolean {
+    if (this.isOfferVerified()) {
+      return false
+    }
+    this.downloadAfterCheck = true
+    void this.checkPublicRelease(this.getTeamUpdatePolicy?.())
+    return true
+  }
+
   protected runUpdateDownload(version: string, onFailure: (error: unknown) => void): void {
     const release = this.publicMacRelease
     this.cdnDownloadVersion =
@@ -53,6 +69,8 @@ export abstract class PublicDownloadOrigin extends PublicExitInstall {
     this.publicMacRelease = github
     this.publicUpdateOrigins.recordCdnFailure('download')
     recordUpdaterLifecycle('public_download_moved_to_github', { version })
+    // The updater keeps whichever manifest it reads next, so nothing may download until it is accepted.
+    this.verifiedFeedDigest = null
     void (async () => {
       let problem: string | null
       try {
@@ -77,6 +95,7 @@ export abstract class PublicDownloadOrigin extends PublicExitInstall {
         onFailure(cdnError)
         return
       }
+      this.verifiedFeedDigest = github.zip?.sha512 ?? null
       this.runUpdateDownload(version, onFailure)
     })()
     return true

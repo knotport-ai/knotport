@@ -8,10 +8,12 @@ import type {
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
+import type { SavedWindows } from '../../window/renderer-relays/editable-window-saves'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import type { PrimaryEventSuppression, UpdateCheckVariant } from './updater-types'
 import type { TeamUpdateApproval, TeamUpdatePolicy } from '../releases/updater-release-policy'
 import type { PublicMacRelease } from '../releases/public-mac-release'
+import type { PendingPublicDownload, VerifiedPublicDownload } from './public-verified-download'
 import { PublicUpdateOrigins } from '../releases/public-update-origins'
 
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
@@ -46,7 +48,9 @@ export type UpdateInstallTrigger =
   | 'automatic'
   | 'team-policy'
   | 'public-update'
-  /** The user chose to restart without waiting for running work. */
+  /** Knotport is quitting or restarting anyway. Running work skips the install instead of waiting. */
+  | 'public-update-exit'
+  /** The user was told what stops and chose to restart without waiting for running work. */
   | 'public-update-now'
 
 export function isPendingTeamRestart(status: UpdateStatus): boolean {
@@ -84,11 +88,14 @@ export abstract class UpdaterState {
   protected automaticDownloadVersion: string | null = null
   protected getAutomaticUpdateMode: (() => AutomaticUpdateMode) | null = null
   protected getAutomaticUpdates: (() => boolean) | null = null
+  /** Stable build identity plus a Developer ID signature read from disk; false until both are known. */
+  protected signedStableBuild = false
   protected availableReleaseUrl: string | null = null
   protected publicMacRelease: PublicMacRelease | null = null
   /** CDN first, GitHub Releases whenever the CDN is off, failing or behind. */
   protected readonly publicUpdateOrigins = new PublicUpdateOrigins()
-  protected publicMacDownloadVerifiedVersion: string | null = null
+  protected pendingPublicDownload: PendingPublicDownload | null = null
+  protected verifiedPublicDownload: VerifiedPublicDownload | null = null
   /** Set for one install attempt; every abort clears it, so a later attempt waits for work again. */
   protected restartNowVersion: string | null = null
   protected pendingCheckFailureKey: string | null = null
@@ -99,7 +106,10 @@ export abstract class UpdaterState {
   protected macInstallerStagingVersion: string | null = null
   protected macDeferredStagingTimer: ReturnType<typeof setTimeout> | null = null
   protected quitAndInstallInProgress = false
-  protected cancelRendererInstallPreparation: (() => void) | null = null
+  /** Editable windows an install saved, with their input held until it ends. */
+  protected savedWindows: SavedWindows | null = null
+  /** Aborts when the install under way ends, so a step that outlives it cannot carry on. */
+  protected installEnd = new AbortController()
   protected updateInstallMode: UpdateInstallMode = 'interactive'
   protected lastInstallDeferralVersion = {
     download: null as string | null,

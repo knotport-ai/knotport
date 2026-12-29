@@ -24,5 +24,9 @@ export type UpdaterSetupOptions = {
   getAutomaticUpdateMode?: () => AutomaticUpdateMode
   getAutomaticUpdates?: () => boolean
   installMode?: UpdateInstallMode
+  /** The running app is a stable release with a verified Developer ID signature. */
+  signedStableBuild?: boolean
+  /** A quit or restart that waited for an update was called off, so the app stays open. */
+  onExitInstallAborted?: () => void
   onBeforeQuitFailure?: PreQuitCleanupFailureMode
 }

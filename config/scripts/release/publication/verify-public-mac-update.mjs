@@ -260,10 +260,12 @@ test('the local release config preserves staged packaging checks and requires no
 
 test('deferred restart coalesces requests, supports cancellation, and resumes when work ends', async () => {
   let busy = true
+  let pending = true
   let held = 0
   const ready = []
   const restart = new PublicUpdateRestart(
     () => busy,
+    () => pending,
     () => {
       held++
     },
@@ -284,6 +286,11 @@ test('deferred restart coalesces requests, supports cancellation, and resumes wh
     await sleep(10)
     assert.deepEqual(ready, [version])
     assert.deepEqual(await check(ready[0]), { kind: 'current' })
+    // The update is no longer ready, so work that ends must not restart the app any more.
+    restart.request(version)
+    pending = false
+    await sleep(10)
+    assert.deepEqual(ready, [version])
   } finally {
     restart.cancel()
   }

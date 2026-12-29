@@ -29,6 +29,7 @@ import {
   installMainWindowAgentStatusListeners
 } from './main-window-agent-status'
 import { mainProcessState as state } from '../main-process-state'
+import { recoverFromCancelledQuit } from '../quit/cancelled-quit'
 import {
   clearExpectedRendererReload,
   markExpectedRendererReload,
@@ -104,10 +105,7 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   }
   const window = createMainWindow(state.nativeSettings, {
     getIsQuitting: () => state.isQuitting,
-    onQuitAborted: () => {
-      state.isQuitting = false
-      clearExpectedRendererReload()
-    },
+    onQuitAborted: recoverFromCancelledQuit,
     onRendererProcessGone: (details, webContentsId, liveness) => {
       recordProcessGoneCrash(
         'renderer',

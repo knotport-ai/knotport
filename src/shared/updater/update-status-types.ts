@@ -14,7 +14,7 @@ export type ChangelogData = {
 }
 
 /** What restarting to install would stop on this computer. */
-export type UpdateRestartImpact = { chats: number }
+export type UpdateRestartImpact = { chats: number; terminals: number }
 
 export type UpdateCheckOptions = {
   includePrerelease?: boolean
@@ -87,6 +87,12 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
   | { phase: 'countdown'; countdownEndsAt: number }
 )
 
+/**
+ * One restart that waits for running work. Restart now names the wait it was offered for, so a late
+ * click cannot stop work that a newer wait for the same version holds back.
+ */
+export type UpdateRestartWait = { id: string; version: string }
+
 export type UpdateStatus = (
   | { state: 'idle' }
   | { state: 'checking'; userInitiated?: boolean }
@@ -134,8 +140,10 @@ export type UpdateStatus = (
       exitInstall?: 'quit' | 'restart'
       /** Automatic install waited because restarting would end live sessions; older clients render plain downloaded. */
       automaticInstallHeld?: true
-      /** User requested install and relaunch once active work stops. */
+      /** User requested install and relaunch once active work stops; running work holds it now. */
       restartWhenIdle?: true
+      /** Names that wait, and always comes with it; see `UpdateRestartWait`. */
+      restartWaitId?: string
       teamRestart?: TeamUpdateRestart
     }
   | {

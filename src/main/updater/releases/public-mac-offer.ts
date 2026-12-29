@@ -1,8 +1,17 @@
 import type { UpdateInfo } from 'electron-updater'
 import { readManifestDaemonProtocolVersion } from '../../../shared/updater/daemon-protocol-downgrade'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
+import type { DelayedUpdate, UpdateStatus } from '../../../shared/updater/update-status-types'
+import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { publicMacManifestProblem, type PublicMacRelease } from './public-mac-release'
 import { updateInfoDaemonProtocolError } from './updater-daemon-protocol-hold'
+
+/** A background look behind an offer that stays on screen. */
+export type OfferRefresh = {
+  offer: Extract<UpdateStatus, { state: 'available' }>
+  /** The feed now points at a newer release, so the offered one can no longer be downloaded. */
+  feedMoved: boolean
+}
 
 export const PUBLIC_LOOKUP_FAILURE_COPY = {
   'no-stable': 'GitHub has no published stable Knotport release to check.',
@@ -43,7 +52,60 @@ export function publicMacInstallProblem(
   return offered ? null : 'manifest-withheld'
 }
 
-export function publicMacOffer(release: PublicMacRelease, canInstall: boolean): UpdateStatus {
+/** The release still held back by the update delay, or null once it may be offered. */
+export function publicReleaseDelay(
+  release: PublicMacRelease,
+  delayDays: number
+): DelayedUpdate | 'unverifiable' | null {
+  if (delayDays <= 0) {
+    return null
+  }
+  const availableAt = release.releasedAt + updateDelayDaysToMs(delayDays)
+  if (!Number.isFinite(availableAt)) {
+    return 'unverifiable'
+  }
+  if (availableAt <= Date.now()) {
+    return null
+  }
+  return {
+    version: release.version,
+    delayDays,
+    releasedAt: new Date(release.releasedAt).toISOString(),
+    availableAt: new Date(availableAt).toISOString()
+  }
+}
+
+/** Keeps what the verified manifest said about the archive for the checks that run before installing. */
+export function withVerifiedManifest(
+  release: PublicMacRelease,
+  info: UpdateInfo | undefined
+): PublicMacRelease {
+  const sha512 = info?.files[0]?.sha512
+  return {
+    ...release,
+    zip: release.zip && { ...release.zip, ...(sha512 ? { sha512 } : {}) },
+    daemonProtocolVersion: (info && readManifestDaemonProtocolVersion(info)) ?? undefined
+  }
+}
+
+export function recordUnavailableRelease(
+  version: string,
+  reason: string,
+  check: { retry: boolean; manual: boolean }
+): void {
+  recordUpdaterLifecycle(
+    'public_update_unavailable',
+    { version, reason, ...check },
+    { level: 'warn' }
+  )
+}
+
+/** A quiet offer is one that updates handle by themselves, so it never raises the update card. */
+export function publicMacOffer(
+  release: PublicMacRelease,
+  canInstall: boolean,
+  quiet = false
+): UpdateStatus {
   return {
     state: 'available',
     version: release.version,
@@ -58,6 +120,7 @@ export function publicMacOffer(release: PublicMacRelease, canInstall: boolean): 
           releasesBehind: null
         }
       : null,
-    publicRelease: { installerUrl: release.installerUrl, canInstall }
+    publicRelease: { installerUrl: release.installerUrl, canInstall },
+    ...(quiet ? { automaticDownload: true } : {})
   }
 }

@@ -24,16 +24,21 @@ export type AttentionUpdateNotice = Readonly<{
 
 const ICON = 'size-3.5 shrink-0'
 
-/** The app update card's states the status bar has always surfaced: downloading, ready, failed. */
+/** The app update card's states the status bar has always surfaced: downloading, ready, failed.
+ *  A background download shows only once someone checked for updates themselves. */
 export function appUpdateNotice(
   status: AppState['updateStatus'],
-  t: Translate
+  t: Translate,
+  userInitiatedCycle = false
 ): AttentionUpdateNotice | null {
   if (status.state !== 'downloading' && status.state !== 'downloaded' && status.state !== 'error') {
     return null
   }
   // A pending release means no update exists yet, the same as 'not-available'.
   if (status.state === 'error' && status.messageCode === 'releaseNotReady') {
+    return null
+  }
+  if (status.state === 'downloading' && status.automaticDownload && !userInitiatedCycle) {
     return null
   }
   const name = t('statusBar.attention.knotport', 'Knotport')

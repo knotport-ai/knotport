@@ -2231,8 +2231,16 @@
     },
     "automaticUpdates": {
       "title": "Automatische Updates",
-      "description": "Bei unterstützten Desktop-Installationen lädt Knotport verfügbare Updates bei der regulären Prüfung herunter und startet zur Installation automatisch neu.",
-      "saveFailed": "Die Einstellung für automatische Updates konnte nicht gespeichert werden."
+      "description": "Wähle, ob Knotport nicht nach Updates sucht, sie im Hintergrund sucht oder passende Updates automatisch installiert.",
+      "saveFailed": "Die Einstellung für automatische Updates konnte nicht gespeichert werden.",
+      "modeOff": "Aus",
+      "modeOffDescription": "Keine Suche im Hintergrund. Du kannst jederzeit manuell suchen.",
+      "modeNotify": "Suchen",
+      "modeNotifyDescription": "Sucht im Hintergrund und benachrichtigt dich, wenn ein Update bereit ist.",
+      "modeAuto": "Installieren",
+      "modeAutoDescription": "Lädt Updates im Hintergrund herunter und installiert sie, wenn du Knotport beendest oder neu startest.",
+      "teamDisabled": "Von deinem Team deaktiviert",
+      "teamRequired": "Von deinem Team vorgeschrieben"
     },
     "cloudConsole": {
       "manageInBrowser": "Im Browser verwalten",
@@ -2485,7 +2493,8 @@
         "copyDetails": "Details kopieren",
         "copied": "Kopiert",
         "copyFailed": "Details konnten nicht kopiert werden.",
-        "downloadingPercent": "Lädt {{percent}}"
+        "downloadingPercent": "Lädt {{percent}}",
+        "readyInstallsWhenLeaving": "{{version}} bereit. Wird beim Beenden oder Neustart automatisch installiert"
       },
       "action": {
         "checkHeldNow": "Jetzt nach {{version}} suchen. Deine Verzögerungseinstellung bleibt gleich.",
@@ -25743,7 +25752,6 @@
       "macStagingTimeout": "macOS bereitet das Update noch vor. Falls es dabei bleibt, beende Knotport und öffne es erneut."
     },
     "automatic": {
-      "downloading": "Knotport {{version}} wird heruntergeladen…",
       "installing": "Knotport {{version}} wird installiert…",
       "restarting": "Knotport wird automatisch neu gestartet."
     },
@@ -25765,15 +25773,19 @@
     "remoteUpdateBusy": "Dieser Server wird bereits aktualisiert. Prüfe erneut, sobald der Vorgang abgeschlossen ist.",
     "publicMac": {
       "cancelRestart": "Neustart abbrechen",
-      "restartWhenIdle": "Knotport wird neu gestartet, sobald die laufende Arbeit abgeschlossen ist."
+      "restartWhenIdle": "Knotport wird neu gestartet, sobald die laufende Arbeit abgeschlossen ist.",
+      "restartToUpdate": "Zum Aktualisieren neu starten"
     },
     "rail": {
+      "installsWhenLeaving": "Wird beim Beenden oder Neustart automatisch installiert.",
       "ready": "Knotport {{version}} ist bereit.",
       "title": "Neu starten, um das Update abzuschließen"
     },
     "restartImpact": {
       "chats_one": "{{count}} Chat wird beendet.",
-      "chats_other": "{{count}} Chats werden beendet."
+      "chats_other": "{{count}} Chats werden beendet.",
+      "terminals_one": "{{count}} Terminal wird geschlossen.",
+      "terminals_other": "{{count}} Terminals werden geschlossen."
     }
   },
   "workspaceSpace": {

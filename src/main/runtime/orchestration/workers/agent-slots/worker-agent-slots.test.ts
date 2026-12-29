@@ -13,13 +13,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
 })
-function pool(host = 4, account = 3) {
+function pool(host = 4, account = 3, held: () => boolean = () => false) {
   const open = new Map<string, OpenAgentWorker>()
   const read = vi.fn(async () => [...open.values()])
   const slots = new WorkerAgentSlots({
     openWorkers: read,
     hostCap: () => host,
     cap: () => account,
+    held,
     setTimer: (run, ms) => {
       const timer = setTimeout(run, ms)
       return { cancel: () => clearTimeout(timer) }
@@ -56,6 +57,19 @@ it('counts prior workers and reserves racing starts in account order', async () 
   await end('first')
   await Promise.all(waiting)
   expect(slots.queueDepth).toBe(0)
+})
+
+it('keeps starts queued while an update may exit, then admits them', async () => {
+  let held = true
+  const { start, slots, admitted } = pool(1, 3, () => held)
+  const parent = start('parent', 'a')
+  await vi.advanceTimersByTimeAsync(WORKER_AGENT_SLOT_POLL_MS * 3)
+  expect(admitted).toEqual([])
+  expect(slots.queueDepth).toBe(1)
+  held = false
+  await vi.advanceTimersByTimeAsync(WORKER_AGENT_SLOT_POLL_MS)
+  await parent
+  expect(admitted).toEqual(['parent'])
 })
 
 it.each([

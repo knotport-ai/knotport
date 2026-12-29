@@ -7,6 +7,7 @@ import {
   hasInProcessTerminalSessions
 } from '../../ipc/pty/provider/kill-all'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { workerStartsInFlight } from '../../runtime/rpc/methods/orchestration/worker/start/readiness/worker-start-waits'
 import {
   hasPlainSshTerminalSessions,
   plainSshTerminalTargetIds
@@ -26,6 +27,8 @@ export type PublicRestartBlockers = {
   inProcessTerminals: number
   sshTerminals: number
   workingChats: number
+  /** Workers the terminal daemon keeps only once they are ready. */
+  startingWorkers: number
 }
 
 /** Work a public update restart would cut off. Agents the terminal daemon keeps and shells idle at
@@ -61,7 +64,8 @@ export function readPublicRestartBlockers(
         return false
       }
       return reads?.agentStarting(sessionId) || isChatWorking(row, now)
-    }).length
+    }).length,
+    startingWorkers: workerStartsInFlight()
   }
 }
 

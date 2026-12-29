@@ -12,6 +12,7 @@ import type {
   LinuxPackageInstallInstructions,
   LinuxPackageInstallRecovery
 } from '../../../shared/updater/update-status-types'
+import type { LinuxPackageType } from './linux-update-package-type'
 import { UpdaterInstallSupport } from '../lifecycle/updater-install-support'
 import {
   updaterCodedMessage,
@@ -148,5 +149,37 @@ export abstract class UpdaterPackageRecovery extends UpdaterInstallSupport {
     } catch {
       this.failLinuxPackageRecovery(recovery, artifact, 'read-failed')
     }
+  }
+
+  /** System packages are installed by hand, and an unreadable marker may hide one. */
+  protected refuseLinuxPackageInstall(
+    linuxPackageType: LinuxPackageType,
+    pendingVersion: string
+  ): boolean {
+    if (linuxPackageType === 'deb' || linuxPackageType === 'rpm') {
+      recordUpdaterLifecycle('linux_package_manual_install_required', {
+        packageType: linuxPackageType,
+        version: pendingVersion || null
+      })
+      // The preload prepares renderer state before invoking; explicitly release it when main refuses.
+      this.sendToMainWindow('updater:quitAndInstallAborted')
+      return true
+    }
+    if (linuxPackageType === 'unusable') {
+      recordUpdaterLifecycle(
+        'linux_package_marker_unusable',
+        { version: pendingVersion || null },
+        { level: 'warn', message: 'Linux package marker is unusable; native install blocked' }
+      )
+      // The preload prepares renderer state before invoking; release it when the marker is unknown.
+      this.sendToMainWindow('updater:quitAndInstallAborted')
+      this.sendInstallFailureStatus({
+        state: 'error',
+        ...updaterCodedMessage('linuxPackageMarkerUnusable'),
+        ...(pendingVersion ? { version: pendingVersion } : {})
+      })
+      return true
+    }
+    return false
   }
 }

@@ -10,8 +10,9 @@ export const updaterApi = {
   check: (options) => ipcRenderer.invoke('updater:check', options),
   download: () => ipcRenderer.invoke('updater:download'),
   // Main saves the editor state for public updates, so no checkpoint runs here.
-  restartNow: () => ipcRenderer.invoke('updater:restartNow'),
+  restartNow: (wait) => ipcRenderer.invoke('updater:restartNow', wait),
   getRestartImpact: () => ipcRenderer.invoke('updater:getRestartImpact'),
+  supportsBackgroundInstall: () => ipcRenderer.invoke('updater:supportsBackgroundInstall'),
   cancelPublicUpdateRestart: () => ipcRenderer.invoke('updater:cancelPublicUpdateRestart'),
   dismissNudge: () => ipcRenderer.invoke('updater:dismissNudge'),
   dismissAvailableUpdate: () => ipcRenderer.invoke('updater:dismissAvailableUpdate'),

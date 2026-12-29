@@ -3,7 +3,8 @@ import type { IpcMainInvokeEvent } from 'electron'
 import type {
   ReleaseBuildListResult,
   UpdateCheckOptions,
-  UpdateRestartImpact
+  UpdateRestartImpact,
+  UpdateRestartWait
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
 import { isTrustedUIRenderer, isTrustedUIRendererMainFrame } from '../../ipc/ui'
@@ -22,6 +23,7 @@ const UPDATER_IPC_CHANNELS = [
   'updater:quitAndInstall',
   'updater:restartNow',
   'updater:getRestartImpact',
+  'updater:supportsBackgroundInstall',
   'updater:cancelPublicUpdateRestart',
   'updater:dismissNudge',
   'updater:dismissAvailableUpdate',
@@ -53,15 +55,24 @@ export function registerUpdaterHandlers(): void {
     const updater = await loadUpdaterService()
     updater.quitAndInstall()
   })
-  ipcMain.handle('updater:restartNow', async (event) => {
+  ipcMain.handle('updater:restartNow', async (event, wait?: UpdateRestartWait) => {
     assertPublicUpdateSender(event)
     const updater = await loadUpdaterService()
-    updater.restartNow()
+    updater.restartNow(wait)
   })
-  // Count only: the restart card names no chat.
+  // Counts only: the restart card names no chat or host.
   ipcMain.handle('updater:getRestartImpact', (event): UpdateRestartImpact => {
     assertPublicUpdateSender(event)
-    return { chats: readUpdateRestartImpact().chats.length }
+    const { chats, terminalPtyIds, plainSshTerminals } = readUpdateRestartImpact()
+    return {
+      chats: chats.length,
+      terminals: terminalPtyIds.length + (plainSshTerminals?.length ?? 0)
+    }
+  })
+  ipcMain.handle('updater:supportsBackgroundInstall', async (event) => {
+    assertPublicUpdateSender(event)
+    await ensureAutoUpdaterConfigured()
+    return (await loadUpdaterService()).supportsBackgroundInstall()
   })
   ipcMain.handle('updater:cancelPublicUpdateRestart', async (event) => {
     assertPublicUpdateSender(event)

@@ -7,6 +7,7 @@ import type { KnotportRuntimeService } from '../../../knotport-runtime'
 import { orchestrationReader } from '../../db/reader-worker/orchestration-reader-client'
 import { ResourceTelemetryClient } from '../../../../native-backend/resource-telemetry'
 import { getCanonicalUserDataPath } from '../../../../persistence/loading-store/user-data-path'
+import { isWorkIntakeHeld } from '../../../../startup/quit/work-intake-hold'
 import { ConcurrencyGovernor, hostSlotBounds } from '../../scheduler/concurrency-governor'
 import { admissionCards } from '../../scheduler/admission-cards'
 import { workerPoolLifetime, workerPoolStopped, PoolClosed } from './worker-pool-lifetime'
@@ -30,6 +31,7 @@ function createPool(runtime: SlotRuntime) {
     openWorkers: () => orchestrationReader().read(db, 'workerOccupancy', admissionCards(db)),
     cap: accountCap,
     hostCap: () => governor.state.effectiveLimit,
+    held: isWorkIntakeHeld,
     setTimer: (run, delayMs) => {
       const timer = setTimeout(run, delayMs)
       timer.unref?.()

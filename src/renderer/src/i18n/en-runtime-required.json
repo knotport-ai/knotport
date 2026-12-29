@@ -4789,7 +4789,9 @@
     },
     "restartImpact": {
       "chats_one": "{{count}} chat will stop.",
-      "chats_other": "{{count}} chats will stop."
+      "chats_other": "{{count}} chats will stop.",
+      "terminals_one": "{{count}} terminal will close.",
+      "terminals_other": "{{count}} terminals will close."
     }
   },
   "workspace": {

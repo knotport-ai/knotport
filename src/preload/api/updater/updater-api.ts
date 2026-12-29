@@ -3,6 +3,7 @@ import type {
   ReleaseBuildListResult,
   UpdateCheckOptions,
   UpdateRestartImpact,
+  UpdateRestartWait,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -13,10 +14,12 @@ export type UpdaterApi = {
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
   quitAndInstall: () => Promise<void>
-  /** Desktop-only. Restarts for a downloaded public update without waiting for running work. */
-  restartNow?: () => Promise<void>
+  /** Desktop-only. Ends that wait for running work and restarts for a downloaded public update. */
+  restartNow?: (wait: UpdateRestartWait) => Promise<void>
   /** Desktop-only. What restarting now would stop. */
   getRestartImpact?: () => Promise<UpdateRestartImpact>
+  /** Desktop-only. Whether this app may download and install updates by itself. */
+  supportsBackgroundInstall?: () => Promise<boolean>
   cancelPublicUpdateRestart?: () => Promise<void>
   dismissNudge: () => Promise<void>
   dismissAvailableUpdate: () => Promise<void>

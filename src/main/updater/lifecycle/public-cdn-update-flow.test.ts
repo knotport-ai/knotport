@@ -36,7 +36,7 @@ vi.mock('../mac-install/shipit-leftover-recovery', () => ({
   prepareThisProcessShipItStaging: () => null
 }))
 vi.mock('../linux-package/linux-update-package-type', () => ({
-  getLinuxPackageType: () => null,
+  getLinuxPackageType: () => 'non-root',
   getLinuxRootPackageType: () => null,
   isExternallyManagedLinuxInstall: () => false
 }))
@@ -45,8 +45,11 @@ vi.mock('./automatic-install-blocking-work', () => ({
   hasAutomaticInstallBlockingWork: () => false
 }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
-vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
-  prepareRendererForUpdate: async () => () => {}
+vi.mock('../../window/renderer-relays/editable-window-saves', () => ({
+  saveEditableWindowsForUpdate: async () => ({
+    outcome: 'saved',
+    windows: { covered: () => true, release: () => {} }
+  })
 }))
 vi.mock('./serve-supervisor-install-park', () => ({
   commitServeSupervisorPark: async () => {},
@@ -69,6 +72,16 @@ const info = {
   path: ZIP,
   sha512: SHA512,
   vendor: { daemonProtocolVersion: PROTOCOL_VERSION }
+}
+
+const OTHER_SHA512 = `${'B'.repeat(85)}Q==`
+const OTHER_ARCHIVE = {
+  updateInfo: {
+    ...info,
+    files: [{ ...info.files[0], sha512: OTHER_SHA512 }],
+    sha512: OTHER_SHA512
+  },
+  isUpdateAvailable: true
 }
 
 function githubRelease(): Response {
@@ -111,6 +124,14 @@ class WatchedUpdaterSetup extends UpdaterSetup {
 }
 
 const feedUrls = (): string[] => autoUpdater.setFeedURL.mock.calls.map(([options]) => options.url)
+
+/** Fails the way electron-updater does: the event first, then the rejected download. */
+function failDownload(message: string): void {
+  autoUpdater.downloadUpdate.mockImplementationOnce(async () => {
+    autoUpdater.emit('error', new Error(message))
+    throw new Error(message)
+  })
+}
 
 async function offer(updater: UpdaterSetup): Promise<void> {
   updater.checkForUpdatesFromMenu()
@@ -211,14 +232,28 @@ describe('public Mac updates through the CDN', () => {
       autoUpdater.emit('error', new Error('HTTP 502 from the CDN'))
       throw new Error('HTTP 502 from the CDN')
     })
-    autoUpdater.checkForUpdates.mockResolvedValue({
-      updateInfo: { ...info, files: [{ ...info.files[0], sha512: `${'B'.repeat(85)}Q==` }] },
-      isUpdateAvailable: true
-    })
+    autoUpdater.checkForUpdates.mockResolvedValue(OTHER_ARCHIVE)
     updater.downloadUpdate()
     await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('error'))
     expect(updater.getUpdateStatus()).toMatchObject({ message: 'HTTP 502 from the CDN' })
     expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks again before a retry when GitHub offered another archive', async () => {
+    serve(() => new Response(stringify(info)))
+    await offer(updater)
+    failDownload('HTTP 502 from the CDN')
+    autoUpdater.checkForUpdates.mockResolvedValue(OTHER_ARCHIVE)
+    updater.downloadUpdate()
+    await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('error'))
+    autoUpdater.downloadUpdate.mockResolvedValue([])
+    const checks = autoUpdater.checkForUpdates.mock.calls.length
+    updater.downloadUpdate()
+    // electron-updater still holds the refused manifest and would fetch its archive.
+    expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2))
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(checks + 1)
+    expect(updater.getUpdateStatus().state).toBe('downloading')
   })
 
   it('reports a failed GitHub download once, without trying another origin', async () => {
@@ -232,5 +267,101 @@ describe('public Mac updates through the CDN', () => {
     await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('error'))
     expect(feedUrls()).toEqual([GITHUB_FEED])
     expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  describe('in the background', () => {
+    const timers: ReturnType<typeof setTimeout>[] = []
+
+    beforeEach(() => {
+      const start = globalThis.setTimeout
+      // The routine checks a background updater arms must not outlive the test.
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: callers use only the plain callback form, not util.promisify.
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
+        run: () => void,
+        ms?: number,
+        ...args: []
+      ) => {
+        const timer = start(run, ms, ...args)
+        timers.push(timer)
+        return timer
+      }) as typeof setTimeout)
+      autoUpdater.removeAllListeners()
+      updater = new WatchedUpdaterSetup()
+    })
+
+    afterEach(() => {
+      timers.splice(0).forEach((timer) => clearTimeout(timer))
+    })
+
+    function startAutomatic(mode: () => 'auto' | 'off' = () => 'auto'): void {
+      updater.setupAutoUpdater(null, {
+        getAutomaticUpdateMode: mode,
+        signedStableBuild: true
+      })
+    }
+
+    it('moves a failed CDN download to GitHub once and stays ready without a restart', async () => {
+      serve(() => new Response(stringify(info)))
+      failDownload('net::ERR_CONNECTION_RESET')
+      autoUpdater.downloadUpdate.mockImplementationOnce(async () => {
+        autoUpdater.emit('update-downloaded', { ...info, downloadedFile: '/fixture/update.zip' })
+        return []
+      })
+      startAutomatic()
+      await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('downloaded'))
+      expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2)
+      expect(feedUrls()).toEqual([CDN, GITHUB_FEED])
+      expect(statuses).not.toContain('error')
+      expect(updater.getUpdateStatus()).toEqual({
+        state: 'downloaded',
+        version: '0.1.11',
+        automaticDownload: true
+      })
+      expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+    })
+
+    it('never downloads from a refused GitHub manifest, even after updates turn off and on', async () => {
+      let mode: 'auto' | 'off' = 'auto'
+      serve(() => new Response(stringify(info)))
+      autoUpdater.checkForUpdates
+        .mockResolvedValueOnce({ updateInfo: info, isUpdateAvailable: true })
+        .mockResolvedValue(OTHER_ARCHIVE)
+      failDownload('net::ERR_CONNECTION_RESET')
+      autoUpdater.downloadUpdate.mockResolvedValue([])
+      startAutomatic(() => mode)
+      await vi.waitFor(() => expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(2))
+      await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('available'))
+      expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1)
+      for (mode of ['off', 'auto'] as const) {
+        updater.applyAutomaticUpdatesSetting()
+      }
+      expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2))
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(3)
+    })
+
+    it('returns to a quiet offer when both origins fail', async () => {
+      serve(() => new Response(stringify(info)))
+      failDownload('net::ERR_CONNECTION_RESET')
+      failDownload('net::ERR_INTERNET_DISCONNECTED')
+      startAutomatic()
+      await vi.waitFor(() => expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2))
+      await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('available'))
+      expect(updater.getUpdateStatus()).toMatchObject({ automaticDownload: true })
+      expect(statuses).not.toContain('error')
+    })
+
+    it('reports an archive that fails its checksum on both origins', async () => {
+      serve(() => new Response(stringify(info)))
+      failDownload('sha512 checksum mismatch, expected A, got B')
+      failDownload('sha512 checksum mismatch, expected A, got B')
+      startAutomatic()
+      await vi.waitFor(() => expect(updater.getUpdateStatus().state).toBe('error'))
+      expect(updater.getUpdateStatus()).toMatchObject({
+        automaticDownload: true,
+        failurePhase: 'download'
+      })
+      expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(2)
+    })
   })
 })

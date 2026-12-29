@@ -1,6 +1,6 @@
 import { installFailureMessage } from './updater-install-failure'
 import { hasAutomaticInstallBlockingWork } from './automatic-install-blocking-work'
-import { prepareRendererForUpdate } from '../../window/renderer-relays/native-unload-coordinator'
+import { saveEditableWindowsForUpdate } from '../../window/renderer-relays/editable-window-saves'
 import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { app } from 'electron'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -109,9 +109,15 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
       return true
     }
 
+    const leaving = this.isExitInstallHeld()
     this.resetQuitForUpdateState()
     this.sendToMainWindow('updater:quitAndInstallAborted')
     if (!wslHold) {
+      if (leaving) {
+        // The quit or restart goes on without the update, which stays ready for the next one.
+        this.sendStatus({ state: 'downloaded', version }, { force: true })
+        return false
+      }
       if (publicUpdate) {
         this.deferPublicUpdateRestart(version)
         return false
@@ -136,26 +142,59 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
 
   protected abstract hasPublicRestartBlockers(): boolean
   protected abstract deferPublicUpdateRestart(version: string): void
+  /** A quit or restart is waiting for this install and goes on without it when it cannot run. */
+  protected abstract isExitInstallHeld(): boolean
+  /** Unsaved work or a Cancel keeps the app open instead of letting that quit or restart go on. */
+  protected abstract keepHeldExitOpen(reason: 'cancelled' | 'save-failed'): void
 
   protected abstract isRequiredTeamUpdate(version: string): boolean
 
-  protected async prepareRendererForInstall(version: string): Promise<boolean> {
-    const window = this.getMainWindow()
-    if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
-      this.cancelRendererInstallPreparation = await prepareRendererForUpdate(window.webContents)
-      if (!this.cancelRendererInstallPreparation) {
-        this.resetQuitForUpdateState()
-        this.sendInstallFailureStatus({
-          state: 'error',
-          version,
-          retryAction: 'install',
-          ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
-          ...updaterCodedMessage('automaticInstallCheckpointFailed')
-        })
-        return false
-      }
+  /** Saves every editable window, not just the main one. */
+  protected async prepareWindowsForInstall(version: string): Promise<boolean> {
+    const ended = this.installEnd.signal
+    const result = await saveEditableWindowsForUpdate(
+      this.updateInstallMode === 'interactive',
+      ended
+    )
+    if (ended.aborted) {
+      return false
     }
+    if (result.outcome === 'saved') {
+      this.savedWindows = result.windows
+      return true
+    }
+    recordUpdaterLifecycle('install_windows_not_saved', { version, outcome: result.outcome })
+    // A window that cannot answer meets the ordinary quit, which bounds it and keeps its prompts.
+    const leaving = result.outcome === 'unknown' && this.isExitInstallHeld()
+    if (!leaving) {
+      this.keepHeldExitOpen('save-failed')
+    }
+    this.resetQuitForUpdateState()
+    if (leaving) {
+      this.sendStatus({ state: 'downloaded', version }, { force: true })
+      return false
+    }
+    this.sendInstallFailureStatus({
+      state: 'error',
+      version,
+      retryAction: 'install',
+      ...(this.canInstallOnNormalQuit(version) ? { installOnQuit: true } : {}),
+      ...updaterCodedMessage('automaticInstallCheckpointFailed')
+    })
+    return false
+  }
+
+  /** Fixes the bytes that will install, once every window is saved. Returns false after giving up. */
+  protected async pinInstallArchive(_version: string): Promise<boolean> {
     return true
+  }
+
+  /**
+   * Runs once every check has passed; the checks are read again before the native handoff. The
+   * result takes this attempt's record back, whatever changed while it was being written.
+   */
+  protected async recordInstallHandoff(_version: string): Promise<() => Promise<void>> {
+    return async () => {}
   }
 
   protected cancelAutomaticInstall(version: string): void {
@@ -165,10 +204,16 @@ export abstract class UpdaterInstallSupport extends UpdaterTeamReleasePolicy {
 
   protected resetQuitForUpdateState(): void {
     if (this.quitAndInstallNativeInvoked) {
-      this.publicMacDownloadVerifiedVersion = null
+      this.verifiedPublicDownload = null
     }
-    this.cancelRendererInstallPreparation?.()
-    this.cancelRendererInstallPreparation = null
+    this.installEnd.abort()
+    this.installEnd = new AbortController()
+    if (this.pendingQuitAndInstallTimer) {
+      clearTimeout(this.pendingQuitAndInstallTimer)
+      this.pendingQuitAndInstallTimer = null
+    }
+    this.savedWindows?.release()
+    this.savedWindows = null
     this.restartNowVersion = null
     this.quitAndInstallInProgress = false
     this.quittingForUpdate = false

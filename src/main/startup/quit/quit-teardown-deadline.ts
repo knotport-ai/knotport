@@ -7,6 +7,8 @@ export const UPDATE_QUIT_WORKER_STORE_DEADLINE_MS = 4_000
 export const WINDOWS_UPDATE_QUIT_TEARDOWN_DEADLINE_MS = 4_000
 export const WINDOWS_UPDATE_WORKER_STORE_DEADLINE_MS = 2_000
 export const UPDATE_QUIT_DIAGNOSTICS_DEADLINE_MS = 1_000
+// A small file write, which a stuck disk must not turn into a stuck quit.
+export const REOPEN_DEADLINE_MS = 1_000
 
 export function quitTeardownDeadlineMs(
   updateQuit: boolean,

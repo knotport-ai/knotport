@@ -30871,6 +30871,7 @@
         "latestForMac": "Latest for this Mac",
         "notes": "Notes",
         "ready": "{{version}} ready",
+        "readyInstallsWhenLeaving": "{{version}} ready. Installs automatically when you quit or restart",
         "showDetails": "Show details",
         "upToDate": "Up to date",
         "updateFailed": "Update failed"
@@ -31152,7 +31153,7 @@
     "automaticUpdates": {
       "description": "Choose whether Knotport stays off, checks in the background, or installs eligible updates automatically.",
       "modeAuto": "Install",
-      "modeAutoDescription": "Downloads eligible updates and restarts to install them automatically.",
+      "modeAutoDescription": "Downloads updates in the background and installs them when you quit or restart.",
       "modeNotify": "Check",
       "modeNotifyDescription": "Checks in the background and notifies you when an update is ready.",
       "modeOff": "Off",
@@ -35008,7 +35009,6 @@
   },
   "updates": {
     "automatic": {
-      "downloading": "Downloading Knotport {{version}}…",
       "installing": "Installing Knotport {{version}}…",
       "restarting": "Knotport will restart automatically."
     },
@@ -35091,10 +35091,12 @@
       "delayed": "An update is available after your configured delay.",
       "download": "Download disk image",
       "manualOnly": "In-app installation is unavailable for this release.",
+      "restartToUpdate": "Restart to update",
       "restartWhenIdle": "Knotport will restart after active work finishes.",
       "updateAndRestart": "Update and restart"
     },
     "rail": {
+      "installsWhenLeaving": "Installs automatically when you quit or restart.",
       "ready": "Knotport {{version}} is ready.",
       "title": "Restart to finish update"
     },
@@ -35104,7 +35106,9 @@
     "remoteUpdateBusy": "This server is already updating. Check again once it finishes.",
     "restartImpact": {
       "chats_one": "{{count}} chat will stop.",
-      "chats_other": "{{count}} chats will stop."
+      "chats_other": "{{count}} chats will stop.",
+      "terminals_one": "{{count}} terminal will close.",
+      "terminals_other": "{{count}} terminals will close."
     },
     "teamRequired": {
       "countdown": "Knotport will save your sessions and restart after the countdown. Active agents may delay the restart.",

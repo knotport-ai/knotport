@@ -148,6 +148,6 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
     return hasServeUpdateSupervisor() ? 'supervised-headless-serve' : 'unsupported-headless-serve'
   }
 
-  protected abstract downloadUpdate(): void
+  protected abstract downloadUpdate(automatic?: boolean): void
   protected abstract quitAndInstall(trigger: UpdateInstallTrigger): void
 }

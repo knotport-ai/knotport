@@ -23,10 +23,18 @@ import {
 
 export function AutomaticUpdatesSetting({
   appVersion = null,
-  checkOnly = false
-}: { appVersion?: string | null; checkOnly?: boolean } = {}): React.JSX.Element {
+  checkOnly = false,
+  installsInBackground = false
+}: {
+  appVersion?: string | null
+  checkOnly?: boolean
+  /** Whether updates install by themselves until someone chooses; null while main answers. */
+  installsInBackground?: boolean | null
+} = {}): React.JSX.Element {
   const t = useTranslate()
-  const savedMode = useAppStore((state) => resolveAutomaticUpdateMode(state.settings))
+  const savedMode = useAppStore((state) =>
+    resolveAutomaticUpdateMode(state.settings, installsInBackground !== false)
+  )
   const mode = checkOnly && savedMode === 'auto' ? 'notify' : savedMode
   const teamPolicy = useAppStore(
     (state) => getKnotportCloudTeamCapabilities(state.knotportProfileAuthStatus)?.teamPolicy
@@ -106,7 +114,7 @@ export function AutomaticUpdatesSetting({
                     ).map((option) => ({
                       value: option,
                       label: getAutomaticUpdateModeLabel(option, t),
-                      disabled: !settingsLoaded || saving
+                      disabled: !settingsLoaded || saving || installsInBackground === null
                     }))}
                   />
                 </span>

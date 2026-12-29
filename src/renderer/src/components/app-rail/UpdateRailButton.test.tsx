@@ -51,17 +51,21 @@ vi.mock(import('./AppRailMoreMenu'), async (importOriginal) => ({
 const READY: UpdateStatus = { state: 'downloaded', version: '0.1.10' }
 const LABEL = 'Restart to finish update'
 const restartNow = vi.fn(async () => {})
+const quitAndInstall = vi.fn(async () => {})
 const cancelPublicUpdateRestart = vi.fn(async () => {})
 const setUpdateCardCollapsed = vi.fn()
 let stoppedChats = 0
+let closedTerminals = 0
 
 beforeEach(() => {
   stoppedChats = 0
+  closedTerminals = 0
   vi.stubGlobal('api', {
     updater: {
       restartNow,
+      quitAndInstall,
       cancelPublicUpdateRestart,
-      getRestartImpact: async () => ({ chats: stoppedChats })
+      getRestartImpact: async () => ({ chats: stoppedChats, terminals: closedTerminals })
     }
   })
   useAppStore.setState({
@@ -159,17 +163,43 @@ it('hands focus to the account button when the install starts', () => {
   expect(document.activeElement?.textContent).toBe('Account')
 })
 
-it('restarts at once from the popover, without pressing it for a held Enter', async () => {
+it('waits for running work even after naming what stops, and ignores a held Enter', async () => {
   stoppedChats = 3
+  closedTerminals = 1
   renderRail()
   const popover = await openPopover()
-  expect(popover.textContent).toContain('Knotport 0.1.10 is ready.')
-  await screen.findByText('3 chats will stop.')
+  expect(popover.textContent).toContain(
+    'Knotport 0.1.10 is ready. Installs automatically when you quit or restart.'
+  )
+  await screen.findByText('3 chats will stop. 1 terminal will close.')
   expect(document.activeElement).toBe(popover)
+  expect(quitAndInstall).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: 'Restart now' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+  expect(quitAndInstall).toHaveBeenCalledTimes(1)
   expect(restartNow).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
-  expect(restartNow).toHaveBeenCalledTimes(1)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+it('ends the wait of a restart that running work holds', async () => {
+  useAppStore.setState({
+    updateStatus: { ...READY, restartWhenIdle: true, restartWaitId: 'shown' }
+  })
+  renderRail()
+  const popover = await openPopover()
+  expect(popover.textContent).toContain('Knotport will restart after active work finishes.')
+  expect(popover.textContent).not.toContain('Installs automatically')
+  fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
+  expect(restartNow).toHaveBeenCalledExactlyOnceWith({ id: 'shown', version: READY.version })
+})
+
+it('offers no Restart now for a wait that main has not named', async () => {
+  useAppStore.setState({ updateStatus: { ...READY, restartWhenIdle: true } })
+  renderRail()
+  await openPopover()
+  expect(screen.queryByRole('button', { name: 'Restart now' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
+  expect(quitAndInstall).toHaveBeenCalledOnce()
 })
 
 it('says nothing about chats when none will stop, and reopens the card for details', async () => {
@@ -178,6 +208,24 @@ it('says nothing about chats when none will stop, and reopens the card for detai
   expect(popover.textContent).not.toContain('will stop')
   fireEvent.click(screen.getByRole('button', { name: 'Show details' }))
   expect(setUpdateCardCollapsed).toHaveBeenCalledWith(false)
+  expect(restartNow).not.toHaveBeenCalled()
+})
+
+it('waits for running work from the card even when it names that work', async () => {
+  stoppedChats = 2
+  const onRestart = vi.fn()
+  render(
+    <UpdateReadyToInstallContent
+      version="0.1.10"
+      onRestart={onRestart}
+      onRestartNow={() => void restartNow()}
+      onClose={vi.fn()}
+    />
+  )
+  await screen.findByText('2 chats will stop.')
+  expect(screen.queryByRole('button', { name: 'Restart now' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Restart to Update' }))
+  expect(onRestart).toHaveBeenCalledTimes(1)
   expect(restartNow).not.toHaveBeenCalled()
 })
 
@@ -195,6 +243,9 @@ it('offers both choices on the card while the restart waits', async () => {
   await screen.findByText('1 chat will stop.')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel restart' }))
   expect(cancelPublicUpdateRestart).toHaveBeenCalledTimes(1)
-  fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
+  // The second half of a double-click on Restart to Update, which this button replaced.
+  fireEvent.click(screen.getByRole('button', { name: 'Restart now' }), { detail: 2 })
+  expect(restartNow).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Restart now' }), { detail: 1 })
   expect(restartNow).toHaveBeenCalledTimes(1)
 })

@@ -9,10 +9,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   canRestartForUpdateNow,
+  isRestartWaitingForWork,
   isUpdateWaitingForRestart,
   restartForUpdateNow,
   useUpdateRestartWarning
 } from '@/app-shell/updates/public-update-restart'
+import { RestartNowButton } from '@/components/maintenance/update-card/RestartNowButton'
 import { RAIL_POPOVER_PLACEMENT } from '@/components/status-bar/popover/status-popover-placement'
 import { APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH, AppRailButton } from './AppRailButton'
 import { useRailItemFocusHandoff } from './use-rail-item-focus-handoff'
@@ -70,7 +72,7 @@ export function UpdateRailButton({ tabStop }: { tabStop: boolean }): React.JSX.E
         {...RAIL_POPOVER_PLACEMENT}
         tone="status"
         className="w-[264px]"
-        // A held Enter that opened this must not go on to press Restart now.
+        // A held Enter that opened this must not go on to press the restart button.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) {
@@ -92,14 +94,14 @@ function UpdateRestartPopoverBody({
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const version = useAppStore((s) =>
-    s.updateStatus.state === 'downloaded' ? s.updateStatus.version : ''
-  )
+  const status = useAppStore((s) => s.updateStatus)
+  const version = status.state === 'downloaded' ? status.version : ''
+  const waiting = isRestartWaitingForWork(status)
   const setUpdateCardCollapsed = useAppStore((s) => s.setUpdateCardCollapsed)
   const warning = useUpdateRestartWarning(true)
-  const restart = (): void => {
+  const restart = (request: () => Promise<void>): void => {
     onClose()
-    void restartForUpdateNow().catch((error: unknown) => {
+    void request().catch((error: unknown) => {
       toast.error(
         t(
           'auto.components.UpdateCard.restartToInstallFailed',
@@ -114,14 +116,31 @@ function UpdateRestartPopoverBody({
       <div className="flex flex-col gap-1">
         <h3 className="text-[12.5px] font-semibold">{title}</h3>
         <p className="text-[11.5px] text-muted-foreground">
-          {t('updates.rail.ready', 'Knotport {{version}} is ready.', { version })}
+          {t('updates.rail.ready', 'Knotport {{version}} is ready.', { version })}{' '}
+          {waiting
+            ? t(
+                'updates.publicMac.restartWhenIdle',
+                'Knotport will restart after active work finishes.'
+              )
+            : t(
+                'updates.rail.installsWhenLeaving',
+                'Installs automatically when you quit or restart.'
+              )}
         </p>
         {warning ? <p className="text-xs text-status-warning-foreground">{warning}</p> : null}
       </div>
       <div className="flex items-center gap-1">
-        <Button size="xs" onClick={restart}>
-          {t('updates.teamRequired.restartNow', 'Restart now')}
-        </Button>
+        {waiting ? (
+          <RestartNowButton
+            size="xs"
+            onRestartNow={() => restart(() => restartForUpdateNow(status))}
+          />
+        ) : (
+          // Waits for running work, whatever the warning says; only Restart now stops it.
+          <Button size="xs" onClick={() => restart(() => window.api.updater.quitAndInstall())}>
+            {t('updates.publicMac.restartToUpdate', 'Restart to update')}
+          </Button>
+        )}
         <Button
           size="xs"
           variant="ghost-muted"

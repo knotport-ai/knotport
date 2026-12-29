@@ -1,28 +1,26 @@
 import type React from 'react'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useUpdateRestartWarning } from '@/app-shell/updates/public-update-restart'
+import { RestartNowButton } from '@/components/maintenance/update-card/RestartNowButton'
 
 /** A downloaded update that restarts Knotport once running work finishes. */
 export function PendingRestartActions({
-  onRestartNow
+  onRestartNow,
+  warning
 }: {
   onRestartNow?: () => void
+  /** What Restart now stops; the row shows it too. */
+  warning: string | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const warning = useUpdateRestartWarning(onRestartNow !== undefined)
   return (
     <div className="flex items-center gap-2">
       {onRestartNow ? (
-        <Button
-          type="button"
+        <RestartNowButton
           size="sm"
-          title={warning ?? undefined}
           aria-description={warning ?? undefined}
-          onClick={onRestartNow}
-        >
-          {t('updates.teamRequired.restartNow', 'Restart now')}
-        </Button>
+          onRestartNow={onRestartNow}
+        />
       ) : null}
       <Button
         type="button"

@@ -8,6 +8,7 @@ import { app, autoUpdater, powerMonitor } from 'electron'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import * as recovery from './shipit-leftover-recovery'
 import { releaseSessionsForInstaller } from '../lifecycle/updater-installer-session-release'
+import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
 import { UpdaterSetup } from '../lifecycle/updater-setup'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS } from '../lifecycle/updater-state'
 import { MacStagingReservations } from './mac-staging-reservations'
@@ -24,7 +25,10 @@ vi.mock('electron', async () => {
       getVersion: () => '1.4.272',
       quit: vi.fn()
     }),
-    autoUpdater: Object.assign(new EventEmitter(), { checkForUpdates: vi.fn() }),
+    autoUpdater: Object.assign(new EventEmitter(), {
+      checkForUpdates: vi.fn(),
+      setFeedURL: vi.fn()
+    }),
     powerMonitor: new EventEmitter()
   }
 })
@@ -48,6 +52,14 @@ vi.mock('../lifecycle/serve-supervisor-install-park', () => ({
   commitServeSupervisorPark: vi.fn(),
   releaseServeSupervisorPark: vi.fn()
 }))
+// Fake timers do not wait for its file writes; it has its own tests.
+vi.mock('../lifecycle/public-install-record', () => ({
+  recordPublicInstallHandoff: async () => async () => {},
+  settlePublicInstallHandoff: async () => {}
+}))
+vi.mock('../lifecycle/public-update-archive', () => ({
+  pinUpdateArchive: async () => ({ url: 'http://127.0.0.1:40001', headers: {} })
+}))
 vi.mock('../lifecycle/updater-installer-session-release', () => ({
   releaseSessionsForInstaller: vi.fn(() => 0)
 }))
@@ -62,6 +74,13 @@ vi.mock('../releases/updater-prerelease-feed', () => ({
   fetchNewerReleaseTagsWithReadiness: async () => ({ state: 'ready', tags: [`v${version}`] })
 }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
+const processQuit = vi.hoisted(() => ({ requested: false }))
+vi.mock('../../startup/quit/process-quit-request', () => ({
+  isProcessQuitRequested: () => processQuit.requested,
+  markProcessQuitRequested: () => {
+    processQuit.requested = true
+  }
+}))
 // Knotport ships the upstream release feed switched off; these tests cover the logic behind it.
 vi.mock('../../../shared/upstream-services/upstream-services', async (original) => ({
   ...(await original<typeof UpstreamServices>()),
@@ -90,6 +109,7 @@ afterEach(() => {
   powerMonitor.removeAllListeners()
   jsUpdater.removeAllListeners()
   beginMacUpdateDownload()
+  processQuit.requested = false
 })
 
 it.runIf(process.platform === 'darwin')(
@@ -149,7 +169,8 @@ class MacFixtureUpdater extends UpdaterSetup {
         installerUrl: '',
         feedUrl: '',
         releasedAt: 0,
-        zip: { name: 'update.zip', size: 7 }
+        zip: { name: 'update.zip', size: 7, sha512: 'approved' },
+        daemonProtocolVersion: PROTOCOL_VERSION
       }
     }
     this.sendStatus({ state: 'available', version, changelog: null })
@@ -182,7 +203,7 @@ it.each(['public', 'manual', 'ready'])(
     updater.downloadUpdate()
     await vi.waitFor(() => expect(jsUpdater.downloadUpdate).toHaveBeenCalledOnce())
     expect(await readdir(cache)).toEqual([])
-    jsUpdater.emit('update-downloaded', { version })
+    jsUpdater.emit('update-downloaded', { version, files: [{ sha512: 'approved' }] })
     const stage = await mkdtemp(join(cache, 'update.'))
     const temp = join(cache, 'CFNetworkDownload_fixture.tmp')
     const archive = join(stage, 'update.zip')
@@ -260,6 +281,38 @@ it('keeps the app open on a manual install timeout and permits retry after nativ
   expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version })
   expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
 })
+
+it.each(['system shutdown', 'signal or relaunch'])(
+  'never vetoes a %s while an install prepares, and installs nothing after it',
+  async (cause) => {
+    vi.useFakeTimers({ now: 0 })
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
+    vi.spyOn(recovery, 'prepareThisProcessShipItStaging').mockReturnValue(null)
+    const updater = new MacFixtureUpdater()
+    updater.setupAutoUpdater(null, { getAutomaticUpdateMode: () => 'off' })
+    updater.offer(false)
+    updater.downloadUpdate()
+    jsUpdater.emit('update-downloaded', { version })
+    autoUpdater.emit('update-downloaded')
+    updater.quitAndInstall('manual')
+    const quit = (): boolean => {
+      const event = { preventDefault: vi.fn<() => void>() }
+      app.emit('before-quit', event)
+      return event.preventDefault.mock.calls.length === 0
+    }
+    expect(quit()).toBe(false)
+    if (cause === 'system shutdown') {
+      powerMonitor.emit('shutdown')
+    } else {
+      processQuit.requested = true
+    }
+    expect(quit()).toBe(true)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+    expect(jsUpdater.quitAndInstall).not.toHaveBeenCalled()
+    expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version })
+  }
+)
 
 it('requires a distinct current ZIP origin after an interrupted retry fails', () => {
   const waits = new MacStagingReservations()

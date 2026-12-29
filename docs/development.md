@@ -82,7 +82,7 @@ The unpacked output goes to `out/unsigned-package`. It carries one copy of the p
 
 ### Public macOS update artifacts
 
-Use a clean Apple silicon checkout, the project-local dependency layout and the reviewed inventory above, including the runtime dependencies of `electron-updater`. Allow 20 GiB free. Set `APPLE_TEAM_ID` and `CSC_NAME` to the team and the exact Developer ID Application common name or 40-hex SHA-1 fingerprint in the signing keychain. Pin the fingerprint if names collide. Use `APPLE_KEYCHAIN_PROFILE` for notarization or supply `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD` through the release environment.
+Use a clean Apple silicon checkout, the project-local dependency layout and the reviewed inventory above, including the runtime dependencies of `electron-updater`. Allow 20 GiB free. Set `APPLE_TEAM_ID` and `CSC_NAME` to the team and the exact Developer ID Application common name or 40-hex SHA-1 fingerprint in the signing keychain. Pin the fingerprint if names collide. The build compiles that team into the app, which updates itself only while its own signature names the same team. Use `APPLE_KEYCHAIN_PROFILE` for notarization or supply `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD` through the release environment.
 
 ```bash
 VERSION=$(node -p "require('./package.json').version")

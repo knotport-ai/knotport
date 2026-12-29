@@ -87,7 +87,11 @@ module.exports = {
     ) {
       throw new Error('The public Knotport macOS release requires a stable package version')
     }
-    assertReleaseBuildStamp(join(staged.directories.app, 'out', 'main'), 'stable')
+    assertReleaseBuildStamp(
+      join(staged.directories.app, 'out', 'main'),
+      'stable',
+      process.env.APPLE_TEAM_ID?.trim()
+    )
     execFileSync(
       process.execPath,
       [join(__dirname, 'scripts/desktop-distribution/macos/verify-macos-release-env.mjs')],

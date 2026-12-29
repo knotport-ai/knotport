@@ -7,6 +7,7 @@ import type { Repo } from '../../shared/repository/repo-types'
 import { AutomationService } from './automation-service'
 import { createAwakeClock, type AwakeClock } from '../power/awake-clock'
 import { automationSystemSettled } from './dispatch/automation-wake-settle'
+import { holdWorkIntake } from '../startup/quit/work-intake-hold'
 
 vi.mock('electron', () => ({
   app: {
@@ -140,6 +141,19 @@ describe('missed-run grace after a wake (daily 09:00 run, 60 min grace)', () => 
     clock.resume()
     await awakeFor(5 * TICK_MS)
 
+    await vi.waitFor(() => expect(statuses()).toEqual(['dispatched']))
+    expect(launch).toHaveBeenCalledOnce()
+    service.stop()
+  })
+  it('starts a due run only after an update that held it gives up', async () => {
+    const { launch, service, statuses } = await scheduledService()
+    service.start()
+    await awakeFor(58 * TICK_MS)
+    const release = holdWorkIntake()
+    await awakeFor(5 * TICK_MS)
+    expect(launch).not.toHaveBeenCalled()
+    release()
+    await awakeFor(2 * TICK_MS)
     await vi.waitFor(() => expect(statuses()).toEqual(['dispatched']))
     expect(launch).toHaveBeenCalledOnce()
     service.stop()

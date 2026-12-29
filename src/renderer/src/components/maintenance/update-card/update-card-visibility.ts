@@ -32,7 +32,10 @@ export function isUpdateCardVisible({
   if (status.state === 'not-available' && (!isUserInitiated || autoDismissed)) {
     return false
   }
-  if (status.state === 'idle' || (status.state === 'available' && status.automaticDownload)) {
+  if (
+    status.state === 'idle' ||
+    (status.state === 'available' && status.automaticDownload && !updateUserInitiatedCycle)
+  ) {
     return false
   }
   if (cachedVersion && dismissedVersion === cachedVersion && !updateUserInitiatedCycle) {

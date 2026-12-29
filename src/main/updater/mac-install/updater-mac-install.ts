@@ -1,11 +1,15 @@
 import type { MacStagingReservations } from './mac-staging-reservations'
 import { app, autoUpdater as nativeUpdater, powerMonitor } from 'electron'
 import { homedir } from 'node:os'
-import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import { macStagingTimeout } from './mac-staging-timeout'
 import { commitServeSupervisorParkOnQuit } from '../lifecycle/serve-supervisor-install-park'
+import {
+  isProcessQuitRequested,
+  markProcessQuitRequested
+} from '../../startup/quit/process-quit-request'
 
 const MAC_INSTALL_READY_TIMEOUT_MS = 15000
 
@@ -20,8 +24,10 @@ export function registerMacUpdaterEvents({
   finishMacStaging,
   failMacStaging,
   isAwaitingMacStaging,
+  isMacStagingDeferredToInstall,
   shouldDeferMacQuitForInstall,
   holdQuitForPublicInstall,
+  dropInstallForExit,
   sendStatus
 }: {
   getCurrentStatus: () => UpdateStatus
@@ -34,8 +40,10 @@ export function registerMacUpdaterEvents({
   finishMacStaging: () => string | null
   failMacStaging: (error: unknown) => void
   isAwaitingMacStaging: () => boolean
+  isMacStagingDeferredToInstall: () => boolean
   shouldDeferMacQuitForInstall: () => boolean
   holdQuitForPublicInstall: () => boolean
+  dropInstallForExit: () => void
   sendStatus: (status: UpdateStatus) => void
 }): void {
   if (process.platform === 'darwin') {
@@ -74,9 +82,12 @@ export function registerMacUpdaterEvents({
     })
   }
 
-  let systemShuttingDown = false
   powerMonitor.on('shutdown', () => {
-    systemShuttingDown = true
+    markProcessQuitRequested()
+    // The quit may only come later, and then ask about unsaved changes for as long as it takes.
+    if (shouldDeferMacQuitForInstall()) {
+      dropInstallForExit()
+    }
   })
 
   // Veto before other listeners start shutting down services.
@@ -84,8 +95,15 @@ export function registerMacUpdaterEvents({
     if (!shouldDeferMacQuitForInstall()) {
       return
     }
-    // A second quit must not tear down services during install preflight.
+    // macOS cancels its shutdown when an app vetoes the quit. Signals and relaunches never wait either.
+    if (isProcessQuitRequested()) {
+      dropInstallForExit()
+      return
+    }
+    // A second quit must not tear down services during install preflight. A public install then
+    // leaves the way this quit asks for.
     if (macInstallPreflightInProgress) {
+      holdQuitForPublicInstall()
       event.preventDefault()
       return
     }
@@ -93,8 +111,7 @@ export function registerMacUpdaterEvents({
       recordUpdaterLifecycle('macos_before_quit_guard_bypassed')
       return
     }
-    // macOS cancels its shutdown when an app vetoes the quit.
-    if (!systemShuttingDown && holdQuitForPublicInstall()) {
+    if (holdQuitForPublicInstall()) {
       event.preventDefault()
       return
     }
@@ -102,6 +119,8 @@ export function registerMacUpdaterEvents({
       return
     }
     if (
+      // Squirrel has nothing to finish before an install starts, so a quit mid-download leaves at once.
+      !isMacStagingDeferredToInstall() &&
       deferMacQuitUntilInstallerReady(
         getCurrentStatus(),
         hasInstallableDownloadedVersion(),
@@ -190,35 +209,6 @@ export function isWaitingForMacInstallerReadiness(
 
   // electron-updater reports completion before Squirrel stages; hold quits until native readiness.
   return currentStatus.state === 'downloading' && currentStatus.percent === 100
-}
-
-export function macStagingTimeout(
-  version: string,
-  timeoutMs: number,
-  trigger: string,
-  retryable = true
-): UpdateStatus {
-  recordUpdaterLifecycle(
-    'macos_staging_timeout',
-    { version, timeoutMs, trigger, retryable },
-    { level: 'warn' }
-  )
-  if (!retryable) {
-    return {
-      state: 'error',
-      message:
-        'macOS is still preparing the update. Knotport keeps serving and installs it once ready. Restart the Knotport service if staging stalls.',
-      version,
-      retryable
-    }
-  }
-  return {
-    state: 'error',
-    version,
-    failurePhase: 'download',
-    retryAction: 'install',
-    ...updaterCodedMessage('macStagingTimeout')
-  }
 }
 
 export function deferMacQuitUntilInstallerReady(

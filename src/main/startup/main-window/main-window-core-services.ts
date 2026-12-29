@@ -4,6 +4,7 @@ import { attachMainWindowServices } from '../../window/attach-main-window-servic
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
 import { fenceMainProcessCloudOnQuit } from '../cloud-startup/main-process-connector-startup'
 import { mainProcessState as state } from '../main-process-state'
+import { recoverFromCancelledQuit } from '../quit/cancelled-quit'
 import {
   emitPluginWorktreeLifecycle,
   handleCodexHomePtySpawned,
@@ -176,6 +177,7 @@ async function installMainWindowCoreServices(
         return preserveStateBeforeUpdateRestart({ codexRuntimeHome, store })
       },
       onBeforeUpdateQuitFailure: 'abort',
+      onExitInstallAborted: recoverFromCancelledQuit,
       isServeMode: state.isServeMode,
       onWorktreeLifecycle: emitPluginWorktreeLifecycle
     }
