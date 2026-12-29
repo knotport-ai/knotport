@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -47,7 +46,7 @@ import {
   rememberedMcpServerCounts,
   useRememberMcpServerCounts
 } from './McpServersPlaceholder'
-import { McpServersFailed } from './McpServersFailed'
+import { McpServersFailed, McpYoursFailed } from './McpServersFailed'
 import { useMcpReadFailureToast } from './use-mcp-read-failure-toast'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -281,7 +280,8 @@ export function McpServersPane({
     locale
   )
   const canOpenLocalFile = target.kind === 'local' && isLocalDesktopHost()
-  const firstRun = own.length === 0 && discovered.length > 0
+  // With the list unread, the groups keep the order the placeholder gave them.
+  const firstRun = discovered.length > 0 && (list ? own.length === 0 : openingCounts.own === 0)
   const isBusyRefreshing = refreshing || checkingProblems
   const refreshButton = (
     <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={refresh}>
@@ -374,7 +374,7 @@ export function McpServersPane({
             title={t('settings.mcpServers.yours', 'Yours')}
             action={
               // Its Try again is the one way to read again; Refresh keeps its place unseen.
-              list ? refreshButton : <span className="invisible">{refreshButton}</span>
+              list ? refreshButton : <span className="invisible contents">{refreshButton}</span>
             }
           >
             {list ? (
@@ -383,11 +383,11 @@ export function McpServersPane({
                 {addRow}
               </>
             ) : (
-              <EmptyState
-                size="row"
-                kind="failed"
+              <McpYoursFailed
+                count={openingCounts.own}
                 title={failedTitle}
-                primaryAction={{ retry: true, busy: refreshing, onClick: refresh }}
+                busy={refreshing}
+                onRetry={refresh}
               />
             )}
           </SettingsGroup>

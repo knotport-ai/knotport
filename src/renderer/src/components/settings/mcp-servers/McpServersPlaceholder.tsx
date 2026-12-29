@@ -32,6 +32,21 @@ function rows(count: number, hasButton = false): React.JSX.Element[] {
   ))
 }
 
+/** Yours as the placeholder holds it: a bar for each server it had, then the add row. */
+export function McpYoursPlaceholderRows({ count }: { count: number }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <>
+      {rows(count)}
+      <McpAddServerRow
+        label={t('settings.mcpServers.addServer', 'Add a server')}
+        disabled
+        onOpen={() => {}}
+      />
+    </>
+  )
+}
+
 /** How many rows of each group the placeholder holds: what was read last time, else one of Yours. */
 export function rememberedMcpServerCounts(): McpServerCounts {
   return {
@@ -114,12 +129,7 @@ export function McpServersPlaceholder({
           </Button>
         }
       >
-        {rows(own)}
-        <McpAddServerRow
-          label={t('settings.mcpServers.addServer', 'Add a server')}
-          disabled
-          onOpen={() => {}}
-        />
+        <McpYoursPlaceholderRows count={own} />
       </SettingsGroup>
       {plugins > 0 ? (
         <SettingsGroup title={t('settings.mcpServers.fromPlugins', 'From plugins')}>

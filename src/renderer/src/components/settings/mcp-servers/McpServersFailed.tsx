@@ -3,7 +3,11 @@
 import React from 'react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import type { DescribedLoadFailure } from '@/lib/errors/describe-load-failure'
-import { McpServersPlaceholder, type McpServerCounts } from './McpServersPlaceholder'
+import {
+  McpServersPlaceholder,
+  McpYoursPlaceholderRows,
+  type McpServerCounts
+} from './McpServersPlaceholder'
 
 export function McpServersFailed({
   hostName,
@@ -41,6 +45,43 @@ export function McpServersFailed({
             primaryAction={retry}
           />
         )}
+      </div>
+    </div>
+  )
+}
+
+/** Yours when its list couldn't be read but the agents' servers could: the row stands where its bars stood. */
+export function McpYoursFailed({
+  count,
+  title,
+  busy,
+  onRetry
+}: {
+  /** The servers the placeholder held bars for. */
+  count: number
+  title: string
+  busy: boolean
+  onRetry: () => void
+}): React.JSX.Element {
+  // One column as wide as the card's content, so the row keeps the card's inset at every width. The bars
+  // keep their own width, which can be wider at the narrowest window, so they hold the same height.
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)]">
+      {/* Its first row drops the line above it, as the card's first row does. */}
+      <div
+        aria-hidden
+        inert
+        className="invisible col-start-1 row-start-1 min-w-min [&>[data-settings-row]:first-child]:border-t-0!"
+      >
+        <McpYoursPlaceholderRows count={count} />
+      </div>
+      <div className="col-start-1 row-start-1 self-center">
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={title}
+          primaryAction={{ retry: true, busy, onClick: onRetry }}
+        />
       </div>
     </div>
   )
