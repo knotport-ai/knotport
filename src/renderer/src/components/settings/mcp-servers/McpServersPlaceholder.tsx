@@ -32,13 +32,25 @@ function rows(count: number, hasButton = false): React.JSX.Element[] {
   ))
 }
 
-export function McpServersPlaceholder({ hostName }: { hostName: string }): React.JSX.Element {
-  const t = useTranslate()
-  const [{ own, plugins, found }] = useState(() => ({
+/** How many rows of each group the placeholder holds: what was read last time, else one of Yours. */
+export function rememberedMcpServerCounts(): McpServerCounts {
+  return {
     own: rememberedRowCount(LISTS.own) ?? 1,
     plugins: rememberedRowCount(LISTS.plugins) ?? 0,
     found: rememberedRowCount(LISTS.found) ?? 0
-  }))
+  }
+}
+
+export function McpServersPlaceholder({
+  hostName,
+  counts
+}: {
+  hostName: string
+  /** The rows to hold, when they must match a placeholder already shown; read afresh otherwise. */
+  counts?: McpServerCounts
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [{ own, plugins, found }] = useState(() => counts ?? rememberedMcpServerCounts())
   const loading = (
     <span role="status" className="sr-only">
       {t('settings.mcpServers.loading', 'Reading MCP servers…')}

@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
-import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
@@ -161,6 +160,16 @@ export function McpRepoServersSection({
     void files.loadConfigs()
   }
   const isBusyRefreshing = refreshing || files.loading
+  const failedTitle = t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')
+  // While the failure offers Try again it is the one way to read again, so it reads what Refresh reads.
+  const failed = (
+    <EmptyState
+      size="row"
+      kind="failed"
+      title={failedTitle}
+      primaryAction={{ retry: true, busy: isBusyRefreshing, onClick: handleRefresh }}
+    />
+  )
 
   return (
     <SettingsGroup
@@ -176,10 +185,12 @@ export function McpRepoServersSection({
             <ExternalLink className="size-3.5" />
             {t('settings.mcpServers.repo.manageGlobal', 'Manage global')}
           </Button>
-          <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={handleRefresh}>
-            <RefreshCw className={isBusyRefreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
-            {t('settings.mcpServers.refresh', 'Refresh')}
-          </Button>
+          <span className={error ? 'invisible contents' : 'contents'}>
+            <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={handleRefresh}>
+              <RefreshCw className={isBusyRefreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {t('settings.mcpServers.refresh', 'Refresh')}
+            </Button>
+          </span>
         </span>
       }
     >
@@ -190,31 +201,21 @@ export function McpRepoServersSection({
             : t('settings.mcpServers.repo.on', 'On in this repo')
         }
       >
-        <NoticeSlot open={Boolean(error)}>
-          {error
-            ? (() => {
-                const failure = describeLoadFailure(
-                  error,
-                  t('emptyState.settings.mcpNoun', 'MCP servers'),
-                  t,
-                  { title: t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers') }
-                )
-                return (
-                  <div data-settings-row="">
-                    <EmptyState
-                      size="row"
-                      kind={failure.kind}
-                      title={failure.title}
-                      description={failure.description}
-                      details={failure.details}
-                      primaryAction={{ retry: true, busy: refreshing, onClick: refresh }}
-                    />
-                  </div>
-                )
-              })()
-            : null}
+        {/* A read that fails with servers listed keeps them, with the notice above them. */}
+        <NoticeSlot open={Boolean(error) && list !== null}>
+          <div data-settings-row="">{failed}</div>
         </NoticeSlot>
-        {list === null && !error ? <McpRepoServersPlaceholder /> : null}
+        {list !== null ? null : error ? (
+          // A first read that fails stands where its placeholder stood, over an unseen copy of it.
+          <div className="grid">
+            <div aria-hidden className="invisible col-start-1 row-start-1">
+              <McpRepoServersPlaceholder />
+            </div>
+            <div className="col-start-1 row-start-1 self-center">{failed}</div>
+          </div>
+        ) : (
+          <McpRepoServersPlaceholder />
+        )}
         {servers.map((server) => {
           const title = mcpServerTitle(server.name)
           const status = mcpServerStatus(server, undefined, hostName, t)

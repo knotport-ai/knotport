@@ -42,7 +42,13 @@ import { McpAddServerRow, McpDiscoveredRow, McpServerListRow } from './McpServer
 import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { McpServersAddDialog } from './McpServersAddDialog'
 import { McpEmptyHost } from './McpEmptyHost'
-import { McpServersPlaceholder, useRememberMcpServerCounts } from './McpServersPlaceholder'
+import {
+  McpServersPlaceholder,
+  rememberedMcpServerCounts,
+  useRememberMcpServerCounts
+} from './McpServersPlaceholder'
+import { McpServersFailed } from './McpServersFailed'
+import { useMcpReadFailureToast } from './use-mcp-read-failure-toast'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 
@@ -91,27 +97,28 @@ export function McpServersPane({
       console.error('[mcp-servers] read failed', error)
     }
   }, [error])
-  const failure = error
-    ? describeLoadFailure(error, t('emptyState.settings.mcpNoun', 'MCP servers'), t, {
-        title: t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')
-      })
-    : null
+  const failedTitle = t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')
+  // A read that failed in part keeps the half that answered; with no rows from either it stands alone.
+  const rowsShown = own.length + fromPlugins.length + discovered.length > 0
+  // Without the list, Yours says it failed in its own place; with it, the rows stay and a toast says so.
+  useMcpReadFailureToast(error, refreshing, list !== null && rowsShown, failedTitle)
+  const [openingCounts] = useState(rememberedMcpServerCounts)
 
-  if (!list) {
-    return failure ? (
-      <div className="px-1">
-        <EmptyState
-          size="card"
-          kind={failure.kind}
-          title={failure.title}
-          description={failure.description}
-          details={failure.details}
-          primaryAction={{ retry: true, busy: refreshing, onClick: refresh }}
-        />
-      </div>
-    ) : (
-      <McpServersPlaceholder hostName={hostName} />
+  if (error && !rowsShown) {
+    return (
+      <McpServersFailed
+        hostName={hostName}
+        counts={openingCounts}
+        failure={describeLoadFailure(error, t('emptyState.settings.mcpNoun', 'MCP servers'), t, {
+          title: failedTitle
+        })}
+        busy={refreshing}
+        onRetry={refresh}
+      />
     )
+  }
+  if (!list && discovered.length === 0) {
+    return <McpServersPlaceholder hostName={hostName} counts={openingCounts} />
   }
 
   const summary = (server: McpServerView): string => {
@@ -334,15 +341,6 @@ export function McpServersPane({
 
   return (
     <>
-      {failure ? (
-        <div className="flex flex-wrap items-center justify-between gap-3" role="alert">
-          <p className="min-w-0 flex-1 text-sm text-destructive">{failure.title}</p>
-          <Button variant="secondary-pill" size="sm" onClick={refresh}>
-            <RefreshCw />
-            {t('emptyState.retry', 'Try again')}
-          </Button>
-        </div>
-      ) : null}
       {copyProgress ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 className="size-4 shrink-0 animate-spin" />
@@ -372,9 +370,26 @@ export function McpServersPane({
       ) : (
         <>
           {firstRun ? foundGroup : null}
-          <SettingsGroup title={t('settings.mcpServers.yours', 'Yours')} action={refreshButton}>
-            {own.map((server) => row(server, mcpServerLine(server)))}
-            {addRow}
+          <SettingsGroup
+            title={t('settings.mcpServers.yours', 'Yours')}
+            action={
+              // Its Try again is the one way to read again; Refresh keeps its place unseen.
+              list ? refreshButton : <span className="invisible">{refreshButton}</span>
+            }
+          >
+            {list ? (
+              <>
+                {own.map((server) => row(server, mcpServerLine(server)))}
+                {addRow}
+              </>
+            ) : (
+              <EmptyState
+                size="row"
+                kind="failed"
+                title={failedTitle}
+                primaryAction={{ retry: true, busy: refreshing, onClick: refresh }}
+              />
+            )}
           </SettingsGroup>
           {fromPlugins.length > 0 ? (
             <SettingsGroup title={t('settings.mcpServers.fromPlugins', 'From plugins')}>
@@ -386,7 +401,7 @@ export function McpServersPane({
       )}
       <McpServersAddDialog
         target={target}
-        servers={list.servers}
+        servers={list?.servers ?? []}
         open={adding}
         onOpenChange={setAdding}
         onSignIn={setSigningIn}
