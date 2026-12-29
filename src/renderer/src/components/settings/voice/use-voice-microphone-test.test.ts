@@ -105,6 +105,25 @@ describe('the microphone test', () => {
     expect(failures(logged)).toEqual([['[voice] microphone test playback failed', audio.error]])
   })
 
+  it('logs one try at playing back once, though its media errs and its play() is refused', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { result, audio } = await record()
+    audio.error = { code: 3, message: 'PIPELINE_ERROR_DECODE' }
+
+    act(() => audio.onloadedmetadata?.())
+    act(() => audio.onerror?.())
+    await act(async () => audio.refuse(new DOMException('Decode failed', 'NotSupportedError')))
+    expect(result.current.phase.kind).toBe('done')
+    expect(failures(logged)).toEqual([['[voice] microphone test playback failed', audio.error]])
+
+    // Playing it again is a try of its own.
+    const again = new DOMException('No output device', 'NotSupportedError')
+    act(() => result.current.play())
+    await act(async () => audio.refuse(again))
+    expect(failures(logged)).toHaveLength(2)
+    expect(failures(logged)[1]).toEqual(['[voice] microphone test playback failed', again])
+  })
+
   it('logs nothing when Skip stops the playback', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { result, audio } = await record()

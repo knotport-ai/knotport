@@ -71,8 +71,16 @@ const silence = (audio: HTMLAudioElement): void => {
   audio.pause()
 }
 
-// The panel says a failed playback by finishing; the reason goes to the log, never the recording.
-const logPlaybackFailure = (reason: unknown): void => {
+/** One try at playing the recording back: from the recording's load, and again from each Play. */
+type PlaybackTry = { logged: boolean }
+
+// The panel says a failed playback by finishing; the reason goes to the log, never the recording. A try
+// whose media errs and whose play() is refused as well logs the first of them only.
+const logPlaybackFailure = (playback: PlaybackTry, reason: unknown): void => {
+  if (playback.logged) {
+    return
+  }
+  playback.logged = true
   console.error('[voice] microphone test playback failed', reason)
 }
 
@@ -90,6 +98,7 @@ export function useVoiceMicrophoneTest(
   // Ends the recording: the ten-second stop, and the clock that runs until then.
   const timerRef = useRef<(() => void) | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playbackRef = useRef<PlaybackTry>({ logged: false })
   const runRef = useRef(0)
 
   const clearTimer = useCallback(() => {
@@ -117,6 +126,8 @@ export function useVoiceMicrophoneTest(
     if (!audio) {
       return
     }
+    const playback: PlaybackTry = { logged: false }
+    playbackRef.current = playback
     const total = audio.duration || 0
     audio.currentTime = 0
     audio.ontimeupdate = () => setPhase({ kind: 'playing', seconds: audio.currentTime, total })
@@ -127,7 +138,7 @@ export function useVoiceMicrophoneTest(
       if (!audio.onended) {
         return
       }
-      logPlaybackFailure(reason)
+      logPlaybackFailure(playback, reason)
       audio.onended(new Event('ended'))
     })
   }, [])
@@ -150,9 +161,10 @@ export function useVoiceMicrophoneTest(
     }
     const audio = new Audio(URL.createObjectURL(encodeMonoWav(samples, DICTATION_SAMPLE_RATE)))
     audioRef.current = audio
+    playbackRef.current = { logged: false }
     audio.onloadedmetadata = play
     audio.onerror = () => {
-      logPlaybackFailure(audio.error)
+      logPlaybackFailure(playbackRef.current, audio.error)
       setPhase({ kind: 'done', total: 0, heardSpeech: heardSpeechRef.current })
     }
     const run = runRef.current
