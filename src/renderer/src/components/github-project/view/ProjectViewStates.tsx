@@ -2,6 +2,7 @@ import React from 'react'
 import { ExternalLink, KanbanSquare, Map as MapIcon, Table as TableIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { useScrollFade } from '@/components/ui/use-scroll-fade'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { GhAuthErrorHelp } from '../auth-errors/GhAuthErrorHelp'
@@ -26,15 +27,21 @@ export function ProjectViewTabStrip({
   onPick: (viewId: string) => void
 }): React.JSX.Element {
   return (
-    <div className="project-view-tab-strip flex min-h-[41px] min-w-0 flex-none items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-border/50 px-(--rail-page-gutter) pt-3">
-      {views.map((view) => (
-        <ProjectViewTab
-          key={view.id}
-          view={view}
-          active={view.id === activeViewId}
-          onPick={onPick}
-        />
-      ))}
+    // The line under the tabs is not part of what scrolls, so it does not fade with them.
+    <div className="flex min-h-[41px] min-w-0 flex-none border-b border-border/50">
+      <div
+        {...useScrollFade<HTMLDivElement>()}
+        className="project-view-tab-strip flex min-w-0 flex-1 items-end gap-1 overflow-x-auto overflow-y-hidden px-(--rail-page-gutter) pt-3"
+      >
+        {views.map((view) => (
+          <ProjectViewTab
+            key={view.id}
+            view={view}
+            active={view.id === activeViewId}
+            onPick={onPick}
+          />
+        ))}
+      </div>
     </div>
   )
 }

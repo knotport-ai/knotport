@@ -199,7 +199,7 @@ it.each(['dark', 'light'])(
                 name,
                 conversation: { id: directId, unreadCount: 105 }
               }}
-              now={Date.now()}
+              now={Date.parse('2026-01-05T12:00:00Z')}
               onOpen={() => {}}
             />
           ))}
@@ -221,7 +221,7 @@ it.each(['dark', 'light'])(
         false
       )
       expect(row.querySelector('[data-unread-message-pill]')).toBeNull()
-      expect(row.querySelector('.truncate.font-bold')).not.toBeNull()
+      expect(row.querySelector('[data-slot="fade-text"].font-bold')).not.toBeNull()
     }
     expect(container.querySelectorAll('[data-avatar-unread-badge]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-unread-message-pill]')).toHaveLength(0)

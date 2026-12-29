@@ -1,6 +1,8 @@
 import { useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { FadeText } from '@/components/ui/fade-text'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { workerActivityBadgeLabel } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import { cn } from '@/lib/class-names'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
@@ -217,20 +219,23 @@ export function NativeChatAgentMessageRow({
         )}
       >
         {toggles ? (
-          <button
-            type="button"
-            aria-expanded={shown}
-            aria-controls={shown ? detailsId : undefined}
-            className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => {
-              disclosure.setOpen(!open)
-              onOpenChange?.(!open)
-            }}
-          >
-            <span className="sr-only">
-              {`${spokenHead}${preview ? `: ${preview}` : ''}${countLabel ? `, ${countLabel}` : ''}${time ? `, ${time}` : ''}`}
-            </span>
-          </button>
+          // The preview takes no pointer under this button, so the button shows it whole.
+          <OverflowTooltip label={previewRef} content={preview} align="start">
+            <button
+              type="button"
+              aria-expanded={shown}
+              aria-controls={shown ? detailsId : undefined}
+              className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                disclosure.setOpen(!open)
+                onOpenChange?.(!open)
+              }}
+            >
+              <span className="sr-only">
+                {`${spokenHead}${preview ? `: ${preview}` : ''}${countLabel ? `, ${countLabel}` : ''}${time ? `, ${time}` : ''}`}
+              </span>
+            </button>
+          </OverflowTooltip>
         ) : null}
         <span
           className={cn(content, 'flex min-h-lh shrink-0 items-center')}
@@ -270,17 +275,20 @@ export function NativeChatAgentMessageRow({
           <span className="sr-only">{`${state ? `, ${state}` : ''}${preview ? ': ' : ''}`}</span>
         )}
         {previewShown ? (
-          <span
+          <FadeText
             ref={previewRef}
+            // A row that can open becomes a button once its line is cut, which then shows it.
+            withTooltip={!expandable}
+            tooltipAlign="start"
             aria-hidden={toggles || undefined}
             className={cn(
               content,
-              'min-w-0 max-w-[calc-size(max-content,min(size,48ch))] grow basis-0 truncate',
-              '@max-[400px]/agent-row:order-last @max-[400px]/agent-row:max-w-none @max-[400px]/agent-row:basis-full @max-[400px]/agent-row:ps-5'
+              'max-w-[calc-size(max-content,min(size,48ch))] grow basis-0',
+              '@max-[400px]/agent-row:order-last @max-[400px]/agent-row:max-w-none @max-[400px]/agent-row:basis-full @max-[400px]/agent-row:ms-5'
             )}
           >
             {preview}
-          </span>
+          </FadeText>
         ) : null}
         {!toggles && time ? <span className="sr-only">{`, ${time}`}</span> : null}
         {expandable ? (

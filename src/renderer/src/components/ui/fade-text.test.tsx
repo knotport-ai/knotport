@@ -69,7 +69,7 @@ function wait(ms: number): void {
 }
 
 describe('FadeText', () => {
-  it('marks only a label that is too long, and never draws an ellipsis', () => {
+  it('marks only a label that is too long, and draws no ellipsis over the fade', () => {
     render(
       <>
         <FadeText>{LONG}</FadeText>
@@ -79,7 +79,10 @@ describe('FadeText', () => {
     expect(label(LONG)().dataset.overflow).toBe('true')
     expect(label(SHORT)().hasAttribute('data-overflow')).toBe(false)
     for (const text of [LONG, SHORT]) {
-      expect(label(text)().className).not.toMatch(/truncate|text-ellipsis/)
+      // Under the keyboard's focus the fade gives way to the ring, so there an ellipsis says it is cut.
+      expect([...label(text)().classList].filter((name) => /truncate|ellipsis/.test(name))).toEqual(
+        ['focus-visible:text-ellipsis']
+      )
     }
   })
 
@@ -87,9 +90,12 @@ describe('FadeText', () => {
     render(<FadeText>{LONG}</FadeText>)
     const masks = [...label(LONG)().classList].filter((name) => name.includes('mask-image'))
     expect(masks).toHaveLength(2)
-    expect(masks[0]).toMatch(/^data-\[overflow=true\]:\[mask-image:linear-gradient\(to_right,#000/)
+    // Never while it has the keyboard's focus: the mask would cut the ring around the text.
+    expect(masks[0]).toMatch(
+      /^data-\[overflow=true\]:not-focus-visible:\[mask-image:linear-gradient\(to_right,#000/
+    )
     expect(masks[1]).toMatch(
-      /^rtl:data-\[overflow=true\]:\[mask-image:linear-gradient\(to_left,#000/
+      /^rtl:data-\[overflow=true\]:not-focus-visible:\[mask-image:linear-gradient\(to_left,#000/
     )
   })
 
@@ -105,6 +111,20 @@ describe('FadeText', () => {
     expect(label(LONG)().style.getPropertyValue('--fade-width')).toBe('32px')
     expect(label(SHORT)().style.getPropertyValue('--fade-width')).toBe('16px')
     expect(label(SHORT)().style.color).toBe('red')
+  })
+
+  it('wears one focus ring, in the color of the surface it is on', () => {
+    render(
+      <>
+        <FadeText className="text-muted-foreground">{LONG}</FadeText>
+        <FadeText focusRing="sidebar">{SHORT}</FadeText>
+      </>
+    )
+    const rings = (text: string): string[] =>
+      [...label(text)().classList].filter((name) => /ring-(?!1$)/.test(name))
+    expect(rings(LONG)).toEqual(['focus-visible:ring-ring'])
+    expect(rings(SHORT)).toEqual(['focus-visible:ring-worktree-sidebar-ring'])
+    expect(label(LONG)().classList).toContain('text-muted-foreground')
   })
 
   it('follows its box and its text', () => {
@@ -168,6 +188,20 @@ describe('FadeText', () => {
     restPointerOn(label(LONG))
     act(() => vi.advanceTimersByTime(400))
     expect(openTooltips().map((tip) => tip.text)).toEqual(['The whole story'])
+  })
+
+  it('takes a no over the text it was given for the tooltip', () => {
+    render(
+      <TooltipProvider>
+        <FadeText withTooltip={false} tooltipContent="The whole story">
+          {LONG}
+        </FadeText>
+      </TooltipProvider>
+    )
+    restPointerOn(label(LONG))
+    act(() => vi.advanceTimersByTime(400))
+    expect(openTooltips()).toEqual([])
+    expect(label(LONG)().dataset.overflow).toBe('true')
   })
 
   describe.each([

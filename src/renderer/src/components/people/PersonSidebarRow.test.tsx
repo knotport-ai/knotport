@@ -46,7 +46,8 @@ function renderRow(contact: Partial<ContactView>, unreadCount = 0): HTMLElement 
 }
 
 const pictureOf = (row: HTMLElement): HTMLElement => row.querySelector('img')!.parentElement!
-const nameOf = (row: HTMLElement): HTMLElement => row.querySelector<HTMLElement>('.truncate')!
+const nameOf = (row: HTMLElement): HTMLElement =>
+  row.querySelector<HTMLElement>('[data-slot="fade-text"]')!
 
 describe('PersonSidebarRow', () => {
   it('draws a 28px picture on the shared column in a 36px row', () => {

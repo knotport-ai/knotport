@@ -303,9 +303,8 @@ export function BotGroupRoomRow({
         <WorktreeTitleInlineRename
           displayName={title}
           showUnreadEmphasis={mark.unread || active}
-          className={cn('text-xs leading-6', active && 'text-sidebar-foreground')}
+          className={cn('flex-1 text-xs leading-6', active && 'text-sidebar-foreground')}
           editingClassName="flex-1"
-          titleWrapper={(titleEl) => <span className="min-w-0 flex-1 truncate">{titleEl}</span>}
           titleTabIndex={null}
           onEditingChange={setRenaming}
           onRename={async (name) => {
@@ -321,7 +320,7 @@ export function BotGroupRoomRow({
       ) : (
         <SidebarRowName
           className={cn(
-            'min-w-0 flex-1 truncate',
+            'flex-1',
             active
               ? 'font-semibold text-sidebar-foreground'
               : mark.unread

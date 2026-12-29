@@ -3,6 +3,7 @@ import type { AgentChildRowModel } from '../../../../../shared/agent-status/pres
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { cn } from '@/lib/class-names'
 import type { StateIndicatorTooltipSide } from '@/components/agent/status/StateIndicatorTooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { agentChildRowText } from './agent-child-row-text'
 
 type AgentChildRowContentProps = {
@@ -48,8 +49,9 @@ export const AgentChildRowContent = React.memo(function AgentChildRowContent({
         tooltipSide={tooltipSide}
       />
       {icon}
-      <span
-        className={cn('min-w-0 flex-1 truncate', lineClassName)}
+      <SidebarRowName
+        withTooltip={false}
+        className={cn('flex-1', lineClassName)}
         title={lineTitle ? `${lead}${trail ? `${separator}${trail}` : ''}` : undefined}
       >
         <span className={leadClassName}>{lead}</span>
@@ -60,7 +62,7 @@ export const AgentChildRowContent = React.memo(function AgentChildRowContent({
             {trail}
           </span>
         ) : null}
-      </span>
+      </SidebarRowName>
     </>
   )
 })

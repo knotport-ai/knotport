@@ -1,6 +1,7 @@
 import React from 'react'
 import { AlertTriangle, ChevronDown, Loader2, Server, ServerOff } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { translateHostDisplayLabel } from '../../../../runtime/hosts/display/execution-host-label'
@@ -141,14 +142,14 @@ export function HostSectionHeader({
         {row.vmState ? null : <HostHeaderHealthIcon health={row.health} />}
         {/* Why: badge hugs the label (like repo headers) instead of floating by the hover controls. */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span
+          <SidebarRowName
             className={cn(
-              'min-w-0 truncate text-[12px] font-semibold leading-4',
+              'text-[12px] font-semibold leading-4',
               isDisconnected || isSuspended ? 'text-muted-foreground' : 'text-foreground'
             )}
           >
             {translateHostDisplayLabel(row)}
-          </span>
+          </SidebarRowName>
           {detail ? (
             <span
               className={cn(

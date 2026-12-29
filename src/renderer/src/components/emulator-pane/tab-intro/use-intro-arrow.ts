@@ -1,8 +1,6 @@
 import { useLayoutEffect } from 'react'
+import { SCROLL_FADE_PX } from '@/components/ui/scroll-fade'
 import { introArrowInset, revealScrollDelta } from './intro-arrow-geometry'
-
-/** The create row's edge-fade width (main.css .terminal-tab-strip--fade-*). */
-const ROW_FADE_PX = 24
 
 export type IntroArrowAnchor = {
   /** The create row's horizontally scrolling icon strip. */
@@ -35,7 +33,7 @@ export function useIntroArrow(
     const delta = revealScrollDelta({
       item: icon.getBoundingClientRect(),
       view: scroller.getBoundingClientRect(),
-      margin: ROW_FADE_PX,
+      margin: SCROLL_FADE_PX,
       scale: scaleOf()
     })
     if (delta !== 0) {

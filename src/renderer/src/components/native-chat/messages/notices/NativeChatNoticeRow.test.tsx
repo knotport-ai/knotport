@@ -20,8 +20,8 @@ it('renders a Codex browser completion as an activity row with its title', () =>
       }}
     />
   )
-  const title = screen.getByTitle('Checked the browser settings')
-  expect(title.textContent).toBe('Checked the browser settings')
+  const title = screen.getByText('Checked the browser settings')
+  expect(title.dataset.slot).toBe('fade-text')
 })
 
 it('renders user chat bubbles with clean borderless soft-filled styling matching People/Group chat', () => {

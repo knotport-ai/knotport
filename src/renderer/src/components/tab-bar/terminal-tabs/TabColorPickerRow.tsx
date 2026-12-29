@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { updateScrollFade } from '@/components/ui/scroll-fade'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { bindTabStripContentResizeObservers } from '../strip/tab-strip-content-resize-observers'
+import { bindScrollContentResizeObservers } from '@/lib/scroll-content-resize-observers'
 import {
   EMPTY_TAB_STRIP_OVERFLOW_STATE,
   computeTabStripOverflowState,
-  getTabStripScrollMaskClassName,
   sameTabStripOverflowState
 } from '../strip/tab-strip-scroll-metrics'
 
@@ -136,6 +136,7 @@ export function TabColorPickerRow({
     }
     const next = computeTabStripOverflowState(track)
     setOverflow((current) => (sameTabStripOverflowState(current, next) ? current : next))
+    updateScrollFade(track)
   }, [])
 
   const revealSwatch = useCallback(
@@ -228,7 +229,7 @@ export function TabColorPickerRow({
       track.scrollTo({ left: next, behavior: motionSafeScrollBehavior() })
     }
 
-    const unbindResize = bindTabStripContentResizeObservers(track, syncOverflow)
+    const unbindResize = bindScrollContentResizeObservers(track, syncOverflow)
     track.addEventListener('scroll', syncOverflow, { passive: true })
     track.addEventListener('scrollend', onScrollEnd)
     row.addEventListener('wheel', onWheel, { passive: false })
@@ -301,10 +302,7 @@ export function TabColorPickerRow({
         <div
           ref={trackRef}
           data-tab-color-track=""
-          className={cn(
-            'scrollbar-none flex size-full items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1',
-            getTabStripScrollMaskClassName(overflow)
-          )}
+          className="scrollbar-none flex size-full items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1"
         >
           {TAB_COLORS.map((color, index) => {
             const isSelected = (selectedColor ?? null) === color.value

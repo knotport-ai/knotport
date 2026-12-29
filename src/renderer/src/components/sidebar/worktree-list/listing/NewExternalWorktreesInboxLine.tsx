@@ -3,6 +3,7 @@ import { ChevronRight, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import NoticeHostGlyph from '../rows/NoticeHostGlyph'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -92,7 +93,7 @@ export default function NewExternalWorktreesInboxLine({
           <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full border border-border px-1.5 text-[10px] font-medium leading-none tabular-nums">
             {inboxCount}
           </span>
-          <span className="min-w-0 flex-1 truncate text-left">{countLabel}</span>
+          <SidebarRowName className="flex-1 text-left">{countLabel}</SidebarRowName>
           {hostContextLabel ? (
             <span className="inline-flex min-w-0 shrink items-center gap-1">
               {hostContextHostId ? (
@@ -102,9 +103,9 @@ export default function NewExternalWorktreesInboxLine({
                   keyboardFocusable={false}
                 />
               ) : null}
-              <span className="min-w-0 truncate text-[10px] leading-none text-muted-foreground">
+              <SidebarRowName className="text-[10px] leading-none text-muted-foreground">
                 {hostContextLabel}
-              </span>
+              </SidebarRowName>
             </span>
           ) : null}
           <ChevronRight

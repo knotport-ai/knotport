@@ -2,7 +2,7 @@ import React from 'react'
 import { useWslHostDistro, WslHostMark } from '@/components/wsl-host-mark/WslHostMark'
 import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import CacheTimer from '../activity/CacheTimer'
-import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import {
   WorktreeCardDeleteQuickAction,
@@ -60,9 +60,6 @@ import { cardElement } from './card-template-compiler'
 type Card = WorktreeCardController
 const part = cardElement<Card>
 
-// Why: a parent hover card already shows the full title, so the title skips its own tooltip.
-const withoutTitleTooltip = (title: React.ReactElement): React.ReactElement => title
-
 function CardTitle({
   props,
   card
@@ -71,19 +68,21 @@ function CardTitle({
   card: Card
 }): React.JSX.Element {
   const { affiliateListMode } = card
+  // A hover card around the whole row already shows the full title.
+  const titleTooltip = props.tooltip !== false
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
   if (card.projectLine && card.repo) {
     // Its project's only workspace stands for the project: titled like a heading, the checkout unnamed.
     return (
       <span className="flex min-w-0 items-baseline gap-1.5 text-[13px] leading-5">
-        <span className="min-w-0 shrink truncate font-semibold text-foreground">
+        <SidebarRowName withTooltip={titleTooltip} className="shrink font-semibold text-foreground">
           {card.repo.displayName}
-        </span>
+        </SidebarRowName>
         {card.worktree.isMainWorktree ? null : (
-          <span className="min-w-0 shrink-[2] truncate text-muted-foreground">
+          <SidebarRowName withTooltip={titleTooltip} className="shrink-[2] text-muted-foreground">
             {card.visibleCardTitle}
-          </span>
+          </SidebarRowName>
         )}
       </span>
     )
@@ -103,7 +102,7 @@ function CardTitle({
           : 'text-[13px] leading-5'
       }
       editingClassName="flex-1"
-      titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
+      titleTooltip={titleTooltip}
       onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
       onRename={card.handleRenameTitle}
       beginEditing={!affiliateListMode && card.shouldBeginRename}
@@ -119,9 +118,9 @@ function CardTitle({
   return (
     <span className="grid min-w-0 grid-cols-[minmax(0,max-content)_minmax(3ch,1fr)] items-baseline gap-1.5">
       {title}
-      <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+      <SidebarRowName withTooltip={titleTooltip} className="text-[11px] text-muted-foreground">
         {card.repo.displayName}
-      </span>
+      </SidebarRowName>
     </span>
   )
 }
@@ -153,12 +152,14 @@ function CardHostBadge({ card, label }: { card: Card; label: string }): React.JS
 
 function sidebarLabel(text: string, tooltip: unknown): React.ReactNode {
   return (
-    <TruncatedSidebarLabel
-      text={text}
-      variant="meta"
+    <SidebarRowName
       // Why: a whole-card hover already shows the full identity; a nested tooltip would compete.
-      tooltipEnabled={tooltip !== false}
-    />
+      withTooltip={tooltip !== false}
+      // Why: a 1em line box crops CJK glyphs; the negative margin keeps the taller box from growing the row.
+      className="-my-0.5 text-[11px] leading-3.75 text-muted-foreground"
+    >
+      {text}
+    </SidebarRowName>
   )
 }
 

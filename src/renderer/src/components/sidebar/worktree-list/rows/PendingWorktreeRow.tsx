@@ -3,6 +3,7 @@ import { AlertTriangle, Loader2, X } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { SidebarActiveDot } from '@/components/sidebar/SidebarActiveDot'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import {
   getCreationProgressLabel,
   type PendingWorktreeCreation
@@ -29,10 +30,10 @@ function HostCreationRow({ repoName }: { repoName: string | null }): React.JSX.E
         <Loader2 className="size-4 animate-spin text-muted-foreground" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium text-sidebar-foreground">
+        <SidebarRowName className="text-[13px] font-medium text-sidebar-foreground">
           {t('auto.components.sidebar.PendingWorktreeRow.creatingWorkspace', 'Creating workspace…')}
-        </span>
-        <span className="block truncate text-[11px] text-muted-foreground">{repoName}</span>
+        </SidebarRowName>
+        <SidebarRowName className="text-[11px] text-muted-foreground">{repoName}</SidebarRowName>
       </span>
     </div>
   )
@@ -78,17 +79,17 @@ export function PendingWorktreeRow({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-sidebar-foreground">
+          <SidebarRowName className="text-[13px] font-medium text-sidebar-foreground">
             {entry.request.displayName || entry.request.name}
-          </span>
-          <span
+          </SidebarRowName>
+          <SidebarRowName
             className={cn(
-              'block truncate text-[11px] tabular-nums',
+              'text-[11px] tabular-nums',
               isError ? 'text-destructive/90' : 'text-muted-foreground'
             )}
           >
             {statusLabel(entry, t)}
-          </span>
+          </SidebarRowName>
         </span>
       </button>
       {active ? <SidebarActiveDot className="mr-0.5" /> : null}

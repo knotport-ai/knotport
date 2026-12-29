@@ -106,7 +106,8 @@ export function BotHoverDetails({
       <div className="flex items-start gap-2.5">
         <BotAvatar bot={bot} lively large className="size-10 rounded-lg text-sm" />
         <div className="flex min-w-0 flex-1 flex-col gap-1 self-center">
-          <div className="flex min-w-0 items-center gap-1.5">
+          {/* The sidebar row fades a long name out, so the card shows it whole. */}
+          <div className="flex min-w-0 items-start gap-1.5">
             <BotHoverHostIcon
               hostId={bot.hostId}
               hostLabel={hostLabel}
@@ -114,7 +115,7 @@ export function BotHoverDetails({
             />
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="min-w-0 truncate text-[13px] leading-4 font-semibold text-foreground">
+                <div className="min-w-0 break-words text-[13px] leading-4 font-semibold text-foreground">
                   {bot.name}
                 </div>
               </TooltipTrigger>
@@ -214,7 +215,7 @@ function BotHoverHostIcon({
         <span
           role="img"
           aria-label={t('bots.row.runsOn', 'Runs on {{host}}', { host: label })}
-          className="flex shrink-0 items-center text-muted-foreground"
+          className="flex h-4 shrink-0 items-center text-muted-foreground"
         >
           <Icon className="size-3" aria-hidden />
         </span>

@@ -17,3 +17,16 @@ export function isTextCutOff(element: HTMLElement): boolean {
     getComputedStyle(element).whiteSpace !== 'nowrap'
   )
 }
+
+/**
+ * A line of pieces side by side (words, names, chips), any of which may be the one that gives way.
+ * Words for screen readers only are not in the line: they sit in a tiny box of their own.
+ */
+export function hasPieceCutOff(line: HTMLElement): boolean {
+  return [...line.querySelectorAll<HTMLElement>('*')].some(
+    (piece) =>
+      isLineCutOff(piece) &&
+      (piece.textContent ?? '').trim() !== '' &&
+      getComputedStyle(piece).position !== 'absolute'
+  )
+}

@@ -202,9 +202,10 @@ export const BotSidebarChat = memo(function BotSidebarChat({
             displayName={title}
             disabled={!canRename}
             showUnreadEmphasis={mark.count > 0 || active}
-            className={cn('text-xs leading-6', active && 'text-sidebar-foreground')}
+            className={cn('flex-1 text-xs leading-6', active && 'text-sidebar-foreground')}
             editingClassName="flex-1"
-            titleWrapper={(titleEl) => <span className="min-w-0 flex-1 truncate">{titleEl}</span>}
+            // A stopped chat's row says why on hover instead.
+            titleTooltip={!stop}
             titleTabIndex={null}
             onEditingChange={setRenaming}
             onRename={handleRename}

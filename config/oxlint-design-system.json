@@ -29,7 +29,13 @@
         "shadcn/no-restyle": [
           "error",
           {
-            "allow": ["layout"]
+            "allow": ["layout"],
+            "contracts": [
+              {
+                "pattern": "^(FadeText|SidebarRowName)$",
+                "allow": ["layout", "typography", "text-color"]
+              }
+            ]
           }
         ],
         "shadcn/no-raw-colors": [

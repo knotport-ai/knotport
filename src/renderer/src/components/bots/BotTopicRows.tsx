@@ -8,6 +8,7 @@ import { callBotRpc } from '@/lib/bot-hosts'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { cn } from '@/lib/class-names'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotSingleSession } from '../../../../shared/bots/chief-of-staff-policy'
@@ -161,7 +162,9 @@ function TopicHeading({
       }}
     >
       <Icon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 truncate leading-6 font-medium">{title}</span>
+      <SidebarRowName withTooltip={activityLabel === ''} className="leading-6 font-medium">
+        {title}
+      </SidebarRowName>
       <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">{count}</span>
       <span className="flex-1" />
       <BotFolderRowEnd

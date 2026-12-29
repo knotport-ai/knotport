@@ -241,7 +241,7 @@ export function UnifiedGroupRow({
                 <div className="flex items-center gap-1.5">
                   <SidebarRowName
                     className={cn(
-                      'min-w-0 flex-1 truncate text-[13px] leading-snug',
+                      'flex-1 text-[13px] leading-snug',
                       mute.mark.count > 0
                         ? 'font-bold text-foreground'
                         : titleActive
@@ -266,9 +266,12 @@ export function UnifiedGroupRow({
                     </span>
                   ) : null}
                 </div>
-                <div className="truncate text-xs leading-snug text-muted-foreground">
+                <SidebarRowName
+                  withTooltip={false}
+                  className="text-xs leading-snug text-muted-foreground"
+                >
                   {subtitle}
-                </div>
+                </SidebarRowName>
               </div>
               {tree.hasChildren ? <ConversationStatusSummaryBadges counts={tree.counts} /> : null}
               {showRowActive ? <SidebarActiveDot /> : null}

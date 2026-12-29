@@ -116,7 +116,7 @@ describe('UnifiedGroupRow', () => {
     expect(row.className).toContain('pl-1.25')
     expect(row.querySelector('[data-testid="bot-group-mosaic"]')?.className).toContain('size-7')
     expect(row.querySelector('[data-avatar-unread-badge]')).toBeNull()
-    expect(row.querySelector('.truncate')?.className).not.toContain('font-bold')
+    expect(row.querySelector('[data-slot="fade-text"]')?.className).not.toContain('font-bold')
   })
 
   it('counts unread on the mosaic corner, capped at 99+, with no trailing pill', () => {
@@ -125,7 +125,7 @@ describe('UnifiedGroupRow', () => {
     expect(badge.textContent).toBe('99+')
     expect(badge.getAttribute('aria-label')).toBe('105 unread messages')
     expect(row.querySelector('[data-unread-message-pill]')).toBeNull()
-    expect(row.querySelector('.truncate')?.className).toContain('font-bold')
+    expect(row.querySelector('[data-slot="fade-text"]')?.className).toContain('font-bold')
     expect(renderRow(3).querySelector('[data-avatar-unread-badge]')?.textContent).toBe('3')
   })
 

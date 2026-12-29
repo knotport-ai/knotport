@@ -5,7 +5,6 @@ import { formatShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStore } from '@/store/index'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TabStripScrollIndicator } from '../strip/TabStripScrollIndicator'
-import { getTabStripScrollMaskClassName } from '../strip/tab-strip-scroll-metrics'
 import type { useCreateRowScroller } from './use-create-row-scroller'
 
 type CreateRowScroller = ReturnType<typeof useCreateRowScroller>
@@ -53,10 +52,7 @@ export function TabBarCreateRowIcons({
     >
       <div
         ref={attachScroller}
-        className={cn(
-          'flex min-w-0 flex-1 gap-0.5 overflow-x-auto overflow-y-hidden scrollbar-none',
-          getTabStripScrollMaskClassName(overflow)
-        )}
+        className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto overflow-y-hidden scrollbar-none"
       >
         {items.map((item, index) => {
           const highlighted = index === highlightedIndex

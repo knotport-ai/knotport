@@ -293,7 +293,6 @@ export function ConversationSidebarSubtree({
             type="button"
             data-conversation-sidebar-child={item.id}
             data-child-status={item.status}
-            title={metaText ? `${title} · ${metaText}` : title}
             data-sidebar-interactive-row=""
             data-sidebar-active-row={isActive ? 'true' : undefined}
             aria-current={isActive ? 'true' : undefined}
@@ -324,7 +323,7 @@ export function ConversationSidebarSubtree({
             <ChildStatusGlyph status={item.status} />
             <SidebarRowName
               className={cn(
-                'min-w-0 flex-1 truncate',
+                'flex-1',
                 isActive
                   ? 'font-semibold text-sidebar-foreground'
                   : emphasized
@@ -335,14 +334,14 @@ export function ConversationSidebarSubtree({
               {title}
             </SidebarRowName>
             {metaText ? (
-              <span
+              <SidebarRowName
                 className={cn(
-                  'max-w-[38%] shrink-0 truncate text-[11px] text-muted-foreground',
+                  'max-w-[38%] shrink-0 text-[11px] text-muted-foreground',
                   item.kind === 'agent-run' && UNDER_STOP_CLASS
                 )}
               >
                 {metaText}
-              </span>
+              </SidebarRowName>
             ) : null}
             {item.kind === 'associated-tab' ? (
               <AssociatedTabMetaIcon tab={item.tab} bots={bots} active={isActive} />

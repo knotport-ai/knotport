@@ -17,11 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useScrollFade } from '@/components/ui/use-scroll-fade'
 import { SortableTabCloseButton } from '../terminal-tabs/SortableTabCloseButton'
 import { TabColorPickerRow } from '../terminal-tabs/TabColorPickerRow'
 import { getTabRootStateClasses } from './drop-indicator'
 import { getTabColorAttributes } from './tab-color-style'
 import { trackFirstTabCardJoin } from './first-tab-card-join'
+import { selectedTabSpan } from './tab-strip-slot-geometry'
 import { TAB_CONTAINER_WIDTH_CLASSES, TAB_LABEL_WIDTH_CLASSES } from './tab-width-rules'
 
 export type ChatTabItem = {
@@ -83,6 +85,7 @@ export function ChatTabStrip({
   const activatedByMouseDownRef = useRef<string | null>(null)
   const skipFocusRestoreRef = useRef(false)
   const focusedRenameIdRef = useRef<string | null>(null)
+  const scrollFade = useScrollFade<HTMLDivElement>({ keepClear: selectedTabSpan })
   const newTabLabel = t('auto.components.tab.bar.TabBar.b1a132357f', 'New tab')
 
   const beginRename = (id: string, currentName: string): void => {
@@ -118,6 +121,7 @@ export function ChatTabStrip({
       data-tab-strip-flush={flush ? '' : undefined}
     >
       <TabsPrimitive.List
+        {...scrollFade}
         aria-label={label}
         className={cn(
           'terminal-tab-strip flex h-full min-w-0 items-center gap-tab-strip-gap overflow-x-auto overflow-y-hidden pl-tab-strip-inset',

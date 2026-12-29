@@ -3,6 +3,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useCombinedRefs } from '@dnd-kit/utilities'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { animateSidebarSectionFold, SidebarSectionFoldChevron } from './sidebar-section-fold'
 
 export type SidebarSectionFold = {
@@ -100,16 +101,18 @@ export function SidebarSectionHeader({
             </TooltipContent>
           </Tooltip>
         ) : null}
-        <span
-          // Truncate localized titles because fixed-width actions cannot shrink inside the short header row.
+        <SidebarRowName
+          // Localized titles give way, as the fixed-width actions beside them cannot shrink. A title that
+          // folds its section leaves the hover to that button's own tooltip.
+          withTooltip={!fold}
           className={cn(
-            'min-w-0 truncate select-none pr-0.5 pl-2 text-xs font-semibold text-muted-foreground/80 @max-[244px]/people:pr-0',
+            'mr-0.5 ml-2 select-none text-xs font-semibold text-muted-foreground/80 @max-[244px]/people:mr-0',
             fold && 'pointer-events-none'
           )}
           data-sidebar-section-title={sectionId}
         >
           {title}
-        </span>
+        </SidebarRowName>
         {showChevron ? <SidebarSectionFoldChevron collapsed={fold.collapsed} /> : null}
         {titleAccessory}
         {summary}

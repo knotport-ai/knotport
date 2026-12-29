@@ -1,6 +1,7 @@
 import React from 'react'
 import { ListFilter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ScrollFadeContainer } from '@/components/ui/scroll-fade-container'
 import {
   RAIL_UNDERLINE_ITEM_CLASS,
   ToggleGroup,
@@ -19,7 +20,6 @@ export function RailPageToolbar({
   end,
   endRef,
   endProps,
-  fadeOverflow = false,
   className
 }: {
   start?: React.ReactNode
@@ -27,31 +27,8 @@ export function RailPageToolbar({
   /** Automations' list focus recovery falls back to the controls that produced its rows. */
   endRef?: React.Ref<HTMLDivElement>
   endProps?: React.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>
-  fadeOverflow?: boolean
   className?: string
 }): React.JSX.Element {
-  const viewRef = React.useRef<HTMLDivElement>(null)
-  const [overflowEnd, setOverflowEnd] = React.useState(false)
-  const hasViews = Boolean(start)
-  const updateOverflow = React.useCallback(() => {
-    const view = viewRef.current
-    if (view) {
-      setOverflowEnd(view.scrollWidth - view.clientWidth - view.scrollLeft > 1)
-    }
-  }, [])
-  React.useEffect(() => {
-    const view = viewRef.current
-    if (!fadeOverflow || !view) {
-      return
-    }
-    const observer = new ResizeObserver(updateOverflow)
-    observer.observe(view)
-    if (view.firstElementChild) {
-      observer.observe(view.firstElementChild)
-    }
-    return () => observer.disconnect()
-  }, [fadeOverflow, hasViews, updateOverflow])
-
   return (
     <div
       data-rail-page-toolbar=""
@@ -62,19 +39,13 @@ export function RailPageToolbar({
       )}
     >
       {/* Views scroll sideways when narrow instead of wrapping into a second row. */}
-      <div
-        ref={viewRef}
-        onScroll={fadeOverflow ? updateOverflow : undefined}
+      <ScrollFadeContainer
+        fadeWidth={16}
         data-rail-page-views=""
-        className={cn(
-          'scrollbar-none flex min-w-0 flex-1 items-stretch overflow-x-auto',
-          fadeOverflow &&
-            overflowEnd &&
-            '[mask-image:linear-gradient(to_right,black_calc(100%_-_1rem),transparent)]'
-        )}
+        className="scrollbar-none flex min-w-0 flex-1 items-stretch overflow-x-auto"
       >
         {start}
-      </div>
+      </ScrollFadeContainer>
       {end ? (
         <div
           ref={endRef}

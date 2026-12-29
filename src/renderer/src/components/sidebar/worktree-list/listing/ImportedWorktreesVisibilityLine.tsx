@@ -3,6 +3,7 @@ import { ChevronRight, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import NoticeHostGlyph from '../rows/NoticeHostGlyph'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -145,7 +146,7 @@ export default function ImportedWorktreesVisibilityLine({
           'hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground'
         )}
       >
-        <span className="min-w-0 truncate">{lineText}</span>
+        <SidebarRowName>{lineText}</SidebarRowName>
         <Button
           type="button"
           variant="ghost"
@@ -186,9 +187,9 @@ export default function ImportedWorktreesVisibilityLine({
                     keyboardFocusable
                   />
                 ) : null}
-                <span className="min-w-0 truncate text-[10px] leading-none text-muted-foreground">
+                <SidebarRowName className="text-[10px] leading-none text-muted-foreground">
                   {hostContextLabel}
-                </span>
+                </SidebarRowName>
               </span>
             ) : null}
             {onKeepHidden ? (
@@ -254,9 +255,9 @@ export default function ImportedWorktreesVisibilityLine({
                       key={getWorktreeKey(worktree, index, 'preview')}
                       className="min-h-6 min-w-0 py-0.5 pl-0"
                     >
-                      <span className="block min-w-0 truncate font-medium">
+                      <SidebarRowName className="font-medium">
                         {worktree.displayName}
-                      </span>
+                      </SidebarRowName>
                     </li>
                   ))}
                   {preview.hiddenCount > 0 ? (

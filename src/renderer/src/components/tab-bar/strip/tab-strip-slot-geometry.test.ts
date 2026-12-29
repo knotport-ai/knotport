@@ -4,8 +4,10 @@ import {
   findOffscreenOpenedTabStripSlot,
   isDockedTabStripElement,
   revealTabStripSlot,
+  selectedTabSpan,
   updateTabStripDockAttributes
 } from './tab-strip-slot-geometry'
+import { updateScrollFade } from '@/components/ui/scroll-fade'
 import { TAB_STRIP_GAP_PX, TAB_STRIP_INSET_PX } from './tab-strip-pill-metrics'
 import { TAB_PILL_MIN_WIDTH_PX } from './tab-width-rules'
 
@@ -159,5 +161,42 @@ describe('tab-strip-slot-geometry inset edges', () => {
     updateTabStripDockAttributes(tooNarrow.strip)
     expect(tooNarrow.strip.hasAttribute('data-active-tab-dock-disabled')).toBe(true)
     tooNarrow.strip.remove()
+  })
+})
+
+describe('selectedTabSpan', () => {
+  const slots = Array.from({ length: 8 }, (_, index) => ({ id: `tab-${index}`, width: 100 }))
+  const fades = (strip: HTMLElement): string[] => [
+    strip.style.getPropertyValue('--scroll-fade-left'),
+    strip.style.getPropertyValue('--scroll-fade-right')
+  ]
+  function overflowing(selected: string, at: DOMRect): HTMLElement {
+    const { strip, elements } = makeStrip({ clientWidth: 300, scrollLeft: 200, slots })
+    Object.defineProperty(strip, 'scrollWidth', { value: 826 })
+    strip.style.setProperty('--tab-surface-shoulder', '10px')
+    const tab = elements.get(selected)!
+    tab.dataset.activeTabSlot = ''
+    tab.getBoundingClientRect = () => at
+    return strip
+  }
+
+  it('is null without a selected tab, so both edges fade', () => {
+    const strip = overflowing('tab-3', rect(120, 100))
+    strip.querySelector('[data-active-tab-slot]')!.removeAttribute('data-active-tab-slot')
+    expect(selectedTabSpan(strip)).toBeNull()
+    updateScrollFade(strip, { keepClear: selectedTabSpan(strip) })
+    expect(fades(strip)).toEqual(['24px', '24px'])
+  })
+
+  it('takes in the shoulders, so a tab docked at one edge fades only the other', () => {
+    const start = overflowing('tab-0', rect(10, 100))
+    expect(selectedTabSpan(start)).toEqual({ left: 0, right: 120 })
+    updateScrollFade(start, { keepClear: selectedTabSpan(start) })
+    expect(fades(start)).toEqual(['0px', '24px'])
+
+    const end = overflowing('tab-7', rect(190, 100))
+    expect(selectedTabSpan(end)).toEqual({ left: 180, right: 300 })
+    updateScrollFade(end, { keepClear: selectedTabSpan(end) })
+    expect(fades(end)).toEqual(['24px', '0px'])
   })
 })

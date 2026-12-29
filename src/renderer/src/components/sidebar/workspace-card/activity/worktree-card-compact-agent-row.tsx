@@ -21,6 +21,7 @@ import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-a
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
 import { forkMarkedNameText } from '@/components/native-chat/fork/fork-marked-name-text'
 import { lastEnteredDoneAt } from '@/components/dashboard/rows/agent-finished-timestamp'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import CacheTimer, { usePromptCacheCountdownForPane } from './CacheTimer'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { translate } from '@/i18n/i18n'
@@ -221,16 +222,18 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     ) : null
   const line = (
     <span
-      className={cn('min-w-0 flex-1 truncate', modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP)}
+      className={cn('min-w-0 flex-1', modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP)}
       title={sendTargetDisabledReason ? undefined : rowTitle}
     >
-      <span className={leadClassName}>{shownNode(leadingText)}</span>
-      {trailingText && (
-        <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
-          {' '}
-          - {shownNode(trailingText)}
-        </span>
-      )}
+      <SidebarRowName withTooltip={false}>
+        <span className={leadClassName}>{shownNode(leadingText)}</span>
+        {trailingText && (
+          <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
+            {' '}
+            - {shownNode(trailingText)}
+          </span>
+        )}
+      </SidebarRowName>
     </span>
   )
 

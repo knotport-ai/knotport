@@ -3,6 +3,7 @@
 // an unmistakable live generating spinner when running.
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import type { Bot } from '../../../../shared/bot-types'
@@ -89,16 +90,17 @@ export function BotSidebarWorkerRows({
                 }}
               >
                 <SidebarWorkerStatusGlyph worker={worker} />
-                <span
+                <SidebarRowName
+                  withTooltip={false}
                   className={cn(
-                    'min-w-0 flex-1 truncate',
+                    'flex-1',
                     botChatTreeWorkerIsWorking(worker) || worker.state === 'needs-you'
                       ? 'text-foreground/85'
                       : 'text-muted-foreground'
                   )}
                 >
                   {title}
-                </span>
+                </SidebarRowName>
                 {worker.branch ? (
                   <span className="max-w-[40%] shrink-0 truncate font-mono text-3xs text-muted-foreground">
                     {worker.branch}

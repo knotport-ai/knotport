@@ -6,6 +6,7 @@ import {
   WslHostMark,
   wslHostRunsOnLabel
 } from '@/components/wsl-host-mark/WslHostMark'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { isRepoHeaderActionTarget } from '../drag/project-header-drag-contract'
 import type { ProjectHeaderHostContext } from './project-header-host-context'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,7 +24,8 @@ export function ProjectHeaderHostLabel({
   return (
     <span className="flex min-w-0 max-w-1/2 shrink-0 items-center gap-1 text-xs font-normal leading-4 text-muted-foreground">
       <HostRowIcon hostId={context.hostId} className="size-3.5 shrink-0" />
-      <span className="truncate">{context.label}</span>
+      {/* The header's identity tooltip names the host in full. */}
+      <SidebarRowName withTooltip={false}>{context.label}</SidebarRowName>
     </span>
   )
 }
