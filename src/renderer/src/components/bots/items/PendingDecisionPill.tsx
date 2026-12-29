@@ -1,11 +1,13 @@
 // A bot chat's Needs you pill sits above the composer card. One item opens straight into
 // the Items panel, while several open a list. A chat without a composer shows it below the transcript.
 import { ChevronRight } from 'lucide-react'
-import { useContext, useId, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { FadeText } from '@/components/ui/fade-text'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import {
   botItemOwnerActionGroupName,
   botItemOwnerActionLabel,
@@ -20,6 +22,7 @@ import type { ChatNeedsYouEntry } from './chat-needs-you'
 import { openSharedTask } from './SharedTaskLink'
 
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'
+import { AttentionDot } from '../AttentionDot'
 import { BotItemSubgroupHeading } from '../BotItemSubgroupHeading'
 
 async function openEntry(entry: ChatNeedsYouEntry): Promise<boolean> {
@@ -39,6 +42,7 @@ export function PendingDecisionPill({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
+  const titleEscape = useRef<KeyboardEvent | null>(null)
   const slot = useContext(ComposerFloatSlotContext)?.element ?? null
   const label = t('bots.chats.needsYouCount', '{{count}} needs you', { count: entries.length })
   const single = entries.length === 1 ? entries[0]! : null
@@ -96,8 +100,16 @@ export function PendingDecisionPill({
         align="center"
         sideOffset={8}
         collisionPadding={8}
-        // No fade or zoom: the glass fading over the transcript showed its text through the rows.
-        className="scrollbar-sleek max-h-(--radix-popover-content-available-height) w-80 max-w-[min(calc(100vw-1rem),var(--radix-popover-content-available-width))] overflow-y-auto data-[state=closed]:animate-none data-[state=open]:animate-none"
+        tone="list"
+        // A title showing whole is the topmost layer and takes the Escape. One press still closes the
+        // list, once it gets here: closing both at once would leave the tooltip provider thinking one
+        // is open.
+        onKeyDown={(event) => {
+          if (event.nativeEvent === titleEscape.current && !isImeOwnedKeyboardEvent(event)) {
+            setOpen(false)
+          }
+        }}
+        className="max-h-(--radix-popover-content-available-height) w-[min(460px,calc(100vw-32px))] max-w-(--radix-popover-content-available-width)"
       >
         <div data-needs-you-list="" className="flex flex-col p-1.5">
           <div className="px-2 pt-0.5 pb-1 text-xs text-muted-foreground">{label}</div>
@@ -108,6 +120,9 @@ export function PendingDecisionPill({
               rows={rows}
               failed={failed}
               onOpen={(row) => void review(row)}
+              onTitleEscape={(event) => {
+                titleEscape.current = event
+              }}
             />
           ))}
         </div>
@@ -125,12 +140,14 @@ function NeedsYouGroup({
   group,
   rows,
   failed,
-  onOpen
+  onOpen,
+  onTitleEscape
 }: {
   group: BotItemOwnerActionGroup
   rows: readonly ChatNeedsYouEntry[]
   failed: ReadonlySet<string>
   onOpen: (entry: ChatNeedsYouEntry) => void
+  onTitleEscape: (event: KeyboardEvent) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const nameId = useId()
@@ -138,6 +155,7 @@ function NeedsYouGroup({
     <div role="group" aria-labelledby={nameId} className="flex flex-col">
       <BotItemSubgroupHeading
         data-needs-you-group={group}
+        icon={<BotItemStatusGlyph status="needs_you" className="mr-1" />}
         name={botItemOwnerActionGroupName(group, t)}
         nameId={nameId}
         count={rows.length}
@@ -153,17 +171,28 @@ function NeedsYouGroup({
             key={entry.key}
             type="button"
             data-needs-you-row=""
-            className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-accent focus-visible:bg-accent"
+            // Lines as tall as the row, so moving down the list never leaves the titles.
+            className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] leading-7 text-foreground outline-none hover:bg-accent focus-visible:bg-accent"
             onClick={() => onOpen(entry)}
           >
-            <BotItemStatusGlyph status="needs_you" />
+            {/* As wide as the heading's hand, so numbers start under the group's name. */}
+            <span className="flex w-3.5 shrink-0 justify-center">
+              <AttentionDot />
+            </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">
               {formatBotItemNumber(entry.number)}
             </span>
-            <span className="min-w-0 flex-1 truncate text-foreground">{entry.title}</span>
+            <FadeText
+              withTooltip
+              tooltipAlign="start"
+              onTooltipEscape={onTitleEscape}
+              className="min-w-[45%] flex-1"
+            >
+              {entry.title}
+            </FadeText>
             {tag ? (
-              <span className="max-w-[55%] shrink-0 truncate text-xs text-muted-foreground">
-                {tag}
+              <span className="min-w-0 text-xs text-muted-foreground">
+                <FadeText fadeWidth={16}>{tag}</FadeText>
               </span>
             ) : null}
           </button>

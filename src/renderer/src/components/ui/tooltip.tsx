@@ -52,14 +52,25 @@ function TooltipTrigger({
 const TAB_PREVIEW_CLASSES =
   'knotport-popover-glass w-64 max-w-[calc(100vw-1rem)] rounded-xl p-3 text-xs text-popover-foreground motion-safe:animate-in motion-safe:fade-in-0 data-[state=closed]:animate-none'
 
+// Moving to the next label swaps the text at once: replaying the entrance there reads as a flicker.
 const DEFAULT_TOOLTIP_CLASSES =
-  'knotport-popover-glass pointer-events-none w-fit max-w-[min(320px,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] origin-(--radix-tooltip-content-transform-origin) animate-in px-2.5 py-1 whitespace-normal break-words leading-snug text-balance text-popover-foreground fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95'
+  'knotport-popover-glass pointer-events-none w-fit max-w-[min(320px,calc(100vw-1rem),var(--radix-tooltip-content-available-width,100vw))] origin-(--radix-tooltip-content-transform-origin) animate-in px-2.5 py-1 whitespace-normal break-words leading-snug text-balance text-popover-foreground fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=instant-open]:animate-none'
+
+const TOOLTIP_EXIT_CLASSES =
+  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95'
 
 const tooltipContentVariants = cva('z-[90] rounded-lg text-2xs', {
   variants: {
     variant: {
-      default: DEFAULT_TOOLTIP_CLASSES,
-      borderless: [DEFAULT_TOOLTIP_CLASSES, 'border-0 bg-popover shadow-md'],
+      default: [DEFAULT_TOOLTIP_CLASSES, TOOLTIP_EXIT_CLASSES],
+      borderless: [DEFAULT_TOOLTIP_CLASSES, TOOLTIP_EXIT_CLASSES, 'border-0 bg-popover shadow-md'],
+      // The whole text of a cut-off label, over the list it sits in. It leaves at once, or the last
+      // row's label would still be fading behind the next one. Dark glass casts no shadow, and over a
+      // popover of the same colour the label would run into the rows; a wide shadow dims the row read.
+      'list-label': [
+        DEFAULT_TOOLTIP_CLASSES,
+        'data-[state=closed]:animate-none dark:shadow-[0_2px_10px_rgb(0_0_0/0.4)]'
+      ],
       'tab-preview': ['pointer-events-none', TAB_PREVIEW_CLASSES],
       // Why: a preview with its own controls takes the pointer; pair it with hoverable content.
       'tab-preview-interactive': TAB_PREVIEW_CLASSES,
@@ -85,6 +96,7 @@ const tooltipArrowVariants = cva('size-2.5 rotate-45', {
     variant: {
       default: GLASS_ARROW_CLASSES,
       borderless: 'translate-y-[calc(-50%_+_1px)] rounded-br-[2px] bg-popover fill-transparent',
+      'list-label': GLASS_ARROW_CLASSES,
       'tab-preview': GLASS_ARROW_CLASSES,
       'tab-preview-interactive': GLASS_ARROW_CLASSES,
       'notice-card':

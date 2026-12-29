@@ -59,4 +59,37 @@ describe('TooltipContent', () => {
     expect(content?.className).toContain('text-wrap')
     expect(content?.className).not.toContain('whitespace-nowrap')
   })
+
+  function contentClasses(variant?: 'borderless' | 'list-label'): string[] {
+    render(
+      <TooltipProvider>
+        <Tooltip open>
+          <TooltipTrigger asChild>
+            <button type="button">Trigger</button>
+          </TooltipTrigger>
+          <TooltipContent variant={variant}>Label</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    )
+    const classes = document.querySelector('[data-slot="tooltip-content"]')!.className.split(/\s+/)
+    cleanup()
+    return classes
+  }
+
+  it('swaps to the next label without playing the entrance again', () => {
+    for (const variant of [undefined, 'borderless', 'list-label'] as const) {
+      const classes = contentClasses(variant)
+      expect(classes).toContain('animate-in')
+      expect(classes).toContain('data-[state=instant-open]:animate-none')
+    }
+  })
+
+  it('fades a tooltip out, except one that names a row in a list', () => {
+    for (const variant of [undefined, 'borderless'] as const) {
+      expect(contentClasses(variant)).toContain('data-[state=closed]:animate-out')
+    }
+    const rowLabel = contentClasses('list-label')
+    expect(rowLabel).toContain('data-[state=closed]:animate-none')
+    expect(rowLabel).not.toContain('data-[state=closed]:animate-out')
+  })
 })
