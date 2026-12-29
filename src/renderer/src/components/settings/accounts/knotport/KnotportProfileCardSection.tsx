@@ -31,7 +31,9 @@ export function KnotportProfileCardSection(): React.JSX.Element {
     editor.isBuilding ||
     editor.isScanning ||
     editor.isSaving ||
-    (editor.sources !== null && editor.selectedIds.size === 0)
+    (editor.sources !== null && editor.selectedIds.size === 0) ||
+    // Sync would scan first while no list is known; a failed first scan's Try again is the one way.
+    (editor.sources === null && Boolean(editor.scanError))
 
   return (
     <SettingsGroup

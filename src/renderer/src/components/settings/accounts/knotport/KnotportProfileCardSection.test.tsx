@@ -269,6 +269,33 @@ describe('KnotportProfileCardSection and MyProfileCardDialog (Tags-Only Public P
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
   })
 
+  it('holds Sync from .md while a failed first scan offers Try again, since Sync would scan too', async () => {
+    scanLocalAgentMarkdown.mockRejectedValueOnce(new Error('scan worker stopped'))
+    render(
+      <FixturePeople snapshot={readySnapshot(fixtureContacts(2))}>
+        <TooltipProvider>
+          <KnotportProfileCardSection />
+        </TooltipProvider>
+      </FixturePeople>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Scan local agent files' }))
+    await waitFor(() => expect(screen.getByText('Couldn’t load agent markdown files')).toBeTruthy())
+
+    const sync = screen.getByRole('button', { name: 'Sync from .md' })
+    expect(sync).toHaveProperty('disabled', true)
+    fireEvent.click(sync)
+    expect(scanLocalAgentMarkdown).toHaveBeenCalledTimes(1)
+
+    scanLocalAgentMarkdown.mockResolvedValueOnce(SAMPLE_SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sync selected .md' })).toHaveProperty(
+        'disabled',
+        false
+      )
+    )
+  })
+
   it('surfaces an inline error and keeps existing card intact when AI synthesis fails across providers', async () => {
     storedCard = SAMPLE_BUILT_CARD
     buildWithAgent.mockResolvedValueOnce({
