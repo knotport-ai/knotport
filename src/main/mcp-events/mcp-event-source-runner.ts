@@ -15,6 +15,7 @@ import { mcpEventRetryDelayMs, pauseUnlessAborted, type McpEventTiming } from '.
 import type {
   McpEventDeliveryMode,
   McpEventSource,
+  McpEventSourceChange,
   McpEventSubscription,
   McpEventSubscriptionState
 } from './mcp-event-types'
@@ -109,10 +110,12 @@ export class McpEventSourceRunner {
     return this.restart((followed) => !followed.parked, this.deps.timing.wakeJitterMs)
   }
 
-  /** Tries everything again, stopped or not: the server's address or sign-in changed. */
-  retry(): Promise<void> {
-    clearTimeout(this.reprobe)
-    this.unsupportedUntil = 0
+  /** Tries every subscription again, stopped or not. */
+  retry(changed: McpEventSourceChange): Promise<void> {
+    if (changed === 'server') {
+      clearTimeout(this.reprobe)
+      this.unsupportedUntil = 0
+    }
     this.limits.forgetRefreshes()
     return this.restart(() => true, 0)
   }
@@ -145,10 +148,6 @@ export class McpEventSourceRunner {
 
   private start(followed: Followed, delayMs: number): void {
     followed.stopping.abort()
-    if (this.unsupportedUntil > this.deps.now()) {
-      this.deps.onStanding(followed.receiver.sub.subId, 'unsupported', this.lastError)
-      return
-    }
     followed.parked = false
     followed.stopping = new AbortController()
     const { signal } = followed.stopping
@@ -163,6 +162,11 @@ export class McpEventSourceRunner {
     await pauseUnlessAborted(delayMs, signal)
     let failures = 0
     while (!signal.aborted) {
+      if (this.unsupportedUntil > this.deps.now()) {
+        // Known from an earlier run, or found out by another subscription while this one waited.
+        this.deps.onStanding(followed.receiver.sub.subId, 'unsupported', this.lastError)
+        return
+      }
       const startedAt = this.deps.now()
       const failure = await followed.receiver.receive(this.connection().session(), signal, () =>
         this.accepted(followed)

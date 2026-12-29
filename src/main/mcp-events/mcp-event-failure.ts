@@ -28,6 +28,19 @@ export class McpEventError extends Error {
   }
 }
 
+export const LET_GO: McpEventFailure = { kind: 'closed', message: 'The connection was closed.' }
+
+export const OFFERS_NO_EVENTS: McpEventFailure = {
+  kind: 'unsupported',
+  message: 'This server offers no events.'
+}
+
+/** What an address answers that has no MCP server, or no longer: it offers no events, and is not one
+ *  that is down for a while. */
+export function isNoMcpServerStatus(status: number | undefined): boolean {
+  return status === 404 || status === 405 || status === 501
+}
+
 /** Whether waiting may be enough. */
 export function mcpEventFailurePasses(failure: McpEventFailure): failure is McpEventPassingFailure {
   return (

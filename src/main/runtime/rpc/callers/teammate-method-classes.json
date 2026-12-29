@@ -1398,6 +1398,7 @@
     "network.negotiations.decline",
     "network.negotiations.get",
     "network.negotiations.negotiate",
+    "network.negotiations.wait",
     "network.negotiations.withdraw",
     "network.share.resolve",
     "ucp.checkouts.approve",

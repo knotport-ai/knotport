@@ -74,6 +74,8 @@ export class InboxWorld {
   /** How far this computer's clock has moved on from the server's. */
   aheadMs = 0
   timing: McpEventTiming = TEST_TIMING
+  /** Where in its range each wait falls, from 0 to 1. */
+  random: () => number = Math.random
   worker = inProcessWorker(handleBotsDbRequest)
   private client = new BotsDbWorkerClient(this.worker.factory)
   inbox = this.newInbox()
@@ -181,7 +183,8 @@ export class InboxWorld {
       openSession: (deps) => McpEventSession.open(deps),
       clientVersion: () => '0.0.0-test',
       timing: this.timing,
-      now: () => this.now
+      now: () => this.now,
+      random: () => this.random()
     })
     inbox.connectWith('mcp-server', (_source, reason, signal) => this.connection(reason, signal))
     return inbox

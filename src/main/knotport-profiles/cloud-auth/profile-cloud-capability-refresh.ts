@@ -55,7 +55,8 @@ export async function refreshCurrentKnotportProfileAuth(
           session,
           refresh: await refreshKnotportCloudCapabilities(configState.config, session)
         }
-      }
+      },
+      { partOf: 'policy-refresh' }
     )
     if (operation.status !== 'ok' || !ticket) {
       return { status: 'reconnect-required', auth: auth() }

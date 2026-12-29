@@ -84,10 +84,11 @@ export function createNetworkTermsClient(fetchImpl: typeof globalThis.fetch = gl
     get: async (
       auth: UcpCloudCallAuth,
       resourceId: string,
-      negotiationId: string
+      negotiationId: string,
+      signal?: AbortSignal
     ): Promise<TypedNegotiation> =>
       parseNegotiation(
-        await request(auth, 'GET', `${negotiations(resourceId)}/${enc(negotiationId)}`)
+        await request(auth, 'GET', `${negotiations(resourceId)}/${enc(negotiationId)}`, { signal })
       ),
 
     /** A counter-offer to the current terms, recorded by the server as `counter_offer`. */

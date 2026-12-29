@@ -1257,6 +1257,7 @@ import {
   NetworkNegotiationCreateParams,
   NetworkNegotiationDecisionParams,
   NetworkNegotiationRefParams,
+  NetworkNegotiationWaitParams,
   NetworkPageParams,
   NetworkResourceRefParams,
   NetworkShareResolveParams
@@ -2389,6 +2390,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'network.negotiations.decline': NetworkNegotiationDecisionParams,
   'network.negotiations.get': NetworkNegotiationRefParams,
   'network.negotiations.negotiate': NetworkNegotiateParams,
+  'network.negotiations.wait': NetworkNegotiationWaitParams,
   'network.negotiations.withdraw': NetworkNegotiationDecisionParams,
   'network.portForward': NetworkPortForwardAttachParams,
   'network.share.resolve': NetworkShareResolveParams,

@@ -24,14 +24,28 @@ const grants = vi.hoisted(() => ({
   revoke: vi.fn()
 }))
 const service = vi.hoisted(() => ({ network: () => ({ terms, grants }) }))
+/** Runs while the service is still loading, as it is on a host's first Network call. */
+const loading = vi.hoisted((): { service: (() => Promise<void>) | null } => ({ service: null }))
 
 vi.mock('../../../../knotport-profiles/cloud-auth/active-team-capabilities', () => ({
   isTeamFeatureBlocked: () => false
 }))
-vi.mock('../../../../ucp/ucp-service-slot', () => ({ resolveUcpService: async () => service }))
+vi.mock('../../../../ucp/ucp-service-slot', () => ({
+  resolveUcpService: async () => {
+    await loading.service?.()
+    return service
+  }
+}))
+const cloud = vi.hoisted((): { events: NegotiationChanges | null } => ({ events: null }))
+vi.mock('../../../../mcp-events/mcp-events-runtime', () => ({
+  runtimeCloudEvents: () => cloud.events
+}))
 
 import { NegotiationChangedError } from '../../../../ucp/network-negotiation-service'
 import { UcpCloudRequestError } from '../../../../ucp/ucp-cloud-client'
+import type { NegotiationChanges } from '../../../../ucp/network-negotiation-wait'
+import { UcpNotSignedInError } from '../../../../ucp/ucp-service'
+import { classifyRuntimeLongPoll } from '../../server/runtime-rpc-long-poll'
 import { NETWORK_GRANT_METHODS } from './network-grant-methods'
 import { NETWORK_NEGOTIATION_METHODS } from './network-negotiation-methods'
 
@@ -72,6 +86,7 @@ const parse = (name: string, params: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  loading.service = null
   terms.open.mockResolvedValue({ negotiation: { state: 'awaiting_signoff' }, created: true })
 })
 
@@ -154,6 +169,85 @@ describe('typed negotiation methods', () => {
     await expect(call('network.negotiations.accept', REF)).rejects.toThrow(
       /changed \(409\).*VERSION_CONFLICT: stale/
     )
+  })
+})
+
+describe('waiting for a negotiation', () => {
+  const WAIT = 'network.negotiations.wait'
+  const pending = { negotiation_id: 'neg-1', version: 4, state: 'awaiting_signoff' }
+  const listeners = new Set<() => void>()
+
+  beforeEach(() => {
+    listeners.clear()
+    terms.get.mockResolvedValue(pending)
+    cloud.events = {
+      signedIn: new AbortController().signal,
+      following: true,
+      onNetworkChanged: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      }
+    }
+  })
+
+  it('answers once the account is told of the change, for an agent too', async () => {
+    const answer = call(WAIT, { ...REF, afterVersion: 4 }, BOT_SESSION)
+    await vi.waitFor(() => expect(terms.get).toHaveBeenCalledWith(REF, expect.any(AbortSignal)))
+    const issued = { ...pending, version: 5, state: 'grant_issued' }
+    terms.get.mockResolvedValue(issued)
+    for (const listener of listeners) {
+      listener()
+    }
+    await expect(answer).resolves.toEqual({ negotiation: issued, outcome: 'settled' })
+    expect(listeners.size).toBe(0)
+  })
+
+  it('ends with the time given, or with the caller', async () => {
+    await expect(call(WAIT, { ...REF, timeoutMs: 1 })).resolves.toEqual({
+      negotiation: pending,
+      outcome: 'timeout'
+    })
+    const caller = new AbortController()
+    const left = call(WAIT, REF, { signal: caller.signal })
+    await vi.waitFor(() => expect(terms.get).toHaveBeenCalledTimes(2))
+    caller.abort()
+    await expect(left).resolves.toMatchObject({ outcome: 'timeout' })
+    expect(listeners.size).toBe(0)
+  })
+
+  it('asks for a sign-in where no account is followed', async () => {
+    const signedOut = new UcpNotSignedInError().message
+    cloud.events = null
+    await expect(call(WAIT, REF)).rejects.toThrow(signedOut)
+    expect(terms.get).not.toHaveBeenCalled()
+  })
+
+  it('is not for an account that signs in while the service still loads', async () => {
+    const asked = new AbortController()
+    const next: NegotiationChanges = { ...cloud.events!, signedIn: new AbortController().signal }
+    cloud.events = { ...next, signedIn: asked.signal }
+    loading.service = async () => {
+      asked.abort()
+      cloud.events = next
+    }
+    await expect(call(WAIT, REF)).rejects.toBeInstanceOf(UcpNotSignedInError)
+    expect(terms.get).not.toHaveBeenCalled()
+  })
+
+  it('is over in time even when the service never loads', async () => {
+    loading.service = () => new Promise(() => {})
+    await expect(call(WAIT, { ...REF, timeoutMs: 20 })).rejects.toThrow(
+      /did not answer in the time/
+    )
+  })
+
+  it('bounds the time, and counts as a wait and not as a request', () => {
+    expect(parse(WAIT, { ...REF, timeoutMs: 30 * 60_000 })).toBe(true)
+    for (const timeoutMs of [0, 1.5, 30 * 60_000 + 1]) {
+      expect(parse(WAIT, { ...REF, timeoutMs })).toBe(false)
+    }
+    expect(parse(WAIT, { ...REF, afterVersion: -1 })).toBe(false)
+    expect(classifyRuntimeLongPoll({ id: 'x', authToken: 't', method: WAIT })).toBe('ask')
   })
 })
 

@@ -91,6 +91,7 @@ describe('a request for one server', () => {
       signal: new AbortController().signal,
       refresh: () => Promise.reject(new Error('No refresh expected.')),
       onUnreachable: () => undefined,
+      onGone: () => undefined,
       now: Date.now
     })
   }

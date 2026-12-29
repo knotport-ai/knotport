@@ -63,7 +63,7 @@ export function resolveDesktopUcpPublicBaseUrl(
   return cleanCloudServiceUrl(rawApiUrl, !packaged)
 }
 
-async function resolveDesktopUcpAuth(): Promise<SyncAuth> {
+async function resolveDesktopUcpAuth(signal?: AbortSignal): Promise<SyncAuth> {
   const configState = getKnotportCloudAuthConfig()
   if (!configState.configured || isKnotportCloudDevAuthEnabled()) {
     throw new UcpNotSignedInError()
@@ -81,7 +81,8 @@ async function resolveDesktopUcpAuth(): Promise<SyncAuth> {
     async (session) => ({
       baseUrl: configState.config.apiBaseUrl,
       accessToken: session.accessToken
-    })
+    }),
+    { isWanted: () => !signal?.aborted }
   )
   if (result.status !== 'ok') {
     throw new UcpNotSignedInError()

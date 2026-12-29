@@ -82,6 +82,7 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
       'network negotiate withdraw',
       'network negotiate open',
       'network negotiate terms',
+      'network negotiate wait',
       'network negotiate offer',
       'network negotiate lock',
       'network negotiate cancel',

@@ -2,6 +2,7 @@ import type { GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
 import { hostBadgeCount } from '../../../shared/unread/unread-contract'
 import { connectorAccountCloudCall } from '../../connector-cloud/connector-token-mint'
 import { getKnotportCloudAuthConfig } from '../../knotport-profiles/cloud-auth/profile-cloud-auth-config'
+import type { CloudSessionNeed } from '../../knotport-profiles/cloud-session/profile-cloud-session-rotation'
 import { getProfileUserDataPath } from '../../knotport-profiles/profile-storage-paths'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import type { KnotportRuntimeService } from '../knotport-runtime'
@@ -42,7 +43,8 @@ export function startHostBadgeReports(runtime: KnotportRuntimeService): void {
   const account = (): string | null => runtime.getConnectorCloud()?.signedInAccount() ?? null
   const call = async (
     owner: string | null,
-    work: (client: GatewayAccountClient) => Promise<void>
+    work: (client: GatewayAccountClient) => Promise<void>,
+    need?: CloudSessionNeed
   ): Promise<void> => {
     const result = await callWithAccount((token, origin, session) => {
       // Never one account's number on another's phone.
@@ -50,7 +52,7 @@ export function startHostBadgeReports(runtime: KnotportRuntimeService): void {
         throw new Error('The signed-in account changed.')
       }
       return work(new GatewayAccountClient(origin, token))
-    })
+    }, need)
     if (result.status !== 'ok') {
       throw new Error('Signed out.')
     }
@@ -85,7 +87,7 @@ export function startHostBadgeReports(runtime: KnotportRuntimeService): void {
         throw error
       }
     },
-    withdraw: (owner) => call(owner, (client) => client.withdrawHostBadge())
+    withdraw: (owner) => call(owner, (client) => client.withdrawHostBadge(), { partOf: 'sign-out' })
   })
   setHostBadgeReporter(runtime, reporter)
 }

@@ -16,6 +16,7 @@ import type {
   McpEventDeliveryMode,
   McpEventServerKey,
   McpEventSource,
+  McpEventSourceChange,
   McpEventSourceKind,
   McpEventSourceRef,
   McpEventSubscription,
@@ -132,12 +133,13 @@ export class McpEventInbox {
     })
   }
 
-  /** The server's address, sign-in or offer changed: everything stopped there is tried again. */
-  sourceChanged(source: McpEventSourceRef): Promise<void> {
+  /** Everything stopped there is tried again. A server without events is still left alone for its day,
+   *  unless it is the server that changed. */
+  sourceChanged(source: McpEventSourceRef, what: McpEventSourceChange): Promise<void> {
     return this.inLane(async () => {
       this.requireSignedIn(source)
-      await this.deps.store().forgetSourceFindings(source.sourceId)
-      await this.runners.get(source.sourceId)?.retry()
+      await this.deps.store().sourceChanged(source.sourceId, what)
+      await this.runners.get(source.sourceId)?.retry(what)
     })
   }
 

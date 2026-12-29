@@ -104,4 +104,11 @@ export abstract class RuntimeWorkspaceCatalogEvents extends KnotportRuntimeWithG
     this.notifier?.mcpServersChanged?.()
     this.emitClientEvent({ type: 'mcpServersChanged' })
   }
+
+  /** Knotport Network negotiations or grants of this host's account changed; whoever shows them re-reads.
+   *  With another account, or another sign-in of it, they also drop what they showed for the last one. */
+  notifyNetworkAccessChanged(accountChanged = false): void {
+    this.notifier?.networkAccessChanged?.(accountChanged)
+    this.emitClientEvent({ type: 'networkAccessChanged', accountChanged })
+  }
 }

@@ -66,6 +66,7 @@ export type RuntimeNotifier = {
   orchestrationSessionWorkersChanged?(sessionId: string): void
   peerMailReturned?(): void
   mcpServersChanged?(): void
+  networkAccessChanged?(accountChanged: boolean): void
   workspaceCleanupRunFinished?(run: WorkspaceCleanupRunFinishedEvent['run']): void
   activateWorktree(
     repoId: string,

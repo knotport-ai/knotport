@@ -16,7 +16,7 @@ const TERMS_USAGE =
   '--access <pull|invoke|both> [--version <label-or-digest>] [--operations <a,b>] [--per-day <n>] [--total <n>] [--retention <none|session_only|unspecified>] [--duration-hours <n>] [--message <text>]'
 
 const ZERO_AMOUNT_NOTE =
-  'Terms are free for now: the price is always 0. When the state is awaiting_signoff, the resource owner approves or declines in Knotport; check again with negotiate terms.'
+  'Terms are free for now: the price is always 0. When the state is awaiting_signoff, the resource owner approves or declines in Knotport; check again with negotiate terms, or wait for the answer with negotiate wait.'
 
 export const NETWORK_GRANT_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -38,6 +38,27 @@ export const NETWORK_GRANT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'resource', 'negotiation'],
     positionalArgs: ['resource'],
     examples: ['knotport network negotiate terms <resource-id> --negotiation <id> --json']
+  },
+  {
+    path: ['network', 'negotiate', 'wait'],
+    summary: 'Wait until the other side answers a typed negotiation, then show it',
+    usage:
+      'knotport network negotiate wait <resource-id> --negotiation <id> [--after-version <n>] [--timeout-ms <ms>] [--json]',
+    allowedFlags: [
+      ...LOCAL_COMMAND_FLAGS,
+      'resource',
+      'negotiation',
+      'after-version',
+      'timeout-ms'
+    ],
+    positionalArgs: ['resource'],
+    examples: [
+      'knotport network negotiate wait <resource-id> --negotiation <id> --after-version 1 --json',
+      'knotport network negotiate wait <resource-id> --negotiation <id> --timeout-ms 120000'
+    ],
+    notes: [
+      'Returns at once when the negotiation is settled or newer than --after-version, the version you last saw. The JSON `outcome` is settled, changed or timeout; a timeout exits with 1 and leaves the negotiation as it was, so you can wait again. --timeout-ms accepts 1 to 1800000 (default 600000 = 10 minutes).'
+    ]
   },
   {
     path: ['network', 'negotiate', 'offer'],

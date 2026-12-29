@@ -29,6 +29,9 @@ export type McpEventSourceKey = McpEventServerKey & Pick<McpEventSource, 'princi
 /** A source as one sign-in gave it. Once that sign-in has ended nothing is read or done with it. */
 export type McpEventSourceRef = Pick<McpEventSource, 'sourceId' | 'generation'>
 
+/** What changed about a source: its server's address or offer, or only who asks it. */
+export type McpEventSourceChange = 'server' | 'sign-in'
+
 /** Anything but `active` has stopped, and stays stopped until something about it changes. */
 export type McpEventSubscriptionState =
   | 'active'

@@ -23,6 +23,8 @@ export type NetworkRequestOptions = {
   json?: unknown
   headers?: Record<string, string>
   timeoutMs?: number
+  /** Aborted when nobody wants the answer any more. */
+  signal?: AbortSignal
 }
 
 export async function readJsonBody(response: Response): Promise<unknown> {
@@ -70,13 +72,14 @@ export function createNetworkRequest(fetchImpl: typeof globalThis.fetch) {
       headers['content-type'] = 'application/json'
       body = JSON.stringify(options.json)
     }
+    const timeout = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
     const response = await fetchImpl(`${auth.baseUrl.replace(/\/+$/, '')}${path}`, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       // A redirect could carry a bearer to another origin.
       redirect: 'error',
-      signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
+      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
     })
     if (!response.ok) {
       const raw = await readJsonBody(response)

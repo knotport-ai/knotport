@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { eventually, InboxWorld, RecordingConsumer, settle } from './mcp-event-inbox.test-fixture'
+import {
+  EVENT_NAME,
+  eventually,
+  InboxWorld,
+  RecordingConsumer,
+  settle
+} from './mcp-event-inbox.test-fixture'
 import { MCP_EVENT_MESSAGE_BYTES } from './mcp-event-response-limit'
 import { REFRESH_TRIES } from './mcp-event-source-limits'
 import type { McpEventSource } from './mcp-event-types'
@@ -87,17 +93,20 @@ describe('how the event inbox answers a server that refuses', () => {
     }
   )
 
-  it('tries a stopped subscription again once its source changed', async () => {
-    await subscribed()
-    world.server.intercept = ({ method }) =>
-      method === 'events/poll' ? { code: -32_024, message: 'Access was revoked' } : null
-    await eventually(() => expect(consumer.standing).toBe('forbidden'))
-    world.server.intercept = null
-    await world.inbox.sourceChanged(source)
-    await eventually(() => expect(consumer.standing).toBe('active'))
-    world.server.emit('back')
-    await eventually(() => expect(consumer.seen).toContain('back'))
-  })
+  it.each(['server', 'sign-in'] as const)(
+    'tries a stopped subscription again once its %s changed',
+    async (what) => {
+      await subscribed()
+      world.server.intercept = ({ method }) =>
+        method === 'events/poll' ? { code: -32_024, message: 'Access was revoked' } : null
+      await eventually(() => expect(consumer.standing).toBe('forbidden'))
+      world.server.intercept = null
+      await world.inbox.sourceChanged(source, what)
+      await eventually(() => expect(consumer.standing).toBe('active'))
+      world.server.emit('back')
+      await eventually(() => expect(consumer.seen).toContain('back'))
+    }
+  )
 
   it('starts from now once when the cursor is refused, with one gap', async () => {
     const subId = await subscribed()
@@ -152,7 +161,10 @@ describe('how the event inbox answers a server that refuses', () => {
 
   it.each([
     ['offers no events', { offersEvents: false }],
-    ['predates discovery', { legacy: true }]
+    ['predates discovery', { legacy: true }],
+    ['is not there', { intercept: () => ({ status: 404 }) }],
+    ['takes no messages', { intercept: () => ({ status: 405 }) }],
+    ['knows no messages', { intercept: () => ({ status: 501 }) }]
   ])('leaves a server alone for a day when it %s', async (_name, how) => {
     Object.assign(world.server, how)
     await world.acquire(source, consumer)
@@ -170,12 +182,106 @@ describe('how the event inbox answers a server that refuses', () => {
     expect(world.server.requests).toHaveLength(requests)
   })
 
+  /** What the server answers from now on for these, though it was found to offer events. */
+  const goneFor =
+    (methods: string[], status: number): InboxWorld['server']['intercept'] =>
+    ({ method }) =>
+      methods.includes(method) ? { status } : null
+
+  async function staysAlone(requests: number): Promise<void> {
+    await settle()
+    expect(world.server.requests).toHaveLength(requests)
+    expect(await world.store.source(source)).toMatchObject({ supported: false })
+    // The day goes on over a restart.
+    await world.restart()
+    source = await world.signIn()
+    const later = new RecordingConsumer()
+    await world.acquire(source, later)
+    await settle()
+    expect(later.standing).toBe('unsupported')
+    expect(world.server.requests).toHaveLength(requests)
+  }
+
+  it.each([[404], [405], [501]])(
+    'leaves a server alone for a day when it answers %i to its first events request',
+    async (status) => {
+      world.server.intercept = goneFor(['events/list', 'events/poll'], status)
+      await world.acquire(source, consumer)
+      await eventually(() => expect(consumer.standing).toBe('unsupported'))
+      expect(world.server.count('server/discover')).toBe(1)
+      await staysAlone(2)
+    }
+  )
+
+  it.each([
+    ['poll', 404],
+    ['poll', 405],
+    ['poll', 501],
+    ['push', 404]
+  ] as const)(
+    'stops every subscription there when one followed by %s finds it gone (%i)',
+    async (mode, status) => {
+      world.server.eventNames = [EVENT_NAME, 'knotport.other.changed']
+      world.server.delivery = [mode]
+      const other = new RecordingConsumer('test:other')
+      await subscribed()
+      await world.acquire(source, other, { eventName: 'knotport.other.changed' })
+      await eventually(() => expect(other.standing).toBe('active'))
+      const polls = (): number => world.server.count('events/poll')
+      const [discovered, polled] = [world.server.count('server/discover'), polls()]
+      world.server.intercept = goneFor(['events/list', 'events/poll', 'events/stream'], status)
+      if (mode === 'push') {
+        world.server.terminate({ code: -32_603, message: 'Restarting' })
+      }
+      await eventually(() => {
+        expect(consumer.standing).toBe('unsupported')
+        expect(other.standing).toBe('unsupported')
+      })
+      expect(consumer.standings.map(([standing]) => standing)).toEqual(['active', 'unsupported'])
+      // Each may have had one on its way; nobody asked again, or for the server anew.
+      if (mode === 'poll') {
+        expect(polls()).toBeLessThanOrEqual(polled + 4)
+      }
+      expect(world.server.count('server/discover')).toBe(discovered)
+      await staysAlone(world.server.requests.length)
+    }
+  )
+
+  it('does not try again by itself what waited while another found the server gone', async () => {
+    world.timing = { ...world.timing, retryBaseMs: 400 }
+    await world.restart()
+    source = await world.enabledSource()
+    world.server.eventNames = [EVENT_NAME, 'knotport.other.changed']
+    world.server.intercept = goneFor(['events/list'], 503)
+    const listed = (): number => world.server.count('events/list')
+    // The one waits 200 ms, the other 400.
+    world.random = () => (listed() === 1 ? 0 : 1)
+    await world.acquire(source, consumer)
+    await eventually(() => expect(listed()).toBe(1))
+    await settle(20)
+    const other = new RecordingConsumer('test:other')
+    await world.acquire(source, other, { eventName: 'knotport.other.changed' })
+    await eventually(() => expect(listed()).toBe(2))
+    world.server.intercept = goneFor(['events/list'], 404)
+    await eventually(() => expect(consumer.standing).toBe('unsupported'))
+    const requests = world.server.requests.length
+    await eventually(() => expect(other.standing).toBe('unsupported'))
+    await settle()
+    expect(world.server.requests).toHaveLength(requests)
+  })
+
   it('asks an unsupported server again when the day is over or its settings changed', async () => {
     world.server.offersEvents = false
     await world.acquire(source, consumer)
     await eventually(() => expect(consumer.standing).toBe('unsupported'))
     world.server.offersEvents = true
-    await world.inbox.sourceChanged(source)
+    // Another sign-in is neither.
+    const requests = world.server.requests.length
+    await world.inbox.sourceChanged(source, 'sign-in')
+    await settle()
+    expect(world.server.requests).toHaveLength(requests)
+    expect(consumer.standing).toBe('unsupported')
+    await world.inbox.sourceChanged(source, 'server')
     await eventually(() => expect(consumer.standing).toBe('active'))
     expect(await world.store.source(source)).toMatchObject({ supported: true })
 

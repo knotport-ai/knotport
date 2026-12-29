@@ -8,6 +8,7 @@ import { memorySaverIdleMs } from '../../browser/backends/offscreen-page-idle-fr
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 import { setAgentBrowserUseEnabledResolver } from '../../browser/browser-team-policy'
 import { setGiteaApiBaseUrlResolver } from '../../gitea/auth-config'
+import { startMainProcessCloudEvents } from '../cloud-startup/main-process-cloud-events-startup'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
 import type { ServeOptions } from '../serve-launch/serve-options'
 import { printServeReady } from '../serve-launch/main-process-serve'
@@ -95,6 +96,7 @@ export async function launchServeMode(
   await publishEnrolledMacDesktopOwner(runtime)
   // After RPC has its pairing identity, so a signed-in server reaches phones through the relay too.
   startMainProcessRelayService(runtimeRpc)
+  startMainProcessCloudEvents()
   scheduleAgentLaunchRecordWarmup(null)
   // Serve pushes like the desktop: its own attention (chat turns, bot runs) reaches paired phones through this service.
   startDesktopPushService(runtimeRpc)

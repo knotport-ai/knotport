@@ -246,6 +246,28 @@ describe('typed negotiation service', () => {
     expect(device.verifyWith(message, body?.owner_mandate_signature ?? '')).toBe(true)
   })
 
+  it('sends no read once it was called off, even while the session was still being renewed', async () => {
+    const client = fakeClient()
+    let renewed: (auth: SyncAuth) => void = () => {}
+    const service = createNetworkNegotiationService(
+      { resolveAuth: () => new Promise((resolve) => (renewed = resolve)) },
+      client
+    )
+    const ref = { resourceId: 'res-1', negotiationId: 'neg-1' }
+    const signOut = new AbortController()
+    const read = service.get(ref, signOut.signal)
+    signOut.abort()
+    renewed({ ...AUTH, accessToken: 'session-of-the-next-account' })
+    await expect(read).rejects.toBe(signOut.signal.reason)
+    expect(client.get).not.toHaveBeenCalled()
+
+    const going = new AbortController()
+    const next = service.get(ref, going.signal)
+    renewed(AUTH)
+    await next
+    expect(client.get).toHaveBeenCalledWith(AUTH, 'res-1', 'neg-1', going.signal)
+  })
+
   it('declines only the pinned offer, and posts counters as counter-offers', async () => {
     const client = fakeClient()
     const service = createNetworkNegotiationService({ resolveAuth: async () => AUTH }, client)

@@ -61,6 +61,7 @@ export function registerRuntimeWindowLifecycle(
       send('runtime:orchestrationSessionWorkersChanged', { sessionId }),
     peerMailReturned: () => send('runtime:peerMailReturned'),
     mcpServersChanged: () => send('runtime:mcpServersChanged'),
+    networkAccessChanged: (accountChanged) => send('runtime:networkAccessChanged', accountChanged),
     workspaceCleanupRunFinished: (run) => send('workspaceCleanup:runFinished', run),
     activateWorktree: (
       repoId,

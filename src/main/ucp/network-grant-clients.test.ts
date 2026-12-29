@@ -56,6 +56,24 @@ describe('typed terms client', () => {
     expect((await replay.open(AUTH, 'res-1', body)).created).toBe(false)
   })
 
+  it('gives up a read that is called off, whether or not the server ever answers', async () => {
+    const asked: AbortSignal[] = []
+    const client = createNetworkTermsClient(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          const signal = init!.signal!
+          asked.push(signal)
+          signal.addEventListener('abort', () => reject(signal.reason))
+        })
+    )
+    const caller = new AbortController()
+    const read = client.get(AUTH, 'res-1', 'neg-1', caller.signal)
+    await Promise.resolve()
+    expect(asked.map(({ aborted }) => aborted)).toEqual([false])
+    caller.abort()
+    await expect(read).rejects.toBe(caller.signal.reason)
+  })
+
   it('sends each decision to its own route with the version and digest it read', async () => {
     const { calls, fetchImpl } = fakeFetch(() => json(200, negotiationFixture()))
     const client = createNetworkTermsClient(fetchImpl)

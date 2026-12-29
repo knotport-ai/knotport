@@ -125,6 +125,7 @@ describe('the workspace tier’s method table', () => {
         'browserProfilesChanged',
         'mcpServersChanged',
         'nativeChatLaunchDraftResolved',
+        'networkAccessChanged',
         'notificationAttentionAcknowledged',
         'peerMailReturned',
         'relayHostRowsChanged',

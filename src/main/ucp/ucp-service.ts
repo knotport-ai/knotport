@@ -47,11 +47,10 @@ export class UcpNotSignedInError extends Error {
 export type UcpServiceDeps = {
   cloud: UcpCloudClient
   bindings: LocalResourceBindingsStore
-  resolveAuth: () => Promise<SyncAuth>
   resolvePublicBaseUrl?: () => string
   resolveLocalNodeId?: () => string
   fetchImpl?: typeof globalThis.fetch
-} & Pick<UcpCloudAccess, 'resolveMandateDevice' | 'grantsDir'>
+} & Pick<UcpCloudAccess, 'resolveAuth' | 'resolveMandateDevice' | 'grantsDir'>
 
 export type PublishResourceWithBindingInput = UcpPublishResourceInput & {
   /** Local-only SQLite path or artifact path; saved to `local_resource_bindings`, never sent to cloud. */

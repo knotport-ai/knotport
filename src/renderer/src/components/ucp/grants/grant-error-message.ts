@@ -4,6 +4,13 @@
 import type { Translate } from '@/i18n/use-translate'
 import { formatKnotportNetworkError } from '../ucp-error-message'
 
+export function termsChangedMessage(t: Translate): string {
+  return t(
+    'ucp.grants.errorChanged',
+    'These terms changed while you were reading. Look at them again before you decide.'
+  )
+}
+
 export function formatGrantError(error: unknown, t: Translate): string {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   const has = (needle: string): boolean => raw.includes(needle)
@@ -17,10 +24,7 @@ export function formatGrantError(error: unknown, t: Translate): string {
     )
   }
   if (has('(409)') || has('do not match their digest')) {
-    return t(
-      'ucp.grants.errorChanged',
-      'These terms changed while you were reading. Look at them again before you decide.'
-    )
+    return termsChangedMessage(t)
   }
   if (has('confirmed device')) {
     return t(

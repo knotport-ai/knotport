@@ -10,12 +10,17 @@ import {
   NetworkNegotiationCreateParams,
   NetworkNegotiationDecisionParams,
   NetworkNegotiationRefParams,
+  NetworkNegotiationWaitParams,
   NetworkPageParams,
   NetworkResourceRefParams,
   type NetworkNegotiateInput,
   type NetworkTermsInput
 } from '../../../../../shared/rpc-contract/ucp/network-grant-params'
+import { NEGOTIATION_WAIT_DEFAULT_MS } from '../../../../../shared/network/negotiation-wait'
+import { runtimeCloudEvents } from '../../../../mcp-events/mcp-events-runtime'
 import type { OpenTermsInput } from '../../../../ucp/network-negotiation-service'
+import { waitForNegotiation } from '../../../../ucp/network-negotiation-wait'
+import { UcpNotSignedInError } from '../../../../ucp/ucp-service'
 import { defineMethod } from '../../core'
 import {
   NETWORK_GRANT_DECISION_OWNER_ONLY,
@@ -97,6 +102,33 @@ export const NETWORK_NEGOTIATION_METHODS = [
     share: 'not-shared',
     params: NetworkNegotiationRefParams,
     handler: async (params) => withTermsErrors(async () => (await terms()).get(params))
+  }),
+  defineMethod({
+    name: 'network.negotiations.wait',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: NetworkNegotiationWaitParams,
+    handler: async ({ afterVersion, timeoutMs, ...ref }, { runtime, signal }) => {
+      const changes = runtimeCloudEvents(runtime)
+      const signedIn = changes?.signedIn
+      if (!changes || !signedIn) {
+        throw new UcpNotSignedInError()
+      }
+      return withTermsErrors(() =>
+        waitForNegotiation({
+          read: async (ended) => {
+            const service = await terms()
+            ended.throwIfAborted()
+            return service.get(ref, ended)
+          },
+          signedIn,
+          changes,
+          timeoutMs: timeoutMs ?? NEGOTIATION_WAIT_DEFAULT_MS,
+          ...(afterVersion === undefined ? {} : { afterVersion }),
+          ...(signal ? { signal } : {})
+        })
+      )
+    }
   }),
   defineMethod({
     name: 'network.negotiations.counter',

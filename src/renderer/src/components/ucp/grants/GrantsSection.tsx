@@ -1,7 +1,7 @@
 // A list of grants for one side: what was granted to this account (Shared with me), or what it
 // issued for one resource (the Inspector). Actions go to the local app; a refused call shows the
 // server's reason on the row's toast, and every action reloads the list so counters stay live.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -12,6 +12,7 @@ import { formatGrantError } from './grant-error-message'
 import { GrantRow, type GrantRowAction } from './GrantRow'
 import { networkGrantRpc, type NetworkGrantRpc } from './network-grant-rpc'
 import { useGrantWords } from './use-grant-words'
+import { useNetworkAccessChanges, useNetworkSignInKey } from './use-network-access-changes'
 
 export type GrantsSectionProps = {
   /** Which side of the grant this account is on. */
@@ -27,7 +28,12 @@ export type GrantsSectionProps = {
   rpc?: Pick<NetworkGrantRpc, 'listGrants' | 'connect' | 'pause' | 'resume' | 'revoke'>
 }
 
-export function GrantsSection({
+/** Each sign-in has its own, so no grant of one account shows under another. */
+export function GrantsSection(props: GrantsSectionProps): React.JSX.Element {
+  return <SignInGrants key={useNetworkSignInKey()} {...props} />
+}
+
+function SignInGrants({
   side,
   resourceId,
   title,
@@ -45,19 +51,29 @@ export function GrantsSection({
   const [busy, setBusy] = useState<{ id: string; action: GrantRowAction } | null>(null)
   const [connected, setConnected] = useState<ReadonlySet<string>>(new Set())
 
+  const changes = useNetworkAccessChanges()
+  const asked = useRef(0)
+
   const load = useCallback(async () => {
+    const ask = ++asked.current
+    // An answer that a later read overtook is out of date.
+    const isLatest = (): boolean => ask === asked.current
     try {
       const page = await rpc.listGrants({ role: side, ...(resourceId ? { resourceId } : {}) })
-      setGrants(page.grants)
-      setError(null)
+      if (isLatest()) {
+        setGrants(page.grants)
+        setError(null)
+      }
     } catch (err) {
-      setError(formatGrantError(err, t))
+      if (isLatest()) {
+        setError(formatGrantError(err, t))
+      }
     }
   }, [resourceId, side, rpc, t])
 
   useEffect(() => {
     void load()
-  }, [load, refreshSignal])
+  }, [load, refreshSignal, changes])
 
   const act = async (grant: NetworkGrant, action: GrantRowAction): Promise<void> => {
     setBusy({ id: grant.id, action })

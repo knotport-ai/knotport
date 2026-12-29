@@ -191,5 +191,11 @@ export const runtimeApi = {
     const listener = (): void => callback()
     ipcRenderer.on('runtime:mcpServersChanged', listener)
     return () => ipcRenderer.removeListener('runtime:mcpServersChanged', listener)
+  },
+  onNetworkAccessChanged: (callback: (accountChanged: boolean) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, accountChanged: boolean): void =>
+      callback(accountChanged)
+    ipcRenderer.on('runtime:networkAccessChanged', listener)
+    return () => ipcRenderer.removeListener('runtime:networkAccessChanged', listener)
   }
 } satisfies PreloadApi['runtime']

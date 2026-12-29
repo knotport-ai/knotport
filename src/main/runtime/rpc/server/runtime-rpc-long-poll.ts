@@ -88,6 +88,10 @@ export function classifyRuntimeLongPoll(request: RpcRequest): RuntimeLongPollCla
   if (request.method === 'orchestration.ask') {
     return 'ask'
   }
+  // Waits for another person's answer, as an ask does.
+  if (request.method === 'network.negotiations.wait') {
+    return 'ask'
+  }
   // An MCP client's write waits for the owner's answer, within the share asks have.
   if (request.method === 'mcpHub.callTool' || request.method === 'mcpHub.approvalStatus') {
     return 'ask'

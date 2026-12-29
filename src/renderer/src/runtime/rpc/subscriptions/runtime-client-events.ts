@@ -12,6 +12,7 @@ import { answerBrowserClientHostRequest } from '../../browser/client-hosting/bro
 import { readHostPRAutoRefreshCadence } from '@/store/github/refresh/remote-host-pr-auto-refresh-cadence-sync'
 import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-window-event'
 import { hostWindowEvent } from '@/lib/host-window-event'
+import { emitNetworkAccessChangedWindowEvent } from '@/lib/network-access-changed-window-event'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { CODEX_MODEL_CATALOG_ACCOUNT_SETTINGS } from '../../../../../shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
 import { notePairedHostModelCatalogAccountChange } from '../../native-chat/model-catalogs/host-model-catalog-snapshots'
@@ -74,6 +75,9 @@ function handleRuntimeClientEventResponse(
   const message = response.result as RuntimeClientEventStreamMessage
   if (message.type === 'ready') {
     automaticAccountSwitchChanged.emit(toRuntimeExecutionHostId(environmentId))
+    // Changes are told from here on. Before that the host may have changed accounts unheard, so what a
+    // browser paired with it shows of its Network may be somebody else's.
+    emitNetworkAccessChangedWindowEvent(toRuntimeExecutionHostId(environmentId), true)
     for (const sshState of message.snapshot?.sshStates ?? []) {
       const state = admitSshConnectionState(sshState.state, sshState.targetId)
       if (state) {
@@ -158,6 +162,7 @@ function isRuntimeClientEvent(
     message.type === 'activityMarksChanged' ||
     message.type === 'peerMailReturned' ||
     message.type === 'mcpServersChanged' ||
+    message.type === 'networkAccessChanged' ||
     message.type === 'workspaceCleanupRunFinished' ||
     (message.type === 'agentCliUpdateFinished' && typeof message.agent === 'string')
   )

@@ -1,5 +1,5 @@
 // What the inbox relies on from the MCP client it is pinned to: when a cursor is safe to save.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { McpEventConnection, McpEventConnectionResolver } from './mcp-event-connection'
 import { EVENT_NAME, eventually } from './mcp-event-inbox.test-fixture'
 import { EventServer } from './mcp-event-server.test-fixture'
@@ -42,19 +42,29 @@ describe('a session with one server', () => {
 
   async function connected(
     resolve: McpEventConnectionResolver = () => Promise.resolve(signedIn()),
-    limits = new McpEventSourceLimits(Date.now)
+    limits = new McpEventSourceLimits(Date.now),
+    signal = new AbortController().signal
   ): Promise<McpEventSession> {
     session = await McpEventSession.open({
       source: SOURCE,
       resolve,
       limits,
-      signal: new AbortController().signal,
+      signal,
       clientVersion: '0.0.0-test',
       pollIntervalFloorMs: 5,
       now: Date.now
     })
     return session
   }
+
+  it('asks for no credential once it was let go, which alone can renew a session', async () => {
+    const resolve = vi.fn(() => Promise.resolve(signedIn()))
+    await expect(connected(resolve, undefined, AbortSignal.abort())).rejects.toMatchObject({
+      failure: { kind: 'closed' }
+    })
+    expect(resolve).not.toHaveBeenCalled()
+    expect(server.requests).toEqual([])
+  })
 
   it.each([['poll'], ['push']] as const)(
     'moves its cursor on empty %s exchanges while nothing arrives',

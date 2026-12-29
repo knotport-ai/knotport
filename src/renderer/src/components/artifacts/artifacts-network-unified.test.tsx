@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import { emitNetworkAccessChangedWindowEvent } from '@/lib/network-access-changed-window-event'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import {
+  leaveNetworkSignIn,
+  pairBrowserWith,
+  signInHere,
+  streamFrom
+} from '@/components/ucp/grants/network-sign-in.test-fixture'
 import { useAppStore } from '@/store'
 import type { DiscoveryItem, NetworkResource } from '../../../../shared/ucp/ucp-wire'
 import {
@@ -82,6 +89,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  leaveNetworkSignIn()
   window.localStorage.removeItem(EXTERNAL_ARTIFACT_LINKS_STORAGE_KEY)
 })
 
@@ -207,6 +215,61 @@ describe('ArtifactsPage unified with Knotport Network', () => {
     expect(mineTab?.querySelector('[data-artifacts-mine-count]')?.textContent).toBe('0')
     expect(headerLeftChildrenSnapshot()).toEqual(initialLeftStructure)
     expect(headerActionLabelsSnapshot()).toEqual(initialActions)
+  })
+
+  it('starts over for another account on the same tab, and drops what was still read of the last one', async () => {
+    const reads: ((found: NetworkResource[]) => void)[] = []
+    const listResources = vi.fn(
+      () => new Promise<NetworkResource[]>((resolve) => reads.push(resolve))
+    )
+    await signInHere('user_a')
+    renderPage({ initialTab: 'mine', listResources, discoverResources: async () => [] })
+    await waitFor(() => expect(reads).toHaveLength(1))
+    await act(async () => reads[0]!([makeResource()]))
+    expect(screen.getByText('Ceramic Studio Site')).toBeTruthy()
+
+    await signInHere('user_b')
+    expect(screen.queryByText('Ceramic Studio Site')).toBeNull()
+    expect(screen.getAllByRole('tab')[1]?.getAttribute('aria-selected')).toBe('true')
+    await waitFor(() => expect(reads).toHaveLength(2))
+
+    // Back to the first one before the second one's list has come.
+    await signInHere('user_a')
+    await waitFor(() => expect(reads).toHaveLength(3))
+    await act(async () => reads[2]!([]))
+    await act(async () => reads[1]!([makeResource({ title: 'Somebody else’s site' })]))
+    expect(screen.queryByText('Somebody else’s site')).toBeNull()
+
+    // The same account signing in again leaves the page, and what is being written on it, alone.
+    await act(async () => emitNetworkAccessChangedWindowEvent('local', true))
+    expect(reads).toHaveLength(3)
+  })
+
+  it('starts over in a browser when its server says that the sign-in is another one', async () => {
+    pairBrowserWith('server-1')
+    const listResources = vi.fn().mockResolvedValue([makeResource()])
+    renderPage({ initialTab: 'mine', listResources, discoverResources: async () => [] })
+    expect(await screen.findByText('Ceramic Studio Site')).toBeTruthy()
+    listResources.mockReturnValue(new Promise(() => {}))
+    await act(async () => emitNetworkAccessChangedWindowEvent('runtime:server-1', true))
+    expect(screen.queryByText('Ceramic Studio Site')).toBeNull()
+    expect(listResources).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows a browser the account its server went over to while they were not connected', async () => {
+    pairBrowserWith('server-1')
+    const connected = await streamFrom('server-1')
+    await connected('new')
+    let published = makeResource()
+    const listResources = vi.fn(async () => [published])
+    renderPage({ initialTab: 'mine', listResources, discoverResources: async () => [] })
+    expect(await screen.findByText('Ceramic Studio Site')).toBeTruthy()
+
+    published = makeResource({ title: 'The next account’s site' })
+    await connected('again')
+    expect(screen.queryByText('Ceramic Studio Site')).toBeNull()
+    expect(await screen.findByText('The next account’s site')).toBeTruthy()
+    expect(listResources).toHaveBeenCalledTimes(2)
   })
 
   it('renders both Knotport Network resources and external links with zero error banner when offline/signed out', async () => {
