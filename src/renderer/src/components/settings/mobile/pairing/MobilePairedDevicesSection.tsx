@@ -2,9 +2,8 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import { NoticeSlot } from '../../../ui/notice-slot'
 import { SwapLabel } from '../../../ui/swap-label'
-import { EmptyState } from '../../../ui/EmptyState'
-import { Skeleton } from '../../../ui/skeleton'
-import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
+import { EmptyStateRetryButton } from '../../../ui/EmptyState'
+import { SkeletonText } from '../../../ui/skeleton'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   refreshPairedMobileDevices,
@@ -13,6 +12,7 @@ import {
 import { toast } from 'sonner'
 import { LegacyEncryptionNotice } from '../../legacy-encryption-notice'
 import { confirmPairedDeviceRevocation } from '../../../mobile/pairing/confirm-paired-device-revocation'
+import { usePairedPhonesFailureToast } from '../../../mobile/pairing/use-paired-phones-failure-toast'
 
 type MobilePairedDevicesSectionProps = {
   devices: readonly PairedMobileDevice[]
@@ -35,49 +35,67 @@ export function MobilePairedDevicesSection({
 }: MobilePairedDevicesSectionProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
+  // With phones on screen they stay, and a toast says the list could not be read again.
+  usePairedPhonesFailureToast(loadError, devices)
+  const noDevices = {
+    scan: t(
+      'auto.components.settings.MobilePane.1592afcc7a',
+      'No devices paired yet. Scan the QR code with the Knotport mobile app.'
+    ),
+    none: t('auto.components.settings.MobilePane.1b1b70279a', 'No devices paired yet.')
+  }
+  const noDevicesShown = hasQrCode ? 'scan' : 'none'
+  // The empty sentence drawn as bars, in the box its label keeps for either sentence.
+  const noDevicesPlaceholder = (
+    <SwapLabel
+      active={noDevicesShown}
+      options={{
+        scan: <SkeletonText>{noDevices.scan}</SkeletonText>,
+        none: <SkeletonText>{noDevices.none}</SkeletonText>
+      }}
+    />
+  )
   return (
     <div>
       <h3 className="mb-2 text-sm font-medium">
         {t('auto.components.settings.MobilePane.5f539ff331', 'Paired devices')}
       </h3>
       {loading && devices.length === 0 ? (
-        <div
-          className="space-y-2 py-1"
+        // The empty sentence's own box, so whatever the answer brings lands in its place.
+        <p
+          className="text-muted-foreground text-sm"
           role="status"
           aria-busy="true"
           aria-label={t('emptyState.mobile.loadingPairedPhones', 'Loading paired phones')}
         >
-          <Skeleton shape="panel" className="h-10 w-full" />
-        </div>
+          {noDevicesPlaceholder}
+        </p>
       ) : loadError && devices.length === 0 ? (
-        <EmptyState
-          size="card"
-          kind="failed"
-          picture={<DuotoneAlertTriangle size={22} />}
-          title={t('emptyState.mobile.pairedPhonesFailed', 'Couldn’t load paired phones')}
-          primaryAction={
-            onRetry
-              ? {
-                  label: t('emptyState.retry', 'Try again'),
-                  retry: true,
-                  busy: retrying,
-                  onClick: onRetry
-                }
-              : undefined
-          }
-        />
+        // In the same box: an unseen copy of the placeholder holds its height.
+        <div className="grid">
+          <p aria-hidden className="invisible col-start-1 row-start-1 text-sm">
+            {noDevicesPlaceholder}
+          </p>
+          {/* Try again follows the sentence and wraps with it, so the line is never taller than the
+              placeholder's; top-aligned, it stays within the sentence's own line height. */}
+          <div className="text-muted-foreground col-start-1 row-start-1 self-center text-sm">
+            <span role="status">
+              {t('emptyState.mobile.pairedPhonesFailed', 'Couldn’t load paired phones')}
+            </span>
+            {onRetry ? (
+              <EmptyStateRetryButton
+                variant="link-quiet"
+                size="inlineText"
+                busy={retrying}
+                onClick={onRetry}
+                className="ml-2 align-top"
+              />
+            ) : null}
+          </div>
+        </div>
       ) : devices.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          <SwapLabel
-            active={hasQrCode ? 'scan' : 'none'}
-            options={{
-              scan: t(
-                'auto.components.settings.MobilePane.1592afcc7a',
-                'No devices paired yet. Scan the QR code with the Knotport mobile app.'
-              ),
-              none: t('auto.components.settings.MobilePane.1b1b70279a', 'No devices paired yet.')
-            }}
-          />
+          <SwapLabel active={noDevicesShown} options={noDevices} />
         </p>
       ) : (
         <div className="divide-y divide-settings-divider border-t border-settings-divider">

@@ -17,16 +17,18 @@ export function useMobilePanePairedDevices() {
   const loadDevices = useCallback(async () => {
     try {
       await refreshDevices()
-    } catch {
-      // Store publishes `error: true` on failure; pairing stays usable while the error surfaces.
+    } catch (error) {
+      // The store publishes `error: true`, which the list shows; pairing stays usable meanwhile.
+      console.error('mobile.listDevices failed', error)
     }
   }, [refreshDevices])
 
   const retryLoadDevices = useCallback(() => {
     setRetryingDevices(true)
     void refreshDevices({ force: true })
-      .catch(() => {
-        // Store publishes `error: true` on failure.
+      .catch((error: unknown) => {
+        // The store publishes `error: true`, which the list shows.
+        console.error('mobile.listDevices failed', error)
       })
       .finally(() => {
         if (mountedRef.current) {

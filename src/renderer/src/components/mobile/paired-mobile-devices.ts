@@ -47,6 +47,10 @@ let activeRequest: {
   promise: Promise<readonly PairedMobileDevice[]>
 } | null = null
 let latestRequestId = 0
+// Reads nothing awaits (after a devices-changed push, on reconnect, after granting task access) say why
+// they failed, here where they fail. A caller that comes to await one says it instead, as callers of
+// direct reads do, so each failure is said once.
+const unattendedRequestIds = new Set<number>()
 
 const listeners = new Set<() => void>()
 
@@ -69,9 +73,13 @@ function getSnapshot(): PairedMobileDevicesSnapshot {
 }
 
 // Return the current request or published devices when superseded, never data the cache already rejected.
-function supersededResult():
-  | Promise<readonly PairedMobileDevice[]>
-  | readonly PairedMobileDevice[] {
+function supersededResult(
+  requestId: number
+): Promise<readonly PairedMobileDevice[]> | readonly PairedMobileDevice[] {
+  // A caller of the superseded read now waits on the newer one, so that one has a caller to say why.
+  if (activeRequest && !unattendedRequestIds.has(requestId)) {
+    unattendedRequestIds.delete(activeRequest.id)
+  }
   return activeRequest?.promise ?? snapshot.devices
 }
 
@@ -127,21 +135,32 @@ function grantTaskAccessToNewPhones(devices: readonly PairedMobileDevice[]): voi
       rememberTaskAccessDecision(device.deviceId)
       void window.api.mobile
         .setTaskAccess({ deviceId: device.deviceId, enabled: true })
-        .then(({ saved }) => (saved ? refreshPairedMobileDevices({ force: true }) : undefined))
+        .then(({ saved }) => (saved ? readPairedMobileDevices({ force: true }, false) : undefined))
         .catch(() => undefined)
     }
   }
 }
 
-export function refreshPairedMobileDevices({
-  force = false
-}: RefreshPairedMobileDevicesOptions = {}): Promise<readonly PairedMobileDevice[]> {
+export function refreshPairedMobileDevices(
+  options: RefreshPairedMobileDevicesOptions = {}
+): Promise<readonly PairedMobileDevice[]> {
+  return readPairedMobileDevices(options, true)
+}
+
+function readPairedMobileDevices(
+  { force = false }: RefreshPairedMobileDevicesOptions,
+  attended: boolean
+): Promise<readonly PairedMobileDevice[]> {
   if (activeRequest && !force) {
+    unattendedRequestIds.delete(activeRequest.id)
     return activeRequest.promise
   }
 
   const requestId = latestRequestId + 1
   latestRequestId = requestId
+  if (!attended) {
+    unattendedRequestIds.add(requestId)
+  }
   publish({ ...snapshot, loading: true })
 
   const promise = window.api.mobile
@@ -149,7 +168,7 @@ export function refreshPairedMobileDevices({
     .then((result) => {
       const devices = [...result.devices]
       if (requestId !== latestRequestId) {
-        return supersededResult()
+        return supersededResult(requestId)
       }
       grantTaskAccessToNewPhones(devices)
       publish({
@@ -162,7 +181,10 @@ export function refreshPairedMobileDevices({
     })
     .catch((error: unknown) => {
       if (requestId !== latestRequestId) {
-        return supersededResult()
+        return supersededResult(requestId)
+      }
+      if (unattendedRequestIds.has(requestId)) {
+        console.error('mobile.listDevices failed', error)
       }
       // Keep loaded true to prevent automatic retry loops; error allows explicit or reconnect recovery.
       publish({
@@ -174,6 +196,7 @@ export function refreshPairedMobileDevices({
       throw error
     })
     .finally(() => {
+      unattendedRequestIds.delete(requestId)
       if (activeRequest?.id === requestId) {
         activeRequest = null
       }
@@ -195,7 +218,7 @@ function refreshAfterDevicesChanged(): void {
   devicesChangedTimer = window.setTimeout(() => {
     devicesChangedTimer = null
     // Force: an in-flight read may predate the change and would be reused otherwise.
-    void refreshPairedMobileDevices({ force: true }).catch(() => {})
+    void readPairedMobileDevices({ force: true }, false).catch(() => {})
   }, DEVICES_CHANGED_REFRESH_DELAY_MS)
 }
 
@@ -204,7 +227,7 @@ let enabledConsumerCount = 0
 
 function recoverPairedMobileDevicesOnReconnect(): void {
   if (enabledConsumerCount > 0 && snapshot.error) {
-    void refreshPairedMobileDevices({ force: true }).catch(() => {})
+    void readPairedMobileDevices({ force: true }, false).catch(() => {})
   }
 }
 
