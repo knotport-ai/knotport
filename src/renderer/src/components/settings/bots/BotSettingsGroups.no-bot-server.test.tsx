@@ -254,6 +254,61 @@ describe('Settings › Bots for this computer', () => {
   })
 })
 
+describe('Settings › Bots for this computer, refreshed', () => {
+  const NOTICE = 'Couldn’t refresh bots. Showing the last read.'
+  // The notice as shown: in the page, and not in a closed notice slot.
+  const shownNotices = (): Element[] =>
+    [...container.querySelectorAll('[role="status"]')].filter(
+      (element) => element.textContent === NOTICE && element.closest('[hidden], [inert]') === null
+    )
+
+  // Whatever the list last read, its bots or none, stays through a refused refresh with one notice under
+  // it, and a read that lands takes the notice away.
+  it.each([
+    ['its bots', [botOn(LOCAL, 'local-bot')], 'local-bot'],
+    ['none', [], 'No bots yet']
+  ])('keeps %s through a refused refresh and says so once', async (_, bots, kept) => {
+    const listBots = answers['bots.list']
+    let refuse = false
+    answers['bots.list'] = async (target) => {
+      if (!isServer(target) && refuse) {
+        throw new Error('list refused')
+      }
+      return isServer(target) ? listBots(target) : { bots, threadReplies: true }
+    }
+    try {
+      await act(async () => {
+        root.render(
+          <ConfirmationDialogProvider>
+            <TooltipProvider>
+              <BotComputerGroup
+                computer={{ hostId: LOCAL, name: 'This Mac', local: true, state: 'live' }}
+              />
+            </TooltipProvider>
+          </ConfirmationDialogProvider>
+        )
+      })
+      await act(async () => refreshBotHost(LOCAL))
+      expect(container.textContent).toContain(kept)
+      expect(shownNotices()).toHaveLength(0)
+
+      refuse = true
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await act(async () => refreshBotHost(LOCAL))
+      expect(container.textContent).toContain(kept)
+      expect(shownNotices()).toHaveLength(1)
+      expect(container.textContent).not.toContain('Couldn’t load bots')
+
+      refuse = false
+      await act(async () => refreshBotHost(LOCAL))
+      await vi.waitFor(() => expect(shownNotices()).toHaveLength(0))
+      expect(container.textContent).toContain(kept)
+    } finally {
+      answers['bots.list'] = listBots
+    }
+  })
+})
+
 describe('Settings › Bots for a paired server', () => {
   it('with no bot, says once to create one there and offers no sign-in that would fail', async () => {
     await showServer()
@@ -357,9 +412,8 @@ describe('Settings › Bots for a paired server', () => {
 
     await act(async () => {
       retryBtn!.click()
-      await new Promise((resolve) => setTimeout(resolve, 20))
     })
+    await vi.waitFor(() => expect(container.textContent).toContain('No bots yet'))
     expect(container.textContent).not.toContain('Couldn’t load bots')
-    expect(container.textContent).toContain('No bots yet')
   })
 })
