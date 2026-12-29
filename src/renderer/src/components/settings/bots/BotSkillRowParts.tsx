@@ -26,7 +26,8 @@ export function skillCount(count: number): string {
 export function PlainRow(props: {
   icon: React.ReactNode
   name: string
-  description: React.ReactNode
+  /** Left out for a row whose skills couldn't be read: its title sits centred in the two lines' height. */
+  description?: React.ReactNode
   trailing: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -34,10 +35,21 @@ export function PlainRow(props: {
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
         {props.icon}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{props.name}</p>
-        <div className="text-xs text-muted-foreground">{props.description}</div>
-      </div>
+      {props.description === undefined ? (
+        <div className="grid min-w-0 flex-1">
+          {/* Two empty lines keep the row as tall as its neighbours. */}
+          <span aria-hidden className="col-start-1 row-start-1 flex flex-col">
+            <span className="text-sm">{'\u00a0'}</span>
+            <span className="text-xs">{'\u00a0'}</span>
+          </span>
+          <p className="col-start-1 row-start-1 self-center text-sm font-medium">{props.name}</p>
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">{props.name}</p>
+          <div className="text-xs text-muted-foreground">{props.description}</div>
+        </div>
+      )}
       {props.trailing}
     </div>
   )
@@ -54,12 +66,6 @@ export function ReadingSkills(): React.JSX.Element {
       <SkeletonLine width={64} />
     </>
   )
-}
-
-/** A row's count when its skills could not be read; the notice above the rows offers another try. */
-export function SkillsUnread(): React.JSX.Element {
-  const t = useTranslate()
-  return <>{t('components.native-chat.composer.skillsLoadFailed', "Couldn't load skills")}</>
 }
 
 /** `id` tells two skills of one name apart. */

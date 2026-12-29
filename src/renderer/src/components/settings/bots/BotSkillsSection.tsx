@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useEffect, useEffectEvent, useRef } from 'react'
+import { toast } from 'sonner'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { Folder, Info, Server, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BotConnectorRowFrame } from '@/components/bots/BotConnectorRow'
@@ -10,6 +11,7 @@ import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { cn } from '@/lib/class-names'
 import { namesLine } from '@/components/bots/bot-settings-row-states'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
 import {
@@ -32,7 +34,6 @@ import {
   PlainRow,
   ReadingSkills,
   SkillList,
-  SkillsUnread,
   skillCount,
   type ListedSkill
 } from './BotSkillRowParts'
@@ -73,15 +74,6 @@ function remoteDescription(bot: Bot, host: string | null): string {
       )
 }
 
-/** A row never read while the section's failed state says so: the line keeps its place unseen. */
-function UnreadLine(): React.JSX.Element {
-  return (
-    <span aria-hidden className="invisible">
-      <SkillsUnread />
-    </span>
-  )
-}
-
 function ProjectRow(props: {
   bot: Bot
   repo: Repo | undefined
@@ -100,7 +92,7 @@ function ProjectRow(props: {
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <UnreadLine /> : <ReadingSkills />}
+        description={unread ? undefined : <ReadingSkills />}
         trailing={unread ? <RemoveButton onRemove={onRemove} /> : null}
       />
     )
@@ -200,7 +192,7 @@ function OwnSkillsRow({
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <UnreadLine /> : <ReadingSkills />}
+        description={unread ? undefined : <ReadingSkills />}
         trailing={null}
       />
     )
@@ -266,8 +258,34 @@ export function BotSkillsSection({
         { title: t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills') }
       )
     : null
-  // Nothing of this bot's skills was ever read, so the failed state takes the notice's place.
-  const nothingRead = views === null && own === undefined
+  // A read that never answered says so in the line above the rows; one that fails again with its
+  // skills on screen keeps them and says so in a toast.
+  const neverRead = (projects.failed && views === null) || (ownRead.failed && own === undefined)
+  // Failures remembered from an earlier visit stay quiet; both reads failing together say it once.
+  const toasted = useRef([projects.error, ownRead.error])
+  const sayFailedAgain = useEffectEvent(() =>
+    toast.error(t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills'), {
+      id: 'bot-skills-read-failed'
+    })
+  )
+  useEffect(() => {
+    const errors = [projects.error, ownRead.error]
+    const fresh = errors.some((error, index) => error !== null && error !== toasted.current[index])
+    toasted.current = errors
+    if (fresh && !neverRead) {
+      sayFailedAgain()
+    }
+  }, [projects.error, ownRead.error, neverRead])
+  useEffect(() => {
+    if (projects.error !== null) {
+      console.error('[bots] linked projects’ skills failed to load', projects.error)
+    }
+  }, [projects.error])
+  useEffect(() => {
+    if (ownRead.error !== null) {
+      console.error('[bots] the bot’s own skills failed to load', ownRead.error)
+    }
+  }, [ownRead.error])
   const retry = (): void => {
     if (projects.failed) {
       projects.retry()
@@ -279,10 +297,13 @@ export function BotSkillsSection({
   const agent = botAgentLabel(bot.agent)
   const projectSkills = linked.map((id) => views?.get(id)?.skills.length)
   const hasProjectSkills = projectSkills.some((count) => count !== undefined && count > 0)
-  // A project still being read keeps the note's place, since most linked projects have skills.
+  // A project still being read keeps the note's place, since most linked projects have skills; one
+  // that couldn't be read keeps it unseen.
+  const listingAgent = BOT_AGENTS_LISTING_LINKED_SKILLS.includes(bot.agent)
   const listsSkills =
-    BOT_AGENTS_LISTING_LINKED_SKILLS.includes(bot.agent) &&
-    (hasProjectSkills || (!projects.failed && projectSkills.includes(undefined)))
+    listingAgent && (hasProjectSkills || (!projects.failed && projectSkills.includes(undefined)))
+  const noteHeld =
+    listingAgent && !hasProjectSkills && projects.failed && projectSkills.includes(undefined)
   const noteText = (text: string): React.ReactNode =>
     hasProjectSkills ? text : <SkeletonText>{text}</SkeletonText>
   const sources = botSkillSourceNames(
@@ -293,44 +314,28 @@ export function BotSkillsSection({
     <section className="space-y-3">
       <SettingsSubsectionHeader
         description={
-          own === undefined && sources.length === 0 ? (
-            ownRead.failed ? (
-              // Its own skills couldn't be read, so "None" isn't known; the line keeps its place.
-              <span aria-hidden className="invisible">
-                {namesLine(sources, intlLocale)}
-              </span>
-            ) : (
-              <SkeletonLine width={96} />
-            )
+          failure && neverRead ? (
+            <EmptyStateFailedLine
+              title={failure.title}
+              busy={projects.refreshing || ownRead.refreshing}
+              onRetry={retry}
+            />
+          ) : own === undefined && sources.length === 0 ? (
+            <SkeletonLine width={96} />
           ) : (
             namesLine(sources, intlLocale)
           )
         }
       />
       <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
-        {failure && nothingRead ? (
-          <EmptyState
-            size="row"
-            kind={failure.kind}
-            title={failure.title}
-            description={failure.description}
-            details={failure.details}
-            primaryAction={{
-              retry: true,
-              busy: projects.refreshing || ownRead.refreshing,
-              onClick: retry
-            }}
-          />
-        ) : failure ? (
-          <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
-            <p className="text-xs text-destructive">{failure.title}</p>
-            <Button variant="outline" size="xs" onClick={retry}>
-              {t('emptyState.retry', 'Try again')}
-            </Button>
-          </div>
-        ) : null}
-        {listsSkills ? (
-          <p className="flex gap-2 px-4 py-3 text-xs text-muted-foreground">
+        {listsSkills || noteHeld ? (
+          <p
+            aria-hidden={noteHeld || undefined}
+            className={cn(
+              'flex gap-2 px-4 py-3 text-xs text-muted-foreground',
+              noteHeld && 'invisible'
+            )}
+          >
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               <span className="font-medium text-foreground">
