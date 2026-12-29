@@ -48,7 +48,8 @@ const pullRequest: NativeChatOpenedPullRequest = {
 function slotsOf(
   messages: NativeChatMessage[],
   openedPullRequests?: ReadonlyMap<string, readonly NativeChatOpenedPullRequest[]>,
-  turnKeys = messages.map((message) => message.id)
+  turnKeys = messages.map((message) => message.id),
+  unfoldBotUpdates = false
 ) {
   return buildNativeChatTranscriptSlots({
     messages,
@@ -60,7 +61,8 @@ function slotsOf(
     openedPullRequests,
     expandedTurnKeys: new Set(),
     isWorking: false,
-    lifecycleWorking: false
+    lifecycleWorking: false,
+    unfoldBotUpdates
   })
 }
 
@@ -79,7 +81,8 @@ const joins = (
 
 describe('one-line rows across slots', () => {
   it('joins the row below the one the "New" line is drawn above, not that row itself', () => {
-    const slots = slotsOf([update('a'), update('b'), update('c')])
+    // Each on its own row, as Find shows them.
+    const slots = slotsOf([update('a'), update('b'), update('c')], undefined, undefined, true)
     expect(joins(slots, 1, 'b')).toBe(false)
     expect(joins(slots, 2, 'b')).toBe(true)
   })

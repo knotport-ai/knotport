@@ -11,7 +11,7 @@ import {
 
 // Keep legitimate compact agent cards. Suppress rejected mail and flattened internal prompts
 // before the transcript, its Find index and accessibility labels are derived.
-function hiddenMail(row: NativeChatMessage): boolean {
+function hidesWords(row: NativeChatMessage): boolean {
   if (row.role !== 'user' && row.role !== 'assistant') {
     return false
   }
@@ -20,6 +20,25 @@ function hiddenMail(row: NativeChatMessage): boolean {
     return true
   }
   return isInternalJournalMessage({ role: row.role }, text)
+}
+
+const wordless = new WeakMap<NativeChatMessage, NativeChatMessage>()
+
+/** The row without words nobody should read, or null when that leaves none. The agent's steps and
+ *  images can share a row with its quiet marker, so an answer loses only the words. */
+function withoutHiddenWords(row: NativeChatMessage): NativeChatMessage | null {
+  if (!hidesWords(row)) {
+    return row
+  }
+  if (row.role !== 'assistant' || row.from || !row.blocks.some((block) => block.type !== 'text')) {
+    return null
+  }
+  let rest = wordless.get(row)
+  if (!rest) {
+    rest = { ...row, blocks: row.blocks.filter((block) => block.type !== 'text') }
+    wordless.set(row, rest)
+  }
+  return rest
 }
 
 type Projected = {
@@ -66,11 +85,11 @@ export function createNativeChatConversationProjection() {
       anchors.set(key, index)
     }
     for (const source of messages) {
-      if (hidden.has(outputAt.length) || hiddenMail(source)) {
+      let message = hidden.has(outputAt.length) ? null : withoutHiddenWords(source)
+      if (!message) {
         outputAt.push(-1)
         continue
       }
-      let message = source
       if (source.role === 'system') {
         let row = rows.get(source)
         if (!row) {
@@ -85,13 +104,9 @@ export function createNativeChatConversationProjection() {
     }
     goals.finish()
     const output = previous?.output ?? []
-    const unchanged = next.every((message, index) => output[index] === message)
-    previous = {
-      input: messages,
-      hideGoals,
-      outputAt,
-      output: unchanged && output.length === next.length ? output : next
-    }
+    const unchanged =
+      output.length === next.length && next.every((message, index) => output[index] === message)
+    previous = { input: messages, hideGoals, outputAt, output: unchanged ? output : next }
     return previous.output
   }
 }
@@ -112,7 +127,7 @@ function reviseInPlace(
     if (
       prior.role === 'system' ||
       prior.role !== message.role ||
-      hiddenMail(message) ||
+      hidesWords(message) ||
       position < 0 ||
       previous.output[position] !== prior ||
       isNativeChatContextClear(prior) ||

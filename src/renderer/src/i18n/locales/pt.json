@@ -23137,8 +23137,8 @@
         "details": "Detalhes de {{name}}"
       },
       "botFold": {
-        "count": "{{count}} atualizações",
-        "created": "Criado"
+        "answered": "Respondida: {{question}}",
+        "count": "{{count}} atualizações"
       },
       "cardKindHidden": {
         "description": "Você pode alterar isso a qualquer momento em",

@@ -1,7 +1,6 @@
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { nativeChatQuietTurns as quietTurns } from '../../../../../../shared/native-chat/transcript/turns/native-chat-quiet-turns'
 import { foldBotItemNotes } from '../../../../../../shared/bots/bot-item-note-runs'
-import { botItemNoteHasItem } from '../../../../../../shared/bots/bot-item-note'
 import {
   nativeChatGeneratedImageAnswers,
   type NativeChatMarkdownImageSources
@@ -9,40 +8,35 @@ import {
 import { nativeChatEventPlan } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
-import {
-  isHiddenBotRequestMail,
-  nativeChatBotChatShownRows,
-  nativeChatBotTimedAnchors
-} from './native-chat-bot-chat-folds'
-import {
-  nativeChatBotChatRowKind,
-  projectBotChatDecisions
-} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { settleNativeChatAnsweredAsks } from './native-chat-answered-asks'
+import { nativeChatSilentTurns, type NativeChatHiddenTurns } from './native-chat-silent-turns'
+import { nativeChatBotChatShownRows, nativeChatBotTimedAnchors } from './native-chat-bot-chat-folds'
+import { nativeChatRowShowsItem } from './native-chat-item-target'
+import { projectBotChatDecisions } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 
-type QuietTurns = ReturnType<typeof quietTurns>
-
-const NO_QUIET: QuietTurns = { rows: new Set(), turns: new Set() }
+const NO_QUIET: NativeChatHiddenTurns = { rows: new Set(), turns: new Set() }
 
 /** The rows and turn bars quiet turns hide (a turn with a diff or an opened PR stays), split into
- *  those gone and those still fading out (`leavingTurnKeys`). */
+ *  those gone and those still fading out (`leavingTurnKeys`). A bot's chat also takes back the turns
+ *  that left nothing to see; elsewhere every turn's bar stays unless the turn ended on the marker. */
 function nativeChatQuietTurns(
-  input: Pick<
-    NativeChatTranscriptSlotsInput,
-    'turnKeys' | 'turnDiffs' | 'openedPullRequests' | 'turnStatuses' | 'leavingTurnKeys'
-  >,
-  rows: readonly NativeChatMessage[]
-): { quiet: QuietTurns; leaving: QuietTurns } {
+  input: NativeChatTranscriptSlotsInput,
+  rows: readonly NativeChatMessage[],
+  pending: (rowId: string) => boolean
+): { quiet: NativeChatHiddenTurns; leaving: NativeChatHiddenTurns } {
   const { turnKeys, turnDiffs, openedPullRequests, turnStatuses, leavingTurnKeys } = input
-  const all = quietTurns(
-    rows,
-    turnKeys,
-    turnStatuses.completedByTurn,
-    (key) => turnDiffs.has(key) || openedPullRequests?.has(key) === true
-  )
+  const all = input.botChat
+    ? nativeChatSilentTurns(input, rows, pending)
+    : quietTurns(
+        rows,
+        turnKeys,
+        turnStatuses.completedByTurn,
+        (key) => turnDiffs.has(key) || openedPullRequests?.has(key) === true
+      )
   if (!leavingTurnKeys?.size) {
     return { quiet: all, leaving: NO_QUIET }
   }
-  const split = (leaving: boolean): QuietTurns => ({
+  const split = (leaving: boolean): NativeChatHiddenTurns => ({
     rows: new Set(
       [...all.rows].filter((index) => leavingTurnKeys.has(turnKeys[index]!) === leaving)
     ),
@@ -51,9 +45,10 @@ function nativeChatQuietTurns(
   return { quiet: split(false), leaving: split(true) }
 }
 
-/** The rows the transcript draws from: item notes folded (in a bot's chat, bookkeeping
- *  left to the item page), generated images answered, then back-to-back
- *  status rows about one thing merged past what quiet turns hide. */
+/** The rows the transcript draws from: item notes folded (in a bot's chat, bookkeeping left to the item
+ *  page), generated images answered, then an automation run's tries that couldn't start merged into
+ *  its row past what quiet turns hide. What agents and workers sent never merges here: each keeps its
+ *  row, so the updates fold (`native-chat-update-strips`) counts and opens every one of them. */
 export function nativeChatShownRows(
   input: NativeChatTranscriptSlotsInput,
   settledTurnKeys: ReadonlySet<string>,
@@ -61,39 +56,47 @@ export function nativeChatShownRows(
 ) {
   const { turnKeys, turnDiffs, openedPullRequests, workers = [] } = input
   const notes = foldBotItemNotes(input.messages, turnKeys, !input.botChat)
-  const decisions = projectBotChatDecisions(input.botChat ? notes : [], input.decisionScope)
+  const asked = projectBotChatDecisions(input.botChat ? notes : [], input.decisionScope)
+  const settled = settleNativeChatAnsweredAsks(
+    input.messages,
+    input.botChat ? nativeChatBotChatShownRows(notes, input.revealedBotItemUid, asked) : notes,
+    asked,
+    input.askAnswered,
+    input.decisionScope?.botId
+  )
+  const decisions = settled.pending
   const rows = nativeChatGeneratedImageAnswers(
-    input.botChat ? nativeChatBotChatShownRows(notes, input.revealedBotItemUid, decisions) : notes,
+    settled.rows,
     turnKeys,
     settledTurnKeys,
     imageSources
   )
-  const quietTurns = nativeChatQuietTurns(input, rows)
+  const quietTurns = nativeChatQuietTurns(input, rows, (rowId) => decisions.has(rowId))
   const { revealedBotItemUid } = input
   const revealedIndex = revealedBotItemUid
-    ? rows.findLastIndex((row) => botItemNoteHasItem(row.botItemNote, revealedBotItemUid))
+    ? rows.findLastIndex((row) =>
+        nativeChatRowShowsItem(row, decisions.get(row.id), revealedBotItemUid)
+      )
     : -1
-  const showRevealed = (turns: QuietTurns): QuietTurns =>
+  const showRevealed = (turns: NativeChatHiddenTurns): NativeChatHiddenTurns =>
     turns.rows.has(revealedIndex)
       ? { ...turns, rows: new Set([...turns.rows].filter((index) => index !== revealedIndex)) }
       : turns
   const quiet = showRevealed(quietTurns.quiet)
   const leaving = showRevealed(quietTurns.leaving)
-  const timedAnchors = input.botChat ? nativeChatBotTimedAnchors(rows, input.timedRows) : undefined
+  const timedAnchors = nativeChatBotTimedAnchors(rows, input.timedRows)
   const messages = nativeChatEventPlan(rows, {
     turnKeys,
     workers,
     quiet,
-    separatesEvents: timedAnchors
-      ? (message) =>
-          input.unfoldBotUpdates === true ||
-          timedAnchors.has(message.id) ||
-          isHiddenBotRequestMail(message, input.foldedRequestMail) ||
-          (message.from !== undefined && nativeChatBotChatRowKind(message) === 'kept')
-      : undefined,
+    separatesEvents: (message) =>
+      input.unfoldBotUpdates === true ||
+      message.from !== undefined ||
+      message.agentStart === true ||
+      timedAnchors.has(message.id),
     turnEndsDrawing: (key) => turnDiffs.has(key) || openedPullRequests?.has(key) === true
   })
-  return { quiet, leaving, messages, decisions }
+  return { quiet, leaving, messages, decisions, asks: settled.asks }
 }
 
 /** A new bot's first turn when it only greeted: the intro already shows its start time, so its

@@ -13,7 +13,8 @@ import {
   type BotItemWorkerState
 } from '../../../../../shared/bots/bot-items'
 import { WorkerStateIcon } from '../BotChatTreeWorkerRow'
-import { BotDecisionSummary, decisionText, useLiveDecision } from './BotDecision'
+import { BotDecisionSummary, useLiveDecision } from './BotDecision'
+import { decisionText } from './bot-decision-text'
 import { gitHubIcon } from './BotItemLinks'
 import { BotItemQuestionCard } from './BotItemOwnerAction'
 import { BotItemStatusGlyph } from './BotItemStatusGlyph'

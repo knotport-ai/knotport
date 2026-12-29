@@ -16,6 +16,14 @@ export function nativeChatFindQuery(query: string): string {
   return query.trim() ? query : ''
 }
 
+/** Whether folded updates have yet to open for this query, which happens a moment after it starts. */
+export function nativeChatFindAwaitsUnfold(
+  column: Element | null | undefined,
+  query: string
+): boolean {
+  return query !== '' && column?.getAttribute(NATIVE_CHAT_BOT_FIND_UNFOLDED_ATTRIBUTE) === 'false'
+}
+
 /** Case-insensitive, as the Find bar matches. */
 export function nativeChatFindHits(text: string, query: string): boolean {
   const search = nativeChatFindQuery(query)

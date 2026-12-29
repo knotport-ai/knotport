@@ -1,11 +1,9 @@
 import { createContext } from 'react'
-import type { BotItemNoteItem } from '../../../../../../shared/bots/bot-item-note'
 
-/** What a bot's chat knows of a row beyond its message: the item its open fold's header names, so the
- *  row says the rest, and whether the row ends its worker's run. Null in any other chat. */
+/** What a bot's chat knows of a row beyond its message: whether it ends its worker's run, and so says
+ *  how long the worker ran. Null in any other chat. */
 export const NativeChatBotFoldContext = createContext<{
-  item?: BotItemNoteItem
-  /** In a fold, the updates that end their worker's run. */
+  /** In a strip, the updates that end their worker's run. */
   workerEndIds?: ReadonlySet<string>
   /** The row stands alone and ends its worker's run. */
   endsWorker?: true

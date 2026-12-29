@@ -21580,8 +21580,8 @@
         "details": "Detalles de {{name}}"
       },
       "botFold": {
-        "count": "{{count}} actualizaciones",
-        "created": "Creado"
+        "answered": "Respondida: {{question}}",
+        "count": "{{count}} actualizaciones"
       },
       "usage": {
         "description": "Mostrar el uso de la cuenta de Codex de este chat",

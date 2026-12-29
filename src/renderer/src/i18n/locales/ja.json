@@ -21059,8 +21059,8 @@
         "details": "{{name}} の詳細"
       },
       "botFold": {
-        "count": "更新 {{count}} 件",
-        "created": "作成"
+        "answered": "回答済み：{{question}}",
+        "count": "更新 {{count}} 件"
       },
       "usage": {
         "description": "このチャットの Codex アカウントの使用量を表示",

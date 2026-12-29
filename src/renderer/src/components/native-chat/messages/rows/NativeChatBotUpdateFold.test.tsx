@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
-import type { BotItemNoteItem } from '../../../../../../shared/bots/bot-item-note'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import { NATIVE_CHAT_BOT_FOLD_MS, NativeChatBotUpdateFold } from './NativeChatBotUpdateFold'
 import { useNativeChatCalmFoldHead } from './use-native-chat-calm-fold-head'
@@ -42,18 +41,13 @@ const SCROLL = {
   readerLeavesEnd: () => readerLeft()
 }
 
-function renderFold(
-  updates: readonly NativeChatMessage[],
-  readerLeavesEnd = vi.fn(),
-  item?: BotItemNoteItem
-) {
+function renderFold(updates: readonly NativeChatMessage[], readerLeavesEnd = vi.fn()) {
   readerLeft = readerLeavesEnd
   const view = (next: readonly NativeChatMessage[]) => (
     <TooltipProvider>
       <NativeChatTranscriptScrollContext.Provider value={SCROLL}>
         <NativeChatBotUpdateFold
           updates={next}
-          item={item}
           renderUpdate={(message) => <span data-child={message.id}>{message.id}</span>}
         />
       </NativeChatTranscriptScrollContext.Provider>
@@ -147,32 +141,29 @@ it('shows the latest same-ID edit at the existing calm deadline', () => {
   expect(preview()).toBe('Quill: Latest edit')
 })
 
-it("heads an item's updates with its title once, and tells each change without it", () => {
-  const item = { uid: 'u', number: 7, title: 'Export the audit log', status: 'done' } as const
-  const done: NativeChatMessage = {
-    ...mail('done'),
+it('draws up to three marks for what the newest updates came from, and one height whatever they are', () => {
+  const answered: NativeChatMessage = {
+    ...mail('answered'),
     role: 'system',
     from: undefined,
     blocks: [],
-    botItemNote: {
-      noteId: 'done',
-      by: 'bot',
-      entries: [
-        { ...item, event: 'status', from: 'working', to: 'done', note: 'Merged after review' }
-      ]
-    }
+    answeredAsks: [{ uid: 'u', question: 'Ship on Tuesday?' }]
   }
-  const { container } = renderFold([mail('m1'), done], undefined, item)
-  const fold = container.querySelector('[data-native-chat-bot-fold]')!
-  expect(fold.querySelector('[data-native-chat-bot-fold-title]')?.textContent).toBe(item.title)
-  expect(fold.querySelector('[data-native-chat-bot-fold-status]')?.textContent).toBe('Done')
-  expect(fold.querySelector('[data-native-chat-bot-fold-count]')?.textContent).toBe('2 updates')
-  expect(fold.querySelector('[data-native-chat-bot-fold-line]')?.textContent).toBe(
-    'Merged after review'
+  const marksOf = (updates: readonly NativeChatMessage[]) => {
+    const { container, unmount } = renderFold(updates)
+    const head = container.querySelector('[data-native-chat-bot-fold] > div')!
+    expect(head.className).toContain('h-7')
+    const marks = head.querySelector('[data-testid="native-chat-update-strip-marks"]')!
+    expect(marks.closest('[aria-hidden]')).not.toBeNull()
+    const count = marks.children.length
+    unmount()
+    return count
+  }
+  // Senders of one unrecorded kind share a mark.
+  expect(marksOf(runOf(6))).toBe(1)
+  expect(marksOf([answered, ...runOf(2)])).toBe(2)
+  const { container } = renderFold([mail('m1'), answered])
+  expect(container.querySelector('[data-native-chat-bot-fold-line]')?.textContent).toBe(
+    'Answered Ship on Tuesday?'
   )
-  fireEvent.click(fold.querySelector('[data-native-chat-bot-fold-toggle]')!)
-  const row = fold.querySelector('[data-native-chat-bot-fold-member="done"]')
-  expect(row?.textContent).toContain('Done')
-  expect(row?.textContent).toContain('Merged after review')
-  expect(row?.textContent).not.toContain(item.title)
 })

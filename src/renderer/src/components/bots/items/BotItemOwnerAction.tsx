@@ -1,5 +1,6 @@
 import type { BotRef } from '@/lib/bot-hosts'
-import { BotDecisionLabel, BotDecisionSummary, decisionText, useLiveDecision } from './BotDecision'
+import { BotDecisionLabel, BotDecisionSummary, useLiveDecision } from './BotDecision'
+import { decisionText } from './bot-decision-text'
 // Needs you item row subtitle and hover card: the row says only the concrete check or actual question,
 // since its Decide, Verify or Other group names the kind; the hover card tags it.
 import { useTranslate } from '@/i18n/use-translate'

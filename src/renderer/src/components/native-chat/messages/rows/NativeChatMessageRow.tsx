@@ -21,6 +21,7 @@ import { NativeChatReasoningRow } from '../reasoning/NativeChatReasoningRow'
 import { NativeChatAutomationResultRow } from '../../automation-run/NativeChatAutomationResultRow'
 import { NativeChatWaitEndedRow, NativeChatWaitRow } from '../../automation-run/NativeChatWaitRow'
 import { NativeChatAutomationSavedRow } from '../../automation-run/NativeChatAutomationSavedRow'
+import { NativeChatBotAnsweredAskRow } from '../../bot-items/NativeChatBotAnsweredAskRow'
 import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteRow'
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
@@ -250,6 +251,14 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
           timestamp={message.timestamp}
           disclosureId={message.id}
         />
+      </div>
+    )
+  }
+
+  if (message.answeredAsks) {
+    return (
+      <div ref={rowRef} data-native-chat-message-id={message.id}>
+        <NativeChatBotAnsweredAskRow asks={message.answeredAsks} />
       </div>
     )
   }

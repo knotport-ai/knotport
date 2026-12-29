@@ -3,7 +3,6 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import { botUpdateMemberIds } from '../../conversation/slots/native-chat-bot-chat-folds'
 
 export type NativeChatRailJump = {
   messageId: string
@@ -89,8 +88,7 @@ export function useNativeChatRailJumpLanding({
     railJump?.offset === undefined && slot?.kind === 'message' ? slot.updates : undefined
   const messageId = railJump?.messageId
   const memberId = useMemo(
-    () =>
-      updates?.find((update) => messageId && botUpdateMemberIds(update).includes(messageId))?.id,
+    () => updates?.find((update) => update.id === messageId)?.id,
     [messageId, updates]
   )
   const alignRow = useEffectEvent((target: HTMLElement, offset: number | undefined) =>

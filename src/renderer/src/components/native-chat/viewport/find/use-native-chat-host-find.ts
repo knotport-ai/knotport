@@ -46,6 +46,8 @@ const isUnsupported = (error: unknown): boolean =>
 
 type Landing = NativeChatFindHit & {
   query: string
+  /** The query's own first match, not one stepped to: it gives way once the reader scrolls. */
+  first: boolean
   step: 'start' | 'opening' | 'revealing' | 'unfolding'
   open?: AbortController
 }
@@ -171,14 +173,20 @@ export function useNativeChatHostFind({
     setDrawnMatches(matches)
     settleLanding(matches, allMatches)
   }
-  const drawn = useNativeChatFindMatches({ ...drawnArgs, onSearched })
+  const onReaderMoved = (): void => {
+    if (landingRef.current?.first) {
+      dropLanding()
+    }
+  }
+  const drawn = useNativeChatFindMatches({ ...drawnArgs, onSearched, onReaderMoved })
+  const { readerMoved } = drawn
   // Async answers land through the latest render's view, and only for the query they answer.
-  const landRef = useRef((_hit: NativeChatFindHit, _for: string) => {})
+  const landRef = useRef((_hit: NativeChatFindHit, _for: string, _first: boolean) => {})
   useLayoutEffect(() => {
-    landRef.current = (hit, forQuery) => {
+    landRef.current = (hit, forQuery, first) => {
       if (forQuery === query) {
         dropLanding()
-        landingRef.current = { ...hit, query, step: 'start' }
+        landingRef.current = { ...hit, query, first, step: 'start' }
         settleLanding(drawnMatchesRef.current, allMatchesRef.current)
       }
     }
@@ -219,8 +227,8 @@ export function useNativeChatHostFind({
           if (!fresh && drawnMatchesRef.current.length === 0) {
             const first = await search({ query, anchor: range?.from, firstOnly: true }, signal)
             signal.throwIfAborted()
-            if (first.match && drawnMatchesRef.current.length === 0) {
-              landRef.current(first.match, query)
+            if (first.match && drawnMatchesRef.current.length === 0 && !readerMoved()) {
+              landRef.current(first.match, query, true)
             }
           }
           const full = await search({ query, range, anchor: range?.from }, signal)
@@ -235,7 +243,7 @@ export function useNativeChatHostFind({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [active, fail, search, request, query, range, settled])
+  }, [active, fail, search, request, query, range, readerMoved, settled])
 
   const current = active && answer?.request === request ? answer : null
   const result = current?.result
@@ -290,7 +298,7 @@ export function useNativeChatHostFind({
             if (!answer.complete) {
               incompleteStep()
             } else if (answer.match) {
-              landRef.current(answer.match, query)
+              landRef.current(answer.match, query, false)
             } else {
               setHostActive(null)
             }

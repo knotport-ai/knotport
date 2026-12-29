@@ -34,6 +34,8 @@ import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYo
 
 /** Memoize shared context so unchanged rows keep their props during transcript updates. */
 export type NativeChatTranscriptRowContext = {
+  /** This transcript within its chat tab: a fold's own state never carries over to another chat. */
+  transcriptKey?: string
   turnBot?: BotChatIdentity | null
   agentName?: string
   /** The agent's English name as its host writes it, for matching host words. */
@@ -202,10 +204,11 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       {slot.statusAbove ? statusRow : null}
       {!slot.drawsMessage ? null : updates ? (
         <NativeChatBotUpdateFold
+          key={context.transcriptKey}
           updates={updates}
-          item={slot.updateItem}
           workerEndIds={slot.workerEndIds}
           foldKey={slot.botUpdateKey}
+          mergedFoldKeys={slot.mergedFoldKeys}
           revealedMember={revealedMember}
           renderUpdate={renderUpdate}
         />

@@ -84,6 +84,10 @@ function slotItem(
     const text = oneLine(needsYou.map(({ question }) => question).join(' '))
     return { ...agent, text: text || senders.empty, decision: 'open' }
   }
+  if (message.answeredAsks) {
+    const text = message.answeredAsks.map(({ question }) => question).join(' ')
+    return { ...agent, text: text || senders.empty, decision: 'settled' }
+  }
   if (receipt) {
     return {
       ...agent,

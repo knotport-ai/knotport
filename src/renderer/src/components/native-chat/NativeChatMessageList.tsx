@@ -165,6 +165,7 @@ export function NativeChatMessageList({
     botChat,
     unfoldedForFind
   } = useNativeChatTranscriptSlots({
+    transcriptKey,
     timedRows,
     typography,
     agentName: session.agent,
@@ -316,6 +317,7 @@ export function NativeChatMessageList({
   })
 
   const rowContext = useNativeChatTranscriptRowContext({
+    transcriptKey,
     session,
     turnBot,
     hostWork,
@@ -369,7 +371,7 @@ export function NativeChatMessageList({
             <div className={nativeChatTranscriptOuterClass(timeline.fits, scope.inSheet, botChat)}>
               <NativeChatTranscriptColumn
                 ref={measureContent}
-                botFindUnfolded={botChat ? unfoldedForFind : undefined}
+                botFindUnfolded={unfoldedForFind}
                 onRunToggled={onRunToggled}
               >
                 <NativeChatBotFindUnfoldedContext value={botChat ? unfoldedForFind : undefined}>

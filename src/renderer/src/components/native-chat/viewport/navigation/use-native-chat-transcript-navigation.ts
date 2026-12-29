@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect } from 'react'
 import { latestAgentSessionContextClearSequence } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
-import { botItemNoteHasItem } from '../../../../../../shared/bots/bot-item-note'
 import type { AgentJournalRenderItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
 import type { NativeChatDiffTarget } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
@@ -16,6 +15,7 @@ import {
   nativeChatSlotKeyAt
 } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
+import { nativeChatRowShowsItem } from '../../conversation/slots/native-chat-item-target'
 import {
   nativeChatRailJumpStep,
   useNativeChatHistoryJump,
@@ -104,12 +104,12 @@ export function useNativeChatNavigation({
   const historyJump = useNativeChatHistoryJump({
     step: (target) => {
       if (target.kind === 'bot-item') {
-        const index = slots.findLastIndex((slot) => {
-          if (slot.kind !== 'message' || !slot.drawsMessage) {
-            return false
-          }
-          return botItemNoteHasItem(slot.message.botItemNote, target.uid)
-        })
+        const index = slots.findLastIndex(
+          (slot) =>
+            slot.kind === 'message' &&
+            slot.drawsMessage &&
+            nativeChatRowShowsItem(slot.message, slot.needsYou, target.uid)
+        )
         const messageId = index === -1 ? null : nativeChatSlotKeyAt(slots, index)
         if (!messageId) {
           holdHistory()

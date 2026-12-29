@@ -30,7 +30,7 @@ function opensWithoutAsking(message: NativeChatMessage): boolean {
 }
 
 /** A row a quiet turn still draws: Knotport's cards, another agent's message and the automation run. */
-function staysInQuietTurn(message: NativeChatMessage): boolean {
+export function nativeChatRowStaysInQuietTurn(message: NativeChatMessage): boolean {
   return (
     (isNativeChatKnotportCard(message) && message.knotportNotice !== 'card-answer') ||
     message.automationRun !== undefined ||
@@ -39,20 +39,21 @@ function staysInQuietTurn(message: NativeChatMessage): boolean {
 }
 
 /** Settled cleanly: a failed, interrupted or unconfirmed turn keeps its bar. */
-function settledQuietly(status: NativeChatTurnStatus | undefined): boolean {
+export function nativeChatTurnSettledQuietly(status: NativeChatTurnStatus | undefined): boolean {
   return (
     status?.workedSeconds != null && (status.verdict === undefined || status.verdict === 'success')
   )
 }
 
-type QuietTurnRow = {
+export type NativeChatQuietTurnRow = {
   openedPullRequest: boolean
   hasImages: boolean
   reply: 'marker' | 'prose' | undefined
 }
-const quietTurnRows = new WeakMap<NativeChatMessage, QuietTurnRow>()
+const quietTurnRows = new WeakMap<NativeChatMessage, NativeChatQuietTurnRow>()
 
-function readQuietTurnRow(message: NativeChatMessage): QuietTurnRow {
+/** What a row leaves for the reader, which decides whether its turn went by quietly. */
+export function readNativeChatQuietTurnRow(message: NativeChatMessage): NativeChatQuietTurnRow {
   const cached = quietTurnRows.get(message)
   if (cached) {
     return cached
@@ -60,7 +61,7 @@ function readQuietTurnRow(message: NativeChatMessage): QuietTurnRow {
   const content =
     message.role === 'assistant' ? deriveNativeChatRowContent(message.blocks) : undefined
   const words = content?.markdown ?? ''
-  const facts: QuietTurnRow = {
+  const facts: NativeChatQuietTurnRow = {
     openedPullRequest: nativeChatRowRunsPullRequestCreate(message),
     hasImages: content?.hasImages ?? false,
     reply: isQuietBotResult(words) ? 'marker' : words.trim() ? 'prose' : undefined
@@ -181,7 +182,7 @@ export function nativeChatQuietTurns(
     if (message.role === 'user' && !opensWithoutAsking(message)) {
       asked.add(key)
     }
-    const facts = readQuietTurnRow(message)
+    const facts = readNativeChatQuietTurnRow(message)
     if (facts.openedPullRequest) {
       openedPullRequest.add(key)
     }
@@ -197,7 +198,7 @@ export function nativeChatQuietTurns(
   const turns = new Set(
     [...markerEnds].filter(
       (key) =>
-        settledQuietly(completedByTurn[key]) &&
+        nativeChatTurnSettledQuietly(completedByTurn[key]) &&
         !asked.has(key) &&
         !openedPullRequest.has(key) &&
         !showedImage.has(key) &&
@@ -230,7 +231,7 @@ export function nativeChatQuietTurns(
   const hidden = new Set<number>()
   rows.forEach((message, index) => {
     const key = turnKeys[index]
-    if (key !== undefined && turns.has(key) && !staysInQuietTurn(message)) {
+    if (key !== undefined && turns.has(key) && !nativeChatRowStaysInQuietTurn(message)) {
       hidden.add(index)
     }
   })

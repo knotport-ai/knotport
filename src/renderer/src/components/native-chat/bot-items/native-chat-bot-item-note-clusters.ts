@@ -1,8 +1,8 @@
 // Consecutive quiet item notes join one slot (each note keeps its own row and id inside it; a lone note
-// is a slot of one). A note with an owner's comment, a receipt or turn bar, or anything drawn below a
-// note (a turn's diff or PR card) ends it. A long run splits into slots of a few notes, so the window
-// mounts only the notes near the view (a busy bot's hidden quiet turns join its notes across turns);
-// how close those slots sit is `markNativeChatActivityJoins`'s.
+// is a slot of one). A note with an owner's comment, a strip of updates, a receipt or turn bar, or
+// anything drawn below a note (a turn's diff or PR card) ends it. A long run splits into slots of a few
+// notes, so the window mounts only the notes near the view (a busy bot's hidden quiet turns join its
+// notes across turns); how close those slots sit is `markNativeChatActivityJoins`'s.
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import { botItemNoteIsQuiet } from '../../../../../shared/bots/bot-item-note-lines'
 import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
@@ -22,6 +22,7 @@ function quietNote(slot: NativeChatTranscriptSlot): slot is NativeChatMessageSlo
     note !== undefined &&
     slot.drawsMessage &&
     !slot.folded &&
+    slot.updates === undefined &&
     slot.receipt === undefined &&
     slot.status === undefined &&
     botItemNoteIsQuiet(note)

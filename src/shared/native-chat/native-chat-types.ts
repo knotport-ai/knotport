@@ -371,6 +371,9 @@ export type NativeChatMessage = AgentJournalProducerLinkage & {
   mergedInto?: string
   /** Presentation only: the earlier rows this one stands for (`mergedInto` it), newest first. */
   mergedEvents?: readonly NativeChatMessage[]
+  /** Presentation only, on an item note that asked the owner something: every question it asked is
+   *  answered, so it draws as one quiet line instead of its cards. */
+  answeredAsks?: readonly { uid: string; ownerId?: string; question: string }[]
 } & NativeChatBotMessageCardFields
 
 /** Split reasoning and its answer share the provider's row identity. */
