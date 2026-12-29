@@ -12202,6 +12202,7 @@
           "copied": "コピーしました",
           "recipes": "レシピ",
           "recipesHelp": "knotport.yaml と有効なプラグインのレシピがここに表示され、ワークスペースを起動できます。",
+          "checking": "レシピを確認中…",
           "cloudVmSkillTitle": "クラウド VM セットアップスキル",
           "cloudVmRefresh": "クラウド VM レシピを更新",
           "setUpWithAgent": "Agent でセットアップ",

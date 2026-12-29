@@ -13109,6 +13109,7 @@
           "copied": "Kopiert",
           "recipes": "Rezepte",
           "recipesHelp": "Hier erscheinen Rezepte aus knotport.yaml und aktivierten Plugins, mit denen sich direkt ein Arbeitsbereich starten lässt.",
+          "checking": "Rezepte werden geprüft…",
           "cloudVmSkillTitle": "Skill zur Cloud-VM-Einrichtung",
           "cloudVmRefresh": "Cloud-VM-Rezepte aktualisieren",
           "setUpWithAgent": "Mit Agent einrichten",

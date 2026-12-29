@@ -305,18 +305,7 @@ export function EphemeralVmsPane(): React.JSX.Element {
               onClick: () => void refresh()
             }}
           />
-        ) : catalog.loading && recipePlaces > 0 ? (
-          <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
-            <div className="divide-y divide-settings-divider">
-              {Array.from({ length: recipePlaces }, (_, index) => (
-                <EphemeralVmRecipeRowSkeleton key={index} />
-              ))}
-              <span role="status" className="sr-only">
-                {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
-              </span>
-            </div>
-          </div>
-        ) : catalog.loading ? (
+        ) : catalog.loading && recipePlaces === 0 ? (
           <div
             className="space-y-2 py-1"
             role="status"
@@ -326,24 +315,36 @@ export function EphemeralVmsPane(): React.JSX.Element {
             <Skeleton shape="control" className="h-10 w-full" />
             <Skeleton shape="control" className="h-10 w-full" />
           </div>
-        ) : recipes.length === 0 ? (
+        ) : !catalog.loading && recipes.length === 0 ? (
           <EmptyState
             size="row"
             kind="first-use"
             title={t('emptyState.cloudVm.noRecipes', 'No Cloud VM recipes yet')}
           />
         ) : (
+          // Recipes remembered from an earlier visit hold their rows' places in the list they come back to.
           <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
             <div className="divide-y divide-settings-divider">
-              {recipes.map(({ entry, recipe }) => (
-                <EphemeralVmRecipeRow
-                  key={`${entry.repoId}:${recipe.id}`}
-                  entry={entry}
-                  recipe={recipe}
-                  credentialEnvNames={credentialEnvNames}
-                  onUse={() => openWorkspaceComposerForRecipe(entry.repoId, recipe.id)}
-                />
-              ))}
+              {catalog.loading ? (
+                <>
+                  {Array.from({ length: recipePlaces }, (_, index) => (
+                    <EphemeralVmRecipeRowSkeleton key={index} />
+                  ))}
+                  <span role="status" className="sr-only">
+                    {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
+                  </span>
+                </>
+              ) : (
+                recipes.map(({ entry, recipe }) => (
+                  <EphemeralVmRecipeRow
+                    key={`${entry.repoId}:${recipe.id}`}
+                    entry={entry}
+                    recipe={recipe}
+                    credentialEnvNames={credentialEnvNames}
+                    onUse={() => openWorkspaceComposerForRecipe(entry.repoId, recipe.id)}
+                  />
+                ))
+              )}
             </div>
           </div>
         )}

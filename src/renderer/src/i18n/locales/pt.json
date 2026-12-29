@@ -9221,6 +9221,7 @@
           "copied": "Copiado",
           "recipes": "Receitas",
           "recipesHelp": "Receitas do knotport.yaml e de plugins ativados aparecem aqui, prontas para iniciar um espaço de trabalho.",
+          "checking": "Verificando receitas...",
           "cloudVmSkillTitle": "Skill de configuração de VM na Nuvem",
           "cloudVmRefresh": "Atualizar receitas de VM na Nuvem",
           "setUpWithAgent": "Configurar com agente",

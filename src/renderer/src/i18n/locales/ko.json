@@ -12313,6 +12313,7 @@
           "copied": "복사됨",
           "recipes": "레시피",
           "recipesHelp": "knotport.yaml과 활성화된 플러그인의 레시피가 여기에 표시되어 워크스페이스를 시작할 수 있습니다.",
+          "checking": "레시피 확인 중...",
           "cloudVmSkillTitle": "클라우드 VM 설정 스킬",
           "cloudVmRefresh": "클라우드 VM 레시피 새로고침",
           "setUpWithAgent": "에이전트로 설정",

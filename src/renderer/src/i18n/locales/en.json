@@ -8586,6 +8586,7 @@
           "untrackedRuntimeHint": "Knotport never received this VM’s details. Cleanup runs destroy with only instance ID {{instanceId}}; if it fails, delete the VM in your provider, then remove it from this list."
         },
         "EphemeralVmsPane": {
+          "checking": "Checking recipes...",
           "cloudVmRefresh": "Refresh Cloud VM recipes",
           "cloudVmSkillTitle": "Cloud VM setup skill",
           "copied": "Copied",

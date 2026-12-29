@@ -12688,6 +12688,7 @@
           "copied": "已复制",
           "recipes": "环境模板",
           "recipesHelp": "knotport.yaml 和已启用插件中的配方会显示在这里，可用于启动工作区",
+          "checking": "正在检查环境模板...",
           "cloudVmSkillTitle": "云虚拟机设置技能",
           "cloudVmRefresh": "刷新云虚拟机环境模板",
           "setUpWithAgent": "用智能体设置",

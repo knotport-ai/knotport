@@ -13416,6 +13416,7 @@
           "copied": "已複製",
           "recipes": "環境範本",
           "recipesHelp": "knotport.yaml 和已啟用外掛中的環境範本會顯示在這裡，可用於啟動工作區。",
+          "checking": "正在檢查環境範本...",
           "cloudVmSkillTitle": "雲端虛擬機器設定技能",
           "cloudVmRefresh": "重新整理雲端虛擬機器環境範本",
           "setUpWithAgent": "透過代理程式設定",

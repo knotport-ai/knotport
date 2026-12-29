@@ -13121,6 +13121,7 @@
           "copied": "Kopyalandı",
           "recipes": "Tarifler",
           "recipesHelp": "knotport.yaml ve etkin eklentilerden gelen tarifler burada görünür, üzerlerinde bir çalışma alanı başlatmaya hazırdır.",
+          "checking": "Tarifler kontrol ediliyor...",
           "cloudVmSkillTitle": "Cloud VM kurulum becerisi",
           "cloudVmRefresh": "Cloud VM tariflerini yenile",
           "setUpWithAgent": "Ajanla kur",
