@@ -3,6 +3,7 @@ import { Trans } from 'react-i18next'
 import type { KnotportHooks } from '../../../../../../shared/workspace-setup/knotport-yaml-hook-types'
 import { Button } from '../../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible'
+import { SwapLabel } from '../../../ui/swap-label'
 import { i18n, translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
@@ -108,9 +109,14 @@ function ExampleTemplateCard({
           className={`absolute right-2 top-2 z-10 h-6 px-2 text-[11px] ${copiedTemplate ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           onClick={onCopyTemplate}
         >
-          {copiedTemplate
-            ? t('auto.components.settings.RepositoryHooksSection.3149964b66', 'Copied')
-            : t('auto.components.settings.RepositoryHooksSection.da37d6f10e', 'Copy')}
+          <SwapLabel
+            active={copiedTemplate ? 'copied' : 'copy'}
+            align="center"
+            options={{
+              copy: t('auto.components.settings.RepositoryHooksSection.da37d6f10e', 'Copy'),
+              copied: t('auto.components.settings.RepositoryHooksSection.3149964b66', 'Copied')
+            }}
+          />
         </Button>
         <pre className="overflow-x-auto whitespace-pre-wrap break-words p-3 pr-16 font-mono text-[11px] leading-5 text-muted-foreground">
           {template}
@@ -178,9 +184,17 @@ function YamlScriptsDisclosure({
         </div>
         {loaded ? null : (
           <Button type="button" variant="outline" size="xs" onClick={onCopyTemplate}>
-            {copiedTemplate
-              ? t('auto.components.settings.RepositoryHooksSection.3149964b66', 'Copied')
-              : t('auto.components.settings.RepositoryHooksSection.copyTemplate', 'Copy template')}
+            <SwapLabel
+              active={copiedTemplate ? 'copied' : 'copy'}
+              align="center"
+              options={{
+                copy: t(
+                  'auto.components.settings.RepositoryHooksSection.copyTemplate',
+                  'Copy template'
+                ),
+                copied: t('auto.components.settings.RepositoryHooksSection.3149964b66', 'Copied')
+              }}
+            />
           </Button>
         )}
       </div>

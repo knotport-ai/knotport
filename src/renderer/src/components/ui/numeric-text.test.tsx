@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { NumericText } from './numeric-text'
+import { NumericPhrase, NumericText } from './numeric-text'
 
 afterEach(cleanup)
 
@@ -22,4 +22,16 @@ it('aligns the value to either side of the reserved width', () => {
   expect(container.firstElementChild?.classList.contains('items-end')).toBe(true)
   rerender(<NumericText value={7} reserve="999" align="start" />)
   expect(container.firstElementChild?.classList.contains('items-start')).toBe(true)
+})
+
+it('puts the number where each language wants it', () => {
+  const { container, rerender } = render(
+    <NumericPhrase sentence={(number) => `Downloading ${number}`} value="7%" reserve="100%" />
+  )
+  expect(container.textContent).toBe('Downloading 7%')
+  rerender(
+    <NumericPhrase sentence={(number) => `${number} downloaded`} value="42%" reserve="100%" />
+  )
+  expect(container.textContent).toBe('42% downloaded')
+  expect(container.querySelector('[data-slot="numeric-text"]')?.textContent).toBe('42%')
 })

@@ -5,7 +5,6 @@ import type { SshTarget } from '../../../../../../shared/remote-runtime/ssh/ssh-
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -17,6 +16,7 @@ import {
 } from '../../../ui/dialog'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
+import { SwapLabel } from '../../../ui/swap-label'
 import { managedServerOutcomeLabel } from './managed-server-copy'
 import { HostCombobox } from '../../../host-picker/HostCombobox'
 
@@ -205,23 +205,29 @@ export function RuntimeInstallServerDialog({
               onChange={(event) => setName(event.target.value)}
             />
           </div>
+          {/* The host's name fits here, not in the button. */}
+          <p role="status" className="min-h-[1lh] truncate text-xs text-muted-foreground">
+            {deploying
+              ? t(
+                  'auto.components.settings.sshHostServer.deploying',
+                  'Setting up Knotport on {{host}}…',
+                  { host: targetLabel }
+                )
+              : null}
+          </p>
           <DialogFooter>
             <Button type="button" variant="ghost" size="sm" onClick={() => handleOpenChange(false)}>
-              {deploying
-                ? t('auto.components.settings.serverList.close', 'Close')
-                : t('auto.components.settings.serverList.cancel', 'Cancel')}
+              <SwapLabel
+                align="center"
+                active={deploying ? 'close' : 'cancel'}
+                options={{
+                  cancel: t('auto.components.settings.serverList.cancel', 'Cancel'),
+                  close: t('auto.components.settings.serverList.close', 'Close')
+                }}
+              />
             </Button>
-            <Button type="submit" size="sm" disabled={!canSubmit}>
-              {deploying ? <LoadingSpinner className="size-3.5" /> : null}
-              {deploying
-                ? t(
-                    'auto.components.settings.sshHostServer.deploying',
-                    'Setting up Knotport on {{host}}…',
-                    {
-                      host: targetLabel
-                    }
-                  )
-                : t('auto.components.settings.serverList.setUp', 'Set up')}
+            <Button type="submit" size="sm" busy={deploying} disabled={!canSubmit}>
+              {t('auto.components.settings.serverList.setUp', 'Set up')}
             </Button>
           </DialogFooter>
         </form>

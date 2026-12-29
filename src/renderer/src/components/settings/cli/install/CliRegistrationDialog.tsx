@@ -79,15 +79,17 @@ export function CliRegistrationDialog({
           </Button>
           <Button
             onClick={() => void (isEnabled ? onRemove() : onInstall())}
-            disabled={busyAction !== null || !isSupported}
+            busy={busyAction !== null}
+            busyLabel={
+              isEnabled
+                ? t('auto.components.settings.CliSection.068552b191', 'Removing…')
+                : t('auto.components.settings.CliSection.b0fca411a0', 'Registering…')
+            }
+            disabled={!isSupported}
           >
-            {busyAction === 'remove'
-              ? t('auto.components.settings.CliSection.068552b191', 'Removing…')
-              : busyAction === 'install'
-                ? t('auto.components.settings.CliSection.b0fca411a0', 'Registering…')
-                : isEnabled
-                  ? t('auto.components.settings.CliSection.9a5f8a4568', 'Remove')
-                  : t('auto.components.settings.CliSection.d00df2e397', 'Register')}
+            {isEnabled
+              ? t('auto.components.settings.CliSection.9a5f8a4568', 'Remove')
+              : t('auto.components.settings.CliSection.d00df2e397', 'Register')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -35,6 +35,15 @@ export function newRemovals(
   )
 }
 
+/** The rules a preview found workspaces for. */
+export function matchedRules(
+  preview: WorkspaceCleanupPreview | null
+): ReadonlySet<WorkspaceCleanupRuleKey> | undefined {
+  return preview
+    ? new Set(WORKSPACE_CLEANUP_RULE_KEYS.filter((key) => removalsFor(preview, key).length > 0))
+    : undefined
+}
+
 export function summarizeMatches(
   preview: WorkspaceCleanupPreview | null
 ): Partial<Record<WorkspaceCleanupRuleKey, WorkspaceCleanupRuleMatches>> | undefined {

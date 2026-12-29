@@ -6,8 +6,11 @@ import { useAppStore } from '@/store/index'
 import { useVoiceMicrophoneTest } from './use-voice-microphone-test'
 import { VoiceMicrophoneTestPanel } from './VoiceMicrophoneTestPanel'
 import { Button } from '../../ui/button'
+import { FieldHintRow } from '../../ui/field-hint-row'
 import { Label } from '../../ui/label'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { useRememberedRowCount } from '../section-layout/use-remembered-row-count'
 import {
   buildVoiceMicrophoneSelectOptions,
   microphoneDeviceIdFromSelectValue,
@@ -41,7 +44,7 @@ export function VoiceMicrophoneSetting({
   // Keeps the test's microphone from competing with a live dictation.
   const dictationActive = useAppStore((s) => s.dictationState !== 'idle')
   const languageRevision = useUiLanguageRevision()
-  const { devices, devicesKnown, refreshDevices } = useVoiceMicrophoneDevices(true)
+  const { devices, devicesKnown, scan, refreshDevices } = useVoiceMicrophoneDevices(true)
   const [accessPending, setAccessPending] = useState(false)
   const [accessError, setAccessError] = useState<string | null>(null)
   const mountedRef = useMountedRef()
@@ -151,7 +154,21 @@ export function VoiceMicrophoneSetting({
     ]
   )
 
-  const showAccessHint = devices.length === 0
+  const scanned = scan.state !== 'pending'
+  const scanError = scan.state === 'failed' ? microphoneAccessErrorMessage(scan.error) : undefined
+  // Looking again may work where asking for a permission that is not the problem would not.
+  const canOnlyRescan = scan.state === 'failed' && !isMicrophonePermissionDenied(scan.error)
+  const showAccessHint = scan.state === 'empty' || scan.state === 'failed'
+  const askedBefore = useRememberedRowCount(
+    'microphone-access-request',
+    scanned,
+    showAccessHint ? 1 : 0
+  )
+  // Until this visit's scan answers, the request's space is held when it is likely to be needed: it was
+  // last time, or this is the first visit and nothing has been picked. Access may have been granted
+  // since, so the request itself waits.
+  const accessHintHeld =
+    !scanned && (askedBefore === null ? !voiceSettings.microphoneDeviceId : askedBefore > 0)
   const microphoneMissing =
     resolveMicrophoneDevice({
       devices: devicesKnown ? devices : null,
@@ -163,103 +180,119 @@ export function VoiceMicrophoneSetting({
 
   return (
     <div data-settings-row="" className="space-y-2 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-1">
-          <Label>{t('components.settings.voice.input.title', 'Input')}</Label>
-          <p
-            className={cn(
-              'text-xs',
-              microphoneMissing ? 'text-status-warning-text' : 'text-muted-foreground'
-            )}
-          >
-            {microphoneMissing
-              ? t(
-                  'components.settings.voice.input.missing',
-                  '{{microphone}} isn’t connected. Using the system default until it’s back.',
-                  {
-                    microphone:
-                      voiceSettings.microphoneDeviceLabel ||
-                      t('components.settings.voice.setup.savedMicrophone', 'Your microphone')
-                  }
-                )
-              : t(
-                  'components.settings.voice.input.description',
-                  'Follows your system setting unless you pick one.'
-                )}
-          </p>
-          {showAccessHint && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {accessError ? (
-                <p className="text-xs text-destructive" role="alert">
-                  {accessError}
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.VoiceMicrophoneSetting.accessHint',
-                    'Allow microphone access to list input devices.'
-                  )}
-                </p>
+      {/* The controls move under the words where both don't fit, so the reasons stay readable. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-[1_1_14rem]">
+          <div className="space-y-1">
+            <Label>{t('components.settings.voice.input.title', 'Input')}</Label>
+            <p
+              className={cn(
+                'text-xs',
+                microphoneMissing ? 'text-status-warning-text' : 'text-muted-foreground'
               )}
+            >
+              {microphoneMissing
+                ? t(
+                    'components.settings.voice.input.missing',
+                    '{{microphone}} isn’t connected. Using the system default until it’s back.',
+                    {
+                      microphone:
+                        voiceSettings.microphoneDeviceLabel ||
+                        t('components.settings.voice.setup.savedMicrophone', 'Your microphone')
+                    }
+                  )
+                : t(
+                    'components.settings.voice.input.description',
+                    'Follows your system setting unless you pick one.'
+                  )}
+            </p>
+          </div>
+          <NoticeSlot open={showAccessHint || accessHintHeld}>
+            {/* The longest reason fills two lines, so it takes the hint's place without growing the row. */}
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-2 pt-2',
+                accessHintHeld && 'invisible'
+              )}
+              aria-hidden={accessHintHeld ? true : undefined}
+              inert={accessHintHeld}
+            >
+              <FieldHintRow
+                description={t(
+                  'auto.components.settings.VoiceMicrophoneSetting.accessHint',
+                  'Allow microphone access to list input devices.'
+                )}
+                error={canOnlyRescan ? scanError : (accessError ?? scanError)}
+                lines={2}
+                className="min-w-0 flex-[1_1_11rem] items-center"
+              />
               <Button
                 variant="outline"
                 size="xs"
+                className="shrink-0"
                 disabled={accessPending}
-                onClick={() => void requestMicrophoneAccess()}
+                onClick={() => void (canOnlyRescan ? refreshDevices() : requestMicrophoneAccess())}
               >
-                {t('auto.components.settings.VoiceMicrophoneSetting.allowAccess', 'Allow access')}
+                {canOnlyRescan
+                  ? t('components.ui.dialog.tryAgain', 'Try again')
+                  : t(
+                      'auto.components.settings.VoiceMicrophoneSetting.allowAccess',
+                      'Allow access'
+                    )}
               </Button>
             </div>
-          )}
+          </NoticeSlot>
         </div>
-        <Select
-          value={selectedValue}
-          onOpenChange={(open) => {
-            if (open) {
-              void refreshDevices()
-            }
-          }}
-          onValueChange={(value) => {
-            const deviceId = microphoneDeviceIdFromSelectValue(value)
-            if (!deviceId) {
+        <div className="flex max-w-full items-center gap-4">
+          <Select
+            value={selectedValue}
+            onOpenChange={(open) => {
+              if (open) {
+                void refreshDevices()
+              }
+            }}
+            onValueChange={(value) => {
+              const deviceId = microphoneDeviceIdFromSelectValue(value)
+              if (!deviceId) {
+                onUpdateVoiceSettings({
+                  microphoneDeviceId: null,
+                  microphoneDeviceLabel: null
+                })
+                return
+              }
+              const match = devices.find((device) => device.deviceId === deviceId)
               onUpdateVoiceSettings({
-                microphoneDeviceId: null,
-                microphoneDeviceLabel: null
+                microphoneDeviceId: deviceId,
+                microphoneDeviceLabel: match?.label ?? voiceSettings.microphoneDeviceLabel
               })
-              return
-            }
-            const match = devices.find((device) => device.deviceId === deviceId)
-            onUpdateVoiceSettings({
-              microphoneDeviceId: deviceId,
-              microphoneDeviceLabel: match?.label ?? voiceSettings.microphoneDeviceLabel
-            })
-          }}
-        >
-          <SelectTrigger
-            size="xs"
-            className="w-52 shrink-0"
-            aria-label={t('auto.components.settings.VoiceMicrophoneSetting.label', 'Microphone')}
+            }}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={testBusy || dictationActive}
-          onClick={() => void test.start()}
-        >
-          <Mic />
-          {t('components.settings.voice.micTest.test', 'Test')}
-        </Button>
+            <SelectTrigger
+              size="xs"
+              className="w-52 min-w-0 shrink"
+              aria-label={t('auto.components.settings.VoiceMicrophoneSetting.label', 'Microphone')}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            disabled={testBusy || dictationActive}
+            onClick={() => void test.start()}
+          >
+            <Mic />
+            {t('components.settings.voice.micTest.test', 'Test')}
+          </Button>
+        </div>
       </div>
       <VoiceMicrophoneTestPanel
         phase={test.phase}

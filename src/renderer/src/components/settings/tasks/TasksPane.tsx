@@ -10,6 +10,7 @@ import {
 } from '../../../../../shared/work-items/task-providers'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useAppStore } from '@/store/index'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { CodeHostSetupSteps } from './TaskSourceCodeHostSetup'
@@ -133,7 +134,7 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
         'Finish connect + visibility for each provider in one place. Linear also needs the agent skill so coding agents can read and update tickets. At least one provider must stay visible.'
       )}
     >
-      {stalledVisible.length > 0 ? (
+      <NoticeSlot open={stalledVisible.length > 0}>
         <div className="border-t border-settings-divider py-3 text-xs text-muted-foreground">
           <p className="font-medium text-status-warning">
             {t(
@@ -153,7 +154,7 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
                 )}
           </p>
         </div>
-      ) : null}
+      </NoticeSlot>
 
       <SearchableSetting
         title={t('auto.components.settings.TasksPane.30255b39dc', 'Task providers')}

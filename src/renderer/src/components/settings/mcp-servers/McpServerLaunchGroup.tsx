@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Collapse } from '@/components/ui/collapse'
+import { FieldHintRow } from '@/components/ui/field-hint-row'
 import { Input } from '@/components/ui/input'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
@@ -200,8 +202,14 @@ export function McpServerLaunchGroup({
     )
   }
 
-  const validationError =
-    dirty && !argsInvalid ? botToolDraftError(nextDraft, platform, t, details) : null
+  const problem = argsInvalid
+    ? t(
+        'settings.mcpServers.launch.argsInvalid',
+        'Check for unclosed quotes or unsupported shell operators.'
+      )
+    : dirty
+      ? botToolDraftError(nextDraft, platform, t, details)
+      : null
   const argsFixedHint = t(
     'settings.mcpServers.launch.argsFixedHint',
     'These arguments contain special characters or line breaks and can’t be edited inline.'
@@ -305,14 +313,6 @@ export function McpServerLaunchGroup({
                       value={argsFixed ? draft.args.map((arg) => arg.value).join(' ') : argsLine}
                       onChange={(event) => setArgsLine(event.target.value)}
                     />
-                    {argsInvalid ? (
-                      <p className="text-xs text-destructive" role="alert">
-                        {t(
-                          'settings.mcpServers.launch.argsInvalid',
-                          'Check for unclosed quotes or unsupported shell operators.'
-                        )}
-                      </p>
-                    ) : null}
                     {argsFixed ? (
                       <p className="text-xs text-muted-foreground">{argsFixedHint}</p>
                     ) : null}
@@ -358,28 +358,28 @@ export function McpServerLaunchGroup({
               </McpLaunchField>
             </>
           )}
-          {validationError ? (
-            <p className="text-xs text-destructive" role="alert">
-              {validationError}
-            </p>
-          ) : null}
-          {dirty && !readOnly ? (
-            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
-              <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={discard}>
-                {t('settings.bots.tools.details.cancel', 'Cancel')}
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={saving || argsInvalid || Boolean(validationError)}
-              >
-                {saving
-                  ? t('settings.bots.tools.details.saving', 'Saving…')
-                  : t('settings.bots.tools.details.save', 'Save changes')}
-              </Button>
-            </div>
-          ) : null}
         </fieldset>
+        <Collapse open={dirty && !readOnly}>
+          <fieldset
+            disabled={saving}
+            className="flex items-center gap-2 border-t border-border pt-3 pb-4"
+          >
+            {/* Two lines are as tall as the buttons, so a problem fits beside them. */}
+            <FieldHintRow error={problem ?? undefined} lines={2} className="flex-1 items-center" />
+            <Button type="button" variant="ghost" size="sm" onClick={discard}>
+              {t('settings.bots.tools.details.cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              busy={saving}
+              busyLabel={t('settings.bots.tools.details.saving', 'Saving…')}
+              disabled={problem !== null}
+            >
+              {t('settings.bots.tools.details.save', 'Save changes')}
+            </Button>
+          </fieldset>
+        </Collapse>
       </form>
       {command ? (
         <McpServerSharedProcessDisclosure target={target} server={server} readOnly={readOnly} />

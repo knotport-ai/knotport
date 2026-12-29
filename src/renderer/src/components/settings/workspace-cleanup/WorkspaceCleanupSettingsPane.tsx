@@ -3,11 +3,9 @@ import { getResourceManagerSearch } from './resource-manager-search'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
-import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { errorMessage } from '../../../../../shared/errors/error-message'
 import {
   hasEnabledWorkspaceCleanupRule,
@@ -21,8 +19,10 @@ import { matchesSettingsSearch } from '../search/settings-search'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
+import { useKeepCleanupWorkspaces } from './use-keep-cleanup-workspaces'
 import { useWorkspaceCleanupHostRules } from './use-workspace-cleanup-host-rules'
 import { useWorkspaceCleanupHostActivity } from './use-workspace-cleanup-host-activity'
+import { useWorkspaceCleanupRunNow } from './use-workspace-cleanup-run-now'
 import { WorkspaceCleanupAutomaticSection } from './workspace-cleanup-automatic-section'
 import { WorkspaceCleanupManualSection } from './workspace-cleanup-manual-section'
 import { WorkspaceCleanupActivitySection } from './workspace-cleanup-activity-section'
@@ -71,7 +71,6 @@ export function WorkspaceCleanupSettingsPane({
   const t = useTranslate()
   const owner = hostScope.target
   const query = useAppStateValue((state) => state.settingsSearchQuery)
-  const updateWorktreeMeta = useAppStore((state) => state.updateWorktreeMeta)
   const { hostRules, readLatest, reload, update } = useWorkspaceCleanupHostRules(
     owner,
     settings,
@@ -79,8 +78,17 @@ export function WorkspaceCleanupSettingsPane({
   )
   const rules = hostRules.state === 'ready' ? hostRules.rules : null
   const supportsBotWorkspaces = hostRules.state === 'ready' ? hostRules.supportsBotWorkspaces : true
-  const { hostReport, preview, cleaningUp, cleanUpNow, previewRules, adoptPreview } =
-    useWorkspaceCleanupHostActivity(owner, botRuleOnly ? null : rules, supportsBotWorkspaces)
+  const {
+    hostReport,
+    preview,
+    previewStatus,
+    awaitingRules,
+    readPreview,
+    retryPreview,
+    runRules,
+    previewRules,
+    adoptPreview
+  } = useWorkspaceCleanupHostActivity(owner, botRuleOnly ? null : rules, supportsBotWorkspaces)
   const matches = useMemo(() => summarizeMatches(preview), [preview])
   const [pending, setPending] = useState<{
     key: WorkspaceCleanupRuleKey
@@ -98,6 +106,14 @@ export function WorkspaceCleanupSettingsPane({
   const { registerSwitch, focusRule, settleFocus } = useWorkspaceCleanupRuleFocus(mountedRef)
   // Resets the Inactive fields after a change that was not saved, so they show the saved value.
   const [unsavedChanges, setUnsavedChanges] = useState(0)
+  const keepWorkspaces = useKeepCleanupWorkspaces(owner)
+  const runNow = useWorkspaceCleanupRunNow({
+    ownerKey: runtimeTargetEnvironmentId(owner) ?? 'local',
+    preview,
+    readPreview,
+    runRules,
+    keepWorkspaces
+  })
   const search = getWorkspaceCleanupSettingsSearchParts()
   const report = hostReport.state === 'ready' ? hostReport.report : null
   // A project's own rules can keep the runner scheduled while every global rule is off.
@@ -311,29 +327,7 @@ export function WorkspaceCleanupSettingsPane({
       setPendingChange({ ...change, rows: checked.rows })
       return
     }
-    // Pinned workspaces are always kept, so Keep is a pin rather than a second keep list.
-    for (const row of keep) {
-      const result = await updateWorktreeMeta(
-        row.worktreeId,
-        { isPinned: true },
-        {
-          executionHostId:
-            owner.kind === 'environment'
-              ? getRuntimeTargetHostId(owner)
-              : (row.executionHostId ?? LOCAL_EXECUTION_HOST_ID)
-        }
-      )
-      if (!result.ok) {
-        toast.error(
-          t('components.settings.workspaceCleanup.pinFailed', "Couldn't keep {{name}}.", {
-            name: row.displayName
-          }),
-          { description: result.error }
-        )
-        return
-      }
-    }
-    if (!mountedRef.current) {
+    if (!(await keepWorkspaces(keep)) || !mountedRef.current) {
       return
     }
     if (await saveRules(nextRules, checked.nextPreview)) {
@@ -358,6 +352,7 @@ export function WorkspaceCleanupSettingsPane({
       rules={currentRules}
       botRule={botRuleOnly ? 'only' : 'hidden'}
       matches={matches}
+      awaitingRules={awaitingRules}
       operation={{
         pending,
         failedKey: failedCheck?.key ?? null,
@@ -402,8 +397,10 @@ export function WorkspaceCleanupSettingsPane({
         anyRuleOn={anyRuleOn}
         report={report}
         readAt={hostReport.state === 'ready' ? hostReport.readAt : 0}
-        cleaningUp={cleaningUp}
-        onCleanUpNow={() => void cleanUpNow()}
+        runNow={runNow.phase}
+        onRunNow={() => void runNow.start()}
+        matchesUnknown={previewStatus === 'failed'}
+        onCheckMatches={retryPreview}
         showRules={showRuleRows}
       >
         {ruleRows}
@@ -429,6 +426,11 @@ export function WorkspaceCleanupSettingsPane({
       ) : null}
       {showActivity ? <WorkspaceCleanupActivitySection hostReport={hostReport} /> : null}
       {changeDialog}
+      <WorkspaceCleanupRuleChangeDialog
+        request={runNow.confirming}
+        onCancel={runNow.cancel}
+        onConfirm={runNow.confirm}
+      />
     </>
   )
 }

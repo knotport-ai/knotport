@@ -7,7 +7,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -51,11 +50,11 @@ function ShareMcpMenu({
           variant="ghost"
           size="xs"
           className="mr-0.5"
+          busy={sharing}
           aria-label={t('settings.connections.share.named', 'Share {{name}}', {
             name: server.name
           })}
         >
-          {sharing ? <LoadingSpinner className="size-3" /> : null}
           {t('settings.connections.share.action', 'Share')}
           <ChevronDown className="-mr-[3px] size-3 text-muted-foreground" aria-hidden />
         </Button>

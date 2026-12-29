@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import type { EphemeralVmRuntimeRecord } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
@@ -14,6 +13,8 @@ import {
 type EphemeralVmCleanupStopDialogProps = {
   runtime: EphemeralVmRuntimeRecord | null
   isStopping: boolean
+  /** Whether the cleanup is still running can't be told right now. */
+  disabled: boolean
   onCancel: () => void
   onConfirm: () => void
 }
@@ -21,6 +22,7 @@ type EphemeralVmCleanupStopDialogProps = {
 export function EphemeralVmCleanupStopDialog({
   runtime,
   isStopping,
+  disabled,
   onCancel,
   onConfirm
 }: EphemeralVmCleanupStopDialogProps): React.JSX.Element {
@@ -55,11 +57,16 @@ export function EphemeralVmCleanupStopDialog({
           <Button variant="outline" onClick={onCancel} disabled={isStopping}>
             {t('auto.components.settings.EphemeralVmCleanupStopDialog.cancel', 'Keep cleaning')}
           </Button>
-          <Button onClick={onConfirm} disabled={isStopping}>
-            {isStopping ? <Loader2 className="animate-spin" /> : null}
-            {isStopping
-              ? t('auto.components.settings.EphemeralVmCleanupStopDialog.stopping', 'Stopping…')
-              : t('auto.components.settings.EphemeralVmCleanupStopDialog.confirm', 'Stop cleanup')}
+          <Button
+            onClick={onConfirm}
+            disabled={disabled}
+            busy={isStopping}
+            busyLabel={t(
+              'auto.components.settings.EphemeralVmCleanupStopDialog.stopping',
+              'Stopping…'
+            )}
+          >
+            {t('auto.components.settings.EphemeralVmCleanupStopDialog.confirm', 'Stop cleanup')}
           </Button>
         </DialogFooter>
       </DialogContent>

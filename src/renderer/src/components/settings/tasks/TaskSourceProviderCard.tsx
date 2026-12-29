@@ -3,13 +3,13 @@ import { ChevronRight } from 'lucide-react'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { cn } from '@/lib/class-names'
 import { ShowInTasksSwitch } from './TaskSourceShowInTasksStep'
 import {
   TASK_PROVIDER_SETUP_STATUS_TONE,
   getTaskProviderCompletedSteps,
   getTaskProviderSetupStatus,
-  isTaskProviderChecking,
   type TaskProviderReadiness,
   type TaskProviderSetupStatus
 } from './task-source-setup-state'
@@ -58,6 +58,13 @@ function getSetupStatusLabel(status: TaskProviderSetupStatus, t: Translate = tra
   }
 }
 
+const STATUSES_WITH_STEP_COUNT: ReadonlySet<TaskProviderSetupStatus> = new Set([
+  'connect-required',
+  'skill-required',
+  'skill-unverified',
+  'incomplete'
+])
+
 export function TaskSourceProviderCard({
   icon,
   name,
@@ -81,12 +88,16 @@ export function TaskSourceProviderCard({
   }
   const status = getTaskProviderSetupStatus(readiness)
   const progress = getTaskProviderCompletedSteps(readiness)
-  const showsStepCount =
-    !isTaskProviderChecking(readiness) &&
-    status !== 'ready' &&
-    status !== 'unavailable' &&
-    status !== 'hidden'
   const setupId = useId()
+  // Every status keeps its place, so the name and its description wrap the same whichever one shows.
+  const badgeFor = (option: TaskProviderSetupStatus): React.JSX.Element => (
+    <StatusBadge tone={TASK_PROVIDER_SETUP_STATUS_TONE[option]} busy={option === 'checking'}>
+      {getSetupStatusLabel(option, t)}
+      {STATUSES_WITH_STEP_COUNT.has(option)
+        ? ` · ${t('settings.taskSources.stepsDone', '{{completed}} of {{total}} steps done', progress)}`
+        : null}
+    </StatusBadge>
+  )
 
   return (
     <div>
@@ -105,12 +116,21 @@ export function TaskSourceProviderCard({
             <p className="text-sm font-medium text-foreground">{name}</p>
             <p className="text-xs text-muted-foreground">{description}</p>
           </div>
-          <StatusBadge tone={TASK_PROVIDER_SETUP_STATUS_TONE[status]} busy={status === 'checking'}>
-            {getSetupStatusLabel(status, t)}
-            {showsStepCount
-              ? ` · ${t('settings.taskSources.stepsDone', '{{completed}} of {{total}} steps done', progress)}`
-              : null}
-          </StatusBadge>
+          {/* On the text's line the status ends at the switch; on a line of its own it starts there. */}
+          <SwapLabel
+            active={status}
+            className="shrink-0 @xl/settings-page:justify-items-end"
+            options={{
+              checking: badgeFor('checking'),
+              ready: badgeFor('ready'),
+              'connect-required': badgeFor('connect-required'),
+              'skill-required': badgeFor('skill-required'),
+              'skill-unverified': badgeFor('skill-unverified'),
+              unavailable: badgeFor('unavailable'),
+              hidden: badgeFor('hidden'),
+              incomplete: badgeFor('incomplete')
+            }}
+          />
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

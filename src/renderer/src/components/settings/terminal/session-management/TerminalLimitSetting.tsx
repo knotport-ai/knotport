@@ -211,14 +211,16 @@ function TerminalLimitField({ scope }: { scope: SettingsHostScope }): React.JSX.
                 )}
               </span>
             ) : null}
-            {failed ? (
-              <span className="mt-2 block text-destructive" role="status">
-                {t(
-                  'settings.terminal.limit.failed',
-                  'Couldn’t confirm the terminal limit. Try again.'
-                )}
-              </span>
-            ) : null}
+          </>
+        }
+        error={
+          failed
+            ? t('settings.terminal.limit.failed', 'Couldn’t confirm the terminal limit. Try again.')
+            : undefined
+        }
+        control={
+          <div className="flex items-center gap-2">
+            {/* On the left, so the field stays where it is when this comes or goes. */}
             {failed && status === undefined ? (
               <Button
                 type="button"
@@ -229,10 +231,6 @@ function TerminalLimitField({ scope }: { scope: SettingsHostScope }): React.JSX.
                 {t('settings.terminal.limit.retry', 'Retry')}
               </Button>
             ) : null}
-          </>
-        }
-        control={
-          <div className="flex items-center gap-2">
             <Input
               id="terminal-running-limit"
               aria-labelledby="terminal-running-limit-label"

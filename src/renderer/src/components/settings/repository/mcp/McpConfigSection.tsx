@@ -1,5 +1,7 @@
-import { AlertCircle, FileCode2, LoaderCircle, Plus, RefreshCw } from 'lucide-react'
+import { AlertCircle, FileCode2, Plus, RefreshCw } from 'lucide-react'
 import { Button } from '../../../ui/button'
+import { SkeletonLine, SkeletonText } from '../../../ui/skeleton'
+import { SwapLabel } from '../../../ui/swap-label'
 import { McpConfigFileRow } from './McpConfigFileRow'
 import { McpMissingConfigList } from './McpMissingConfigList'
 import { formatMcpConfigSummary } from './mcp-config-summary'
@@ -16,6 +18,7 @@ export function McpConfigSection({ repo }: McpConfigSectionProps): React.JSX.Ele
     t,
     connectionId,
     configs,
+    loaded,
     loading,
     loadConfigs,
     visibleConfigs,
@@ -48,21 +51,6 @@ export function McpConfigSection({ repo }: McpConfigSectionProps): React.JSX.Ele
       }
       action={
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => void loadConfigs()}
-            aria-label={t(
-              'auto.components.settings.McpConfigSection.f34c152dc0',
-              'Refresh MCP configs'
-            )}
-          >
-            {loading ? (
-              <LoaderCircle className="size-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3.5" />
-            )}
-          </Button>
           {canCreateStarter ? (
             <Button
               variant={createConfirm ? 'default' : 'outline'}
@@ -71,22 +59,46 @@ export function McpConfigSection({ repo }: McpConfigSectionProps): React.JSX.Ele
               onClick={() => void handleCreateStarter()}
             >
               <Plus className="size-3.5" />
-              {createConfirm
-                ? t('auto.components.settings.McpConfigSection.0a5c1ead54', 'Create empty config')
-                : t('auto.components.settings.McpConfigSection.82436439eb', 'Add MCP config')}
+              <SwapLabel
+                active={createConfirm ? 'confirm' : 'add'}
+                options={{
+                  confirm: t(
+                    'auto.components.settings.McpConfigSection.0a5c1ead54',
+                    'Create empty config'
+                  ),
+                  add: t('auto.components.settings.McpConfigSection.82436439eb', 'Add MCP config')
+                }}
+              />
             </Button>
           ) : null}
+          {/* Last, so it stays put when the starter button comes or goes. */}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            busy={loading}
+            onClick={() => void loadConfigs()}
+            aria-label={t(
+              'auto.components.settings.McpConfigSection.f34c152dc0',
+              'Refresh MCP configs'
+            )}
+          >
+            <RefreshCw className="size-3.5" />
+          </Button>
         </div>
       }
     >
-      <div
-        data-settings-row=""
-        className="flex items-center justify-between py-3 text-xs text-muted-foreground"
-      >
-        <span>{formatMcpConfigSummary(configs, t)}</span>
-        {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
+      <div data-settings-row="" className="py-3 text-xs text-muted-foreground">
+        {loaded ? (
+          formatMcpConfigSummary(configs, t)
+        ) : (
+          <SkeletonText>{formatMcpConfigSummary(configs, t)}</SkeletonText>
+        )}
       </div>
-      {visibleConfigs.length === 0 ? (
+      {!loaded ? (
+        <div data-settings-row="" className="py-3 text-xs">
+          <SkeletonLine width={224} />
+        </div>
+      ) : visibleConfigs.length === 0 ? (
         <div
           data-settings-row=""
           className="flex items-start gap-2 py-3 text-xs text-muted-foreground"

@@ -147,29 +147,26 @@ export function BotTidyUpSection({
                 ) : (
                   t('settings.bots.tidyUp.never', 'Dream has not run yet.')
                 )}
-                {view?.error && !view.turnedOff ? (
-                  <>
-                    <br />
-                    {botCodedText(view.error, view.failure, t)}
-                  </>
-                ) : null}
                 <br />
-                {t(
-                  'settings.bots.tidyUp.whileRunning',
-                  'Knotport must be running on this computer.'
-                )}
+                {/* An error takes the standing note's line, so the row keeps its height. */}
+                {view?.error && !view.turnedOff
+                  ? botCodedText(view.error, view.failure, t)
+                  : t(
+                      'settings.bots.tidyUp.whileRunning',
+                      'Knotport must be running on this computer.'
+                    )}
               </>
             }
             control={
               <Button
                 variant="outline"
                 size="sm"
-                disabled={view?.running === true || bot.paused}
+                busy={view?.running === true}
+                busyLabel={t('settings.bots.tidyUp.tidying', 'Dreaming…')}
+                disabled={bot.paused}
                 onClick={() => void tidyNow()}
               >
-                {view?.running
-                  ? t('settings.bots.tidyUp.tidying', 'Dreaming…')
-                  : t('settings.bots.tidyUp.now', 'Run now')}
+                {t('settings.bots.tidyUp.now', 'Run now')}
               </Button>
             }
           />

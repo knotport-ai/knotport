@@ -131,6 +131,11 @@ function sendButton() {
   })
 }
 
+/** The sentence around a countdown, whose number sits in a slot of its own. */
+function waitLine(wait: 'send' | 'confirm') {
+  return document.querySelector(`[data-${wait}-wait]`)?.textContent
+}
+
 async function openSettings() {
   const view = render(<KnotportSecurityDevicesCard />)
   await act(async () => {})
@@ -206,7 +211,7 @@ it('keeps the pending challenge and normal cooldown across reopen while clearing
   const password = confirmation().getByLabelText<HTMLInputElement>('Account password')
   expect(code.value).toBe('')
   expect(password.value).toBe('')
-  expect(confirmation().getByText('Next code request in 45 s.')).toBeTruthy()
+  expect(waitLine('send')).toBe('Next code request in 45 s.')
   expect(sendButton().disabled).toBe(true)
   await click(sendButton())
   expect(requestDeviceConfirmationCode).toHaveBeenCalledTimes(1)
@@ -423,7 +428,7 @@ it('waits out a proof rate limit and refreshes Settings after confirmed proof', 
   })
   await click(confirmButton)
   expect(confirmButton.disabled).toBe(true)
-  expect(confirmation().getByText('Try confirming again in 10 s.')).toBeTruthy()
+  expect(waitLine('confirm')).toBe('Try confirming again in 10 s.')
   act(() => vi.advanceTimersByTime(10_000))
   expect(confirmButton.disabled).toBe(false)
   await click(confirmButton)

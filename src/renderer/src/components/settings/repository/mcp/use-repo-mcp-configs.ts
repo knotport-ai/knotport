@@ -2,6 +2,7 @@
 // Repository settings sections that list them (MCP configs, MCP servers) share it.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { composeWorktreeId, getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import {
@@ -43,6 +44,15 @@ import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 
 const EMPTY_WORKTREES: Worktree[] = []
+const NO_CONFIGS: LoadedMcpConfigInspection[] = []
+
+/** The files, and why they can't be read when they can't. */
+type RepoMcpConfigFiles = {
+  configs: LoadedMcpConfigInspection[]
+  unavailable: string | null
+}
+
+const repoMcpConfigFiles = createAsyncCache<RepoMcpConfigFiles>()
 
 export function useRepoMcpConfigs(repo: Repo) {
   const t = useTranslate()
@@ -71,15 +81,9 @@ export function useRepoMcpConfigs(repo: Repo) {
       ? selectRuntimeAwareSshStatus(state, statuses, runtimeEnvironmentId, connectionId)
       : null
   )
-  const [configs, setConfigs] = useState<LoadedMcpConfigInspection[]>([])
-  const [loading, setLoading] = useState(true)
   const [createConfirm, setCreateConfirm] = useState(false)
   const createConfirmResetTimerRef = useRef<number | null>(null)
-  const loadGenerationRef = useRef(0)
   const mountedRef = useMountedRef()
-  const [inspectionUnavailableMessage, setInspectionUnavailableMessage] = useState<string | null>(
-    null
-  )
 
   const isWindows = isWindowsUserAgent()
   const targetWorktree = useMemo((): Pick<Worktree, 'id' | 'path' | 'hostId'> => {
@@ -111,24 +115,6 @@ export function useRepoMcpConfigs(repo: Repo) {
     }),
     [connectionId, runtimeEnvironmentId, targetRootPath, targetWorktreeId]
   )
-  const detectedCount = useMemo(() => configs.filter((config) => config.exists).length, [configs])
-  const inspectionUnavailable = inspectionUnavailableMessage !== null
-  const visibleConfigs = useMemo(
-    () =>
-      inspectionUnavailable
-        ? []
-        : configs.filter(
-            (config) => config.exists || config.status === 'invalid' || config.readError
-          ),
-    [configs, inspectionUnavailable]
-  )
-  const missingConfigs = useMemo(
-    () =>
-      configs.filter(
-        (config) => !config.exists && config.status === 'missing' && !config.readError
-      ),
-    [configs]
-  )
   const missingInspections = useMemo(
     () =>
       MCP_CONFIG_CANDIDATES.map((candidate): LoadedMcpConfigInspection => ({
@@ -137,78 +123,70 @@ export function useRepoMcpConfigs(repo: Repo) {
       })),
     [targetRootPath]
   )
-  const canCreateStarter = detectedCount === 0 && !inspectionUnavailable
 
-  const loadConfigs = useCallback(async (): Promise<void> => {
-    if (!mountedRef.current) {
-      return
-    }
-    const generation = ++loadGenerationRef.current
-    const isCurrent = (): boolean => mountedRef.current && loadGenerationRef.current === generation
-    const failUnavailable = (message: string): void => {
-      if (isCurrent()) {
-        setConfigs(missingInspections)
-        setInspectionUnavailableMessage(message)
-      }
-    }
-    setLoading(true)
-    setInspectionUnavailableMessage(null)
-
-    // `.finally`, not try/finally: React Compiler can't compile a finally clause.
-    await (async (): Promise<void> => {
-      try {
-        if (connectionId && sshConnectionStatus !== 'connected') {
-          return failUnavailable(
-            translate(
-              'settings.mcp.connectSshToInspect',
-              'Connect this SSH repo to inspect or add MCP configs.'
-            )
-          )
-        }
-        const isDesktopPath = !connectionId && !runtimeEnvironmentId
-        if (isDesktopPath && !canInspectLocalMcpConfigRoot(targetRootPath, isWindows)) {
-          return failUnavailable(
-            translate(
-              'settings.mcp.workspacePathUnavailable',
-              'This workspace path is not available from this host.'
-            )
-          )
-        }
-        if (isDesktopPath && !(await window.api.shell.pathExists(targetRootPath))) {
-          return failUnavailable(
-            translate(
-              'settings.mcp.workspacePathMissing',
-              'This workspace path is not available on disk.'
-            )
-          )
-        }
-        const next = await loadMcpConfigInspections(targetRootPath, fileContext)
-        if (isCurrent()) {
-          setConfigs(next)
-        }
-      } catch (error) {
-        failUnavailable(
-          extractIpcErrorMessage(
-            error,
-            translate('settings.mcp.inspectConfigsFailed', 'Unable to inspect MCP configs.')
+  const readConfigs = async (): Promise<RepoMcpConfigFiles> => {
+    const unavailable = (message: string): RepoMcpConfigFiles => ({
+      configs: missingInspections,
+      unavailable: message
+    })
+    try {
+      if (connectionId && sshConnectionStatus !== 'connected') {
+        return unavailable(
+          translate(
+            'settings.mcp.connectSshToInspect',
+            'Connect this SSH repo to inspect or add MCP configs.'
           )
         )
       }
-    })().finally(() => {
-      if (isCurrent()) {
-        setLoading(false)
+      const isDesktopPath = !connectionId && !runtimeEnvironmentId
+      if (isDesktopPath && !canInspectLocalMcpConfigRoot(targetRootPath, isWindows)) {
+        return unavailable(
+          translate(
+            'settings.mcp.workspacePathUnavailable',
+            'This workspace path is not available from this host.'
+          )
+        )
       }
-    })
-  }, [
-    connectionId,
-    fileContext,
-    isWindows,
-    missingInspections,
-    mountedRef,
-    runtimeEnvironmentId,
-    sshConnectionStatus,
-    targetRootPath
-  ])
+      if (isDesktopPath && !(await window.api.shell.pathExists(targetRootPath))) {
+        return unavailable(
+          translate(
+            'settings.mcp.workspacePathMissing',
+            'This workspace path is not available on disk.'
+          )
+        )
+      }
+      return {
+        configs: await loadMcpConfigInspections(targetRootPath, fileContext),
+        unavailable: null
+      }
+    } catch (error) {
+      return unavailable(
+        extractIpcErrorMessage(
+          error,
+          translate('settings.mcp.inspectConfigsFailed', 'Unable to inspect MCP configs.')
+        )
+      )
+    }
+  }
+  const files = useCachedAsync(
+    repoMcpConfigFiles,
+    { host: repoHostId, key: JSON.stringify([repo.id, targetWorktreeId, targetRootPath]) },
+    readConfigs,
+    // Connecting an SSH repo makes its files readable.
+    { revision: sshConnectionStatus }
+  )
+  const loadConfigs = files.refresh
+  const configs = files.data?.configs ?? NO_CONFIGS
+  const inspectionUnavailableMessage = files.data?.unavailable ?? null
+  const inspectionUnavailable = inspectionUnavailableMessage !== null
+  const visibleConfigs = inspectionUnavailable
+    ? NO_CONFIGS
+    : configs.filter((config) => config.exists || config.status === 'invalid' || config.readError)
+  const missingConfigs = configs.filter(
+    (config) => !config.exists && config.status === 'missing' && !config.readError
+  )
+  const canCreateStarter =
+    files.loaded && !inspectionUnavailable && !configs.some((config) => config.exists)
 
   const clearCreateConfirmResetTimer = useCallback((): void => {
     if (createConfirmResetTimerRef.current !== null) {
@@ -217,10 +195,7 @@ export function useRepoMcpConfigs(repo: Repo) {
     }
   }, [])
 
-  useEffect(() => {
-    void loadConfigs()
-    return clearCreateConfirmResetTimer
-  }, [clearCreateConfirmResetTimer, loadConfigs])
+  useEffect(() => clearCreateConfirmResetTimer, [clearCreateConfirmResetTimer])
 
   const openConfigFile = (filePath: string, relativePath: string): void => {
     setActiveWorktree(targetWorktreeId, targetHostId)
@@ -301,7 +276,8 @@ export function useRepoMcpConfigs(repo: Repo) {
     t,
     connectionId,
     configs,
-    loading,
+    loaded: files.loaded,
+    loading: files.loading || files.refreshing,
     loadConfigs,
     visibleConfigs,
     missingConfigs,

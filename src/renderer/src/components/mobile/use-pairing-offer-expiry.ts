@@ -20,37 +20,46 @@ export function usePairingOfferExpiry(
     }
     const dueAt = expiresAt - leadMs
     let timer: number | null = null
-    const arm = (): void => {
+    let firedAt: number | null = null
+    const disarm = (): void => {
       if (timer !== null) {
         window.clearTimeout(timer)
         timer = null
       }
+    }
+    const check = (): void => {
+      disarm()
       // Hidden windows recheck on return instead of minting codes nobody can see.
       if (document.visibilityState === 'hidden') {
         return
       }
-      timer = window.setTimeout(
-        () => {
-          timer = null
-          // Not due yet (an interim recheck, or a timer firing a little early): keep waiting.
-          if (Date.now() < dueAt) {
-            arm()
-            return
-          }
-          fire()
-        },
-        Math.min(Math.max(0, dueAt - Date.now()), PAIRING_OFFER_WALL_CLOCK_RECHECK_MS)
-      )
-    }
-    arm()
-    document.addEventListener('visibilitychange', arm)
-    window.addEventListener('focus', arm)
-    return () => {
-      document.removeEventListener('visibilitychange', arm)
-      window.removeEventListener('focus', arm)
-      if (timer !== null) {
-        window.clearTimeout(timer)
+      const now = Date.now()
+      if (now < dueAt) {
+        // An interim recheck, or a timer firing a little early, comes back here and keeps waiting.
+        timer = window.setTimeout(check, Math.min(dueAt - now, PAIRING_OFFER_WALL_CLOCK_RECHECK_MS))
+        return
       }
+      // One return can wake, show and focus the window; it asks for one code.
+      if (firedAt !== null && Math.abs(now - firedAt) < PAIRING_OFFER_WALL_CLOCK_RECHECK_MS) {
+        return
+      }
+      firedAt = now
+      fire()
+    }
+    // A code already due waits for the effect to end: its owner is still being mounted.
+    timer = window.setTimeout(
+      check,
+      Math.min(Math.max(0, dueAt - Date.now()), PAIRING_OFFER_WALL_CLOCK_RECHECK_MS)
+    )
+    // Checked at once, not on a timer: the window must not come back showing a code that has expired.
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    const stopResume = window.api?.ui?.onSystemResumed?.(check)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+      stopResume?.()
+      disarm()
     }
   }, [expiresAt, leadMs])
 }

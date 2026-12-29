@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapSlot } from '../../../ui/swap-label'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentLaunchSettingsMutation } from '../../../../../../shared/agent-launch/choices/agent-launch-settings'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
@@ -25,7 +27,7 @@ export function HostAgentEnvironmentEditor({
       {names.map((name) => (
         <EnvironmentValueRow key={name} agent={agent} name={name} saved mutate={mutate} />
       ))}
-      <div className="flex items-center gap-2">
+      <div>
         <Input
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
@@ -34,19 +36,23 @@ export function HostAgentEnvironmentEditor({
           spellCheck={false}
           className="h-7"
         />
+        <NoticeSlot open={newName.trim() !== ''}>
+          {newName.trim() ? (
+            <div className="pt-2">
+              <EnvironmentValueRow
+                key={newName.trim()}
+                agent={agent}
+                name={newName.trim()}
+                saved={false}
+                mutate={async (mutation) => {
+                  await mutate(mutation)
+                  setNewName((current) => (current.trim() === mutation.name ? '' : current))
+                }}
+              />
+            </div>
+          ) : null}
+        </NoticeSlot>
       </div>
-      {newName.trim() ? (
-        <EnvironmentValueRow
-          key={newName.trim()}
-          agent={agent}
-          name={newName.trim()}
-          saved={false}
-          mutate={async (mutation) => {
-            await mutate(mutation)
-            setNewName((current) => (current.trim() === mutation.name ? '' : current))
-          }}
-        />
-      ) : null}
     </div>
   )
 }
@@ -111,7 +117,8 @@ function EnvironmentValueRow({
         >
           {t('settings.agents.save', 'Save')}
         </Button>
-        {saved ? (
+        {/* Every row leaves room for Remove, so a value being added lines up with the saved ones. */}
+        <SwapSlot present={saved}>
           <Button
             type="button"
             variant="ghost"
@@ -123,7 +130,7 @@ function EnvironmentValueRow({
           >
             {t('settings.agents.removeEnvironment', 'Remove')}
           </Button>
-        ) : null}
+        </SwapSlot>
       </div>
     </div>
   )

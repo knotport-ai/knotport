@@ -116,13 +116,12 @@ function RestartBanner(): React.JSX.Element {
         size="sm"
         variant="default"
         className="shrink-0 gap-1.5"
-        disabled={relaunching}
+        busy={relaunching}
+        busyLabel={t('auto.components.settings.TerminalWindowSection.907131d741', 'Restarting…')}
         onClick={() => void relaunch()}
       >
-        <RotateCw className={`size-3 ${relaunching ? 'animate-spin' : ''}`} />
-        {relaunching
-          ? t('auto.components.settings.TerminalWindowSection.907131d741', 'Restarting…')
-          : t('auto.components.settings.TerminalWindowSection.8abdab9f7c', 'Restart now')}
+        <RotateCw className="size-3" />
+        {t('auto.components.settings.TerminalWindowSection.8abdab9f7c', 'Restart now')}
       </Button>
     </div>
   )

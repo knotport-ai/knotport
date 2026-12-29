@@ -1,4 +1,4 @@
-import { Globe, Laptop, Loader2, Smartphone } from 'lucide-react'
+import { Globe, Laptop, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
@@ -235,10 +235,10 @@ export function KnotportActiveDeviceRow({
               variant="outline"
               size="xs"
               data-confirm-device={session.deviceId}
-              disabled={!verified || isConfirming || isRevoking}
+              busy={isConfirming}
+              disabled={!verified || isRevoking}
               onClick={onConfirm}
             >
-              {isConfirming ? <Loader2 className="animate-spin" /> : null}
               {t('settings.knotportAccount.confirmDeviceAction', 'Confirm')}
             </Button>
           ) : null}
@@ -247,10 +247,10 @@ export function KnotportActiveDeviceRow({
             variant="outline"
             size="xs"
             data-revoke-session={session.id}
-            disabled={!verified || isRevoking || isConfirming || !canManageOtherSessions}
+            busy={isRevoking}
+            disabled={!verified || isConfirming || !canManageOtherSessions}
             onClick={onRevoke}
           >
-            {isRevoking ? <Loader2 className="animate-spin" /> : null}
             {t('auto.components.settings.knotportAccount.signOut', 'Sign out')}
           </Button>
         </div>

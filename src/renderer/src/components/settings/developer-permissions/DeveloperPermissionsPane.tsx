@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Accessibility,
   Bluetooth,
@@ -16,6 +16,9 @@ import type {
   DeveloperPermissionId,
   DeveloperPermissionState
 } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
+import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { DeveloperPermissionActions } from './DeveloperPermissionActions'
@@ -223,55 +226,28 @@ const PERMISSIONS: PermissionDefinition[] = [
   }
 ]
 
+const developerPermissions = createAsyncCache<DeveloperPermissionState[]>()
+
 export function DeveloperPermissionsPane(): React.JSX.Element {
   const t = useTranslate()
-  const [states, setStates] = useState<DeveloperPermissionState[]>([])
-  const [loading, setLoading] = useState(true)
+  const permissions = useCachedAsync(developerPermissions, { host: 'local' }, () =>
+    window.api.developerPermissions.getStatus()
+  )
+  useLoadFailureToast(permissions.error, () =>
+    t(
+      'auto.components.settings.DeveloperPermissionsPane.a552887288',
+      'Could not load developer permissions'
+    )
+  )
+  const { data: states, refresh } = permissions
+  const loading = permissions.loading || permissions.refreshing
   const [pendingId, setPendingId] = useState<DeveloperPermissionId | null>(null)
-  const mountedRef = useRef(true)
-  const refreshSequenceRef = useRef(0)
+  const mountedRef = useMountedRef()
 
   const stateById = useMemo(
-    () => new Map(states.map((state) => [state.id, state] as const)),
+    () => new Map(states?.map((state) => [state.id, state] as const)),
     [states]
   )
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      refreshSequenceRef.current += 1
-    }
-  }, [])
-
-  const refresh = useCallback(async (): Promise<void> => {
-    const refreshId = refreshSequenceRef.current + 1
-    refreshSequenceRef.current = refreshId
-    setLoading(true)
-    try {
-      const nextStates = await window.api.developerPermissions.getStatus()
-      if (mountedRef.current && refreshId === refreshSequenceRef.current) {
-        setStates(nextStates)
-      }
-    } catch {
-      if (mountedRef.current && refreshId === refreshSequenceRef.current) {
-        toast.error(
-          translate(
-            'auto.components.settings.DeveloperPermissionsPane.a552887288',
-            'Could not load developer permissions'
-          )
-        )
-      }
-    } finally {
-      if (mountedRef.current && refreshId === refreshSequenceRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
 
   // Refresh after returning from System Settings so permission chips update without idle systemPreferences polling.
   useEffect(() => {

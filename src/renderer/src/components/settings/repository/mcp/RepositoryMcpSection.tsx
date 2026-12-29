@@ -1,7 +1,7 @@
 // Repository settings' MCP block: the host's MCP servers for this repo where the repo's host serves
 // them (`mcp-servers.v1`), else the read-only MCP configs it shows today.
 import React from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -9,11 +9,13 @@ import {
   getRepoExecutionHostId,
   parseExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
+import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { SettingsGroup, SettingsGroupSubsection } from '../../section-layout/SettingsGroup'
 import { useSettingsHostLabel } from '../../host-scope/use-host-setting'
 import { useMcpCapabilityStatus } from '../../mcp-servers/use-mcp-capability-status'
 import { McpConfigSection } from './McpConfigSection'
+import { McpRepoServersPlaceholder } from './McpRepoServersPlaceholder'
 import { McpRepoServersSection } from './McpRepoServersSection'
 
 export function RepositoryMcpSection({ repo }: { repo: Repo }): React.JSX.Element {
@@ -30,15 +32,23 @@ export function RepositoryMcpSection({ repo }: { repo: Repo }): React.JSX.Elemen
 
   if (target && support === 'checking') {
     return (
-      <SettingsGroup title={t('settings.mcpServers.title', 'MCP servers')}>
-        <div
-          data-settings-row=""
-          className="flex items-center gap-2 py-3 text-sm text-muted-foreground"
-          role="status"
+      <SettingsGroup
+        title={t('settings.mcpServers.title', 'MCP servers')}
+        description={t(
+          'settings.mcpServers.repo.inheritedDescription',
+          'Inherits global MCP servers enabled for all workspaces on {{host}}. Toggle a server below to override it here.',
+          { host: hostName }
+        )}
+      >
+        <SettingsGroupSubsection
+          title={
+            isFolderRepo(repo)
+              ? t('settings.mcpServers.folder.on', 'On in this folder')
+              : t('settings.mcpServers.repo.on', 'On in this repo')
+          }
         >
-          <Loader2 className="size-4 animate-spin" />
-          <span>{t('settings.mcpServers.loading', 'Reading MCP servers…')}</span>
-        </div>
+          <McpRepoServersPlaceholder />
+        </SettingsGroupSubsection>
       </SettingsGroup>
     )
   }

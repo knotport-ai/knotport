@@ -20,13 +20,16 @@ import {
 import { WorkspaceCleanupReasonChip } from './workspace-cleanup-reason-chip'
 
 export type WorkspaceCleanupRuleChangeRequest = {
-  /** `change`: a setting other than a rule switch, such as the inactive days, widened what is deleted. */
-  kind: 'enable' | 'change' | 'disable-ignored-files'
+  /**
+   * `change`: a setting other than a rule switch, such as the inactive days, widened what is deleted.
+   * `run-now`: nothing changes, and the rules as they are delete these at once.
+   */
+  kind: 'enable' | 'change' | 'disable-ignored-files' | 'run-now'
   ruleTitle: string
   rows: WorkspaceCleanupPreviewRow[]
 }
 
-/** Reviews newly eligible workspaces or removing ignored-file protection before saving. */
+/** Reviews what is about to be deleted, or removing ignored-file protection, before it happens. */
 export function WorkspaceCleanupRuleChangeDialog({
   request,
   onCancel,
@@ -51,6 +54,7 @@ export function WorkspaceCleanupRuleChangeDialog({
   const rows = shownRequest?.rows ?? []
   const disablingProtection = shownRequest?.kind === 'disable-ignored-files'
   const enabling = shownRequest?.kind === 'enable'
+  const runningNow = shownRequest?.kind === 'run-now'
   const deleted = rows.filter((row) => !kept.has(workspaceCleanupRowKey(row)))
   const deletedBytes = deleted.reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0)
 
@@ -93,13 +97,15 @@ export function WorkspaceCleanupRuleChangeDialog({
                   'components.settings.workspaceCleanup.disableIgnoredFiles.title',
                   'Turn off ignored-file protection?'
                 )
-              : enabling
-                ? t('components.settings.workspaceCleanup.enable.title', 'Turn on {{rule}}?', {
-                    rule: shownRequest?.ruleTitle ?? ''
-                  })
-                : t('components.settings.workspaceCleanup.change.title', 'Change {{rule}}?', {
-                    rule: shownRequest?.ruleTitle ?? ''
-                  })}
+              : runningNow
+                ? t('components.settings.workspaceCleanup.automatic.runNow', 'Run rules now')
+                : enabling
+                  ? t('components.settings.workspaceCleanup.enable.title', 'Turn on {{rule}}?', {
+                      rule: shownRequest?.ruleTitle ?? ''
+                    })
+                  : t('components.settings.workspaceCleanup.change.title', 'Change {{rule}}?', {
+                      rule: shownRequest?.ruleTitle ?? ''
+                    })}
           </DialogTitle>
           {disablingProtection ? (
             <p id="cleanup-protection-risk" className="text-sm text-muted-foreground">
@@ -123,25 +129,31 @@ export function WorkspaceCleanupRuleChangeDialog({
                         'Without pinning, {{count}} additional workspace will be deleted a few seconds after you turn off protection.'
                     }
                   )
-                : enabling
+                : runningNow
                   ? t(
-                      'components.settings.workspaceCleanup.enable.description',
-                      "{{count}} workspaces match right now. They'll be deleted a few seconds after you turn this on.",
-                      {
-                        count: rows.length,
-                        defaultValue_one:
-                          "1 workspace matches right now. It'll be deleted a few seconds after you turn this on."
-                      }
+                      'components.settings.workspaceCleanup.rules.matchesCount',
+                      'Matches {{count}} workspaces now',
+                      { count: rows.length, defaultValue_one: 'Matches 1 workspace now' }
                     )
-                  : t(
-                      'components.settings.workspaceCleanup.change.description',
-                      "This change makes {{count}} more workspaces match right now. They'll be deleted a few seconds after you apply it.",
-                      {
-                        count: rows.length,
-                        defaultValue_one:
-                          "This change makes 1 more workspace match right now. It'll be deleted a few seconds after you apply it."
-                      }
-                    )}
+                  : enabling
+                    ? t(
+                        'components.settings.workspaceCleanup.enable.description',
+                        "{{count}} workspaces match right now. They'll be deleted a few seconds after you turn this on.",
+                        {
+                          count: rows.length,
+                          defaultValue_one:
+                            "1 workspace matches right now. It'll be deleted a few seconds after you turn this on."
+                        }
+                      )
+                    : t(
+                        'components.settings.workspaceCleanup.change.description',
+                        "This change makes {{count}} more workspaces match right now. They'll be deleted a few seconds after you apply it.",
+                        {
+                          count: rows.length,
+                          defaultValue_one:
+                            "This change makes 1 more workspace match right now. It'll be deleted a few seconds after you apply it."
+                        }
+                      )}
             </DialogDescription>
           ) : (
             <DialogDescription
@@ -240,9 +252,11 @@ export function WorkspaceCleanupRuleChangeDialog({
                   'components.settings.workspaceCleanup.disableIgnoredFiles.turnOff',
                   'Turn off protection'
                 )
-              : enabling
-                ? t('components.settings.workspaceCleanup.enable.turnOn', 'Turn on')
-                : t('components.settings.workspaceCleanup.change.apply', 'Apply')}
+              : runningNow
+                ? t('components.settings.workspaceCleanup.automatic.runNow', 'Run rules now')
+                : enabling
+                  ? t('components.settings.workspaceCleanup.enable.turnOn', 'Turn on')
+                  : t('components.settings.workspaceCleanup.change.apply', 'Apply')}
           </Button>
         </DialogFooter>
       </DialogContent>

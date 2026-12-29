@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { Collapsible, CollapsibleContent } from './collapsible'
 
@@ -31,6 +31,8 @@ type CollapseProps = {
   overflowVisibleWhenOpen?: boolean
   /** Preserve focus-ring room around inner controls when open (6px clip margin). */
   allowFocusRingOverflow?: boolean
+  /** `keepMounted` only: the close has finished and nothing shows any more. */
+  onClosed?: () => void
   children: React.ReactNode
 }
 
@@ -49,6 +51,7 @@ function Collapse({
   flexColumn = false,
   overflowVisibleWhenOpen = false,
   allowFocusRingOverflow = true,
+  onClosed,
   children
 }: CollapseProps): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -71,9 +74,14 @@ function Collapse({
     }
   }
 
+  const settle = useEffectEvent(() => {
+    setClosing(false)
+    onClosed?.()
+  })
+
   useLayoutEffect(() => {
     if (keepMounted && closing && !canAnimateCollapseElement(rootRef.current)) {
-      setClosing(false)
+      settle()
     }
   }, [keepMounted, closing])
 
@@ -81,7 +89,7 @@ function Collapse({
     if (!keepMounted || !closing) {
       return
     }
-    const timer = window.setTimeout(() => setClosing(false), 210)
+    const timer = window.setTimeout(() => settle(), 210)
     return () => window.clearTimeout(timer)
   }, [keepMounted, closing])
 
@@ -105,6 +113,7 @@ function Collapse({
             event.propertyName === 'grid-template-rows'
           ) {
             setClosing(false)
+            onClosed?.()
           }
         }}
         className={cn('knotport-collapse-mounted', className)}

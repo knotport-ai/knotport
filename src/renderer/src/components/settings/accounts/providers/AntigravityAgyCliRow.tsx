@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
@@ -76,8 +75,7 @@ export function AntigravityAgyCliRow({
         {update ? (
           <AgentCliUpdateButton detectionTarget={detectionTarget} agent="antigravity" />
         ) : (
-          <Button variant="outline" size="xs" disabled={checking} onClick={onCheckAgain}>
-            {checking ? <Loader2 className="animate-spin" /> : null}
+          <Button variant="outline" size="xs" busy={checking} onClick={onCheckAgain}>
             {t('components.native-chat.install.cliRecheck', 'Check again')}
           </Button>
         )}

@@ -1,9 +1,11 @@
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { EphemeralVmRuntimeRecord } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { EPHEMERAL_VM_CLEANUP_STOPPED_ERROR } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-destroy-result'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
+import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -78,60 +80,83 @@ export function getEphemeralVmRuntimeStatusLabel(
   return runtime.status
 }
 
+const NO_RUNTIMES: EphemeralVmRuntimeRecord[] = []
+export const visibleRuntimes = createAsyncCache<EphemeralVmRuntimeRecord[]>()
+
+async function readVisibleRuntimes(): Promise<EphemeralVmRuntimeRecord[]> {
+  return getVisibleEphemeralVmRuntimes(await window.api.ephemeralVm.listRuntimes())
+}
+
 export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   const t = useTranslate()
-  const [runtimes, setRuntimes] = useState<EphemeralVmRuntimeRecord[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const list = useCachedAsync(visibleRuntimes, { host: 'local' }, readVisibleRuntimes)
+  const loadFailure = (error: unknown): string =>
+    error instanceof Error
+      ? error.message
+      : t(
+          'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
+          'Couldn’t load Cloud VM runtimes.'
+        )
+  useLoadFailureToast(list.error, loadFailure)
+  const { refresh, recheck, reads } = list
+  const runtimes = list.data ?? NO_RUNTIMES
+  const isLoading = list.loading || list.refreshing
+  // The read after which a quiet recheck failed; any later one that succeeds makes up for it.
+  const [failedAfterRead, setFailedAfterRead] = useState<number | null>(null)
+  // A list from an earlier visit, or one that can't be read any more, may offer to clean up a VM that
+  // is gone or stop a cleanup that has ended.
+  const listIsCurrent = list.upToDate && list.error === null && failedAfterRead !== reads
   const [cleaningId, setCleaningId] = useState<string | null>(null)
   const [stoppingId, setStoppingId] = useState<string | null>(null)
-  const [pendingStop, setPendingStop] = useState<EphemeralVmRuntimeRecord | null>(null)
+  const [pendingStopId, setPendingStopId] = useState<string | null>(null)
   const mountedRef = useMountedRef()
 
-  const refresh = useCallback(
-    async (showLoading = true, reportError = true): Promise<void> => {
-      if (mountedRef.current && showLoading) {
-        setIsLoading(true)
-      }
-      try {
-        const nextRuntimes = await window.api.ephemeralVm.listRuntimes()
-        if (mountedRef.current) {
-          setRuntimes(getVisibleEphemeralVmRuntimes(nextRuntimes))
-        }
-      } catch (error) {
-        if (mountedRef.current && reportError) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : translate(
-                  'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
-                  'Couldn’t load Cloud VM runtimes.'
-                )
-          )
-        }
-      } finally {
-        if (mountedRef.current && showLoading) {
-          setIsLoading(false)
-        }
-      }
-    },
-    [mountedRef]
-  )
+  // The cleanup may end by itself while the dialog asks, and then there is nothing left to stop.
+  const pendingStop =
+    runtimes.find(
+      (runtime) =>
+        runtime.id === pendingStopId && (isCleanupRunning(runtime) || cleaningId === runtime.id)
+    ) ?? null
+  if (pendingStopId !== null && !pendingStop) {
+    setPendingStopId(null)
+  }
 
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  // Follows a change without the refresh button turning. Reads can overtake each other, and only the
+  // latest one asked for counts.
+  const reread = useCallback(async (): Promise<void> => {
+    try {
+      await recheck()
+    } catch (error) {
+      setFailedAfterRead(reads)
+      throw error
+    }
+  }, [recheck, reads])
+  const rereadOrSay = async (): Promise<void> => {
+    // The next visit reads for itself.
+    if (!mountedRef.current) {
+      return
+    }
+    try {
+      await reread()
+    } catch (error) {
+      if (mountedRef.current) {
+        toast.error(loadFailure(error))
+      }
+    }
+  }
 
   const hasRunningLifecycle =
     runtimes.some((runtime) => isCleanupRunning(runtime) || runtime.status === 'provisioning') ||
     cleaningId !== null
   useEffect(() => {
-    if (!hasRunningLifecycle) {
+    // A read someone can see is on its way, so a poll must not overtake it.
+    if (!hasRunningLifecycle || isLoading) {
       return
     }
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async (): Promise<void> => {
-      await refresh(false, false)
+      await reread().catch(() => undefined)
       if (!cancelled) {
         timer = setTimeout(() => void poll(), 1_000)
       }
@@ -143,14 +168,14 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         clearTimeout(timer)
       }
     }
-  }, [hasRunningLifecycle, refresh])
+  }, [hasRunningLifecycle, isLoading, reread])
 
   const cleanupRuntime = async (runtime: EphemeralVmRuntimeRecord): Promise<void> => {
     setCleaningId(runtime.id)
     try {
       const cleaned = await window.api.ephemeralVm.cleanup({ runtimeId: runtime.id })
       if (hasCleanupStopped(cleaned)) {
-        await refresh(false)
+        await rereadOrSay()
         return
       }
       if (hasCleanupFailed(cleaned)) {
@@ -174,8 +199,8 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
                 'Cleaned up Cloud VM runtime.'
               )
         )
+        await refresh()
       }
-      await refresh()
     } catch (error) {
       if (mountedRef.current) {
         toast.error(
@@ -244,7 +269,7 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         )
       }
     }
-    await refresh(false)
+    await rereadOrSay()
   }
 
   const stopCleanup = async (runtime: EphemeralVmRuntimeRecord): Promise<void> => {
@@ -252,8 +277,8 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
     try {
       await window.api.ephemeralVm.stopCleanup({ runtimeId: runtime.id })
       if (mountedRef.current) {
-        setPendingStop(null)
-        await refresh(false)
+        setPendingStopId(null)
+        await rereadOrSay()
       }
     } catch (error) {
       if (mountedRef.current) {
@@ -265,7 +290,7 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
                 'Couldn’t stop Cloud VM cleanup.'
               )
         )
-        await refresh(false)
+        await rereadOrSay()
       }
     } finally {
       if (mountedRef.current) {
@@ -297,9 +322,10 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
                     'Refresh Cloud VM runtimes'
                   )}
                   onClick={() => void refresh()}
-                  disabled={isLoading || cleaningId !== null}
+                  busy={isLoading}
+                  disabled={cleaningId !== null}
                 >
-                  {isLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                  <RefreshCw />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
@@ -324,11 +350,12 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
               isStopping={stoppingId === runtime.id}
               disabled={
                 isLoading ||
+                !listIsCurrent ||
                 (cleaningId !== null && cleaningId !== runtime.id) ||
                 (stoppingId !== null && stoppingId !== runtime.id)
               }
               onCleanup={() => void cleanupRuntime(runtime)}
-              onStopCleanup={() => setPendingStop(runtime)}
+              onStopCleanup={() => setPendingStopId(runtime.id)}
               onCopyCleanupCommand={() => void copyCleanupCommand(runtime)}
               onForget={() => void forgetRuntime(runtime)}
             />
@@ -338,7 +365,8 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
       <EphemeralVmCleanupStopDialog
         runtime={pendingStop}
         isStopping={stoppingId !== null}
-        onCancel={() => setPendingStop(null)}
+        disabled={!listIsCurrent}
+        onCancel={() => setPendingStopId(null)}
         onConfirm={() => {
           if (pendingStop) {
             void stopCleanup(pendingStop)

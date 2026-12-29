@@ -10,7 +10,7 @@ import type { KnotportHooks } from '../../../../../../shared/workspace-setup/kno
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { HostCombobox } from '@/components/host-picker/HostCombobox'
 import {
   SETTINGS_GROUP_ROW_BLEED_CLASS,
@@ -213,14 +213,10 @@ export function ProjectSecretsSection({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={state.checkingReadiness}
+                  busy={state.checkingReadiness}
                   onClick={state.checkReadiness}
                 >
-                  {state.checkingReadiness ? (
-                    <LoadingSpinner className="size-3.5" />
-                  ) : (
-                    <RefreshCw className="size-3.5" />
-                  )}
+                  <RefreshCw className="size-3.5" />
                   {t('settings.project.secrets.checkShort', 'Check')}
                 </Button>
               ) : null}
@@ -272,11 +268,11 @@ export function ProjectSecretsSection({
           </>
         )}
 
-        {state.checkError ? (
-          <div data-settings-row="" className="py-2.5 text-xs text-destructive">
+        <NoticeSlot open={Boolean(state.checkError)}>
+          <div data-settings-row="" role="alert" className="py-2.5 text-xs text-destructive">
             {state.checkError}
           </div>
-        ) : null}
+        </NoticeSlot>
       </SettingsGroup>
 
       {dialogState ? (

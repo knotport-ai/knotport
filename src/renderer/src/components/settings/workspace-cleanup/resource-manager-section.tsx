@@ -1,6 +1,7 @@
 // @protected-copy: the controls remove local files.
 import { ArrowRightLeft, HardDrive, ShieldCheck } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   ResourceCleanupEstimate,
@@ -9,6 +10,7 @@ import type {
 } from '../../../../../shared/workspace-cleanup/resource-cleanup'
 import type { HostResourceHealth } from '../../../../../shared/diagnostics/resource-health'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 
 const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
@@ -19,38 +21,37 @@ function formatSize(bytes: number, locale: string): string {
   return `${(bytes / 1024 ** index).toLocaleString(locale, { maximumFractionDigits: 1 })} ${UNITS[index]}`
 }
 
-function HealthWarnings({ health }: { health?: HostResourceHealth }): React.JSX.Element | null {
+function HealthWarnings({ health }: { health?: HostResourceHealth }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
   const swap = health?.swap
   const disk = health?.systemVolume
-  if (!swap?.elevated && !disk?.low) {
-    return null
-  }
   return (
-    <div className="mb-3.5 flex flex-wrap gap-3.5" role="status">
-      {swap?.elevated ? (
-        <WarningTile
-          icon={<ArrowRightLeft className="size-4" />}
-          title={t('resourceManager.cleanup.swap', 'High swap usage')}
-          value={formatSize(swap.usedBytes, locale)}
-          detail={t(
-            'resourceManager.cleanup.swapHelp',
-            'Close idle sessions to reduce memory use.'
-          )}
-        />
-      ) : null}
-      {disk?.low ? (
-        <WarningTile
-          icon={<HardDrive className="size-4" />}
-          title={t('resourceManager.cleanup.disk', 'Low disk space')}
-          value={t('resourceManager.cleanup.free', '{{size}} free', {
-            size: formatSize(disk.availableBytes, locale)
-          })}
-          detail={t('resourceManager.cleanup.diskHelp', 'Below the 25 GiB free space threshold.')}
-        />
-      ) : null}
-    </div>
+    <NoticeSlot open={Boolean(swap?.elevated || disk?.low)}>
+      <div className="flex flex-wrap gap-3.5 pb-3.5" role="status">
+        {swap?.elevated ? (
+          <WarningTile
+            icon={<ArrowRightLeft className="size-4" />}
+            title={t('resourceManager.cleanup.swap', 'High swap usage')}
+            value={formatSize(swap.usedBytes, locale)}
+            detail={t(
+              'resourceManager.cleanup.swapHelp',
+              'Close idle sessions to reduce memory use.'
+            )}
+          />
+        ) : null}
+        {disk?.low ? (
+          <WarningTile
+            icon={<HardDrive className="size-4" />}
+            title={t('resourceManager.cleanup.disk', 'Low disk space')}
+            value={t('resourceManager.cleanup.free', '{{size}} free', {
+              size: formatSize(disk.availableBytes, locale)
+            })}
+            detail={t('resourceManager.cleanup.diskHelp', 'Below the 25 GiB free space threshold.')}
+          />
+        ) : null}
+      </div>
+    </NoticeSlot>
   )
 }
 
@@ -116,74 +117,65 @@ function CleanupRow({
   )
 }
 
+export const resourceSnapshots = createAsyncCache<ResourceCleanupSnapshot>()
+
 export function ResourceManagerSection(): React.JSX.Element {
   const t = useTranslate()
-  const [snapshot, setSnapshot] = useState<ResourceCleanupSnapshot>()
-  const [busy, setBusy] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const version = useRef(0)
   const api = window.api.workspaceCleanup
+  const {
+    data: snapshot,
+    error: readError,
+    upToDate,
+    refreshing,
+    refresh,
+    update
+  } = useCachedAsync(
+    resourceSnapshots,
+    { host: 'local' },
+    () =>
+      api.resources ? api.resources(undefined) : Promise.reject(new Error('Resources unsupported')),
+    { enabled: Boolean(api.resources) }
+  )
+  const [clearing, setClearing] = useState(false)
+  const [clearFailed, setClearFailed] = useState(false)
+  const failed = clearFailed || readError !== null
+  // Remembered sizes may be out of date, so nothing can be cleared before this visit's own read.
+  const busy = clearing || refreshing || (!upToDate && !failed)
+  const showHealth = useEffectEvent((health: ResourceCleanupSnapshot['health']) => {
+    // A read still running brings its own health.
+    if (!busy) {
+      update((current) => ({ ...current, health }))
+    }
+  })
   useEffect(() => {
-    const generation = version
-    const initial = ++generation.current
-    void api.resources?.().then(
-      (result) => {
-        if (initial === version.current) {
-          setSnapshot(result)
-          setBusy(false)
-        }
-      },
-      () => {
-        if (initial === version.current) {
-          setFailed(true)
-          setBusy(false)
-        }
-      }
-    )
     const timer = window.setInterval(() => {
       if (document.hidden) {
         return
       }
-      const tick = version.current
       void api
         .resourceHealth?.()
-        .then((health) => {
-          if (tick === version.current) {
-            setSnapshot((current) => current && { ...current, health })
-          }
-        })
+        .then((health) => showHealth(health))
         .catch(() => undefined)
     }, 30_000)
-    return () => {
-      generation.current++
-      window.clearInterval(timer)
-    }
+    return () => window.clearInterval(timer)
   }, [api])
 
-  async function run(kind?: ResourceCleanupKind): Promise<void> {
-    if (!api.resources || busy) {
+  async function retry(): Promise<void> {
+    await refresh()
+    setClearFailed(false)
+  }
+
+  async function clear(kind: ResourceCleanupKind): Promise<void> {
+    if (!api.resources || !snapshot || busy) {
       return
     }
-    const current = ++version.current
-    setBusy(true)
+    setClearing(true)
     try {
-      const result = await api.resources(
-        kind && snapshot ? { kind, revision: snapshot[kind].revision } : undefined
-      )
-      if (current === version.current) {
-        setSnapshot(result)
-        setFailed(false)
-      }
+      update(await api.resources({ kind, revision: snapshot[kind].revision }))
     } catch {
-      if (current === version.current) {
-        setFailed(true)
-      }
-    } finally {
-      if (current === version.current) {
-        version.current++
-        setBusy(false)
-      }
+      setClearFailed(true)
     }
+    setClearing(false)
   }
   const count = snapshot?.caches.count
   return (
@@ -191,7 +183,12 @@ export function ResourceManagerSection(): React.JSX.Element {
       title={t('statusBar.resources.resourceManager', 'Resource Manager')}
       action={
         failed ? (
-          <Button size="inlineText" variant="link-quiet" disabled={busy} onClick={() => void run()}>
+          <Button
+            size="inlineText"
+            variant="link-quiet"
+            disabled={busy}
+            onClick={() => void retry()}
+          >
             {t('components.settings.workspaceCleanup.retry', 'Try again')}
           </Button>
         ) : undefined
@@ -220,7 +217,7 @@ export function ResourceManagerSection(): React.JSX.Element {
           estimate={snapshot?.caches}
           label={t('resourceManager.cleanup.clearCaches', 'Clear caches')}
           busy={busy || failed}
-          onClick={() => void run('caches')}
+          onClick={() => void clear('caches')}
         />
         <CleanupRow
           title={t('resourceManager.cleanup.temporary', 'Temporary files')}
@@ -231,7 +228,7 @@ export function ResourceManagerSection(): React.JSX.Element {
           estimate={snapshot?.temporary}
           label={t('resourceManager.cleanup.clearFiles', 'Clear files')}
           busy={busy || failed}
-          onClick={() => void run('temporary')}
+          onClick={() => void clear('temporary')}
         />
         <div
           role="status"

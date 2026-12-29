@@ -24,6 +24,7 @@ import {
 } from '../../../../../shared/source-control/ai/recipes/source-control-ai-actions'
 import { SourceControlActionVariableChips } from '../../source-control/SourceControlActionVariableChips'
 import { Button } from '../../ui/button'
+import { FieldHintRow } from '../../ui/field-hint-row'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import type { ActionRecipeDraftValue } from './source-control-ai-action-recipe-draft'
@@ -193,10 +194,12 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
               writeSourceControlAiSettings={writeSourceControlAiSettings}
             />
           )}
-          {agentWarningText ? (
-            <p className="text-[11px] text-destructive">{agentWarningText}</p>
-          ) : agentSupportText ? (
-            <p className="text-[11px] text-muted-foreground">{agentSupportText}</p>
+          {agentSupportText || agentWarningText ? (
+            <FieldHintRow
+              description={agentSupportText}
+              error={agentWarningText ?? undefined}
+              lines={3}
+            />
           ) : null}
         </div>
       </div>
@@ -276,17 +279,14 @@ export function SourceControlActionRecipeRow<ActionId extends AiActionId>({
               variant="secondary"
               size="xs"
               onClick={() => onSave(actionId)}
-              disabled={!templateDirty || isSavingTemplate}
+              busy={isSavingTemplate}
+              busyLabel={t(
+                'auto.components.settings.SourceControlAiActionRecipeDefaults.4f549a5fa8',
+                'Saving...'
+              )}
+              disabled={!templateDirty}
             >
-              {isSavingTemplate
-                ? t(
-                    'auto.components.settings.SourceControlAiActionRecipeDefaults.4f549a5fa8',
-                    'Saving...'
-                  )
-                : t(
-                    'auto.components.settings.SourceControlAiActionRecipeDefaults.d18d665e12',
-                    'Save'
-                  )}
+              {t('auto.components.settings.SourceControlAiActionRecipeDefaults.d18d665e12', 'Save')}
             </Button>
           </div>
         </div>

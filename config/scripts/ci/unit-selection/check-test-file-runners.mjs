@@ -52,13 +52,13 @@ const NON_UNIT_TEST_RUNNERS = [
     include: ['tests/component-fixtures/**/*.spec.ts'],
     exclude: [
       'tests/component-fixtures/click-stability.spec.ts',
-      'tests/component-fixtures/settings-async.spec.ts'
+      'tests/component-fixtures/settings-*.spec.ts'
     ],
     sources: ['tests/component-fixtures/playwright.config.ts'],
     mirrors: [
       "testDir: '.'",
       "testMatch: '*.spec.ts'",
-      "testIgnore: ['click-stability.spec.ts', 'settings-async.spec.ts']"
+      "testIgnore: ['click-stability.spec.ts', 'settings-*.spec.ts']"
     ]
   },
   {
@@ -67,11 +67,11 @@ const NON_UNIT_TEST_RUNNERS = [
     include: [
       'tests/component-fixtures/settings-navigation.frames.ts',
       'tests/component-fixtures/click-stability.spec.ts',
-      'tests/component-fixtures/settings-async.spec.ts'
+      'tests/component-fixtures/settings-*.spec.ts'
     ],
     sources: ['tests/component-fixtures/playwright.settings-navigation.config.ts'],
     mirrors: [
-      "testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts', 'settings-async.spec.ts']"
+      "testMatch: ['settings-navigation.frames.ts', 'click-stability.spec.ts', 'settings-*.spec.ts']"
     ]
   },
   {

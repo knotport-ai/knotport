@@ -221,11 +221,11 @@ function OpenRecoverServerDialog({
               variant="outline"
               size="sm"
               onClick={() => approvedNonce && void reclaim(approvedNonce)}
-              disabled={busy || !confirmed || !approvedNonce}
+              busy={busy}
+              busyLabel={t('components.settings.recoverServer.clearing', 'Clearing…')}
+              disabled={!confirmed || !approvedNonce}
             >
-              {busy
-                ? t('components.settings.recoverServer.clearing', 'Clearing…')
-                : t('auto.components.settings.recoverServer.confirm', 'Clear lock & restart')}
+              {t('auto.components.settings.recoverServer.confirm', 'Clear lock & restart')}
             </Button>
           ) : null}
         </DialogFooter>

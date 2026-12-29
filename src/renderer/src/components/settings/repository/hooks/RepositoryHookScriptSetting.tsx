@@ -10,6 +10,7 @@ import type {
   LocalHookField
 } from './repository-hook-settings-draft'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel, SwapSlot } from '@/components/ui/swap-label'
 
 function getEnvVars(t: Translate = translate): { name: string; description: string }[] {
   return [
@@ -66,21 +67,28 @@ function EnvironmentVariableReference(): React.JSX.Element {
 
 function SaveIndicator({ status }: { status: 'idle' | 'saving' | 'saved' }) {
   const t = useTranslate()
-  if (status === 'idle') {
-    return null
-  }
-  const isSaving = status === 'saving'
   return (
-    <span
-      className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
-      aria-live="polite"
-    >
-      <span
-        className={`size-1.5 rounded-full ${isSaving ? 'bg-status-dot-warning' : 'bg-status-dot-success'}`}
-      />
-      {isSaving
-        ? t('auto.components.settings.RepositoryHooksSection.81057d5f71', 'Saving...')
-        : t('auto.components.settings.RepositoryHooksSection.2b6356e744', 'Saved')}
+    <span className="shrink-0 text-[11px] text-muted-foreground" aria-live="polite">
+      <SwapSlot present={status !== 'idle'}>
+        <SwapLabel
+          active={status === 'saving' ? 'saving' : 'saved'}
+          align="end"
+          options={{
+            saving: (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-status-dot-warning" />
+                {t('auto.components.settings.RepositoryHooksSection.81057d5f71', 'Saving...')}
+              </span>
+            ),
+            saved: (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-status-dot-success" />
+                {t('auto.components.settings.RepositoryHooksSection.2b6356e744', 'Saved')}
+              </span>
+            )
+          }}
+        />
+      </SwapSlot>
     </span>
   )
 }
@@ -144,7 +152,7 @@ export function RepositoryHookScriptSetting({
           <div className="flex items-center justify-between gap-2">
             <StatusBadge variant="tag" className="gap-1.5">
               {t('auto.components.settings.RepositoryHooksSection.39da2ae12f', 'knotport.yaml')}
-              <span className="font-normal">
+              <span className="ms-0.5 font-normal">
                 {t(
                   'auto.components.settings.RepositoryHooksSection.f828e1de19',
                   '- shared with your team'
@@ -179,22 +187,17 @@ export function RepositoryHookScriptSetting({
         ) : null}
         <Collapse open={showLocalEditor}>
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              {hasShared ? (
-                <StatusBadge variant="tag" className="gap-1.5">
-                  {t('auto.components.settings.RepositoryHooksSection.2d03a514db', 'local')}
-                  <span className="font-normal">
-                    {t(
-                      'auto.components.settings.RepositoryHooksSection.40a446ae16',
-                      '- just for you, on this machine'
-                    )}
-                  </span>
-                </StatusBadge>
-              ) : (
-                <span />
-              )}
-              <SaveIndicator status={saveStatus} />
-            </div>
+            {hasShared ? (
+              <StatusBadge variant="tag" className="flex">
+                {t('auto.components.settings.RepositoryHooksSection.2d03a514db', 'local')}
+                <span className="ms-0.5 font-normal">
+                  {t(
+                    'auto.components.settings.RepositoryHooksSection.40a446ae16',
+                    '- just for you, on this machine'
+                  )}
+                </span>
+              </StatusBadge>
+            ) : null}
             <textarea
               value={value}
               aria-label={field.label}
@@ -205,12 +208,15 @@ export function RepositoryHookScriptSetting({
               rows={getRepositoryHookScriptTextareaRows(value)}
               className="w-full min-w-0 resize-y rounded-lg bg-settings-control px-3 py-2 font-mono text-[12px] leading-[1.55] transition-[color,background-color,box-shadow] outline-none placeholder:italic placeholder:text-muted-foreground focus-visible:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/35 dark:focus-visible:bg-settings-control-hover"
             />
-            <p className="text-[11px] text-muted-foreground">
-              {t(
-                'auto.components.settings.RepositoryHooksSection.8c2893fae0',
-                'Runs as a single shell script. Saved on this machine.'
-              )}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[11px] text-muted-foreground">
+                {t(
+                  'auto.components.settings.RepositoryHooksSection.8c2893fae0',
+                  'Runs as a single shell script. Saved on this machine.'
+                )}
+              </p>
+              <SaveIndicator status={saveStatus} />
+            </div>
           </div>
         </Collapse>
       </div>
@@ -238,33 +244,38 @@ export function LocalCommandSourceNotice({
             )}
           </p>
           <p className="text-xs leading-5 text-muted-foreground">
-            {notice.kind === 'checking'
-              ? t(
+            <SwapLabel
+              active={notice.kind}
+              options={{
+                checking: t(
                   'auto.components.settings.RepositoryHooksSection.7f78e5eea6',
                   'Local scripts are saved. Knotport is still checking knotport.yaml before it can recommend which script source to use.'
-                )
-              : t(
+                ),
+                action: t(
                   'auto.components.settings.RepositoryHooksSection.0ce113fd7b',
                   'Local scripts are saved, but Script Source is set to knotport.yaml only.'
-                )}
+                )
+              }}
+            />
           </p>
         </div>
       </div>
-      {notice.kind === 'action' ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          onClick={() => onSelectPolicy(notice.policy)}
-        >
-          {notice.label}
-        </Button>
-      ) : (
-        <StatusBadge tone="neutral" busy>
-          {t('auto.components.settings.RepositoryHooksSection.673a7fd10e', 'Checking...')}
-        </StatusBadge>
-      )}
+      <div className="flex min-h-8 shrink-0 items-center">
+        {notice.kind === 'action' ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onSelectPolicy(notice.policy)}
+          >
+            {notice.label}
+          </Button>
+        ) : (
+          <StatusBadge tone="neutral" busy>
+            {t('auto.components.settings.RepositoryHooksSection.673a7fd10e', 'Checking...')}
+          </StatusBadge>
+        )}
+      </div>
     </div>
   )
 }

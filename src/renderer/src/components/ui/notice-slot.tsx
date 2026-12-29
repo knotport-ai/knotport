@@ -4,8 +4,9 @@ import { Collapse } from './collapse'
 
 /**
  * Where a banner or an inline notice appears. It slides open and shut instead of jumping, and holds its
- * last content while it closes, so a caller can drop the message and `open` together. With `reserve` the
- * content's space is kept while closed too, for a notice that comes and goes often; keep passing it.
+ * last content while it closes, so a caller can drop the message and `open` together; once closed it holds
+ * nothing. With `reserve` the content's space is kept while closed too, for a notice that comes and goes
+ * often; keep passing it.
  */
 export function NoticeSlot({
   open,
@@ -18,7 +19,7 @@ export function NoticeSlot({
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
-  const [lastShown, setLastShown] = React.useState(children)
+  const [lastShown, setLastShown] = React.useState(open || reserve ? children : null)
   if (open && lastShown !== children) {
     setLastShown(children)
   }
@@ -36,7 +37,7 @@ export function NoticeSlot({
     )
   }
   return (
-    <Collapse open={open} keepMounted className={className}>
+    <Collapse open={open} keepMounted onClosed={() => setLastShown(null)} className={className}>
       {content}
     </Collapse>
   )

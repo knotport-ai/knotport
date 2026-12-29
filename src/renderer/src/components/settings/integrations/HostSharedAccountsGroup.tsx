@@ -1,6 +1,6 @@
 // The accounts this computer is signed in to, who uses each one, and taking one away.
 import { useRef, useState } from 'react'
-import { ChevronRight, LoaderCircle, RefreshCw, Unlink } from 'lucide-react'
+import { ChevronRight, RefreshCw, Unlink } from 'lucide-react'
 import { AppleIcon } from '@/components/native-chat/apple-connector-presentation'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -168,15 +168,11 @@ export function HostSharedAccountsGroup({
             type="button"
             variant="ghost"
             size="xs"
-            // A button with an icon has 2px less padding; its label stays put.
-            className={connecting ? 'mr-0.5' : undefined}
-            disabled={connecting}
+            // No busy label: it would be wider, and this one ends on the row's edge.
+            busy={connecting}
             onClick={() => host.connect(connectorId)}
           >
-            {connecting ? <LoaderCircle className="size-3 animate-spin" /> : null}
-            {connecting
-              ? t('settings.contextConnectors.connecting', 'Connecting…')
-              : t('settings.contextConnectors.connect', 'Connect')}
+            {t('settings.contextConnectors.connect', 'Connect')}
           </Button>
         }
         details={connectorDetails?.[connectorId]}

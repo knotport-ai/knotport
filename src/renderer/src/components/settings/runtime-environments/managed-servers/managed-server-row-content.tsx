@@ -2,7 +2,6 @@ import { ArrowUpCircle, RefreshCw, RotateCcw, ServerOff, Trash2, Wrench } from '
 import type { KnotportdManagedRuntimeStatus } from '../../../../../../shared/remote-runtime/knotportd-lifecycle/knotportd-managed-runtime'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../../ui/dropdown-menu'
 import {
@@ -126,10 +125,10 @@ export function ManagedServerPrimaryAction({
       type="button"
       size="xs"
       variant="ghost"
+      busy={busy === 'recover' || busy === 'cancelStop'}
       disabled={busy !== null}
       onClick={() => void run(cancelStop ? 'cancelStop' : 'recover')}
     >
-      {busy === 'recover' || busy === 'cancelStop' ? <LoadingSpinner className="size-3" /> : null}
       {cancelStop
         ? t('auto.components.settings.managedServers.row.cancelStop', 'Cancel stop')
         : t('auto.components.settings.managedServers.row.recover', 'Recover')}

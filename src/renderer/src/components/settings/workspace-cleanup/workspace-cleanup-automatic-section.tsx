@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { formatBytes } from '../../../../../shared/text/format-bytes'
@@ -7,6 +6,7 @@ import { joinSentences } from '../../../../../shared/text/sentence-joining'
 import type { WorkspaceCleanupReport } from '../../../../../shared/workspace-cleanup/workspace-cleanup-run'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { SettingsGroup, SettingsGroupHeader } from '../section-layout/SettingsGroup'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { matchesSettingsSearch } from '../search/settings-search'
@@ -88,8 +88,10 @@ export function WorkspaceCleanupAutomaticSection({
   anyRuleOn,
   report,
   readAt,
-  cleaningUp,
-  onCleanUpNow,
+  runNow,
+  onRunNow,
+  matchesUnknown,
+  onCheckMatches,
   showRules,
   children
 }: {
@@ -97,8 +99,12 @@ export function WorkspaceCleanupAutomaticSection({
   report: WorkspaceCleanupReport | null
   /** When `report` was read. */
   readAt: number
-  cleaningUp: boolean
-  onCleanUpNow: () => void
+  /** How far Run rules now has come: it asks what the rules match before it runs them. */
+  runNow: 'checking' | 'running' | null
+  onRunNow: () => void
+  /** The host could not say what the rules match now, so no rule shows any. */
+  matchesUnknown: boolean
+  onCheckMatches: () => void
   /** Whether the search matches a rule. */
   showRules: boolean
   /** The rule rows. */
@@ -108,7 +114,7 @@ export function WorkspaceCleanupAutomaticSection({
   const query = useAppStateValue((state) => state.settingsSearchQuery)
   const search = getWorkspaceCleanupSettingsSearchParts()
   const lastRun = report?.runs[0]
-  const running = cleaningUp || report?.running === true
+  const running = runNow === 'running' || report?.running === true
   const runningText = t(
     'components.settings.workspaceCleanup.automatic.running',
     'Removing what your rules match…'
@@ -158,6 +164,10 @@ export function WorkspaceCleanupAutomaticSection({
     )
   } else if (running) {
     details.push(runningText)
+  } else if (runNow === 'checking') {
+    details.push(
+      t('components.settings.workspaceCleanup.rules.checking', 'Checking which workspaces match…')
+    )
   } else {
     if (lastRun) {
       details.push(formatLastRun(lastRun, readAt, t))
@@ -193,19 +203,13 @@ export function WorkspaceCleanupAutomaticSection({
     <Button
       variant="outline"
       size="sm"
-      disabled={running}
-      onClick={onCleanUpNow}
+      busy={running || runNow !== null}
+      busyLabel={t('components.settings.workspaceCleanup.automatic.runningButton', 'Running…')}
+      onClick={onRunNow}
       // A localized label can be wider than the narrowest pane; wrap it inside the button instead.
       className="h-auto min-h-8 max-w-full whitespace-normal text-left"
     >
-      {running ? (
-        <>
-          <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
-          {t('components.settings.workspaceCleanup.automatic.runningButton', 'Running…')}
-        </>
-      ) : (
-        t('components.settings.workspaceCleanup.automatic.runNow', 'Run rules now')
-      )}
+      {t('components.settings.workspaceCleanup.automatic.runNow', 'Run rules now')}
     </Button>
   ) : null
 
@@ -225,15 +229,32 @@ export function WorkspaceCleanupAutomaticSection({
       {announcer}
       {showHeading ? (
         <div className="space-y-3">
-          {/* Search lands on the heading, which is shown whether rules are off, on or running. */}
-          <SearchableSetting {...search.status} forceVisible>
-            <SettingsGroupHeader
-              title={title}
-              description={description}
-              action={action}
-              wrapAction
-            />
-          </SearchableSetting>
+          <div>
+            {/* Search lands on the heading, which is shown whether rules are off, on or running. */}
+            <SearchableSetting {...search.status} forceVisible>
+              <SettingsGroupHeader
+                title={title}
+                description={description}
+                action={action}
+                wrapAction
+              />
+            </SearchableSetting>
+            <NoticeSlot open={matchesUnknown}>
+              <p role="alert" className="pt-2 text-xs text-destructive">
+                {t(
+                  'components.settings.workspaceCleanup.rules.checkFailed',
+                  "Couldn't check which workspaces match."
+                )}{' '}
+                <button
+                  type="button"
+                  onClick={onCheckMatches}
+                  className="font-medium underline decoration-destructive/50 underline-offset-4 hover:decoration-destructive"
+                >
+                  {t('components.settings.workspaceCleanup.retry', 'Try again')}
+                </button>
+              </p>
+            </NoticeSlot>
+          </div>
           {showRules ? (
             <SettingsGroup>
               {children}

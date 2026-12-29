@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -109,34 +111,38 @@ export function BotSoulEditor({
   const openAsFileLabel = t('bots.settingsView.openAsFile', 'Open as file')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      {changedOnDisk ? (
-        <BotFileChangedNotice
-          fileName={SOUL_FILE}
-          actions={
-            <>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={saving !== null}
-                onClick={takeTheirs}
-              >
-                {t('settings.bots.useTheirs', 'Use theirs')}
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={saving !== null}
-                onClick={() => void save(draft, file.disk)}
-              >
-                {t('settings.bots.keepMine', 'Keep mine')}
-              </Button>
-            </>
-          }
-        />
-      ) : null}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <NoticeSlot open={changedOnDisk} className="shrink-0">
+        {changedOnDisk ? (
+          <div className="pb-2.5">
+            <BotFileChangedNotice
+              fileName={SOUL_FILE}
+              actions={
+                <>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={saving !== null}
+                    onClick={takeTheirs}
+                  >
+                    {t('settings.bots.useTheirs', 'Use theirs')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={saving !== null}
+                    onClick={() => void save(draft, file.disk)}
+                  >
+                    {t('settings.bots.keepMine', 'Keep mine')}
+                  </Button>
+                </>
+              }
+            />
+          </div>
+        ) : null}
+      </NoticeSlot>
 
       <Tabs
         value={effectiveMode}
@@ -156,21 +162,27 @@ export function BotSoulEditor({
           <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3">
             <div className="flex min-w-0 items-center gap-2">
               <code className="truncate font-mono text-xs text-foreground/85">{SOUL_FILE}</code>
-              <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-muted-foreground">
-                {saving !== null ? (
-                  <>
-                    <Loader2 className="size-3 animate-spin" />
-                    {t('settings.bots.saving', 'Saving…')}
-                  </>
-                ) : dirty ? (
-                  t('settings.bots.unsaved', 'Unsaved')
-                ) : (
-                  <>
-                    <Check className="size-3" />
-                    {t('settings.bots.saved', 'Saved')}
-                  </>
-                )}
-              </span>
+              {/* The three states share one slot, so the file name beside it is never cut at another place. */}
+              <div className="flex shrink-0 text-2xs text-muted-foreground">
+                <SwapLabel
+                  active={saving !== null ? 'saving' : dirty ? 'unsaved' : 'saved'}
+                  options={{
+                    saving: (
+                      <span className="inline-flex items-center gap-1">
+                        <Loader2 className={cn('size-3', saving !== null && 'animate-spin')} />
+                        {t('settings.bots.saving', 'Saving…')}
+                      </span>
+                    ),
+                    unsaved: t('settings.bots.unsaved', 'Unsaved'),
+                    saved: (
+                      <span className="inline-flex items-center gap-1">
+                        <Check className="size-3" />
+                        {t('settings.bots.saved', 'Saved')}
+                      </span>
+                    )
+                  }}
+                />
+              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">

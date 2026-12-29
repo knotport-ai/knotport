@@ -37,7 +37,11 @@ export function SwapLabel<State extends string>({
             data-swap-state={state}
             aria-hidden={shown ? undefined : true}
             inert={!shown}
-            className={cn('col-start-1 row-start-1 min-w-0', !shown && 'invisible')}
+            className={cn(
+              // A badge is a block here, or the line it would stand on pushes it below its row's centre.
+              'col-start-1 row-start-1 min-w-0 *:data-[slot=status-badge]:flex',
+              !shown && 'invisible'
+            )}
           >
             {option}
           </span>

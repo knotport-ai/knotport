@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react'
 import { CircleUserRound, Files, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useKnotportProfileAuthStatusRefresh } from '@/components/knotport-profiles/use-knotport-profile-auth-status-refresh'
 import { DeleteAccountSection } from '@/components/settings/advanced/account-deletion/DeleteAccountSection'
@@ -291,8 +292,12 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
 
         <KnotportProfileCardSection key={`card-${authStatus?.cloud?.userId}`} />
 
-        {connected || authStatus?.state === 'reconnect-required' ? (
-          <div className="flex justify-end">
+        {/* The row's gap is inside the slot, so it slides with the button. */}
+        <NoticeSlot
+          open={connected || authStatus?.state === 'reconnect-required'}
+          className="-mt-3"
+        >
+          <div className="flex justify-end pt-3">
             <Button
               variant="outline"
               size="sm"
@@ -302,7 +307,7 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
               {t('auto.components.settings.knotportAccount.signOut', 'Sign out')}
             </Button>
           </div>
-        ) : null}
+        </NoticeSlot>
 
         {connected ? <KnotportSecurityDevicesCard /> : null}
 
@@ -311,12 +316,14 @@ export function KnotportAccountSettingsPane(): React.JSX.Element {
           title={t('settings.knotportAccount.syncAndIntegrationsTitle', 'Sync and integrations')}
         >
           <PeopleSyncStatusRow />
-          {isKnotportCloudConsoleAvailable(authStatus) ? <KnotportConsoleRow /> : null}
-          {connected ? (
+          <NoticeSlot open={isKnotportCloudConsoleAvailable(authStatus)}>
+            <KnotportConsoleRow />
+          </NoticeSlot>
+          <NoticeSlot open={connected}>
             <div data-settings-row="" className="py-3.5 empty:hidden">
               <LinkedAccountsSettings hostId={LOCAL_EXECUTION_HOST_ID} hostName={null} />
             </div>
-          ) : null}
+          </NoticeSlot>
         </SettingsGroup>
 
         {/* Mobile relay and skill sharing wait for later releases, so only artifacts are listed. */}

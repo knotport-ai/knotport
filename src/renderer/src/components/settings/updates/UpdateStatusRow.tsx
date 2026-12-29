@@ -1,11 +1,11 @@
 import { PublicUpdateNotes } from './PublicUpdateNotes'
 import type React from 'react'
 import { useState } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
-import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
@@ -14,16 +14,14 @@ import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-lin
 import { cn } from '@/lib/class-names'
 
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
-import { formatUpdateDelayDate } from './update-delay-copy'
-import type { UpdateStatusLine, UpdateStatusRowModel } from './update-status-row-model'
+import type { UpdateStatusRowModel } from './update-status-row-model'
 import { PendingRestartActions } from './PendingRestartActions'
 import { UpdateStatusDetails } from './UpdateStatusDetails'
 import { detailsText } from './update-status-details-text'
+import { lineCopy } from './update-status-line-copy'
+import { releaseNotesUrl, splitVersion } from './update-version-label'
 import { runUpdateCheck } from './run-update-check'
 import { hasTranslatedUpdaterMessage } from '@/app-shell/updates/updater-message-copy'
-
-// Intl formatter caches key on option identity, so this must be a module constant.
-const PERCENT_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 }
 
 type UpdateStatusRowProps = {
   model: UpdateStatusRowModel
@@ -36,81 +34,6 @@ type UpdateStatusRowProps = {
   onRestartNow?: () => void
 }
 
-/** Full and narrow copy for one line; the narrow form shows when the card is under 20rem and never drops a version. */
-type LineCopy = { full: string; narrow?: string; tone?: 'destructive' }
-
-function lineCopy(line: UpdateStatusLine, t: Translate, intlLocale: string): LineCopy | null {
-  const percent = (value: number): string =>
-    uiNumberFormat(PERCENT_FORMAT, intlLocale).format(Math.round(value) / 100)
-  switch (line.kind) {
-    case 'none':
-      return null
-    case 'checking':
-      return { full: t('settings.about.status.checking', 'Checking…') }
-    case 'up-to-date':
-      return { full: t('settings.about.status.upToDate', 'Up to date') }
-    case 'release-not-ready':
-      return { full: t('updates.releaseNotReady.title', 'No update yet') }
-    case 'held':
-      return {
-        full: t('settings.about.status.heldUntil', '{{version}} on hold until {{date}}', {
-          version: line.version,
-          date: formatUpdateDelayDate(line.availableAt, intlLocale)
-        }),
-        // Short enough to sit beside Notes on the 256px card; the full status stays readable to
-        // screen readers.
-        narrow: t('settings.about.status.heldNarrow', '{{version}} held · {{date}}', {
-          version: line.version,
-          date: formatUpdateDelayDate(line.availableAt, intlLocale, true)
-        })
-      }
-    case 'held-ready':
-    case 'available':
-      return {
-        full: t('settings.about.status.available', '{{version}} available', {
-          version: line.version
-        })
-      }
-    case 'unsupported-system':
-      return { full: t('settings.about.status.latestForMac', 'Latest for this Mac') }
-    case 'downloading':
-      return {
-        full: t('settings.about.status.downloadingPercent', 'Downloading {{percent}}', {
-          percent: percent(line.percent)
-        })
-      }
-    case 'ready':
-      return {
-        full: t('settings.about.status.ready', '{{version}} ready', { version: line.version })
-      }
-    case 'installing':
-      return {
-        full: t('settings.about.status.installing', 'Installing {{version}}…', {
-          version: line.version
-        })
-      }
-    case 'install-on-quit':
-      return { full: t('settings.about.status.installOnQuit', 'Quit to install') }
-    case 'install-blocked':
-      return {
-        full: t('settings.about.status.installBlocked', 'Install blocked'),
-        // "Install blocked" plus its Details link would cut the status on the 256px card.
-        narrow: t('settings.about.status.blocked', 'Blocked'),
-        tone: 'destructive'
-      }
-    case 'failed':
-      return {
-        full:
-          line.phase === 'update'
-            ? t('settings.about.status.updateFailed', 'Update failed')
-            : t('settings.about.status.checkFailed', 'Check failed'),
-        narrow: t('settings.about.status.failed', 'Failed'),
-        tone: 'destructive'
-      }
-  }
-}
-
-import { releaseNotesUrl, splitVersion } from './update-version-label'
 export function UpdateStatusRow({
   model,
   status,
@@ -166,7 +89,13 @@ export function UpdateStatusRow({
           )}
         >
           {/* The live region stays mounted, empty when idle, so state changes are announced. */}
-          <div className="flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground">
+          <div
+            className={cn(
+              'flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground',
+              // Pressing the action fills this line, so it keeps its height before that.
+              model.action.kind !== 'none' && 'min-h-[1lh]'
+            )}
+          >
             <span
               role="status"
               className={cn(
@@ -290,18 +219,24 @@ export function UpdateStatusRow({
           </div>
         ) : null}
       </div>
-      {status.state === 'available' && publicRelease && <PublicUpdateNotes status={status} />}
-      {showDetails ? (
-        <UpdateStatusDetails
-          text={details}
-          // Translated copy is prose; an untranslated message (no code, or an unknown one that
-          // falls back to the raw text) keeps monospace lines.
-          prose={
-            model.details !== 'message' ||
-            (status.state === 'error' && hasTranslatedUpdaterMessage(status))
-          }
-        />
-      ) : null}
+      <NoticeSlot open={Boolean(publicRelease)}>
+        {status.state === 'available' && publicRelease ? (
+          <PublicUpdateNotes status={status} />
+        ) : null}
+      </NoticeSlot>
+      <NoticeSlot open={showDetails}>
+        {showDetails ? (
+          <UpdateStatusDetails
+            text={details}
+            // Translated copy is prose; an untranslated message (no code, or an unknown one that
+            // falls back to the raw text) keeps monospace lines.
+            prose={
+              model.details !== 'message' ||
+              (status.state === 'error' && hasTranslatedUpdaterMessage(status))
+            }
+          />
+        ) : null}
+      </NoticeSlot>
     </div>
   )
 }
@@ -321,7 +256,6 @@ function UpdateStatusAction({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { kind, busy, disabled } = model.action
-  const spinner = busy ? <Loader2 className="animate-spin" /> : null
   switch (kind) {
     case 'none':
     case 'progress':
@@ -334,20 +268,16 @@ function UpdateStatusAction({
           type="button"
           variant="outline"
           size="sm"
+          busy={busy}
           disabled={disabled}
           // A disabled Check (a stuck macOS staging) can't take modifier clicks, so it drops the hint.
           title={disabled ? undefined : getUpdateCheckHint()}
           // Modifier clicks pick a one-off release track, not a saved setting.
           onClick={(event) => runUpdateCheck(getUpdateCheckClickOptions(event))}
         >
-          <span className="relative inline-grid place-items-center">
-            <span className={busy ? 'opacity-0' : undefined}>
-              {kind === 'check'
-                ? t('settings.about.action.check', 'Check')
-                : t('settings.about.action.retry', 'Retry')}
-            </span>
-            {busy ? <Loader2 aria-hidden className="absolute animate-spin" /> : null}
-          </span>
+          {kind === 'check'
+            ? t('settings.about.action.check', 'Check')
+            : t('settings.about.action.retry', 'Retry')}
         </Button>
       )
     case 'skip-delay': {
@@ -396,8 +326,7 @@ function UpdateStatusAction({
       return <PendingRestartActions onRestartNow={onRestartNow} />
     case 'restart':
       return (
-        <Button type="button" size="sm" disabled={disabled} onClick={onRestart}>
-          {spinner}
+        <Button type="button" size="sm" busy={busy} disabled={disabled} onClick={onRestart}>
           {t('settings.about.action.restart', 'Restart')}
         </Button>
       )

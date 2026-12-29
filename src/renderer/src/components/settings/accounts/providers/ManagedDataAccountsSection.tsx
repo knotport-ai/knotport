@@ -17,6 +17,8 @@ import {
   DialogDescription,
   DialogFooter
 } from '../../../ui/dialog'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapLabel } from '../../../ui/swap-label'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { AccountCard } from '../account-card'
 import { AccountRowActionButton, SavedAccountList } from '../provider-account-list'
@@ -91,9 +93,9 @@ export function ManagedDataAccountsSection({
         'Add accounts by running this command in a terminal on the Knotport host. Selection applies to new explicit agent launches on that host; direct SSH relay and Windows-hosted WSL launches use their own credentials.'
       )}
     >
-      <div className="space-y-3 py-3">
+      <div className="py-3">
         <code className="text-xs">{command}</code>
-        <div className="flex gap-2">
+        <div className="flex gap-2 pt-3">
           <Button
             variant="outline"
             size="sm"
@@ -104,9 +106,14 @@ export function ManagedDataAccountsSection({
                 .catch((cause: unknown) => setActionError(String(cause)))
             }}
           >
-            {copied
-              ? t('accounts.managedData.copied', 'Copied')
-              : t('accounts.managedData.add', 'Copy setup command')}
+            <SwapLabel
+              active={copied ? 'copied' : 'copy'}
+              align="center"
+              options={{
+                copied: t('accounts.managedData.copied', 'Copied'),
+                copy: t('accounts.managedData.add', 'Copy setup command')
+              }}
+            />
           </Button>
           <Button
             variant="ghost"
@@ -119,19 +126,20 @@ export function ManagedDataAccountsSection({
             {t('accounts.managedData.refresh', 'Refresh accounts')}
           </Button>
         </div>
-        {!state && !error && !accounts.loading && (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'accounts.managedData.upgrade',
-              'If accounts do not appear, update or restart the Knotport host.'
-            )}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
+        <NoticeSlot open={Boolean(error) || (!state && !accounts.loading)}>
+          {error ? (
+            <p role="alert" className="pt-3 text-xs text-destructive">
+              {error}
+            </p>
+          ) : (
+            <p className="pt-3 text-xs text-muted-foreground">
+              {t(
+                'accounts.managedData.upgrade',
+                'If accounts do not appear, update or restart the Knotport host.'
+              )}
+            </p>
+          )}
+        </NoticeSlot>
       </div>
       {(state || accounts.loading) && (
         <div data-settings-row="" className="space-y-2 py-3">

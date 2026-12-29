@@ -1,9 +1,8 @@
-import { HelpCircle, Loader2, Lock, LockOpen } from 'lucide-react'
+import { HelpCircle } from 'lucide-react'
 import { useNow } from '../../../../lib/window-activity/use-now'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
-import { Badge } from '../../../ui/badge'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
@@ -12,6 +11,11 @@ import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { UnsealedCredentialNotice } from '../../../provider-accounts/UnsealedCredentialNotice'
 import type { ProviderRateLimits } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { MiniMaxCredentialsModel } from './use-minimax-credentials'
+import {
+  ForgetCredentialButton,
+  SaveCredentialLabel,
+  SavedCredentialBadge
+} from './usage-credential-controls'
 import {
   usageCredentialSealedElsewhere,
   usageCredentialUnreadableNotice,
@@ -158,15 +162,12 @@ export function MiniMaxCredentials({
             <Label htmlFor="minimax-cookie">
               {t('auto.components.settings.AccountsPane.4d41177f74', 'MiniMax session cookie')}
             </Label>
-            <Badge
-              variant={miniMaxConfigured ? 'secondary' : 'outline'}
+            <SavedCredentialBadge
+              saved={miniMaxConfigured}
+              savedLabel={t('auto.components.settings.AccountsPane.73ea15f24b', 'Saved')}
+              missingLabel={t('auto.components.settings.AccountsPane.23afe8f226', 'Not saved')}
               className="h-5 gap-1 rounded-full px-2 text-[10px] font-medium text-muted-foreground"
-            >
-              {miniMaxConfigured ? <Lock className="size-3" /> : <LockOpen className="size-3" />}
-              {miniMaxConfigured
-                ? t('auto.components.settings.AccountsPane.73ea15f24b', 'Saved')
-                : t('auto.components.settings.AccountsPane.23afe8f226', 'Not saved')}
-            </Badge>
+            />
           </div>
           <Popover>
             <PopoverTrigger asChild>
@@ -206,29 +207,30 @@ export function MiniMaxCredentials({
             spellCheck={false}
             className="flex-1 text-xs"
           />
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => void saveMiniMaxCookie()}
-            disabled={miniMaxCredentialBusy || !cookieEditable || !miniMaxCookieDraft.trim()}
-            className="h-7 shrink-0 text-xs"
-          >
-            {miniMaxCredentialBusy ? <Loader2 className="size-3 animate-spin" /> : null}
-            {miniMaxConfigured
-              ? t('auto.components.settings.AccountsPane.f38b9cc4bd', 'Replace')
-              : t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
-          </Button>
-          {miniMaxConfigured ? (
+          <div className="flex shrink-0">
             <Button
-              variant="ghost"
+              variant="outline"
               size="xs"
+              onClick={() => void saveMiniMaxCookie()}
+              busy={miniMaxCredentialBusy}
+              disabled={!cookieEditable || !miniMaxCookieDraft.trim()}
+              className="h-7"
+            >
+              <SaveCredentialLabel
+                saved={miniMaxConfigured}
+                saveLabel={t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
+                replaceLabel={t('auto.components.settings.AccountsPane.f38b9cc4bd', 'Replace')}
+              />
+            </Button>
+            <ForgetCredentialButton
+              present={miniMaxConfigured}
               onClick={() => void clearMiniMaxCookie()}
               disabled={miniMaxCredentialBusy || !editable}
-              className="h-7 shrink-0 text-xs text-muted-foreground hover:text-foreground"
+              className="h-7"
             >
               {t('auto.components.settings.AccountsPane.316ca4e610', 'Forget cookie')}
-            </Button>
-          ) : null}
+            </ForgetCredentialButton>
+          </div>
         </div>
         {editable && !sessionCookieSupported ? (
           <p className="text-xs text-muted-foreground">
@@ -284,19 +286,12 @@ export function MiniMaxCredentials({
             <Label htmlFor="minimax-api-key">
               {t('auto.components.settings.AccountsPane.83b6a1f7c4', 'MiniMax API key')}
             </Label>
-            <Badge
-              variant={miniMaxApiKeyConfigured ? 'secondary' : 'outline'}
+            <SavedCredentialBadge
+              saved={miniMaxApiKeyConfigured}
+              savedLabel={t('auto.components.settings.AccountsPane.73ea15f24b', 'Saved')}
+              missingLabel={t('auto.components.settings.AccountsPane.23afe8f226', 'Not saved')}
               className="h-5 gap-1 rounded-full px-2 text-[10px] font-medium text-muted-foreground"
-            >
-              {miniMaxApiKeyConfigured ? (
-                <Lock className="size-3" />
-              ) : (
-                <LockOpen className="size-3" />
-              )}
-              {miniMaxApiKeyConfigured
-                ? t('auto.components.settings.AccountsPane.73ea15f24b', 'Saved')
-                : t('auto.components.settings.AccountsPane.23afe8f226', 'Not saved')}
-            </Badge>
+            />
           </div>
         </div>
         <UnsealedCredentialNotice
@@ -318,29 +313,30 @@ export function MiniMaxCredentials({
             spellCheck={false}
             className="flex-1 text-xs"
           />
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => void saveMiniMaxApiKey()}
-            disabled={apiKeyReplaceLocked || !miniMaxApiKeyDraft.trim()}
-            className="h-7 shrink-0 text-xs"
-          >
-            {miniMaxCredentialBusy ? <Loader2 className="size-3 animate-spin" /> : null}
-            {miniMaxApiKeyConfigured
-              ? t('auto.components.settings.AccountsPane.f38b9cc4bd', 'Replace')
-              : t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
-          </Button>
-          {miniMaxApiKeyConfigured ? (
+          <div className="flex shrink-0">
             <Button
-              variant="ghost"
+              variant="outline"
               size="xs"
+              onClick={() => void saveMiniMaxApiKey()}
+              busy={miniMaxCredentialBusy}
+              disabled={apiKeyReplaceLocked || !miniMaxApiKeyDraft.trim()}
+              className="h-7"
+            >
+              <SaveCredentialLabel
+                saved={miniMaxApiKeyConfigured}
+                saveLabel={t('auto.components.settings.AccountsPane.590a3130f9', 'Save')}
+                replaceLabel={t('auto.components.settings.AccountsPane.f38b9cc4bd', 'Replace')}
+              />
+            </Button>
+            <ForgetCredentialButton
+              present={miniMaxApiKeyConfigured}
               onClick={() => void clearMiniMaxApiKey()}
               disabled={apiKeyLocked}
-              className="h-7 shrink-0 text-xs text-muted-foreground hover:text-foreground"
+              className="h-7"
             >
               {t('auto.components.settings.AccountsPane.a7b1e3c5d2', 'Forget key')}
-            </Button>
-          ) : null}
+            </ForgetCredentialButton>
+          </div>
         </div>
         <p className="text-xs text-muted-foreground">
           {t(

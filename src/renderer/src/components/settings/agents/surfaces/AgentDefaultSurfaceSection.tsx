@@ -19,6 +19,7 @@ import {
 import { SettingsRow } from '../../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { Button } from '../../../ui/button'
+import { SwapLabel } from '../../../ui/swap-label'
 import { saveAgentDefaultSurface } from '../../../../lib/agent-session/launch/native-chat-provider-choice'
 import type { SettingsHostScope } from '../../host-scope/settings-host-scope'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../../host-scope/settings-host-scope'
@@ -197,9 +198,14 @@ export function AgentDefaultSurfaceSection({
               disabled={pending}
               onClick={() => choose(surface === 'chat' ? 'terminal' : 'chat')}
             >
-              {surface === 'chat'
-                ? t('settings.chat.launch.turnOff', 'Turn off')
-                : t('settings.chat.launch.turnOn', 'Turn on')}
+              <SwapLabel
+                active={surface === 'chat' ? 'off' : 'on'}
+                align="center"
+                options={{
+                  off: t('settings.chat.launch.turnOff', 'Turn off'),
+                  on: t('settings.chat.launch.turnOn', 'Turn on')
+                }}
+              />
             </Button>
           }
         />

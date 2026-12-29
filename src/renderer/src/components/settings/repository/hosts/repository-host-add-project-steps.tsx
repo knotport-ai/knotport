@@ -128,12 +128,12 @@ export function HostSetupExistingFolderStep({
         <Button
           type="button"
           size="sm"
-          disabled={disabled || !setupPath.trim() || isSettingUp}
+          busy={isSettingUp}
+          busyLabel={t('auto.components.settings.RepositoryPane.addingProject', 'Adding...')}
+          disabled={disabled || !setupPath.trim()}
           onClick={onSubmit}
         >
-          {isSettingUp
-            ? t('auto.components.settings.RepositoryPane.addingProject', 'Adding...')
-            : t('auto.components.settings.RepositoryPane.setupHost', 'Add project')}
+          {t('auto.components.settings.RepositoryPane.setupHost', 'Add project')}
         </Button>
       </div>
     </div>
@@ -201,18 +201,17 @@ export function HostSetupCloneStep({
         <Button
           type="button"
           size="sm"
+          busy={isCloning}
+          busyLabel={t('auto.components.settings.RepositoryPane.cloningHost', 'Cloning...')}
           disabled={
             disabled ||
             !cloneUrl.trim() ||
             !cloneDestination.trim() ||
-            cloneFolder?.name.trim() === '' ||
-            isCloning
+            cloneFolder?.name.trim() === ''
           }
           onClick={onSubmit}
         >
-          {isCloning
-            ? t('auto.components.settings.RepositoryPane.cloningHost', 'Cloning...')
-            : t('auto.components.settings.RepositoryPane.cloneHost', 'Clone')}
+          {t('auto.components.settings.RepositoryPane.cloneHost', 'Clone')}
         </Button>
       </div>
     </div>
@@ -255,12 +254,12 @@ export function HostSetupPlannedStep({
         <Button
           type="button"
           size="sm"
-          disabled={disabled || isCreatingPendingSetup}
+          busy={isCreatingPendingSetup}
+          busyLabel={t('auto.components.settings.RepositoryPane.creatingPendingSetup', 'Adding...')}
+          disabled={disabled}
           onClick={onSubmit}
         >
-          {isCreatingPendingSetup
-            ? t('auto.components.settings.RepositoryPane.creatingPendingSetup', 'Adding...')
-            : addHostLabel}
+          {addHostLabel}
         </Button>
       </div>
     </div>

@@ -1,9 +1,10 @@
 // Repository settings › MCP servers, on a host that serves them: which of the host's servers are on in
 // this repo/folder (the same Workspaces choice a server's page edits), then the servers its own files define.
 import React, { useState } from 'react'
-import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
+import { ExternalLink, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
@@ -34,6 +35,7 @@ import {
 import { showMcpServerChangeToast } from '../../mcp-servers/mcp-server-change-toast'
 import { useSettingsHostLabel } from '../../host-scope/use-host-setting'
 import { useRepoMcpConfigs } from './use-repo-mcp-configs'
+import { McpRepoServersPlaceholder, useRememberRepoServerCount } from './McpRepoServersPlaceholder'
 import { McpConfigFileRow } from './McpConfigFileRow'
 import { openMcpServersSettings } from '../../navigation/open-mcp-servers-settings'
 
@@ -108,6 +110,7 @@ export function McpRepoServersSection({
   const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(new Set())
   const servers = list?.servers ?? []
+  useRememberRepoServerCount(list?.servers.length ?? null)
   const fileServers = files.visibleConfigs.flatMap((config) =>
     config.status === 'valid' ? config.servers.map((server) => ({ server, config })) : []
   )
@@ -185,30 +188,23 @@ export function McpRepoServersSection({
             : t('settings.mcpServers.repo.on', 'On in this repo')
         }
       >
-        {error ? (
-          <div
-            data-settings-row=""
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-          >
-            <p className="min-w-0 flex-1 text-xs text-destructive" role="alert">
-              {error}
-            </p>
-            <Button variant="outline" size="xs" onClick={refresh}>
-              <RefreshCw />
-              {t('settings.mcpServers.retry', 'Retry')}
-            </Button>
-          </div>
-        ) : null}
-        {list === null && !error ? (
-          <div
-            data-settings-row=""
-            className="flex items-center gap-2 py-3 text-xs text-muted-foreground"
-            role="status"
-          >
-            <Loader2 className="size-3.5 animate-spin" />
-            <span>{t('settings.mcpServers.loading', 'Reading MCP servers…')}</span>
-          </div>
-        ) : null}
+        <NoticeSlot open={Boolean(error)}>
+          {error ? (
+            <div
+              data-settings-row=""
+              className="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <p className="min-w-0 flex-1 text-xs text-destructive" role="alert">
+                {error}
+              </p>
+              <Button variant="outline" size="xs" onClick={refresh}>
+                <RefreshCw />
+                {t('settings.mcpServers.retry', 'Retry')}
+              </Button>
+            </div>
+          ) : null}
+        </NoticeSlot>
+        {list === null && !error ? <McpRepoServersPlaceholder /> : null}
         {servers.map((server) => {
           const title = mcpServerTitle(server.name)
           const status = mcpServerStatus(server, undefined, hostName, t)

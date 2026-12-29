@@ -105,14 +105,12 @@ export function SshRestoreRemovedHostsDialog({
           </Button>
           <Button
             onClick={() => void onConfirm()}
+            busy={busy}
             disabled={
-              busy ||
-              removed.status === 'loading' ||
-              (removed.status === 'ready' && aliases.length === 0)
+              removed.status === 'loading' || (removed.status === 'ready' && aliases.length === 0)
             }
             className="gap-1.5"
           >
-            {busy ? <Loader2 className="size-3 animate-spin" /> : null}
             {t('auto.components.settings.SshRestoreRemovedHosts.confirm', 'Restore')}
           </Button>
         </DialogFooter>

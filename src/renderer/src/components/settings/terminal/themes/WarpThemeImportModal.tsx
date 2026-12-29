@@ -10,6 +10,7 @@ import {
   DialogTitle
 } from '../../../ui/dialog'
 import { ScrollArea } from '../../../ui/scroll-area'
+import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import type { UseWarpThemeImportReturn } from './useWarpThemeImport'
 import { useTranslate } from '@/i18n/use-translate'
@@ -55,6 +56,26 @@ function ThemeSwatches({ theme }: { theme: WarpThemeImportPreviewTheme }): React
         />
       ))}
     </span>
+  )
+}
+
+const THEME_PLACES = [128, 160, 112, 144, 120]
+
+/** A theme still being read, in a list row's own frame. */
+function ThemeRowSkeleton({ width }: { width: number }): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2">
+      <Skeleton className="size-4 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm">
+          <SkeletonLine width={width} />
+        </div>
+        <div className="text-xs">
+          <SkeletonLine width={64} />
+        </div>
+      </div>
+      <Skeleton className="h-3 w-20 shrink-0" />
+    </div>
   )
 }
 
@@ -127,47 +148,62 @@ export function WarpThemeImportModal({
             </div>
           ) : null}
 
-          {loading ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              {t('auto.components.settings.WarpThemeImportModal.loading', 'Loading Warp themes...')}
-            </div>
-          ) : preview == null ? null : preview.found ? (
+          {/* Reading themes already takes the list's place, so the dialog doesn't grow around it. */}
+          {loading || preview?.found ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  {t(
-                    'auto.components.settings.WarpThemeImportModal.found_theme',
-                    'Found {{value0}} themes',
-                    {
-                      value0: preview.themes.length,
-                      count: preview.themes.length,
-                      defaultValue_one: 'Found {{value0}} theme'
-                    }
-                  )}
-                  {preview.sourceLabel
-                    ? t(
-                        'auto.components.settings.WarpThemeImportModal.found_in_source',
-                        ' in {{value0}}',
-                        { value0: preview.sourceLabel }
-                      )
-                    : ''}
-                </span>
-                <button
-                  type="button"
-                  className="text-xs font-medium text-foreground hover:underline"
-                  onClick={() => handleToggleAll(!allSelected)}
-                >
-                  {allSelected
-                    ? t('auto.components.settings.WarpThemeImportModal.clear_all', 'Clear all')
-                    : t('auto.components.settings.WarpThemeImportModal.select_all', 'Select all')}
-                </button>
+                {loading ? (
+                  <span role="status" className="flex items-center gap-2">
+                    <Loader2 className="size-4 animate-spin" />
+                    {t(
+                      'auto.components.settings.WarpThemeImportModal.loading',
+                      'Loading Warp themes...'
+                    )}
+                  </span>
+                ) : null}
+                {!loading && preview?.found ? (
+                  <>
+                    <span>
+                      {t(
+                        'auto.components.settings.WarpThemeImportModal.found_theme',
+                        'Found {{value0}} themes',
+                        {
+                          value0: preview.themes.length,
+                          count: preview.themes.length,
+                          defaultValue_one: 'Found {{value0}} theme'
+                        }
+                      )}
+                      {preview.sourceLabel
+                        ? t(
+                            'auto.components.settings.WarpThemeImportModal.found_in_source',
+                            ' in {{value0}}',
+                            { value0: preview.sourceLabel }
+                          )
+                        : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-foreground hover:underline"
+                      onClick={() => handleToggleAll(!allSelected)}
+                    >
+                      {allSelected
+                        ? t('auto.components.settings.WarpThemeImportModal.clear_all', 'Clear all')
+                        : t(
+                            'auto.components.settings.WarpThemeImportModal.select_all',
+                            'Select all'
+                          )}
+                    </button>
+                  </>
+                ) : null}
               </div>
 
               <div className="rounded-lg border border-border/50">
                 <ScrollArea className="h-72">
                   <div className="space-y-1 p-2">
-                    {themes.map((theme) => {
+                    {loading
+                      ? THEME_PLACES.map((width) => <ThemeRowSkeleton key={width} width={width} />)
+                      : null}
+                    {(loading ? [] : themes).map((theme) => {
                       const selected = selectedThemeIds.has(theme.id)
                       return (
                         <button
@@ -219,7 +255,7 @@ export function WarpThemeImportModal({
                 </ScrollArea>
               </div>
             </div>
-          ) : (
+          ) : preview == null ? null : (
             <div className="space-y-2 text-xs text-muted-foreground">
               <p>
                 {preview.error ??

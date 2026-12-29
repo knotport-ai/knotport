@@ -197,30 +197,27 @@ export function BotLookAroundSection({
             description={
               <>
                 {lastLookedText(state, upNext?.items.length ?? 0)}
-                {state?.error ? (
-                  <>
-                    <br />
-                    {botCodedText(state.error, state.failure, t)}
-                  </>
-                ) : null}
                 <br />
-                {t(
-                  'settings.bots.lookAround.whileRunning',
-                  'Knotport must be running on this computer.',
-                  { name: bot.name }
-                )}
+                {/* An error takes the standing note's line, so the row keeps its height. */}
+                {state?.error
+                  ? botCodedText(state.error, state.failure, t)
+                  : t(
+                      'settings.bots.lookAround.whileRunning',
+                      'Knotport must be running on this computer.',
+                      { name: bot.name }
+                    )}
               </>
             }
             control={
               <Button
                 variant="outline"
                 size="sm"
-                disabled={state?.running === true || bot.paused}
+                busy={state?.running === true}
+                busyLabel={t('settings.bots.lookAround.looking', 'Looking…')}
+                disabled={bot.paused}
                 onClick={() => void lookNow(bot)}
               >
-                {state?.running
-                  ? t('settings.bots.lookAround.looking', 'Looking…')
-                  : t('bots.upNext.lookNow', 'Look now')}
+                {t('bots.upNext.lookNow', 'Look now')}
               </Button>
             }
           />

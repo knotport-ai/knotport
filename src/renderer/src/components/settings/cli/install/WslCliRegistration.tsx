@@ -273,15 +273,17 @@ export function WslCliRegistration({
             </Button>
             <Button
               onClick={() => void (isEnabled ? handleRemove() : handleInstall())}
-              disabled={busyAction !== null || !isSupported}
+              busy={busyAction !== null}
+              busyLabel={
+                isEnabled
+                  ? t('auto.components.settings.WslCliRegistration.4598b18464', 'Removing...')
+                  : t('auto.components.settings.WslCliRegistration.4c4a9178a3', 'Registering...')
+              }
+              disabled={!isSupported}
             >
-              {busyAction === 'remove'
-                ? t('auto.components.settings.WslCliRegistration.4598b18464', 'Removing...')
-                : busyAction === 'install'
-                  ? t('auto.components.settings.WslCliRegistration.4c4a9178a3', 'Registering...')
-                  : isEnabled
-                    ? t('auto.components.settings.WslCliRegistration.f951f85196', 'Remove')
-                    : t('auto.components.settings.WslCliRegistration.290bfff3ab', 'Register')}
+              {isEnabled
+                ? t('auto.components.settings.WslCliRegistration.f951f85196', 'Remove')
+                : t('auto.components.settings.WslCliRegistration.290bfff3ab', 'Register')}
             </Button>
           </DialogFooter>
         </DialogContent>

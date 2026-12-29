@@ -1,14 +1,16 @@
-import { ArrowRight, Bot, Check, Copy, Loader2, RefreshCw, Server } from 'lucide-react'
+import { ArrowRight, Bot, Check, Copy, RefreshCw, Server } from 'lucide-react'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import type React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
+import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import { Button } from '../../../ui/button'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
-import { EphemeralVmRecipeRow } from './EphemeralVmRecipeRow'
-import { translate } from '@/i18n/i18n'
+import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
+import { EphemeralVmRecipeRow, EphemeralVmRecipeRowSkeleton } from './EphemeralVmRecipeRow'
 import { useTranslate } from '@/i18n/use-translate'
 import { EPHEMERAL_VMS_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import {
@@ -29,6 +31,10 @@ type RecipeCatalogEntry = Awaited<
 const AGENT_PROMPT =
   'Use the knotport-per-workspace-env skill to set up a per-workspace environment for this repo.'
 
+export const recipeCatalog = createAsyncCache<RecipeCatalogEntry[]>()
+/** Names only, never what they hold. */
+const credentialNames = createAsyncCache<string[]>()
+
 export function EphemeralVmsPane(): React.JSX.Element {
   const t = useTranslate()
   const openModal = useAppStore((state) => state.openModal)
@@ -37,12 +43,24 @@ export function EphemeralVmsPane(): React.JSX.Element {
   const setupRepo = pickEnvironmentSetupRepo(repos, activeRepoId)
   const [agentLaunching, setAgentLaunching] = useState(false)
   const activeSkillRuntime = useActiveProjectSkillRuntime()
-  const [catalog, setCatalog] = useState<RecipeCatalogEntry[]>([])
-  const [credentialEnvNames, setCredentialEnvNames] = useState<string[] | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const catalog = useCachedAsync(recipeCatalog, { host: 'local' }, () =>
+    window.api.ephemeralVm.listRecipeCatalog()
+  )
+  useLoadFailureToast(catalog.error, (error) =>
+    error instanceof Error
+      ? error.message
+      : t('auto.components.settings.EphemeralVmsPane.loadError', 'Could not load recipes.')
+  )
+  const { refresh } = catalog
+  const isLoading = catalog.loading || catalog.refreshing
+  // The warning is advisory; if the names can't be read the list still works without it.
+  const { data: credentialEnvNames = null } = useCachedAsync(
+    credentialNames,
+    { host: 'local' },
+    () => window.api.ephemeralVm.listCredentialEnvNames()
+  )
   const [promptCopied, setPromptCopied] = useState(false)
   const mountedRef = useMountedRef()
-  const refreshGenerationRef = useRef(0)
   const promptResetTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -63,50 +81,6 @@ export function EphemeralVmsPane(): React.JSX.Element {
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
   })
 
-  const refresh = useCallback(async (): Promise<void> => {
-    const generation = ++refreshGenerationRef.current
-    if (mountedRef.current) {
-      setIsLoading(true)
-    }
-    try {
-      const nextCatalog = await window.api.ephemeralVm.listRecipeCatalog()
-      if (mountedRef.current && generation === refreshGenerationRef.current) {
-        setCatalog(nextCatalog)
-      }
-    } catch (error) {
-      if (mountedRef.current && generation === refreshGenerationRef.current) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : translate(
-                'auto.components.settings.EphemeralVmsPane.loadError',
-                'Could not load recipes.'
-              )
-        )
-      }
-    } finally {
-      if (mountedRef.current && generation === refreshGenerationRef.current) {
-        setIsLoading(false)
-      }
-    }
-  }, [mountedRef])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  useEffect(() => {
-    // The warning is advisory; if the names can't be read the list still works without it.
-    void window.api.ephemeralVm
-      .listCredentialEnvNames()
-      .then((names) => {
-        if (mountedRef.current) {
-          setCredentialEnvNames(names)
-        }
-      })
-      .catch(() => undefined)
-  }, [mountedRef])
-
   useEffect(() => {
     if (!window.api.plugins?.onChanged) {
       return
@@ -119,6 +93,12 @@ export function EphemeralVmsPane(): React.JSX.Element {
   }, [refresh])
 
   const openWorkspaceComposerForRecipe = (repoId: string, recipeId: string): void => {
+    // The list can be from an earlier visit, and its project removed since.
+    if (!useAppStore.getState().repos.some((repo) => repo.id === repoId)) {
+      toast.error(t('settings.bots.skills.missing', 'This project is no longer in Knotport.'))
+      void refresh()
+      return
+    }
     openModal('new-workspace-composer', {
       initialRepoId: repoId,
       initialEphemeralVmRecipeId: recipeId,
@@ -167,7 +147,10 @@ export function EphemeralVmsPane(): React.JSX.Element {
       })
   }
 
-  const recipes = catalog.flatMap((entry) => entry.recipes.map((recipe) => ({ entry, recipe })))
+  const recipes = (catalog.data ?? []).flatMap((entry) =>
+    entry.recipes.map((recipe) => ({ entry, recipe }))
+  )
+  const recipePlaces = useRememberedRowCount('vm-recipes', catalog.loaded, recipes.length) ?? 0
 
   return (
     <div className="space-y-3" data-settings-section="ephemeral-vms">
@@ -223,10 +206,11 @@ export function EphemeralVmsPane(): React.JSX.Element {
           <Button
             type="button"
             size="sm"
-            disabled={!setupRepo || agentLaunching}
+            busy={agentLaunching}
+            disabled={!setupRepo}
             onClick={setUpWithAgent}
           >
-            {agentLaunching ? <Loader2 className="animate-spin" /> : <Bot />}
+            <Bot />
             {t('auto.components.settings.EphemeralVmsPane.setUpWithAgent', 'Set up with agent')}
           </Button>
           <span className="min-w-0 flex-1 text-xs text-muted-foreground">
@@ -258,17 +242,14 @@ export function EphemeralVmsPane(): React.JSX.Element {
               variant="outline"
               size="xs"
               className="shrink-0 gap-1.5"
-              aria-label={t('auto.components.settings.EphemeralVmsPane.copy', 'Copy')}
+              aria-label={
+                promptCopied
+                  ? t('auto.components.settings.EphemeralVmsPane.copied', 'Copied')
+                  : t('auto.components.settings.EphemeralVmsPane.copy', 'Copy')
+              }
               onClick={() => void copyPrompt()}
             >
-              {promptCopied ? (
-                <>
-                  <Check className="size-3" />
-                  {t('auto.components.settings.EphemeralVmsPane.copied', 'Copied')}
-                </>
-              ) : (
-                <Copy className="size-3" />
-              )}
+              {promptCopied ? <Check className="size-3" /> : <Copy className="size-3" />}
             </Button>
           </div>
         </div>
@@ -296,14 +277,23 @@ export function EphemeralVmsPane(): React.JSX.Element {
               'Refresh Cloud VM recipes'
             )}
             onClick={() => void refresh()}
-            disabled={isLoading}
+            busy={isLoading}
           >
-            {isLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+            <RefreshCw />
           </Button>
         </div>
 
         <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
-          {recipes.length === 0 ? (
+          {catalog.loading && recipePlaces > 0 ? (
+            <div className="divide-y divide-settings-divider">
+              {Array.from({ length: recipePlaces }, (_, index) => (
+                <EphemeralVmRecipeRowSkeleton key={index} />
+              ))}
+              <span role="status" className="sr-only">
+                {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
+              </span>
+            </div>
+          ) : recipes.length === 0 ? (
             <div className="px-3 py-4 text-sm text-muted-foreground">
               {isLoading
                 ? t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')

@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react'
 import { ChevronDown, Plus, Puzzle, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BotConnectorRowFrame, ConnectorStatus } from '@/components/bots/BotConnectorRow'
 import { AddBotToolDialog } from '@/components/bots/AddBotToolDialog'
@@ -265,9 +266,11 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
         {tools && tools.inherited.length > 0 ? (
           <InheritedToolsRow agent={bot.agent} tools={tools.inherited} />
         ) : null}
-        {view.status === 'error' ? (
-          <p className="px-3 py-[9px] text-xs text-muted-foreground">{view.message}</p>
-        ) : null}
+        <NoticeSlot open={view.status === 'error'}>
+          {view.status === 'error' ? (
+            <p className="px-3 py-[9px] text-xs text-muted-foreground">{view.message}</p>
+          ) : null}
+        </NoticeSlot>
         <AddToolRow onOpen={() => setAdding(true)} />
       </div>
       <AddBotToolDialog bot={bot} open={adding} onOpenChange={setAdding} />

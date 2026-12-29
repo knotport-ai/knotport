@@ -4,6 +4,7 @@ import type {
   DeveloperPermissionStatus
 } from '../../../../../shared/app-lifecycle/permissions/developer-permissions-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { SwapLabel } from '../../ui/swap-label'
 import { SettingsTextAction } from '../form-controls/SettingsTextAction'
 
 type DeveloperPermissionActionsProps = {
@@ -55,9 +56,17 @@ export function DeveloperPermissionActions({
         disabled={pending || status === 'unsupported'}
         onClick={() => onRequest(id)}
       >
-        {pending
-          ? t('auto.components.settings.DeveloperPermissionsPane.dac08ec03e', 'Working...')
-          : actionLabel}
+        <SwapLabel
+          active={pending ? 'pending' : 'idle'}
+          align="end"
+          options={{
+            pending: t(
+              'auto.components.settings.DeveloperPermissionsPane.dac08ec03e',
+              'Working...'
+            ),
+            idle: actionLabel
+          }}
+        />
       </SettingsTextAction>
       {id === 'local-network'
         ? openSettingsAction(

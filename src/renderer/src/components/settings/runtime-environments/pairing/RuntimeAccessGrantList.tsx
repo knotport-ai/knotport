@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { Button } from '../../../ui/button'
 import { cn } from '@/lib/class-names'
@@ -213,14 +212,13 @@ export function RuntimeAccessGrantList({
                       onRevoke(grant)
                     }
                   }}
-                  disabled={isRevoking}
+                  busy={isRevoking}
                   aria-label={t(
                     'auto.components.settings.RuntimeAccessGrantList.6f6d5188ed',
                     'Revoke {{value0}}',
                     { value0: grantDisplayName(grant, t, intlLocale) }
                   )}
                 >
-                  {isRevoking ? <Loader2 className="animate-spin" /> : null}
                   {t('auto.components.settings.RuntimeAccessGrantList.revoke', 'Revoke')}
                 </Button>
               </div>
