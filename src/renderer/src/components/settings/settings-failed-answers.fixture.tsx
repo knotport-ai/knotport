@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import type { UiLanguage } from '../../../../shared/i18n/ui-language'
+import { applyAddressLanguage } from '../../component-fixtures/fixture-address-language'
 import {
   getDefaultSettings,
   getDefaultVoiceSettings
@@ -93,14 +94,18 @@ export const mcpServers = withToaster(
   () => stubMcpServers()
 )
 
-// The same page with two servers from plugins, which come with the host's list.
+// The same page with two servers from plugins, which come with the host's list, in the language the
+// address may name after the fixture's own (`&language=de`).
 export const mcpPluginServers = withToaster(
   () => (
     <div className="flex flex-col gap-7">
       <McpServersPane target={LOCAL} hostName="This computer" onOpenServer={() => {}} />
     </div>
   ),
-  () => stubMcpServers({ plugins: true })
+  () => {
+    stubMcpServers({ plugins: true })
+    applyAddressLanguage()
+  }
 )
 
 export const agyAccounts = withToaster(
@@ -131,10 +136,20 @@ export const botSkills = withToaster(
   () => stubBotSkills()
 )
 
-// The same bot on a computer with three projects to choose from in Link a project.
+// The same bot on a computer with three projects to choose from in Link a project, in the language the
+// address may name after the fixture's own (`&language=de`).
 export const botSkillProjects = withToaster(
-  () => <BotSkillsSection bot={skillsBot} onChange={() => {}} />,
-  () => stubBotSkills({ everyProject: true }),
+  () => (
+    <BotSkillsSection
+      bot={skillsBot}
+      // Said in the console, so a test can tell no project was linked or let go.
+      onChange={(projects) => console.info('[fixture] linked projects', projects.join(','))}
+    />
+  ),
+  () => {
+    stubBotSkills({ everyProject: true })
+    applyAddressLanguage()
+  },
   { repos: skillRepos }
 )
 

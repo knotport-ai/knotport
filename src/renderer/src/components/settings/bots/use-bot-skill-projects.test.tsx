@@ -115,12 +115,15 @@ it('logs each failed read once as it ends, not again when a page opens over its 
   first.unmount()
 
   // Reopening reads both again; the failures shown meanwhile were logged already.
-  let answer: () => void = () => {}
+  const answers: (() => void)[] = []
   scan.mockImplementation(
-    () => new Promise((resolve) => (answer = () => resolve({ projects: [] })))
+    () => new Promise((resolve) => answers.push(() => resolve({ projects: [] })))
   )
   open()
   await act(async () => {})
   expect(logged).toHaveBeenCalledTimes(2)
-  await act(async () => answer())
+  // Both reads end, so neither is left waiting after the test.
+  expect(answers).toHaveLength(2)
+  await act(async () => answers.forEach((answer) => answer()))
+  expect(logged).toHaveBeenCalledTimes(2)
 })

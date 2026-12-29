@@ -19,6 +19,8 @@ const fixtureModuleLoaders =
         '../components/settings/settings-dialog-stability.fixture.tsx',
         '../components/settings/settings-failed-answers.fixture.tsx',
         '../components/settings/settings-press-stability.fixture.tsx',
+        '../components/settings/terminal/configuration/TerminalConfigImportModal.fixture.tsx',
+        '../components/settings/terminal/themes/TerminalThemeSections.fixture.tsx',
         '../components/ui/scroll-lanes.fixture.tsx'
       ])
     : import.meta.glob<ComponentFixtureModule>('../**/*.fixture.tsx')

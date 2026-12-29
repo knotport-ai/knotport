@@ -2,6 +2,7 @@
 // answers: a first read that fails stands where its placeholder stood, with one way to try again, and a
 // refresh that fails keeps what is on screen and says so the way that place says notices.
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { catalogWord, contentInsets, LANGUAGES, unseenWords } from './catalog-words'
 import {
   FIXTURE_THEMES,
   measureAsync,
@@ -11,6 +12,7 @@ import {
   type FixtureTheme
 } from './click-geometry'
 import { deferApi } from './deferred-api'
+import { refuseApi } from './refused-api'
 
 /** A section whose first read is refused. */
 type FirstRead = {
@@ -173,58 +175,6 @@ const FIRST_READS: Record<string, FirstRead> = {
 
 test.use({ viewport: { width: 900, height: 1400 } })
 
-/** Holds every one of these calls until `refuse` fails them all at once; later calls run for real. */
-async function refuseApi(page: Page, calls: readonly string[]) {
-  const handle = await page.evaluateHandle((wanted) => {
-    let refused = false
-    const held: ((error: Error) => void)[] = []
-    const byPath = new Map<string, Set<string> | null>()
-    for (const call of wanted) {
-      const [path, method] = call.split(':')
-      const methods = byPath.has(path) ? byPath.get(path) : new Set<string>()
-      byPath.set(path, method && methods ? methods.add(method) : null)
-    }
-    for (const [path, methods] of byPath) {
-      const keys = path.split('.')
-      const name = keys.pop() ?? ''
-      const owner = keys.reduce<object>((target, key) => Reflect.get(target, key), window.api)
-      const original: unknown = Reflect.get(owner, name)
-      if (typeof original !== 'function') {
-        throw new Error(`window.api.${path} is not a method`)
-      }
-      const holds = (args: unknown[]): boolean => {
-        const request: unknown = args[0]
-        const method =
-          typeof request === 'object' && request !== null ? Reflect.get(request, 'method') : null
-        return methods === null || methods.has(String(method))
-      }
-      Reflect.set(owner, name, (...args: unknown[]) =>
-        refused || !holds(args)
-          ? Reflect.apply(original, owner, args)
-          : new Promise((_resolve, reject) => {
-              held.push(reject)
-            })
-      )
-    }
-    return {
-      heldCalls: () => held.length,
-      refuse: () => {
-        refused = true
-        held.splice(0).forEach((reject) => reject(new Error('service busy')))
-      }
-    }
-  }, calls)
-  return {
-    untilCalled: () =>
-      expect
-        .poll(() => handle.evaluate((held) => held.heldCalls()), {
-          message: `${calls.join(', ')} is called`
-        })
-        .toBeGreaterThanOrEqual(calls.length),
-    refuse: () => handle.evaluate((held) => held.refuse())
-  }
-}
-
 const ANCHORS = { page: '[data-page]', below: '[data-below]' }
 
 function sectionPage(
@@ -364,7 +314,7 @@ const nextFrames = (page: Page) => () =>
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   )
 
-/** A Settings group's width at the app's narrowest window, where the longer sentence takes two lines. */
+/** A Settings group's width at the app's narrowest supported window, 600px wide. */
 const NARROWEST_GROUP = 252
 
 /** Opens the page with no phones paired, as wide as the fixture draws it or as narrow as the app goes. */
@@ -567,6 +517,8 @@ const MCP_HALVES = {
     calls: ['runtime.call:mcpServers.discover'],
     kept: 'Tracker',
     group: 'In your agents',
+    // The agents' servers are read on their own, so their place offers Try again itself.
+    says: MCP.failed,
     lost: 'Files'
   },
   // The list is refused: the agents' servers stay, and From plugins keeps its place beside Yours.
@@ -576,8 +528,17 @@ const MCP_HALVES = {
     calls: ['runtime.call:mcpServers.list'],
     kept: 'Files',
     group: 'From plugins',
+    // The plugins' servers come with the list, which Try again in Yours reads again.
+    says: 'Loads with your servers above',
     lost: 'Notes plugin'
   }
+}
+
+/** A group of the MCP page, found by its title. */
+function mcpGroup(page: Page, title: string): Locator {
+  return page
+    .locator('[data-page] [data-settings-group]')
+    .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
 }
 
 for (const [half, spec] of Object.entries(MCP_HALVES)) {
@@ -602,6 +563,9 @@ for (const [half, spec] of Object.entries(MCP_HALVES)) {
       await expect(section.getByText(spec.kept, { exact: true })).toBeVisible()
       await expect(section.getByText(spec.group, { exact: true })).toBeVisible()
       await expect(section.getByText(spec.lost, { exact: true })).toBeHidden()
+      // The group says what it waits on, and the failure itself is said once, where Try again is.
+      await expect(mcpGroup(page, spec.group).getByText(spec.says, { exact: true })).toBeVisible()
+      await expect(section.getByText(MCP.failed, { exact: true })).toHaveCount(1)
       const retries = section.getByRole('button', { name: MCP.retries })
       await expect(retries).toHaveCount(1)
       await expect(retries).toHaveAccessibleName('Try again')
@@ -643,6 +607,67 @@ for (const [half, spec] of Object.entries(MCP_HALVES)) {
       await expect(mcpToast(page)).toHaveCount(0)
     }
   })
+}
+
+// From plugins, held while the list is refused, says it loads with Yours in every language: read whole,
+// in the height its bars held and inside its group's frame, with nothing on the page moving, as wide as
+// the fixture draws the page and as narrow as the app draws a Settings group.
+for (const narrowest of [false, true]) {
+  for (const language of LANGUAGES) {
+    const at = narrowest ? ' at the narrowest width' : ''
+    test(`MCP's From plugins says it loads with Yours, whole and in its place, in ${language}${at}`, async ({
+      page
+    }, info) => {
+      const words = (key: string): string => catalogWord(language, key)
+      const spec = MCP_HALVES.list
+      const section = page.locator('[data-page]')
+      const toggle = page.locator('[data-open-page]')
+      // The fixture reads its language from the address, after its name.
+      const launch = async () => {
+        await openDesktop(page, `settings/${spec.fixture}&language=${language}`, 'light')
+        if (narrowest) {
+          await page.addStyleTag({ content: `[data-page] { width: ${NARROWEST_GROUP}px; }` })
+        }
+      }
+      await launch()
+      await toggle.click()
+      await expect(section.getByText(spec.lost, { exact: true })).toBeVisible()
+
+      await launch()
+      const held = await refuseApi(page, spec.calls)
+      await toggle.click()
+      await held.untilCalled()
+      const group = mcpGroup(page, words('settings.mcpServers.fromPlugins'))
+      const card = group.locator('[data-settings-group-card]')
+      if (narrowest) {
+        expect((await card.boundingBox())?.width).toBeCloseTo(NARROWEST_GROUP, 0)
+      }
+      const said = group.getByText(words('emptyState.settings.mcpPluginsLoadWithYours'), {
+        exact: true
+      })
+      const name = `light MCP list refused in ${language}${at}`
+      await measureAsync(info, name, page, ANCHORS, held.refuse, {
+        rendered: () => expect(said).toBeVisible()
+      })
+      expect(await unseenWords(said, card)).toEqual({})
+      expect(await unseenWords(said, group.locator('[inert]').first())).toEqual({})
+      // Yours' failed row keeps the card's inset on both sides, however wide its unseen bars are.
+      const failedRow = section.locator('[data-empty-state]').filter({
+        has: page.getByRole('button', { name: words('emptyState.retry') })
+      })
+      const failedCard = section.locator('[data-settings-group-card]').filter({
+        has: page.locator('[data-empty-state]').filter({
+          has: page.getByRole('button', { name: words('emptyState.retry') })
+        })
+      })
+      const insets = await contentInsets(failedRow, failedCard)
+      expect(insets.left).toBeCloseTo(0, 1)
+      expect(insets.right).toBeCloseTo(0, 1)
+      await expect(
+        section.getByText(words('emptyState.settings.mcpLoadFailed'), { exact: true })
+      ).toHaveCount(1)
+    })
+  }
 }
 
 test('a dismissed MCP notice stays dismissed when the problems check ends after it', async ({
@@ -709,6 +734,51 @@ test('an MCP read refused again on reopening, or after a change elsewhere, says 
   )
 })
 
+// The list is refused while the agents' servers answer; Try again then loses both reads. The failure
+// stays said once, in Yours with its Try again, and no toast repeats it.
+test('an MCP retry that loses both reads says the failure once, in Yours', async ({ page }) => {
+  const section = page.locator('[data-page]')
+  const logged = mcpLog(page)
+  await openDesktop(page, `settings/${MCP.fixture}`, 'light')
+  const listed = await refuseApi(page, ['runtime.call:mcpServers.list'])
+  await page.locator('[data-open-page]').click()
+  await listed.untilCalled()
+  await listed.refuse()
+  await expect(section.getByText('Files', { exact: true })).toBeVisible()
+  await expect(section.getByText(MCP.failed, { exact: true })).toHaveCount(1)
+  await expect.poll(() => logged.length).toBe(1)
+
+  const both = await refuseApi(page, [
+    'runtime.call:mcpServers.list',
+    'runtime.call:mcpServers.discover'
+  ])
+  // Every toast saying the failure from here on, even one that has gone again by the end.
+  const toasted = await page.evaluateHandle((failed) => {
+    const seen = new Set<Element>()
+    new MutationObserver(() => {
+      for (const toast of document.querySelectorAll('[data-sonner-toast]')) {
+        if (toast.textContent?.includes(failed)) {
+          seen.add(toast)
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+    return seen
+  }, MCP.failed)
+  const retry = section.getByRole('button', { name: 'Try again' })
+  await retry.click()
+  await both.untilCalled()
+  await both.refuse()
+  // Both refusals are logged, and the read has ended once Try again can be pressed again.
+  await expect.poll(() => logged.length).toBe(3)
+  await expect(retry).toBeEnabled()
+  await expect(section.getByText('Files', { exact: true })).toBeVisible()
+  await expect(section.getByText(MCP.failed, { exact: true })).toHaveCount(1)
+  // A toast would follow the read's end within a few frames; give it longer than that to show.
+  await page.waitForTimeout(500)
+  expect(await toasted.evaluate((seen) => seen.size)).toBe(0)
+  await expect(mcpToast(page)).toHaveCount(0)
+})
+
 const POPUP = { popup: '[data-slot="popover-content"]' }
 
 /** Link a project's picker, on a computer with no projects or with three. */
@@ -750,9 +820,6 @@ for (const [projects, spec] of Object.entries(PICKERS)) {
       await measureAsync(info, `picker ${projects} ${visit} refused`, page, POPUP, held.refuse, {
         rendered: () => expect(popup.getByText('Couldn’t load skills')).toBeVisible()
       })
-      // Its words are all there, not cut short beside the search field.
-      const said = popup.getByRole('status').filter({ hasText: 'Couldn’t load skills' })
-      expect(await said.evaluate((line) => line.scrollWidth <= line.clientWidth)).toBe(true)
       // Never a failure and an empty list at once, and one way to try again.
       await expect(popup.getByText('No projects yet')).toBeHidden()
       await expect(popup.getByRole('button', { name: 'Try again' })).toHaveCount(1)
@@ -763,6 +830,120 @@ for (const [projects, spec] of Object.entries(PICKERS)) {
       await expect.poll(() => logged.length).toBe(1)
     })
   }
+}
+
+const SCAN = 'runtime.call:bots.skillProjects.scan'
+
+/** Opens Link a project once, so its scan has answered, and closes it again. */
+async function scanOnce(page: Page, link: Locator): Promise<void> {
+  const popup = page.locator(POPUP.popup)
+  await link.click()
+  await expect(popup.getByRole('option', { name: /handbook/ })).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await expect(popup).toHaveCount(0)
+}
+
+// Enter and Space press Try again in either place the picker says a refused scan, and choose no project.
+for (const visit of ['first', 'later'] as const) {
+  for (const key of ['Enter', 'Space'] as const) {
+    test(`${key} on Try again reads a ${visit} refused scan again and links no project`, async ({
+      page
+    }) => {
+      const linked: string[] = []
+      page.on('console', (message) => {
+        if (message.text().startsWith('[fixture] linked projects')) {
+          linked.push(message.text())
+        }
+      })
+      const popup = page.locator(POPUP.popup)
+      const link = page.locator('[data-page]').getByText('Link a project')
+      await openDesktop(page, 'settings/settings-failed-answers:botSkillProjects', 'light')
+      await page.locator('[data-open-page]').click()
+      if (visit === 'later') {
+        await scanOnce(page, link)
+      }
+      const held = await refuseApi(page, [SCAN])
+      await link.click()
+      await held.untilCalled()
+      await held.refuse()
+      await expect(popup.getByText('Couldn’t load skills')).toBeVisible()
+      if (visit === 'later') {
+        // A search leaves one project highlighted, which Enter in the menu chooses.
+        await page.keyboard.type('handbook')
+        await expect(popup.getByRole('option')).toHaveCount(1)
+      }
+      await page.keyboard.press('Tab')
+      await expect(popup.getByRole('button', { name: 'Try again' })).toBeFocused()
+      await page.keyboard.press(key)
+      await expect.poll(held.calls).toBe(2)
+      await expect(popup.getByText('Couldn’t load skills')).toBeHidden()
+      expect(linked).toEqual([])
+    })
+  }
+}
+
+// The notice beside the search field after a later refused scan is read whole in every language, the
+// field keeps its placeholder's width, and the choices stay where they were.
+for (const language of LANGUAGES) {
+  test(`the project picker says a later refused scan in full beside a whole search field in ${language}`, async ({
+    page
+  }, info) => {
+    const words = (key: string): string => catalogWord(language, key)
+    const popup = page.locator(POPUP.popup)
+    const link = page.locator('[data-page]').getByText(words('settings.bots.skills.link'))
+    // The fixture reads its language from the address, after its name.
+    await openDesktop(
+      page,
+      `settings/settings-failed-answers:botSkillProjects&language=${language}`,
+      'light'
+    )
+    await page.locator('[data-open-page]').click()
+    await scanOnce(page, link)
+    const held = await refuseApi(page, [SCAN])
+    await link.click()
+    await held.untilCalled()
+    const anchors = { ...POPUP, choice: `${POPUP.popup} [cmdk-item]` }
+    await measureAsync(info, `picker ${language} later refused`, page, anchors, held.refuse, {
+      rendered: () =>
+        expect(popup.getByRole('status')).toHaveText(words('emptyState.settings.skillsLoadFailed'))
+    })
+    const fit = await popup.locator('[data-cmdk-input-wrapper]').evaluate((row) => {
+      const field = row.querySelector('input')
+      const said = row.querySelector('[role="status"]')
+      const again = row.querySelector('button')
+      if (!field || !said || !again) {
+        return null
+      }
+      const within = (inner: DOMRect, outer: DOMRect): boolean =>
+        inner.left >= outer.left - 0.5 &&
+        inner.right <= outer.right + 0.5 &&
+        inner.top >= outer.top - 0.5 &&
+        inner.bottom <= outer.bottom + 0.5
+      // Every line its words take, wherever they run, not only the part its box shows.
+      const words = document.createRange()
+      words.selectNodeContents(said)
+      const placeholder = document.createElement('span')
+      placeholder.style.font = getComputedStyle(field).font
+      placeholder.style.whiteSpace = 'nowrap'
+      placeholder.style.position = 'absolute'
+      placeholder.textContent = field.placeholder
+      document.body.append(placeholder)
+      const placeholderWidth = placeholder.getBoundingClientRect().width
+      placeholder.remove()
+      const shown = said.getBoundingClientRect()
+      const place = row.getBoundingClientRect()
+      return {
+        wordsShown: [...words.getClientRects()].every(
+          (line) => within(line, shown) && within(line, place)
+        ),
+        retryShown: within(again.getBoundingClientRect(), place),
+        placeholderWhole: field.getBoundingClientRect().width >= placeholderWidth - 0.5
+      }
+    })
+    expect(fit).toEqual({ wordsShown: true, retryShown: true, placeholderWhole: true })
+    await expect(popup.getByRole('button', { name: words('emptyState.retry') })).toHaveCount(1)
+    await expect(popup.getByRole('option', { name: /handbook/ })).toBeEnabled()
+  })
 }
 
 const MICROPHONE_DENIED =
