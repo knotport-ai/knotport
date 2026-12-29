@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, useState } from 'react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { NativeChatFindResult } from '../../../../../../shared/native-chat/find/native-chat-session-find'
+import { forgetMessageStarsForTest, toggleMessageStar } from '../timeline/message-stars'
+import type { TimelineTranscript } from '../timeline/timeline-drum-host'
+import { fakeTimelineFrames, type TimelineFrames } from '../timeline/timeline-frames.test-fixture'
+import type { TimelineItem } from '../timeline/timeline-item'
+import { TimelineDrum } from '../timeline/TimelineDrum'
+import { TimelineLinkProvider } from '../timeline/TimelineLinkProvider'
 import { NativeChatFindBar } from './NativeChatFindBar'
 import { NativeChatHostFindContext, type NativeChatHostFind } from './native-chat-host-find'
 
@@ -191,3 +198,153 @@ it.each(['failed', 'incomplete'])(
     expect(screen.getByText(/^(\d of )?8( found)?$/)).toBeTruthy()
   }
 )
+
+describe('with the timeline drum', () => {
+  const CHAT = 'chat-under-test'
+  const PANE = 600
+  const ROW = 100
+  let frames: TimelineFrames
+
+  /** One message a letter: `h` a person's, `b` a bot's reply. */
+  const chatOf = (pattern: string): TimelineItem[] =>
+    [...pattern].map((kind, index) => ({
+      id: `m${index}`,
+      rowId: `m${index}`,
+      slotIndex: index,
+      senderKey: kind === 'h' ? 'you' : 'agent',
+      senderName: kind === 'h' ? 'You' : 'Reviewer',
+      timestamp: null,
+      text: `Message ${index}`,
+      humanRequest: kind === 'h'
+    }))
+
+  function TimelineChat({
+    items,
+    transcript
+  }: {
+    items: readonly TimelineItem[]
+    transcript: TimelineTranscript
+  }) {
+    const [isOpen, setOpen] = useState(false)
+    const [query, setQuery] = useState('')
+    const rootRef = useRef<HTMLDivElement>(null)
+    const barRef = useRef<HTMLDivElement>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
+    const find = {
+      isOpen,
+      query,
+      setQuery,
+      rootRef,
+      barRef,
+      inputRef,
+      close: () => setOpen(false),
+      open: () => setOpen(true),
+      onKeyDownCapture: noop,
+      takeOpenFocus: () => false,
+      isOpenedHere: () => true,
+      revealMatch: noop,
+      revealRow: noop
+    }
+    return (
+      <TooltipProvider>
+        <TimelineLinkProvider find={find} chatKey={CHAT}>
+          <div ref={rootRef}>
+            <TimelineDrum items={items} transcript={transcript} avatars={new Map()} />
+            {isOpen ? <NativeChatFindBar isVisible find={find} /> : null}
+          </div>
+        </TimelineLinkProvider>
+      </TooltipProvider>
+    )
+  }
+
+  function mount(pattern: string): HTMLElement {
+    const height = pattern.length * ROW
+    const scroller = document.createElement('div')
+    let top = height - PANE
+    Object.defineProperties(scroller, {
+      clientHeight: { value: PANE },
+      scrollHeight: { value: height },
+      scrollTop: {
+        get: () => top,
+        set: (next: number) => {
+          top = Math.min(height - PANE, Math.max(0, next))
+          scroller.dispatchEvent(new Event('scroll'))
+        }
+      }
+    })
+    const transcript: TimelineTranscript = {
+      scroller: () => scroller,
+      rowStarts: (items) => items.map(({ slotIndex }) => (slotIndex ?? 0) * ROW),
+      scrollBy: (delta) => {
+        scroller.scrollTop += delta
+      },
+      land: noop,
+      flash: noop
+    }
+    render(<TimelineChat items={chatOf(pattern)} transcript={transcript} />)
+    frames.settle()
+    return scroller
+  }
+
+  const press = (name: string): void => {
+    fireEvent.click(screen.getByRole('button', { name }))
+    frames.settle()
+  }
+  const reading = (): string | null =>
+    screen.getByRole('slider', { name: 'Chat timeline' }).getAttribute('aria-valuetext')
+
+  beforeEach(() => {
+    localStorage.clear()
+    forgetMessageStarsForTest()
+    frames = fakeTimelineFrames()
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(PANE)
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it.each(['Close', 'All'])('finds a starred reply, then shows requests again on %s', (clear) => {
+    toggleMessageStar(CHAT, 'm4')
+    toggleMessageStar(CHAT, 'm16')
+    const scroller = mount('hbb'.repeat(10))
+    expect(reading()).toBe('Message 10 of 10, You: Message 27')
+
+    press('Search and filter')
+    // Open but blank, it still shows requests.
+    expect(reading()).toBe('Message 10 of 10, You: Message 27')
+    press('Starred')
+    expect(screen.getByText('2 found')).toBeTruthy()
+    press('Previous match')
+    expect(screen.getByText('2 of 2')).toBeTruthy()
+    press('Previous match')
+    expect(screen.getByText('1 of 2')).toBeTruthy()
+    expect(reading()).toBe('Message 5 of 30, Reviewer: Message 4')
+    const landed = scroller.scrollTop
+
+    press(clear)
+    expect(reading()).toBe('Message 2 of 10, You: Message 3')
+    expect(scroller.scrollTop).toBe(landed)
+  })
+
+  it.each([
+    { requests: 0, pattern: 'bbbb' },
+    { requests: 1, pattern: 'hbbb' },
+    { requests: 2, pattern: 'hbhb' }
+  ])('opens on Starred in a chat with $requests requests', ({ pattern }) => {
+    toggleMessageStar(CHAT, 'm3')
+    mount(pattern)
+    expect(screen.queryByRole('slider')).toBeNull()
+
+    press('Search and filter')
+    press('Starred')
+    press('Previous match')
+    expect(screen.getByText('1 of 1')).toBeTruthy()
+    expect(reading()).toBe('Message 4 of 4, Reviewer: Message 3')
+
+    press('Close')
+    expect(screen.queryByRole('slider')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Search and filter' })).toBeTruthy()
+  })
+})

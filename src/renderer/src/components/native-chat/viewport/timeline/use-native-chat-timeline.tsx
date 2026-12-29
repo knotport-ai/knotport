@@ -17,6 +17,7 @@ import type { NativeChatJumpItem } from '../navigation/use-native-chat-history-j
 import {
   AGENT_SENDER_KEY,
   nativeChatTimelineItems,
+  nativeChatTimelineJumpItems,
   withUnloadedTimeline,
   YOU_SENDER_KEY,
   type NativeChatTimelineOutlineEntry
@@ -126,10 +127,10 @@ export function useNativeChatTimeline({
   const drumRef = useRef<TimelineDrumRef | null>(null)
   const jumps = useMemo(
     () => ({
-      items: items.map(({ rowId, slotIndex }) => ({ id: rowId, slotIndex })),
+      items: nativeChatTimelineJumpItems(items, saved),
       onActivate: (id: string) => drumRef.current?.landed(id)
     }),
-    [items]
+    [items, saved]
   )
   const fits = useTimelineFit(scrollRef) && shown
   return { items, avatars, fits, drumRef, jumps }

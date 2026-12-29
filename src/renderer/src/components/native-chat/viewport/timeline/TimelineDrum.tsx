@@ -7,6 +7,7 @@ import {
   useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -31,7 +32,7 @@ import {
 } from './timeline-drum-geometry'
 import type { TimelineTranscript } from './timeline-drum-host'
 import { TimelineDrumWake } from './timeline-drum-wake'
-import type { TimelineItem } from './timeline-item'
+import { timelineSearchAsks, type TimelineItem, type TimelineScope } from './timeline-item'
 import { TimelineLinkContext, useTimelineHits, useTimelineLinkState } from './timeline-link'
 import {
   timelineDrumHandlers,
@@ -49,7 +50,7 @@ const ZONE_RIGHT_PX = 12
 const ZONE_WIDTH_PX = 40
 const CAP_PX = 28
 const COUNT_HEIGHT_PX = 16
-/** Fewer messages than this need no map. */
+/** Fewer messages than this need no map, and fewer requests no ticks. */
 export const TIMELINE_MIN_ITEMS = 3
 
 const POOL = Array.from({ length: DRUM_POOL_SIZE }, (_, slot) => slot)
@@ -62,6 +63,7 @@ export type TimelineDrumRef = {
 
 export type TimelineDrumProps = {
   ref?: Ref<TimelineDrumRef>
+  /** Every message the chat draws; the drum picks what gets a tick. */
   items: readonly TimelineItem[]
   transcript: TimelineTranscript
   avatars: ReadonlyMap<string, ReactNode>
@@ -69,18 +71,41 @@ export type TimelineDrumProps = {
   pendingId?: string | null
 }
 
-/** The chat's timeline: one tick a message on a rolling drum, the same in every kind of chat. */
-export function TimelineDrum(props: TimelineDrumProps): React.JSX.Element | null {
-  return props.items.length < TIMELINE_MIN_ITEMS ? null : <Drum {...props} />
+/** The chat's timeline: one tick for each thing people asked on a rolling drum, the same in every kind
+ *  of chat. A search brings in every other message, so it can go to any of them, until it is cleared. */
+export function TimelineDrum({ items, ...rest }: TimelineDrumProps): React.JSX.Element | null {
+  const { search } = useTimelineLinkState()
+  const requests = useMemo(() => items.filter((item) => item.humanRequest === true), [items])
+  if (items.length < TIMELINE_MIN_ITEMS) {
+    return null
+  }
+  const searching = timelineSearchAsks(search)
+  // Its search button stays without them: stars, files and decisions are on replies too.
+  const ticksHidden = !searching && requests.length < TIMELINE_MIN_ITEMS
+  const all = searching || ticksHidden
+  return (
+    <Drum
+      {...rest}
+      items={all ? items : requests}
+      scope={all ? 'all' : 'requests'}
+      ticksHidden={ticksHidden}
+    />
+  )
 }
 
 function Drum({
   ref,
   items,
+  scope,
+  ticksHidden,
   transcript,
   avatars,
   pendingId = null
-}: TimelineDrumProps): React.JSX.Element {
+}: TimelineDrumProps & {
+  scope: TimelineScope
+  /** Leaves only the search button. */
+  ticksHidden: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const link = useContext(TimelineLinkContext)
   const shortcut = useOptionalShortcutLabel('chat.find')
@@ -197,11 +222,16 @@ function Drum({
   }, [])
 
   useLayoutEffect(() => {
-    controllerRef.current?.setItems(items)
-  }, [items])
+    controllerRef.current?.setItems(items, scope)
+  }, [items, scope])
   useLayoutEffect(() => {
     controllerRef.current?.setHits(hits)
   }, [hits])
+  useLayoutEffect(() => {
+    if (ticksHidden) {
+      controllerRef.current?.letGo()
+    }
+  }, [ticksHidden])
   useEffect(() => {
     if (pendingId === null) {
       controllerRef.current?.pagingEnded()
@@ -269,6 +299,7 @@ function Drum({
       className={cn('pointer-events-none absolute inset-0 z-10', !shown && 'invisible')}
     >
       <div
+        hidden={ticksHidden}
         className="absolute top-1/2 h-0 w-0"
         style={{ right: AXIS_PX }}
         data-pending={pendingId === null ? undefined : ''}
@@ -342,6 +373,7 @@ function Drum({
       />
       <div
         ref={sliderRef}
+        hidden={ticksHidden}
         role="slider"
         tabIndex={0}
         aria-label={t('components.native-chat.timeline.label', 'Chat timeline')}

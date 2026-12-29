@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // People 1:1 and Group transcripts carry the same timeline drum at their right edge.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -18,13 +18,17 @@ import {
 } from '../../../../shared/conversations/chat-view'
 import type { DelegationView } from '../../../../shared/conversations/delegation-wire'
 import { AccountIdSchema } from '../../../../shared/conversations/people'
+import type { TimelineFilter } from '../native-chat/viewport/timeline/timeline-item'
 import {
   fakeTimelineFrames,
   type TimelineFrames
 } from '../native-chat/viewport/timeline/timeline-frames.test-fixture'
+import { TimelineLink, TimelineLinkContext } from '../native-chat/viewport/timeline/timeline-link'
 import { UnifiedGroupTranscript } from '../bots/UnifiedGroupTranscript'
+import { conversationTimelineItems } from '../conversations/timeline/conversation-timeline-items'
 import type { ConversationDelegationsState } from '../conversations/use-conversation-delegations'
 import { ContactChatTranscriptBody } from './ContactChatTranscriptBody'
+import { discussionView } from './delegations/discussion-test-data'
 
 const ME = AccountIdSchema.parse('acct_11111111111111111111111111111111')
 const PEER = fixtureContacts(1)[0]!
@@ -273,6 +277,28 @@ function previewFromEnd(steps: number): string {
 
 const flashed = (): Element | null => document.querySelector('[data-timeline-flash]')
 
+let link = new TimelineLink()
+
+function renderChat(chat: React.JSX.Element): void {
+  link = new TimelineLink()
+  render(
+    <TooltipProvider>
+      <TimelineLinkContext
+        value={{ link, chatKey: null, searchOpen: false, closeSearch: () => {} }}
+      >
+        {chat}
+      </TimelineLinkContext>
+    </TooltipProvider>
+  )
+  frames.settle()
+}
+
+/** What the search popover asks for; `all` with no words is a search that is cleared. */
+function search(filter: TimelineFilter): void {
+  act(() => link.update({ search: { filter, query: '' } }))
+  frames.settle()
+}
+
 const CHATS = [
   { name: 'People 1:1 chat', Chat: PeopleChat, scroller: '[data-native-chat-scroll]' },
   { name: 'Group chat', Chat: GroupChat, scroller: '[data-group-chat-scroll]' }
@@ -280,25 +306,32 @@ const CHATS = [
 
 describe.each(CHATS)('$name timeline', ({ Chat, scroller }) => {
   function mount(messages: readonly MessageView[] = MESSAGES): HTMLElement {
-    render(
-      <TooltipProvider>
-        <Chat messages={messages} />
-      </TooltipProvider>
-    )
-    frames.settle()
+    renderChat(<Chat messages={messages} />)
     return document.querySelector<HTMLElement>(scroller)!
   }
 
-  it('counts every message people see, beside the scroller and clear of its text', () => {
+  it('counts what people sent, beside the scroller and clear of its text', () => {
     const box = mount()
-    // The unnamed blank gets no tick; the bot's reply gets its own.
-    expect(total()).toBe('5')
+    // Neither the unnamed blank nor the bot's reply gets a tick.
+    expect(total()).toBe('4')
     expect(box.contains(slider())).toBe(false)
     expect(box.firstElementChild?.className).toMatch(/\bpx-11\b/)
   })
 
-  it('previews the sender with their text, bot replies, and names for media', () => {
+  it('previews the sender with their text, and names for media', () => {
     mount()
+    expect([3, 2, 1, 0].map(previewFromEnd)).toEqual([
+      `${PEER.name}: Can you check the rollout?`,
+      'You: @Reviewer is the build green?',
+      `${PEER.name}: Voice message`,
+      `${PEER.name}: rollout-plan.pdf`
+    ])
+  })
+
+  it("reaches bot replies too while a search is on, then only people's messages again", () => {
+    mount()
+    search('files')
+    expect(total()).toBe('5')
     expect([4, 3, 2, 1, 0].map(previewFromEnd)).toEqual([
       `${PEER.name}: Can you check the rollout?`,
       'You: @Reviewer is the build green?',
@@ -306,11 +339,13 @@ describe.each(CHATS)('$name timeline', ({ Chat, scroller }) => {
       `${PEER.name}: Voice message`,
       `${PEER.name}: rollout-plan.pdf`
     ])
+    search('all')
+    expect(total()).toBe('4')
   })
 
   it('goes to the exact message and tints its row', () => {
     const box = mount()
-    previewFromEnd(3)
+    previewFromEnd(2)
     const row = document.querySelector(`[data-native-chat-message-id="${MESSAGES[1]!.clientId}"]`)
     expect(flashed()).toBe(row)
     // The row rests on the reading line, level with the bar.
@@ -370,40 +405,129 @@ describe('People 1:1 chat delegations', () => {
     updatedAt: origin.createdAt,
     settledAt: origin.createdAt
   }
-  const mount = (delegations: readonly DelegationView[]): void => {
-    render(
-      <TooltipProvider>
-        <PeopleChat messages={[...MESSAGES, origin]} delegations={delegations} />
-      </TooltipProvider>
-    )
-    frames.settle()
-  }
+  const mount = (delegations: readonly DelegationView[]): void =>
+    renderChat(<PeopleChat messages={[...MESSAGES, origin]} delegations={delegations} />)
 
-  it('jumps to the delegation card and previews its subject', () => {
+  it('jumps to the delegation card and previews its subject once a search shows it', () => {
     mount([delegation])
+    expect(total()).toBe('4')
+    search('decisions')
     expect(previewFromEnd(0)).toBe(`${PEER.name}: Verify release artifacts`)
     expect(flashed()?.getAttribute('data-timeline-anchor')).toBe(origin.clientId)
   })
 
+  it('gives no stop of its own to a card a person worded, before a search', () => {
+    const worded = { ...origin, body: 'Please verify the release' }
+    renderChat(<PeopleChat messages={[...MESSAGES, worded]} delegations={[delegation]} />)
+    expect(total()).toBe('4')
+    search('decisions')
+    expect(total()).toBe('6')
+    expect(previewFromEnd(0)).toBe(`${PEER.name}: Verify release artifacts`)
+  })
+
   it('gives a delegation a bot opened its own stop instead of reading it as a reply', () => {
-    render(
-      <TooltipProvider>
-        <PeopleChat
-          messages={[
-            ...MESSAGES,
-            { ...origin, senderKind: 'bot', senderBotId: BOT_ID, body: 'Handing this over' }
-          ]}
-          delegations={[{ ...delegation, fromKind: 'bot', fromAccountId: ME, fromBotId: BOT_ID }]}
-        />
-      </TooltipProvider>
+    renderChat(
+      <PeopleChat
+        messages={[
+          ...MESSAGES,
+          { ...origin, senderKind: 'bot', senderBotId: BOT_ID, body: 'Handing this over' }
+        ]}
+        delegations={[{ ...delegation, fromKind: 'bot', fromAccountId: ME, fromBotId: BOT_ID }]}
+      />
     )
-    frames.settle()
+    // Its bot asked for it, no person, so only a search shows it.
+    expect(total()).toBe('4')
+    search('decisions')
     expect(total()).toBe('6')
     expect(previewFromEnd(0)).toBe('Reviewer: Verify release artifacts')
   })
 
   it('gives no stop to a delegation that has no card to show', () => {
     mount([])
-    expect(total()).toBe('5')
+    expect(total()).toBe('4')
+  })
+
+  const read = (
+    messages: readonly MessageView[],
+    delegations: readonly DelegationView[] = NO_DELEGATIONS
+  ): (boolean | undefined)[] =>
+    conversationTimelineItems({
+      roster: GROUP,
+      accountId: ME,
+      messages,
+      delegations,
+      attachmentText: () => ''
+    }).map(({ humanRequest }) => humanRequest)
+
+  it('takes a message for a request only when a person is known to have sent it', () => {
+    expect(
+      read([
+        message(1),
+        message(2, { senderKind: 'bot', senderBotId: BOT_ID }),
+        message(3, { kind: 'bot_reply' }),
+        message(4, { senderBotId: BOT_ID }),
+        message(5, { senderKind: undefined }),
+        message(6, { senderBotId: null })
+      ])
+    ).toEqual([true, false, false, false, false, true])
+    expect(
+      read([
+        message(1, { kind: 'event' }),
+        message(2, { kind: 'bot_invite_request' }),
+        message(3, { senderKind: 'system' }),
+        message(4, { deletedAt: '2026-12-08T18:10:00Z' })
+      ])
+    ).toEqual([])
+  })
+
+  it('takes no card for a request, whoever opened it', () => {
+    const botCard: DelegationView = {
+      ...delegation,
+      fromKind: 'bot',
+      fromAccountId: ME,
+      fromBotId: BOT_ID
+    }
+    const discussion: DelegationView = { ...botCard, discussion: discussionView() }
+    const words = { ...origin, body: '@Reviewer talk it over' }
+    const byBot = { ...words, senderKind: 'bot' as const, senderBotId: BOT_ID }
+    for (const [opener, card] of [
+      [words, discussion],
+      [byBot, discussion],
+      [origin, discussion],
+      [origin, delegation],
+      [origin, botCard],
+      [byBot, botCard]
+    ] as const) {
+      expect(read([opener], [card])).toEqual([undefined])
+    }
+  })
+
+  it("keeps a person's words that a group draws as their message, not as a card", () => {
+    const words = { ...origin, body: 'Please verify the release' }
+    const items = (delegationsAreCards: boolean) =>
+      conversationTimelineItems({
+        roster: GROUP,
+        accountId: ME,
+        messages: [words],
+        delegations: [delegation],
+        delegationsAreCards,
+        attachmentText: () => ''
+      }).map(({ text, humanRequest }) => [text, humanRequest])
+    expect(items(false)).toEqual([['Please verify the release', true]])
+    // A 1:1 chat draws the same message as its delegation's card.
+    expect(items(true)).toEqual([['Verify release artifacts', undefined]])
+  })
+
+  it('leaves the request that a discussion answers its tick beside the card', () => {
+    const ask = message(12, { body: '@Reviewer @Writer agree on a date' })
+    const opened = { ...origin, senderKind: 'bot' as const, senderBotId: BOT_ID, body: 'A date' }
+    const discussion: DelegationView = {
+      ...delegation,
+      fromKind: 'bot',
+      fromAccountId: ME,
+      fromBotId: BOT_ID,
+      discussion: discussionView()
+    }
+    expect(read([ask, opened], [discussion])).toEqual([true, undefined])
   })
 })

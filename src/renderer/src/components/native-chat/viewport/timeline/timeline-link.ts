@@ -1,7 +1,7 @@
 // Joins a chat's drum with its search popover: they mount in different places over one transcript.
 import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 import { useMessageStars } from './message-stars'
-import { timelineHits, type TimelineFilter, type TimelineItem } from './timeline-item'
+import { timelineHits, type TimelineItem, type TimelineSearch } from './timeline-item'
 
 /** What the drum offers the popover while it is on screen. */
 export type TimelineDrumHandle = {
@@ -13,8 +13,6 @@ export type TimelineDrumHandle = {
   /** Rests the bar on the message Find just brought into view. */
   settleOn: (rowId: string | null) => void
 }
-
-export type TimelineSearch = { filter: TimelineFilter; query: string }
 
 export type TimelineLinkState = {
   drum: TimelineDrumHandle | null

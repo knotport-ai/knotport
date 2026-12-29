@@ -3,6 +3,9 @@
 // newest), so every message is reachable and the row being read sits level with the bar.
 import { clamp } from './timeline-drum-geometry'
 
+/** What a chat keeps above its first row: its inset, and the button that loads older messages. */
+const FIRST_ROW_ROOM_PX = 96
+
 export type TimelineScrollBox = { scrollTop: number; scrollHeight: number; clientHeight: number }
 
 /** Row starts in scroll coordinates, oldest first, never decreasing. Unloaded history reads as -1;
@@ -30,7 +33,9 @@ export function timelineOffsets(
       previous = next
     }
   }
-  if (unloaded < offsets.length) {
+  // The first row reads from the top of the chat. A drum of requests alone can start further down,
+  // below replies to one that is not loaded.
+  if (unloaded < offsets.length && (starts[unloaded] ?? 0) <= FIRST_ROW_ROOM_PX) {
     offsets[unloaded] = 0
   }
   return offsets

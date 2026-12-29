@@ -65,6 +65,7 @@ export function useContactChatTimelineItems({
       accountId,
       messages: shownMessages,
       delegations: shownDelegations,
+      delegationsAreCards: true,
       localBots: ownBots,
       attachmentText: (message) => captionlessAttachmentText(message, t)
     })

@@ -12,9 +12,10 @@ import {
   DRUM_REST_BAR_WIDTH_PX,
   drumBar
 } from './timeline-drum-geometry'
+import { forgetMessageStarsForTest, toggleMessageStar } from './message-stars'
 import type { TimelineTranscript } from './timeline-drum-host'
 import { fakeTimelineFrames, type TimelineFrames } from './timeline-frames.test-fixture'
-import type { TimelineItem } from './timeline-item'
+import type { TimelineFilter, TimelineItem } from './timeline-item'
 import { TimelineDrum } from './TimelineDrum'
 import { TIMELINE_DRUM_REST_DELAY_MS } from './timeline-drum-wake'
 import { TimelineLink, TimelineLinkContext } from './timeline-link'
@@ -33,9 +34,19 @@ function itemsOf(count: number, from = 0): TimelineItem[] {
       senderKey: 'you',
       senderName: 'You',
       timestamp: null,
-      text: `Message ${index}`
+      text: `Message ${index}`,
+      humanRequest: true
     }
   })
+}
+
+/** One message a letter: `h` a person's, `b` a bot's reply. */
+function chatOf(pattern: string): TimelineItem[] {
+  return itemsOf(pattern.length).map((item, index) =>
+    pattern[index] === 'h'
+      ? item
+      : { ...item, senderKey: 'bot', senderName: 'Reviewer', humanRequest: false }
+  )
 }
 
 /** A transcript of ROW-tall messages in a PANE-tall scroller. */
@@ -58,7 +69,8 @@ function fakeTranscript(count: number) {
   const flash = vi.fn<TimelineTranscript['flash']>()
   const transcript: TimelineTranscript = {
     scroller: () => scroller,
-    rowStarts: (items) => items.map((_, index) => index * ROW),
+    rowStarts: (items) =>
+      items.map(({ slotIndex }) => (slotIndex === null ? null : slotIndex * ROW)),
     scrollBy: (delta) => {
       scroller.scrollTop += delta
     },
@@ -285,6 +297,217 @@ describe('TimelineDrum', () => {
     expect(hits).toHaveLength(1)
     expect(document.querySelectorAll('[data-timeline-tick][data-tone="miss"]')).toHaveLength(19)
     expect(link.read().drum?.items).toBe(items)
+  })
+})
+
+const CHAT = 'chat-under-test'
+const searchButton = (): HTMLElement => screen.getByRole('button', { name: 'Search and filter' })
+const total = (): string | null | undefined =>
+  document.querySelector('[data-timeline-total]')?.textContent
+/** The message the drum says is being read. */
+const readingText = (): string => slider().getAttribute('aria-valuetext') ?? ''
+
+/** A chat of these messages, its reader at the end, with its Find in chat driven by hand. */
+function mountChat(pattern: string) {
+  const chat = fakeTranscript(pattern.length)
+  const link = new TimelineLink()
+  const ui = (items: readonly TimelineItem[]) => (
+    <TooltipProvider>
+      <TimelineLinkContext
+        value={{
+          link,
+          chatKey: CHAT,
+          searchOpen: false,
+          openSearch: vi.fn(),
+          closeSearch: vi.fn()
+        }}
+      >
+        <TimelineDrum items={items} transcript={chat.transcript} avatars={NO_AVATARS} />
+      </TimelineLinkContext>
+    </TooltipProvider>
+  )
+  const view = render(ui(chatOf(pattern)))
+  frames.settle()
+  return {
+    ...chat,
+    link,
+    setItems: (items: readonly TimelineItem[]) => view.rerender(ui(items)),
+    search: (filter: TimelineFilter, query = '') =>
+      act(() => link.update({ search: { filter, query } })),
+    clear: () => act(() => link.update({ search: { filter: 'all', query: '' } }))
+  }
+}
+
+describe('TimelineDrum among replies', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    forgetMessageStarsForTest()
+  })
+
+  it('ticks, counts, previews and steps through only what people asked', () => {
+    const { scroller, link } = mountChat('hbb'.repeat(10))
+    // The tenth is the reader's own, under the bar.
+    expect(drawnTicks()).toHaveLength(9)
+    expect(total()).toBe('10')
+    expect(slider().getAttribute('aria-valuemax')).toBe('10')
+    expect(readingText()).toBe('Message 10 of 10, You: Message 27')
+    expect(link.read().drum?.items.map(({ id }) => id)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `m${index * 3}`)
+    )
+
+    fireEvent.keyDown(slider(), { key: 'ArrowUp' })
+    frames.settle()
+    expect(readingText()).toBe('Message 9 of 10, You: Message 24')
+    expect(preview().textContent).toContain('Message 24')
+    // Its row is on the reading line: as far down the pane as the reader is down the chat.
+    expect(scroller.scrollTop).toBeCloseTo((2400 * (3000 - PANE)) / 3000, 0)
+
+    // Every place under the pointer is a request's, whatever replies lie between.
+    const seen = new Set<string>()
+    for (let y = -160; y <= 160; y += 4) {
+      pointer('Move', y)
+      frames.settle()
+      seen.add(preview().querySelector('p')!.textContent ?? '')
+    }
+    expect(seen.size).toBe(10)
+    expect([...seen].every((text) => Number(text.replace('Message ', '')) % 3 === 0)).toBe(true)
+  })
+
+  it('stays on a request while the reader is in the replies to it', () => {
+    const { scroller } = mountChat('hbbbbbbbbb'.repeat(4))
+    scroller.scrollTop = 1500
+    frames.settle()
+    expect(readingText()).toBe('Message 2 of 4, You: Message 10')
+  })
+
+  it('brings every message in while a search asks for something, and only then', () => {
+    const { link, search, clear } = mountChat('hbb'.repeat(10))
+    // An open but blank search asks for nothing.
+    search('all', '   ')
+    expect(total()).toBe('10')
+
+    search('all', 'message 28')
+    frames.settle()
+    expect(total()).toBe('30')
+    expect(link.read().drum?.items).toHaveLength(30)
+    expect(drawnTicks().filter(({ dataset }) => dataset.tone === 'hit')).toHaveLength(1)
+
+    clear()
+    frames.settle()
+    expect(total()).toBe('10')
+    expect(link.read().drum?.items).toHaveLength(10)
+    expect(drawnTicks().every(({ dataset }) => dataset.tone === 'plain')).toBe(true)
+  })
+
+  it.each([
+    { name: 'after it lands', settle: true },
+    { name: 'while still on its way', settle: false }
+  ])('goes to a starred reply, and back to its request when Find closes $name', ({ settle }) => {
+    toggleMessageStar(CHAT, 'm13')
+    const { scroller, link, search, clear, flash } = mountChat('hbb'.repeat(10))
+    search('starred')
+    frames.settle()
+    expect(link.read().drum?.items[13]?.id).toBe('m13')
+    act(() => link.read().drum?.jumpTo(13))
+    frames.step()
+    if (settle) {
+      frames.settle()
+    }
+    expect(readingText()).toBe('Message 14 of 30, Reviewer: Message 13')
+
+    clear()
+    frames.settle()
+    // The chat rests on the reply either way; the drum on the request it answers.
+    expect(scroller.scrollTop).toBeCloseTo((1300 * (3000 - PANE)) / 3000, 0)
+    expect(flash).toHaveBeenCalledTimes(1)
+    expect(flash.mock.calls[0]![0].id).toBe('m13')
+    expect(total()).toBe('10')
+    expect(readingText()).toBe('Message 5 of 10, You: Message 12')
+    expect(document.querySelector('[data-timeline-position]')?.textContent).toBe('5')
+
+    fireEvent.keyDown(slider(), { key: 'ArrowDown' })
+    frames.settle()
+    expect(readingText()).toBe('Message 6 of 10, You: Message 15')
+  })
+
+  it('lands a drag where it is when its ticks change under it', () => {
+    const { scroller, search } = mountChat('hbb'.repeat(10))
+    pointer('Down', 60)
+    pointer('Move', 20)
+    frames.settle()
+    const dragged = preview().querySelector('p')!.textContent
+    search('all', 'message')
+    frames.settle()
+    expect(readingText()).toContain(dragged)
+    const landed = scroller.scrollTop
+    // The button coming up later has nothing left to let go of.
+    pointer('Up', 20)
+    frames.settle()
+    expect(scroller.scrollTop).toBe(landed)
+    expect(readingText()).toContain(dragged)
+  })
+
+  it.each([
+    { requests: 0, pattern: 'bbbbb' },
+    { requests: 1, pattern: 'hbbbb' },
+    { requests: 2, pattern: 'hbbhb' }
+  ])('keeps its search button without ticks for $requests requests', ({ pattern }) => {
+    const { link, search, clear } = mountChat(pattern)
+    const ticks = (): HTMLElement =>
+      document
+        .querySelector<HTMLElement>('[data-timeline-tick]')!
+        .closest<HTMLElement>('[style*="right"]')!
+    const expectOnlyButton = (): void => {
+      expect(screen.queryByRole('slider')).toBeNull()
+      expect(ticks().hidden).toBe(true)
+      expect(preview().style.visibility).not.toBe('visible')
+      expect(searchButton().hidden).toBe(false)
+      expect(link.read().drum?.cap).toBe(searchButton())
+    }
+    expectOnlyButton()
+
+    search('starred')
+    frames.settle()
+    expect(ticks().hidden).toBe(false)
+    expect(slider().getAttribute('aria-valuemax')).toBe('5')
+    expect(total()).toBe('5')
+
+    // With the pointer still on the drum, its preview goes with the ticks.
+    pointer('Move', 0)
+    frames.settle()
+    expect(preview().style.visibility).toBe('visible')
+    clear()
+    frames.settle()
+    expectOnlyButton()
+  })
+
+  it('finishes a jump to a starred reply though its ticks go away', () => {
+    toggleMessageStar(CHAT, 'm4')
+    const { scroller, link, search, clear } = mountChat(`hbbbb${'b'.repeat(15)}`)
+    search('starred')
+    frames.settle()
+    act(() => link.read().drum?.jumpTo(4))
+    frames.step()
+    clear()
+    frames.settle()
+    expect(scroller.scrollTop).toBeCloseTo((400 * (2000 - PANE)) / 2000, 0)
+  })
+
+  it('draws its ticks from the third request on', () => {
+    const { setItems } = mountChat('hbhb')
+    expect(screen.queryByRole('slider')).toBeNull()
+    setItems(chatOf('hbhbh'))
+    frames.settle()
+    expect(total()).toBe('3')
+    expect(readingText()).toBe('Message 3 of 3, You: Message 4')
+  })
+
+  it('goes to a first request that replies stand above', () => {
+    const { scroller } = mountChat(`${'b'.repeat(12)}hbbhbbhbb`)
+    fireEvent.keyDown(slider(), { key: 'Home' })
+    frames.settle()
+    expect(readingText()).toBe('Message 1 of 3, You: Message 12')
+    expect(scroller.scrollTop).toBeCloseTo((1200 * (2100 - PANE)) / 2100, 0)
   })
 })
 

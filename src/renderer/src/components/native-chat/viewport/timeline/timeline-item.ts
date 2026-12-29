@@ -18,10 +18,23 @@ export type TimelineItem = {
   readSearchText?: () => string
   hasFile?: boolean
   decision?: TimelineDecision | null
+  /** A person asked this. Only these get a tick until a search reaches for every message; one whose
+   *  writer is not known for certain gets none. */
+  humanRequest?: boolean
 }
+
+/** What a drum's items are: what people asked, or every message there is. */
+export type TimelineScope = 'requests' | 'all'
 
 export const TIMELINE_FILTERS = ['all', 'files', 'decisions', 'starred'] as const
 export type TimelineFilter = (typeof TIMELINE_FILTERS)[number]
+
+export type TimelineSearch = { filter: TimelineFilter; query: string }
+
+/** Whether a search asks for anything; an open one that is still blank does not. */
+export function timelineSearchAsks({ filter, query }: TimelineSearch): boolean {
+  return filter !== 'all' || nativeChatFindQuery(query) !== ''
+}
 
 const searchable = new WeakMap<TimelineItem, string>()
 
@@ -47,16 +60,33 @@ function passes(item: TimelineItem, filter: TimelineFilter, stars: ReadonlySet<s
   }
 }
 
+/** Where the message at `index` is in another list of the same chat; one that list leaves out is at
+ *  the last message before it that it keeps. */
+export function timelinePlaceAcross(
+  from: readonly TimelineItem[],
+  index: number,
+  to: readonly TimelineItem[]
+): number {
+  const places = new Map(to.map((item, place) => [item.id, place]))
+  for (let at = index; at >= 0; at -= 1) {
+    const place = places.get(from[at]!.id)
+    if (place !== undefined) {
+      return place
+    }
+  }
+  return 0
+}
+
 /** Indexes of the items a search keeps, oldest first; null when nothing is being searched for. */
 export function timelineHits(
   items: readonly TimelineItem[],
-  search: { filter: TimelineFilter; query: string },
+  search: TimelineSearch,
   stars: ReadonlySet<string>
 ): readonly number[] | null {
-  const query = nativeChatFindQuery(search.query).toLocaleLowerCase()
-  if (search.filter === 'all' && !query) {
+  if (!timelineSearchAsks(search)) {
     return null
   }
+  const query = nativeChatFindQuery(search.query).toLocaleLowerCase()
   const hits: number[] = []
   for (const [index, item] of items.entries()) {
     if (passes(item, search.filter, stars) && (!query || searchTextOf(item).includes(query))) {

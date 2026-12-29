@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { timelineHits, timelineHitStep, timelineSnippet, type TimelineItem } from './timeline-item'
+import {
+  timelineHits,
+  timelineHitStep,
+  timelinePlaceAcross,
+  timelineSearchAsks,
+  timelineSnippet,
+  type TimelineItem
+} from './timeline-item'
 
 const item = (id: string, text: string, rest: Partial<TimelineItem> = {}): TimelineItem => ({
   id,
@@ -32,6 +39,29 @@ describe('timeline search', () => {
     expect(timelineHits(ITEMS, { filter: 'all', query: 'ROLLOUT' }, STARS)).toEqual([0, 1])
     expect(timelineHits(ITEMS, { filter: 'files', query: 'rollout' }, STARS)).toEqual([1])
     expect(timelineHits(ITEMS, { filter: 'files', query: 'approved' }, STARS)).toEqual([])
+  })
+
+  it('counts its hits among every message, whoever wrote them', () => {
+    const items = ITEMS.map((entry) => ({ ...entry, humanRequest: entry.id === 'a' }))
+    const stars = new Set(['b', 'd'])
+    expect(timelineHits(items, { filter: 'starred', query: '' }, stars)).toEqual([1, 3])
+    expect(timelineHits(items, { filter: 'starred', query: 'rollout' }, stars)).toEqual([1])
+    expect(timelineHits(items, { filter: 'decisions', query: 'approved' }, stars)).toEqual([3])
+  })
+
+  it('asks for something once it has a filter or words', () => {
+    expect(timelineSearchAsks({ filter: 'all', query: '' })).toBe(false)
+    expect(timelineSearchAsks({ filter: 'all', query: ' ' })).toBe(false)
+    expect(timelineSearchAsks({ filter: 'all', query: ' plan' })).toBe(true)
+    expect(timelineSearchAsks({ filter: 'starred', query: '' })).toBe(true)
+  })
+
+  it('finds a place in a shorter list by the last message it keeps', () => {
+    const requests = [ITEMS[1]!, ITEMS[3]!]
+    expect(ITEMS.map((_, index) => timelinePlaceAcross(ITEMS, index, requests))).toEqual([
+      0, 0, 0, 1
+    ])
+    expect(requests.map((_, index) => timelinePlaceAcross(requests, index, ITEMS))).toEqual([1, 3])
   })
 
   it('steps from where the reader is, then hit by hit, and stops at the ends', () => {

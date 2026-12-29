@@ -7,7 +7,12 @@ import type { NativeChatOlderPageResult } from '../history/native-chat-paginatio
 export const NATIVE_CHAT_HISTORY_JUMP_MAX_PAGES = 1000
 
 /** A message the timeline can go to: its id, and its slot once its history is loaded. */
-export type NativeChatJumpItem = { id: string; slotIndex: number | null }
+export type NativeChatJumpItem = {
+  id: string
+  slotIndex: number | null
+  /** The message to land on, when it became known only as its history loaded. */
+  landsOn?: string
+}
 
 /** A timeline pick, or the subagent a view shows, whose spawn may sit in older history. */
 export type NativeChatHistoryJumpTarget =
