@@ -2,6 +2,8 @@
 import React, { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SkeletonLine } from '@/components/ui/skeleton'
 import {
   Command,
   CommandEmpty,
@@ -42,10 +44,18 @@ type ProjectPickerProps = {
 function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
-  const { views } = useBotSkillProjects(
+  const { views, failed, refreshing, retry } = useBotSkillProjects(
     props.bot,
     'every project',
     props.repos.map((repo) => repo.id)
+  )
+  const failedLine = (
+    <EmptyState
+      size="menu"
+      kind="failed"
+      title={t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills')}
+      primaryAction={{ retry: true, busy: refreshing, onClick: retry }}
+    />
   )
   const shown = useMemo(() => searchRepos(props.repos, query), [props.repos, query])
   const toggle = (repoId: string): void => {
@@ -64,31 +74,44 @@ function ProjectPicker(props: ProjectPickerProps): React.JSX.Element {
         onValueChange={setQuery}
       />
       <CommandList>
-        <CommandEmpty>
-          {query.trim()
-            ? t('settings.bots.skills.noMatch', 'No projects match your search.')
-            : t('emptyState.settings.noProjectsYet', 'No projects yet')}
-        </CommandEmpty>
-        {shown.map((repo) => {
-          const view = views?.get(repo.id)
-          const remote = view?.status === 'remote'
-          const linked = props.linked.includes(repo.id)
-          return (
-            <CommandItem
-              key={repo.id}
-              value={repo.id}
-              // A linked project on another host can still be unlinked.
-              disabled={remote && !linked}
-              onSelect={() => toggle(repo.id)}
-            >
-              <span className="flex w-full min-w-0 items-center gap-2">
-                <Checkbox checked={linked} tabIndex={-1} aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{pickerDetail(view)}</span>
-              </span>
-            </CommandItem>
-          )
-        })}
+        {views === null && failed ? (
+          // Nothing of the projects was ever read, so none can be offered: the failure stands alone.
+          failedLine
+        ) : (
+          <>
+            {failed ? failedLine : null}
+            <CommandEmpty>
+              {query.trim()
+                ? t('settings.bots.skills.noMatch', 'No projects match your search.')
+                : t('emptyState.settings.noProjectsYet', 'No projects yet')}
+            </CommandEmpty>
+            {shown.map((repo) => {
+              const view = views?.get(repo.id)
+              const linked = props.linked.includes(repo.id)
+              return (
+                <CommandItem
+                  key={repo.id}
+                  value={repo.id}
+                  // Only a project read as this host's can be linked; a linked one can always be unlinked.
+                  disabled={(view === undefined || view.status === 'remote') && !linked}
+                  onSelect={() => toggle(repo.id)}
+                >
+                  <span className="flex w-full min-w-0 items-center gap-2">
+                    <Checkbox checked={linked} tabIndex={-1} aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {view === undefined && !failed ? (
+                        <SkeletonLine width={48} />
+                      ) : (
+                        pickerDetail(view)
+                      )}
+                    </span>
+                  </span>
+                </CommandItem>
+              )
+            })}
+          </>
+        )}
       </CommandList>
     </Command>
   )
