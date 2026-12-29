@@ -1,8 +1,10 @@
 import type { PtyManagementSession } from '../../../../../../preload/api/terminal/pty-management-api'
 import { LoaderCircle, RefreshCw, RotateCw, Trash2, X } from 'lucide-react'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '../../../ui/EmptyState'
 import { NoticeSlot } from '../../../ui/notice-slot'
 import { Skeleton, SkeletonLine, SkeletonText } from '../../../ui/skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { formatState, formatWorkspace } from './manage-sessions-format'
 import { useTranslate } from '@/i18n/use-translate'
@@ -14,16 +16,17 @@ function LoadingSessions({ rowCount }: { rowCount: number }): React.JSX.Element 
   const t = useTranslate()
   const loading = (
     <span role="status" className="sr-only">
-      {t('auto.components.settings.ManageSessionsSection.39c53d6d74', 'Loading…')}
+      {t('emptyState.sessions.loading', 'Loading sessions')}
     </span>
   )
   if (rowCount === 0) {
+    // The box of the row-size empty state below, so an empty answer lands in place.
     return (
-      <div className="flex items-center justify-center px-3 py-8 text-xs">
+      <div className="flex min-h-9 flex-col justify-center px-3 py-2 text-xs">
         {loading}
-        <SkeletonText>
-          {t('auto.components.settings.ManageSessionsSection.e26a60d9eb', 'No sessions.')}
-        </SkeletonText>
+        <span className="leading-4">
+          <SkeletonText>{t('emptyState.sessions.empty', 'No sessions yet')}</SkeletonText>
+        </span>
       </div>
     )
   }
@@ -93,6 +96,8 @@ export function ManageSessionsTable({
   const t = useTranslate()
   const rowCount =
     useRememberedRowCount('terminal-sessions', loaded, sessionCount) ?? DEFAULT_SKELETON_ROWS
+  // The failed card below offers Try again, so the header's refresh keeps its place unseen.
+  const failedCard = !loading && !loaded && loadError !== null
   return (
     <div className="flex flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-settings-divider pb-2">
@@ -107,16 +112,19 @@ export function ManageSessionsTable({
               ) : null}
             </span>
           </span>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => void onRefresh()}
-            disabled={isBusy || isRefreshing}
-            aria-label={t('auto.components.settings.ManageSessionsSection.b3b1cc5708', 'Refresh')}
-            className="text-muted-foreground"
-          >
-            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} />
-          </Button>
+          {/* The wrapper adds no box of its own; it only hides the button in place. */}
+          <span className={failedCard ? 'invisible contents' : 'contents'}>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => void onRefresh()}
+              disabled={isBusy || isRefreshing}
+              aria-label={t('auto.components.settings.ManageSessionsSection.b3b1cc5708', 'Refresh')}
+              className="text-muted-foreground"
+            >
+              <RefreshCw className={isRefreshing ? 'animate-spin' : ''} />
+            </Button>
+          </span>
         </div>
         <div className="flex items-center gap-1">
           <Tooltip>
@@ -170,21 +178,37 @@ export function ManageSessionsTable({
         </div>
       </div>
 
-      <NoticeSlot open={loadError !== null}>
+      {/* A failed refresh keeps the rows below it; the read logs why. */}
+      <NoticeSlot open={loaded && loadError !== null}>
         <p role="alert" className="px-3 py-2 text-xs text-destructive">
-          {t(
-            'auto.components.settings.ManageSessionsSection.c535cbdd09',
-            'Couldn’t load sessions.'
-          )}
-          {loadError instanceof Error ? ` ${loadError.message}` : null}
+          {t('emptyState.sessions.loadFailed', 'Couldn’t load sessions')}
         </p>
       </NoticeSlot>
       {loading ? (
         <LoadingSessions rowCount={rowCount} />
-      ) : !loaded ? null : sessions.length === 0 ? (
-        <div className="flex items-center justify-center px-3 py-8 text-xs text-muted-foreground">
-          {t('auto.components.settings.ManageSessionsSection.e26a60d9eb', 'No sessions.')}
-        </div>
+      ) : !loaded ? (
+        loadError === null ? null : (
+          <div className="p-3">
+            <EmptyState
+              size="card"
+              kind="failed"
+              picture={<DuotoneAlertTriangle size={22} />}
+              title={t('emptyState.sessions.loadFailed', 'Couldn’t load sessions')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: isRefreshing,
+                onClick: onRefresh
+              }}
+            />
+          </div>
+        )
+      ) : sessions.length === 0 ? (
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.sessions.empty', 'No sessions yet')}
+        />
       ) : (
         <div className="max-h-[360px] overflow-y-auto scrollbar-sleek">
           <table className="w-full text-xs">

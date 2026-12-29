@@ -83,14 +83,22 @@ it('says in place that a read failed, and keeps the rows', async () => {
   listSessions.mockRejectedValueOnce(new Error('service busy'))
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
   await act(async () => {})
-  expect(screen.getByRole('alert').textContent).toContain('service busy')
+  // In the person's words; the read logs the service's own message.
+  expect(screen.getByRole('alert').textContent).toBe('Couldn’t load sessions')
+  expect(document.body.textContent).not.toContain('service busy')
   expect(listed('one')).toBe(true)
 })
 
 it('does not call the list empty when it was never read', async () => {
   listSessions.mockRejectedValueOnce(new Error('service busy'))
   await open()
-  expect(screen.getByRole('alert').textContent).toContain('load sessions')
-  expect(screen.queryByText('No sessions.')).toBeNull()
-  expect(screen.queryByRole('status')).toBeNull()
+  // The failed state stands where the rows would be, with another try; no notice repeats it above.
+  expect(screen.getByRole('status').textContent).toBe('Couldn’t load sessions')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  // One way to try again: the header's refresh keeps its place unseen.
+  expect(screen.getByRole('button', { name: 'Refresh' }).closest('.invisible')).not.toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText('No sessions yet')).toBeNull()
+  expect(screen.queryByText('Loading sessions')).toBeNull()
+  expect(document.body.textContent).not.toContain('service busy')
 })
