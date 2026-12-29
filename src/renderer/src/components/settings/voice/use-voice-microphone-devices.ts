@@ -68,6 +68,9 @@ export function useVoiceMicrophoneDevices(rescanKey: unknown): {
         console.error('[voice] microphone list failed', error)
         failure = error
       }
+    } else {
+      // A failed scan with no error to say why: the log says it.
+      console.error('[voice] microphone list failed: no way to list devices here')
     }
     if (!mountedRef.current || refreshGenerationRef.current !== generation) {
       return

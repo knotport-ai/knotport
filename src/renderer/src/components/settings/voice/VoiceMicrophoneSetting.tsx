@@ -91,6 +91,8 @@ export function VoiceMicrophoneSetting({
         return
       }
       if (result.status !== 'granted') {
+        // The page says it in plain words; the log keeps what the system answered, and only that.
+        console.error('[voice] microphone access was not granted', result.status)
         setAccessError(
           result.openedSystemSettings
             ? translate(
