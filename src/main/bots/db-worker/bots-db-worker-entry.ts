@@ -9,6 +9,8 @@ import { BotWorkStore } from '../bot-work-store'
 import { callGoalStoreOp, isGoalStoreOp } from '../goals/goal-store-ops'
 import { GoalStore } from '../goals/goal-store'
 import { BotMemoryIndex, callBotMemoryIndexOp } from '../memory/memory-index'
+import { callMcpEventStoreOp, isMcpEventStoreOp } from '../../mcp-events/mcp-event-store-ops'
+import { McpEventStore } from '../../mcp-events/mcp-event-store'
 import type {
   BotsDbStoreName,
   BotsDbWorkerRequest,
@@ -72,12 +74,25 @@ function openGoals(path: string): OpenStore {
   }
 }
 
+function openMcpEvents(path: string): OpenStore {
+  const store = McpEventStore.open(path)
+  return {
+    call: (op, args) =>
+      isMcpEventStoreOp(op)
+        ? { found: true, value: callMcpEventStoreOp(store, op, args) }
+        : { found: false },
+    shrinkMemory: () => store.shrinkMemory(),
+    dispose: () => store.dispose()
+  }
+}
+
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   items: openItems,
   work: openWork,
   memory: openMemory,
-  goals: openGoals
+  goals: openGoals,
+  mcpEvents: openMcpEvents
 }
 
 const opened = new Map<string, OpenStore>()

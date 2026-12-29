@@ -25,6 +25,7 @@ import { getWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-clean
 import { shutdownWatchersOnce } from '../startup/quit/filesystem-watcher-quit-shutdown'
 import { closeHostBadges } from '../runtime/gateway/host-badge-reporter'
 import { shutdownEgressProxyDaemonIfRunning } from '../security/egress-proxy-daemon'
+import { stopRuntimeMcpEvents } from '../mcp-events/mcp-events-runtime'
 
 // Config deletion is best effort, not durable state.
 const GROK_HOOK_CLEANUP_DEADLINE_MS = 2_000
@@ -174,6 +175,8 @@ export function beginDesktopCoreShutdown(
   const peopleOffline = core.people?.close() ?? Promise.resolve()
   // The owner's phones stop adding this computer's number now, for the same reason.
   const hostBadgeWithdrawal = closeHostBadges()
+  // Saves how far each event subscription got, so the next start goes on from there.
+  const mcpEventsSave = runtime ? stopRuntimeMcpEvents(runtime) : Promise.resolve()
   // The connector was fenced at before-quit; memory ledger events flush atomically on append.
   const connectorTurnEndsFlush = ConnectorTurnEvents.settled()
   const browserJoins = native.retireBrowsers()
@@ -273,6 +276,7 @@ export function beginDesktopCoreShutdown(
     { name: 'stats', promise: statsFlush },
     { name: 'people-offline', promise: peopleOffline },
     { name: 'host-badge', promise: hostBadgeWithdrawal },
+    { name: 'mcp-events', promise: mcpEventsSave },
     { name: 'connector-turn-ends', promise: connectorTurnEndsFlush },
     { name: 'state', promise: storeFlush }
   ]

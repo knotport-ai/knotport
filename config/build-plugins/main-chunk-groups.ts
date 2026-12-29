@@ -55,7 +55,7 @@ const MAIN_LAZY_DOMAIN_RULES: readonly { chunk: string; pattern: RegExp }[] = [
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}integrations`,
     pattern:
-      /\/src\/(?:main|shared)\/(?:linear|github|gitlab|google|slack|mcp-servers|connectors)\//
+      /\/src\/(?:main|shared)\/(?:linear|github|gitlab|google|slack|mcp-servers|mcp-events|connectors)\//
   },
   {
     chunk: `${PACKED_LAZY_CHUNK_PREFIX}browser`,

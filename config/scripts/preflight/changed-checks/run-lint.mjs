@@ -24,6 +24,7 @@ export const LINT_STEPS = [
   'verify:mobile-localization-coverage',
   'lint:ast-grep-gates',
   'check:main-sync-spawn-ratchet',
+  'check:mcp-client-boundary',
   'check:has-restyle-scope',
   'check:all-caps-text',
   'lint:js-plugins',
