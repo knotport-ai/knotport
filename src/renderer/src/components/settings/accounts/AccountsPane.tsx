@@ -284,6 +284,7 @@ export function AccountsPane({
     claudeAccounts,
     claudeAccountsLoaded,
     claudeAccountsLoading: !claudeAccountsLoaded && !rosterAnswered,
+    rosterFailed: rosterError !== null,
     claudeAction,
     visibleClaudeAccounts,
     systemClaudeActive:

@@ -103,6 +103,8 @@ export type AccountsPaneSectionModel = {
   claudeAccountsLoaded: boolean
   /** Its first read is still running, so the list holds placeholders. */
   claudeAccountsLoading: boolean
+  /** This host's first read failed with nothing remembered, so no list can say it is empty. */
+  rosterFailed?: boolean
   claudeAction: ProviderAccountAction
   visibleClaudeAccounts: ClaudeRateLimitAccountsState['accounts']
   systemClaudeActive: boolean

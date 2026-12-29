@@ -178,9 +178,8 @@ describe('Settings empty, loading, and failure states', () => {
   })
 
   it('shows a subject sentence and keeps the reason off screen when changing browser identity fails', async () => {
-    const prevApi = Reflect.get(window, 'api')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    Reflect.set(window, 'api', {
+    vi.stubGlobal('api', {
       browser: {
         identityGet: vi.fn(async () => ({
           identity: { configuredMode: 'clean', restartRequired: false },
@@ -214,7 +213,7 @@ describe('Settings empty, loading, and failure states', () => {
         expect.objectContaining({ code: 'browser_identity_write_failed' })
       )
     } finally {
-      Reflect.set(window, 'api', prevApi)
+      vi.unstubAllGlobals()
       logged.mockRestore()
     }
   })

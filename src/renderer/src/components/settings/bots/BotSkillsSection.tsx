@@ -73,6 +73,15 @@ function remoteDescription(bot: Bot, host: string | null): string {
       )
 }
 
+/** A row never read while the section's failed state says so: the line keeps its place unseen. */
+function UnreadLine(): React.JSX.Element {
+  return (
+    <span aria-hidden className="invisible">
+      <SkillsUnread />
+    </span>
+  )
+}
+
 function ProjectRow(props: {
   bot: Bot
   repo: Repo | undefined
@@ -91,7 +100,7 @@ function ProjectRow(props: {
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        description={unread ? <UnreadLine /> : <ReadingSkills />}
         trailing={unread ? <RemoveButton onRemove={onRemove} /> : null}
       />
     )
@@ -191,7 +200,7 @@ function OwnSkillsRow({
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        description={unread ? <UnreadLine /> : <ReadingSkills />}
         trailing={null}
       />
     )
@@ -284,8 +293,15 @@ export function BotSkillsSection({
     <section className="space-y-3">
       <SettingsSubsectionHeader
         description={
-          own === undefined && !ownRead.failed && sources.length === 0 ? (
-            <SkeletonLine width={96} />
+          own === undefined && sources.length === 0 ? (
+            ownRead.failed ? (
+              // Its own skills couldn't be read, so "None" isn't known; the line keeps its place.
+              <span aria-hidden className="invisible">
+                {namesLine(sources, intlLocale)}
+              </span>
+            ) : (
+              <SkeletonLine width={96} />
+            )
           ) : (
             namesLine(sources, intlLocale)
           )

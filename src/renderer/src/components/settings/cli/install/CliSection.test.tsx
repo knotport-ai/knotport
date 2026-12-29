@@ -17,6 +17,7 @@ vi.mock('../../../skills/setup/AgentSkillSetupPanel', () => ({ AgentSkillSetupPa
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 function status(state: CliInstallStatus['state']): CliInstallStatus {
@@ -35,6 +36,29 @@ function status(state: CliInstallStatus['state']): CliInstallStatus {
     detail: null
   }
 }
+
+// Runs first, while this computer's registration was never read.
+it('offers one way to check again when the first check fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const getInstallStatus = vi.fn(async (): Promise<CliInstallStatus> => {
+    throw new Error('EIO: i/o error, read /usr/local/bin/knotport')
+  })
+  vi.stubGlobal('api', { cli: { getInstallStatus } })
+  render(<CliSection currentPlatform="darwin" settings={getDefaultSettings('/home')} />)
+  await act(async () => {})
+  // Nothing is known, so the switch doesn't read as off and the header's refresh keeps its place unseen.
+  const hidden = (element: HTMLElement): boolean => element.closest('.invisible') !== null
+  expect(hidden(screen.getByRole('switch'))).toBe(true)
+  expect(hidden(screen.getByRole('button', { name: 'Refresh CLI status' }))).toBe(true)
+
+  getInstallStatus.mockResolvedValueOnce(status('installed'))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  })
+  expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
+  expect(hidden(screen.getByRole('switch'))).toBe(false)
+  expect(hidden(screen.getByRole('button', { name: 'Refresh CLI status' }))).toBe(false)
+})
 
 it('keeps the command registered when a check from before it answers late', async () => {
   const getInstallStatus = vi.fn(async () => status('not_installed'))

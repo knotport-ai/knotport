@@ -265,7 +265,10 @@ export function renderCodexAccountsSection(
                   .join(' ')
               }}
               emptyState={
-                <AccountCardPlaceholder loading={model.codexAccountsLoading}>
+                <AccountCardPlaceholder
+                  loading={model.codexAccountsLoading}
+                  unknown={model.rosterFailed}
+                >
                   {isRemoteAccountScope
                     ? t(
                         'auto.components.settings.AccountsPane.remoteEmptyCodexAccounts',

@@ -26,8 +26,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
   it('shows redacted git hook and push errors under action+repo titles and tracks All-view vs anchor mount', async () => {
     const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
     const onAnchorMountedChange = vi.fn()
-    const prevApi = Reflect.get(window, 'api')
-    Reflect.set(window, 'api', {
+    vi.stubGlobal('api', {
       projects: {
         getMultiRepoStatus: vi.fn(async () => ({
           repositories: [
@@ -185,7 +184,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
         expect(onAnchorMountedChange).toHaveBeenLastCalledWith(true)
       })
     } finally {
-      Reflect.set(window, 'api', prevApi)
+      vi.unstubAllGlobals()
     }
   })
 
@@ -198,8 +197,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
       }
       return { diff: '+const recovered = true' }
     })
-    const prevApi = Reflect.get(window, 'api')
-    Reflect.set(window, 'api', {
+    vi.stubGlobal('api', {
       projects: { getCompanionFileDiff }
     })
 
@@ -248,7 +246,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
       expect(await screen.findByText('+const recovered = true')).toBeTruthy()
       expect(getCompanionFileDiff).toHaveBeenCalledTimes(2)
     } finally {
-      Reflect.set(window, 'api', prevApi)
+      vi.unstubAllGlobals()
     }
   })
 
@@ -261,8 +259,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
       }
       return { diff: '+export const ctor = 1' }
     })
-    const prevApi = Reflect.get(window, 'api')
-    Reflect.set(window, 'api', {
+    vi.stubGlobal('api', {
       projects: { getCompanionFileDiff }
     })
 
@@ -313,13 +310,86 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
       expect(await screen.findByText('+export const ctor = 1')).toBeTruthy()
     } finally {
-      Reflect.set(window, 'api', prevApi)
+      vi.unstubAllGlobals()
+    }
+  })
+
+  // The repositories' status before its first answer counts nothing; refused, it says so with Try again
+  // instead of an empty list, and Refresh steps aside so one control reads again; a later refused refresh
+  // keeps the repositories shown and says so once.
+  it('says a refused status read, and keeps the last repositories through a refused refresh', async () => {
+    const repo = {
+      rootPath: MEMBER_ROOT,
+      displayName: 'member-b',
+      branch: 'feature/x',
+      changes: [
+        {
+          path: 'src/lib.ts',
+          staged: false,
+          unstaged: true,
+          untracked: false,
+          indexStatus: ' ',
+          worktreeStatus: 'M'
+        }
+      ]
+    }
+    const answers: ((value: unknown) => void)[] = []
+    const refusals: ((error: Error) => void)[] = []
+    const getMultiRepoStatus = vi.fn(
+      () =>
+        new Promise((resolve, reject) => {
+          answers.push(resolve)
+          refusals.push(reject)
+        })
+    )
+    vi.stubGlobal('api', { projects: { getMultiRepoStatus } })
+    const notice = 'Couldn’t refresh repositories. Showing the last read.'
+    try {
+      render(
+        <TooltipProvider>
+          <TaskFolderUnifiedSourceControl
+            worktreeId="wt-unread"
+            taskFolderRoot="/tmp/task-folder"
+            members={[]}
+            anchorCheckoutPath={ANCHOR_ROOT}
+            anchorContent={<div>Anchor view</div>}
+          />
+        </TooltipProvider>
+      )
+      const all = screen.getByRole('button', { name: /All repos/ })
+      expect(all.textContent).toBe('All repos')
+      expect(screen.getByRole('status', { name: 'Loading files' })).toBeTruthy()
+      expect(screen.queryByText(/Push & PR/)).toBeNull()
+
+      refusals[0]!(new Error('git is busy'))
+      expect(await screen.findByText('Couldn’t read this workspace')).toBeTruthy()
+      expect(all.textContent).toBe('All repos')
+      expect(screen.queryByRole('button', { name: 'Refresh repositories' })).toBeNull()
+      expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(getMultiRepoStatus).toHaveBeenCalledTimes(2)
+      answers[1]!({ repositories: [repo] })
+      expect(await screen.findByText('Push & PR (1)')).toBeTruthy()
+      expect(all.textContent).toBe('All repos1')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh repositories' }))
+      expect(getMultiRepoStatus).toHaveBeenCalledTimes(3)
+      refusals[2]!(new Error('git is busy'))
+      expect(await screen.findByText(notice)).toBeTruthy()
+      expect(screen.getAllByText(notice)).toHaveLength(1)
+      expect(screen.getByText('Push & PR (1)')).toBeTruthy()
+      expect(screen.queryByText('Couldn’t read this workspace')).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh repositories' }))
+      answers[3]!({ repositories: [repo] })
+      await waitFor(() => expect(screen.queryByText(notice)).toBeNull())
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 
   it('drops an unknown unsupportedCode from a newer server instead of throwing invalid response', async () => {
-    const prevApi = Reflect.get(window, 'api')
-    Reflect.set(window, 'api', {
+    vi.stubGlobal('api', {
       workspacePorts: {
         scan: vi.fn(async () => ({
           platform: 'linux',
@@ -335,7 +405,7 @@ describe('TaskFolderUnifiedSourceControl and TaskFolderRepoCard failures', () =>
       expect(scan.unavailableReason).toBe('Future unsupported host kind.')
       expect(scan.unsupportedCode).toBeUndefined()
     } finally {
-      Reflect.set(window, 'api', prevApi)
+      vi.unstubAllGlobals()
     }
   })
 })

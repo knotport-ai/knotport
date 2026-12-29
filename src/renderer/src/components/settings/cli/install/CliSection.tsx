@@ -84,6 +84,9 @@ export function CliSection({
   useEffect(() => {
     statusShown.current = status !== null
   }, [status])
+  // Nothing is known after a failed check: the failed row below is the one way to check again, and the
+  // switch and refresh keep their places unseen rather than show "off".
+  const statusFailed = status === null && loadError !== null
   const [dialogOpen, setDialogOpen] = useState(false)
   const mountedRef = useMountedRef()
   const lastRead = useRef(0)
@@ -221,7 +224,7 @@ export function CliSection({
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className={cn('flex items-center gap-2', statusFailed && 'invisible')}>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -255,7 +258,7 @@ export function CliSection({
             </div>
           </div>
 
-          {status === null && loadError !== null
+          {statusFailed
             ? (() => {
                 const failure = describeLoadFailure(
                   loadError,

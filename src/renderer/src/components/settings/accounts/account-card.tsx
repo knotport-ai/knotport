@@ -21,15 +21,26 @@ export function AccountCardTag({
 /** Stands in for account cards while there are none to show, such as no saved accounts yet. */
 export function AccountCardPlaceholder({
   loading = false,
+  unknown = false,
   children
 }: {
   /** The accounts are still being read, so the words only hold their place. */
   loading?: boolean
+  /** Their read failed with nothing remembered, so "none" isn't known; the words keep their place unseen. */
+  unknown?: boolean
   children: string
 }): React.JSX.Element {
   return (
     <div data-settings-row="" className="py-2.5 text-xs text-muted-foreground">
-      {loading ? <SkeletonText>{children}</SkeletonText> : children}
+      {loading ? (
+        <SkeletonText>{children}</SkeletonText>
+      ) : unknown ? (
+        <span aria-hidden className="invisible">
+          {children}
+        </span>
+      ) : (
+        children
+      )}
     </div>
   )
 }

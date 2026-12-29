@@ -289,7 +289,10 @@ export function renderClaudeAccountsSection(
                   .join(' ')
               }}
               emptyState={
-                <AccountCardPlaceholder loading={model.claudeAccountsLoading}>
+                <AccountCardPlaceholder
+                  loading={model.claudeAccountsLoading}
+                  unknown={model.rosterFailed}
+                >
                   {isRemoteAccountScope
                     ? t(
                         'auto.components.settings.AccountsPane.remoteEmptyClaudeAccounts',
