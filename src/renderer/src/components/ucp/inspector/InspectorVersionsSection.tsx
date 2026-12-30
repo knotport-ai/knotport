@@ -143,10 +143,8 @@ export function InspectorVersionsSection({
                 disabled={pending !== null}
                 data-inspector-deprecate={version.id}
                 onClick={() => setConfirming(version.id)}
+                busy={pending === version.id}
               >
-                {pending === version.id ? (
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                ) : null}
                 {t('ucp.inspector.deprecate', 'Deprecate')}
               </Button>
             )

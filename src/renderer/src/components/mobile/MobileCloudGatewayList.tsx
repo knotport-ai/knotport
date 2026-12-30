@@ -1,4 +1,4 @@
-import { Check, Link2, LoaderCircle, MoreHorizontal, Server, Trash2, Unplug } from 'lucide-react'
+import { Check, Link2, MoreHorizontal, Server, Trash2, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -82,15 +82,11 @@ function GatewayRow({
                 ? undefined
                 : t('components.mobile.gateways.design.useNamed', 'Use {{name}}', { name })
             }
+            busy={working}
+            busyShows="spinner"
+            busyLabel={t('components.mobile.gateways.connecting', 'Connecting…')}
           >
-            {working ? (
-              <>
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                {t('components.mobile.gateways.connecting', 'Connecting…')}
-              </>
-            ) : (
-              t('components.mobile.gateways.design.use', 'Use')
-            )}
+            {t('components.mobile.gateways.design.use', 'Use')}
           </Button>
         ) : null}
         {menu ? (

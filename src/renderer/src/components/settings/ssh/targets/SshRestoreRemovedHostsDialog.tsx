@@ -66,7 +66,7 @@ export function SshRestoreRemovedHostsDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent className="max-w-sm sm:max-w-sm" showCloseButton={false}>
+      <DialogContent steadyTop className="max-w-sm sm:max-w-sm" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.SshRestoreRemovedHosts.title', 'Restore removed hosts?')}

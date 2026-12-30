@@ -365,23 +365,22 @@ export function BotToolEditor({
           type="submit"
           size="sm"
           disabled={
-            busy ||
             pending ||
             Boolean(pasteError) ||
             collision ||
             (Boolean(invalid) && !canSubmitUntouchedInitial)
           }
+          busy={busy}
+          busyLabel={t('settings.bots.tools.details.saving', 'Saving…')}
         >
-          {busy
-            ? t('settings.bots.tools.details.saving', 'Saving…')
-            : saved
-              ? t('settings.bots.tools.details.save', 'Save changes')
-              : many
-                ? t('settings.mcpServers.custom.addMany', 'Add {{count}} servers', {
-                    count: picked.length,
-                    defaultValue_one: 'Add {{count}} server'
-                  })
-                : t('settings.bots.tools.addButton', 'Add')}
+          {saved
+            ? t('settings.bots.tools.details.save', 'Save changes')
+            : many
+              ? t('settings.mcpServers.custom.addMany', 'Add {{count}} servers', {
+                  count: picked.length,
+                  defaultValue_one: 'Add {{count}} server'
+                })
+              : t('settings.bots.tools.addButton', 'Add')}
         </Button>
       </div>
     </form>

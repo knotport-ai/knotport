@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleCheck, Loader2 } from 'lucide-react'
+import { AlertTriangle, CircleCheck } from 'lucide-react'
 import {
   AGENT_SESSION_HOST_STATUS_COPY as HOST_STATUS_COPY,
   type AgentSessionHostStatusPresentation
@@ -100,13 +100,14 @@ function NativeChatWarningHostStatusCard({
       {update ? (
         <div className="flex flex-wrap items-center gap-2">
           {failed ? <AgentCliUpdateFailedChip onOpen={() => update.openFailure()} /> : null}
-          <NativeChatActionButton disabled={running} onClick={() => void update.start()}>
-            {running ? <Loader2 className="animate-spin" /> : null}
-            {running
-              ? t('agentCliUpdate.updating', 'Updating…')
-              : failed
-                ? t('agentCliUpdate.tryAgain', 'Try again')
-                : t('agentCliUpdate.update', 'Update')}
+          <NativeChatActionButton
+            busy={running}
+            busyLabel={t('agentCliUpdate.updating', 'Updating…')}
+            onClick={() => void update.start()}
+          >
+            {failed
+              ? t('agentCliUpdate.tryAgain', 'Try again')
+              : t('agentCliUpdate.update', 'Update')}
           </NativeChatActionButton>
         </div>
       ) : null}

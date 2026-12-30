@@ -52,7 +52,7 @@ export function WebhookSecretDialog({
 }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent steadyTop className="sm:max-w-md">
         {/* Mounted per opening, so a pasted secret never outlives the dialog. */}
         {open ? (
           <SecretForm

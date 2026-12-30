@@ -218,7 +218,7 @@ function BoardColumn({
           {column.rows.length}
         </span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pb-2 scrollbar-sleek">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto scroll-stable px-2 pb-2 scrollbar-sleek">
         {column.rows.map((row) => (
           <ProjectBoardCard
             key={row.id}

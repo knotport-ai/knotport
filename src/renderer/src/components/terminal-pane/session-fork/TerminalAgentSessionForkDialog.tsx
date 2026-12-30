@@ -119,17 +119,19 @@ export function TerminalAgentSessionForkDialog({
               'Copy context'
             )}
           </Button>
-          <Button disabled={busy} onClick={() => void handleStartFork()}>
+          <Button
+            busy={busy}
+            busyLabel={t(
+              'auto.components.terminal.pane.TerminalAgentSessionForkDialog.2b10412cfc',
+              'Creating...'
+            )}
+            onClick={() => void handleStartFork()}
+          >
             <GitFork className="size-4" />
-            {busy
-              ? t(
-                  'auto.components.terminal.pane.TerminalAgentSessionForkDialog.2b10412cfc',
-                  'Creating...'
-                )
-              : t(
-                  'auto.components.terminal.pane.TerminalAgentSessionForkDialog.9d25de2920',
-                  'Create fork'
-                )}
+            {t(
+              'auto.components.terminal.pane.TerminalAgentSessionForkDialog.9d25de2920',
+              'Create fork'
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

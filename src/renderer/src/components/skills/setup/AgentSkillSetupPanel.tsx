@@ -6,7 +6,7 @@ import { buildAgentFeatureSkillInstallCommand } from '@/lib/skills/installation/
 import { buildSkillCommandForRuntime } from '../../../lib/skills/runtime/skill-runtime-command'
 import { WslAgentSkillSetupPanel } from './WslAgentSkillSetupPanel'
 import { useCallback } from 'react'
-import { Download, Loader2, RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
 import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SkillPlanStatusPill,
@@ -163,25 +163,24 @@ function BundledAgentSkillSetupPanel({
             variant={openRow ? 'text-action' : installVariant}
             size={openRow ? 'inline' : 'sm'}
             onClick={startInstall}
-            disabled={installDisabled || installing || !ready || action.kind === 'loading'}
-          >
-            {installing ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Download className="size-3.5" />
+            disabled={installDisabled || !ready || action.kind === 'loading'}
+            busy={installing}
+            busyLabel={t(
+              'auto.components.settings.AgentSkillSetupPanel.installing',
+              'Installing...'
             )}
-            {installing
-              ? t('auto.components.settings.AgentSkillSetupPanel.installing', 'Installing...')
-              : installedButton === 'replace'
-                ? t(
-                    'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
-                    'Replace with Knotport’s'
-                  )
-                : action.kind === 'run' && action.changes
-                  ? bundledSkillSetupActionLabel(action.changes, t)
-                  : installed
-                    ? resolvedInstalledInstallLabel
-                    : resolvedInstallLabel}
+          >
+            <Download className="size-3.5" />
+            {installedButton === 'replace'
+              ? t(
+                  'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
+                  'Replace with Knotport’s'
+                )
+              : action.kind === 'run' && action.changes
+                ? bundledSkillSetupActionLabel(action.changes, t)
+                : installed
+                  ? resolvedInstalledInstallLabel
+                  : resolvedInstallLabel}
           </Button>
         </BundledSkillReplaceHint>
       ) : null}

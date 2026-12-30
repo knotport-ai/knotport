@@ -171,7 +171,7 @@ export function GitLabItemDialogView({
                 ) : null}
               </TabsList>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-sleek">
+              <div className="min-h-0 flex-1 overflow-y-auto scroll-stable px-5 py-4 scrollbar-sleek">
                 {/* Why: a failed reread keeps the loaded content; the error replaces nothing and the write owns its feedback. */}
                 {error && !details ? (
                   <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -247,10 +247,8 @@ export function GitLabItemDialogView({
                       size="sm"
                       disabled={actionInFlight !== null}
                       onClick={() => void primaryActions.handleMerge()}
+                      busy={actionInFlight === 'merge'}
                     >
-                      {actionInFlight === 'merge' ? (
-                        <LoaderCircle className="size-3.5 animate-spin" />
-                      ) : null}
                       {t('auto.components.GitLabItemDialog.16b3412570', 'Merge')}
                     </Button>
                   ) : null}
@@ -260,10 +258,8 @@ export function GitLabItemDialogView({
                       size="sm"
                       disabled={actionInFlight !== null}
                       onClick={() => void primaryActions.handleClose()}
+                      busy={actionInFlight === 'close'}
                     >
-                      {actionInFlight === 'close' ? (
-                        <LoaderCircle className="size-3.5 animate-spin" />
-                      ) : null}
                       {t('auto.components.GitLabItemDialog.a199eb364b', 'Close')}
                     </Button>
                   ) : null}
@@ -273,10 +269,8 @@ export function GitLabItemDialogView({
                       size="sm"
                       disabled={actionInFlight !== null}
                       onClick={() => void primaryActions.handleReopen()}
+                      busy={actionInFlight === 'reopen'}
                     >
-                      {actionInFlight === 'reopen' ? (
-                        <LoaderCircle className="size-3.5 animate-spin" />
-                      ) : null}
                       {t('auto.components.GitLabItemDialog.65e784c1f1', 'Reopen')}
                     </Button>
                   ) : null}

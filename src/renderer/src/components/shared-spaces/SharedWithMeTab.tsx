@@ -134,7 +134,7 @@ export function SharedWithMeTab({
     )
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-8 py-5 scrollbar-sleek">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto scroll-stable px-8 py-5 scrollbar-sleek">
       {incomingInvites.length > 0 ? (
         <section className="flex max-w-2xl flex-col gap-1" data-group-invitations="">
           <SpaceSectionTitle className="px-2">

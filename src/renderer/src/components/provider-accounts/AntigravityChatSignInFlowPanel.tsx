@@ -106,13 +106,10 @@ function PastedCodeForm({
           size="sm"
           variant="outline-strong"
           className="min-w-20"
-          disabled={busy || !answer}
+          disabled={!answer}
+          busy={busy}
         >
-          {busy ? (
-            <LoadingSpinner className="size-3.5" />
-          ) : (
-            t('accounts.antigravity.chatContinue', 'Continue')
-          )}
+          {t('accounts.antigravity.chatContinue', 'Continue')}
         </Button>
       </div>
       {refusal !== null ? (

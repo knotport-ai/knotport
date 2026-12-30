@@ -153,11 +153,13 @@ export function EntryActionRow({
       onClick={onClick}
       onPointerMove={setupEntry ? undefined : onHover}
     >
-      {loading ? (
-        <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
-      ) : (
-        presentation.icon
-      )}
+      <span className="flex size-3.5 shrink-0 items-center justify-center">
+        {loading ? (
+          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+        ) : (
+          presentation.icon
+        )}
+      </span>
       <span className={cn('min-w-0 truncate font-medium', presentation.showDetail && 'shrink-0')}>
         {presentation.label}
       </span>

@@ -146,11 +146,10 @@ export function usePluginPageAction({
           <Button
             size="sm"
             className="w-36"
-            disabled={busy}
+            busy={busy}
             aria-label={`${enableLabel}: ${name}`}
             onClick={() => decide('approve')}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
             {enableLabel}
           </Button>
         </>
@@ -220,7 +219,9 @@ export function usePluginPageAction({
         <Button
           size="sm"
           className="w-36"
-          disabled={installing || model.disarmed}
+          disabled={model.disarmed}
+          busy={installing}
+          busyLabel={installButtonLabel({ kind: 'installing' }, t)}
           aria-label={t(
             'auto.components.settings.PluginManagerRows.installName',
             'Install {{value0}}',
@@ -228,7 +229,6 @@ export function usePluginPageAction({
           )}
           onClick={() => void install.install(listing, preview ? { preview } : undefined)}
         >
-          {installing ? <Loader2 className="animate-spin" /> : null}
           {installButtonLabel(phase, t)}
         </Button>
       ),
@@ -249,7 +249,8 @@ export function usePluginPageAction({
       <Button
         size="sm"
         className="w-36"
-        disabled={!armed || installing}
+        disabled={!armed}
+        busy={installing}
         aria-label={`${installLabel}: ${name}`}
         onClick={() => {
           if (preview && !model.disarmed) {
@@ -257,7 +258,6 @@ export function usePluginPageAction({
           }
         }}
       >
-        {installing ? <Loader2 className="animate-spin" /> : null}
         {installLabel}
       </Button>
     ),

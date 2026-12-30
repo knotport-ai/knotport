@@ -1,3 +1,4 @@
+import { SwapLabel } from '@/components/ui/swap-label'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -100,7 +101,12 @@ export function AddRemoteHostSshConfigPicker({
         )}
       />
 
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto rounded-md border border-border bg-card">
+      <div
+        className={cn(
+          'scrollbar-sleek min-h-0 flex-1 overflow-y-auto rounded-md border border-border bg-card',
+          'scroll-stable'
+        )}
+      >
         {loadError != null ? (
           <div className="px-3 py-8 text-center text-sm text-muted-foreground">
             <p>{loadError}</p>
@@ -188,14 +194,7 @@ export function AddRemoteHostSshConfigPicker({
                       />
                     ) : null}
                   </div>
-                  {resolvingAlias === host.alias ? (
-                    <span className="mt-0.5 shrink-0 text-[10.5px] text-muted-foreground">
-                      {t(
-                        'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerResolving',
-                        'Reading…'
-                      )}
-                    </span>
-                  ) : host.alreadyInKnotport ? (
+                  {host.alreadyInKnotport ? (
                     <Badge
                       variant="outline"
                       className="mt-0.5 shrink-0 border-emerald-500/40 text-[10.5px] text-emerald-400"
@@ -205,17 +204,27 @@ export function AddRemoteHostSshConfigPicker({
                         'In Knotport'
                       )}
                     </Badge>
-                  ) : host.previouslyRemoved ? (
-                    <Badge
-                      variant="outline"
+                  ) : (
+                    <SwapLabel
+                      active={resolvingAlias === host.alias ? 'reading' : 'idle'}
+                      align="end"
                       className="mt-0.5 shrink-0 text-[10.5px] text-muted-foreground"
-                    >
-                      {t(
-                        'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerPreviouslyRemoved',
-                        'Removed from Knotport'
-                      )}
-                    </Badge>
-                  ) : null}
+                      options={{
+                        idle: host.previouslyRemoved ? (
+                          <Badge variant="compactOutline">
+                            {t(
+                              'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerPreviouslyRemoved',
+                              'Removed from Knotport'
+                            )}
+                          </Badge>
+                        ) : null,
+                        reading: t(
+                          'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerResolving',
+                          'Reading…'
+                        )
+                      }}
+                    />
+                  )}
                 </button>
               </li>
             ))}
@@ -240,28 +249,28 @@ export function AddRemoteHostSshConfigPicker({
           disabled={!canAddAll}
           onClick={onAddAllToKnotport}
           className="w-full sm:w-auto"
+          busy={isBulkImporting}
+          busyLabel={t(
+            'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddingAll',
+            'Adding hosts…'
+          )}
         >
-          {isBulkImporting
+          {newHostCount > 0
             ? t(
-                'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddingAll',
-                'Adding hosts…'
+                'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddAll',
+                'Add all ({{value0}})',
+                { value0: newHostCount }
               )
-            : newHostCount > 0
+            : // Remaining hosts may be saved or tombstoned; copy must not assume either.
+              totalHostCount > 0
               ? t(
-                  'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddAll',
-                  'Add all ({{value0}})',
-                  { value0: newHostCount }
+                  'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerNoNewHosts',
+                  'No new hosts to add'
                 )
-              : // Remaining hosts may be saved or tombstoned; copy must not assume either.
-                totalHostCount > 0
-                ? t(
-                    'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerNoNewHosts',
-                    'No new hosts to add'
-                  )
-                : t(
-                    'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddAllEmpty',
-                    'Add all to Knotport'
-                  )}
+              : t(
+                  'auto.components.sidebar.AddRemoteHostDialog.sshConfigPickerAddAllEmpty',
+                  'Add all to Knotport'
+                )}
         </Button>
         <Button
           type="button"

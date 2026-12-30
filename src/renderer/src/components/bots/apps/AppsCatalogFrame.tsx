@@ -79,7 +79,7 @@ export function AppsCatalogFrame({
       <div
         ref={listRef}
         aria-busy={!showList}
-        className="scrollbar-sleek @container mt-1 min-h-0 flex-1 overflow-y-auto px-4 pb-4"
+        className="scrollbar-sleek @container mt-1 min-h-0 flex-1 overflow-y-auto scroll-stable px-4 pb-4"
       >
         {showList ? children : null}
       </div>

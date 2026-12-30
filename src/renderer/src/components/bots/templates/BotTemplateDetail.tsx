@@ -65,7 +65,7 @@ export function BotTemplateDetail({
         role="region"
         aria-label={t('bots.templates.aboutTemplate', 'About {{name}}', { name })}
         onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6 scrollbar-sleek"
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scroll-stable px-6 pb-6 scrollbar-sleek"
       >
         <div className="rounded-lg bg-surface-inner p-3">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

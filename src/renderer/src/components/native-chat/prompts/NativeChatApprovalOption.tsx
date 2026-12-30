@@ -1,5 +1,6 @@
-import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { ButtonKeyHint } from '@/components/ui/ButtonKeyHint'
 
 type NativeChatApprovalOptionProps = {
@@ -29,12 +30,14 @@ export function NativeChatApprovalOption({
   sending,
   onClick
 }: NativeChatApprovalOptionProps): React.JSX.Element {
+  const t = useTranslate()
   return (
     <button
       type="button"
       data-native-chat-prompt-card-focus-target={primary || undefined}
       aria-describedby={primary ? describedBy : undefined}
       disabled={disabled}
+      aria-busy={sending || undefined}
       onClick={onClick}
       className={cn(
         'rounded-[6px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
@@ -48,15 +51,19 @@ export function NativeChatApprovalOption({
             : 'bg-foreground/5 text-foreground hover:bg-foreground/10'
       )}
     >
-      {sending || enterHint ? (
-        <span className="inline-flex items-center gap-1.5">
-          {sending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
-          {label}
-          {enterHint ? <ButtonKeyHint /> : null}
-        </span>
-      ) : (
-        label
-      )}
+      <BusyButtonLabel
+        busy={sending}
+        busyLabel={t('components.native-chat.question.sending', 'Sending…')}
+      >
+        {enterHint ? (
+          <span className="inline-flex items-center gap-1.5">
+            {label}
+            <ButtonKeyHint />
+          </span>
+        ) : (
+          label
+        )}
+      </BusyButtonLabel>
     </button>
   )
 }

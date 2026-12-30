@@ -110,7 +110,7 @@ export function ShareInNetworkDialog({
         }
       }}
     >
-      <DialogContent size="form" density="compact" busy={busy}>
+      <DialogContent steadyTop size="form" density="compact" busy={busy}>
         <DialogHeader>
           <DialogTitle size="compact">
             {t('collaboration.shares.shareInNetwork', 'Share in Network')}

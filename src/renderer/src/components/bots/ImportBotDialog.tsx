@@ -205,7 +205,7 @@ export function ImportBotDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : !creating && close())}>
-      <DialogContent size="confirm" surface="raised" scrollable showCloseButton={false}>
+      <DialogContent size="confirm" surface="raised" steadyTop showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="min-w-0">
             <ImportBotSourceTitle
@@ -325,10 +325,15 @@ export function ImportBotDialog({
               {t('bots.import.update', 'Update {{bot}}', { bot: again.name })}
             </Button>
           ) : (
-            <Button type="button" size="sm" disabled={!canCreate} onClick={() => void create()}>
-              {creating
-                ? t('bots.import.importing', 'Importing…')
-                : t('bots.import.import', 'Import')}
+            <Button
+              type="button"
+              size="sm"
+              disabled={!canCreate}
+              onClick={() => void create()}
+              busy={creating}
+              busyLabel={t('bots.import.importing', 'Importing…')}
+            >
+              {t('bots.import.import', 'Import')}
             </Button>
           )}
         </DialogFooter>

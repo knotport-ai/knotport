@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import type { PluginHostInstallSource } from '../../../../../preload/api/plugins/plugin-host-api'
-import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import {
   Dialog,
@@ -140,7 +138,7 @@ export function PluginInstallDialog({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : dismiss())}>
-      <DialogContent surface="security" scrollable className="sm:max-w-xl">
+      <DialogContent surface="security" steadyTop className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.PluginInstallDialog.title', 'Install plugin')}
@@ -256,29 +254,24 @@ export function PluginInstallDialog({
             >
               {t('auto.components.settings.PluginInstallDialog.cancel', 'Cancel')}
             </Button>
-            <Button type="submit" size="sm" className="w-31" disabled={busy !== null}>
-              {busy ? <Loader2 className="animate-spin" /> : null}
-              {submitLabel(busy, awaitingGitResolution, t)}
+            <Button
+              type="submit"
+              size="sm"
+              className="w-31"
+              busy={busy !== null}
+              busyLabel={
+                busy === 'installing'
+                  ? t('auto.components.settings.PluginInstallDialog.installing', 'Installing…')
+                  : t('auto.components.settings.PluginInstallDialog.checking', 'Checking…')
+              }
+            >
+              {awaitingGitResolution
+                ? t('auto.components.settings.PluginInstallDialog.continue', 'Continue')
+                : t('auto.components.settings.PluginInstallDialog.install', 'Install')}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   )
-}
-
-function submitLabel(
-  busy: 'resolving' | 'installing' | null,
-  awaitingGitResolution: boolean,
-  t: Translate = translate
-): string {
-  if (busy === 'resolving') {
-    return t('auto.components.settings.PluginInstallDialog.checking', 'Checking…')
-  }
-  if (busy === 'installing') {
-    return t('auto.components.settings.PluginInstallDialog.installing', 'Installing…')
-  }
-  return awaitingGitResolution
-    ? t('auto.components.settings.PluginInstallDialog.continue', 'Continue')
-    : t('auto.components.settings.PluginInstallDialog.install', 'Install')
 }

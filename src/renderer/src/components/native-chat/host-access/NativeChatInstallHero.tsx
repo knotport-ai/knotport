@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { Check, Download } from 'lucide-react'
 import { useManagedRuntimeInstallCard } from '@/components/managed-runtime/use-managed-runtime-install-card'
 import { Button } from '@/components/ui/button'
@@ -68,17 +69,20 @@ export function NativeChatInstallHero(props: {
                     : 'text-chat-foreground-faint'
                 )}
               >
-                {step.state === 'done' ? (
-                  <Check className="size-3" />
-                ) : (
-                  <span
-                    className={cn(
-                      'size-1.5 rounded-full bg-current',
-                      step.state === 'current' ? 'opacity-100' : 'opacity-40'
-                    )}
-                  />
-                )}
-                {step.label}
+                {/* One box for the dot and the tick, so finishing a step moves nothing. */}
+                <span className="flex size-3 items-center justify-center">
+                  {step.state === 'done' ? (
+                    <Check className="size-3" />
+                  ) : (
+                    <span
+                      className={cn(
+                        'size-1.5 rounded-full bg-current',
+                        step.state === 'current' ? 'opacity-100' : 'opacity-40'
+                      )}
+                    />
+                  )}
+                </span>
+                <WeightStableLabel weight={500}>{step.label}</WeightStableLabel>
               </li>
             ))}
           </ol>

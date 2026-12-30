@@ -1,4 +1,5 @@
 // Kordi-style playable voice message bubble with scrubbable waveform and on-demand transcription.
+import { SwapLabel } from '@/components/ui/swap-label'
 import { Loader2, Pause, Play } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -239,16 +240,27 @@ export function VoiceMessageBubble({
               onClick={handleTranscriptButton}
               className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-2xs font-medium text-chat-bubble-muted transition-colors hover:bg-chat-quote-surface-hover hover:text-chat-foreground-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {transcribing ? (
-                <Loader2
-                  className="size-2.5 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              ) : (
-                <span aria-hidden="true" className="font-semibold">
-                  Aa
-                </span>
-              )}
+              <SwapLabel
+                active={transcribing ? 'transcribing' : 'text'}
+                align="center"
+                className="items-center"
+                options={{
+                  text: (
+                    <span aria-hidden="true" className="font-semibold">
+                      Aa
+                    </span>
+                  ),
+                  transcribing: (
+                    <Loader2
+                      className={cn(
+                        'size-2.5',
+                        transcribing && 'animate-spin motion-reduce:animate-none'
+                      )}
+                      aria-hidden="true"
+                    />
+                  )
+                }}
+              />
               <span>{transcriptActionLabel}</span>
             </button>
           </div>

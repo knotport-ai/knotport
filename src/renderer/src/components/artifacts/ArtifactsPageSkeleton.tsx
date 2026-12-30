@@ -1,3 +1,4 @@
+import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { cn } from '@/lib/class-names'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { useTranslate } from '@/i18n/use-translate'
@@ -57,6 +58,41 @@ export function ArtifactsPageSkeleton(): React.JSX.Element {
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+const RESULT_SKELETONS = [
+  { id: 'result-1', title: 'w-40', summary: 'w-3/5' },
+  { id: 'result-2', title: 'w-52', summary: 'w-4/5' },
+  { id: 'result-3', title: 'w-36', summary: 'w-1/2' },
+  { id: 'result-4', title: 'w-48', summary: 'w-2/3' },
+  { id: 'result-5', title: 'w-44', summary: 'w-3/4' }
+] as const
+
+/** Stands in for the first Discover results, in the shape of `ArtifactsDiscoverRow`. */
+export function ArtifactsDiscoverSkeleton(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      className="divide-y divide-border"
+      role="status"
+      aria-busy="true"
+      aria-label={t('artifacts.discover.loading', 'Searching Knotport Network…')}
+    >
+      {RESULT_SKELETONS.map((row) => (
+        <div
+          key={row.id}
+          className={cn('flex items-start justify-between gap-3 py-2.5', RAIL_PAGE_GUTTER_X)}
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
+            <SkeletonBar className={cn('h-3.5', row.title)} />
+            <SkeletonBar className={cn('h-3', row.summary)} />
+            <SkeletonBar className="h-2.5 w-56" />
+          </div>
+          <SkeletonBar className="h-6 w-20 shrink-0 rounded-full" />
+        </div>
+      ))}
     </div>
   )
 }

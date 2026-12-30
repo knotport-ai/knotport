@@ -383,14 +383,14 @@ export function ArtifactPublishButton({
               className="w-full"
               disabled={!signedIn || !sharingEnabled || busy}
               onClick={() => void publish()}
+              busy={publishing}
+              busyLabel={t('auto.components.artifacts.ArtifactPublishButton.sharing', 'Sharing…')}
             >
-              {publishing ? <Loader2 className="animate-spin" /> : <Share2 />}
-              {publishing
-                ? t('auto.components.artifacts.ArtifactPublishButton.sharing', 'Sharing…')
-                : t(
-                    'auto.components.artifacts.ArtifactPublishButton.sharePublicLink',
-                    'Generate link'
-                  )}
+              <Share2 />
+              {t(
+                'auto.components.artifacts.ArtifactPublishButton.sharePublicLink',
+                'Generate link'
+              )}
             </Button>
           )}
         </div>

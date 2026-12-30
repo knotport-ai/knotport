@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { makePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import { PaneTopWarningBanner } from '../../appearance/pane-top-banner/PaneTopWarningBanner'
@@ -48,18 +47,16 @@ export function NewerDaemonHoldBanner({
           type="button"
           variant="outline"
           size="xs"
-          disabled={reopening}
+          busy={reopening}
+          busyLabel={t('terminal.newerDaemonBanner.reopening', 'Reopening…')}
           onClick={() => void reopenHeldTerminals(paneKey)}
         >
-          {reopening ? <LoadingSpinner className="size-3" /> : null}
-          {reopening
-            ? t('terminal.newerDaemonBanner.reopening', 'Reopening…')
-            : failed
-              ? t('terminal.newerDaemonBanner.tryAgain', 'Try again')
-              : t('terminal.newerDaemonBanner.reopenTerminal', 'Reopen {{count}} terminals', {
-                  count: hold.heldCount,
-                  defaultValue_one: 'Reopen terminal'
-                })}
+          {failed
+            ? t('terminal.newerDaemonBanner.tryAgain', 'Try again')
+            : t('terminal.newerDaemonBanner.reopenTerminal', 'Reopen {{count}} terminals', {
+                count: hold.heldCount,
+                defaultValue_one: 'Reopen terminal'
+              })}
         </Button>
       }
       onDismiss={reopening ? undefined : () => dismissHeldPaneBanner(paneKey)}

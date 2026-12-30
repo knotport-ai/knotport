@@ -1,4 +1,5 @@
-import { ChevronLeft, CornerDownLeft, Loader2 } from 'lucide-react'
+import { ChevronLeft, CornerDownLeft } from 'lucide-react'
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { useTranslate } from '@/i18n/use-translate'
 
 type OnboardingFooterProps = {
@@ -58,8 +59,7 @@ export function OnboardingFooter({
             disabled={Boolean(busyLabel)}
             onClick={onPrimary}
           >
-            {primaryBusy ? <Loader2 className="size-4 animate-spin" /> : null}
-            {primaryLabel}
+            <BusyButtonLabel busy={primaryBusy}>{primaryLabel}</BusyButtonLabel>
             <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-primary-foreground/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-current/80">
               <span>{shortcutModifierLabel}</span>
               <CornerDownLeft className="size-3" />

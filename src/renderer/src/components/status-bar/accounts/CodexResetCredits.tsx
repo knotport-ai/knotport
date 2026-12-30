@@ -1,4 +1,4 @@
-import { Loader2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -55,11 +55,14 @@ export function CodexResetCredits({
       </div>
       {action ??
         (canRedeemReset && onReset ? (
-          <Button variant="outline" size="xs" disabled={isRedeemingReset} onClick={onReset}>
-            {isRedeemingReset ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            {isRedeemingReset
-              ? t('auto.components.status.bar.StatusBar.25d8bbde69', 'Using reset…')
-              : t('auto.components.status.bar.StatusBar.e159fc1fd7', 'Reset now')}
+          <Button
+            variant="outline"
+            size="xs"
+            busy={isRedeemingReset}
+            busyLabel={t('auto.components.status.bar.StatusBar.25d8bbde69', 'Using reset…')}
+            onClick={onReset}
+          >
+            {t('auto.components.status.bar.StatusBar.e159fc1fd7', 'Reset now')}
           </Button>
         ) : null)}
     </div>
@@ -125,15 +128,13 @@ export function CodexResetConfirmation({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('auto.components.status.bar.StatusBar.c0e972d726', 'Cancel')}
           </Button>
-          <Button onClick={() => void onConfirm()} disabled={isRedeemingReset}>
-            {isRedeemingReset ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <RotateCcw className="size-4" />
-            )}
-            {isRedeemingReset
-              ? t('auto.components.status.bar.StatusBar.25d8bbde69', 'Using reset…')
-              : t('auto.components.status.bar.StatusBar.e159fc1fd7', 'Reset now')}
+          <Button
+            onClick={() => void onConfirm()}
+            busy={isRedeemingReset}
+            busyLabel={t('auto.components.status.bar.StatusBar.25d8bbde69', 'Using reset…')}
+          >
+            <RotateCcw className="size-4" />
+            {t('auto.components.status.bar.StatusBar.e159fc1fd7', 'Reset now')}
           </Button>
         </DialogFooter>
       </DialogContent>

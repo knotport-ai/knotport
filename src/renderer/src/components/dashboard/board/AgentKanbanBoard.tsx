@@ -81,7 +81,7 @@ function KanbanColumn({
       </header>
       <div
         ref={setScrollElement}
-        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-2 pb-2"
       >
         {lane.indexes.length === 0 ? (
           <p className="px-1 py-2 text-[11px] text-muted-foreground">

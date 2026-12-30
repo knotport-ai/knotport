@@ -187,6 +187,7 @@ const WorktreeMetaDialogDraft = React.memo(function WorktreeMetaDialogDraft() {
       }}
     >
       <DialogContent
+        steadyTop
         ref={setDialogElement}
         className="max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-[640px]"
         onEscapeKeyDown={(event) => {
@@ -359,10 +360,14 @@ const WorktreeMetaDialogDraft = React.memo(function WorktreeMetaDialogDraft() {
             <Button variant="ghost" size="sm" disabled={saving} onClick={closeModal}>
               {t('auto.components.sidebar.WorktreeMetaDialog.3db0a2a593', 'Cancel')}
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={!worktreeId || !worktree || saving}>
-              {saving
-                ? t('auto.components.sidebar.WorktreeMetaDialog.61d6f612cf', 'Saving...')
-                : t('auto.components.sidebar.WorktreeMetaDialog.2174f17011', 'Save')}
+            <Button
+              size="sm"
+              onClick={handleSave}
+              disabled={!worktreeId || !worktree}
+              busy={saving}
+              busyLabel={t('auto.components.sidebar.WorktreeMetaDialog.61d6f612cf', 'Saving...')}
+            >
+              {t('auto.components.sidebar.WorktreeMetaDialog.2174f17011', 'Save')}
             </Button>
           </DialogFooter>
         </div>

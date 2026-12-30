@@ -1,5 +1,6 @@
 // Compact dialog for creating a delegation in unified Groups or 1:1 People DMs
 // (composer "Delegate" action or message hover "Delegate this").
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -117,7 +118,7 @@ export function DelegateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent steadyTop className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('conversations.delegation.dialog.title', 'Delegate')}</DialogTitle>
         </DialogHeader>
@@ -142,10 +143,12 @@ export function DelegateDialog({
                       option.disabled && 'cursor-not-allowed opacity-50 hover:bg-transparent'
                     )}
                   >
-                    <span className="truncate">
-                      {option.name}
+                    <span className="flex min-w-0">
+                      <WeightStableLabel weight={500} truncate className="min-w-0">
+                        {option.name}
+                      </WeightStableLabel>
                       {option.kind === 'bot' && option.ownerName ? (
-                        <span className="ml-1 font-normal text-muted-foreground">
+                        <span className="ml-1 min-w-0 truncate font-normal text-muted-foreground">
                           {t('conversations.delegation.ownerPossessive', "{{owner}}'s", {
                             owner: option.ownerName
                           })}

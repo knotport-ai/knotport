@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react'
-import { Check, Copy, Loader2, Search } from 'lucide-react'
+import { Check, Copy, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -109,7 +109,7 @@ export function InviteToSpaceDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent size="form">
+      <DialogContent steadyTop size="form">
         <DialogHeader>
           <DialogTitle>
             {t('sharedSpaces.inviteDialog.title', 'Invite to {{group}}', { group: space.title })}
@@ -274,8 +274,7 @@ export function InviteToSpaceDialog({
               >
                 {t('sharedSpaces.cancel', 'Cancel')}
               </Button>
-              <Button type="submit" size="sm" disabled={busy || !recipient}>
-                {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+              <Button type="submit" size="sm" disabled={!recipient} busy={busy}>
                 {t('sharedSpaces.inviteDialog.send', 'Send invite')}
               </Button>
             </DialogFooter>

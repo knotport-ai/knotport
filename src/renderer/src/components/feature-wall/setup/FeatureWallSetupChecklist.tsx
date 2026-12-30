@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { Check } from 'lucide-react'
 import type {
   FeatureWallSetupStep,
@@ -59,7 +60,9 @@ function SetupStepRow(props: {
           <span className="text-2xs tabular-nums">{ordinal}</span>
         )}
       </span>
-      <span
+      <WeightStableLabel
+        block
+        weight={500}
         className={cn(
           'min-w-0 flex-1 text-[13px] leading-snug',
           active
@@ -70,7 +73,7 @@ function SetupStepRow(props: {
         )}
       >
         {localizedStepCopy.name}
-      </span>
+      </WeightStableLabel>
     </button>
   )
 }
@@ -171,7 +174,10 @@ export function FeatureWallSetupChecklist(
         {/* Scrolls inside the bordered column so the edge fades leave the divider whole. */}
         <div
           ref={panelFades.ref}
-          className={cn('scrollbar-sleek min-h-0 flex-1 overflow-y-auto', panelFades.className)}
+          className={cn(
+            'scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable',
+            panelFades.className
+          )}
         >
           {activeStep ? (
             <div className="flex h-full flex-col gap-3">

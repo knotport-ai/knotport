@@ -93,14 +93,13 @@ export function CheckDetailsPanel({
                 variant="outline"
                 size="xs"
                 className="shrink-0"
-                disabled={state.loading}
-                aria-busy={state.loading}
+                busy={state.loading}
+                busyShows="spinner"
+                busyLabel={t('githubChecks.retrying', 'Retrying…')}
                 onClick={() => onRetry(check, getCheckDetailsKey(check))}
               >
-                <RefreshCw className={cn('size-3', state.loading && 'animate-spin')} />
-                {state.loading
-                  ? t('githubChecks.retrying', 'Retrying…')
-                  : t('auto.components.PullRequestPage.5df7c41d2a', 'Retry')}
+                <RefreshCw className="size-3" />
+                {t('auto.components.PullRequestPage.5df7c41d2a', 'Retry')}
               </Button>
             </div>
           )}

@@ -310,15 +310,15 @@ export function RightPanelCommentComposer({
               type="button"
               size="xs"
               aria-label={submitLabel}
-              disabled={disabled || submitting || imagePending.pending || !canSubmitComment}
+              disabled={disabled || imagePending.pending || !canSubmitComment}
+              busy={submitting}
+              busyLabel={t(
+                'auto.components.right.sidebar.right.panel.comment.composer.87aff03d63',
+                'Sending...'
+              )}
               onClick={() => void submit()}
             >
-              {submitting
-                ? t(
-                    'auto.components.right.sidebar.right.panel.comment.composer.87aff03d63',
-                    'Sending...'
-                  )
-                : submitLabel}
+              {submitLabel}
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>

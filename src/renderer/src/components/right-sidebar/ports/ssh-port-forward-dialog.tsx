@@ -300,14 +300,20 @@ function PortForwardForm({
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
           {t('auto.components.right.sidebar.PortsPanel.3ea4a02a8f', 'Cancel')}
         </Button>
-        <Button type="submit" size="sm" disabled={submitting || !remotePort}>
-          {submitting
-            ? mode === 'edit'
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!remotePort}
+          busy={submitting}
+          busyLabel={
+            mode === 'edit'
               ? t('auto.components.right.sidebar.PortsPanel.d7c83cfd24', 'Saving...')
               : t('auto.components.right.sidebar.PortsPanel.9f475dc994', 'Forwarding...')
-            : mode === 'edit'
-              ? t('auto.components.right.sidebar.PortsPanel.9079776663', 'Save')
-              : t('auto.components.right.sidebar.PortsPanel.c9d106547a', 'Forward')}
+          }
+        >
+          {mode === 'edit'
+            ? t('auto.components.right.sidebar.PortsPanel.9079776663', 'Save')
+            : t('auto.components.right.sidebar.PortsPanel.c9d106547a', 'Forward')}
         </Button>
       </div>
     </form>

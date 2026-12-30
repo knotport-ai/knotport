@@ -127,8 +127,14 @@ export function KpUiSearchImage({ node }: { node: KpUiElementNode }): React.JSX.
           />
         )}
       </Frame>
-      {credit && loaded === found?.url ? (
-        <figcaption className="min-w-0 truncate text-2xs text-chat-foreground-faint">
+      {/* The line is kept while the photo is on its way, so its credit moves nothing below. */}
+      {pending || (showing && credit) ? (
+        <figcaption
+          className={cn(
+            'min-h-[1lh] min-w-0 truncate text-2xs text-chat-foreground-faint',
+            loaded !== found?.url && 'invisible'
+          )}
+        >
           {page === null ? (
             credit
           ) : (

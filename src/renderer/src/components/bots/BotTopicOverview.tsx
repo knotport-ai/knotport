@@ -62,7 +62,7 @@ export function BotTopicOverview({
     ]
   ] as const
   return (
-    <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable p-4">
       <Button
         variant="ghost"
         size="toolbar"

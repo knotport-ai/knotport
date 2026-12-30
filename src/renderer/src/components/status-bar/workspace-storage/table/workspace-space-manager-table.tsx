@@ -115,7 +115,10 @@ export function WorkspaceSpaceManagerTable({
               </div>
             </div>
 
-            <div ref={setScrollElement} className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+            <div
+              ref={setScrollElement}
+              className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
+            >
               {isInitialScan ? (
                 <div className="flex items-center justify-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
                   <Loader2 className="size-4 animate-spin" />

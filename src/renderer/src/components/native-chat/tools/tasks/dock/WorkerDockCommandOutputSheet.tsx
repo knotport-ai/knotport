@@ -1,3 +1,4 @@
+import { BusyButtonContent } from '@/components/ui/BusyButtonLabel'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
@@ -320,10 +321,14 @@ export function WorkerDockCommandOutputSheet({
                 aria-disabled={pending}
                 onClick={() => !pending && onAction(row, 'stop')}
               >
-                <Square className="fill-current" />
-                {pending
-                  ? t('components.native-chat.workerDock.stopping', 'Stopping…')
-                  : t('components.native-chat.workerDock.stop', 'Stop')}
+                <BusyButtonContent
+                  busy={pending}
+                  busyLabel={t('components.native-chat.workerDock.stopping', 'Stopping…')}
+                  iconOnly={false}
+                >
+                  <Square className="fill-current" />
+                  {t('components.native-chat.workerDock.stop', 'Stop')}
+                </BusyButtonContent>
               </Button>
             ) : settled ? (
               <Button

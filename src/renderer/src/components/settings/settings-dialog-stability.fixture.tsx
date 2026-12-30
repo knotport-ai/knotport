@@ -3,6 +3,7 @@
 // and requires that the title and the buttons hold their places.
 import { useEffect, useState } from 'react'
 import { defineFixture, type ComponentFixture } from '../../component-fixtures/component-fixture'
+import { nextAnswer } from '../../component-fixtures/fixture-answers'
 import type {
   AccountDeletionPreview,
   AccountDeletionPreviewResult,
@@ -21,26 +22,6 @@ import { FIXTURE_TIME, stubApi } from './settings-async-page-fixtures'
 import { SshHostRecoverServerDialog } from './ssh/server-actions/SshHostRecoverServerAction'
 
 const noop = (): void => {}
-
-/** Resolves with the next answer the test sends that is one of these. */
-function nextAnswer<Answer>(answers: Record<string, Answer | Error>): () => Promise<Answer> {
-  return () =>
-    new Promise((resolve, reject) => {
-      const onAnswer = (event: Event): void => {
-        const answer = event instanceof CustomEvent ? answers[String(event.detail)] : undefined
-        if (answer === undefined) {
-          return
-        }
-        window.removeEventListener('fixture-answer', onAnswer)
-        if (answer instanceof Error) {
-          reject(answer)
-        } else {
-          resolve(answer)
-        }
-      }
-      window.addEventListener('fixture-answer', onAnswer)
-    })
-}
 
 /** Calls `onAnswer` with the name of every answer the test sends. */
 function useAnswers(onAnswer: (answer: string) => void): void {

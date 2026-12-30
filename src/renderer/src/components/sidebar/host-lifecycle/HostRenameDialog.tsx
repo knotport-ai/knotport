@@ -57,7 +57,7 @@ export function HostRenameDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent steadyTop className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.sidebar.HostRenameDialog.1a2b3c4d5e', 'Rename host')}

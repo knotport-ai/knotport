@@ -1,5 +1,6 @@
 // The editor under one bot's row in a chat's Bots tab: which model the bot answers on in this chat,
 // and a way to its own fallbacks. Kept only on the bot's computer; nobody else in the chat sees it.
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useId } from 'react'
 import { ChevronRight, Lock, TriangleAlert } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
@@ -182,7 +183,9 @@ function ModeSegments({
               : 'text-muted-foreground enabled:hover:text-foreground'
           )}
         >
-          {labels[mode]}
+          <WeightStableLabel weight={500} truncate className="max-w-full">
+            {labels[mode]}
+          </WeightStableLabel>
         </button>
       ))}
     </div>

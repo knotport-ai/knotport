@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import React from 'react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -165,7 +164,7 @@ export function InlineUsageSignInAction({
   disabled: boolean
   accountLabel: string
   onSignIn: () => void
-  /** Say "Signing in…" while busy instead of keeping the "Sign in" label beside the spinner. */
+  /** Say "Signing in…" beside the spinner while busy, instead of only showing the spinner. */
   showBusyLabel?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -184,14 +183,16 @@ export function InlineUsageSignInAction({
         variant="theme-accent-link"
         size="xs"
         disabled={disabled}
+        busy={isSigningIn}
+        busyShows="spinner"
+        busyLabel={
+          showBusyLabel
+            ? t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')
+            : undefined
+        }
         aria-label={`${t('auto.components.status.bar.StatusBar.c35af53b73', 'Sign in')}: ${accountLabel}`}
       >
-        {isSigningIn ? (
-          <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-        ) : null}
-        {isSigningIn && showBusyLabel
-          ? t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')
-          : t('auto.components.status.bar.StatusBar.c35af53b73', 'Sign in')}
+        {t('auto.components.status.bar.StatusBar.c35af53b73', 'Sign in')}
       </Button>
     </DropdownMenuItem>
   )

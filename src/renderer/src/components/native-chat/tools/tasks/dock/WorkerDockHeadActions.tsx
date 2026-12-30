@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
+import { SwapLabel } from '@/components/ui/swap-label'
 
 /** What the chat's own untargeted stop ends, as its button names it. */
 export type WorkerDockStopAllScope = 'all' | 'subagents-and-commands'
@@ -44,7 +45,14 @@ function WorkerDockStopAll({
           }
         }}
       >
-        {stopAll.pending ? t('components.native-chat.workerDock.stopping', 'Stopping…') : label}
+        <SwapLabel
+          active={stopAll.pending ? 'stopping' : 'stop'}
+          align="end"
+          options={{
+            stop: label,
+            stopping: t('components.native-chat.workerDock.stopping', 'Stopping…')
+          }}
+        />
       </Button>
       {note ? (
         <span id={noteId} className="sr-only">

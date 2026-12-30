@@ -176,7 +176,7 @@ export function CodexSharedServerFixDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent size="confirm" busy={busy} initialFocus="cancel">
+      <DialogContent steadyTop size="confirm" busy={busy} initialFocus="cancel">
         <DialogHeader>
           <DialogTitle>
             {t(

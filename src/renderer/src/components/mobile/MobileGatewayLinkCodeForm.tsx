@@ -221,12 +221,15 @@ export function MobileGatewayLinkCodeForm({
         <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
           {t('components.mobile.gateways.design.back', 'Back')}
         </Button>
-        <Button type="submit" disabled={busy || !entry}>
-          {busy
-            ? t('components.mobile.gateways.connecting', 'Connecting…')
-            : activateNew
-              ? t('components.mobile.gateways.design.connect', 'Connect')
-              : t('components.mobile.gateways.management.saveGateway', 'Save gateway')}
+        <Button
+          type="submit"
+          disabled={!entry}
+          busy={busy}
+          busyLabel={t('components.mobile.gateways.connecting', 'Connecting…')}
+        >
+          {activateNew
+            ? t('components.mobile.gateways.design.connect', 'Connect')
+            : t('components.mobile.gateways.management.saveGateway', 'Save gateway')}
         </Button>
       </DialogFooter>
     </form>

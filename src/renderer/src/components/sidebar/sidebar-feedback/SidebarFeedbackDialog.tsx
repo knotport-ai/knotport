@@ -229,8 +229,9 @@ export function SidebarFeedbackDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        steadyTop
         ref={contentRef}
-        className="max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-sleek sm:max-w-lg"
+        className="sm:max-w-lg"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           feedbackTextareaRef.current?.focus()
@@ -388,14 +389,12 @@ export function SidebarFeedbackDialog({
           <Button
             onClick={() => void handleSubmit()}
             disabled={
-              isSubmitting ||
-              pendingImageReadCount > 0 ||
-              stripClientEnvironmentFooter(feedback).trim() === ''
+              pendingImageReadCount > 0 || stripClientEnvironmentFooter(feedback).trim() === ''
             }
+            busy={isSubmitting}
+            busyLabel={t('auto.components.sidebar.SidebarFeedbackDialog.69969ba364', 'Sending…')}
           >
-            {isSubmitting
-              ? t('auto.components.sidebar.SidebarFeedbackDialog.69969ba364', 'Sending…')
-              : t('auto.components.sidebar.SidebarFeedbackDialog.f2e42e1307', 'Send')}
+            {t('auto.components.sidebar.SidebarFeedbackDialog.f2e42e1307', 'Send')}
           </Button>
         </DialogFooter>
       </DialogContent>

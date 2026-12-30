@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -5,7 +6,7 @@ import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
-import { ChevronDown, Check, X, LoaderCircle } from 'lucide-react'
+import { ChevronDown, Check, X } from 'lucide-react'
 import { TaskPageLinearIssueAttributes } from './IssueAttributes'
 export function TaskPageLinearIssueDialog({
   model
@@ -80,9 +81,9 @@ export function TaskPageLinearIssueDialog({
                       onClick={() => setNewLinearIssueTeamId(team.id)}
                       className={`w-full flex items-center justify-between text-left px-2 py-1.5 text-xs rounded-sm hover:bg-muted transition-colors ${newLinearIssueTeamId === team.id ? 'bg-muted font-medium' : ''}`}
                     >
-                      <span>
+                      <WeightStableLabel weight={500}>
                         {team.key} — {team.name}
-                      </span>
+                      </WeightStableLabel>
                       {newLinearIssueTeamId === team.id && <Check className="size-3" />}
                     </button>
                   ))}
@@ -152,19 +153,12 @@ export function TaskPageLinearIssueDialog({
             <Button
               size="sm"
               onClick={() => void handleCreateNewLinearIssue()}
-              disabled={
-                !newLinearIssueTargetTeam || !newLinearIssueTitle.trim() || newLinearIssueSubmitting
-              }
+              disabled={!newLinearIssueTargetTeam || !newLinearIssueTitle.trim()}
+              busy={newLinearIssueSubmitting}
+              busyLabel={t('auto.components.TaskPage.8ff6fdc368', 'Creating…')}
               className="text-xs h-8 bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
             >
-              {newLinearIssueSubmitting ? (
-                <>
-                  <LoaderCircle className="size-3.5 animate-spin mr-1" />
-                  {t('auto.components.TaskPage.8ff6fdc368', 'Creating…')}
-                </>
-              ) : (
-                t('auto.components.TaskPage.e15ba2d2eb', 'Create issue')
-              )}
+              {t('auto.components.TaskPage.e15ba2d2eb', 'Create issue')}
             </Button>
           </div>
         </div>

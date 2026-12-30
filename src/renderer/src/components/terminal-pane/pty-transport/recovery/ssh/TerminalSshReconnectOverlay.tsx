@@ -246,15 +246,10 @@ export function TerminalSshReconnectOverlay({
             size="sm"
             onClick={showConnect ? () => void handleConnect() : undefined}
             disabled={!showConnect || isConnecting}
+            busy={!showConnect || isConnecting}
+            busyLabel={sshConnectingLabel(t)}
           >
-            {!showConnect || isConnecting ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                {sshConnectingLabel(t)}
-              </>
-            ) : (
-              sshConnectVerb(status, t)
-            )}
+            {sshConnectVerb(status, t)}
           </Button>
         )}
       </div>

@@ -145,7 +145,7 @@ export function ForgetSshWorkspaceDialog(): React.JSX.Element | null {
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? closeModal() : undefined)}>
-      <DialogContent size="confirm" surface="security" busy={busy} initialFocus="cancel">
+      <DialogContent steadyTop size="confirm" surface="security" busy={busy} initialFocus="cancel">
         <DialogHeader>
           <DialogTitle>
             {t(
@@ -184,13 +184,13 @@ export function ForgetSshWorkspaceDialog(): React.JSX.Element | null {
           <DialogCancel>
             {t('auto.components.sidebar.ForgetSshWorkspaceDialog.cancel', 'Cancel')}
           </DialogCancel>
-          <Button size="sm" onClick={() => void handleForget()} disabled={busy}>
-            {busy
-              ? t('components.sidebar.ForgetSshWorkspaceDialog.removing', 'Removing…')
-              : t(
-                  'auto.components.sidebar.ForgetSshWorkspaceDialog.forget',
-                  'Remove from Knotport'
-                )}
+          <Button
+            size="sm"
+            onClick={() => void handleForget()}
+            busy={busy}
+            busyLabel={t('components.sidebar.ForgetSshWorkspaceDialog.removing', 'Removing…')}
+          >
+            {t('auto.components.sidebar.ForgetSshWorkspaceDialog.forget', 'Remove from Knotport')}
           </Button>
         </DialogFooter>
       </DialogContent>

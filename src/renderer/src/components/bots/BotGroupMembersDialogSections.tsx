@@ -387,12 +387,14 @@ export function BotGroupDialogFooter({
         <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
           {t('bots.groups.cancel', 'Cancel')}
         </Button>
-        <Button size="sm" onClick={onSave} disabled={saving || missing !== null || unchanged}>
-          {saving
-            ? t('bots.groups.saving', 'Saving…')
-            : isEditing
-              ? t('bots.groups.save', 'Save')
-              : t('bots.groups.create', 'Create')}
+        <Button
+          size="sm"
+          onClick={onSave}
+          disabled={missing !== null || unchanged}
+          busy={saving}
+          busyLabel={t('bots.groups.saving', 'Saving…')}
+        >
+          {isEditing ? t('bots.groups.save', 'Save') : t('bots.groups.create', 'Create')}
         </Button>
       </div>
     </DialogFooter>

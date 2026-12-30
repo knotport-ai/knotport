@@ -158,7 +158,7 @@ export function LanguagePickerView(props: LanguagePickerViewProps): React.JSX.El
           <div
             ref={setList}
             className={cn(
-              'scrollbar-sleek relative max-h-[min(56vh,28rem)] min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3',
+              'scrollbar-sleek relative max-h-[min(56vh,28rem)] min-h-0 flex-1 overflow-y-auto scroll-stable px-2 pt-1 pb-3',
               fades.className
             )}
             aria-busy={busy}

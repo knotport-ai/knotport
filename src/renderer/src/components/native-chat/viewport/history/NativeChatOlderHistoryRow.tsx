@@ -52,10 +52,14 @@ export function NativeChatOlderHistoryRow({
           {loadingEarlier ? <DelayedLoadingLabel /> : null}
         </span>
       ) : (
-        <Button variant="ghost" size="xs" onClick={loadEarlierManually} disabled={loadingEarlier}>
-          {loadingEarlier
-            ? t('components.native-chat.loadingEarlier', 'Loading…')
-            : t('components.native-chat.loadEarlier', 'Load earlier messages')}
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={loadEarlierManually}
+          busy={loadingEarlier}
+          busyLabel={t('components.native-chat.loadingEarlier', 'Loading…')}
+        >
+          {t('components.native-chat.loadEarlier', 'Load earlier messages')}
         </Button>
       )}
     </div>

@@ -59,11 +59,14 @@ export function AgentPickerButton({
           </span>
         ) : null}
       </span>
-      {selected ? (
-        <span className="grid size-4 shrink-0 place-items-center rounded-full bg-foreground text-background">
-          <Check className="size-2.5" strokeWidth={3} />
-        </span>
-      ) : null}
+      <span
+        className={cn(
+          'grid size-4 shrink-0 place-items-center rounded-full bg-foreground text-background',
+          !selected && 'invisible'
+        )}
+      >
+        <Check className="size-2.5" strokeWidth={3} />
+      </span>
     </button>
   )
 }

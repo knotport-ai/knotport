@@ -59,22 +59,22 @@ export function DraftReviewActions({
           className="min-w-0 rounded-r-none px-3 text-[11px] disabled:cursor-not-allowed"
           onClick={onMarkReadyForReview}
           disabled={disabled}
+          busy={readying}
+          busyLabel={
+            <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
+              {t(
+                'auto.components.right.sidebar.HostedReviewActions.markingReady',
+                'Marking ready...'
+              )}
+            </span>
+          }
         >
-          {readying ? (
-            <LoaderCircle className="size-3.5 animate-spin" />
-          ) : (
-            <ReadyIcon className="size-3.5" />
-          )}
+          <ReadyIcon className="size-3.5" />
           <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
-            {readying
-              ? t(
-                  'auto.components.right.sidebar.HostedReviewActions.markingReady',
-                  'Marking ready...'
-                )
-              : t(
-                  'auto.components.right.sidebar.HostedReviewActions.markReady',
-                  'Mark ready for review'
-                )}
+            {t(
+              'auto.components.right.sidebar.HostedReviewActions.markReady',
+              'Mark ready for review'
+            )}
           </span>
         </Button>
         <DropdownMenu>
@@ -135,17 +135,16 @@ export function ClosedReviewActions({
         className="cursor-pointer text-[11px] hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={onReopenReview}
         disabled={stateUpdating !== null}
-      >
-        {stateUpdating === 'open' ? (
-          <LoaderCircle className="size-3.5 animate-spin" />
-        ) : (
-          <CircleDot className="size-3.5" />
+        busy={stateUpdating === 'open'}
+        busyLabel={t(
+          'auto.components.right.sidebar.HostedReviewActions.6645ac7dd1',
+          'Reopening...'
         )}
-        {stateUpdating === 'open'
-          ? t('auto.components.right.sidebar.HostedReviewActions.6645ac7dd1', 'Reopening...')
-          : t('auto.components.right.sidebar.HostedReviewActions.3ce211ece6', 'Reopen {{value0}}', {
-              value0: shortLabel
-            })}
+      >
+        <CircleDot className="size-3.5" />
+        {t('auto.components.right.sidebar.HostedReviewActions.3ce211ece6', 'Reopen {{value0}}', {
+          value0: shortLabel
+        })}
       </Button>
       <HostedReviewActionError message={actionError} />
     </div>
@@ -172,16 +171,11 @@ export function MergedReviewActions({
       size="xs"
       className="cursor-pointer border-destructive/30 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50"
       onClick={onDeleteWorktree}
-      disabled={isDeletingWorktree}
+      busy={isDeletingWorktree}
+      busyLabel={t('auto.components.right.sidebar.HostedReviewActions.eefd50457e', 'Deleting...')}
     >
-      {isDeletingWorktree ? (
-        <LoaderCircle className="size-3.5 animate-spin" />
-      ) : (
-        <Trash2 className="size-3.5" />
-      )}
-      {isDeletingWorktree
-        ? t('auto.components.right.sidebar.HostedReviewActions.eefd50457e', 'Deleting...')
-        : deleteLabel}
+      <Trash2 className="size-3.5" />
+      {deleteLabel}
     </Button>
   )
 }

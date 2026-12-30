@@ -34,12 +34,11 @@ export function AiVaultShowMoreSessionsRow({
         className="w-full"
         variant="ghost"
         size="xs"
-        disabled={loading}
+        busy={loading}
+        busyLabel={t('sessionSearch.panel.loadingMoreSessions', 'Loading more sessions…')}
         onClick={() => onSessionLimitChange(sessionLimit + AI_VAULT_SESSION_LIMIT_STEP)}
       >
-        {loading
-          ? t('sessionSearch.panel.loadingMoreSessions', 'Loading more sessions…')
-          : t('sessionSearch.panel.showMoreSessions', 'Show more sessions')}
+        {t('sessionSearch.panel.showMoreSessions', 'Show more sessions')}
       </Button>
     </div>
   )

@@ -208,7 +208,7 @@ export function ForwardBatchDialog({ batch, close, complete }: BatchDialogProps)
                   )}
                   <strong className="min-w-0 flex-1 truncate">{target.label}</strong>
                   <small>{target.subtitle}</small>
-                  <span className="batch-indicator">
+                  <span className="batch-indicator size-4.5">
                     {checked && <Check className="size-3 stroke-[2.7]" />}
                   </span>
                 </button>

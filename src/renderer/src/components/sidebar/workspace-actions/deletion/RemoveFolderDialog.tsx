@@ -164,7 +164,12 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent surface="security" className="max-w-sm sm:max-w-sm" showCloseButton={false}>
+      <DialogContent
+        steadyTop
+        surface="security"
+        className="max-w-sm sm:max-w-sm"
+        showCloseButton={false}
+      >
         <DialogHeader>
           <DialogTitle className="text-sm">
             {t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Project')}

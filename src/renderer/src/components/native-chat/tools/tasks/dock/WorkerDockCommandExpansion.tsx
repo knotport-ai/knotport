@@ -1,3 +1,4 @@
+import { BusyButtonContent } from '@/components/ui/BusyButtonLabel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, PanelRight, Square, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -240,10 +241,14 @@ export function WorkerDockCommandExpansion({
             aria-disabled={pending}
             onClick={() => !pending && onAction(row, 'stop')}
           >
-            <Square className="fill-current" />
-            {pending
-              ? t('components.native-chat.workerDock.stopping', 'Stopping…')
-              : t('components.native-chat.workerDock.stop', 'Stop')}
+            <BusyButtonContent
+              busy={pending}
+              busyLabel={t('components.native-chat.workerDock.stopping', 'Stopping…')}
+              iconOnly={false}
+            >
+              <Square className="fill-current" />
+              {t('components.native-chat.workerDock.stop', 'Stop')}
+            </BusyButtonContent>
           </Button>
         ) : settled ? (
           <Button type="button" variant="ghost" size="xs" onClick={() => scope.clear(row)}>

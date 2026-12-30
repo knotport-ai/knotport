@@ -97,6 +97,44 @@ describe('Button busy', () => {
     expect(iconButton.querySelector('.lucide-refresh-cw, [data-button-layer]')).toBeNull()
   })
 
+  it('draws only the spinner where the longer words have no room, and still says them', () => {
+    const view = (busy: boolean) => (
+      <Button busy={busy} busyShows="spinner" busyLabel="Retrying…">
+        Retry
+      </Button>
+    )
+    const { rerender } = render(view(false))
+    // The longer words take no room while idle.
+    expect(screen.getByRole('button', { name: 'Retry' }).textContent).toBe('Retry')
+    rerender(view(true))
+    const button = screen.getByRole('button', { name: 'Retrying…' })
+    expect(button.querySelector('.loading-spinner')).toBeTruthy()
+    expect(button.querySelector('.sr-only')?.textContent).toBe('Retrying…')
+    expect(layer('idle')?.className).toContain('opacity-0')
+  })
+
+  it('keeps the words beside a leading icon that turns into the spinner', () => {
+    render(
+      <Button busy busyShows="spinner" busyLabel="Retrying…">
+        <RefreshCw />
+        Retry
+      </Button>
+    )
+    const button = screen.getByRole('button', { name: 'Retrying…' })
+    expect(button.querySelectorAll('.loading-spinner')).toHaveLength(1)
+    expect(layer('idle')?.className).not.toMatch(/opacity-0|invisible/)
+    expect(layer('busy')).toBeNull()
+  })
+
+  it('reserves nothing for a link inside a sentence', () => {
+    render(
+      <Button size="inlineText" variant="link" busy={false} busyLabel="Signing in…">
+        Sign in
+      </Button>
+    )
+    expect(screen.getByRole('button').textContent).toBe('Sign in')
+  })
+
   it('runs no animation while idle', () => {
     render(
       <Button busy={false} busyLabel="Saving…">

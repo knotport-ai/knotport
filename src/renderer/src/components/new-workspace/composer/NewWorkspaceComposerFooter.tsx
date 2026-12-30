@@ -1,5 +1,4 @@
 import React, { useId } from 'react'
-import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SwitchIndicator } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
@@ -88,8 +87,8 @@ export function NewWorkspaceComposerFooter({
           // Why: the title already says what is created; the button keeps the full name for AT.
           aria-label={primaryActionLabel}
           aria-describedby={createDisabledReason ? disabledReasonId : undefined}
+          busy={creating}
         >
-          {creating ? <LoaderCircle className="size-4 animate-spin" /> : null}
           {t('auto.components.NewWorkspaceComposerFooter.create', 'Create')}
           <ButtonKeyHint modifierLabel={submitShortcutModifierLabel} />
         </Button>

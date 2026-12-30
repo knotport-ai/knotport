@@ -378,6 +378,7 @@ export function BotGitHubSetupDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : minimizeGitHubInstall())}>
       {/* It ends on who signed in and who gets access: a trust decision. */}
       <DialogContent
+        steadyTop
         surface="security"
         size="form"
         showCloseButton={false}

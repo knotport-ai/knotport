@@ -114,12 +114,12 @@ export function CommentReplyForm({
         </Button>
         <Button
           size="sm"
-          disabled={!canSubmitReply || submitting || images.pending}
+          disabled={!canSubmitReply || images.pending}
+          busy={submitting}
+          busyLabel={t('auto.components.PullRequestPage.894cfd884b', 'Posting…')}
           onClick={() => void submit()}
         >
-          {submitting
-            ? t('auto.components.PullRequestPage.894cfd884b', 'Posting…')
-            : t('auto.components.PullRequestPage.f119e5f5ef', 'Reply')}
+          {t('auto.components.PullRequestPage.f119e5f5ef', 'Reply')}
         </Button>
       </div>
     </div>

@@ -36,7 +36,7 @@ export function TaskPageLinearCustomViewList({
         <span className="text-end">{t('auto.components.TaskPage.f362667d55', 'Updated')}</span>
         <span />
       </div>
-      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto scrollbar-sleek">
+      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto scroll-stable scrollbar-sleek">
         {linearCustomViewsError ? (
           <div className="border-b border-border px-4 py-4 text-sm text-destructive">
             {linearCustomViewsError}

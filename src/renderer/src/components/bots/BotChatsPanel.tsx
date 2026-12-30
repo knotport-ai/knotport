@@ -136,7 +136,7 @@ export function BotChatsTab({
     <BotUsageLimitStopsContext.Provider value={stopIndex}>
       <div
         tabIndex={-1}
-        className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-3 outline-none"
+        className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable px-2 pt-2.5 pb-3 outline-none"
       >
         {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
         {offline ? <OfflineHeader bot={bot} /> : null}

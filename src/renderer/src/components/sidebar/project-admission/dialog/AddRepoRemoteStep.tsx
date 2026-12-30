@@ -192,14 +192,12 @@ export function RemoteStep({
 
         <Button
           onClick={onAdd}
-          disabled={
-            !selectedTargetId || !selectedTargetConnected || !remotePath.trim() || isAddingRemote
-          }
+          disabled={!selectedTargetId || !selectedTargetConnected || !remotePath.trim()}
+          busy={isAddingRemote}
+          busyLabel={t('auto.components.sidebar.AddRepoRemoteStep.35831a7312', 'Adding...')}
           className="w-full"
         >
-          {isAddingRemote
-            ? t('auto.components.sidebar.AddRepoRemoteStep.35831a7312', 'Adding...')
-            : t('auto.components.sidebar.AddRepoRemoteStep.36d427bb66', 'Add SSH project')}
+          {t('auto.components.sidebar.AddRepoRemoteStep.36d427bb66', 'Add SSH project')}
         </Button>
       </div>
     </>

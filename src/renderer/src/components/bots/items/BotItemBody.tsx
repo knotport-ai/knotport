@@ -263,7 +263,7 @@ export function BotItemBody({
                       <div
                         ref={scrollRef}
                         {...scrollerProps}
-                        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+                        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable [overflow-anchor:none]"
                       >
                         <BotItemHeader
                           bot={bot}

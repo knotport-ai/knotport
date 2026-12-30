@@ -236,9 +236,15 @@ export function DiffCommentPopover({
           <Button variant="ghost" size="sm" onClick={onCancel}>
             {t('auto.components.diff.comments.DiffCommentPopover.2b3ce6d394', 'Cancel')}
           </Button>
-          <Button size="sm" onClick={handleSubmit} disabled={submitting || !canSubmitComment}>
-            {submitting ? submittingLabel : submitLabel}
-            {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
+          <Button
+            size="sm"
+            busy={submitting}
+            busyLabel={submittingLabel}
+            disabled={!canSubmitComment}
+            onClick={handleSubmit}
+          >
+            {submitLabel}
+            <CornerDownLeft className="ml-1 size-3 opacity-70" />
           </Button>
         </div>
       </div>

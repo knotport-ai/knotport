@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronRight, ChevronsUpDown, Loader2, Plus, Settings } from 'lucide-react'
+import { Check, ChevronRight, ChevronsUpDown, Plus, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { FilePathCursorTooltip } from '@/components/file-actions/file-path-cursor-tooltip'
@@ -309,20 +309,19 @@ export function AddRepoHostSelector({
                           variant="link-muted"
                           size="xs-compact"
                           className="ml-2 -my-[2px] shrink-0 self-center"
-                          disabled={isConnecting}
+                          busy={isConnecting}
+                          busyShows="spinner"
+                          busyLabel={t(
+                            'auto.components.sidebar.AddRepoHostSelector.connecting',
+                            'Connecting'
+                          )}
                           onClick={(event) => {
                             event.preventDefault()
                             event.stopPropagation()
                             onConnectHost?.(host.id)
                           }}
                         >
-                          {isConnecting ? <Loader2 className="size-3 animate-spin" /> : null}
-                          {isConnecting
-                            ? t(
-                                'auto.components.sidebar.AddRepoHostSelector.connecting',
-                                'Connecting'
-                              )
-                            : t('auto.components.sidebar.AddRepoHostSelector.connect', 'Connect')}
+                          {t('auto.components.sidebar.AddRepoHostSelector.connect', 'Connect')}
                         </Button>
                       ) : canTurnOn ? (
                         <Button

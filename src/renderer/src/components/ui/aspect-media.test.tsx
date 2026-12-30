@@ -78,4 +78,15 @@ describe('AspectMedia', () => {
     expect(picture().classList.contains('opacity-0')).toBe(false)
     expect(screen.getByAltText('Chart')).toBeTruthy()
   })
+
+  it('gives the room of a remembered size back when the picture fails', () => {
+    const first = render(<AspectMedia src="/moved.png" alt="Chart" pendingHeight={40} />)
+    arrive(900, 1200)
+    first.unmount()
+    render(<AspectMedia src="/moved.png" alt="Chart" pendingHeight={40} />)
+    expect(frame().style.width).toBe('900px')
+    fireEvent.error(picture())
+    expect(frame().style.width).toBe('100%')
+    expect(frame().style.height).toBe('40px')
+  })
 })

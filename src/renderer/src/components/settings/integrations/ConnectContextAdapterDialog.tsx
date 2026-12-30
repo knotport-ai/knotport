@@ -218,7 +218,7 @@ export function ConnectContextAdapterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent density="compact" busy={isBusy}>
+      <DialogContent steadyTop density="compact" busy={isBusy}>
         <DialogHeader>
           <DialogTitle>
             {t('settings.contextConnectors.dialog.title', 'Connect {{name}}', {

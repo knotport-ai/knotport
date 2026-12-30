@@ -123,11 +123,14 @@ export function ProjectGroupNameDialog({
               type="submit"
               size="sm"
               className="text-xs"
-              disabled={!trimmedName || submitting}
+              disabled={!trimmedName}
+              busy={submitting}
+              busyLabel={t(
+                'auto.components.sidebar.ProjectGroupNameDialog.4a64e78822',
+                'Saving...'
+              )}
             >
-              {submitting
-                ? t('auto.components.sidebar.ProjectGroupNameDialog.4a64e78822', 'Saving...')
-                : confirmLabel}
+              {confirmLabel}
             </Button>
           </DialogFooter>
         </form>

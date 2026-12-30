@@ -3,6 +3,8 @@ import { fontFamilyListBuilder } from '../../../../shared/styles/font-family-lis
 
 const APP_FONT_FALLBACKS = [
   DEFAULT_APP_FONT_FAMILY,
+  // The same widths from an installed font, until Geist has loaded (main.css).
+  `${DEFAULT_APP_FONT_FAMILY} Fallback`,
   '-apple-system',
   'BlinkMacSystemFont',
   'Segoe UI',

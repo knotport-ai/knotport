@@ -91,7 +91,7 @@ export function SshHostDeltaMoveDialog({
   const blocked = (preview?.blockers.length ?? 0) > 0
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && !running && onClose()}>
-      <DialogContent showCloseButton={!running}>
+      <DialogContent steadyTop showCloseButton={!running}>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.deltaMove.title', 'Move the new projects')}

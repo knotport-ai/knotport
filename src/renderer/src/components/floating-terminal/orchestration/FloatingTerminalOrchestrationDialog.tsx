@@ -60,7 +60,7 @@ export function FloatingTerminalOrchestrationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-4 sm:max-w-[620px]">
+      <DialogContent steadyTop className="sm:max-w-[620px]">
         <DialogHeader>
           {/* The panel hides its header, so the modal owns the title and status. */}
           <div className="flex flex-wrap items-center gap-2 pr-6">

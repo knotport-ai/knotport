@@ -1,5 +1,4 @@
 import type { JSX, MouseEventHandler, Ref } from 'react'
-import { Loader2 } from 'lucide-react'
 import type {
   FeatureTip,
   FeatureTipAction
@@ -67,16 +66,10 @@ export function FeatureTipActions({
         variant={swapButtons ? 'ghost' : 'default'}
         className={fullWidth && !swapButtons ? 'w-full flex-1' : undefined}
         onClick={onPrimaryAction}
-        disabled={primaryBusy}
+        busy={primaryBusy}
+        busyLabel={getPrimaryBusyLabel(currentTip.action, t)}
       >
-        {primaryBusy ? (
-          <>
-            <Loader2 className="size-4 animate-spin" />
-            {getPrimaryBusyLabel(currentTip.action, t)}
-          </>
-        ) : (
-          (label ?? getLocalizedFeatureTipCopy(currentTip).ctaLabel)
-        )}
+        {label ?? getLocalizedFeatureTipCopy(currentTip).ctaLabel}
       </Button>
       {swapButtons ? skipButton : null}
     </>

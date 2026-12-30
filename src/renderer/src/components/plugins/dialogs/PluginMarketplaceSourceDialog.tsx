@@ -127,7 +127,7 @@ export function PluginMarketplaceSourceDialog({
     <Dialog open={open} onOpenChange={(nextOpen) => !busyAction && onOpenChange(nextOpen)}>
       <DialogContent
         surface="security"
-        scrollable
+        steadyTop
         className="sm:max-w-xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
@@ -196,11 +196,13 @@ export function PluginMarketplaceSourceDialog({
               type="submit"
               className="w-28"
               disabled={Boolean(busyAction) || !url.trim() || !gitRef.trim()}
+              busy={busyAction === 'add'}
+              busyLabel={t(
+                'auto.components.settings.PluginMarketplaceSourceDialog.adding',
+                'Adding…'
+              )}
             >
-              {busyAction === 'add' ? <Loader2 className="animate-spin" /> : null}
-              {busyAction === 'add'
-                ? t('auto.components.settings.PluginMarketplaceSourceDialog.adding', 'Adding…')
-                : t('auto.components.settings.PluginMarketplaceSourceDialog.add', 'Add source')}
+              {t('auto.components.settings.PluginMarketplaceSourceDialog.add', 'Add source')}
             </Button>
           </div>
         </form>

@@ -191,10 +191,10 @@ export function RichMarkdownCodeBlock({
       >
         {copied ? (
           <>
-            <Check size={14} />
             <span className="code-block-copy-label">
               {t('auto.components.editor.RichMarkdownCodeBlock.232d9ed853', 'Copied')}
             </span>
+            <Check size={14} />
           </>
         ) : (
           <Copy size={14} />

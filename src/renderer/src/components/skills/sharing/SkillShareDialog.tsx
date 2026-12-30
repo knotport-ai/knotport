@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   SKILL_SHARE_NAME_TAKEN_ERROR,
@@ -267,9 +268,11 @@ export function SkillShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !publishing && void close()}>
-      {/* Scroll review independently so progress, errors and publishing controls stay visible in short windows. */}
+      {/* The review scrolls on its own, so progress, errors and the buttons stay in view. In a window too
+          short even for those, the whole dialog scrolls and the review keeps a readable part. */}
       <DialogContent
-        className="grid max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl [&>*]:min-w-0"
+        steadyTop
+        className="grid-rows-[auto_1fr_auto] sm:max-w-xl [&>*]:min-w-0"
         {...(skillShareDialogHasDescription(Boolean(shareUrl), publishingNewVersion)
           ? {}
           : { 'aria-describedby': undefined })}
@@ -280,7 +283,13 @@ export function SkillShareDialog({
           skillCount={selectedSkills.length}
         />
 
-        <div className="scrollbar-sleek -mx-1 min-h-0 overflow-y-auto px-1">
+        <div
+          data-skill-share-review=""
+          className={cn(
+            'scrollbar-sleek -mx-1 overflow-y-auto px-1',
+            (preparing || preview) && 'min-h-20'
+          )}
+        >
           {preparing ? (
             <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
@@ -338,12 +347,11 @@ export function SkillShareDialog({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={cancelling}
+                  busy={cancelling}
+                  busyLabel={t('auto.components.skills.SkillShareDialog.e9d652ae3d', 'Cancelling…')}
                   onClick={() => void cancelPublish()}
                 >
-                  {cancelling
-                    ? t('auto.components.skills.SkillShareDialog.e9d652ae3d', 'Cancelling…')
-                    : t('auto.components.skills.SkillShareDialog.3a51d0f34f', 'Cancel upload')}
+                  {t('auto.components.skills.SkillShareDialog.3a51d0f34f', 'Cancel upload')}
                 </Button>
               ) : (
                 <Button

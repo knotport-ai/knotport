@@ -163,7 +163,7 @@ function ExpandedTaskBoardColumn({
       ) : null}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1.5 pb-2 scrollbar-sleek"
+        className="min-h-0 flex-1 overflow-y-auto scroll-stable overflow-x-hidden px-1.5 pb-2 scrollbar-sleek"
         onScroll={(event) => {
           const el = event.currentTarget
           if (

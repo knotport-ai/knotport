@@ -67,7 +67,7 @@ export function ThreadSidebarChildRow({
       }}
       className={cn(
         'flex h-5.5 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-xs leading-4 outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring',
-        active && 'font-semibold text-sidebar-foreground'
+        active && 'text-sidebar-foreground'
       )}
     >
       <MessagesSquare

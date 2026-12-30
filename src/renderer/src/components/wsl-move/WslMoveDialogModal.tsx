@@ -167,6 +167,7 @@ export function WslMoveDialogModal(): React.JSX.Element | null {
       }}
     >
       <DialogContent
+        steadyTop
         className="sm:max-w-lg"
         showCloseButton={!locked}
         data-testid="wsl-move-dialog"

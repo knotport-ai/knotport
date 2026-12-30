@@ -167,13 +167,11 @@ export function DeleteNestedWorktreesDialog({
         type="button"
         variant="destructive"
         size="sm"
-        disabled={deleting}
+        busy={deleting}
+        busyLabel={t('worktree.nestedRemoval.deleting', 'Deleting…')}
         onClick={() => void review()}
       >
-        {deleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-        {deleting
-          ? t('worktree.nestedRemoval.deleting', 'Deleting…')
-          : t('worktree.delete.allVerb', 'Delete all')}
+        {t('worktree.delete.allVerb', 'Delete all')}
       </Button>
       <Dialog
         open={open}
@@ -188,7 +186,7 @@ export function DeleteNestedWorktreesDialog({
         <DialogContent
           size="list"
           surface="security"
-          scrollable
+          steadyTop
           initialFocus="cancel"
           showCloseButton={!deleting}
         >
@@ -240,13 +238,12 @@ export function DeleteNestedWorktreesDialog({
             ) : (
               <Button
                 variant="destructive"
-                disabled={!plan || deleting}
+                disabled={!plan}
+                busy={deleting}
+                busyLabel={t('worktree.nestedRemoval.deleting', 'Deleting…')}
                 onClick={() => void remove()}
               >
-                {deleting ? <LoaderCircle className="size-4 animate-spin" /> : null}
-                {deleting
-                  ? t('worktree.nestedRemoval.deleting', 'Deleting…')
-                  : t('common.delete', 'Delete')}
+                {t('common.delete', 'Delete')}
               </Button>
             )}
           </DialogFooter>

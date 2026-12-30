@@ -28,7 +28,6 @@ import { Input } from '@/components/ui/input'
 import { GitHubMarkdownComposer } from '@/components/github/GitHubMarkdownComposer'
 import { GitHubIssueLabelSelector, GitHubIssueAssigneeSelector } from './IssueSelectors'
 import { Button } from '@/components/ui/button'
-import { LoaderCircle } from 'lucide-react'
 export function TaskPageGitHubIssueDialog({
   model
 }: {
@@ -77,6 +76,7 @@ export function TaskPageGitHubIssueDialog({
       }}
     >
       <DialogContent
+        steadyTop
         className="sm:max-w-2xl"
         onKeyDown={(event) => {
           if (isScreenSubmitShortcut(event)) {
@@ -266,18 +266,11 @@ export function TaskPageGitHubIssueDialog({
           </Button>
           <Button
             onClick={submit}
-            disabled={
-              !newIssueTargetRepo || !newIssueTitle.trim() || newIssueSubmitting || uploading
-            }
+            disabled={!newIssueTargetRepo || !newIssueTitle.trim() || uploading}
+            busy={newIssueSubmitting}
+            busyLabel={t('auto.components.TaskPage.8ff6fdc368', 'Creating…')}
           >
-            {newIssueSubmitting ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" />
-                {t('auto.components.TaskPage.8ff6fdc368', 'Creating…')}
-              </>
-            ) : (
-              t('auto.components.TaskPage.e15ba2d2eb', 'Create issue')
-            )}
+            {t('auto.components.TaskPage.e15ba2d2eb', 'Create issue')}
           </Button>
         </DialogFooter>
       </DialogContent>

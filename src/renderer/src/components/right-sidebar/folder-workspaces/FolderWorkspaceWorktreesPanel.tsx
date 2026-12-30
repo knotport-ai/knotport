@@ -63,7 +63,7 @@ export default function FolderWorkspaceWorktreesPanel(): React.JSX.Element {
           )}
         />
       ) : (
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto py-2 pl-1 pr-2">
+        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable py-2 pl-1 pr-2">
           <div className="space-y-1">
             <AttachedWorktreeCards
               roots={childWorktrees}

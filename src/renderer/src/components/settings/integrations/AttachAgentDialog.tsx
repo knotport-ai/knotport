@@ -203,7 +203,7 @@ export function AttachAgentDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent density="compact" busy={busy}>
+      <DialogContent steadyTop density="compact" busy={busy}>
         <DialogHeader>
           <DialogTitle>
             {agent

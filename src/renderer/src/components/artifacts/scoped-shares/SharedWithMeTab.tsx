@@ -1,3 +1,4 @@
+import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
 import { useEffect, useRef, useState } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
@@ -9,27 +10,21 @@ import {
 } from './ScopedSharesPanel'
 import { PublishedOutputActivity } from './PublishedOutputActivity'
 
+// Remembered per account, so the tab is there in the first frame of the next visit.
+const shareAvailability = createAsyncCache<boolean>()
+
 export function useCollaborationShares(accountId: string | null): boolean {
-  const [known, setKnown] = useState<{ accountId: string; available: boolean } | null>(null)
-  useEffect(() => {
-    const api = window.api?.collaboration
-    if (!accountId || !api) {
-      return
-    }
-    let current = true
-    void api
-      .capabilities()
-      .then((result) => {
-        if (current) {
-          setKnown({ accountId, available: result.ok && result.value.shares })
-        }
-      })
-      .catch(() => {})
-    return () => {
-      current = false
-    }
-  }, [accountId])
-  return known?.accountId === accountId && known.available
+  const api = window.api?.collaboration
+  const { data } = useCachedAsync(
+    shareAvailability,
+    { host: 'local', key: accountId ?? '' },
+    async () => {
+      const result = await api?.capabilities()
+      return Boolean(result?.ok && result.value.shares)
+    },
+    { enabled: accountId !== null && Boolean(api) }
+  )
+  return data ?? false
 }
 
 export function SharedWithMeTab({

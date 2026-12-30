@@ -260,7 +260,8 @@ export function SkillInstallDialog({
     <Dialog open={open} onOpenChange={(next) => !next && !busy && !bundleBusy && close()}>
       {/* Grid children need min-w-0 to wrap long paths/names; clip residual horizontal overflow. */}
       <DialogContent
-        className="max-h-[calc(100vh-3rem)] overflow-x-hidden overflow-y-auto scrollbar-sleek sm:max-w-xl [&>*]:min-w-0"
+        steadyTop
+        className="overflow-x-hidden sm:max-w-xl [&>*]:min-w-0"
         aria-describedby={undefined}
       >
         <DialogHeader>

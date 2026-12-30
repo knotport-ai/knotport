@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '@/lib/class-names'
 
@@ -169,7 +170,7 @@ export function NativeChatEffortSlider({
               busy ? 'cursor-wait' : 'cursor-pointer'
             )}
           >
-            <span>{stop.label}</span>
+            <WeightStableLabel weight={500}>{stop.label}</WeightStableLabel>
           </button>
         )
       })}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Loader2 } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -125,7 +125,7 @@ export function AddFileVersionDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent size="form">
+      <DialogContent steadyTop size="form">
         <DialogHeader>
           <DialogTitle>{t('sharedSpaces.add.title', 'Add file version')}</DialogTitle>
           <DialogDescription>
@@ -211,13 +211,10 @@ export function AddFileVersionDialog({
               size="sm"
               disabled={!selection || busy !== null}
               onClick={() => void publish()}
+              busy={busy === 'uploading'}
+              busyLabel={t('sharedSpaces.add.uploading', 'Uploading…')}
             >
-              {busy === 'uploading' ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              ) : null}
-              {busy === 'uploading'
-                ? t('sharedSpaces.add.uploading', 'Uploading…')
-                : t('sharedSpaces.add.submit', 'Add version')}
+              {t('sharedSpaces.add.submit', 'Add version')}
             </Button>
           </DialogFooter>
         </div>

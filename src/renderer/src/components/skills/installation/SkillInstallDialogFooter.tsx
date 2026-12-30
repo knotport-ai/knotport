@@ -1,4 +1,4 @@
-import { Download, Loader2, ShieldCheck } from 'lucide-react'
+import { Download, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import type { SkillInstallResult } from '../../../../../shared/skills/installation/skill-install-contract'
@@ -46,11 +46,15 @@ export function SkillInstallDialogFooter({
         {t('auto.components.skills.SkillInstallDialog.d198ec91e5', 'Close')}
       </Button>
       {!hasPreview && !resolvingInitialLink ? (
-        <Button type="button" disabled={busy || !link.trim()} onClick={onInspect}>
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-          {busy
-            ? t('auto.components.skills.SkillInstallReviewContent.69236de8d6', 'Checking…')
-            : t('auto.components.skills.SkillInstallReviewContent.157de228b4', 'Inspect skill')}
+        <Button
+          type="button"
+          disabled={!link.trim()}
+          busy={busy}
+          busyLabel={t('auto.components.skills.SkillInstallReviewContent.69236de8d6', 'Checking…')}
+          onClick={onInspect}
+        >
+          <ShieldCheck className="size-4" />
+          {t('auto.components.skills.SkillInstallReviewContent.157de228b4', 'Inspect skill')}
         </Button>
       ) : null}
       {busy && activeOperationId ? (
@@ -62,16 +66,16 @@ export function SkillInstallDialogFooter({
       (!result || ['conflict', 'partial', 'failed', 'cancelled'].includes(result.status)) ? (
         <Button
           type="button"
-          disabled={busy || (scope === 'workspace' && !workspace)}
+          disabled={scope === 'workspace' && !workspace}
+          busy={busy}
+          busyLabel={t('auto.components.skills.SkillInstallDialog.241e72f9d6', 'Installing…')}
           onClick={() => onInstall()}
           className="w-32"
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-          {busy
-            ? t('auto.components.skills.SkillInstallDialog.241e72f9d6', 'Installing…')
-            : result
-              ? t('auto.components.skills.SkillInstallDialog.59c3b76cdd', 'Retry install')
-              : t('auto.components.skills.SkillInstallDialog.39acb9e8f4', 'Install skill')}
+          <Download className="size-4" />
+          {result
+            ? t('auto.components.skills.SkillInstallDialog.59c3b76cdd', 'Retry install')
+            : t('auto.components.skills.SkillInstallDialog.39acb9e8f4', 'Install skill')}
         </Button>
       ) : null}
     </DialogFooter>

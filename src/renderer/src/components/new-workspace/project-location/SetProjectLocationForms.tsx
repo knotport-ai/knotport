@@ -1,4 +1,4 @@
-import { ArrowLeft, FolderOpen, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, FolderOpen } from 'lucide-react'
 import { CloneFolderNameField } from '../../sidebar/project-admission/clone-folder/CloneFolderNameField'
 import type { CloneFolderOverride } from '../../sidebar/project-admission/clone-folder/use-clone-folder-override'
 import { Button } from '@/components/ui/button'
@@ -82,16 +82,12 @@ export function ExistingFolderForm({
         <Button
           type="button"
           size="sm"
-          disabled={!setupPath.trim() || isSubmitting}
+          disabled={!setupPath.trim()}
+          busy={isSubmitting}
+          busyLabel={t('auto.components.settings.RepositoryPane.settingUpHost', 'Importing...')}
           onClick={onSubmit}
         >
-          {isSubmitting ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
-          {isSubmitting
-            ? t('auto.components.settings.RepositoryPane.settingUpHost', 'Importing...')
-            : t(
-                'auto.components.new.workspace.SetProjectLocationDialog.saveLocation',
-                'Set location'
-              )}
+          {t('auto.components.new.workspace.SetProjectLocationDialog.saveLocation', 'Set location')}
         </Button>
       </div>
     </div>
@@ -174,18 +170,12 @@ export function CloneForm({
         <Button
           type="button"
           size="sm"
-          disabled={
-            !cloneUrl.trim() ||
-            !cloneDestination.trim() ||
-            cloneFolder?.name.trim() === '' ||
-            isSubmitting
-          }
+          disabled={!cloneUrl.trim() || !cloneDestination.trim() || cloneFolder?.name.trim() === ''}
+          busy={isSubmitting}
+          busyLabel={t('auto.components.settings.RepositoryPane.cloningHost', 'Cloning...')}
           onClick={onSubmit}
         >
-          {isSubmitting ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
-          {isSubmitting
-            ? t('auto.components.settings.RepositoryPane.cloningHost', 'Cloning...')
-            : t('auto.components.settings.RepositoryPane.cloneHost', 'Clone')}
+          {t('auto.components.settings.RepositoryPane.cloneHost', 'Clone')}
         </Button>
       </div>
     </div>

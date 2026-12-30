@@ -324,7 +324,7 @@ export default function ActivityInbox({
       <div
         ref={attachScrollElement}
         tabIndex={-1}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pt-1.5 pb-2 outline-none scrollbar-sleek"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable px-1.5 pt-1.5 pb-2 outline-none scrollbar-sleek"
       >
         {showApprovals ? <SharedTaskRequests pendingFor={null} /> : null}
         {shownEntries.length > 0 ? (

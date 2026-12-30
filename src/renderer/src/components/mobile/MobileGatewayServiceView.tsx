@@ -129,10 +129,14 @@ export function MobileGatewayServiceView({
       <DialogFooter>
         {back}
         {signedIn ? (
-          <Button type="button" autoFocus disabled={working} onClick={() => void turnOn()}>
-            {working
-              ? t('components.mobile.gateways.connecting', 'Connecting…')
-              : t('components.mobile.gateways.service.turnOn', 'Turn on')}
+          <Button
+            type="button"
+            autoFocus
+            busy={working}
+            busyLabel={t('components.mobile.gateways.connecting', 'Connecting…')}
+            onClick={() => void turnOn()}
+          >
+            {t('components.mobile.gateways.service.turnOn', 'Turn on')}
           </Button>
         ) : (
           <KnotportSignInButton disabled={working} onConnected={() => void turnOn()}>

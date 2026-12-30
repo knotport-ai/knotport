@@ -282,11 +282,10 @@ function NearbyPersonRow({
           type="button"
           size="xs"
           variant="secondary"
-          disabled={connecting}
+          busy={connecting}
           aria-label={`${label}, ${person.name}`}
           onClick={() => onOpenLane(row)}
         >
-          {connecting ? <Loader2 className="animate-spin" /> : null}
           {label}
         </Button>
       )}

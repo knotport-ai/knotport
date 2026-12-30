@@ -51,7 +51,7 @@ export function LinearProjectOverviewContent({
   const body = presentation?.content || presentation?.description || presentation?.summary || ''
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4 scrollbar-sleek">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-stable p-4 scrollbar-sleek">
       {error ? (
         <div className="mb-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}

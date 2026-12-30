@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { Loader2 } from 'lucide-react'
 import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
@@ -34,6 +33,7 @@ export function PluginRollbackDialog({
   return (
     <Dialog open={Boolean(plugin)} onOpenChange={(open) => !open && !busy && onCancel()}>
       <DialogContent
+        steadyTop
         surface="security"
         size="compact"
         onOpenAutoFocus={(event) => {
@@ -67,10 +67,10 @@ export function PluginRollbackDialog({
           </Button>
           <Button
             variant="destructive"
-            disabled={busy || !plugin}
+            disabled={!plugin}
+            busy={busy}
             onClick={() => plugin && onConfirm(plugin.pluginKey)}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
             {t('auto.components.settings.PluginRollbackDialog.confirm', 'Roll back')}
           </Button>
         </DialogFooter>

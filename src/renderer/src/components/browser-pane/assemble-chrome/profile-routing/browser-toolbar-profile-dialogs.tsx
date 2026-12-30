@@ -103,11 +103,14 @@ export function BrowserToolbarProfileDialogs({
               <Button
                 type="submit"
                 size="sm"
-                disabled={!newProfileName.trim() || isCreatingProfile}
+                disabled={!newProfileName.trim()}
+                busy={isCreatingProfile}
+                busyLabel={t(
+                  'auto.components.browser.pane.BrowserToolbarMenu.bf648471c5',
+                  'Creating…'
+                )}
               >
-                {isCreatingProfile
-                  ? t('auto.components.browser.pane.BrowserToolbarMenu.bf648471c5', 'Creating…')
-                  : t('auto.components.browser.pane.BrowserToolbarMenu.569bce8eb1', 'Create')}
+                {t('auto.components.browser.pane.BrowserToolbarMenu.569bce8eb1', 'Create')}
               </Button>
             </DialogFooter>
           </form>

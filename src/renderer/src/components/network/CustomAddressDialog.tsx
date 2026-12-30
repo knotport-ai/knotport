@@ -10,7 +10,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
 
 export type CustomAddressValidator = (input: string) => { ok: true; value: string } | { ok: false }
 
@@ -98,7 +97,7 @@ export function CustomAddressDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent steadyTop className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
@@ -135,8 +134,12 @@ export function CustomAddressDialog({
           <Button type="button" variant="outline" disabled={submitting} onClick={close}>
             {copy.cancel}
           </Button>
-          <Button type="button" disabled={!parsed.ok || submitting} onClick={() => void submit()}>
-            {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+          <Button
+            type="button"
+            disabled={!parsed.ok}
+            busy={submitting}
+            onClick={() => void submit()}
+          >
             {copy.confirm}
           </Button>
         </DialogFooter>

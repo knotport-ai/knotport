@@ -291,7 +291,10 @@ export function TaskBoardView({
             }
           />
         ) : preferences.view === 'list' ? (
-          <div data-exit-motion-scope="" className="min-w-0 flex-1 overflow-y-auto scrollbar-sleek">
+          <div
+            data-exit-motion-scope=""
+            className="min-w-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
+          >
             {TASK_BOARD_COLUMN_IDS.flatMap((id) =>
               columns[id].map((card) => (
                 <TaskBoardListRow

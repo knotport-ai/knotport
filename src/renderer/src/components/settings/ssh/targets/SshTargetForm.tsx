@@ -146,7 +146,7 @@ export function SshTargetForm({
             ) : null}
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 scrollbar-sleek">
+          <div className="min-h-0 flex-1 overflow-y-auto scroll-stable px-6 py-4 scrollbar-sleek">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ssh-target-label">

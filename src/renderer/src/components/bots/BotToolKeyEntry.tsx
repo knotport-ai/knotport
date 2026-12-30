@@ -105,10 +105,15 @@ export function BotToolKeyEntry({
         <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={onClose}>
           {t('settings.bots.tools.details.cancel', 'Cancel')}
         </Button>
-        <Button type="button" size="sm" disabled={saving || !details || !complete} onClick={save}>
-          {saving
-            ? t('settings.bots.tools.details.saving', 'Saving…')
-            : t('settings.bots.save', 'Save')}
+        <Button
+          type="button"
+          size="sm"
+          disabled={!details || !complete}
+          busy={saving}
+          busyLabel={t('settings.bots.tools.details.saving', 'Saving…')}
+          onClick={save}
+        >
+          {t('settings.bots.save', 'Save')}
         </Button>
       </div>
     </div>

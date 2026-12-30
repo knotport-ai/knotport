@@ -38,7 +38,9 @@ export function ConnectHostButton({
       type="button"
       variant="ghost-muted"
       size="xs-compact"
-      disabled={connecting}
+      busy={connecting}
+      busyShows="spinner"
+      busyLabel={t('auto.components.NewWorkspaceComposerCard.connectingHost', 'Connecting…')}
       className="ml-1 -my-[2px] shrink-0 self-center"
       onMouseDown={(event) => {
         event.preventDefault()
@@ -51,14 +53,7 @@ export function ConnectHostButton({
         onConnect()
       }}
     >
-      {connecting ? (
-        <>
-          <LoaderCircle className="size-3 animate-spin" />
-          {t('auto.components.NewWorkspaceComposerCard.connectingHost', 'Connecting…')}
-        </>
-      ) : (
-        t('auto.components.NewWorkspaceComposerCard.connectHost', 'Connect')
-      )}
+      {t('auto.components.NewWorkspaceComposerCard.connectHost', 'Connect')}
     </Button>
   )
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react'
-import { CircleCheck, CircleDashed, LoaderCircle } from 'lucide-react'
+import { CircleCheck, CircleDashed } from 'lucide-react'
 import type { PtyManagementFolderAccessMismatch } from '../../../../preload/api/terminal/pty-management-api'
 import { isMacTccFolderClass } from '../../../../shared/telemetry/daemon-adoption-telemetry'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -194,11 +194,14 @@ function FixFooter({
             {t('auto.components.shared.MacFolderAccessFixDialog.cancel', 'Cancel')}
           </Button>
         )}
-        <Button size="sm" onClick={onReset} disabled={busy}>
-          {resetState === 'busy' ? <LoaderCircle className="size-4 animate-spin" /> : null}
-          {resetState === 'busy'
-            ? t('auto.components.shared.MacFolderAccessFixDialog.resetting', 'Resetting…')
-            : t('auto.components.shared.MacFolderAccessFixDialog.reset', 'Reset permission')}
+        <Button
+          size="sm"
+          onClick={onReset}
+          disabled={busy}
+          busy={resetState === 'busy'}
+          busyLabel={t('auto.components.shared.MacFolderAccessFixDialog.resetting', 'Resetting…')}
+        >
+          {t('auto.components.shared.MacFolderAccessFixDialog.reset', 'Reset permission')}
         </Button>
       </>
     )
@@ -227,11 +230,14 @@ function FixFooter({
           {t('auto.components.shared.MacFolderAccessFixDialog.cancel', 'Cancel')}
         </Button>
       )}
-      <Button size="sm" onClick={onRestart} disabled={busy}>
-        {restartState === 'busy' ? <LoaderCircle className="size-4 animate-spin" /> : null}
-        {restartState === 'busy'
-          ? t('auto.components.shared.MacFolderAccessFixDialog.restarting', 'Restarting…')
-          : t('auto.components.shared.MacFolderAccessFixDialog.restart', 'Restart')}
+      <Button
+        size="sm"
+        onClick={onRestart}
+        disabled={busy}
+        busy={restartState === 'busy'}
+        busyLabel={t('auto.components.shared.MacFolderAccessFixDialog.restarting', 'Restarting…')}
+      >
+        {t('auto.components.shared.MacFolderAccessFixDialog.restart', 'Restart')}
       </Button>
     </>
   )
@@ -311,6 +317,7 @@ function FolderAccessFix({
       }}
     >
       <DialogContent
+        steadyTop
         className="max-w-md"
         showCloseButton={!busy}
         onPointerDownOutside={(event) => {

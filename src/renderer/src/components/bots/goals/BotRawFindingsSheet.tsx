@@ -42,7 +42,7 @@ export function BotRawFindingsSheet({
             )}
           </SheetDescription>
         </SheetHeader>
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-3 pb-4">
           {failed ? (
             <p className="px-1 text-xs text-muted-foreground">
               {t('bots.goals.evidenceFailed', 'Could not read these signals.')}

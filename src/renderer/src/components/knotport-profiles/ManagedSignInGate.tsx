@@ -218,8 +218,7 @@ export function ManagedSignInGate({
                     </>
                   ) : isOrgSwitch ? (
                     <>
-                      <Button type="button" disabled={switchingOrg} onClick={handleSwitchOrg}>
-                        {switchingOrg ? <Loader2 className="size-4 animate-spin" /> : null}
+                      <Button type="button" busy={switchingOrg} onClick={handleSwitchOrg}>
                         {suggestedOrgName
                           ? t(
                               'auto.components.ManagedSignInGate.switchToNamedOrg',

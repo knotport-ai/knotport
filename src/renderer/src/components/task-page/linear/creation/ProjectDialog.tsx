@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import {
   Dialog,
@@ -10,7 +11,7 @@ import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
-import { ChevronDown, Check, X, LoaderCircle } from 'lucide-react'
+import { ChevronDown, Check, X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { TaskPageLinearProjectFields } from './ProjectFields'
 export function TaskPageLinearProjectDialog({
@@ -96,9 +97,9 @@ export function TaskPageLinearProjectDialog({
                             : 'text-foreground/80'
                         )}
                       >
-                        <span className="truncate">
+                        <WeightStableLabel weight={500} truncate className="min-w-0">
                           {team.key} - {team.name}
-                        </span>
+                        </WeightStableLabel>
                         {newLinearProjectTargetTeam?.id === team.id ? (
                           <Check className="size-3 flex-none" />
                         ) : null}
@@ -138,20 +139,11 @@ export function TaskPageLinearProjectDialog({
           </Button>
           <Button
             onClick={() => void handleCreateNewLinearProject()}
-            disabled={
-              !newLinearProjectTargetTeam ||
-              !newLinearProjectName.trim() ||
-              newLinearProjectSubmitting
-            }
+            disabled={!newLinearProjectTargetTeam || !newLinearProjectName.trim()}
+            busy={newLinearProjectSubmitting}
+            busyLabel={t('auto.components.TaskPage.1b59a07674', 'Creating...')}
           >
-            {newLinearProjectSubmitting ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" />
-                {t('auto.components.TaskPage.1b59a07674', 'Creating...')}
-              </>
-            ) : (
-              t('auto.components.TaskPage.5301ca0f20', 'Create project')
-            )}
+            {t('auto.components.TaskPage.5301ca0f20', 'Create project')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -95,10 +95,9 @@ export function PRStatusStrip({
         type="button"
         variant="outline"
         size="toolbar"
-        disabled={actions.statePending}
+        busy={actions.statePending}
         onClick={() => actions.changeState('open')}
       >
-        {actions.statePending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
         {t('auto.components.PullRequestPage.2f5195c6a0', 'Reopen')}
       </Button>
     ) : null
@@ -110,10 +109,10 @@ export function PRStatusStrip({
         <Button
           type="button"
           size="toolbar"
-          disabled={!canMergeWithRepoContext || actions.readyPending}
+          disabled={!canMergeWithRepoContext}
+          busy={actions.readyPending}
           onClick={actions.markReady}
         >
-          {actions.readyPending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
           {t('auto.components.PullRequestPage.readyForReview', 'Ready for review')}
         </Button>
       </>

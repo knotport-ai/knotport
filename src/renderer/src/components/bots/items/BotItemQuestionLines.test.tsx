@@ -165,7 +165,7 @@ it('keeps both a pending answer and an unsent draft on their original card after
   fireEvent.change(second!, { target: { value: 'Tomorrow' } })
   fireEvent.keyDown(second!, { key: 'Enter' })
   rerender(<BotItemQuestionLines {...original} actions={{ ...actions, sent }} waiting />)
-  expect(screen.getByText(/Sending.*Tomorrow/)).toBeTruthy()
+  expect(screen.getByText(/Tomorrow.*Sending/)).toBeTruthy()
   expect(screen.getByRole('textbox')).toHaveProperty('value', 'Keep my draft')
   const replaced = (pending: boolean) => (
     <>
@@ -185,7 +185,7 @@ it('keeps both a pending answer and an unsent draft on their original card after
     </>
   )
   rerender(replaced(true))
-  expect(screen.getByText(/Sending.*Tomorrow/)).toBeTruthy()
+  expect(screen.getByText(/Tomorrow.*Sending/)).toBeTruthy()
   expect(screen.getByText('Keep my draft')).toBeTruthy()
   rerender(replaced(false))
   expect(screen.getByText('Tomorrow')).toBeTruthy()

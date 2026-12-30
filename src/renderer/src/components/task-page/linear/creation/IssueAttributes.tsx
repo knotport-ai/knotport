@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
@@ -80,7 +81,7 @@ export function TaskPageLinearIssueAttributes({
                         backgroundColor: s.color || '#a3a3a3'
                       }}
                     />
-                    <span>{s.name}</span>
+                    <WeightStableLabel weight={500}>{s.name}</WeightStableLabel>
                   </div>
                   {newLinearIssueStateId === s.id && <Check className="size-3 text-foreground" />}
                 </button>
@@ -144,7 +145,9 @@ export function TaskPageLinearIssueAttributes({
               >
                 <div className="flex items-center gap-2">
                   <UserRound className="size-3.5 text-muted-foreground/50" />
-                  <span>{t('auto.components.TaskPage.42a9160321', 'Unassigned')}</span>
+                  <WeightStableLabel weight={500}>
+                    {t('auto.components.TaskPage.42a9160321', 'Unassigned')}
+                  </WeightStableLabel>
                 </div>
                 {newLinearIssueAssigneeId === null && <Check className="size-3 text-foreground" />}
               </button>
@@ -165,7 +168,9 @@ export function TaskPageLinearIssueAttributes({
                     ) : (
                       <UserRound className="size-3.5 text-muted-foreground/70" />
                     )}
-                    <span className="truncate">{m.displayName}</span>
+                    <WeightStableLabel weight={500} truncate className="min-w-0">
+                      {m.displayName}
+                    </WeightStableLabel>
                   </div>
                   {newLinearIssueAssigneeId === m.id && (
                     <Check className="size-3 text-foreground" />
@@ -233,7 +238,7 @@ export function TaskPageLinearIssueAttributes({
             >
               <div className="flex items-center gap-2">
                 <LinearPriorityIcon priority={p.val} className="size-3.5" />
-                <span>{p.label}</span>
+                <WeightStableLabel weight={500}>{p.label}</WeightStableLabel>
               </div>
               {newLinearIssuePriority === p.val && <Check className="size-3 text-foreground" />}
             </button>
@@ -280,7 +285,9 @@ export function TaskPageLinearIssueAttributes({
               >
                 <div className="flex items-center gap-2">
                   <FolderKanban className="size-3.5 text-muted-foreground/50" />
-                  <span>{t('auto.components.TaskPage.1742eafc14', 'No Project')}</span>
+                  <WeightStableLabel weight={500}>
+                    {t('auto.components.TaskPage.1742eafc14', 'No Project')}
+                  </WeightStableLabel>
                 </div>
                 {newLinearIssueProjectId === null && <Check className="size-3 text-foreground" />}
               </button>
@@ -293,7 +300,9 @@ export function TaskPageLinearIssueAttributes({
                 >
                   <div className="flex items-center gap-2 truncate">
                     <FolderKanban className="size-3.5 text-muted-foreground/70 flex-shrink-0" />
-                    <span className="truncate">{p.name}</span>
+                    <WeightStableLabel weight={500} truncate className="min-w-0">
+                      {p.name}
+                    </WeightStableLabel>
                   </div>
                   {newLinearIssueProjectId === p.id && <Check className="size-3 text-foreground" />}
                 </button>
@@ -353,7 +362,7 @@ export function TaskPageLinearIssueAttributes({
                           backgroundColor: l.color || '#a3a3a3'
                         }}
                       />
-                      <span>{l.name}</span>
+                      <WeightStableLabel weight={500}>{l.name}</WeightStableLabel>
                     </div>
                     {isSelected && <Check className="size-3 text-foreground" />}
                   </button>

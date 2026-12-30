@@ -156,7 +156,7 @@ export function TaskProjectAllRow({
         data-task-project-all-row=""
         className={cn(
           'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-none',
-          allSelected && 'bg-accent/60 font-medium'
+          allSelected && 'bg-accent/60'
         )}
       >
         <Check
@@ -166,7 +166,7 @@ export function TaskProjectAllRow({
           )}
         />
         <RepoMarkStack repos={groups.map((group) => group.repo)} />
-        <span className="min-w-0 flex-1 truncate">
+        <span className={cn('min-w-0 flex-1 truncate', allSelected && 'font-medium')}>
           {t('auto.components.task.project.source.combobox.allProjects', 'All projects')}
         </span>
         <span className="ml-auto shrink-0 text-2xs tabular-nums text-muted-foreground">

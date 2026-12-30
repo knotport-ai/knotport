@@ -133,7 +133,7 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent steadyTop className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.sidebar.AddProjectFromFolderDialog.7d1f51678c', 'Add Project')}

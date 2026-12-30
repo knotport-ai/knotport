@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CommandItem } from '@/components/ui/command'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -53,16 +53,14 @@ export function NativeChatModelNeedsCliUpdateRow({
                   type="button"
                   variant="outline"
                   size="xs"
-                  disabled={running}
+                  busy={running}
+                  busyLabel={t('agentCliUpdate.updating', 'Updating…')}
                   onClick={(event) => {
                     event.stopPropagation()
                     update.start()
                   }}
                 >
-                  {running ? <Loader2 className="animate-spin" /> : null}
-                  {running
-                    ? t('agentCliUpdate.updating', 'Updating…')
-                    : t('agentCliUpdate.update', 'Update')}
+                  {t('agentCliUpdate.update', 'Update')}
                 </Button>
               )
             ) : null}

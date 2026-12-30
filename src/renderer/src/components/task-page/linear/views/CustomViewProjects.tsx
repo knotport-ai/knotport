@@ -64,7 +64,7 @@ export function TaskPageLinearCustomViewProjects({
           </Button>
         ) : null}
       </div>
-      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto scrollbar-sleek">
+      <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto scroll-stable scrollbar-sleek">
         {linearCustomViewContentsError ? (
           <div className="border-b border-border px-4 py-4 text-sm text-destructive">
             {linearCustomViewContentsError}

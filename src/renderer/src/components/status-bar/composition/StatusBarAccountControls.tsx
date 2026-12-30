@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { TriangleAlert } from 'lucide-react'
 import React, { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
@@ -105,7 +106,9 @@ export function AccountRuntimeToggle<TGroup extends { key: string; label: string
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <span className="block truncate">{group.label}</span>
+              <WeightStableLabel weight={500} truncate className="max-w-full">
+                {group.label}
+              </WeightStableLabel>
             </button>
           )
         })}

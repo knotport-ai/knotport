@@ -164,7 +164,7 @@ export function PickerListbox({
               role="listbox"
               onScroll={updateFade}
               className={cn(
-                'scrollbar-sleek relative min-h-0 flex-1 overflow-y-auto scroll-pb-7 px-1.5 pt-1.5 pb-1',
+                'scrollbar-sleek relative min-h-0 flex-1 overflow-y-auto scroll-stable scroll-pb-7 px-1.5 pt-1.5 pb-1',
                 faded && 'knotport-picker-fade'
               )}
             >

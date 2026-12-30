@@ -126,6 +126,7 @@ export function TerminalWindowsAdministratorSection(): React.JSX.Element {
           }
         />
         <DialogContent
+          steadyTop
           size={showConfirmation ? 'confirm' : 'form'}
           busy={restarting}
           initialFocus={showConfirmation ? 'cancel' : undefined}

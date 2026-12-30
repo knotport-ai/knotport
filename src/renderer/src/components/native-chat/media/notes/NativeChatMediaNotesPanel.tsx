@@ -80,7 +80,7 @@ export function NativeChatMediaNotesPanel({
           <X className="size-3.5" />
         </Button>
       </header>
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 py-1.5">
+      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-2 py-1.5">
         {notes.length === 0 && !pending ? (
           <p className="px-1.5 py-1 text-sm leading-relaxed text-media-paper-muted">
             {t('components.native-chat.notes.emptyPin', 'Click to pin a spot')}

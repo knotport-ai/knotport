@@ -172,7 +172,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           aria-keyshortcuts={botChatHasMenu(chat) ? 'Shift+F10' : undefined}
           className={cn(
             'group/bot-chat @container/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            active ? 'font-semibold text-sidebar-foreground' : 'text-muted-foreground'
+            active ? 'text-sidebar-foreground' : 'text-muted-foreground'
           )}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest('input')) {

@@ -99,7 +99,7 @@ function AgentTerminalFrame({
           onRequestClose={() => onOpenChange(false)}
         />
       ) : (
-        <div className="scrollbar-sleek max-h-[calc(100vh-140px)] min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
+        <div className="scrollbar-sleek max-h-[calc(100vh-140px)] min-h-0 flex-1 overflow-y-auto scroll-stable px-2.5 pb-2">
           <div className="text-[11px] text-muted-foreground">
             {terminalPreviewUnavailableMessage({ hostKind: card.hostKind }, t)}
           </div>

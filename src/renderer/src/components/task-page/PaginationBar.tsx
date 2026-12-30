@@ -20,13 +20,6 @@ export function PaginationBar({
   const pageNumbers = getPageNumbers(currentPage, totalPages)
   const btnClass =
     'inline-flex h-7 w-24 items-center justify-center gap-0.5 rounded-md px-2 text-sm text-muted-foreground transition hover:bg-muted/60 hover:text-foreground disabled:pointer-events-none disabled:opacity-40'
-  const numClass = (page: number): string =>
-    cn(
-      'inline-flex size-7 items-center justify-center rounded-md text-sm transition',
-      page === currentPage
-        ? 'bg-primary text-primary-foreground font-medium'
-        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-    )
   return (
     <nav
       aria-label={t('auto.components.TaskPage.e65757a338', 'Pagination')}
@@ -62,7 +55,12 @@ export function PaginationBar({
               value0: entry + 1
             })}
             aria-current={entry === currentPage ? 'page' : undefined}
-            className={numClass(entry)}
+            className={cn(
+              'inline-flex size-7 items-center justify-center rounded-md text-sm transition',
+              entry === currentPage
+                ? 'bg-primary text-primary-foreground font-medium'
+                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+            )}
           >
             {loadingTarget === entry ? (
               <LoaderCircle className="size-3.5 animate-spin" />

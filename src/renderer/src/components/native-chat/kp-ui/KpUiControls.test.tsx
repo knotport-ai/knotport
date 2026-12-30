@@ -261,10 +261,13 @@ describe('photos', () => {
     const image = container.querySelector('img')!
     expect(image.getAttribute('alt')).toBe('A temple in Kyoto')
     expect(image.className).toContain('opacity-0')
-    expect(container.querySelector('figcaption')).toBeNull()
+    const credit = container.querySelector('figcaption')!
+    // Its line is there from the start, so the credit moves nothing when it shows.
+    expect(credit.classList).toContain('invisible')
     fireEvent.load(image)
     expect(image.className).toContain('opacity-100')
-    expect(container.querySelector('figcaption')?.textContent).toBe('Photo by A. Walker')
+    expect(credit.classList).not.toContain('invisible')
+    expect(credit.textContent).toBe('Photo by A. Walker')
   })
 
   it('stands a quiet panel in for a photo that is not found, offline or broken', async () => {

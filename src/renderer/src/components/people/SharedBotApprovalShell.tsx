@@ -1,6 +1,6 @@
 // The frame and the answer handling shared by the owner's in-chat cards for what a Bot was asked to do.
 import { useState } from 'react'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SecuritySurface } from '@/components/ui/security-surface'
@@ -77,15 +77,15 @@ export function SharedBotDecisionButton({
   busyLabel: string
 }): React.JSX.Element {
   return (
-    <Button type="button" size="xs" {...props}>
-      {busy ? (
-        <>
-          <Loader2 className="size-3 animate-spin" aria-hidden />
-          {busyLabel}
-        </>
-      ) : (
-        children
-      )}
+    <Button
+      type="button"
+      size="xs"
+      {...props}
+      busy={busy}
+      busyShows="spinner"
+      busyLabel={busyLabel}
+    >
+      {children}
     </Button>
   )
 }

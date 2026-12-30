@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useStore } from 'zustand'
 import type { GitGraphCommitActionsController } from './git-graph-commit-actions-controller'
 import type { useGitCommitActionsSupport } from '@/runtime/source-control/git/git-commit-actions-capability'
@@ -87,7 +88,9 @@ export function GitGraphRefs({
           ref.id === currentRefId && 'bg-accent font-medium text-foreground'
         )}
       >
-        <SmartTruncate mode="path" text={ref.name} />
+        <WeightStableLabel weight={500} text={ref.name} className="min-w-0 whitespace-nowrap">
+          <SmartTruncate mode="path" text={ref.name} />
+        </WeightStableLabel>
         {workspaces.has(ref.id) && (
           <Tooltip>
             <TooltipTrigger asChild>

@@ -82,6 +82,7 @@ export function WorkspaceCleanupRuleChangeDialog({
       onOpenChange={(open) => (!open && !confirming ? onCancel() : undefined)}
     >
       <DialogContent
+        steadyTop
         surface="security"
         onCloseAutoFocus={onCloseAutoFocus}
         {...(disablingProtection

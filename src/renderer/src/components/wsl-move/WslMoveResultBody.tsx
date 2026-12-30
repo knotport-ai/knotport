@@ -175,10 +175,13 @@ export function WslMoveResultBody({
       </div>
       <DialogFooter>
         {needsReload ? (
-          <Button type="button" disabled={reload === 'reloading'} onClick={onReload}>
-            {reload === 'reloading'
-              ? t('wslMove.result.reloading', 'Reloading…')
-              : t('wslMove.result.reload', 'Reload now')}
+          <Button
+            type="button"
+            busy={reload === 'reloading'}
+            busyLabel={t('wslMove.result.reloading', 'Reloading…')}
+            onClick={onReload}
+          >
+            {t('wslMove.result.reload', 'Reload now')}
           </Button>
         ) : (
           <>

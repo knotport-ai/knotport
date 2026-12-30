@@ -319,7 +319,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
       <DialogContent
         size={hasLineageReview ? 'form' : isBatchDelete ? 'list' : 'confirm'}
         surface="security"
-        scrollable
+        steadyTop
         busy={isDeleting || isSavingForcePreference || isDetachingChildren}
         initialFocus="cancel"
       >

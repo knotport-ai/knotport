@@ -1,4 +1,5 @@
 import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
+import { AspectMedia } from '../../ui/aspect-media'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
 import { useAppStore } from '../../../store/index'
@@ -27,9 +28,7 @@ export function UpdateAvailableRichContent({
   releasesBehind,
   prefersReducedMotion,
   mediaFailed,
-  mediaLoaded,
   onMediaError,
-  onMediaLoad,
   onUpdate,
   onClose,
   externallyManaged = false
@@ -38,9 +37,7 @@ export function UpdateAvailableRichContent({
   releasesBehind: number | null
   prefersReducedMotion: boolean
   mediaFailed: boolean
-  mediaLoaded: boolean
   onMediaError: () => void
-  onMediaLoad: () => void
   onUpdate: () => void
   onClose: () => void
   externallyManaged?: boolean
@@ -57,22 +54,9 @@ export function UpdateAvailableRichContent({
       <h3 className="text-sm font-semibold">
         {t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
       </h3>
-      {showMedia && (
-        <div className="relative overflow-hidden rounded-md">
-          {!mediaLoaded && (
-            <div
-              className="w-full bg-muted/50 animate-pulse rounded-md"
-              style={{ aspectRatio: '16/9' }}
-            />
-          )}
-          <img
-            src={release.mediaUrl}
-            alt=""
-            className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
-            style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
-            onError={onMediaError}
-            onLoad={onMediaLoad}
-          />
+      {showMedia && release.mediaUrl && (
+        <div className="overflow-hidden rounded-md">
+          <AspectMedia src={release.mediaUrl} alt="" ratio={16 / 9} onError={onMediaError} />
         </div>
       )}
       <p className="text-sm text-muted-foreground">

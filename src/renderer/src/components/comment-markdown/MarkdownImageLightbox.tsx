@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import React from 'react'
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
 import { cn } from '@/lib/class-names'
@@ -7,6 +8,10 @@ type ExpandableMarkdownImageProps = {
   src: string | undefined
   alt?: string
   className?: string
+  /** The height limit in `className`, in pixels. */
+  maxHeight?: number
+  /** Names the picture where its URL changes between visits. */
+  sizeKey?: string
   triggerClassName?: string
   onError?: () => void
   onLoad?: React.ReactEventHandler<HTMLImageElement>
@@ -29,6 +34,8 @@ export function ExpandableMarkdownImage({
   src,
   alt,
   className,
+  maxHeight,
+  sizeKey,
   triggerClassName,
   onError,
   onLoad,
@@ -78,9 +85,11 @@ export function ExpandableMarkdownImage({
         }
       >
         {src ? (
-          <img
+          <SizedImage
             src={src}
             alt={alt ?? ''}
+            sizeKey={sizeKey}
+            maxHeight={maxHeight}
             className={cn(className, 'pointer-events-none')}
             onError={onError}
             onLoad={onLoad}

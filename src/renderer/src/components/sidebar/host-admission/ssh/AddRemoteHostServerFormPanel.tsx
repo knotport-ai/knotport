@@ -69,10 +69,14 @@ export function AddRemoteHostServerFormPanel({
           <Button type="button" variant="outline" onClick={onCancel} disabled={disabled}>
             {t('auto.components.sidebar.AddRemoteHostDialog.cancel', 'Cancel')}
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={disabled || !canSubmit}>
-            {disabled
-              ? t('auto.components.sidebar.AddRemoteHostDialog.saving', 'Saving...')
-              : t('auto.components.sidebar.AddRemoteHostDialog.save', 'Save')}
+          <Button
+            type="button"
+            onClick={onSubmit}
+            disabled={!canSubmit}
+            busy={disabled}
+            busyLabel={t('auto.components.sidebar.AddRemoteHostDialog.saving', 'Saving...')}
+          >
+            {t('auto.components.sidebar.AddRemoteHostDialog.save', 'Save')}
           </Button>
         </div>
       </DialogFooter>

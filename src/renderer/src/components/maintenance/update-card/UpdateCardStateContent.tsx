@@ -26,9 +26,7 @@ export function UpdateCardStateContent({
   hasStartedDownload,
   prefersReducedMotion,
   mediaFailed,
-  mediaLoaded,
   onMediaError,
-  onMediaLoad,
   onUpdate,
   onInstallRetry,
   onRestartNow,
@@ -46,9 +44,7 @@ export function UpdateCardStateContent({
   hasStartedDownload: boolean
   prefersReducedMotion: boolean
   mediaFailed: boolean
-  mediaLoaded: boolean
   onMediaError: () => void
-  onMediaLoad: () => void
   onUpdate: () => void
   onInstallRetry: () => void
   onRestartNow?: () => void
@@ -162,9 +158,7 @@ export function UpdateCardStateContent({
         changelog={changelog}
         prefersReducedMotion={prefersReducedMotion}
         mediaFailed={mediaFailed}
-        mediaLoaded={mediaLoaded}
         onMediaError={onMediaError}
-        onMediaLoad={onMediaLoad}
         onCollapse={onCollapse}
         showReleaseNotes={!isLocalBuild}
       />
@@ -182,9 +176,7 @@ export function UpdateCardStateContent({
       releasesBehind={changelog.releasesBehind}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
-      mediaLoaded={mediaLoaded}
       onMediaError={onMediaError}
-      onMediaLoad={onMediaLoad}
       onUpdate={onUpdate}
       onClose={onDismiss}
       externallyManaged={status.externallyManaged}

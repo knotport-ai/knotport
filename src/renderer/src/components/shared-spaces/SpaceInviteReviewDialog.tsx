@@ -131,7 +131,7 @@ export function SpaceInviteReviewDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && state.status !== 'joining' && onClose()}>
-      <DialogContent size="form" surface="security">
+      <DialogContent steadyTop size="form" surface="security">
         <DialogHeader>
           <DialogTitle>
             {invite
@@ -188,10 +188,8 @@ export function SpaceInviteReviewDialog({
             size="sm"
             disabled={!acceptable}
             onClick={() => void accept()}
+            busy={state.status === 'joining'}
           >
-            {state.status === 'joining' ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            ) : null}
             {t('sharedSpaces.review.accept', 'Accept and join')}
           </Button>
         </DialogFooter>

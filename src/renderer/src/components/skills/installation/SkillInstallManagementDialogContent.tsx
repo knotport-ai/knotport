@@ -84,7 +84,7 @@ export function SkillInstallManagementDialogContent({
     )
 
   return (
-    <DialogContent className="max-h-[calc(100vh-3rem)] overflow-x-hidden overflow-y-auto scrollbar-sleek sm:max-w-2xl [&>*]:min-w-0">
+    <DialogContent steadyTop className="overflow-x-hidden sm:max-w-2xl [&>*]:min-w-0">
       <DialogHeader>
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>{copy.description}</DialogDescription>

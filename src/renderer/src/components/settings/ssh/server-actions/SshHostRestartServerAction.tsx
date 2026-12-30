@@ -72,7 +72,7 @@ export function SshHostRestartServerDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !busy && setOpen(false)}>
-      <DialogContent showCloseButton={!busy}>
+      <DialogContent steadyTop showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.restartServer.title', 'Restart Knotport’s server')}

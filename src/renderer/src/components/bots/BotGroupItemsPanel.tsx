@@ -205,7 +205,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
           data-bot-items-scroller=""
           tabIndex={-1}
           // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
-          className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
+          className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto scroll-stable pl-3.5 pr-2 py-3 outline-none"
           {...gutterResize}
         >
           <BotGroupPanelHeader

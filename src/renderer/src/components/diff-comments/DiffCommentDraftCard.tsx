@@ -270,13 +270,15 @@ export function DiffCommentDraftCard({
             }
             onClick={() => void handleSubmit()}
             disabled={!canSubmit}
+            busy={submitting}
+            busyLabel={
+              submittingLabel ??
+              t('auto.components.diff.comments.DiffCommentPopover.5e9b3d0c2e', 'Adding...')
+            }
           >
-            {submitting
-              ? (submittingLabel ??
-                t('auto.components.diff.comments.DiffCommentPopover.5e9b3d0c2e', 'Adding...'))
-              : (submitLabel ??
-                t('auto.components.diff.comments.DiffCommentPopover.5fa4bfebaa', 'Add note'))}
-            {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
+            {submitLabel ??
+              t('auto.components.diff.comments.DiffCommentPopover.5fa4bfebaa', 'Add note')}
+            <CornerDownLeft className="ml-1 size-3 opacity-70" />
           </Button>
         </div>
       </div>

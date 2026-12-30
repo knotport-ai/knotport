@@ -76,7 +76,7 @@ describe('PersonSidebarRow', () => {
     expect(dot.getAttribute('aria-label')).toBe('Online')
     expect(dot.className).toContain('bg-presence-online')
     expect(dot.className).toContain('size-1.5')
-    expect(dot.previousElementSibling).toBe(name)
+    expect(dot.previousElementSibling?.contains(name)).toBe(true)
 
     expect(name.className).toContain('text-foreground')
     expect(name.className).not.toContain('font-bold')

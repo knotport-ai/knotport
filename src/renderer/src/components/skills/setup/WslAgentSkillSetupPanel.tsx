@@ -2,7 +2,7 @@ import { SkillSetupCommand } from './SkillSetupCommand'
 import { SkillSetupRow } from './SkillSetupRow'
 // COMPAT(wsl-bridge): removed when WSL runs as a knotportd host.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, RefreshCw, Terminal } from 'lucide-react'
+import { RefreshCw, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { SkillFreshnessStatusPill } from '../freshness/SkillFreshnessStatusPill'
@@ -237,18 +237,12 @@ export function WslAgentSkillSetupPanel({
           variant={installVariant}
           size="sm"
           onClick={openSetupTerminal}
-          disabled={terminalOpen || installDisabled || terminalOpening}
+          disabled={terminalOpen || installDisabled}
+          busy={terminalOpening}
+          busyLabel={t('auto.components.settings.AgentSkillSetupPanel.5f818f12ab', 'Preparing...')}
         >
-          {terminalOpening ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Terminal className="size-3.5" />
-          )}
-          {terminalOpening
-            ? t('auto.components.settings.AgentSkillSetupPanel.5f818f12ab', 'Preparing...')
-            : installed
-              ? resolvedInstalledInstallLabel
-              : resolvedInstallLabel}
+          <Terminal className="size-3.5" />
+          {installed ? resolvedInstalledInstallLabel : resolvedInstallLabel}
         </Button>
       ) : null}
       {setupCommandFailedCode !== null || !installed || showRecheckWhenInstalled ? (

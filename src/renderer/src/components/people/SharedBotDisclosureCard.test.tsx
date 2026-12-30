@@ -47,8 +47,16 @@ function show(disclosure?: Partial<SharedBotDisclosureBasis>) {
   return { onRespond, press }
 }
 
-const buttons = (): (string | null)[] =>
-  screen.getAllByRole('button').map((button) => button.textContent)
+/** What each button shows, without the busy words it only keeps room for. */
+const buttons = (): string[] =>
+  screen
+    .getAllByRole('button')
+    .map((button) =>
+      [...button.querySelectorAll('[aria-hidden="true"]')].reduce(
+        (text, hidden) => text.replace(hidden.textContent, ''),
+        button.textContent
+      )
+    )
 
 const expectNoFilledButton = (): void => {
   for (const button of screen.getAllByRole('button')) {

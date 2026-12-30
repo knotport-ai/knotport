@@ -290,7 +290,7 @@ export function DaemonActionDialog({ api }: { api: DaemonActionsApi }): React.JS
         }
       }}
     >
-      <DialogContent size="confirm" busy={isBusy} initialFocus="cancel">
+      <DialogContent steadyTop size="confirm" busy={isBusy} initialFocus="cancel">
         {copy ? (
           <>
             <DialogHeader>

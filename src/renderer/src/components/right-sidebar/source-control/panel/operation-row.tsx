@@ -1,3 +1,4 @@
+import { BusyButtonContent } from '@/components/ui/BusyButtonLabel'
 import React, { useEffect, useId, useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
@@ -180,12 +181,11 @@ function PrimaryButton({ primary }: { primary: OperationRowPrimary }): React.JSX
         }
       }}
     >
-      {primary.busy ? (
-        <LoadingSpinner className="size-3" />
-      ) : primary.kind === 'resolve' ? (
-        <CopilotBotIcon aria-hidden="true" />
-      ) : null}
-      {label}
+      {/* aria-disabled above keeps the focus here, which Button's own busy state would drop. */}
+      <BusyButtonContent busy={primary.busy === true} iconOnly={false}>
+        {primary.kind === 'resolve' ? <CopilotBotIcon aria-hidden="true" /> : null}
+        {label}
+      </BusyButtonContent>
     </Button>
   )
   if (!ariaLabel) {

@@ -130,8 +130,8 @@ function QuestionRow({
         </div>
         <p
           className={cn(
-            'm-0 text-[13px] leading-[19px] break-words whitespace-pre-wrap',
-            question.open ? 'font-medium text-foreground' : 'text-muted-foreground'
+            'm-0 text-[13px] leading-[19px] font-medium break-words whitespace-pre-wrap',
+            question.open ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
           {question.question}

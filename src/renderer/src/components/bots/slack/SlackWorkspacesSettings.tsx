@@ -194,7 +194,7 @@ function ReconnectDialog({
   const t = useTranslate()
   return (
     <Dialog open={teamId !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent steadyTop className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {t('bots.slack.workspaces.reconnectTitle', 'Reconnect Slack workspace')}

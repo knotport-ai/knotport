@@ -51,11 +51,13 @@ const LAYER_CLASS =
 export function BusyButtonContent({
   busy,
   busyLabel,
+  busyShows = 'words',
   iconOnly,
   children
 }: {
   busy: boolean
   busyLabel?: React.ReactNode
+  busyShows?: 'words' | 'spinner'
   iconOnly: boolean
   children: React.ReactNode
 }): React.JSX.Element {
@@ -64,8 +66,9 @@ export function BusyButtonContent({
   const icon = isIconElement(first) && (iconOnly || rest.length > 0) ? first : null
   const label = icon ? rest : parts
   const hasBusyLabel = busyLabel !== undefined && busyLabel !== null
-  // Without words of its own the busy state only needs the icon's place, or the label's.
-  const hidesLabel = busy && (hasBusyLabel || !icon)
+  const showsWords = hasBusyLabel && busyShows === 'words'
+  // Without words to show, the busy state only needs the icon's place, or the label's.
+  const hidesLabel = busy && (showsWords || !icon)
   return (
     <>
       {icon && busy
@@ -82,13 +85,13 @@ export function BusyButtonContent({
         >
           <span
             data-button-layer="idle"
-            aria-hidden={hidesLabel && hasBusyLabel ? true : undefined}
+            aria-hidden={busy && hasBusyLabel ? true : undefined}
             // With no busy label to replace it, the idle one stays the button's name.
-            className={cn(LAYER_CLASS, hidesLabel && (hasBusyLabel ? 'invisible' : 'opacity-0'))}
+            className={cn(LAYER_CLASS, hidesLabel && (showsWords ? 'invisible' : 'opacity-0'))}
           >
             {label}
           </span>
-          {hasBusyLabel || !icon ? (
+          {showsWords || !icon ? (
             <span
               data-button-layer="busy"
               aria-hidden={busy ? undefined : true}
@@ -96,8 +99,11 @@ export function BusyButtonContent({
             >
               {/* A still glyph holds the spinner's place while idle, without an animation to run. */}
               {icon ? null : busy ? <LoadingSpinner /> : <Loader2 aria-hidden />}
-              {busyLabel}
+              {showsWords ? busyLabel : null}
             </span>
+          ) : null}
+          {busy && hasBusyLabel && !showsWords ? (
+            <span className="sr-only">{busyLabel}</span>
           ) : null}
         </span>
       ) : null}

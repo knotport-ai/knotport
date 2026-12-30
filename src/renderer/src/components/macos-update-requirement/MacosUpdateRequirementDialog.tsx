@@ -52,7 +52,7 @@ export function MacosUpdateRequirementDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        scrollable
+        steadyTop
         onOpenAutoFocus={(event) => {
           if (!checking) {
             event.preventDefault()
@@ -150,17 +150,16 @@ export function MacosUpdateRequirementDialog({
           </Button>
           <Button
             ref={primaryButtonRef}
-            disabled={checking}
+            busy={checking}
+            busyLabel={t('macosUpdateRequirement.checkingAction', 'Checking your Mac…')}
             onClick={(event) => onOpenUrl(primaryUrl, event)}
           >
-            {checking
-              ? t('macosUpdateRequirement.checkingAction', 'Checking your Mac…')
-              : canUpgrade
-                ? t('macosUpdateRequirement.updateAction', 'How to update macOS')
-                : cannotUpgrade
-                  ? t('macosUpdateRequirement.discussionAction', 'Join the discussion')
-                  : t('macosUpdateRequirement.checkAction', 'Check compatibility')}
-            {!checking ? <ArrowUpRight className="size-4" aria-hidden /> : null}
+            {canUpgrade
+              ? t('macosUpdateRequirement.updateAction', 'How to update macOS')
+              : cannotUpgrade
+                ? t('macosUpdateRequirement.discussionAction', 'Join the discussion')
+                : t('macosUpdateRequirement.checkAction', 'Check compatibility')}
+            <ArrowUpRight className="size-4" aria-hidden />
           </Button>
         </DialogFooter>
       </DialogContent>

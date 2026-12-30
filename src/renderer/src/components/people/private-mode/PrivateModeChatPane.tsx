@@ -1,3 +1,4 @@
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
@@ -284,15 +285,15 @@ export function PrivateModeChatPane({
           onUnpin={interactions.unpin}
         />
 
-        {keyChanged ? (
+        <NoticeSlot open={keyChanged} className="shrink-0">
           <PrivateKeyChangedBanner
             peerName={person.name}
             boundDeviceLabel={boundDevice}
             onReviewAndVerify={() => onSafetyDialogOpenChange(true)}
           />
-        ) : null}
+        </NoticeSlot>
 
-        {errorBanner ? (
+        <NoticeSlot open={Boolean(errorBanner)} className="shrink-0">
           <div
             role="alert"
             data-private-mode-error=""
@@ -300,7 +301,7 @@ export function PrivateModeChatPane({
           >
             {errorBanner}
           </div>
-        ) : null}
+        </NoticeSlot>
 
         {floatingHeader}
 

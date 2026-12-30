@@ -1,5 +1,4 @@
 import { useEffect, useId, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -148,7 +147,7 @@ export function FileVersionConflict({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent size="form">
+      <DialogContent steadyTop size="form">
         <DialogHeader>
           <DialogTitle>
             {t('sharedSpaces.conflict.title', 'A newer version arrived first')}
@@ -237,8 +236,7 @@ export function FileVersionConflict({
           >
             {t('sharedSpaces.conflict.saveDraft', 'Save my copy…')}
           </Button>
-          <Button type="button" size="sm" disabled={busy} onClick={() => void continueWith()}>
-            {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+          <Button type="button" size="sm" busy={busy} onClick={() => void continueWith()}>
             {choice === 'keep'
               ? t('sharedSpaces.conflict.keepButton', 'Keep theirs')
               : t('sharedSpaces.conflict.publish', 'Publish')}

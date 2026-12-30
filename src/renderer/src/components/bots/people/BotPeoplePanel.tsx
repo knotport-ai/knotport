@@ -265,7 +265,7 @@ function PeopleList({
   const ownerShown = owner !== null && matches(owner.name, ownerLabel)
   const viewTabs = t('bots.people.viewTabs', 'View tabs')
   return (
-    <div className="scrollbar-sleek @container/connectors-panel flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3">
+    <div className="scrollbar-sleek @container/connectors-panel flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable px-2 py-3">
       <section className="flex flex-col gap-0.5">
         <BotConnectorList
           title={t('bots.people.tab', 'People')}

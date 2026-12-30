@@ -1,3 +1,4 @@
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useMemo, useState } from 'react'
 import { UserPlus } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
@@ -134,9 +135,9 @@ function PeopleSection({
         onClick={keepClickedRowWhole}
         className="bot-sidebar-scrollbar relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pb-2 pl-1 [overflow-anchor:none]"
       >
-        {snapshot.connection !== 'disconnected' ? null : (
+        <NoticeSlot open={snapshot.connection === 'disconnected'} className="shrink-0">
           <PeopleUnreachableLine loading={snapshot.kind === 'loading'} />
-        )}
+        </NoticeSlot>
         {snapshot.devicePendingReview && (!ready || contacts.length === 0) ? (
           <PeopleDevicePendingReviewNotice />
         ) : !ready ? null : contacts.length === 0 ? (

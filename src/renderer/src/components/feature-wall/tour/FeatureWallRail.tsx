@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import type { JSX, KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import {
@@ -188,11 +189,13 @@ export function FeatureWallRail(props: {
                             </span>
                             <span
                               className={cn(
-                                'truncate leading-tight',
+                                'flex min-w-0 leading-tight',
                                 isStepActive ? 'font-medium' : 'text-muted-foreground'
                               )}
                             >
-                              {getLocalizedFeatureWallStepCopy(step.id).name}
+                              <WeightStableLabel weight={500} truncate className="min-w-0">
+                                {getLocalizedFeatureWallStepCopy(step.id).name}
+                              </WeightStableLabel>
                             </span>
                           </button>
                         )

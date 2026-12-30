@@ -208,21 +208,17 @@ export function LinearTaskProviderEmbeddedDetails({
                       variant="ghost"
                       size="xs"
                       onClick={() => void handleTest(workspace.id)}
-                      disabled={testing || writeBlockedNote !== null}
+                      disabled={writeBlockedNote !== null}
+                      busy={testing}
+                      busyShows="spinner"
+                      busyLabel={t(
+                        'auto.components.settings.task.tracker.integration.cards.3e7c10d286',
+                        'Testing...'
+                      )}
                     >
-                      {testing ? (
-                        <>
-                          <LoaderCircle className="mr-1 size-3 animate-spin" />
-                          {t(
-                            'auto.components.settings.task.tracker.integration.cards.3e7c10d286',
-                            'Testing...'
-                          )}
-                        </>
-                      ) : (
-                        t(
-                          'auto.components.settings.task.tracker.integration.cards.c24e56c532',
-                          'Test'
-                        )
+                      {t(
+                        'auto.components.settings.task.tracker.integration.cards.c24e56c532',
+                        'Test'
                       )}
                     </Button>
                     <button

@@ -186,7 +186,7 @@ export function renderLinearItemDrawerSheet(
             <div
               ref={activityScrollRef}
               tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek [overflow-anchor:none]"
+              className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek [overflow-anchor:none]"
             >
               <div>
                 <div className="px-4 py-4">

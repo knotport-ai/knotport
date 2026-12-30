@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
 import {
@@ -65,6 +65,7 @@ export function HostRemoveDialog(props: HostRemoveDialogProps): React.JSX.Elemen
   return (
     <Dialog open={props.open} onOpenChange={onOpenChange}>
       <DialogContent
+        steadyTop
         surface="security"
         className="sm:max-w-md"
         onCloseAutoFocus={props.onCloseAutoFocus}
@@ -324,10 +325,10 @@ function HostRemoveDialogBody({
           <Button
             type="button"
             variant="destructive"
-            disabled={busy || !open}
+            disabled={!open}
+            busy={busy}
             onClick={() => void runSshRemoval()}
           >
-            {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
             {t('auto.components.sidebar.HostRemoveDialog.8b9c0d1e2f', 'Remove host')}
           </Button>
         )}

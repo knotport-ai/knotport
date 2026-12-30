@@ -301,7 +301,7 @@ export function CheckRunDetailsPanel({
       <div
         ref={readingRef}
         aria-busy={loading}
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-sleek"
+        className="min-h-0 flex-1 overflow-y-auto scroll-stable px-5 py-4 scrollbar-sleek"
       >
         {loading && !details ? (
           <div

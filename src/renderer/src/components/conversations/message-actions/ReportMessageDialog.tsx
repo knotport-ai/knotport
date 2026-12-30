@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -91,7 +92,7 @@ export function ReportMessageDialog({
                       : 'border-border/70 bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                   )}
                 >
-                  {reasonLabel(option)}
+                  <WeightStableLabel weight={500}>{reasonLabel(option)}</WeightStableLabel>
                 </button>
               ))}
             </div>

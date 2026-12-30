@@ -1,7 +1,7 @@
 import { linearIssueReadError } from '@/lib/work-items/linear/linear-read-error'
 import { taskProviderErrorText } from '@/lib/work-items/task-provider-error-copy'
 import React from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, Layers3, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Layers3, RefreshCw } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -147,20 +147,12 @@ export function LinearCollectionNotice({
               variant="outline"
               size="xs"
               onClick={onLoadMore}
-              disabled={loading}
+              busy={loading}
+              busyLabel={t('auto.components.linear.project.view.surfaces.93e1f6bfca', 'Loading')}
               className="inline-flex h-auto w-24 shrink-0 items-center justify-center gap-0.5 rounded-md border-0 bg-transparent px-2 py-1 text-sm text-muted-foreground shadow-none transition hover:bg-muted/60 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
             >
-              {loading ? (
-                <>
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                  {t('auto.components.linear.project.view.surfaces.93e1f6bfca', 'Loading')}
-                </>
-              ) : (
-                <>
-                  {loadMoreLabel}
-                  <ArrowRight className="size-4" />
-                </>
-              )}
+              {loadMoreLabel}
+              <ArrowRight className="size-4" />
             </Button>
           ) : null}
         </div>

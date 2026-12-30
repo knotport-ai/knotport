@@ -1,6 +1,6 @@
 // Compact configuration fields for cloud-backed OpenAI Dots bots (NewBotDialog and Bot Settings).
 import React, { useCallback, useEffect, useId, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Cloud, Loader2, ShieldAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Cloud, ShieldAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -278,22 +278,21 @@ export function OpenAiDotsFields({
           type="button"
           size="sm"
           variant="outline"
-          disabled={disabled || verifying || !keyConfigured || invalidBaseUrl}
+          disabled={disabled || !keyConfigured || invalidBaseUrl}
+          busy={verifying}
+          busyLabel={t('bots.openaiDots.verifying', 'Verifying…')}
           onClick={() => void handleVerify()}
           className="h-7 gap-1.5 px-2.5 text-xs"
         >
-          {verifying ? (
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : verifyResult?.ok ? (
-            <Check className="size-3.5" aria-hidden="true" />
-          ) : null}
-          {verifying
-            ? t('bots.openaiDots.verifying', 'Verifying…')
-            : t('bots.openaiDots.verifyButton', 'Verify connection')}
+          {t('bots.openaiDots.verifyButton', 'Verify connection')}
         </Button>
         {verifyResult ? (
           verifyResult.ok ? (
-            <span role="status" className="text-xs text-muted-foreground">
+            <span
+              role="status"
+              className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+            >
+              <Check className="size-3.5 shrink-0" aria-hidden="true" />
               {t('bots.openaiDots.verifySucceeded', 'Connection verified')}
             </span>
           ) : (

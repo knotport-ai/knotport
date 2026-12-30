@@ -1,5 +1,6 @@
 // The Knotport Network side of a Bot Item: an order waiting on the owner draws its approval card,
 // read fresh from the seller's checkout, and a negotiation a quiet row.
+import { cn } from '@/lib/class-names'
 import { useCallback, useEffect, useState } from 'react'
 import { Handshake, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -26,6 +27,9 @@ const DEFAULT_PORTS: BotItemUcpPorts = {
   approveCheckout: (params) => ucpRpc.approveCheckout(params),
   declineCheckout: (params) => ucpRpc.declineCheckout(params)
 }
+
+/** The height of a waiting order's card, so the lines below stay put when it takes this one's place. */
+const ORDER_MIN_HEIGHT = 'min-h-22'
 
 type OrderState =
   | { kind: 'loading' }
@@ -58,7 +62,12 @@ function BotItemUcpOrder({
 
   if (state.kind === 'loading') {
     return (
-      <div className="flex items-center gap-1.5 py-1 text-2xs text-muted-foreground">
+      <div
+        className={cn(
+          'flex items-start gap-1.5 py-1 text-2xs text-muted-foreground',
+          ORDER_MIN_HEIGHT
+        )}
+      >
         <Loader2 className="size-3 animate-spin" aria-hidden />
         {t('bots.items.ucp.loadingOrder', 'Loading the order…')}
       </div>
@@ -66,7 +75,12 @@ function BotItemUcpOrder({
   }
   if (state.kind === 'error') {
     return (
-      <div className="flex items-center gap-2 py-1 text-2xs text-muted-foreground">
+      <div
+        className={cn(
+          'flex items-start gap-2 py-1 text-2xs text-muted-foreground',
+          ORDER_MIN_HEIGHT
+        )}
+      >
         <span className="min-w-0 flex-1">{state.message}</span>
         <Button type="button" variant="ghost" size="xs" onClick={() => void load()}>
           {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}

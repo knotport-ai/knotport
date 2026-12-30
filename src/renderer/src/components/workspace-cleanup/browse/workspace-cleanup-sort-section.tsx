@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowDown, ArrowUp, Loader2 } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -75,9 +75,8 @@ function SizeScanButton({
   onRun
 }: WorkspaceCleanupSizeScanAction): React.JSX.Element {
   const t = useTranslate()
-  const label = !scanning
-    ? t('components.workspace.cleanup.browse.measureSizesTitle', 'Scan workspace sizes')
-    : totalCount > 0
+  const progress =
+    totalCount > 0
       ? t(
           'components.workspace.cleanup.browse.measuringSizesProgress',
           'Scanning {{value0}}/{{value1}}',
@@ -85,9 +84,15 @@ function SizeScanButton({
         )
       : t('components.workspace.cleanup.browse.measuringSizes', 'Scanning sizes')
   return (
-    <Button variant="outline" size="xs" className="mt-2" disabled={scanning} onClick={onRun}>
-      {scanning ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : null}
-      <span className="tabular-nums">{label}</span>
+    <Button
+      variant="outline"
+      size="xs"
+      className="mt-2"
+      busy={scanning}
+      busyLabel={progress}
+      onClick={onRun}
+    >
+      {t('components.workspace.cleanup.browse.measureSizesTitle', 'Scan workspace sizes')}
     </Button>
   )
 }

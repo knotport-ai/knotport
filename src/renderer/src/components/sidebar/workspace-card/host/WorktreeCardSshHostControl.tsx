@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { Loader2, Server, ServerOff } from 'lucide-react'
 import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
 import { Button } from '@/components/ui/button'
+import { SwapLabel } from '@/components/ui/swap-label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
@@ -12,7 +13,7 @@ import {
   resyncRuntimeEnvironmentSshTargets
 } from '@/runtime/hosts/ssh/runtime-environment-ssh-state'
 import { canConnectSshStatus, isConnectingSshStatus } from '@/ssh/ssh-connection-recoverability'
-import { sshConnectingLabel, sshConnectVerb } from '@/ssh/ssh-connect-verb'
+import { sshConnectVerb } from '@/ssh/ssh-connect-verb'
 import { SSH_RECONNECT_UI_TIMEOUT_MS, withUiConnectTimeout } from '@/ssh/ssh-connect-ui-timeout'
 import {
   isSshConnectInFlight,
@@ -174,7 +175,6 @@ export function WorktreeCardSshHostControl({
   }
 
   const failed = status === 'error' || status === 'reconnection-failed' || status === 'auth-failed'
-  const label = connecting ? sshConnectingLabel(t) : sshConnectVerb(status, t)
   const accessibleName = connecting
     ? t(
         'auto.components.sidebar.WorktreeCardSshHostControl.connectingName',
@@ -247,12 +247,23 @@ export function WorktreeCardSshHostControl({
             void handleConnect()
           }}
         >
-          {connecting ? (
-            <Loader2 className="size-2.5 animate-spin motion-reduce:animate-none" />
-          ) : (
-            iconOnly && <ServerOff className="size-2.5" />
-          )}
-          {!iconOnly && <span className="text-left">{label}</span>}
+          {/* The spinner stands where the word was; the accessible name and tooltip say what runs. */}
+          <SwapLabel
+            active={connecting ? 'connecting' : 'connect'}
+            align="center"
+            className="items-center"
+            options={{
+              connect: iconOnly ? <ServerOff className="size-2.5" /> : sshConnectVerb(status, t),
+              connecting: (
+                <Loader2
+                  className={cn(
+                    'size-2.5',
+                    connecting && 'animate-spin motion-reduce:animate-none'
+                  )}
+                />
+              )
+            }}
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>
