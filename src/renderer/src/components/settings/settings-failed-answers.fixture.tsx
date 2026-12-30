@@ -20,6 +20,8 @@ import { LOCAL_SETTINGS_HOST_SCOPE } from './host-scope/settings-host-scope'
 import { McpServersPane } from './mcp-servers/McpServersPane'
 import { MobilePairedDevicesSection } from './mobile/pairing/MobilePairedDevicesSection'
 import { useMobilePanePairedDevices } from './mobile/use-mobile-pane-paired-devices'
+import { RuntimeEnvironmentsPane } from './runtime-environments/catalog/RuntimeEnvironmentsPane'
+import { RuntimeServersPageProvider } from './runtime-environments/runtime-servers-page-context'
 import { stubAccountCalls, stubAccountsPage } from './settings-async-account-stubs'
 import { FIXTURE_TIME, page, stubApi, WithSettings } from './settings-async-page-fixtures'
 import {
@@ -353,5 +355,46 @@ export const microphoneDenied = withToaster(
     stubApi('developerPermissions', {
       request: async () => ({ id: 'microphone', status: 'denied', openedSystemSettings: false })
     })
+  }
+)
+
+// The servers page with none saved, on this computer. Its SSH hosts read is the one the spec refuses.
+export const sshHosts = withToaster(
+  () => (
+    <RuntimeServersPageProvider>
+      <WithSettings>
+        {(settings) => (
+          <RuntimeEnvironmentsPane
+            settings={settings}
+            canGeneratePairingUrl={false}
+            allowLocalRuntime
+            setActiveRuntimeEnvironmentPreference={async () => true}
+          />
+        )}
+      </WithSettings>
+    </RuntimeServersPageProvider>
+  ),
+  () => {
+    const previous = window.api
+    const managed = previous.runtimeEnvironments.managedKnotportd
+    // The managed catalog reads with the API object it was given, so these parts are plain objects.
+    const api: typeof window.api = Object.create(previous)
+    window.api = Object.assign(api, {
+      runtimeEnvironments: {
+        ...previous.runtimeEnvironments,
+        list: async () => [],
+        managedKnotportd: managed
+          ? { ...managed, listPendingMigrations: async () => [] }
+          : undefined
+      },
+      ssh: { ...previous.ssh, listTargets: async () => [] }
+    })
+  },
+  {
+    runtimeEnvironments: [],
+    runtimeEnvironmentCatalogHydrated: true,
+    remoteServerUpdates: new Map(),
+    refreshRemoteServerUpdates: async () => {},
+    readRuntimeHostStatusSnapshots: async () => {}
   }
 )
