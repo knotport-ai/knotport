@@ -329,6 +329,23 @@ export const noPhonesRussian = noPhonesIn('ru')
 export const noPhonesGerman = noPhonesIn('de')
 export const noPhonesPortuguese = noPhonesIn('pt')
 
+/** A fixture in the language its address names after the fixture's own (`&language=de`). */
+const inAddressLanguage = (fixture: typeof noPhones): typeof noPhones => ({
+  ...fixture,
+  setup: () => {
+    fixture.setup?.()
+    applyAddressLanguage()
+  },
+  interact: async () => {
+    const uiLanguage = useAppStore.getState().settings?.uiLanguage
+    if (uiLanguage) {
+      await i18n.changeLanguage(await loadRendererUiLanguage(uiLanguage))
+    }
+  }
+})
+
+export const noPhonesTranslated = inAddressLanguage(noPhones)
+
 // A computer whose microphones are listed without names until access is granted, which the system then
 // refuses when asked.
 export const microphoneDenied = withToaster(
@@ -398,3 +415,5 @@ export const sshHosts = withToaster(
     readRuntimeHostStatusSnapshots: async () => {}
   }
 )
+
+export const sshHostsTranslated = inAddressLanguage(sshHosts)
