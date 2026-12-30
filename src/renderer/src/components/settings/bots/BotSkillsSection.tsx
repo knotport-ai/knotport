@@ -305,11 +305,15 @@ export function BotSkillsSection({
       <SettingsSubsectionHeader
         description={
           failure && neverRead ? (
-            <EmptyStateFailedLine
-              title={failure.title}
-              busy={projects.refreshing || ownRead.refreshing}
-              onRetry={retry}
-            />
+            // The line may be narrower than its words, so it shortens the title and keeps Try again
+            // inside the page, on the one line its loading bar held.
+            <span className="grid grid-cols-[minmax(0,1fr)]">
+              <EmptyStateFailedLine
+                title={failure.title}
+                busy={projects.refreshing || ownRead.refreshing}
+                onRetry={retry}
+              />
+            </span>
           ) : own === undefined && sources.length === 0 ? (
             <SkeletonLine width={96} />
           ) : (
