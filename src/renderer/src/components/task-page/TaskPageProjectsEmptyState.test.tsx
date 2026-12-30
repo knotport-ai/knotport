@@ -373,4 +373,45 @@ describe('TaskPageGitHubList onboarding and synced row RepoMark badges', () => {
     expect(screen.getByText('No project sources selected')).toBeTruthy()
     expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
   })
+
+  it('keeps a failed repository’s Try again in place, busy, while it retries', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const handleRetryIssuesFetch = vi.fn()
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [repoA],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      perRepoSourceState: [
+        {
+          repoId: 'repo-a',
+          repoPath: '/workspace/knotport',
+          hostId: 'local',
+          sourceKey: 'source-a',
+          sources: null,
+          error: {
+            type: 'network_error',
+            message: 'HTTP 502',
+            source: { owner: 'acme', repo: 'knotport' }
+          }
+        }
+      ],
+      handleRetryIssuesFetch
+    })
+    const list = (retrying: ReadonlySet<string>): React.JSX.Element => (
+      <TooltipProvider>
+        <TaskPageGitHubList model={{ ...model, retryingSourceKeys: new Set(retrying) }} />
+      </TooltipProvider>
+    )
+
+    const { rerender } = render(list(new Set()))
+    expect(screen.getByText('Couldn’t load issues from acme/knotport')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(handleRetryIssuesFetch).toHaveBeenCalledWith('source-a')
+
+    rerender(list(new Set(['source-a'])))
+    // The label stays while it retries, so the button keeps its width.
+    const busy = screen.getByRole('button', { name: 'Try again' })
+    expect(busy.getAttribute('aria-busy')).toBe('true')
+    expect(busy.hasAttribute('disabled')).toBe(true)
+  })
 })

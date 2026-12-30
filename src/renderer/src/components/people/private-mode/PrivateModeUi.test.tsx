@@ -437,6 +437,48 @@ describe('PrivateModeChatPane', () => {
     expect(onOpenSafety).toHaveBeenCalledWith(true)
   })
 
+  it('opens a refused send in the notice slot and shuts it when the next send goes through', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const client = makeMockClient()
+    vi.mocked(client.sendPrivateMessage).mockRejectedValueOnce(
+      new Error('The relay closed the connection.')
+    )
+    const status: PrivatePeerStatus = {
+      localEndpointId: 'person:acct_me:primary',
+      peerEndpointId: PEER_ENDPOINT,
+      activeTransport: 'stateless_relay',
+      trustState: 'TOFU_PINNED',
+      pendingOutboxCount: 0
+    }
+    render(
+      <TooltipProvider>
+        <PrivateModeChatPane
+          person={PEER}
+          peerEndpointId={PEER_ENDPOINT}
+          status={status}
+          client={client}
+          initialMessages={[]}
+          safetyDialogOpen={false}
+          onSafetyDialogOpenChange={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+    const textarea = screen.getByPlaceholderText('Send a private message to Riya Patel')
+    fireEvent.change(textarea, { target: { value: 'Bring the spare bulbs too.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send private message' }))
+
+    const title = await screen.findByText('Couldn’t send message')
+    const slot = title.closest('[data-slot="collapse"]')
+    expect(slot?.getAttribute('data-state')).toBe('open')
+    // The slot's slide is the only motion: the row inside it does not animate in as well.
+    expect(title.closest('[data-empty-state]')?.classList.contains('empty-state-enter')).toBe(false)
+
+    // The draft stays after a refusal, so sending again needs no retyping.
+    fireEvent.click(screen.getByRole('button', { name: 'Send private message' }))
+    await waitFor(() => expect(slot?.getAttribute('data-state')).toBe('closed'))
+    expect(client.sendPrivateMessage).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps tight consecutive bubble spacing without dead vertical footer height and renders forwarded Markdown cards', () => {
     const status: PrivatePeerStatus = {
       localEndpointId: 'person:acct_me:primary',
