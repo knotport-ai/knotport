@@ -4,6 +4,7 @@ import { DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/di
 import { Collapse } from '@/components/ui/collapse'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import {
   CreateProjectLocationField,
@@ -200,12 +201,11 @@ export function CreateStep({
                   )}
                 </p>
               ) : targetPathPreview ? (
-                <p
-                  className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground"
-                  title={targetPathPreview}
-                >
-                  {targetPathPreview}
-                </p>
+                <SmartTruncate
+                  mode="path"
+                  text={targetPathPreview}
+                  className="mt-0.5 font-mono text-[11px] text-muted-foreground"
+                />
               ) : null}
             </div>
             <ChevronDown

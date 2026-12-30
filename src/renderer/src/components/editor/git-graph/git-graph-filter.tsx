@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { getRuntimeGitRefs } from '@/runtime/source-control/git/runtime-git-status-client'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { GIT_HISTORY_REFS_CAPABILITY } from '../../../../../shared/source-control/runtime/git-graph-capabilities'
@@ -147,6 +148,10 @@ function GitGraphFilterForOwner({
     setDraft(undefined)
     setSearch(undefined)
   }
+  const discard = (): void => {
+    setDraft(undefined)
+    setSearch(undefined)
+  }
   return (
     <div className="flex min-w-0 items-center gap-3">
       <Popover
@@ -173,8 +178,7 @@ function GitGraphFilterForOwner({
           align="start"
           onEscapeKeyDown={(event) => {
             event.preventDefault()
-            setDraft(undefined)
-            setSearch(undefined)
+            discard()
           }}
         >
           <div className="space-y-2">
@@ -210,7 +214,7 @@ function GitGraphFilterForOwner({
                       setDraft([...next].sort())
                     }}
                   />
-                  <span className="truncate">{ref.name}</span>
+                  <SmartTruncate mode="path" text={ref.name} onTooltipEscape={discard} />
                 </label>
               ))}
             </div>

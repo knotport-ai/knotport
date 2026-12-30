@@ -334,6 +334,7 @@ function WebChip({ row }: { row: Extract<BotItemLinkRow, { kind: 'web' }> }): Re
         )
       }
       label={linearTitle ?? row.title}
+      labelMode={row.linear ? undefined : 'url'}
       suffix={linearTitle ? row.title : null}
       tip={row.tip}
       className="text-(--chat-link)"
@@ -353,6 +354,7 @@ function FileChip({
     <ChipButton
       icon={<FileText className="size-3.5 text-muted-foreground" />}
       label={row.name}
+      labelMode="path"
       tip={row.path}
       disabled={!fileContext}
       onClick={() => {

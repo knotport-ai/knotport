@@ -5,6 +5,7 @@ import { ChevronRight, ExternalLink, GitMerge } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { SpinnerFrame } from '@/components/ui/LoadingSpinner'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -90,7 +91,12 @@ export function FolderWorkspacePrChecksRow({
             ) : null}
             <span className="truncate">{row.summary}</span>
             {row.repo ? <span className="shrink-0">· {row.repo.displayName}</span> : null}
-            {row.branch ? <span className="truncate">· {row.branch}</span> : null}
+            {row.branch ? (
+              <span className="flex min-w-0">
+                <span className="shrink-0 whitespace-pre">· </span>
+                <SmartTruncate mode="path" text={row.branch} />
+              </span>
+            ) : null}
           </div>
           {row.detailNames.length > 0 ? (
             <div className="mt-1 truncate text-[11px] text-muted-foreground">

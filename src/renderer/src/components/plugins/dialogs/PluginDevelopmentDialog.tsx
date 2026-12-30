@@ -15,6 +15,7 @@ import {
 } from '../../ui/dialog'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { localFolderTrustPrompt } from '../presentation/plugin-install-trust'
 
 type PluginDevelopmentDialogProps = {
@@ -109,11 +110,8 @@ export function PluginDevelopmentDialog({
         <div className="space-y-3">
           {paths.map((path, index) => (
             <div key={`${path}-${index}`} className="flex min-w-0 items-center gap-2">
-              <span
-                className="min-w-0 flex-1 truncate rounded-md bg-surface-inner px-2.5 py-1.5 font-mono text-xs"
-                title={path}
-              >
-                {path}
+              <span className="min-w-0 flex-1 rounded-md bg-surface-inner px-2.5 py-1.5 font-mono text-xs">
+                <SmartTruncate mode="path" text={path} />
               </span>
               <Button
                 variant="ghost"

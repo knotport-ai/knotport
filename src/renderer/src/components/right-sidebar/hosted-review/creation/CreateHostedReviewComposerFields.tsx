@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LocalizedHostedReviewCopy } from '@/i18n/hosted-review-localized-copy'
@@ -207,14 +208,14 @@ export function CreateHostedReviewComposerFields({
                   <span className="shrink-0 text-muted-foreground">
                     #{stackParentReview.number}
                   </span>
-                  <span className="truncate text-foreground">{normalizedBase}</span>
+                  <SmartTruncate mode="path" text={normalizedBase} className="text-foreground" />
                 </div>
                 <div className="flex min-w-0 items-center gap-1.5">
                   <CornerDownRight
                     className="size-3 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <span className="truncate text-foreground">{strippedBranch}</span>
+                  <SmartTruncate mode="path" text={strippedBranch} className="text-foreground" />
                   <span className="shrink-0 text-muted-foreground">
                     {t(
                       'auto.components.right.sidebar.CreateHostedReviewComposerFields.29732f2fb0',

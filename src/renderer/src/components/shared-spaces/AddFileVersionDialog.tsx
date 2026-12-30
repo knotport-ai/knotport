@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatFileSize } from '../../../../shared/text/format-bytes'
 import type {
@@ -170,9 +171,11 @@ export function AddFileVersionDialog({
               <FileText />
             </SpaceIconTile>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-settings-body font-medium text-foreground">
-                {selection?.name ?? t('sharedSpaces.add.noFile', 'No file chosen')}
-              </p>
+              <SmartTruncate
+                mode="path"
+                text={selection?.name ?? t('sharedSpaces.add.noFile', 'No file chosen')}
+                className="text-settings-body font-medium text-foreground"
+              />
               <p className="text-settings-detail text-muted-foreground">
                 {selection
                   ? formatFileSize(selection.sizeBytes)

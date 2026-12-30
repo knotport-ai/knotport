@@ -9,6 +9,7 @@ import {
   SettingsGroupSubsection
 } from '@/components/settings/section-layout/SettingsGroup'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useCachedAsync } from '@/hooks/use-cached-async'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
@@ -350,7 +351,11 @@ function SecurityDevices({
                     </StatusBadge>
                   ) : null}
                 </div>
-                <p className="truncate text-xs text-muted-foreground">{cloud.email}</p>
+                <SmartTruncate
+                  mode="email"
+                  text={cloud.email}
+                  className="text-xs text-muted-foreground"
+                />
               </div>
             </div>
           </div>

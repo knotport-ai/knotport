@@ -13,6 +13,7 @@ import { cn } from '@/lib/class-names'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type MemberPrEntry = {
   rootPath: string
@@ -234,9 +235,11 @@ export function TaskFolderPrStatusBadge({
             >
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-foreground">{entry.displayName}</div>
-                <div className="truncate font-mono text-2xs text-muted-foreground">
-                  {entry.branch}
-                </div>
+                <SmartTruncate
+                  mode="path"
+                  text={entry.branch}
+                  className="font-mono text-2xs text-muted-foreground"
+                />
               </div>
               {entry.review && entry.review.state !== 'closed' ? (
                 <button

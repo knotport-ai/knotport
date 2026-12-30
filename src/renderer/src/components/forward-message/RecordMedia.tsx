@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FileText, Image, Mic } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Media } from './batch-attachments'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function RecordMedia({ file }: { file: Media }) {
   const t = useTranslate()
@@ -17,7 +18,7 @@ export function RecordMedia({ file }: { file: Media }) {
         onClick={() => setOpen(!open)}
       >
         <Icon className="size-4 shrink-0" />
-        <span className="truncate">{file.name}</span>
+        <SmartTruncate mode="path" text={file.name} />
         <span className="shrink-0 text-xs text-muted-foreground">
           {!file.dataUrl
             ? t('batch.nameOnly', 'Name only')

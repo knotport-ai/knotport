@@ -3,6 +3,7 @@
 import { Check, Copy, ExternalLink, FileText, Package } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -60,7 +61,7 @@ export function ArtifactsReadOnlyRow({
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{summary}</p>
         ) : null}
         <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
-          <span className="truncate font-mono">{url}</span>
+          <SmartTruncate mode="url" text={url} className="font-mono" />
           {dateLabel ? <span className="shrink-0 tabular-nums">{dateLabel}</span> : null}
         </div>
       </div>

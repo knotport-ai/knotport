@@ -6,7 +6,7 @@ import { FileText, GitPullRequest, Link2 } from 'lucide-react'
 import { useContext, useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { HoverScrollText } from '@/components/hover-scroll-text'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { NativeChatLinkPeek } from '@/components/native-chat/links/previews/NativeChatLinkPeek'
 import { hasGitHubLinkPeek } from '@/components/native-chat/links/previews/NativeChatGitHubLinkPeek'
 import { NativeChatLinkPeekContext } from '@/components/native-chat/links/previews/native-chat-link-peek-context'
@@ -34,7 +34,6 @@ import {
   ciGlyph,
   gitHubIcon,
   LinkRow,
-  MiddleTruncated,
   TitleWithLabel,
   useBotItemFileContext,
   useLinearTitle,
@@ -84,6 +83,7 @@ function GitHubRow({
   const line = (
     <LinkRow
       icon={gitHubIcon(row)}
+      name={name}
       titleLines={wrapTitle ? 2 : 1}
       title={
         wrapTitle ? (
@@ -155,16 +155,13 @@ function WebRow({
           <Link2 className="size-3.5 text-muted-foreground" />
         )
       }
+      name={linearTitle ?? row.title}
       titleLines={wrapTitle ? 2 : 1}
       title={
-        wrapTitle ? (
-          (linearTitle ?? row.title)
-        ) : linearTitle ? (
+        wrapTitle ? undefined : linearTitle ? (
           <TitleWithLabel title={linearTitle} label={row.title} />
-        ) : row.linear ? (
-          <HoverScrollText>{row.title}</HoverScrollText>
-        ) : (
-          <MiddleTruncated text={row.title} />
+        ) : row.linear ? undefined : (
+          <SmartTruncate mode="url" text={row.title} withTooltip={false} />
         )
       }
       detail={
@@ -214,12 +211,8 @@ function Row({
       return (
         <LinkRow
           icon={<GitPullRequest className="size-3.5 text-muted-foreground" />}
+          name={t('bots.items.link.serverPr', 'PR not shown for server work yet')}
           titleLines={wrapTitle ? 2 : 1}
-          title={
-            <span className="text-muted-foreground">
-              {t('bots.items.link.serverPr', 'PR not shown for server work yet')}
-            </span>
-          }
           disabled
         />
       )
@@ -229,8 +222,13 @@ function Row({
       return (
         <LinkRow
           icon={<FileText className="size-3.5 text-muted-foreground" />}
+          name={row.name}
           titleLines={wrapTitle ? 2 : 1}
-          title={wrapTitle ? row.name : <HoverScrollText>{row.name}</HoverScrollText>}
+          title={
+            wrapTitle ? undefined : (
+              <SmartTruncate mode="path" text={row.name} withTooltip={false} />
+            )
+          }
           detail={
             wrapTitle && row.path !== row.name ? (
               <span className="mt-0.5 block truncate text-2xs text-muted-foreground">
@@ -268,8 +266,8 @@ function AutomationRow({
   return (
     <LinkRow
       icon={<BotItemStatusGlyph status="waiting" />}
+      name={itemAutomationLabel(row, facts, t)}
       titleLines={wrapTitle ? 2 : 1}
-      title={itemAutomationLabel(row, facts, t)}
       detail={
         wrapTitle ? (
           <span className="mt-0.5 block truncate text-2xs text-muted-foreground">{note}</span>

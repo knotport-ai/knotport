@@ -2,7 +2,7 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from '
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
-import { MiddleEllipsisLabel } from '@/components/new-workspace/run-target/MiddleEllipsisLabel'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type { CustomWorktreeVisibilitySource } from '../../../../../../shared/repository/repo-types'
 import type { DetectedWorktree } from '../../../../../../shared/worktree/types'
@@ -293,9 +293,12 @@ function HiddenWorktreeRow({
               {worktree.displayName}
             </span>
             {detail ? (
-              <span className="flex min-w-0 flex-1 font-mono text-xs text-muted-foreground">
-                <MiddleEllipsisLabel text={detail} />
-              </span>
+              <SmartTruncate
+                mode="path"
+                text={detail}
+                withTooltip={false}
+                className="flex-1 font-mono text-xs text-muted-foreground"
+              />
             ) : null}
           </span>
           <Button

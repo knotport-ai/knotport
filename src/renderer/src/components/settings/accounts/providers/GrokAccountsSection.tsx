@@ -6,6 +6,7 @@ import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import type {
   GrokAccountStatus,
   ProviderRateLimits
@@ -147,10 +148,14 @@ export function GrokAccountsSection({
               />
             ) : signedIn ? (
               <>
-                <p className="truncate text-xs font-medium">
-                  {status?.email ??
-                    t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
-                </p>
+                <SmartTruncate
+                  mode="email"
+                  text={
+                    status?.email ??
+                    t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')
+                  }
+                  className="text-xs font-medium"
+                />
                 <p className="text-xs text-muted-foreground">
                   {tokenFresh
                     ? t(

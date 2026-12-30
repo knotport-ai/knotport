@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import type { SkillCloudOwnedShare } from '../../../../../shared/skills/sharing/skill-cloud-contract'
@@ -116,9 +117,11 @@ export function SkillSharedLinkRow({
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{share.name}</span>
-              <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                {share.url}
-              </span>
+              <SmartTruncate
+                mode="url"
+                text={share.url}
+                className="font-mono text-[11px] text-muted-foreground"
+              />
             </span>
             <span className="shrink-0 text-[11px] text-muted-foreground">
               {createdLabel(share.createdAt, t, intlLocale)}

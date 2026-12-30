@@ -14,6 +14,7 @@ import {
 } from '../../ui/dialog'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { managedCatalogLabel } from '../presentation/plugin-author'
 
 type PluginMarketplaceSourceDialogProps = {
@@ -246,9 +247,11 @@ export function PluginMarketplaceSourceDialog({
                           )}
                         </p>
                       ) : null}
-                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
-                        {source.source.url}#{source.source.ref}
-                      </p>
+                      <SmartTruncate
+                        mode="url"
+                        text={`${source.source.url}#${source.source.ref}`}
+                        className="mt-1 font-mono text-xs text-muted-foreground"
+                      />
                       {source.marketplace ? (
                         <p
                           className="truncate font-mono text-[11px] text-muted-foreground"

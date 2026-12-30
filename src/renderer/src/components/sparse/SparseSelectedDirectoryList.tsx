@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 
 type SparseSelectedDirectoryListProps = {
@@ -26,10 +27,9 @@ export function SparseSelectedDirectoryList({
       {directories.map((directory) => (
         <span
           key={directory}
-          title={directory}
           className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-border bg-muted py-1 pr-1 pl-2 font-mono text-[11px]"
         >
-          <span className="truncate">{directory}</span>
+          <SmartTruncate mode="path" text={directory} />
           <Button
             type="button"
             size="icon-xs"

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Handshake, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotItemLinkView } from '../../../../../shared/bots/bot-items'
 import { botItemUcpLinkRows } from '../../../../../shared/bots/bot-item-ucp-links'
@@ -121,7 +122,7 @@ export function BotItemUcpLinks({
             <span className="truncate">
               {t('bots.items.ucp.negotiation', 'Knotport Network negotiation')}
             </span>
-            <span className="truncate font-mono">{row.ref}</span>
+            <SmartTruncate text={row.ref} className="font-mono" />
           </div>
         )
       )}

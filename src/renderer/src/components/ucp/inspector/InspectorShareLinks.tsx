@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type { UnlistedTokenCreated, UnlistedTokenView } from '../../../../../shared/ucp/ucp-wire'
 import { formatKnotportNetworkError } from '../ucp-error-message'
@@ -148,9 +149,11 @@ export function InspectorShareLinks({
       {created ? (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-inner px-3 py-2">
           <div className="min-w-0">
-            <span className="block truncate font-mono text-xs text-foreground">
-              {created.share_https_url}
-            </span>
+            <SmartTruncate
+              mode="url"
+              text={created.share_https_url}
+              className="font-mono text-xs text-foreground"
+            />
             <span className="text-2xs text-muted-foreground">
               {t('ucp.inspector.shareLinkOnce', 'Copy it now; the link is shown only once.')}
             </span>

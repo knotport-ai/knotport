@@ -7,6 +7,7 @@ import { VirtualizedList } from '../../../ui/virtualized-list'
 import { Badge } from '../../../ui/badge'
 import { Input } from '../../../ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { STATUS_COLORS } from '../../../../lib/source-control/paths/git-path-decoration'
 import { STATUS_LABELS } from '../../../../../../shared/git/status/git-status-labels'
 import { DiffLineCounts } from '../../../right-sidebar/source-control/listing/diff-line-counts'
@@ -88,12 +89,14 @@ export function WorkspaceSpaceChanges({
                   className="size-3.5 shrink-0"
                   style={{ color: STATUS_COLORS[entry.status] }}
                 />
-                <span
-                  className="min-w-0 flex-1 truncate"
-                  title={entry.oldPath ? `${entry.oldPath} → ${entry.path}` : entry.path}
-                >
-                  {entry.path}
-                </span>
+                <SmartTruncate
+                  mode="path"
+                  text={entry.path}
+                  // Nothing else says where a renamed file was, so that shows whether or not it fits.
+                  title={entry.oldPath ? `${entry.oldPath} → ${entry.path}` : undefined}
+                  withTooltip={!entry.oldPath}
+                  className="flex-1"
+                />
                 <DiffLineCounts added={entry.added} removed={entry.removed} />
                 <span className="shrink-0 text-muted-foreground">
                   {entry.conflictStatus === 'unresolved'

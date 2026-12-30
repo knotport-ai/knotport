@@ -1,6 +1,7 @@
 import React from 'react'
 import { ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { cn } from '@/lib/class-names'
 import { getCheckConclusion } from '@/components/github/pr-check-counts'
@@ -141,11 +142,14 @@ export function CheckDetailsPanel({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
-                        {annotation.path ??
-                          t('auto.components.PullRequestPage.35a0573f41', 'Annotation')}
-                        {annotation.startLine ? `:${annotation.startLine}` : ''}
-                      </span>
+                      <SmartTruncate
+                        mode="path"
+                        text={`${
+                          annotation.path ??
+                          t('auto.components.PullRequestPage.35a0573f41', 'Annotation')
+                        }${annotation.startLine ? `:${annotation.startLine}` : ''}`}
+                        className="font-mono text-[11px] text-muted-foreground"
+                      />
                       {annotation.annotationLevel && (
                         <span className="shrink-0 text-[11px] text-muted-foreground">
                           {annotation.annotationLevel}

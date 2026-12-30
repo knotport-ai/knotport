@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   GoogleAccountView,
@@ -151,7 +152,7 @@ export function GoogleAccountRow({
     <div className="flex items-center gap-3 px-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <span className="truncate">{account.email}</span>
+          <SmartTruncate mode="email" text={account.email} />
           {isDefault ? (
             <StatusBadge variant="tag" className="shrink-0">
               {t('bots.google.defaultBadge', 'Default')}

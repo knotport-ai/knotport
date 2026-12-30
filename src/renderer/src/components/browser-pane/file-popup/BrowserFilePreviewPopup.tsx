@@ -3,6 +3,7 @@ import { Download, ExternalLink, FolderOpen, RotateCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { readRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
@@ -125,9 +126,7 @@ function FilePreviewDialog({ file }: { file: BrowserFilePreview }): React.JSX.El
       >
         <div className="flex h-11 shrink-0 items-center gap-1 px-3">
           <DialogTitle size="compact" className="mr-auto ml-1 min-w-0">
-            <span title={file.name} className="block truncate">
-              {file.name}
-            </span>
+            <SmartTruncate mode="path" text={file.name} />
           </DialogTitle>
           <Button
             variant="ghost"

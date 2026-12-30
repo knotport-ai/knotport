@@ -16,6 +16,7 @@ import type { AvatarDescriptor } from '../../../../../../shared/conversations/pe
 import { EditableProfileAvatar } from './EditableProfileAvatar'
 import { sanitizeHandleInput, useKnotportProfileEditor } from './use-knotport-profile-editor'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function KnotportProfileEditorCard(): React.JSX.Element | null {
   const t = useTranslate()
@@ -121,7 +122,7 @@ export function KnotportProfileEditorCard(): React.JSX.Element | null {
               </div>
               {/* As tall as the ID's copy button, which only comes with the profile. */}
               <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                <span className="truncate">{email}</span>
+                <SmartTruncate mode="email" text={email} />
                 {publicHandle ? (
                   <span className="inline-flex items-center gap-0.5 font-mono text-xs text-foreground/80">
                     @{publicHandle}

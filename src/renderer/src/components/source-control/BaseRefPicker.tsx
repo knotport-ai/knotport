@@ -2,6 +2,7 @@ import { useAppStateViewActive, useAppStateValue } from '@/store/retained-views/
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   searchRuntimeRepoBaseRefs,
@@ -226,7 +227,7 @@ export function BaseRefPicker({
                       : 'text-foreground'
                   }`}
                 >
-                  <span className="truncate">{labels.get(ref)}</span>
+                  <SmartTruncate mode="path" text={labels.get(ref) ?? ref} />
                   {effectiveBaseRef === ref ? (
                     <span className="text-[10px] font-medium">
                       {t('auto.components.settings.BaseRefPicker.d166ff883d', 'Current')}

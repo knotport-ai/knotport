@@ -4,11 +4,11 @@ import { ChevronDown, Cloud } from 'lucide-react'
 import { PopoverAnchor } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { HostRowIcon } from '../../host-picker/host-row-icon'
 import { COMBOBOX_FIELD_SHELL } from '../type-ahead/type-ahead-combobox-styles'
-import { MiddleEllipsisLabel } from './MiddleEllipsisLabel'
 
 /** Overlay the committed selection while keeping the input ready to search. */
 export default function RunTargetField({
@@ -129,7 +129,7 @@ export default function RunTargetField({
                   className="pointer-events-none absolute inset-0 flex items-center text-sm"
                 >
                   {truncateMiddle ? (
-                    <MiddleEllipsisLabel text={label} />
+                    <SmartTruncate text={label} withTooltip={false} className="flex-1" />
                   ) : (
                     <span className="min-w-0 truncate">{label}</span>
                   )}

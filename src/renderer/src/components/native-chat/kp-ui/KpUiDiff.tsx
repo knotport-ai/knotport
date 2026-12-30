@@ -7,6 +7,7 @@ import { readKpUiNumber, readKpUiText } from '../../../../../shared/kp-ui/docume
 import { KP_UI_DIFF_FROM } from '../../../../../shared/kp-ui/document/kp-ui-catalog'
 import { readKpUiDiff, tintKpUiCode } from '../../../../../shared/kp-ui/figures/kp-ui-diff'
 import { useKpUiBlockScope } from './kp-ui-block-context'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 const INKS = {
   comment: 'text-chat-foreground-faint',
@@ -44,8 +45,8 @@ export function KpUiDiff({ node }: { node: KpUiElementNode }): React.JSX.Element
       className="@container min-w-0 overflow-hidden rounded-xl bg-chat-code-surface py-1.5"
     >
       {file ? (
-        <div className="truncate px-3.5 pt-0.5 pb-1 text-2xs text-chat-foreground-faint">
-          {file}
+        <div className="px-3.5 pt-0.5 pb-1 text-2xs text-chat-foreground-faint">
+          <SmartTruncate mode="path" text={file} />
         </div>
       ) : null}
       {/* Code lines are mono; a reviewer's note under one reads in the chat's own face. */}

@@ -32,7 +32,7 @@
             "allow": ["layout"],
             "contracts": [
               {
-                "pattern": "^(FadeText|SidebarRowName)$",
+                "pattern": "^(FadeText|SidebarRowName|SmartTruncate)$",
                 "allow": ["layout", "typography", "text-color"]
               }
             ]

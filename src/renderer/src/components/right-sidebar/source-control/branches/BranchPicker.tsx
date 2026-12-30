@@ -3,6 +3,8 @@ import { Check, ChevronDown, Copy, GitBranch, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
+import { FadeText } from '@/components/ui/fade-text'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
@@ -42,7 +44,7 @@ export function BranchPicker({
             className="flex min-w-0 items-center gap-1 rounded-sm font-mono text-[10.5px] font-medium text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <GitBranch className="size-3 shrink-0" />
-            <span className="truncate">{branch}</span>
+            <SmartTruncate mode="path" text={branch} />
             <ChevronDown className="size-3 shrink-0" />
           </button>
         )}
@@ -77,6 +79,7 @@ export function BranchPicker({
                 pending={picker.pending}
                 disabled={row.target.kind === 'new' && dirtyOnlyBlocker ? picker.pending : disabled}
                 onSelect={picker.select}
+                onOpenChange={picker.setOpen}
                 onCopy={row.current ? onCopyBranch : undefined}
               />
             ))}
@@ -94,6 +97,7 @@ const BranchRow = memo(function BranchRow({
   pending,
   disabled,
   onSelect,
+  onOpenChange,
   onCopy
 }: {
   row: BranchPickerRow
@@ -102,11 +106,14 @@ const BranchRow = memo(function BranchRow({
   pending: boolean
   disabled: boolean
   onSelect: (row: BranchPickerRow) => Promise<void>
+  onOpenChange: (open: boolean) => void
   onCopy?: () => void
 }) {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   useUiLanguageRevision()
+  // One Escape closes the list, whether or not a name is showing whole.
+  const closeList = (): void => onOpenChange(false)
   return (
     <CommandItem
       value={`${row.target.kind}:${row.target.name}`}
@@ -119,14 +126,21 @@ const BranchRow = memo(function BranchRow({
       }
       onSelect={() => void onSelect(row)}
     >
-      <span className="min-w-0 flex-1 truncate">
-        {row.target.kind === 'new'
-          ? t('sourceControl.branchPicker.create', 'Create branch {{name}} from {{branch}}', {
-              name: row.label,
-              branch
-            })
-          : row.label}
-      </span>
+      {row.target.kind === 'new' ? (
+        <FadeText withTooltip onTooltipEscape={closeList} className="flex-1">
+          {t('sourceControl.branchPicker.create', 'Create branch {{name}} from {{branch}}', {
+            name: row.label,
+            branch
+          })}
+        </FadeText>
+      ) : (
+        <SmartTruncate
+          mode="path"
+          text={row.label}
+          onTooltipEscape={closeList}
+          className="flex-1"
+        />
+      )}
       {row.current ? (
         <>
           {onCopy && (

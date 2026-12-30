@@ -2,6 +2,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { FilePathCursorTooltip } from '@/components/file-actions/file-path-cursor-tooltip'
 import { COMBOBOX_MENU_ROW } from '@/components/new-workspace/type-ahead/type-ahead-combobox-styles'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -84,9 +85,12 @@ export function AutomationProjectHostMenu({
                 {showDetail ? (
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{label}</div>
-                    <p className="truncate text-[11px] leading-[15px] text-muted-foreground">
-                      {source.path}
-                    </p>
+                    <SmartTruncate
+                      mode="path"
+                      text={source.path}
+                      withTooltip={false}
+                      className="text-[11px] leading-[15px] text-muted-foreground"
+                    />
                   </div>
                 ) : (
                   <span className="min-w-0 flex-1 truncate">{label}</span>

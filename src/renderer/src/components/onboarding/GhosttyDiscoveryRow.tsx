@@ -3,6 +3,7 @@ import type { TerminalConfigImportPreview } from '../../../../shared/terminal/ap
 import { ghosttyIcon } from '@/lib/optional-terminal-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import type { DiscoveryState } from './ThemeStep'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function GhosttyDiscoveryRow({
   discovery,
@@ -64,12 +65,11 @@ export function GhosttyDiscoveryRow({
           </span>
         </div>
         {preview.configPath && (
-          <div
-            className="mt-0.5 truncate font-mono text-[10.5px] text-muted-foreground"
-            title={preview.configPath}
-          >
-            {preview.configPath}
-          </div>
+          <SmartTruncate
+            mode="path"
+            text={preview.configPath}
+            className="mt-0.5 font-mono text-[10.5px] text-muted-foreground"
+          />
         )}
       </div>
       <button

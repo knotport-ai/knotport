@@ -1,6 +1,7 @@
 import React from 'react'
 import { LoaderCircle, PanelRight, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
@@ -256,14 +257,17 @@ export function CheckRunDetails({
                     {details!.annotations.map((annotation, index) => (
                       <div key={`${annotation.path ?? 'annotation'}-${index}`} className="min-w-0">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
-                            {annotation.path ??
+                          <SmartTruncate
+                            mode="path"
+                            text={`${
+                              annotation.path ??
                               t(
                                 'auto.components.right.sidebar.checks.panel.content.cdbfda4dec',
                                 'Annotation'
-                              )}
-                            {annotation.startLine ? `:${annotation.startLine}` : ''}
-                          </span>
+                              )
+                            }${annotation.startLine ? `:${annotation.startLine}` : ''}`}
+                            className="font-mono text-2xs text-muted-foreground"
+                          />
                           {annotation.annotationLevel && (
                             <span className="shrink-0 text-2xs text-muted-foreground">
                               {annotation.annotationLevel}

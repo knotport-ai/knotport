@@ -7025,47 +7025,9 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   right: -5px;
 }
 
-/* HoverScrollText: the outer span clips; the middle shifts right by the clip width, the inner back by
-   its own width, which is at least the clip width, so the net offset is min(0, clip - text): text that
-   fits never moves. Both transforms, no layout or timers. */
-.hover-scroll-text {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
 /* The positioning wrapper must also let pointer events reach the controls below it. */
 [data-radix-popper-content-wrapper]:has(> [data-cursor-tooltip]) {
   pointer-events: none;
-}
-
-.hover-scroll-text > span {
-  display: block;
-}
-
-.hover-scroll-text > span > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :is(:is(a, button):is(:hover, :focus-visible) .hover-scroll-text, .hover-scroll-text:hover)
-    > span {
-    transform: translateX(100%);
-    transition: transform var(--hover-scroll-duration) linear;
-  }
-
-  :is(:is(a, button):is(:hover, :focus-visible) .hover-scroll-text, .hover-scroll-text:hover)
-    > span
-    > span {
-    width: max-content;
-    min-width: 100%;
-    overflow: visible;
-    transform: translateX(-100%);
-    transition: transform var(--hover-scroll-duration) linear;
-  }
 }
 
 /* Agent cursor over a browser page: it never takes input and only moves by transform/opacity. */

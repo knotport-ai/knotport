@@ -5,6 +5,7 @@ import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/fo
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type FolderWorkspaceNestedReposSectionProps = {
   folderWorkspace: FolderWorkspace
@@ -77,9 +78,9 @@ export function FolderWorkspaceNestedReposSection({
               )}
               <span className="truncate font-medium text-foreground">{repo.displayName}</span>
               {repo.branch ? (
-                <span className="inline-flex items-center gap-1 truncate font-mono text-2xs text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-1 font-mono text-2xs text-muted-foreground">
                   <GitBranch className="size-3 shrink-0" />
-                  {repo.branch}
+                  <SmartTruncate mode="path" text={repo.branch} />
                 </span>
               ) : null}
               <Badge variant="secondary" className="ml-auto shrink-0">
@@ -101,7 +102,7 @@ export function FolderWorkspaceNestedReposSection({
                         key={change.path}
                         className="flex items-center justify-between gap-2 font-mono text-2xs"
                       >
-                        <span className="truncate text-foreground">{change.path}</span>
+                        <SmartTruncate mode="path" text={change.path} className="text-foreground" />
                         <span className="shrink-0 text-muted-foreground">
                           {change.untracked
                             ? 'U'

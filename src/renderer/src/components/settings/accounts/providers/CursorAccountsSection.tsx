@@ -8,6 +8,7 @@ import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import type { CursorAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
@@ -179,11 +180,15 @@ export function CursorAccountsSection({
               />
             ) : signedIn ? (
               <>
-                <p className="truncate text-xs font-medium">
-                  {status?.email ??
+                <SmartTruncate
+                  mode="email"
+                  text={
+                    status?.email ??
                     status?.displayName ??
-                    t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')}
-                </p>
+                    t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')
+                  }
+                  className="text-xs font-medium"
+                />
                 <p className="text-xs text-muted-foreground">
                   {tokenFresh
                     ? sourceLabel

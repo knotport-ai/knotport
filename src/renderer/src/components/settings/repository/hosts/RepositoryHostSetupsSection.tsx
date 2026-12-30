@@ -16,6 +16,7 @@ import { getExecutionHostHealthLabel } from '@/runtime/hosts/display/runtime-hos
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { SettingsGroup, SETTINGS_GROUP_ROW_BLEED_CLASS } from '../../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../../search/settings-search'
 import { getSettingsSetupCheckoutKey } from '../../navigation/settings-project-list'
@@ -217,15 +218,16 @@ export function RepositoryCheckoutsSection({
                       type="button"
                       aria-pressed={current}
                       className="min-w-0 flex-1 rounded-md py-2.5 text-start outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      title={setup.path}
                       onClick={() =>
                         setSettingsProjectHostSelection(selectionKey, setup.hostId, setup.id)
                       }
                     >
                       <span className="block truncate text-sm font-medium">{folder}</span>
-                      <span className="block truncate font-mono text-xs text-muted-foreground">
-                        {setup.path}
-                      </span>
+                      <SmartTruncate
+                        mode="path"
+                        text={setup.path}
+                        className="font-mono text-xs text-muted-foreground"
+                      />
                     </button>
                   )}
                   {pending || setups.length > 1 ? (

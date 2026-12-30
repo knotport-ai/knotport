@@ -5,6 +5,7 @@ import { Button } from '../../../ui/button'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type McpConfigFileRowProps = {
   config: LoadedMcpConfigInspection
@@ -69,9 +70,11 @@ export function McpConfigFileRow({ config, onOpen }: McpConfigFileRowProps): Rea
                   ? t('settings.mcp.claudeWorkspace', 'Claude workspace')
                   : config.candidate.label}
             </p>
-            <p className="truncate font-mono text-[11px] text-muted-foreground">
-              {config.candidate.relativePath}
-            </p>
+            <SmartTruncate
+              mode="path"
+              text={config.candidate.relativePath}
+              className="font-mono text-[11px] text-muted-foreground"
+            />
           </div>
         </div>
         <StatusBadge tone={statusTone(config)}>{statusLabel(config, t)}</StatusBadge>

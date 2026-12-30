@@ -17,6 +17,7 @@ import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtim
 import { Button } from '../../../ui/button'
 import { showHostCancelFailure } from './account-add-cancel-target'
 import { Input } from '../../../ui/input'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 function CopyButton(props: { text: string; label: string }): React.JSX.Element {
   const t = useTranslate()
@@ -140,9 +141,11 @@ export function HostAccountSignInPrompt(props: {
       </div>
       {url ? (
         <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/80">
-            {url}
-          </span>
+          <SmartTruncate
+            mode="url"
+            text={url}
+            className="flex-1 font-mono text-[11px] text-foreground/80"
+          />
           <CopyButton text={url} label={t('accounts.hostSignIn.copyLink', 'Copy link')} />
           <Button variant="ghost" size="xs" onClick={() => void window.api.shell.openUrl(url)}>
             <ExternalLink />

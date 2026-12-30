@@ -15,6 +15,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import {
   branchRefLabel,
@@ -365,7 +366,11 @@ export function CreateFromPicker({
                           className={cn('size-4', value === branch ? 'opacity-100' : 'opacity-0')}
                         />
                         <FilePathCursorTooltip path={branch}>
-                          <span className="min-w-0 truncate">{labels.get(branch)}</span>
+                          <SmartTruncate
+                            mode="path"
+                            text={labels.get(branch) ?? branch}
+                            withTooltip={false}
+                          />
                         </FilePathCursorTooltip>
                       </CommandItem>
                     )

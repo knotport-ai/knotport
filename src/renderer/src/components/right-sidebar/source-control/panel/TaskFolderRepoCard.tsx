@@ -9,6 +9,7 @@ import { STATUS_COLORS } from '@/lib/source-control/paths/git-path-decoration'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type TaskFolderRepoCardProps = {
   worktreeId: string
@@ -133,7 +134,11 @@ export function TaskFolderRepoCard({
           )}
           <span className="truncate text-xs font-semibold text-foreground">{repo.displayName}</span>
           {repo.branch ? (
-            <span className="truncate font-mono text-2xs text-muted-foreground">{repo.branch}</span>
+            <SmartTruncate
+              mode="path"
+              text={repo.branch}
+              className="min-w-12 flex-1 font-mono text-2xs text-muted-foreground"
+            />
           ) : null}
         </button>
 
@@ -201,11 +206,19 @@ export function TaskFolderRepoCard({
                     >
                       <FileTypeIcon filePath={change.path} className="size-3.5 shrink-0" />
                       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                        <span className="truncate text-xs text-foreground">{fileName}</span>
+                        <SmartTruncate
+                          mode="path"
+                          text={fileName}
+                          tooltipContent={change.path}
+                          className="text-xs text-foreground"
+                        />
                         {dirHint ? (
-                          <span className="truncate text-2xs text-muted-foreground/75">
-                            {dirHint}
-                          </span>
+                          <SmartTruncate
+                            mode="path"
+                            text={dirHint}
+                            tooltipContent={change.path}
+                            className="flex-1 text-2xs text-muted-foreground/75"
+                          />
                         ) : null}
                       </span>
                       <span

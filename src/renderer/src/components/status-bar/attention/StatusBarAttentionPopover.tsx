@@ -1,9 +1,9 @@
 import React, { useId } from 'react'
 import { AlertCircle, CheckCircle2, Loader2, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { MiddleEllipsisLabel } from '../../new-workspace/run-target/MiddleEllipsisLabel'
 import {
   STATUS_POPOVER_META_TEXT,
   STATUS_POPOVER_ROW_TEXT,
@@ -33,6 +33,7 @@ export type AttentionPopoverActions = Readonly<{
   onOpenUpdate: (id: AttentionUpdateId) => void
   onUpdateCli: (row: AgentCliUpdateRow) => void
   onUpdateAllClis: () => void
+  onClose: () => void
 }>
 
 const ICON = 'size-3.5 shrink-0'
@@ -252,7 +253,6 @@ export function StatusBarAttentionPopoverBody({
                 // Opens the host's resume list, where single agents can be picked.
                 <button
                   type="button"
-                  title={name}
                   aria-label={actionFor(
                     t('statusBar.attention.showAgents', 'Show agents'),
                     name,
@@ -264,7 +264,7 @@ export function StatusBarAttentionPopoverBody({
                   )}
                   onClick={() => actions.onShowHost(host.key)}
                 >
-                  <MiddleEllipsisLabel text={name} />
+                  <SmartTruncate text={name} className="flex-1" onTooltipEscape={actions.onClose} />
                 </button>
               }
               // Another action still runs there; the button stays so it can be pressed again.

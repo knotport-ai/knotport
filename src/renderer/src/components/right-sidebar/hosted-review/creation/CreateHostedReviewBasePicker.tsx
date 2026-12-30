@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LocalizedHostedReviewCopy } from '@/i18n/hosted-review-localized-copy'
@@ -233,7 +234,7 @@ export function CreateHostedReviewBasePicker({
                   commitSearch(ref)
                 }}
               >
-                <span className="truncate">{branch}</span>
+                <SmartTruncate mode="path" text={branch} />
                 {selected ? <Check className="size-3 shrink-0" aria-hidden="true" /> : null}
               </button>
             )

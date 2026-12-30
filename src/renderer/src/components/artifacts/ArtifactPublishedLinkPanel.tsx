@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { copyArtifactLink, openArtifactInBrowser } from './artifact-link-actions'
@@ -60,12 +61,11 @@ export function ArtifactPublishedLinkPanel({
   return (
     <div ref={setPanelRef} className="space-y-3">
       <div className="flex min-w-0 items-center gap-0.5">
-        <p
-          className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground"
-          title={shareUrl}
-        >
-          {shareUrl}
-        </p>
+        <SmartTruncate
+          mode="url"
+          text={shareUrl}
+          className="flex-1 font-mono text-[11px] text-muted-foreground"
+        />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

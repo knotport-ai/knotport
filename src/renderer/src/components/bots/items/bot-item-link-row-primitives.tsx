@@ -9,12 +9,13 @@ import {
   X,
   type LucideIcon
 } from 'lucide-react'
-import type { MouseEvent, ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { HoverScrollText } from '@/components/hover-scroll-text'
 import { useNativeChatLinkClick } from '@/components/native-chat/links/actions/native-chat-link-click-context'
+import { FadeText } from '@/components/ui/fade-text'
+import { isLabelCutOff } from '@/components/ui/text-overflow'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
@@ -37,13 +38,20 @@ const noFolders: never[] = []
 
 /** One line per link by default, or wrapped up to 2 lines inside the "+N" overflow popover. */
 export function LinkRow({
+  name,
   tip,
-  title,
+  title = name,
   titleLines = 1,
   ...row
-}: React.ComponentProps<typeof ActivityRowButton> & {
+}: Omit<React.ComponentProps<typeof ActivityRowButton>, 'title'> & {
+  /** The whole title, which the tooltip adds to `tip` while the row cuts it short. */
+  name: string
+  /** The title as the row draws it; `name` as plain text without one. */
+  title?: ReactNode
   tip?: string
 }): React.JSX.Element {
+  const titleRef = useRef<HTMLSpanElement | null>(null)
+  const [nameCutOff, setNameCutOff] = useState(false)
   const line = (
     <div
       className={cn(
@@ -56,7 +64,10 @@ export function LinkRow({
         nested={{ settled: false }}
         titleLines={titleLines}
         title={
-          <span className={row.disabled ? 'text-muted-foreground' : 'text-(--chat-link)'}>
+          <span
+            ref={titleRef}
+            className={row.disabled ? 'text-muted-foreground' : 'text-(--chat-link)'}
+          >
             {title}
           </span>
         }
@@ -67,11 +78,20 @@ export function LinkRow({
   if (!tip) {
     return line
   }
+  // A path already ends in the file's name, and a web address starts with its site.
+  const wholeName = tip.includes(name) ? tip : name.includes(tip) ? name : `${name} · ${tip}`
   return (
-    <Tooltip>
+    <Tooltip
+      onOpenChange={(open) => {
+        const label = titleRef.current?.parentElement
+        if (open && label) {
+          setNameCutOff(isLabelCutOff(label))
+        }
+      }}
+    >
       <TooltipTrigger asChild>{line}</TooltipTrigger>
-      <TooltipContent side="bottom" align="start">
-        {tip}
+      <TooltipContent side="bottom" align="start" className="[overflow-wrap:anywhere]">
+        {nameCutOff ? wholeName : tip}
       </TooltipContent>
     </Tooltip>
   )
@@ -89,21 +109,10 @@ export function TitleWithLabel({
 }): React.JSX.Element {
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
-      <HoverScrollText className={cn(muted && 'text-muted-foreground')}>{title}</HoverScrollText>
+      <FadeText className={cn(muted && 'text-muted-foreground')}>{title}</FadeText>
       {label ? (
         <span className="shrink-0 text-2xs tabular-nums text-muted-foreground">{label}</span>
       ) : null}
-    </span>
-  )
-}
-
-/** A long host and path loses its middle, so the last path segment stays readable. */
-export function MiddleTruncated({ text }: { text: string }): React.JSX.Element {
-  const cut = text.lastIndexOf('/') + 1
-  return (
-    <span className="flex min-w-0">
-      <span className="min-w-0 truncate">{text.slice(0, cut)}</span>
-      <span className="max-w-[60%] shrink-0 truncate">{text.slice(cut)}</span>
     </span>
   )
 }

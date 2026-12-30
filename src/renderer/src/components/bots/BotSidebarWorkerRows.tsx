@@ -3,6 +3,7 @@
 // an unmistakable live generating spinner when running.
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
@@ -102,9 +103,12 @@ export function BotSidebarWorkerRows({
                   {title}
                 </SidebarRowName>
                 {worker.branch ? (
-                  <span className="max-w-[40%] shrink-0 truncate font-mono text-3xs text-muted-foreground">
-                    {worker.branch}
-                  </span>
+                  <SmartTruncate
+                    mode="path"
+                    text={worker.branch}
+                    withTooltip={false}
+                    className="max-w-[40%] shrink-0 font-mono text-3xs text-muted-foreground"
+                  />
                 ) : null}
               </button>
             </TooltipTrigger>

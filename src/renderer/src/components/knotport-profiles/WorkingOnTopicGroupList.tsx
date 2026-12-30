@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProfileTopicGroup } from '../../../../shared/knotport-profiles/local-profile-card'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 const DEFAULT_VISIBLE_NOTES = 3
 const NOTE_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
@@ -93,13 +94,12 @@ export function WorkingOnTopicGroupList({
                     {note.sourceFile || note.date ? (
                       <div className="flex min-w-0 items-center gap-1.5 text-3xs text-muted-foreground/70">
                         {note.sourceFile ? (
-                          <span
+                          <SmartTruncate
                             data-note-source-file=""
-                            title={note.sourceFile}
-                            className="max-w-[220px] truncate font-mono"
-                          >
-                            {note.sourceFile}
-                          </span>
+                            mode="path"
+                            text={note.sourceFile}
+                            className="max-w-[220px] font-mono"
+                          />
                         ) : null}
                         {note.sourceFile && note.date ? <span aria-hidden="true">·</span> : null}
                         {note.date ? (

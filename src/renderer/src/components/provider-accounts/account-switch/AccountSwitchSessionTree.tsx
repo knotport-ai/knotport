@@ -22,6 +22,7 @@ import {
   toggleResumeSelection
 } from '../../native-chat-recovery/tree/native-chat-resume-on-restart-grouping'
 import { moveInTree } from '../../native-chat-recovery/tree/native-chat-resume-tree-keys'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type SessionRowData = AccountSwitchSessionCandidate & { reason?: string }
 
@@ -236,9 +237,11 @@ function WorkspaceRow({
         {name}
       </span>
       {branch && branch !== name && (
-        <span className="min-w-0 shrink-2 truncate text-[11px] text-muted-foreground">
-          {branch}
-        </span>
+        <SmartTruncate
+          mode="path"
+          text={branch}
+          className="shrink-2 text-[11px] text-muted-foreground"
+        />
       )}
     </ResumeTreeRow>
   )

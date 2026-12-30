@@ -27,6 +27,7 @@ import { readPdfScalePreference, writePdfScalePreference } from './pdf-scale-pre
 import { EditorCommandOwnerContext } from '../commands/editor-command-owner-context'
 import { listenForViewerZoomRequests } from '../viewer-viewport/viewer-zoom-request'
 import { runSyncWithFinally } from '@/lib/run-with-finally'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -293,9 +294,7 @@ function PdfDocumentViewer({
         >
           <Search size={14} />
         </button>
-        <span className="min-w-0 truncate" title={filename}>
-          {filename}
-        </span>
+        <SmartTruncate mode="path" text={filename} />
         <span>{t('auto.components.editor.PdfViewer.3e98d500d2', 'PDF preview')}</span>
       </div>
     </div>

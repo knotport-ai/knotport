@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { formatRelativeTime } from '@/components/github/work-item-state-presentation'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
@@ -98,8 +99,8 @@ export function GitHubItemDialogPRHeader({
               })}
             </span>
             {workItem.branchName && (
-              <span className="max-w-full truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                {workItem.branchName}
+              <span className="max-w-full rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <SmartTruncate mode="path" text={workItem.branchName} />
               </span>
             )}
             {issueAttachedWorkspaceLabel ? (

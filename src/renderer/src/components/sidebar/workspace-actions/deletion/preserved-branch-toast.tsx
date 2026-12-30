@@ -1,9 +1,11 @@
 // @protected-copy
+import { useRef } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { RemoveWorktreeResult } from '../../../../../../shared/worktree/create-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorktreeForceDeleteButton } from './WorktreeForceDeleteButton'
@@ -41,30 +43,21 @@ function PreservedBranchToastBody({
   onAlwaysForceDelete
 }: PreservedBranchToastBodyProps): React.JSX.Element {
   const t = useTranslate()
+  const branchRef = useRef<HTMLSpanElement | null>(null)
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-2.5">
       <div className="flex w-full min-w-0 flex-col items-start gap-1.5">
         <p className="min-w-0 max-w-full break-words text-sm leading-5 text-popover-foreground/80">
           {description}
         </p>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <code
-              tabIndex={0}
-              className="inline-block max-w-full cursor-default truncate rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {branch}
-            </code>
-          </TooltipTrigger>
-          <TooltipContent
-            side="top"
-            sideOffset={6}
-            wrap="normal"
-            className="max-w-[min(24rem,calc(100vw-2rem))]"
+        <OverflowTooltip label={branchRef} content={branch} side="top">
+          <code
+            tabIndex={0}
+            className="inline-block max-w-full cursor-default truncate rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <code className="break-all font-mono">{branch}</code>
-          </TooltipContent>
-        </Tooltip>
+            <SmartTruncate ref={branchRef} mode="path" text={branch} withTooltip={false} />
+          </code>
+        </OverflowTooltip>
       </div>
       {forceDeleteLabel && onForceDelete ? (
         <div className="min-w-0 max-w-full">

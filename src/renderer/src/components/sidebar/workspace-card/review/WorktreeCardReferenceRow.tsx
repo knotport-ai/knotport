@@ -1,10 +1,11 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useRef, type MouseEvent, type ReactNode } from 'react'
 import { Circle, GitMerge, GitPullRequest } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
 import { LinearIcon } from '@/components/icons/LinearIcon'
-import { HoverScrollText } from '@/components/hover-scroll-text'
+import { FadeText } from '@/components/ui/fade-text'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
@@ -81,6 +82,7 @@ export function WorktreeCardReferenceRow({
   actions?: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const titleRef = useRef<HTMLSpanElement | null>(null)
   const ProviderMark = PROVIDER_MARKS[provider]
   const sourceText = [ProviderMark ? null : provider, source].filter(Boolean).join(' · ')
   return (
@@ -106,38 +108,40 @@ export function WorktreeCardReferenceRow({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        {url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="block w-full rounded-sm text-xs font-medium leading-snug underline decoration-muted-foreground/50 underline-offset-2 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={t('workspace.links.openItem', 'Open {{label}}', {
-              label
-            })}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpen(url, event)
-            }}
-            onAuxClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <HoverScrollText>{title}</HoverScrollText>
-          </a>
-        ) : (
-          <button
-            type="button"
-            className="block w-full rounded-sm text-left text-xs font-medium leading-snug outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            disabled={!onManage}
-            aria-label={t('workspace.links.openItem', 'Open {{label}}', {
-              label
-            })}
-            onClick={onManage}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <HoverScrollText>{title}</HoverScrollText>
-          </button>
-        )}
+        <OverflowTooltip label={titleRef} content={title} side="top" align="start">
+          {url ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-full rounded-sm text-xs font-medium leading-snug underline decoration-muted-foreground/50 underline-offset-2 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={t('workspace.links.openItem', 'Open {{label}}', {
+                label
+              })}
+              onClick={(event) => {
+                event.stopPropagation()
+                onOpen(url, event)
+              }}
+              onAuxClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <FadeText ref={titleRef}>{title}</FadeText>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="block w-full rounded-sm text-left text-xs font-medium leading-snug outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={!onManage}
+              aria-label={t('workspace.links.openItem', 'Open {{label}}', {
+                label
+              })}
+              onClick={onManage}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <FadeText ref={titleRef}>{title}</FadeText>
+            </button>
+          )}
+        </OverflowTooltip>
         <div
           ref={stale ? observeOffscreenAnimation : undefined}
           onAnimationStart={stale ? handleShimmerAnimationStart : undefined}

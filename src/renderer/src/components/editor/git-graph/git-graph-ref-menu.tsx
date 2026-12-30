@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/context-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useAppStore } from '@/store/index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type { gitGraphScope } from '@/lib/source-control/graph/git-graph-tab'
@@ -86,9 +87,7 @@ export function GitGraphRefs({
           ref.id === currentRefId && 'bg-accent font-medium text-foreground'
         )}
       >
-        <span className="min-w-0 truncate" title={ref.name}>
-          {ref.name}
-        </span>
+        <SmartTruncate mode="path" text={ref.name} />
         {workspaces.has(ref.id) && (
           <Tooltip>
             <TooltipTrigger asChild>
