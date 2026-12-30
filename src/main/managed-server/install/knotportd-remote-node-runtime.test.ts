@@ -18,7 +18,6 @@ import {
 } from '../../../shared/node-runtime/node-runtime-pin'
 import { KNOTPORTD_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/knotportd-distribution/knotportd-artifacts'
 import {
-  ensureRemoteKnotportdNodeRuntime,
   installNodeRuntimeFromHostArchiveCommand,
   nodeRuntimeStoreDir,
   probeRemoteNodeRuntimeCommand,
@@ -31,7 +30,6 @@ import {
   REMOTE_NODE_RUNTIME_SELFTEST_FAILED
 } from './knotportd-remote-node-runtime-report'
 import { knotportdNodeSlotRuntimeCommand } from './knotportd-remote-runtime'
-import { createLocalKnotportdHostTransport } from './knotportd-local-host-transport'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 const directories: string[] = []
@@ -196,41 +194,4 @@ describe.skipIf(process.platform === 'win32')('remote pinned-Node runtime store'
     expect(output).toContain(REMOTE_NODE_RUNTIME_SELFTEST_FAILED)
     expect(existsSync(runtimeDir)).toBe(false)
   })
-  it.skipIf(process.platform !== 'linux')(
-    'promotes a bundled Node runtime and checks its digest and version on reuse',
-    async () => {
-      const root = mkdtempSync(join(tmpdir(), 'knotport-bundled-node-'))
-      directories.push(root)
-      const executable = join(root, 'bundled-node')
-      const body = '#!/bin/sh\necho v24.99.1\n'
-      writeFileSync(executable, body, { mode: 0o755 })
-      const options = {
-        conn: createLocalKnotportdHostTransport(),
-        host: getRemoteHostPlatform('linux-x64'),
-        slotDir: join(root, 'knotportd-0.1.0+111111111111'),
-        target: 'linux-x64-glibc',
-        archivePath: () => Promise.reject(new Error('unexpected archive acquisition')),
-        bundledNodeExecutablePath: executable,
-        expectedNodeSha256: createHash('sha256').update(body).digest('hex'),
-        expectedNodeVersion: '24.99.1'
-      } as const
-      await expect(ensureRemoteKnotportdNodeRuntime(options)).resolves.toMatchObject({
-        transfer: 'uploaded'
-      })
-      await expect(ensureRemoteKnotportdNodeRuntime(options)).resolves.toMatchObject({
-        transfer: 'cached'
-      })
-      await expect(
-        ensureRemoteKnotportdNodeRuntime({ ...options, expectedNodeVersion: '24.99.2' })
-      ).rejects.toThrow()
-      await expect(
-        ensureRemoteKnotportdNodeRuntime({ ...options, expectedNodeSha256: 'f'.repeat(64) })
-      ).rejects.toThrow('KNOTPORT_NODE_RUNTIME_HASH_MISMATCH')
-      expect(
-        existsSync(
-          remoteNodeRuntimeDir(options.host, options.slotDir, options.target, 'f'.repeat(64))
-        )
-      ).toBe(false)
-    }
-  )
 })

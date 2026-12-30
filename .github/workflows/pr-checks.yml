@@ -19,12 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Depth 2 includes the base commit, which the changed-code check compares against.
+      # Depth 2 includes the base commit, which the next check and the changed-code check compare against.
       - uses: actions/checkout@v6
         with:
           fetch-depth: 2
           persist-credentials: false
       - uses: ./.github/actions/install-dependencies
+      # Not a unit test, because a test that the list leaves out could not report it.
+      - run: node config/scripts/ci/unit-selection/check-failing-unit-baseline.mjs
       - run: pnpm run build:packages
       # Skips the whole-tree steps that already fail on main and names them in the log.
       - run: pnpm lint:pr --timings
@@ -41,36 +43,93 @@ jobs:
       # Two checkers keep tsrs near 6.4 GiB; the default eight ran out of memory at 7.5 GiB.
       - run: pnpm typecheck --checkers=2
 
-  # macOS is the platform the desktop app ships on.
+  # A pull request that only edits documentation skips the test jobs. Anything unclear runs them.
+  test-scope:
+    name: Test Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.scope.outputs.tests }}
+    steps:
+      # Comparing file names needs no file contents, so only a few are fetched.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Look for changes outside the documentation
+        id: scope
+        run: |
+          tests=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$files" ]; then
+            # grep exits 1 when no file is outside the documentation, and 2 or more when it fails.
+            outside=0
+            printf '%s\n' "$files" |
+              grep -qvE '^(docs/.+|README\.md|CHANGELOG\.md|\.github/CONTRIBUTING\.md)$' || outside=$?
+            if [ "$outside" -eq 1 ]; then tests=false; fi
+          fi
+          echo "Run tests: $tests"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+
+  # Every unit test except the ones that need macOS. GitHub runs far more Linux jobs at once than macOS ones.
   test-shards:
-    name: Tests (${{ matrix.shard }}/4)
-    runs-on: macos-latest
-    timeout-minutes: 90
+    name: Tests (${{ matrix.shard }}/12)
+    needs: test-scope
+    if: needs.test-scope.outputs.tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: ./.github/actions/install-dependencies
       # Leaves out the files in config/unit-failing-baseline.txt, which already fail on main.
-      # One worker: with two, the Antigravity ACP tests share session storage and refuse each other.
-      - run: pnpm test --maxWorkers=1 --shard=${{ matrix.shard }}/4
+      # Three workers leave one of the runner's four cores to Vitest's own process, which transforms for all of them.
+      - run: pnpm test --maxWorkers=3 --shard=${{ matrix.shard }}/12
         env:
           KNOTPORT_BALANCE_UNIT_SHARDS: '1'
+          KNOTPORT_UNIT_PLATFORM: cross-platform
+
+  # The tests that need macOS, the platform the desktop app ships on. Pushes to main leave the few
+  # macOS runners to open pull requests; macos-full-tests.yml runs every unit test there each night.
+  macos-tests:
+    name: Tests (macOS)
+    needs: test-scope
+    if: github.event_name == 'pull_request' && needs.test-scope.outputs.tests == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+      - run: pnpm test --maxWorkers=2
+        env:
+          KNOTPORT_BALANCE_UNIT_SHARDS: '1'
+          KNOTPORT_UNIT_PLATFORM: macos
 
   tests:
     name: Tests
-    needs: test-shards
+    needs: [test-scope, test-shards, macos-tests]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every shard to pass
+      - name: Require every test job to pass
         env:
-          RESULT: ${{ needs.test-shards.result }}
+          SCOPE: ${{ needs.test-scope.result }}
+          RUN_TESTS: ${{ needs.test-scope.outputs.tests }}
+          SHARDS: ${{ needs.test-shards.result }}
+          MACOS: ${{ needs.macos-tests.result }}
         run: |
-          echo "Test shards: $RESULT"
-          test "$RESULT" = success
+          shards=success
+          macos=success
+          if [ "$RUN_TESTS" = false ]; then shards=skipped; macos=skipped; fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then macos=skipped; fi
+          echo "Scope: $SCOPE. Shards: $SHARDS, expected $shards. macOS: $MACOS, expected $macos."
+          test "$SCOPE" = success && test "$SHARDS" = "$shards" && test "$MACOS" = "$macos"

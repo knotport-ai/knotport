@@ -40,6 +40,8 @@ import { AcpSharedServerPool } from '../shared-server/acp-shared-server-pool'
 import type { AcpSharedServerProcess } from '../shared-server/acp-shared-server-types'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from './acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from './testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 
 const SESSION = 'native-acp-session'
 const PROMPT = 'session/prompt'
@@ -85,20 +87,6 @@ function replyOutcomeOf(turn: AgentJournalTurnLifecycle) {
 }
 
 const disposals: (() => Promise<void>)[] = []
-
-async function runAllCleanups(steps: (() => Promise<void> | void)[], label: string): Promise<void> {
-  const errors: unknown[] = []
-  for (const step of steps) {
-    try {
-      await step()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
-  if (errors.length > 0) {
-    throw new AggregateError(errors, label)
-  }
-}
 
 afterEach(async () => {
   await runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed')
@@ -180,7 +168,7 @@ async function openChat(options: OpenOptions = {}) {
     spec,
     resolveLaunch: launch,
     readLaunch: () => launch(),
-    dataDirectory: tmpdir(),
+    dataDirectory: await ownAcpDataDirectory(disposals),
     readProcessStartTime: async () => 1,
     stopGraceMs: 2_000,
     connect: (input, connectOptions) => new FakeAcpChild(input, connectOptions, makeAgent()),
@@ -206,16 +194,7 @@ async function openChat(options: OpenOptions = {}) {
     hostDeps: { agents: registry, adapter: router }
   })
   getHost = () => rig.host
-  disposals.push(() =>
-    runAllCleanups(
-      [
-        () => router.closeAll(),
-        () => rig.dispose(),
-        ...agents.map((scripted) => () => scripted.close())
-      ],
-      'Chat fixture disposal failed'
-    )
-  )
+  disposals.push(() => closeAcpChat(router, rig, agents))
 
   const sendMessage = (
     text: string,

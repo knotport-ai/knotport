@@ -1,5 +1,3 @@
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
@@ -18,6 +16,8 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { AcpScriptedAgent, tick } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from './acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from './testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 
 const MAIL: AgentMessageSource = {
   kind: 'agent',
@@ -32,11 +32,7 @@ const MAIL_TEXT = 'Follow the coordinator instructions.'
 const STEERING = { steering: { supported: true } }
 const disposals: (() => Promise<void>)[] = []
 
-afterEach(async () => {
-  for (const dispose of disposals.splice(0)) {
-    await dispose()
-  }
-})
+afterEach(() => runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed'))
 
 async function openChat(
   meta: unknown,
@@ -54,6 +50,7 @@ async function openChat(
     resumePreference: 'resume' as const
   }
   const agentsList: AcpScriptedAgent[] = []
+  const dataDirectory = await ownAcpDataDirectory(disposals)
   const makeAgent = () => {
     const next = new AcpScriptedAgent()
     next.on('initialize', (request) =>
@@ -81,7 +78,7 @@ async function openChat(
     command: spec.command,
     prefixArgs: [],
     args: [],
-    cwd: tmpdir(),
+    cwd: dataDirectory,
     env: {},
     envToDelete: [],
     fullAccess: false,
@@ -93,7 +90,7 @@ async function openChat(
     spec,
     resolveLaunch: launch,
     readLaunch: () => launch(),
-    dataDirectory: tmpdir(),
+    dataDirectory,
     readProcessStartTime: async () => 1,
     stopGraceMs: options.stopGraceMs ?? 4_000,
     connect: (input, connectOptions) => {
@@ -121,17 +118,13 @@ async function openChat(
       providerHandle: undefined,
       accountHome: {
         variable: provider === 'omp' ? 'PI_CODING_AGENT_DIR' : 'CURSOR_CONFIG_DIR',
-        path: join(tmpdir(), 'agent-account')
+        path: `${dataDirectory}/agent-account`
       }
     },
     hostDeps: { agents, adapter: router }
   })
   host = rig.host
-  disposals.push(async () => {
-    await router.closeAll()
-    await rig.dispose()
-    agentsList.forEach((scripted) => scripted.close())
-  })
+  disposals.push(() => closeAcpChat(router, rig, agentsList))
   const request = async (method: string, index = 0, target = agent, timeout?: number) => {
     const frames = () => target.frames.filter((frame) => frame.method === method)
     await vi.waitFor(

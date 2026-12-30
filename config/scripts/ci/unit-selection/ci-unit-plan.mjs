@@ -26,11 +26,13 @@ export function prepareUnitPlan(env = process.env) {
     if (diff.code !== 0 || diff.timedOut) {
       throw new Error('Changed paths unavailable')
     }
+    const { timings, unlistedMs } = readTimingBaseline('unit')
     plan = planUnitSelection({
       files,
       changed: diff.stdout.split('\0').filter(Boolean),
       graph: collectUnitDependencyGraph,
-      timings: readTimingBaseline('unit').timings,
+      timings,
+      unlistedMs,
       event,
       mode: env.KNOTPORT_UNIT_SELECTION_MODE,
       fullShardCount

@@ -5,6 +5,10 @@ import { resolve } from 'node:path'
 import { normalizePath, transformWithOxc, type Plugin } from 'vite'
 import { configDefaults, defaultExclude, defineConfig, type ViteUserConfig } from 'vitest/config'
 import {
+  narrowToSelection,
+  unitPlatformSelection
+} from './scripts/ci/unit-selection/ci-unit-platforms.mjs'
+import {
   UNIT_INCLUDE,
   UNIT_EXCLUDE,
   UNIT_SETUP_FILES,
@@ -21,8 +25,10 @@ import { createWorkspaceSourceResolver } from './scripts/workspace/source-export
 import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
 
+// CI runs macOS-bound tests on a macOS runner and the rest on Linux; unset, a run collects both.
+const selection = unitPlatformSelection(process.env.KNOTPORT_UNIT_PLATFORM)
 const nodeRuntimeInclude = process.versions.bun
-  ? getNodeRuntimeInclude({ filters: readRunFilters() })
+  ? narrowToSelection(getNodeRuntimeInclude({ filters: readRunFilters() }), selection.include)
   : []
 const balancedShards = process.env.KNOTPORT_BALANCE_UNIT_SHARDS === '1'
 // A Knotport terminal publishes its WSL hosts gate to children; empty reads as unset, so tests resolve their own.
@@ -156,10 +162,14 @@ const testOptions = {
     resolve('config/scripts/test-runtime/node-worker/vitest-worker-parent-exit.cjs')
   ],
   setupFiles: UNIT_SETUP_FILES.map((file) => resolve(file)),
-  include: UNIT_INCLUDE,
-  exclude: balancedShards ? [...UNIT_EXCLUDE, ...readFailingUnitFiles()] : defaultExclude,
+  include: selection.include,
+  exclude: [
+    ...(balancedShards ? [...UNIT_EXCLUDE, ...readFailingUnitFiles()] : defaultExclude),
+    ...selection.exclude
+  ],
   hookTimeout: 60_000,
-  testTimeout: 30_000
+  // Parallel workers on a CI runner slow the longest tests, some of which took 25 s there alone.
+  testTimeout: process.env.CI ? 60_000 : 30_000
 }
 const nodeProject = {
   extends: false,
@@ -168,7 +178,7 @@ const nodeProject = {
     ...testOptions,
     name: process.versions.bun ? 'node-runtime' : 'node',
     env: { ...testEnv, KNOTPORT_VITEST_RUNTIME: process.versions.bun ? 'node-runtime' : 'node' },
-    include: process.versions.bun ? nodeRuntimeInclude : UNIT_INCLUDE,
+    include: process.versions.bun ? nodeRuntimeInclude : selection.include,
     sequence: { groupOrder: 1 },
     ...(process.versions.bun
       ? { pool: 'node-runtime', poolRunner: nodeRuntimePool }
@@ -216,7 +226,7 @@ export default defineConfig(() => {
       ? []
       : filesSafeToShareWorker(
           process.cwd(),
-          globSync(UNIT_INCLUDE, { exclude: testOptions.exclude })
+          globSync(selection.include, { exclude: testOptions.exclude })
             .map((file) => file.replaceAll('\\', '/'))
             .filter((file) => !nodeRuntimeFiles.has(file)),
           [

@@ -22,6 +22,8 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { AcpScriptedAgent } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from '../session/acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from '../session/acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from '../session/testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 import { AcpAgentError } from '../transport/acp-errors'
 import {
   applyAcpPermissionModeWithDeferral,
@@ -574,11 +576,7 @@ describe('deferred ACP permission mode lifecycle', () => {
 describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter', () => {
   const disposals: (() => Promise<void>)[] = []
 
-  afterEach(async () => {
-    for (const dispose of disposals.splice(0)) {
-      await dispose()
-    }
-  })
+  afterEach(() => runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed'))
 
   async function openReopenedHermes(initialNativeMode: string, wantedMode: 'ask' | 'full-access') {
     let busy = false
@@ -656,7 +654,7 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
       spec: HERMES_LAUNCH_SPEC,
       resolveLaunch: launch,
       readLaunch: () => launch({}),
-      dataDirectory: tmpdir(),
+      dataDirectory: await ownAcpDataDirectory(disposals),
       readProcessStartTime: async () => 1,
       stopGraceMs: 50,
       connect: (input, options) => {
@@ -683,11 +681,7 @@ describe('Hermes mid-turn reopen end-to-end through AcpStructuredSessionAdapter'
       hostDeps: { agents, adapter: router }
     })
     host = rig.host
-    disposals.push(async () => {
-      await router.closeAll()
-      await rig.dispose()
-      agent.close()
-    })
+    disposals.push(() => closeAcpChat(router, rig, [agent]))
     // Establish the saved Hermes session handle on the first run, then evict the idle child.
     const initial = rig.send('Initial turn.')
     expect(await initial.result).toMatchObject({ ok: true })

@@ -41,12 +41,17 @@ export const UNIT_EXCLUDE = [
 
 export const FAILING_UNIT_BASELINE = 'config/unit-failing-baseline.txt'
 
-/** Test files that already fail on main, which CI shards leave out; a missing file is a stale row. */
-export function readFailingUnitFiles(root = process.cwd()) {
-  const files = readFileSync(join(root, FAILING_UNIT_BASELINE), 'utf8')
+/** The files the list names, without its comments. */
+export function parseFailingUnitFiles(text) {
+  return text
     .split(/\r?\n/)
     .map((line) => line.replace(/#.*/, '').trim())
     .filter(Boolean)
+}
+
+/** Test files that already fail on main, which CI shards leave out; a missing file is a stale row. */
+export function readFailingUnitFiles(root = process.cwd()) {
+  const files = parseFailingUnitFiles(readFileSync(join(root, FAILING_UNIT_BASELINE), 'utf8'))
   const missing = files.filter((file) => !existsSync(join(root, file)))
   if (missing.length > 0) {
     throw new Error(`${FAILING_UNIT_BASELINE} lists missing files: ${missing.join(', ')}`)
