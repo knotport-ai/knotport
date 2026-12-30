@@ -71,14 +71,22 @@ export function useMcpReadFailures(hostId: string): {
   }
 }
 
-/** Says `message` in a toast once for each read that lands needing it, as `toastFailure` says. */
+/**
+ * Says `message` in a toast once for each read that lands needing it, as `toastFailure` says. A read that
+ * lands without needing it takes an older read's toast away, whether it answered or says so in place.
+ */
 export function useMcpReadFailureToast(seq: number, toastFailure: boolean, message: string): void {
   const said = useRef(seq)
   useEffect(() => {
     const fresh = seq > said.current
     said.current = seq
-    if (fresh && toastFailure) {
+    if (!fresh) {
+      return
+    }
+    if (toastFailure) {
       toast.error(message, { id: MCP_READ_FAILED_TOAST })
+    } else {
+      toast.dismiss(MCP_READ_FAILED_TOAST)
     }
   }, [seq, toastFailure, message])
 }
