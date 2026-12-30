@@ -421,7 +421,7 @@ for (const { language, fixture, widths } of TRANSLATED_WIDTHS) {
   }) => {
     const section = page.locator('[data-page]')
     await openDesktop(page, `settings/settings-failed-answers:${fixture}`, 'light')
-    const held = await refuseApi(page, 'mobile.listDevices')
+    const held = await refuseApi(page, ['mobile.listDevices'])
     await page.locator('[data-open-page]').click()
     await held.untilCalled()
     await expect(section.locator('[role="status"][aria-busy="true"]')).toBeVisible()
@@ -436,7 +436,7 @@ for (const { language, fixture, widths } of TRANSLATED_WIDTHS) {
     await held.refuse()
     await expect(failure).toBeVisible()
     await unmoved('refused')
-    const again = await refuseApi(page, 'mobile.listDevices')
+    const again = await refuseApi(page, ['mobile.listDevices'])
     await retry.click()
     await again.untilCalled()
     await expect(retry).toHaveAttribute('aria-busy', 'true')
