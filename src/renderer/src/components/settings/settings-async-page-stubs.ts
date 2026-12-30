@@ -1,5 +1,5 @@
 // The answers the late-loading settings page fixtures give, shared by the fixtures that open these
-// sections: the MCP servers page, the CLI install status, and a bot's skills.
+// sections: the MCP servers page, the CLI install status (on Windows with WSL too), and a bot's skills.
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import type { Bot } from '../../../../shared/bot-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
@@ -84,6 +84,28 @@ export function stubInstalledCli(): void {
       detail: null
     })
   })
+}
+
+/** The CLI installed on Windows, with a WSL distro whose own registration answers as well. */
+export function stubWindowsCli(): void {
+  stubInstalledCli()
+  stubApi('cli', {
+    getWslInstallStatus: async () => ({
+      platform: 'linux',
+      commandName: 'knotport-ide',
+      commandPath: '/home/mara/.local/bin/knotport-ide',
+      pathDirectory: '/home/mara/.local/bin',
+      pathConfigured: true,
+      launcherPath: null,
+      installMethod: 'wrapper',
+      supported: true,
+      state: 'installed',
+      currentTarget: null,
+      unsupportedReason: null,
+      detail: null
+    })
+  })
+  stubApi('wsl', { isAvailable: async () => true, listDistros: async () => ['Ubuntu'] })
 }
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a fixture bot with only the fields the skills page reads.

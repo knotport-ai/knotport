@@ -1,7 +1,8 @@
-// The failed rows of paired phones and SSH hosts in every language, at every width a Settings group takes
-// from the main window's narrowest (252px) to the content column's widest (704px): reading again moves
-// nothing, and Try again stays inside the page.
-import { expect, test, type Page } from '@playwright/test'
+// The failed rows of paired phones, SSH hosts and accounts, and the failed lines of CLI status, WSL
+// registration and a bot's skills, in every language, at every width a Settings group takes from the main
+// window's narrowest (252px) to the content column's widest (704px): failing and reading again move
+// nothing, and Try again stays inside its card and the page.
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { catalogWord, LANGUAGES, unseenWords } from './catalog-words'
 import { openDesktop } from './click-geometry'
 import { deferApi } from './deferred-api'
@@ -16,7 +17,7 @@ type Places = { below: number; above: number | null; retryOut: boolean }[]
 
 /**
  * At each width, as the page draws the section that wide: where the line below sits, where `above` sits if
- * given, and whether Try again runs past either edge of the page.
+ * given, and whether Try again runs past either edge of the page or of the nearest box that clips it.
  */
 const placesAt = (page: Page, retryName: string, above?: string) =>
   page.evaluate(
@@ -29,6 +30,11 @@ const placesAt = (page: Page, retryName: string, above?: string) =>
       const retry = [...section.querySelectorAll('button')].find((button) =>
         button.textContent?.includes(retryName)
       )
+      // The nearest box around Try again that cuts off what runs past it, such as the card it sits in.
+      let clip = retry?.parentElement ?? null
+      while (clip && clip !== section && getComputedStyle(clip).overflowX === 'visible') {
+        clip = clip.parentElement
+      }
       const over = above
         ? [...section.querySelectorAll('*')].find(
             (element) => element.childElementCount === 0 && element.textContent === above
@@ -36,12 +42,15 @@ const placesAt = (page: Page, retryName: string, above?: string) =>
         : undefined
       const places = widths.map((width) => {
         section.style.width = `${width}px`
-        const frame = section.getBoundingClientRect()
         const button = retry?.getBoundingClientRect()
+        const leaves = (box: DOMRect | undefined): boolean =>
+          button !== undefined &&
+          box !== undefined &&
+          (button.left < box.left - 0.5 || button.right > box.right + 0.5)
         return {
           below: below.getBoundingClientRect().y,
           above: over ? over.getBoundingClientRect().y : null,
-          retryOut: button ? button.left < frame.left || button.right > frame.right + 0.5 : false
+          retryOut: leaves(section.getBoundingClientRect()) || leaves(clip?.getBoundingClientRect())
         }
       })
       section.style.width = ''
@@ -58,6 +67,70 @@ const moved = (now: Places, before: Places) =>
   )
 
 const outside = (places: Places) => WIDTHS.filter((_, index) => places[index]!.retryOut)
+
+/** Resolves once the page has not changed for a while and no finite animation is running. */
+const settled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = performance.now()
+        const observer = new MutationObserver(() => {
+          last = performance.now()
+        })
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true
+        })
+        const tick = () => {
+          const running = document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === 'running' &&
+                animation.effect?.getComputedTiming().endTime !== Infinity
+            )
+          if (!running && performance.now() - last > 300) {
+            observer.disconnect()
+            resolve()
+          } else {
+            requestAnimationFrame(tick)
+          }
+        }
+        requestAnimationFrame(tick)
+      })
+  )
+
+/**
+ * From a refused read through a Try again that is refused too: at every width nothing moves from where it
+ * stood `before`, and Try again stays inside the page.
+ */
+async function holdsThroughTryAgain(
+  page: Page,
+  retry: Locator,
+  calls: readonly string[],
+  before: Places,
+  retryName: string
+) {
+  const check = async (name: string) => {
+    const places = await placesAt(page, retryName)
+    expect(moved(places, before), `${name}: widths where the line below moved`).toEqual([])
+    expect(outside(places), `${name}: widths where Try again leaves its card or the page`).toEqual(
+      []
+    )
+  }
+  await check('refused')
+  const again = await refuseApi(page, calls)
+  await retry.click()
+  await again.untilCalled()
+  await expect(retry).toHaveAttribute('aria-busy', 'true')
+  await check('trying again')
+  await again.refuse()
+  await expect(retry).toBeEnabled()
+  await settled(page)
+  await check('refused again')
+}
 
 /** Puts a pairing QR code on the page, which picks the sentence for no phones. */
 const showQrCode = (page: Page) =>
@@ -91,7 +164,10 @@ for (const qr of [false, true]) {
       const step = async (name: string) => {
         const places = await placesAt(page, words('emptyState.retry'))
         expect(moved(places, placeholder), `${name}: widths where the line below moved`).toEqual([])
-        expect(outside(places), `${name}: widths where Try again leaves the page`).toEqual([])
+        expect(
+          outside(places),
+          `${name}: widths where Try again leaves its card or the page`
+        ).toEqual([])
       }
       await held.refuse()
       await expect(failure).toBeVisible()
@@ -147,7 +223,9 @@ for (const language of LANGUAGES) {
       said.filter({ hasText: words('emptyState.settings.sshHostsAndMovesLoadFailed') })
     ).toHaveCount(1)
     const failed = await placesAt(page, retryName, above)
-    expect(outside(failed), 'refused: widths where Try again leaves the page').toEqual([])
+    expect(outside(failed), 'refused: widths where Try again leaves its card or the page').toEqual(
+      []
+    )
     for (const width of [252, 704]) {
       await page.addStyleTag({ content: `[data-page] { width: ${width}px; }` })
       expect(await unseenWords(title, section), `the row at ${width}px`).toEqual({})
@@ -163,7 +241,10 @@ for (const language of LANGUAGES) {
     await expect(retry).toHaveAttribute('aria-busy', 'true')
     const busy = await placesAt(page, retryName, above)
     expect(moved(busy, failed), 'trying again: widths where something moved').toEqual([])
-    expect(outside(busy), 'trying again: widths where Try again leaves the page').toEqual([])
+    expect(
+      outside(busy),
+      'trying again: widths where Try again leaves its card or the page'
+    ).toEqual([])
     await hosts.release()
     await expect(retry).toBeEnabled()
     const again = await placesAt(page, retryName, above)
@@ -174,5 +255,106 @@ for (const language of LANGUAGES) {
     await expect(empty).toBeVisible()
     await expect(said.filter({ hasText: above })).toHaveCount(1)
     await expect(title).toBeHidden()
+  })
+}
+
+// CLI status and a bot's skills say a refused first read on the one line their loading bars held. Where a
+// language's words don't fit, the title is shortened rather than Try again leaving the page or the line
+// growing.
+const LINES = [
+  { place: 'CLI status', fixture: 'cliTranslated', calls: ['cli.getInstallStatus'] },
+  {
+    place: "a bot's skills",
+    fixture: 'botSkillsTranslated',
+    calls: ['runtime.call:bots.skillProjects.scan']
+  }
+] as const
+
+for (const line of LINES) {
+  for (const language of LANGUAGES) {
+    test(`the failed line of ${line.place} keeps its loading bars' place at every width in ${language}`, async ({
+      page
+    }) => {
+      const retryName = catalogWord(language, 'emptyState.retry')
+      const section = page.locator('[data-page]')
+      const retry = section.getByRole('button', { name: retryName })
+      await openDesktop(
+        page,
+        `settings/settings-failed-answers:${line.fixture}&language=${language}`,
+        'light'
+      )
+      const first = await refuseApi(page, line.calls)
+      await page.locator('[data-open-page]').click()
+      await first.untilCalled()
+      await expect(section.locator('[data-slot^="skeleton"]').first()).toBeVisible()
+      await settled(page)
+      const loading = await placesAt(page, retryName)
+      await first.refuse()
+      await expect(retry).toBeVisible()
+      await settled(page)
+      await holdsThroughTryAgain(page, retry, line.calls, loading, retryName)
+    })
+  }
+}
+
+// On Windows only WSL registration is refused. Its failed line stands where the sentence it was checking with
+// stood, over an unseen copy of it, and runs under its unseen controls; Try again stays inside the card.
+const WSL = ['cli.getWslInstallStatus']
+
+for (const language of LANGUAGES) {
+  test(`the failed line of WSL registration stays inside its card at every width in ${language}`, async ({
+    page
+  }) => {
+    const retryName = catalogWord(language, 'emptyState.retry')
+    const section = page.locator('[data-page]')
+    const retry = section.getByRole('button', { name: retryName })
+    await openDesktop(
+      page,
+      `settings/settings-failed-answers:cliWindowsTranslated&language=${language}`,
+      'light'
+    )
+    const first = await refuseApi(page, WSL)
+    await page.locator('[data-open-page]').click()
+    await first.untilCalled()
+    const checking = catalogWord(language, 'auto.components.settings.WslCliRegistration.0307677bb9')
+    await expect(section.getByText(checking, { exact: true })).toBeVisible()
+    await settled(page)
+    const loading = await placesAt(page, retryName)
+    await first.refuse()
+    await expect(retry).toBeVisible()
+    await settled(page)
+    await holdsThroughTryAgain(page, retry, WSL, loading, retryName)
+  })
+}
+
+// On a first visit nothing is remembered, so each provider's failed row stands where its sentence for no
+// accounts stood. In some languages that sentence is one line, a little shorter than a row usually is.
+const ACCOUNTS = ['claudeAccounts.list', 'codexAccounts.list']
+
+for (const language of LANGUAGES) {
+  test(`failed accounts on a first visit move nothing at every width in ${language}`, async ({
+    page
+  }) => {
+    const retryName = catalogWord(language, 'emptyState.retry')
+    const section = page.locator('[data-page]')
+    const retry = section.getByRole('button', { name: retryName })
+    await openDesktop(
+      page,
+      `settings/settings-failed-answers:providerAccountsTranslated&language=${language}`,
+      'light'
+    )
+    const first = await refuseApi(page, ACCOUNTS)
+    await page.locator('[data-open-page]').click()
+    await first.untilCalled()
+    await settled(page)
+    const loading = await placesAt(page, retryName)
+    await first.refuse()
+    await expect(
+      section.getByText(catalogWord(language, 'emptyState.settings.accountsLoadFailed'), {
+        exact: true
+      })
+    ).toHaveCount(2)
+    await settled(page)
+    await holdsThroughTryAgain(page, retry, ACCOUNTS, loading, retryName)
   })
 }

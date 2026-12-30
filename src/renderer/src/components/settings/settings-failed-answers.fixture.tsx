@@ -29,6 +29,7 @@ import {
   skillsBot,
   stubBotSkills,
   stubInstalledCli,
+  stubWindowsCli,
   stubMcpServers
 } from './settings-async-page-stubs'
 import { EphemeralVmsPane } from './virtual-machines/recipes/EphemeralVmsPane'
@@ -131,6 +132,15 @@ export const cli = withToaster(
     </WithSettings>
   ),
   stubInstalledCli
+)
+
+export const cliWindows = withToaster(
+  () => (
+    <WithSettings>
+      {(settings) => <CliSection currentPlatform="win32" settings={settings} />}
+    </WithSettings>
+  ),
+  stubWindowsCli
 )
 
 export const botSkills = withToaster(
@@ -417,3 +427,7 @@ export const sshHosts = withToaster(
 )
 
 export const sshHostsTranslated = inAddressLanguage(sshHosts)
+export const cliTranslated = inAddressLanguage(cli)
+export const cliWindowsTranslated = inAddressLanguage(cliWindows)
+export const botSkillsTranslated = inAddressLanguage(botSkills)
+export const providerAccountsTranslated = inAddressLanguage(providerAccounts)
