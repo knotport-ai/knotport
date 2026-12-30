@@ -26,13 +26,16 @@ export function McpServersFailed({
   const retry = { retry: true, busy, onClick: onRetry }
   // A host remembered empty held one line, where only the row fits.
   const oneLine = counts.own === 0 && counts.plugins === 0 && counts.found === 0
+  // One column as wide as the page, so the failure and its Try again stay inside it at every width. The
+  // unseen copy keeps its own width, which can be wider at the narrowest window, so it holds the same
+  // height, and what it holds past the page's edge is clipped.
   return (
-    <div className="grid">
+    <div className="grid grid-cols-[minmax(0,1fr)] overflow-clip">
       {/* Spaced as the page spaces its groups. */}
-      <div aria-hidden className="invisible col-start-1 row-start-1 flex flex-col gap-7">
+      <div aria-hidden className="invisible col-start-1 row-start-1 flex min-w-min flex-col gap-7">
         <McpServersPlaceholder hostName={hostName} counts={counts} />
       </div>
-      <div className="col-start-1 row-start-1 self-center px-1">
+      <div className="col-start-1 row-start-1 min-w-0 self-center px-1">
         {oneLine ? (
           <EmptyState size="row" kind={failure.kind} title={failure.title} primaryAction={retry} />
         ) : (
