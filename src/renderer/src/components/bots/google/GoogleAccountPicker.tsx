@@ -1,6 +1,8 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
@@ -105,6 +107,7 @@ export function GoogleAccountPickerRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
+  const emailRef = useRef<HTMLSpanElement | null>(null)
   const signedOut = account.status !== 'connected'
   const services = new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
     account.services
@@ -121,15 +124,18 @@ export function GoogleAccountPickerRow({
         {account.email.charAt(0).toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={on}
-          onClick={onToggle}
-          className="block max-w-full cursor-default truncate text-left text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-        >
-          {account.email}
-        </button>
+        {/* The button covers the row, so it is what the pointer rests on. */}
+        <OverflowTooltip label={emailRef} content={account.email} side="top" align="start">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            onClick={onToggle}
+            className="block max-w-full cursor-default text-left text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+          >
+            <SmartTruncate ref={emailRef} mode="email" text={account.email} withTooltip={false} />
+          </button>
+        </OverflowTooltip>
         {signedOut ? (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className={STATUS_DOT_CLASSES.attention} aria-hidden />

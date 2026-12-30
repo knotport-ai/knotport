@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SkillInstallProviderId } from '../../../../../shared/skills/installation/skill-install-providers'
@@ -44,9 +45,11 @@ function AgentRow({
         />
         {/* Align destination paths with a fixed agent-name column. */}
         <span className="w-28 shrink-0 truncate font-medium text-foreground">{name}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
-          {directory}
-        </span>
+        <SmartTruncate
+          mode="path"
+          text={directory}
+          className="flex-1 font-mono text-[11px] text-muted-foreground"
+        />
         {note ? (
           <span className="shrink-0 rounded bg-muted/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             {note}

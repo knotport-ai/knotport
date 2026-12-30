@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { sourceCountLabel } from '../presentation/skill-display-labels'
@@ -27,8 +29,9 @@ export function SkillsSourcesPopover({
   scannedCount: number
 }): React.JSX.Element {
   const t = useTranslate()
+  const [open, setOpen] = useState(false)
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button type="button" variant="ghost-muted" size="toolbar">
           {sourceCountLabel(scannedCount, t)}
@@ -55,12 +58,13 @@ export function SkillsSourcesPopover({
                     {status ?? entry.skillCount}
                   </span>
                 </div>
-                <p
-                  className="truncate font-mono text-[11px] text-muted-foreground"
-                  title={entry.source.path}
-                >
-                  {entry.source.path}
-                </p>
+                <SmartTruncate
+                  mode="path"
+                  text={entry.source.path}
+                  // One Escape closes the list, whether or not a path is showing whole.
+                  onTooltipEscape={() => setOpen(false)}
+                  className="font-mono text-[11px] text-muted-foreground"
+                />
               </div>
             )
           })}

@@ -5,6 +5,7 @@ import { useRemovalUnsavedFiles } from './use-removal-unsaved-files'
 import { discardedUnsavedFilesLabel, moreUnsavedFilesLabel } from './removal-unsaved-files'
 import { useTranslate } from '@/i18n/use-translate'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 const MAX_LISTED_FILES = 5
 
@@ -31,8 +32,13 @@ export function RemovalUnsavedFilesNotice({
           {discardedUnsavedFilesLabel(files.length, t)}
           <ul className="mt-1 min-w-0 space-y-0.5">
             {visible.map((file) => (
-              <li key={file.id} className="truncate text-foreground" title={file.filePath}>
-                {file.relativePath || file.filePath}
+              <li key={file.id}>
+                <SmartTruncate
+                  mode="path"
+                  text={file.relativePath || file.filePath}
+                  tooltipContent={file.filePath}
+                  className="text-foreground"
+                />
               </li>
             ))}
             {hidden > 0 && <li>{moreUnsavedFilesLabel(hidden, t)}</li>}

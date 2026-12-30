@@ -3,6 +3,7 @@ import { CircleAlert, ShieldCheck } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ArtifactPreviewView } from '../../../../../shared/network/artifact-preview-view'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function ArtifactPreflightList({
   preflight,
@@ -56,9 +57,11 @@ export function ArtifactPreflightList({
                   ? t('ucp.artifact.findingBlocked', 'Blocked')
                   : t('ucp.artifact.findingWarning', 'Note')}
               </span>
-              <span className="min-w-0 truncate font-mono text-muted-foreground">
-                {finding.line ? `${finding.file}:${finding.line}` : finding.file}
-              </span>
+              <SmartTruncate
+                mode="path"
+                text={finding.line ? `${finding.file}:${finding.line}` : finding.file}
+                className="font-mono text-muted-foreground"
+              />
               <span className="min-w-0 truncate text-foreground">{finding.message}</span>
             </li>
           ))}
@@ -67,7 +70,7 @@ export function ArtifactPreflightList({
               <span className="shrink-0 font-medium text-muted-foreground">
                 {t('ucp.artifact.leftOut', 'Left out')}
               </span>
-              <span className="min-w-0 truncate font-mono text-muted-foreground">{file}</span>
+              <SmartTruncate mode="path" text={file} className="font-mono text-muted-foreground" />
             </li>
           ))}
         </ul>

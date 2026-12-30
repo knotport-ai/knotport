@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -71,7 +72,12 @@ function EnvironmentItems({ environments }: { environments: PythonEnvironment[] 
     <DropdownMenuRadioItem key={environment.path} value={environment.path}>
       <span className="flex min-w-0 flex-col">
         <span>{environmentLabel(environment)}</span>
-        <span className="truncate text-xs text-muted-foreground">{environment.path}</span>
+        {/* Every path here ends in the same program: the folders before it tell them apart. */}
+        <SmartTruncate
+          text={environment.path}
+          withTooltip={false}
+          className="text-xs text-muted-foreground"
+        />
       </span>
     </DropdownMenuRadioItem>
   ))

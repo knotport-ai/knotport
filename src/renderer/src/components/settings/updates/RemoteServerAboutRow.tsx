@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { Check, CircleAlert, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
 import { cn } from '@/lib/class-names'
@@ -12,7 +13,6 @@ import {
   getRemoteServerEntryHelp,
   getRemoteServerVersionDescription
 } from '../runtime-environments/updates/remote-server-update-entry-copy'
-import { MiddleEllipsisLabel } from '../../new-workspace/run-target/MiddleEllipsisLabel'
 import { ServerRestartButton } from './ServerRestartButton'
 import {
   UPDATING_PHASES,
@@ -157,13 +157,7 @@ export function RemoteServerAboutRow({
         <StatusGlyph entry={entry} />
       </span>
       {/* Shortened in the middle so hosts sharing a long prefix stay distinguishable. */}
-      <div title={entry.name} className="col-start-2 row-start-1 flex min-w-0 text-sm">
-        {/* Assistive tech reads the full host; the shortened one is visual only. */}
-        <span className="sr-only">{entry.name}</span>
-        <span aria-hidden className="flex min-w-0 flex-1">
-          <MiddleEllipsisLabel text={entry.name} />
-        </span>
-      </div>
+      <SmartTruncate text={entry.name} className="col-start-2 row-start-1 text-sm" />
       <div className="col-start-2 row-start-2 min-w-0 @max-xs/about-servers:col-end-4">
         {subtitle}
         {failed && help ? (

@@ -397,6 +397,7 @@ export function WorktreeParentPickerPopover({
                             ? candidate.hostId
                             : undefined
                         }
+                        onOpenChange={onOpenChange}
                       />
                     </div>
                   )

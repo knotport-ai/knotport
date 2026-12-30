@@ -197,6 +197,7 @@ export function AppRailAccountMenu({
             onOpenSettings={onOpenSettings}
             onOpenMyCard={() => setMyCardOpen(true)}
             onRequestSignOut={() => setSignOutOpen(true)}
+            onClose={() => setMenuOpen(false)}
             triggerRef={triggerRef}
             viewAtOpenRef={viewAtOpenRef}
           />

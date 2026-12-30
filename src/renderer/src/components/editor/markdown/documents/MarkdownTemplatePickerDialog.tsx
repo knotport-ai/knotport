@@ -8,6 +8,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import type {
   MarkdownTemplatePickerRequest,
   MarkdownTemplateSelection
@@ -82,9 +83,13 @@ export function MarkdownTemplatePickerDialog({
                 <FileText className="mt-0.5 size-4 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{template.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {template.templateRelativePath}
-                  </span>
+                  <SmartTruncate
+                    mode="path"
+                    text={template.templateRelativePath}
+                    // One Escape closes the picker, whether or not a path is showing whole.
+                    onTooltipEscape={() => resolveRequest({ type: 'cancel' })}
+                    className="text-xs text-muted-foreground"
+                  />
                 </span>
               </CommandItem>
             ))}

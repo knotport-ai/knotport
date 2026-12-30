@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
@@ -47,9 +48,11 @@ function BotSharedLinkRow({
       {bot ? <BotAvatar bot={bot} className="size-6 rounded-md" /> : null}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{name}</span>
-        <span className="block truncate font-mono text-[11px] text-muted-foreground">
-          {share.url}
-        </span>
+        <SmartTruncate
+          mode="url"
+          text={share.url}
+          className="font-mono text-[11px] text-muted-foreground"
+        />
       </span>
       <span className="shrink-0 text-[11px] text-muted-foreground">
         {Number.isNaN(created.getTime()) ? '' : uiDateTimeFormat(DATE, intlLocale).format(created)}

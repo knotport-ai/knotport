@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Braces, LoaderCircle, UndoDot } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -209,7 +210,7 @@ export function CommentCodeContext({
     <div className="mb-3 overflow-hidden rounded-md border border-border/50 bg-muted/20">
       <div className="flex flex-wrap items-center gap-2 border-b border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="truncate font-mono">{comment.path}</span>
+          <SmartTruncate mode="path" text={comment.path} className="font-mono" />
           <span className="shrink-0 font-mono">
             L{from}
             {to !== from

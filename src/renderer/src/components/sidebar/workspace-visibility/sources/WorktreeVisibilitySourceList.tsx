@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   CustomWorktreeVisibilitySource,
@@ -61,10 +62,7 @@ function SourceRow({
         <span data-source-title="" className="block truncate text-[13px] font-medium">
           {title}
         </span>
-        <span
-          data-source-path=""
-          className="block truncate font-mono text-[11px] text-muted-foreground"
-        >
+        <span data-source-path="" className="block font-mono text-[11px] text-muted-foreground">
           {path}
         </span>
       </span>
@@ -90,7 +88,11 @@ function LoadingSourceRows({ customSources }: { customSources: number }): React.
               source ? getWorktreeVisibilitySourceLabel(source, t) : <SkeletonLine width={112} />
             }
             path={
-              source ? getWorktreeVisibilitySourcePath(source, t) : <SkeletonLine width={176} />
+              source ? (
+                <SmartTruncate mode="path" text={getWorktreeVisibilitySourcePath(source, t)} />
+              ) : (
+                <SkeletonLine width={176} />
+              )
             }
           >
             <Skeleton shape="control" className="h-5 w-9" />
@@ -157,7 +159,9 @@ export default function WorktreeVisibilitySourceList({
                 rowKey={key}
                 first={index === 0}
                 title={label}
-                path={getWorktreeVisibilitySourcePath(source, t)}
+                path={
+                  <SmartTruncate mode="path" text={getWorktreeVisibilitySourcePath(source, t)} />
+                }
               >
                 {source.kind === 'custom' &&
                 (!removableSourceIds || removableSourceIds.has(source.source.id)) ? (

@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type ProjectMemberCardProps = {
   member: ProjectMember
@@ -181,9 +182,12 @@ export function ProjectMemberCard({
           ) : null}
 
           {displayPath ? (
-            <div title={displayPath} className="truncate font-mono text-2xs text-muted-foreground">
-              {formatDisplayPath(displayPath)}
-            </div>
+            <SmartTruncate
+              mode="path"
+              text={formatDisplayPath(displayPath)}
+              tooltipContent={displayPath}
+              className="font-mono text-2xs text-muted-foreground"
+            />
           ) : null}
 
           {member.kind === 'git' && onUpdateDefaults ? (

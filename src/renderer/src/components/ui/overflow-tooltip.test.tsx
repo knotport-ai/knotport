@@ -129,6 +129,25 @@ describe('OverflowTooltip', () => {
     expect(openTooltips()).toEqual([{ text: LONG, state: 'delayed-open' }])
   })
 
+  it('tells of the Escape it takes, but not of one that ends a composition', () => {
+    const onEscapeKeyDown = vi.fn()
+    render(
+      <TooltipProvider>
+        <OverflowTooltip content={LONG} onEscapeKeyDown={onEscapeKeyDown}>
+          <button type="button">{LONG}</button>
+        </OverflowTooltip>
+      </TooltipProvider>
+    )
+    restPointerOn(label(LONG))
+    wait(400)
+    fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true })
+    expect(onEscapeKeyDown).not.toHaveBeenCalled()
+    expect(openTooltips()).toHaveLength(1)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1)
+    expect(openTooltips()).toEqual([])
+  })
+
   it('takes tall glyphs in a tight single line as fitting', () => {
     render(<Labels nowrap texts={[SHORT]} />)
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(28)

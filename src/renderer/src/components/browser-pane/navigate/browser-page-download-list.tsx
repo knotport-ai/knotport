@@ -1,5 +1,6 @@
 import { CircleCheck, Download, ExternalLink, FolderOpen, OctagonX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   formatBrowserDownloadProgress,
@@ -60,7 +61,7 @@ export function BrowserPageDownloadList({
                 <Download className="size-3.5 shrink-0 text-muted-foreground" />
               )}
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{download.filename}</div>
+                <SmartTruncate mode="path" text={download.filename} className="font-medium" />
                 <div
                   className={
                     download.status === 'completed'

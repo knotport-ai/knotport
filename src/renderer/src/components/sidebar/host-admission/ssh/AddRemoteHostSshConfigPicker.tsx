@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   SSH_CONFIG_HOST_RESULT_LIMIT,
@@ -170,15 +171,21 @@ export function AddRemoteHostSshConfigPicker({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{host.alias}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {host.username
-                        ? `${host.username}@${host.hostname}:${host.port}`
-                        : `${host.hostname}:${host.port}`}
-                    </div>
+                    <SmartTruncate
+                      mode="email"
+                      text={
+                        host.username
+                          ? `${host.username}@${host.hostname}:${host.port}`
+                          : `${host.hostname}:${host.port}`
+                      }
+                      className="text-xs text-muted-foreground"
+                    />
                     {host.identityFile != null && host.identityFile !== '' ? (
-                      <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground/80">
-                        {host.identityFile}
-                      </div>
+                      <SmartTruncate
+                        mode="path"
+                        text={host.identityFile}
+                        className="mt-0.5 font-mono text-[11px] text-muted-foreground/80"
+                      />
                     ) : null}
                   </div>
                   {resolvingAlias === host.alias ? (

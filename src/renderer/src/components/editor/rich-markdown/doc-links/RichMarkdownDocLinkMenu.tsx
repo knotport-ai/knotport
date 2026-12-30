@@ -6,6 +6,7 @@ import type { DocLinkMenuRow, DocLinkMenuState } from './rich-markdown-commands'
 import { useTranslate } from '@/i18n/use-translate'
 import { RichMarkdownCompletionPopover } from '../completion-popovers/RichMarkdownCompletionPopover'
 import { useRichMarkdownCompletionScroll } from '../completion-popovers/useRichMarkdownCompletionScroll'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type RichMarkdownDocLinkMenuProps = {
   editor: Editor | null
@@ -63,9 +64,12 @@ export function RichMarkdownDocLinkMenu({
               {row.kind === 'document' ? (
                 <span className="flex min-w-0 flex-1 flex-col items-start">
                   <span className="truncate text-sm font-medium">{row.document.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {row.document.relativePath}
-                  </span>
+                  <SmartTruncate
+                    mode="path"
+                    text={row.document.relativePath}
+                    withTooltip={false}
+                    className="text-xs text-muted-foreground"
+                  />
                 </span>
               ) : (
                 <span className="truncate text-sm">{row.label}</span>

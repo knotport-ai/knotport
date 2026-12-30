@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Download, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { showDownloadedFileToast } from '@/lib/files/download/downloaded-file-toast'
@@ -79,7 +80,11 @@ export function PrivateFileAttachmentCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-medium text-foreground">{item.fileName}</span>
+            <SmartTruncate
+              mode="path"
+              text={item.fileName}
+              className="font-medium text-foreground"
+            />
             <span className="shrink-0 tabular-nums text-2xs text-muted-foreground">
               {formatByteSize(item.totalBytes)}
             </span>

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import type { FormattedUcpAddresses } from '../../../../shared/ucp/ucp-address'
 
@@ -197,9 +198,11 @@ export function AddressPreviewBox({
         </span>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate pl-[18px] font-mono text-2xs text-muted-foreground">
-            {formatted.httpsUrl}
-          </span>
+          <SmartTruncate
+            mode="url"
+            text={formatted.httpsUrl}
+            className="ml-[18px] font-mono text-2xs text-muted-foreground"
+          />
           <Button
             type="button"
             size="xs"

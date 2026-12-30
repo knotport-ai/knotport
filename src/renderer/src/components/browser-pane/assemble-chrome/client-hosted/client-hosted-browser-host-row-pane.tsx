@@ -2,6 +2,7 @@ import { Laptop } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { ConnectorAvatar } from '@/components/ConnectorAvatar'
 import type { ClientHostedBrowserRow } from '../../../../../../shared/browser/client-hosting/client-hosted-browser-rows'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 /** The host has no guest for a page deliberately rendered on another desktop; show that placement rather than a failure.
  *  `teammate`: the page is in a teammate's workspace the owner is viewing, so it is on their computer. */
@@ -51,9 +52,11 @@ export function ClientHostedBrowserHostRowPane({
                   'This page renders on the paired desktop that opened it.'
                 )}
         </div>
-        <div className="max-w-full truncate text-xs text-muted-foreground/80" title={row.url}>
-          {row.url}
-        </div>
+        <SmartTruncate
+          mode="url"
+          text={row.url}
+          className="max-w-full text-xs text-muted-foreground/80"
+        />
       </div>
     </div>
   )

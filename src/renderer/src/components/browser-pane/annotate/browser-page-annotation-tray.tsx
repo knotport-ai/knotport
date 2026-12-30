@@ -32,6 +32,7 @@ import { BrowserAnnotationImageStrip } from './delivery/browser-annotation-image
 import type { BrowserPageAnnotationTrayProps } from '../describe-page/browser-page-types'
 import { useAnnotationTrayReveal } from './use-annotation-tray-reveal'
 import { FLOATING_GLASS_SURFACE } from '@/components/ui/floating-glass'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function BrowserPageAnnotationTray({
   revealSignal = 0,
@@ -360,9 +361,7 @@ export function BrowserPageAnnotationTray({
                             annotation.payload.page.sanitizedUrl,
                             currentUrl
                           ) ? (
-                            <span className="truncate" title={annotation.payload.page.sanitizedUrl}>
-                              {annotation.payload.page.sanitizedUrl}
-                            </span>
+                            <SmartTruncate mode="url" text={annotation.payload.page.sanitizedUrl} />
                           ) : null}
                         </div>
                       </div>

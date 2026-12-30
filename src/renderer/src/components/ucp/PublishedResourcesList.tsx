@@ -5,6 +5,7 @@ import { BarChart3, Check, CheckCircle2, Copy, Eye, Globe, Pencil, Trash2 } from
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
@@ -207,7 +208,7 @@ export function PublishedResourcesList({
                 }}
                 className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-2xs text-foreground transition-colors hover:bg-accent"
               >
-                <span className="truncate">{knotportUri}</span>
+                <SmartTruncate mode="url" text={knotportUri} />
                 {copiedId === knotportKey ? (
                   <Check className="size-3 shrink-0" aria-hidden />
                 ) : (
@@ -228,7 +229,7 @@ export function PublishedResourcesList({
                   onClick={() => copyValue(httpsKey, httpsUrl)}
                   className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-muted/30 px-2 py-0.5 font-mono text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
-                  <span className="truncate">{httpsUrl}</span>
+                  <SmartTruncate mode="url" text={httpsUrl} />
                   {copiedId === httpsKey ? (
                     <Check className="size-3 shrink-0" aria-hidden />
                   ) : (

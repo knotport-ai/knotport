@@ -15,6 +15,7 @@ import type {
   DeleteWorktreeDirtyChangePreview
 } from './delete-worktree-dirty-change-counts'
 import type { DeleteWorktreeLocalFilesState } from './use-delete-worktree-at-risk-local-files'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export type WorktreeStatusSegment = {
   text: string
@@ -233,12 +234,11 @@ export function DeleteWorktreeLineageRow({
       <div id={drawerId} hidden={!isExpanded}>
         {isExpanded ? (
           <div className="min-w-0 space-y-1.5 pb-2.5 pl-6 pt-0.5 text-xs">
-            <div
-              className="truncate font-mono text-[11px] text-muted-foreground"
-              title={row.worktree.path}
-            >
-              {row.worktree.path}
-            </div>
+            <SmartTruncate
+              mode="path"
+              text={row.worktree.path}
+              className="font-mono text-[11px] text-muted-foreground"
+            />
             {row.kept ? (
               <p className="text-muted-foreground">
                 {keepChildren

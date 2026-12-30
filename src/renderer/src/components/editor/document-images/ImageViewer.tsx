@@ -17,6 +17,7 @@ import {
   decodeSvgBase64,
   readSvgIntrinsicSize
 } from '../../../../../shared/file-preview/svg-document'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 const FALLBACK_IMAGE_MIME_TYPE = 'image/png'
 const SVG_MIME_TYPE = 'image/svg+xml'
@@ -252,9 +253,7 @@ function FilledImage({
             {imageSize ? `${zoomPercent}%` : '—'}
           </button>
         </div>
-        <span className="min-w-0 truncate" title={filename}>
-          {filename}
-        </span>
+        <SmartTruncate mode="path" text={filename} />
         {imageSize && (
           <span>
             {Math.round(imageSize.width)} x {Math.round(imageSize.height)}

@@ -9,6 +9,7 @@ import {
   CommandList
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useAppStore } from '@/store/index'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { searchRepos } from '@/lib/workspace/catalog/repo-search'
@@ -262,7 +263,13 @@ export default function RepoCombobox({
                         </span>
                       )}
                     </span>
-                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{repo.path}</p>
+                    <SmartTruncate
+                      mode="path"
+                      text={repo.path}
+                      // One Escape closes the list, whether or not a path is showing whole.
+                      onTooltipEscape={() => handleOpenChange(false)}
+                      className="mt-0.5 text-[11px] text-muted-foreground"
+                    />
                   </div>
                 </CommandItem>
               ))}

@@ -6,6 +6,7 @@ import { Check, ChevronDown, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
@@ -151,9 +152,11 @@ function ArtifactContract({ envelope }: { envelope: ArtifactEnvelope }): React.J
         <div className={cn(CARD, 'flex flex-col gap-1')}>
           {envelope.blobs.map((blob) => (
             <div key={blob.sha256 + blob.logical_path} className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-mono text-xs text-foreground">
-                {blob.logical_path}
-              </span>
+              <SmartTruncate
+                mode="path"
+                text={blob.logical_path}
+                className="font-mono text-xs text-foreground"
+              />
               <span className="shrink-0 text-2xs text-muted-foreground">{blob.media_type}</span>
               <span className="ml-auto shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
                 {formatArtifactBytes(blob.byte_length)} · {shortArtifactDigest(blob.sha256)}
@@ -189,9 +192,11 @@ export function InspectorContractSection({
           </p>
           {resolved.ucp_profile_url ? (
             <div className={CARD}>
-              <span className="block truncate font-mono text-xs text-foreground">
-                {resolved.ucp_profile_url}
-              </span>
+              <SmartTruncate
+                mode="url"
+                text={resolved.ucp_profile_url}
+                className="font-mono text-xs text-foreground"
+              />
             </div>
           ) : null}
           <UcpCapabilityChips

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
 import { BOT_IMPORT_EXPORT_PROMPT, BOT_IMPORT_REPLY_MAX } from '../../../../shared/bots/bot-import'
@@ -74,9 +75,7 @@ function PathChip({
   return (
     <div className="flex items-center gap-2 rounded-lg border border-border py-1 pr-1 pl-2.5 text-xs">
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate" title={path}>
-        {path}
-      </span>
+      <SmartTruncate mode="path" text={path} className="flex-1" />
       <Button
         type="button"
         variant="ghost"

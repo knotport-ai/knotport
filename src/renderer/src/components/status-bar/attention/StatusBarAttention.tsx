@@ -265,7 +265,8 @@ export function StatusBarAttentionPresenter({
     onOpenUpdate: closing(handlers.onOpenUpdate),
     // Updating a CLI keeps the list open, as its own popover did, so progress stays in view.
     onUpdateCli: handlers.onUpdateCli,
-    onUpdateAllClis: handlers.onUpdateAllClis
+    onUpdateAllClis: handlers.onUpdateAllClis,
+    onClose: () => setPopoverOpen(false)
   }
   const show = (): void => {
     handlers.onOpen()

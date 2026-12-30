@@ -11,6 +11,7 @@ import { resolveRemoteMcpEndpoint } from './remote-mcp-endpoint'
 import { NoticeSlot } from '@/components/ui/notice-slot'
 import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
 import { SwapLabel } from '@/components/ui/swap-label'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 type ConnectionProbeState = 'idle' | 'checking' | 'ready' | 'unreachable'
 
@@ -227,9 +228,9 @@ export function RemoteMcpIntegrationCard({
           <div className="flex items-center py-1">
             <code
               data-testid="remote-mcp-url"
-              className="min-w-0 flex-1 truncate font-mono text-xs text-foreground select-all"
+              className="min-w-0 flex-1 font-mono text-xs text-foreground select-all"
             >
-              {endpoint.mcpUrl}
+              <SmartTruncate mode="url" text={endpoint.mcpUrl} />
             </code>
           </div>
           <NoticeSlot open={copyStatus === 'failed'}>

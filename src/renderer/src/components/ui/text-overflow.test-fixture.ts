@@ -3,14 +3,17 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
-const CHARACTER_PX = 7
+export const CHARACTER_PX = 7
 const LINE_PX = 20
 
 export type LabelBox = { width: number; lines: number }
 
 /** Every element measures as `box`, read again on each measure. Undone by `vi.restoreAllMocks`. */
 export function stubLabelBox(box: LabelBox): void {
-  const textWidth = (element: Element): number => (element.textContent ?? '').length * CHARACTER_PX
+  // The line in a smart label clips the whole text: only the short one can run past the label's box.
+  const drawn = ({ dataset, textContent }: HTMLElement): string =>
+    dataset.slot === 'smart-truncate' ? (dataset.shortened ?? '') : (textContent ?? '')
+  const textWidth = (element: HTMLElement): number => drawn(element).length * CHARACTER_PX
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
     () => box.lines * LINE_PX

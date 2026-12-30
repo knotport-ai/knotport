@@ -11,6 +11,7 @@ import {
   isRowActivationKey
 } from '@/lib/list-interaction/list-row-interaction'
 import { HoverCard, HoverCardTrigger } from '../../../ui/hover-card'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import {
   getWorkspaceSpaceBranchLabel,
   getWorkspaceSpaceScanDateTimeLabel
@@ -119,8 +120,10 @@ export function WorkspaceSpaceWorktreeRow({
         onClick={onToggleSelected}
       />
 
-      <div className="flex min-w-0 items-center gap-1.5" title={worktree.path}>
-        <span className="min-w-0 truncate font-medium">{worktree.displayName}</span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="min-w-0 truncate font-medium" title={worktree.path}>
+          {worktree.displayName}
+        </span>
         {worktree.isRemote ? <Server className="size-3.5 shrink-0 text-muted-foreground" /> : null}
         {worktree.isSparse ? (
           <Badge variant="outline">
@@ -128,9 +131,11 @@ export function WorkspaceSpaceWorktreeRow({
           </Badge>
         ) : null}
         <GitBranch className="size-3 shrink-0 text-muted-foreground" />
-        <span className="max-w-24 shrink-0 truncate text-muted-foreground">
-          {getWorkspaceSpaceBranchLabel(worktree, t)}
-        </span>
+        <SmartTruncate
+          mode="path"
+          text={getWorkspaceSpaceBranchLabel(worktree, t)}
+          className="max-w-24 shrink-0 text-muted-foreground"
+        />
         {deleteError ? (
           <div className="flex min-w-0 items-center gap-1 text-destructive">
             <AlertTriangle className="size-3 shrink-0" />

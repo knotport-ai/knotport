@@ -4,6 +4,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { Button } from '../../../ui/button'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../../../ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../ui/popover'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
 import { FileTypeIcon, FolderIcon } from '@/components/icons/FileTypeIcon'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
@@ -195,7 +196,12 @@ export function WorktreeSymlinksSection({
                             className="size-3.5 text-muted-foreground"
                           />
                         )}
-                        <span className="truncate text-xs">{entry.name}</span>
+                        <SmartTruncate
+                          mode="path"
+                          text={entry.name}
+                          onTooltipEscape={() => setOpen(false)}
+                          className="text-xs"
+                        />
                         {alreadyAdded ? (
                           <span className="ml-auto text-[10px] font-medium text-muted-foreground">
                             {t(
@@ -248,10 +254,9 @@ export function WorktreeSymlinksSection({
                   {paths.map((path) => (
                     <span
                       key={path}
-                      title={path}
                       className="inline-flex min-w-0 max-w-full items-center gap-1 truncate rounded-md border border-border/50 bg-muted/35 py-1 pl-2 pr-1 font-mono text-[11px] text-foreground/80"
                     >
-                      <span className="truncate">{path}</span>
+                      <SmartTruncate mode="path" text={path} />
                       <Button
                         size="icon-xs"
                         variant="ghost"

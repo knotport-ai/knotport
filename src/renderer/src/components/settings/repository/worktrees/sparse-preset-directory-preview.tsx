@@ -1,4 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function SparsePresetDirectoryPreview({
   directories
@@ -15,9 +16,8 @@ export function SparsePresetDirectoryPreview({
         <span
           key={directory}
           className="min-w-0 max-w-full truncate rounded-md border border-border/50 bg-muted/35 px-2 py-1 font-mono text-[11px] text-foreground/80"
-          title={directory}
         >
-          {directory}
+          <SmartTruncate mode="path" text={directory} />
         </span>
       ))}
       {hiddenCount > 0 ? (

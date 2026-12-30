@@ -1,7 +1,10 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronRight, FolderGit2, GitBranch } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 // Each attached worktree is an embedded card so its groups and COMMITS dock never read as another repo's.
 export const FOLDER_WORKTREE_CARD_CLASS =
@@ -57,6 +60,7 @@ export function FolderWorktreeSectionHeader({
   actionsSlotRef
 }: FolderWorktreeSectionHeaderProps): React.JSX.Element {
   const t = useTranslate()
+  const headerRef = useRef<HTMLDivElement | null>(null)
   const openLabel = t(
     'auto.components.rightSidebar.FolderWorkspaceSourceControl.openWorktree',
     'Open this worktree'
@@ -64,36 +68,39 @@ export function FolderWorktreeSectionHeader({
   const showWorktreeName = !!worktreeName && worktreeName !== branch
   // Expanded cards show the branch once, in the body's picker; collapsed cards have no body.
   const showSummaryRow = showBranchInHeader && (!!branch || !!ahead || !!behind || changeCount > 0)
+  const names = [repoName, showWorktreeName ? worktreeName : null]
   return (
     // Pinned within its own card, above the panel's sticky COMMITS dock.
     <div
+      ref={headerRef}
       className={`group/card-header sticky top-0 z-20 flex flex-col gap-0.5 bg-card py-1.5 pl-2 pr-1 text-xs hover:bg-accent ${expanded ? 'border-b border-input' : ''}`}
     >
       <span className="flex min-h-5 w-full min-w-0 items-center gap-1.5">
-        {/* Its ::after covers the header so any empty space toggles; the other controls sit above it. */}
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-label={[repoName, showWorktreeName ? worktreeName : null, branch]
-            .filter(Boolean)
-            .join(', ')}
-          onClick={onToggle}
-          className="flex min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+        {/* Its ::after covers the header so any empty space toggles; the other controls sit above it.
+            So it is also what the pointer rests on when it asks for a name that is cut off. */}
+        <OverflowTooltip
+          label={headerRef}
+          content={[...names, showSummaryRow ? branch : null].filter(Boolean).join(' · ')}
+          align="start"
         >
-          <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 truncate text-[13px] font-semibold" title={repoName}>
-            {repoName}
-          </span>
-          {/* Same-repo worktrees are told apart by name, as main did. */}
-          {showWorktreeName && (
-            <span className="min-w-0 truncate text-muted-foreground" title={worktreeName}>
-              {worktreeName}
-            </span>
-          )}
-          <ChevronRight
-            className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-90' : ''}`}
-          />
-        </button>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={[...names, branch].filter(Boolean).join(', ')}
+            onClick={onToggle}
+            className="flex min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          >
+            <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 truncate text-[13px] font-semibold">{repoName}</span>
+            {/* Same-repo worktrees are told apart by name, as main did. */}
+            {showWorktreeName && (
+              <span className="min-w-0 truncate text-muted-foreground">{worktreeName}</span>
+            )}
+            <ChevronRight
+              className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-90' : ''}`}
+            />
+          </button>
+        </OverflowTooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -126,9 +133,7 @@ export function FolderWorktreeSectionHeader({
           {branch && (
             <span className="flex min-w-0 items-center gap-1 rounded-full border border-input px-1.5">
               <GitBranch className="size-3 shrink-0" />
-              <span className="truncate" title={branch}>
-                {branch}
-              </span>
+              <SmartTruncate mode="path" text={branch} withTooltip={false} />
             </span>
           )}
           <span className="ml-auto flex shrink-0 items-center gap-1">

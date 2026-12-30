@@ -9,6 +9,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 import { useCopyFeedbackState } from './copy-feedback'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 function getLocalizedDiffCommentLineLabel(
   comment: Pick<DiffComment, 'lineNumber' | 'startLine'>,
@@ -94,20 +95,20 @@ export function DiffCommentsInlineList({
           <div className="group/file flex items-center gap-1">
             <button
               type="button"
-              className="block min-w-0 flex-1 truncate text-left text-[10px] font-medium text-muted-foreground hover:text-foreground"
+              className="block min-w-0 flex-1 text-left text-[10px] font-medium text-muted-foreground hover:text-foreground"
               onClick={() => {
                 const first = list[0]
                 if (first) {
                   onOpen(first)
                 }
               }}
-              title={t(
+              aria-label={t(
                 'auto.components.right.sidebar.SourceControl.0d963bf982',
                 'Open {{value0}}',
                 { value0: filePath }
               )}
             >
-              {filePath}
+              <SmartTruncate mode="path" text={filePath} />
             </button>
             <button
               type="button"

@@ -1,11 +1,14 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { cn } from '@/lib/class-names'
+import type { SmartEllipsisMode } from '../../../../../shared/text/middle-ellipsis'
 
 /** One link chip: an icon and a short name, cut to fit; the whole name and what a row says is on hover. */
 export function BotItemChipButton({
   icon,
   label,
+  labelMode,
   suffix,
   tip,
   tooltip = true,
@@ -14,6 +17,8 @@ export function BotItemChipButton({
 }: Omit<ComponentProps<'button'>, 'children'> & {
   icon: ReactNode
   label: string
+  /** How an address or a file name is shortened; other names are cut at their end. */
+  labelMode?: SmartEllipsisMode
   suffix?: string | null
   tip?: string
   /** False when a hover card on the chip already shows what the tooltip would; screen readers still
@@ -33,7 +38,11 @@ export function BotItemChipButton({
       )}
     >
       <span className="flex size-3.5 shrink-0 items-center justify-center">{icon}</span>
-      <span className="min-w-0 truncate">{label}</span>
+      {labelMode ? (
+        <SmartTruncate mode={labelMode} text={label} withTooltip={false} />
+      ) : (
+        <span className="min-w-0 truncate">{label}</span>
+      )}
       {suffix ? (
         <span className="shrink-0 text-2xs tabular-nums text-muted-foreground">{suffix}</span>
       ) : null}

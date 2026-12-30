@@ -4,6 +4,7 @@ import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
 import { formatBytesOneDecimal } from '../../../../shared/text/format-bytes'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ArtifactActions } from './ArtifactActions'
 import { formatArtifactExpiry, formatArtifactUpdatedAt } from './artifact-display-labels'
@@ -49,7 +50,11 @@ export function ArtifactDetailHeader({
               'Anyone with this link can view it'
             )}
           </span>
-          <p className="truncate font-mono text-xs text-muted-foreground">{item.shareUrl}</p>
+          <SmartTruncate
+            mode="url"
+            text={item.shareUrl}
+            className="font-mono text-xs text-muted-foreground"
+          />
         </div>
         <p className="truncate text-[11px] text-muted-foreground">
           {formatArtifactUpdatedAt(item.artifact.updatedAt, t, intlLocale)} ·{' '}

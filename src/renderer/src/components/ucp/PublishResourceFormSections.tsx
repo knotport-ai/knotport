@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { PublishCategory, PublishSubtype } from '../../../../shared/ucp/publish-taxonomy'
 import type { VisibilityLevel } from '../../../../shared/ucp/ucp-wire'
@@ -128,8 +129,16 @@ export function FileShareSourcePill({
         <div className="flex min-w-0 items-center gap-2">
           <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0">
-            <div className="truncate text-xs font-medium text-foreground">{fileName}</div>
-            <div className="truncate font-mono text-2xs text-muted-foreground">{localPath}</div>
+            <SmartTruncate
+              mode="path"
+              text={fileName}
+              className="text-xs font-medium text-foreground"
+            />
+            <SmartTruncate
+              mode="path"
+              text={localPath}
+              className="font-mono text-2xs text-muted-foreground"
+            />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

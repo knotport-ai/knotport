@@ -3,6 +3,7 @@
 import { CloudOff, Link2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -90,9 +91,11 @@ export function BotShareLinkBlock({
         <div className="flex min-h-11 items-center gap-2.5 py-1.5 pr-1.5 pl-3">
           <Link2 className="size-4 shrink-0 text-muted-foreground" />
           {url ? (
-            <span className="min-w-0 flex-1 truncate font-mono text-xs">
-              {url.replace(/^https:\/\//, '')}
-            </span>
+            <SmartTruncate
+              mode="url"
+              text={url.replace(/^https:\/\//, '')}
+              className="flex-1 font-mono text-xs"
+            />
           ) : (
             <span className="flex min-w-0 flex-1">
               <SkeletonBar width={200} />

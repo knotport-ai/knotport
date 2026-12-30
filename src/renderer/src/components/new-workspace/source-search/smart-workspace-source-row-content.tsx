@@ -16,6 +16,7 @@ import type {
   RowEntry,
   SmartWorkspaceNameSelection
 } from '../name-field/smart-workspace-name-field-model'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 export function RowIcon({ row }: { row: RowEntry }): React.JSX.Element {
   if (row.kind === 'use-name') {
@@ -119,9 +120,11 @@ export function RowLabel({ row }: { row: RowEntry }): React.JSX.Element {
   }
   if (row.kind === 'branch') {
     return (
-      <span className="min-w-0 truncate font-mono text-2xs">
-        {row.label ?? branchRefLabel(row.refName)}
-      </span>
+      <SmartTruncate
+        mode="path"
+        text={row.label ?? branchRefLabel(row.refName)}
+        className="font-mono text-2xs"
+      />
     )
   }
   return (

@@ -1,6 +1,7 @@
 import * as React from 'react'
+import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { LazyTooltip } from './lazy-tooltip'
-import { hasPieceCutOff, isTextCutOff } from './text-overflow'
+import { isLabelCutOff, isTextCutOff } from './text-overflow'
 import { TooltipContent } from './tooltip'
 
 /**
@@ -38,7 +39,7 @@ export function OverflowTooltip({
           return isTextCutOff(trigger)
         }
         const line = label.current
-        return line !== null && (isTextCutOff(line) || hasPieceCutOff(line))
+        return line !== null && isLabelCutOff(line)
       }}
       content={
         <TooltipContent
@@ -50,7 +51,7 @@ export function OverflowTooltip({
           side={side}
           align={align}
           sideOffset={sideOffset}
-          onEscapeKeyDown={onEscapeKeyDown}
+          onEscapeKeyDown={(event) => handleImeOverlayEscape(event, onEscapeKeyDown)}
         >
           {content}
         </TooltipContent>

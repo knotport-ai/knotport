@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import {
   QuickTipsMenuItem,
   type HelpMenuController,
@@ -35,6 +36,7 @@ export type AppRailAccountMenuContentProps = {
   onOpenSettings: () => void
   onOpenMyCard?: () => void
   onRequestSignOut: () => void
+  onClose?: () => void
   triggerRef: React.RefObject<HTMLButtonElement | null>
   viewAtOpenRef: React.RefObject<string | null>
 }
@@ -48,6 +50,7 @@ export function AppRailAccountMenuContent({
   onOpenSettings,
   onOpenMyCard,
   onRequestSignOut,
+  onClose,
   triggerRef,
   viewAtOpenRef
 }: AppRailAccountMenuContentProps): React.JSX.Element {
@@ -116,11 +119,13 @@ export function AppRailAccountMenuContent({
               {account.name}
             </div>
             {account.email && account.email !== account.name ? (
-              <div
-                className={cn('block truncate text-muted-foreground', STATUS_POPOVER_META_TEXT)}
-                title={account.email}
-              >
-                {account.email}
+              <div className={cn('text-muted-foreground', STATUS_POPOVER_META_TEXT)}>
+                <SmartTruncate
+                  mode="email"
+                  text={account.email}
+                  // One Escape closes the menu, whether or not the email is showing whole.
+                  onTooltipEscape={onClose}
+                />
               </div>
             ) : null}
           </div>

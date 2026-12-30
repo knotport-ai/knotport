@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
 import * as Slot from 'radix-ui/slot'
+import { onLabelsWhole } from './smart-truncate-fit'
 import { Tooltip, TooltipTrigger } from './tooltip'
 
 // Only focus the arming dropped: a later remount must not pull focus from where the user moved it.
@@ -45,7 +46,12 @@ function ArmedTrigger({
     }
     const observer = new ResizeObserver(() => closeOnceRefused())
     observer.observe(trigger)
-    return () => observer.disconnect()
+    // A shortened label is fitted to new text after React is done with it, in a box of the same size.
+    const stopListening = onLabelsWhole(() => closeOnceRefused())
+    return () => {
+      observer.disconnect()
+      stopListening()
+    }
   }, [canRefuse, trigger])
   return (
     <Slot.Root

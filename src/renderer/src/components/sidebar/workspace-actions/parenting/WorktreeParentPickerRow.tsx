@@ -12,6 +12,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { ParentMachineBadge } from './ParentMachineBadge'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 
 // The picker batches status reads once; memoized rows keep no store subscriptions.
 export const WorktreeParentPickerRow = React.memo(function WorktreeParentPickerRow({
@@ -19,7 +20,8 @@ export const WorktreeParentPickerRow = React.memo(function WorktreeParentPickerR
   repo,
   status,
   isCurrent,
-  machineHostId
+  machineHostId,
+  onOpenChange
 }: {
   candidate: Worktree
   repo: Pick<Repo, 'badgeColor' | 'connectionId' | 'displayName'> | undefined
@@ -27,6 +29,7 @@ export const WorktreeParentPickerRow = React.memo(function WorktreeParentPickerR
   isCurrent: boolean
   /** Set for a parent on another machine. */
   machineHostId?: ExecutionHostId
+  onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -55,7 +58,12 @@ export const WorktreeParentPickerRow = React.memo(function WorktreeParentPickerR
           {machineHostId ? <ParentMachineBadge hostId={machineHostId} /> : null}
           {repo?.connectionId ? <Server className="size-3 shrink-0" /> : null}
           <GitBranch className="size-3 shrink-0" />
-          <span className="truncate">{branch}</span>
+          <SmartTruncate
+            mode="path"
+            text={branch}
+            // One Escape closes the picker, whether or not a branch is showing whole.
+            onTooltipEscape={() => onOpenChange(false)}
+          />
         </div>
       </div>
     </div>

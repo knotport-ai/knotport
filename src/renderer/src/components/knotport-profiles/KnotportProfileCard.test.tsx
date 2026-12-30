@@ -169,7 +169,7 @@ describe('KnotportProfileCard', () => {
     expect(container.querySelectorAll('[data-working-on-group]')).toHaveLength(2)
 
     // Verify non-crushing stacked layout: note text gets full width (w-full) inside a vertical flex-col row,
-    // and the 51-char filename sits underneath truncated with title instead of shrink-0 beside the text.
+    // and the 51-char filename sits underneath, free to shorten, instead of shrink-0 beside the text.
     const firstNoteRow = container.querySelector('[data-working-on-note]')!
     expect(firstNoteRow.className).toContain('flex-col')
     const noteText = firstNoteRow.querySelector('[data-note-text]')!
@@ -178,8 +178,8 @@ describe('KnotportProfileCard', () => {
 
     const sourceBadge = firstNoteRow.querySelector('[data-note-source-file]')!
     expect(sourceBadge.textContent).toBe(LONG_PRIVATE_FILENAME)
-    expect(sourceBadge.getAttribute('title')).toBe(LONG_PRIVATE_FILENAME)
-    expect(sourceBadge.className).toContain('truncate')
+    expect(sourceBadge.getAttribute('data-slot')).toBe('smart-truncate')
+    expect(sourceBadge.className).toContain('max-w-[220px]')
     expect(sourceBadge.className).not.toContain('shrink-0')
 
     // Filtering works inside the owner-private evidence drawer.

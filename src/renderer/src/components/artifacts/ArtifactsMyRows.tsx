@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { getIntlLocale } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -255,7 +256,7 @@ export function ArtifactsExternalLinkRow({
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{link.summary}</p>
         ) : null}
         <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
-          <span className="truncate font-mono">{link.url}</span>
+          <SmartTruncate mode="url" text={link.url} className="font-mono" />
           {dateLabel ? <span className="shrink-0">{dateLabel}</span> : null}
         </div>
       </div>

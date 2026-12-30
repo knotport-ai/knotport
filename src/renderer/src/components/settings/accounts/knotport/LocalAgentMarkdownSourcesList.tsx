@@ -2,6 +2,7 @@ import { FileText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type {
   LocalAgentMarkdownCategory,
@@ -88,9 +89,11 @@ export function LocalAgentMarkdownSourcesList({
                     {formatMarkdownByteSize(source.byteSize)}
                   </span>
                 </div>
-                <p className="truncate font-mono text-2xs text-muted-foreground">
-                  {source.displayPath}
-                </p>
+                <SmartTruncate
+                  mode="path"
+                  text={source.displayPath}
+                  className="font-mono text-2xs text-muted-foreground"
+                />
                 {source.excerpt ? (
                   <p className="line-clamp-2 text-xs leading-5 text-foreground/80">
                     {source.excerpt}

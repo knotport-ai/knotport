@@ -2,6 +2,7 @@
 import { Copy, ExternalLink, Link2, Loader2, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -90,9 +91,11 @@ export function BotCopyLinkOnlySharingView({
             <span className="block text-xs leading-4 break-words text-muted-foreground">
               <BotShareUpdatedLine updatedAt={link.updatedAt} upToDate={null} />
             </span>
-            <span className="mt-0.5 block truncate font-mono text-xs leading-4 text-muted-foreground">
-              {link.url.replace(/^https:\/\//, '')}
-            </span>
+            <SmartTruncate
+              mode="url"
+              text={link.url.replace(/^https:\/\//, '')}
+              className="mt-0.5 font-mono text-xs leading-4 text-muted-foreground"
+            />
           </span>
           <div className="flex basis-full flex-wrap gap-1.5 pt-1.5 pl-6.5">
             <Button variant="outline" size="sm" onClick={() => void copy()}>

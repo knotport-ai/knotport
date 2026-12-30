@@ -2,6 +2,7 @@ import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { Button } from '../../../ui/button'
+import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { useCodexPendingLoginUrl } from './use-codex-pending-login-url'
 
 /** Expose in-flight login links so users can finish in a different browser. */
@@ -21,9 +22,11 @@ export function CodexLoginLinkNotice(): React.JSX.Element | null {
         )}
       </p>
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/80">
-          {url}
-        </span>
+        <SmartTruncate
+          mode="url"
+          text={url}
+          className="flex-1 font-mono text-[11px] text-foreground/80"
+        />
         <Button variant="outline" size="xs" onClick={() => void copyText()}>
           {status === 'copied' ? <Check /> : <Copy />}
           {status === 'copied'
