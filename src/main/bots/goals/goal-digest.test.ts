@@ -25,11 +25,13 @@ afterEach(() => store.dispose())
 
 function presenter(carry: (id: string) => Promise<void> = async () => undefined) {
   const carried: string[] = []
-  const note = vi.fn(async (_bot: unknown, _card: unknown, _id: string): Promise<void> => {})
+  const dropped: string[] = []
+  const note = vi.fn(async (_bot: unknown, _card: unknown, _id: string) => true)
   const alert = vi.fn(async () => undefined)
   const remote = remoteOf(store)
   return {
     carried,
+    dropped,
     note,
     alert,
     presenter: new GoalPresenter({
@@ -37,6 +39,9 @@ function presenter(carry: (id: string) => Promise<void> = async () => undefined)
       carry: async (_bot, proposal) => {
         await carry(proposal.id)
         carried.push(proposal.itemUid ?? '')
+      },
+      drop: async (proposal) => {
+        dropped.push(proposal.itemUid ?? '')
       },
       note,
       alert,

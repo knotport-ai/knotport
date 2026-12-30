@@ -257,7 +257,10 @@ import {
   BotGoalUpdate,
   BotProposalDraft,
   BotProposalList,
+  BotProposalPlan,
+  BotProposalPlanConfirm,
   BotProposalRespond,
+  BotProposalSnooze,
   BotProposalWithdraw
 } from './bots-goals-params'
 import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
@@ -446,6 +449,8 @@ import {
   CosDelegationsParams,
   CosItemsParams,
   CosOverviewParams,
+  CosProposalsParams,
+  CosProposalsPlanParams,
   CosSessionsParams,
   CosWatermarkParams
 } from './chief-of-staff-params'
@@ -1704,9 +1709,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.offer.reservation': BotOfferKey,
   'bots.offer.reserve': BotRemoteOfferReserve,
   'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.proposals.confirmPlan': BotProposalPlanConfirm,
   'bots.proposals.draft': BotProposalDraft,
   'bots.proposals.list': BotProposalList,
+  'bots.proposals.plan': BotProposalPlan,
   'bots.proposals.respond': BotProposalRespond,
+  'bots.proposals.snooze': BotProposalSnooze,
   'bots.proposals.withdraw': BotProposalWithdraw,
   'bots.request.outcome': BotRequestOutcomeParams,
   'bots.roster': BotRoster,
@@ -1948,6 +1956,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'cos.delegations': CosDelegationsParams,
   'cos.items': CosItemsParams,
   'cos.overview': CosOverviewParams,
+  'cos.proposals': CosProposalsParams,
+  'cos.proposals.plan': CosProposalsPlanParams,
   'cos.sessions': CosSessionsParams,
   'cos.watermark': CosWatermarkParams,
   'desktop.openWindowInBackground': null,

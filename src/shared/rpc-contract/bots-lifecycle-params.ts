@@ -25,6 +25,7 @@ import { BotProposalSchema, BotProposalSeedSchema } from '../bots/bot-proposal'
 import { BotLookAroundSchema } from '../bots/bot-look-around'
 import { BotLaunchSchema } from '../bots/bot-launch'
 import { BotDeliveriesSchema } from '../bots/bot-delivery-policy'
+import { GoalRollupModeSchema } from '../bots/bot-goal-rollup'
 import { BOT_OFFER_ALREADY_ANSWERED, BotOfferAnswerUpdateSchema } from '../bots/bot-offer-answers'
 import { OptionalBoolean, requiredString } from './rpc-param-primitives'
 import { ACCESS_REQUEST_TOKEN_PATTERN } from '../connector-bot-access-contract'
@@ -192,6 +193,9 @@ export const BotUpdate = lazyZodSchema(() =>
         itemsStale: BotItemsStaleSchema.optional(),
         /** Only to a host advertising BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY: an older one refuses it. */
         deliveries: BotDeliveriesSchema.optional(),
+        /** Only to a host advertising BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY, as is the next. */
+        goalRollup: GoalRollupModeSchema.optional(),
+        goalUrgentDirect: z.boolean().optional(),
         slackMirror: z.boolean().optional(),
         allowDiscussionConsult: z.boolean().optional()
       })

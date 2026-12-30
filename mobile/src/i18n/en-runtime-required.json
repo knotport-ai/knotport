@@ -516,6 +516,10 @@
   },
   "chat": {
     "botCards": {
+      "goals": {
+        "from_one": "{{proposals}} from {{count}} bot",
+        "from_other": "{{proposals}} from {{count}} bots"
+      },
       "memory": {
         "added": "Added",
         "indexChanged": "MEMORY.md changed",

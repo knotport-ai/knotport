@@ -1,6 +1,7 @@
 // One background run of a goal: recorded before it starts, held to a time limit awake, and stopped
 // at it. Triage and prep share it, on whichever agent the bot runs.
 import type { Bot } from '../../../shared/bot-types'
+import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { botTurns, runtimeBotAutomationSessions } from '../bot-automation-sessions'
@@ -71,6 +72,28 @@ export function closeAbandonedGoalRuns(runtime: KnotportRuntimeService, now: num
       )
     }
   }
+}
+
+/** A run that only reads and answers, in a conversation of its own. */
+export function runGoalReading(
+  runtime: KnotportRuntimeService,
+  bot: Bot,
+  run: { sessionId: string; title: string; text: string },
+  limitMs: number
+): Promise<GoalRunEnd> {
+  return runGoalSession(runtime, bot, {
+    sessionId: run.sessionId,
+    limitMs,
+    start: (gates) =>
+      runtimeBotAutomationSessions(runtime, {
+        refuseDuringShutdown: true,
+        explicitAgent: true
+      }).startConversation(bot, {
+        ...run,
+        actsFor: { actsFor: [...OWNER_ACTS_FOR] },
+        ...gates
+      })
+  })
 }
 
 export async function runGoalSession(

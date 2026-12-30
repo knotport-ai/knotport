@@ -9,6 +9,7 @@ import {
 import { GOAL_CADENCE_DEFAULTS } from '../../../shared/bots/bot-goal-cadence'
 import { GOAL_LIMITS, GOAL_TIMES, type Goal, type GoalPatch } from '../../../shared/bots/bot-goals'
 import type { BotLookState } from '../bot-look-around-state'
+import type { GoalCarriedSuggestion } from './goal-store'
 import type { GoalStoreRemote } from './goal-store-ops'
 
 export const DEFAULT_GOAL_TITLE = 'Look around'
@@ -42,6 +43,15 @@ export function suggestionAsProposal(suggestion: {
   const withLink = link ? `${why} ${link}` : why
   return { title, ask, why: withLink.length <= GOAL_LIMITS.why ? withLink : why }
 }
+
+/** What its owner can still start or dismiss in Up next. */
+export const openSuggestions = (look: BotLookState, since = 0): GoalCarriedSuggestion[] =>
+  look.suggestions
+    .filter((entry) => entry.status === 'open' && entry.createdAt > since)
+    .map((entry) => ({
+      said: suggestionAsProposal(entry),
+      suggestion: { id: entry.id, ...(entry.link ? { link: entry.link } : {}) }
+    }))
 
 export async function syncDefaultGoal(
   store: Pick<GoalStoreRemote, 'defaultGoal' | 'updateGoal' | 'migrateDefaultGoal'>,
@@ -85,11 +95,7 @@ export async function syncDefaultGoal(
       status
     },
     {
-      open: look.suggestions
-        .filter(
-          (entry) => entry.status === 'open' && entry.createdAt > now - GOAL_TIMES.queuedProposal
-        )
-        .map(suggestionAsProposal),
+      open: openSuggestions(look, now - GOAL_TIMES.queuedProposal),
       dismissed: look.dismissals
         .filter((entry) => entry.at > now - GOAL_TIMES.notNow)
         .map(({ title, at }) => ({ title, at }))

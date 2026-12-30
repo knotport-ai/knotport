@@ -4,6 +4,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { Goal, GoalDraft, GoalPatch, GoalSuggestion } from '../../../../shared/bots/bot-goals'
 import { goalConfirmBody } from '../../../../shared/bots/bot-goal-cards'
 import { writeInChat } from '../../../bots/bot-chat-status-line'
+import { settleOwedItems } from '../../../bots/goals/goal-briefed-item'
 import { githubNameOf } from '../../../bots/goals/goal-host-prep'
 import { goalScopeOf } from '../../../bots/goals/goal-scope'
 import {
@@ -54,6 +55,10 @@ async function applyPatch(
     throw new InvalidArgumentError(GOAL_REFUSALS.defaultGoal)
   }
   const { goal: saved } = accepted(await write())
+  if (saved.status === 'archived') {
+    // What it still asked ended with it; a restart here leaves the rest for the next minute.
+    await settleOwedItems(runtime)
+  }
   const { status, intent, cadence } = patch
   if (goal.kind === 'default' && (status || intent !== undefined || cadence)) {
     await runtime.bots.update(bot.id, () => ({

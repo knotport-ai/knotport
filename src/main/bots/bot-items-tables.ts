@@ -208,7 +208,7 @@ export class BotItemsTables {
     if (isOpenBotItemStatus(item.status)) {
       return
     }
-    if (actor.kind === 'bot' && item.status === 'canceled' && this.canceledByOwner(item.uid)) {
+    if (actor.kind === 'bot' && item.status === 'canceled' && this.movedLastByOwner(item.uid)) {
       throw new BotItemError(
         'item_closed',
         `Your owner canceled item ${item.number}, so ask them on the item (\`knotport bot item comment ${item.number} --text '...'\`) before reopening it.`
@@ -216,7 +216,8 @@ export class BotItemsTables {
     }
   }
 
-  private canceledByOwner(uid: string): boolean {
+  /** Its status as it is now is its owner's doing. */
+  protected movedLastByOwner(uid: string): boolean {
     const row = this.db
       .prepare(
         `SELECT * FROM item_events WHERE item_uid = ? AND kind = 'status' ORDER BY id DESC LIMIT 1`

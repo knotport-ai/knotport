@@ -4639,6 +4639,61 @@
         "sampleNote": "Starts a real run",
         "send": "Send",
         "copiedReceipt": "✓ URL copied"
+      },
+      "goals": {
+        "morning": "Morning briefing",
+        "afternoon": "Afternoon briefing",
+        "urgent": "From {{bot}}, sooner than the briefing",
+        "from_one": "{{proposals}} from {{count}} bot",
+        "from_other": "{{proposals}} from {{count}} bots",
+        "more": "{{count}} more",
+        "filtered": "{{count}} filtered",
+        "waiting": "{{count}} still waiting in earlier briefings",
+        "handled": "Handled without asking ({{count}}): {{what}}",
+        "later": "In a later briefing",
+        "inChat": "Waiting in {{bot}}’s chat",
+        "reason": {
+          "routine": "Routine",
+          "moving": "Already under way",
+          "thin": "Little to go on",
+          "later": "Can wait"
+        },
+        "here": "This computer only",
+        "accept": {
+          "work": "the bot starts on it",
+          "pull": "a draft pull request for you to review",
+          "patch": "a change for you to review",
+          "reply": "a reply for you to send",
+          "local": "a local change"
+        },
+        "goAhead": "Go ahead",
+        "snoozeUntil": "Snooze until {{when}}",
+        "started": "Started",
+        "handledAlone": "Handled without asking",
+        "done": "Done",
+        "passed": "Passed",
+        "expired": "Expired",
+        "withdrawn": "No longer applies",
+        "next": "In the next digest",
+        "plan": "Confirm these answers",
+        "planAnswered": "Your answers",
+        "snoozed": "Snoozed",
+        "confirm": "Confirm",
+        "confirmLine": "Nothing changes until you confirm.",
+        "starting": "Starting…",
+        "retrying": "Could not start yet, trying again",
+        "willDo": "Will do: {{ask}}",
+        "together": "Answered together: {{title}} · {{bot}}",
+        "unread": "Could not check how these stand now.",
+        "retry": "Try again",
+        "planOver": "Not confirmed",
+        "planAlready": "Answered",
+        "planGoalEnded": "Its goal ended",
+        "planGoalPaused": "Its goal is paused",
+        "planMoved": "Changed since",
+        "planUnkept": "This plan is no longer kept. Ask {{bot}} for a new one.",
+        "planExpired": "This plan ran out, so nothing was answered. Ask {{bot}} for a new one.",
+        "planChanged": "Some of these changed, so nothing was answered. Ask {{bot}} for a new plan."
       }
     },
     "eventRow": {
@@ -7058,7 +7113,8 @@
         "until": "Snoozed until {{when}}",
         "pickTitle": "Snooze until",
         "pickDay": "Snooze until which day?",
-        "pickHour": "At what time?"
+        "pickHour": "At what time?",
+        "menu": "Snooze"
       },
       "readFailedTitle": "Couldn’t load items",
       "ask": {

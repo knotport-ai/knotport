@@ -5,6 +5,8 @@ export const dreamSessionPrefix = 'bot-dream-'
 // Both run as looks do, so every place that keeps a look out of chats keeps these out too.
 export const goalTriageSessionPrefix = `${lookAroundSessionPrefix}goal-`
 export const goalPrepSessionPrefix = `${goalTriageSessionPrefix}prep-`
+/** The Superagent arranging a briefing: it only answers, and may propose nothing itself. */
+export const goalBriefingSessionPrefix = `${goalTriageSessionPrefix}briefing-`
 
 export const isQuadrantSession = (id: string) => id.startsWith(quadrantSessionPrefix)
 

@@ -41,6 +41,21 @@ export type GoalProposalView = GoalProposal & {
   handledAlone: boolean
   /** The item that carries it, while it waits there: what snoozing it needs. */
   item?: { snoozedUntil: number | null; othersLastEventId: string }
+  /** The briefing it is in, in place of an item; its Snooze is its own then. Absent from an older host. */
+  rollupId?: string | null
+  snoozedUntil?: number | null
+  /** The one it is shown beside there, whose answer goes to it as well; null for one that stands for
+   *  itself. */
+  mergedInto?: string | null
+  /** Said yes to, and the item it is worked under is still to be made: being made now, or tried again
+   *  within the minute after it failed. Absent once that item is there. */
+  start?: 'starting' | 'failed'
+}
+
+export type GoalProposalsRead = {
+  proposals: GoalProposalView[]
+  /** Of the ids asked for, the ones this bot has no proposal for. One in neither list was not read. */
+  missing?: string[]
 }
 
 export type BotGoalDetail = {

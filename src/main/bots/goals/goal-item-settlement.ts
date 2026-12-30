@@ -8,6 +8,7 @@ import { closeProposalItem, goalResponseOfReply } from './goal-proposal-item'
 import type { GoalFeedbackActor } from './goal-feedback'
 import { settleSuggestionOfProposal } from './goal-suggestion-mirror'
 
+/** The newest ones, which hold what its owner did last however long the item is. */
 const EVENTS_READ = 200
 
 type ItemEvent = Pick<BotItemEventRecord, 'kind' | 'actor' | 'data'>
@@ -59,6 +60,10 @@ export async function settleProposalsOfItems(
     if (!item) {
       continue
     }
+    // A briefing may take the proposal while its item is read: what was read then changes nothing.
+    const itemUid = item.uid
+    const withdraw = () =>
+      runtime.goals.resolveProposal(proposal.id, 'withdrawn', Date.now(), itemUid)
     if (proposal.state === 'accepted' && item.status === 'done') {
       await runtime.goals.completeProposal(proposal.id)
       changed.add(proposal.botId)
@@ -68,20 +73,34 @@ export async function settleProposalsOfItems(
       continue
     }
     changed.add(proposal.botId)
-    const answer = answerOnItem(item, await items.events(item.uid, 0, EVENTS_READ))
+    const answer = answerOnItem(item, await items.eventsBefore(item.uid, 0, EVENTS_READ))
     if (!answer) {
       if (!isOpenBotItemStatus(item.status)) {
-        await runtime.goals.resolveProposal(proposal.id, 'withdrawn')
+        await withdraw()
       }
       continue
     }
     const { response, actor } = answer
-    const outcome = await runtime.goals.respond(proposal.botId, proposal.id, response, actor, false)
-    if (outcome.ok && !('handled' in outcome)) {
+    const outcome = await runtime.goals.respond(
+      proposal.botId,
+      proposal.id,
+      response,
+      actor,
+      false,
+      Date.now(),
+      { itemUid }
+    )
+    if (outcome.ok && 'handled' in outcome) {
+      continue
+    }
+    if (outcome.ok) {
       settleSuggestionOfProposal(runtime, proposal, response)
-      if (response === 'not_now' || response === 'less_like_this') {
-        await closeProposalItem(runtime, proposal, 'declined')
-      }
+    } else {
+      // Its goal ended, so the answer is only about the item.
+      await withdraw()
+    }
+    if (response === 'not_now' || response === 'less_like_this') {
+      await closeProposalItem(runtime, proposal, 'declined')
     }
   }
   return changed

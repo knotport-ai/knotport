@@ -8,8 +8,10 @@ import {
   fixtureCos as cos,
   stubBotPanel
 } from '@/component-fixtures/fixture-bot-panel'
+import * as catalog from '@/lib/bot-catalog'
 import * as hosts from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
+import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../../../shared/bots/chief-of-staff-policy'
 import type { BotActivity } from '../../../../../shared/bots/bot-activity-model'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 import { botItemSnoozePresets } from '../../../../../shared/bots/bot-item-snooze'
@@ -187,4 +189,47 @@ it('offers an ongoing goal only for the owner’s finished items', () => {
   expect(canMakeOngoingGoal(cos, makeTestBotItem(2))).toBe(false)
   const peoples = { ...cos, itemsPeopleScope: 'chat' }
   expect(canMakeOngoingGoal(peoples, done)).toBe(false)
+})
+
+it('says which Superagent a bot’s proposals go to, and marks none of them new here', async () => {
+  const maple = {
+    ...cos,
+    id: 'bot-maple',
+    name: 'Maple',
+    chiefOfStaff: DEFAULT_CHIEF_OF_STAFF_CONFIG
+  }
+  vi.spyOn(catalog, 'useBots').mockReturnValue([cos, maple])
+  render(panel())
+  const goals = await screen.findByRole('radio', { name: /Goals/ })
+  fireEvent.click(goals)
+  expect(await screen.findByText(/Routed to Maple$/)).toBeTruthy()
+  expect(await screen.findByText('Keep CI on main green')).toBeTruthy()
+  fireEvent.click(screen.getByRole('radio', { name: 'Items' }))
+  expect(goals.textContent).toBe('Goals')
+})
+
+it('snoozes a proposal in a briefing without an item to snooze', async () => {
+  const call = vi.spyOn(hosts, 'callBotRpc').mockResolvedValue({})
+  const { item: _item, ...briefed } = flakyProposal
+  const proposal = { ...briefed, itemUid: null, rollupId: 'ru-1', snoozedUntil: null }
+  const card = (snoozedUntil: number | null): React.JSX.Element => (
+    <BotProposalCard
+      bot={cos}
+      proposal={{ ...proposal, snoozedUntil }}
+      autonomy="prep"
+      now={goalsNow}
+    />
+  )
+  const { rerender } = render(card(null))
+  fireEvent.click(screen.getByRole('button', { name: 'Snooze' }))
+  await waitFor(() =>
+    expect(call).toHaveBeenCalledWith(cos, 'bots.proposals.snooze', {
+      botId: cos.id,
+      proposalId: flakyProposal.id,
+      until: expect.any(Number)
+    })
+  )
+  rerender(card(goalsNow + 3_600_000))
+  expect(screen.getByText(/^Snoozed until/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Snooze' })).toBeNull()
 })

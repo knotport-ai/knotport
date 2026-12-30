@@ -64,7 +64,7 @@ it('carries a Look around over once, with what was open and dismissed', async ()
         urgency: 'digest',
         evidence: []
       },
-      { look: true },
+      { suggestion: { id: 'su-docs' } },
       WEDNESDAY
     )
   ).toEqual({ ok: false, refusal: GOAL_PROPOSAL_REFUSALS.declined })

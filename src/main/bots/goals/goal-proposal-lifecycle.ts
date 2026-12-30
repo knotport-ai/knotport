@@ -4,11 +4,11 @@ import { randomUUID } from 'node:crypto'
 import type SyncDatabase from '../../sqlite/sync-database'
 import { redactSecretLike } from '../../../shared/crash-reporting/crash-report-redaction'
 import { GOAL_TIMES, type BlastRadius } from '../../../shared/bots/bot-goals'
-import { proposalOf, type StoredGoalProposal } from './goal-proposal-row'
+import { proposalOf, type GoalStartAnswer, type StoredGoalProposal } from './goal-proposal-row'
 
 const PREPARED_TEXT_CHARS = 8000
 export const OPEN_PROPOSALS = "('candidate','queued','presented')"
-export const SELECT_PROPOSALS = `SELECT p.*, g.bot_id,
+export const SELECT_PROPOSALS = `SELECT p.*, g.bot_id, g.status AS goal_status,
     (SELECT COUNT(*) FROM goal_proposal_evidence e WHERE e.proposal_id = p.id) AS evidence_count
   FROM goal_proposals p JOIN goals g ON g.id = p.goal_id`
 
@@ -67,6 +67,18 @@ export class GoalProposalLifecycle {
       .flatMap(proposalOf)
   }
 
+  /** Which of these items are, or were, a proposal's own. */
+  itemsOfProposals(itemUids: readonly string[]): string[] {
+    return this.db
+      .prepare(
+        `SELECT value AS uid FROM json_each(?) WHERE EXISTS
+             (SELECT 1 FROM goal_proposals WHERE item_uid = value)
+           OR EXISTS (SELECT 1 FROM goal_proposals WHERE retired_item_uid = value)`
+      )
+      .all(JSON.stringify(itemUids))
+      .map((row) => String(row.uid))
+  }
+
   /** Ended ones whose worktree still stands. */
   withStaleWorktree(): StoredGoalProposal[] {
     return this.db
@@ -82,20 +94,39 @@ export class GoalProposalLifecycle {
   unfinished(botId: string): StoredGoalProposal[] {
     return this.db
       .prepare(
-        `${SELECT_PROPOSALS} WHERE g.bot_id = ? AND p.state IN ('candidate','queued')
-           AND p.digest_id IS NOT NULL AND p.presented_at IS NULL ORDER BY p.rank DESC, p.id`
+        `${SELECT_PROPOSALS} WHERE g.bot_id = ? AND g.status <> 'archived'
+           AND p.state IN ('candidate','queued') AND p.digest_id IS NOT NULL AND p.presented_at IS NULL
+         ORDER BY p.rank DESC, p.id`
       )
       .all(botId)
       .flatMap(proposalOf)
   }
 
-  presented(id: string, now: number): void {
+  /** False when it ended before its item was there, so that item asks for nothing any more. */
+  presented(id: string, now: number): boolean {
+    return (
+      this.db
+        .prepare(
+          `UPDATE goal_proposals SET state = 'presented', presented_at = ?
+            WHERE id = ? AND state IN ('candidate','queued')`
+        )
+        .run(now, id).changes > 0
+    )
+  }
+
+  /** Ends what goals that ended still had open: of one goal, or of all of them. The item that asked
+   *  for one is owed its close. A draft being made keeps its row until its run is over. */
+  endWithGoals(now: number, goalId: string | null = null): void {
     this.db
       .prepare(
-        `UPDATE goal_proposals SET state = 'presented', presented_at = ?
-          WHERE id = ? AND state IN ('candidate','queued')`
+        `UPDATE goal_proposals SET state = 'withdrawn', resolved_at = ?, merged_into = NULL,
+           retire_owed = CASE WHEN item_uid IS NULL THEN retire_owed ELSE 1 END,
+           retired_item_uid = COALESCE(item_uid, retired_item_uid), item_uid = NULL
+          WHERE state IN ${OPEN_PROPOSALS}
+            AND (state = 'presented' OR COALESCE(prep_state, '') <> 'running')
+            AND goal_id IN (SELECT id FROM goals WHERE status = 'archived' AND id = COALESCE(?, id))`
       )
-      .run(now, id)
+      .run(now, goalId)
   }
 
   /** Ends an open proposal once. False when another client, or its item, already did. */
@@ -107,10 +138,60 @@ export class GoalProposalLifecycle {
     return (
       this.db
         .prepare(
-          `UPDATE goal_proposals SET state = ?, resolved_at = ? WHERE id = ? AND state IN ${OPEN_PROPOSALS}`
+          `UPDATE goal_proposals SET state = ?, resolved_at = ?,
+             merged_into = CASE WHEN ? = 'withdrawn' THEN NULL ELSE merged_into END
+            WHERE id = ? AND state IN ${OPEN_PROPOSALS}`
         )
-        .run(to, now, id).changes > 0
+        .run(to, now, to, id).changes > 0
     )
+  }
+
+  /** Open proposals of the same briefing that say the same as this one, and that an answer to it ends. */
+  twins({ id, rollupId, mergedInto }: StoredGoalProposal): StoredGoalProposal[] {
+    return rollupId === null
+      ? []
+      : this.db
+          .prepare(
+            `${SELECT_PROPOSALS} WHERE p.rollup_id = ? AND p.state = 'presented' AND p.id <> ?
+               AND g.status <> 'archived' AND COALESCE(p.merged_into, p.id) = ? ORDER BY p.id`
+          )
+          .all(rollupId, id, mergedInto ?? id)
+          .flatMap(proposalOf)
+  }
+
+  /** Whether an item that asked before a briefing did may still hold an answer nobody read yet: one of
+   *  this proposal's, of one an answer to it `covers`, or of any that briefing shows as the same thing.
+   *  An answer now could start the same thing twice. */
+  isMoving(
+    { id, rollupId, mergedInto }: StoredGoalProposal,
+    covers: readonly string[] = []
+  ): boolean {
+    return (
+      this.db
+        .prepare(
+          `SELECT 1 AS found FROM goal_proposals WHERE retire_owed = 1
+             AND (id IN (SELECT value FROM json_each(?))
+               OR (rollup_id = ? AND COALESCE(merged_into, id) = ?)) LIMIT 1`
+        )
+        .get(JSON.stringify([id, ...covers]), rollupId, mergedInto ?? id) !== undefined
+    )
+  }
+
+  /** Ends one because the same thing was taken up from another bot. */
+  coveredBy(id: string, taken: string, now: number): void {
+    if (this.resolve(id, 'withdrawn', now)) {
+      this.db.prepare('UPDATE goal_proposals SET merged_into = ? WHERE id = ?').run(taken, id)
+    }
+  }
+
+  /** Reserves the item a yes starts, for a proposal no item carried, and keeps that yes with it. */
+  oweItem(id: string, answer: GoalStartAnswer): void {
+    this.db
+      .prepare(
+        `UPDATE goal_proposals SET item_uid = ?, start_owed = 1, start_answer = ?
+          WHERE id = ? AND item_uid IS NULL`
+      )
+      .run(randomUUID(), JSON.stringify(answer), id)
   }
 
   /** An accepted proposal whose item closed as done. */
@@ -130,10 +211,23 @@ export class GoalProposalLifecycle {
     return Number(row?.count ?? 0)
   }
 
+  /** Brings back what was put off until now. It has waited for its owner only since, however long the
+   *  computer slept past that time. */
+  private wake(now: number): void {
+    this.db
+      .prepare(
+        `UPDATE goal_proposals SET presented_at = ? WHERE state = 'presented'
+           AND snoozed_until <= ? AND presented_at < snoozed_until`
+      )
+      .run(now, now)
+  }
+
   /** Ends proposals nobody took up in time, and turns stale urgent ones into digest ones. Returns
    *  the ended ones, whose items and worktrees the caller lets go. */
   expire(now: number): StoredGoalProposal[] {
     return this.transaction(() => {
+      this.endWithGoals(now)
+      this.wake(now)
       this.db
         .prepare(
           `UPDATE goal_proposals SET state = 'queued', urgency = 'digest', expires_at = NULL
@@ -144,9 +238,9 @@ export class GoalProposalLifecycle {
         .prepare(
           `${SELECT_PROPOSALS} WHERE (p.state = 'queued' AND p.digest_id IS NULL AND p.created_at < ?
                AND COALESCE(p.prep_state, '') <> 'running')
-             OR (p.state = 'presented' AND p.presented_at < ?)`
+             OR (p.state = 'presented' AND p.presented_at < ? AND COALESCE(p.snoozed_until, 0) <= ?)`
         )
-        .all(now - GOAL_TIMES.queuedProposal, now - GOAL_TIMES.presentedProposal)
+        .all(now - GOAL_TIMES.queuedProposal, now - GOAL_TIMES.presentedProposal, now)
         .flatMap(proposalOf)
       ended.forEach((proposal) => this.resolve(proposal.id, 'expired', now))
       return ended

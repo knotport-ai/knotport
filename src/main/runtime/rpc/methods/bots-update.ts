@@ -65,6 +65,10 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       'Only the owner can change whether deliveries need their acceptance.'
     )
   }
+  if (u.goalRollup !== undefined || u.goalUrgentDirect !== undefined) {
+    // Nor may one choose where its owner hears of what it proposes.
+    ownerOrOwnPhoneOnly(context, 'Only the owner can change where a bot’s proposals go.')
+  }
   if (
     u.permissionMode !== undefined &&
     context.callerScope &&

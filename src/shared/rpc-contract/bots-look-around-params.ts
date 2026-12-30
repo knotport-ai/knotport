@@ -57,6 +57,7 @@ export const BotLookAroundSet = lazyZodSchema(() =>
 )
 
 export type BotSuggestParams = z.infer<typeof BotSuggest>
+export type BotSuggestionActParams = z.infer<typeof BotSuggestionAct>
 export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
 
 /** `knotport bot connectors --offer`: the bot asks Knotport to show its owner a Connect card in this chat. */

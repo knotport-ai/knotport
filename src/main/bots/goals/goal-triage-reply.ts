@@ -45,7 +45,7 @@ export type GoalReplyProposal = z.infer<typeof Proposal>
 export type GoalReplySuggestion = z.infer<typeof Suggestion>
 
 /** The reply's JSON object: the whole reply, its fenced block, or the span between its braces. */
-function replyObject(reply: string): Record<string, unknown> | null {
+export function replyObject(reply: string): Record<string, unknown> | null {
   if (reply.length > MAX_REPLY || isQuietBotResult(reply)) {
     return null
   }

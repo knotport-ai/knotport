@@ -1375,6 +1375,61 @@
         "sampleNote": "Gerçek bir çalıştırma başlatır",
         "send": "Gönder",
         "copiedReceipt": "✓ URL kopyalandı"
+      },
+      "goals": {
+        "morning": "Sabah özeti",
+        "afternoon": "Öğleden sonra özeti",
+        "urgent": "{{bot}} botundan, özetten önce",
+        "from_one": "{{count}} bottan {{proposals}} öneri",
+        "from_other": "{{count}} bottan {{proposals}} öneri",
+        "more": "{{count}} tane daha",
+        "filtered": "{{count}} öneri elendi",
+        "waiting": "Önceki özetlerde bekleyen: {{count}}",
+        "handled": "Sorulmadan halledildi ({{count}}): {{what}}",
+        "later": "Sonraki bir özette",
+        "inChat": "{{bot}} sohbetinde bekliyor",
+        "reason": {
+          "routine": "Rutin",
+          "moving": "Zaten sürüyor",
+          "thin": "Yetersiz dayanak",
+          "later": "Bekleyebilir"
+        },
+        "here": "Yalnızca bu bilgisayar",
+        "accept": {
+          "work": "bot üzerinde çalışmaya başlar",
+          "pull": "incelemeniz için taslak bir pull request",
+          "patch": "incelemeniz için bir değişiklik",
+          "reply": "göndermeniz için bir yanıt",
+          "local": "yerel bir değişiklik"
+        },
+        "goAhead": "Başla",
+        "snoozeUntil": "Şu zamana kadar ertele: {{when}}",
+        "started": "Başladı",
+        "handledAlone": "Sorulmadan halledildi",
+        "done": "Tamamlandı",
+        "passed": "Geçildi",
+        "expired": "Süresi doldu",
+        "withdrawn": "Artık geçerli değil",
+        "next": "Sonraki özette",
+        "plan": "Bu yanıtları onaylayın",
+        "planAnswered": "Yanıtlarınız",
+        "snoozed": "Ertelendi",
+        "confirm": "Onayla",
+        "confirmLine": "Onaylayana kadar hiçbir şey değişmez.",
+        "starting": "Başlatılıyor…",
+        "retrying": "Henüz başlatılamadı, yeniden deneniyor",
+        "willDo": "Yapacağı: {{ask}}",
+        "together": "Aynı yanıt şunun için de geçerli: {{title}} · {{bot}}",
+        "unread": "Şu anki durumları denetlenemedi.",
+        "retry": "Yeniden dene",
+        "planOver": "Onaylanmadı",
+        "planAlready": "Yanıtlandı",
+        "planGoalEnded": "Hedefi sona erdi",
+        "planGoalPaused": "Hedefi duraklatıldı",
+        "planMoved": "Sonradan değişti",
+        "planUnkept": "Bu plan artık saklanmıyor. {{bot}} botundan yenisini isteyin.",
+        "planExpired": "Bu planın süresi doldu, bu yüzden hiçbir şey yanıtlanmadı. {{bot}} botundan yenisini isteyin.",
+        "planChanged": "Bunlardan bazıları değişti, bu yüzden hiçbir şey yanıtlanmadı. {{bot}} botundan yeni bir plan isteyin."
       }
     },
     "eventRow": {
@@ -7721,7 +7776,8 @@
         "until": "Şu zamana kadar ertelendi: {{when}}",
         "pickTitle": "Şu zamana kadar ertele",
         "pickDay": "Hangi güne kadar ertelensin?",
-        "pickHour": "Saat kaçta?"
+        "pickHour": "Saat kaçta?",
+        "menu": "Ertele"
       },
       "readFailedTitle": "Öğeler yüklenemedi",
       "ask": {

@@ -2,7 +2,7 @@
 // bot's memory, which later triage runs read for that goal alone.
 import type { Bot } from '../../../shared/bot-types'
 import type { MemoryEntry } from '../../../shared/bot-memory/ledger'
-import { GOAL_TIMES } from '../../../shared/bots/bot-goals'
+import { GOAL_TIMES, type GoalFeedbackKind } from '../../../shared/bots/bot-goals'
 import { inlineUntrusted } from '../../../shared/quoted-text-fence'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { botHomeFolder } from '../bot-home'
@@ -14,7 +14,8 @@ const TITLES = 5
 
 export const goalMemoryScope = (goalId: string): string => `${SCOPE}${goalId}`
 
-/** One preference per goal and kind of answer. A single "not now" is about timing, so it takes two. */
+/** One preference per goal and kind of answer. A single "not now", or putting one off once, is about
+ *  timing, so either takes two. */
 export function goalPreferenceTexts(
   feedback: readonly Pick<GoalFeedbackRecord, 'goalId' | 'kind' | 'title'>[]
 ): { goalId: string; text: string }[] {
@@ -41,24 +42,30 @@ export function goalPreferenceTexts(
         return titles.length > 1
           ? [{ goalId, text: `The owner keeps passing on proposals like: ${about}` }]
           : []
+      case 'snooze':
+        return titles.length > 1
+          ? [{ goalId, text: `The owner often puts off until later proposals like: ${about}` }]
+          : []
       default:
         return []
     }
   })
 }
 
-/** A lone recent "not now" stays owed: another one for the same goal gives it a meaning. */
+const ABOUT_TIMING: ReadonlySet<string> = new Set<GoalFeedbackKind>(['not_now', 'snooze'])
+
+/** A lone recent "not now" or snooze stays owed: another one for the same goal gives it a meaning. */
 export function settledFeedbackIds(
   feedback: readonly Pick<GoalFeedbackRecord, 'id' | 'goalId' | 'kind' | 'at'>[],
   now: number
 ): number[] {
-  const passes = feedback.filter(({ kind }) => kind === 'not_now')
   return feedback
     .filter(
       (entry) =>
-        entry.kind !== 'not_now' ||
+        !ABOUT_TIMING.has(entry.kind) ||
         now - entry.at > GOAL_TIMES.notNow ||
-        passes.filter(({ goalId }) => goalId === entry.goalId).length > 1
+        feedback.filter(({ goalId, kind }) => goalId === entry.goalId && kind === entry.kind)
+          .length > 1
     )
     .map(({ id }) => id)
 }

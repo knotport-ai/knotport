@@ -6,16 +6,23 @@ import { ensureIncrementalAutoVacuum } from '../../sqlite/incremental-auto-vacuu
 import type { Goal, GoalPatch } from '../../../shared/bots/bot-goals'
 import type { GoalFeedbackActor } from './goal-feedback'
 import type { GoalRefusal } from './goal-findings'
-import { goalProposalKey, type GoalProposalInput } from './goal-proposals'
+import { goalProposalKey, type GoalProposalInput, type GoalProposalSource } from './goal-proposals'
 import type { StoredGoalProposal } from './goal-proposal-row'
+import { OPEN_PROPOSALS } from './goal-proposal-lifecycle'
+import { GoalPlanStore } from './goal-plan-store'
 import { GoalRuns } from './goal-runs'
 import { migrateGoals } from './goal-store-schema'
 import type { GoalCreateInput, GoalOutcome } from './goal-store-types'
 import { GoalSuggestions, type GoalSuggestionInput } from './goal-suggestions'
-import { GoalWorkStore } from './goal-work-store'
 import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
 
-export class GoalStore extends GoalWorkStore {
+/** A Look around suggestion that is still open, as its proposal says it. */
+export type GoalCarriedSuggestion = {
+  said: Pick<GoalProposalInput, 'title' | 'why' | 'ask'>
+  suggestion: NonNullable<GoalProposalSource['suggestion']>
+}
+
+export class GoalStore extends GoalPlanStore {
   private readonly suggestions: GoalSuggestions
   private readonly runs: GoalRuns
 
@@ -123,7 +130,7 @@ export class GoalStore extends GoalWorkStore {
   migrateDefaultGoal(
     input: GoalCreateInput & { status: Goal['status'] },
     carried: {
-      open: readonly Pick<GoalProposalInput, 'title' | 'why' | 'ask'>[]
+      open: readonly GoalCarriedSuggestion[]
       dismissed: readonly { title: string; at: number }[]
     },
     now = Date.now()
@@ -154,18 +161,18 @@ export class GoalStore extends GoalWorkStore {
           entry.at
         )
       }
-      for (const suggestion of carried.open) {
+      for (const { said, suggestion } of carried.open) {
         this.proposals.draft(
           goal,
           {
-            ...suggestion,
+            ...said,
             goalId: goal.id,
             actionKind: 'suggest',
             urgency: 'digest',
             evidence: []
           },
           now,
-          { look: true }
+          { suggestion }
         )
       }
       if (input.status !== goal.status) {
@@ -175,18 +182,30 @@ export class GoalStore extends GoalWorkStore {
     })
   }
 
-  /** The open proposal a Look around suggestion of this title became. */
-  proposalOfSuggestion(botId: string, title: string): StoredGoalProposal | null {
+  /** Names each suggestion on the proposal an older Knotport made of it, which did not say which it
+   *  was: one with no evidence, as only a look's has none, that says the very same word for word. */
+  adoptSuggestions(botId: string, open: readonly GoalCarriedSuggestion[]): void {
     const goal = this.defaultGoal(botId)
     if (!goal) {
-      return null
+      return
     }
-    const key = goalProposalKey(goal.id, { clusterId: null, title }, 'suggest')
-    return (
-      this.proposals
-        .list(botId, { goalId: goal.id, states: ['candidate', 'queued', 'presented'], limit: 500 })
-        .find((proposal) => proposal.proposalKey === key) ?? null
-    )
+    this.transaction(() => {
+      for (const { said, suggestion } of open) {
+        this.db
+          .prepare(
+            `UPDATE goal_proposals SET suggestion_id = ?
+              WHERE goal_id = ? AND suggestion_id IS NULL AND action_kind = 'suggest'
+                AND state IN ${OPEN_PROPOSALS} AND title = ? AND why = ? AND ask = ?
+                AND id NOT IN (SELECT proposal_id FROM goal_proposal_evidence)`
+          )
+          .run(suggestion.id, goal.id, said.title, said.why, said.ask)
+      }
+    })
+  }
+
+  /** The open proposal that mirrors this very Look around suggestion, whatever others are called. */
+  proposalOfSuggestion(botId: string, suggestionId: string): StoredGoalProposal | null {
+    return this.proposals.ofSuggestion(botId, suggestionId)
   }
 
   // Runs and digests
@@ -220,6 +239,10 @@ export class GoalStore extends GoalWorkStore {
     return this.runs.unsentDigests(botId)
   }
 
+  botsWithUnsentDigests(): string[] {
+    return this.runs.botsWithUnsentDigests()
+  }
+
   digestBegun(botId: string, slot: string): boolean {
     return this.runs.digestBegun(botId, slot)
   }
@@ -242,7 +265,10 @@ export class GoalStore extends GoalWorkStore {
         'goal_feedback',
         'goal_suggestions',
         'goal_digests',
-        'goal_triage_runs'
+        'goal_triage_runs',
+        'goal_rollups',
+        'goal_rollup_triages',
+        'goal_plans'
       ]) {
         this.db.prepare(`DELETE FROM ${table} WHERE bot_id = ?`).run(botId)
       }

@@ -60,6 +60,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotDiscussionSignoffGroup } from './BotDiscussionSignoffGroup'
+import { BotGoalsSettingsGroup } from './BotGoalsSettingsGroup'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotSettingsOpenAiDotRow } from './BotOpenAiDotsSettingsPage'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
@@ -373,6 +374,7 @@ export function BotSettingsRoot({
       <BotProjectBindingGroup bot={bot} update={update} />
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
+      <BotGoalsSettingsGroup bot={bot} update={update} />
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
       <AccessGroup bot={bot} open={open} />
       <BotDiscussionSignoffGroup bot={bot} />

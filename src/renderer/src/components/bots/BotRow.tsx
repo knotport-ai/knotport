@@ -6,11 +6,11 @@ import { Crown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { SIDEBAR_ROW_PICTURE_CLASS_NAME } from '@/components/sidebar/sidebar-row-picture'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { updateBot } from '@/lib/bot-catalog'
+import { openBotHomeTab, updateBot } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import { useSharedBotPendingOpen } from '@/lib/shared-bot-pending-open'
 import { useAppStore } from '@/store'
-import { useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
+import { useBotBriefed, useBotUpNextUnseen } from '@/lib/bot-up-next-unseen'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   isBotPinnedAtTop,
@@ -88,7 +88,9 @@ export function BotRow({
   const details = useBotRowDetails(bot, home)
   const { workspaceId, status, hostLabel, down, offline, description, line, limit, now } = details
   const isUnread = home.isUnread && !offline
-  const upNextNew = useBotUpNextUnseen(bot)
+  const suggestions = useBotUpNextUnseen(bot)
+  const briefed = useBotBriefed(bot)
+  const hasUpNext = suggestions + briefed > 0
   const age = offline ? null : botRowLineAge(line, now, intlLocale)
   const shareLine = useBotShareLine(bot)
   const pendingOpen = useSharedBotPendingOpen()
@@ -226,7 +228,7 @@ export function BotRow({
         age={attentionLabel ? null : age}
         line={
           // Time by the name, Up next count under it; both end where the fold strip starts.
-          shownLine || limit || description || upNextNew > 0 || hostPill || offline ? (
+          shownLine || limit || description || hasUpNext || hostPill || offline ? (
             <BotRowLineView
               line={shownLine}
               limit={limit}
@@ -237,11 +239,18 @@ export function BotRow({
               down={down}
               leading={hostPill}
               trailing={
-                upNextNew > 0 && !offline ? (
+                hasUpNext && !offline ? (
                   <BotUpNextCount
-                    count={upNextNew}
+                    suggestions={suggestions}
+                    briefed={briefed}
                     onReveal={() => {
-                      if (openBotFromSidebar(bot, onOpen)) {
+                      if (!openBotFromSidebar(bot, onOpen)) {
+                        return
+                      }
+                      if (briefed > 0) {
+                        // Its briefings are in Home, whatever tab its page was left on.
+                        void openBotHomeTab(bot)
+                      } else {
                         revealBotUpNext(bot.id)
                       }
                     }}

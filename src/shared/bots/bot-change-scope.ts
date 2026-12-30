@@ -89,6 +89,9 @@ export const BOT_WORK_KINDS: readonly BotChangeKind[] = [
 /** A bot's chats tree: its work, and the items and group rooms its activity lines read. */
 export const BOT_CHAT_TREE_KINDS: readonly BotChangeKind[] = [...BOT_WORK_KINDS, 'items', 'groups']
 
+/** A bot's goals and what they propose, which its Up next goes with. */
+export const BOT_GOAL_KINDS: readonly BotChangeKind[] = ['lookAround', 'bot']
+
 /** Every view of one bot: its work, and its tools and sign-ins. */
 export const BOT_VIEW_KINDS: readonly BotChangeKind[] = [...BOT_WORK_KINDS, 'settings']
 

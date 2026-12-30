@@ -186,23 +186,3 @@ export function createBotHostPerBotRead<T, Answer>(args: {
     read
   }
 }
-
-export type BotHostUnseenCounts = {
-  /** The bot's count; 0 when none, or from a host without the method. */
-  useCount: (bot: BotRef | null) => number
-  read: (hostId: ExecutionHostId) => Promise<void>
-}
-
-/** `method` answers `{ unseen: Record<botId, number> }` for every bot on its host. */
-export function createBotHostUnseenCounts(
-  method: string,
-  kinds: readonly BotChangeKind[]
-): BotHostUnseenCounts {
-  const counts = createBotHostPerBotRead<number, { unseen: Record<string, number> }>({
-    method,
-    kinds,
-    pick: (answer) => answer.unseen,
-    same: (a, b) => a === b
-  })
-  return { useCount: (bot) => counts.useValue(bot) ?? 0, read: counts.read }
-}

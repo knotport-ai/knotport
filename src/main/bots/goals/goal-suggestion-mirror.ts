@@ -1,6 +1,6 @@
 // A Look around suggestion and the default goal's proposal for it are one thing shown twice: ending
-// either ends the other.
-import { suggestionTitleKey } from '../../../shared/bots/bot-look-around'
+// either ends the other. The proposal names its suggestion by id, so one that only reads the same is
+// left alone.
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { resolve } from '../bot-look-around-state'
@@ -17,7 +17,7 @@ const quietly = (work: Promise<unknown>): void =>
 export function mirrorSuggestion(
   runtime: KnotportRuntimeService,
   botId: string,
-  suggestion: { title: string; why: string; ask: string; link?: string }
+  suggestion: { id: string; title: string; why: string; ask: string; link?: string }
 ): void {
   quietly(
     (async () => {
@@ -32,7 +32,12 @@ export function mirrorSuggestion(
             urgency: 'digest',
             evidence: []
           },
-          { look: true }
+          {
+            suggestion: {
+              id: suggestion.id,
+              ...(suggestion.link ? { link: suggestion.link } : {})
+            }
+          }
         )
       }
     })()
@@ -43,12 +48,12 @@ export function mirrorSuggestion(
 export function settleProposalOfSuggestion(
   runtime: KnotportRuntimeService,
   botId: string,
-  title: string,
+  suggestionId: string,
   to: 'accepted' | 'declined'
 ): void {
   quietly(
     (async () => {
-      const proposal = await runtime.goals.proposalOfSuggestion(botId, title)
+      const proposal = await runtime.goals.proposalOfSuggestion(botId, suggestionId)
       if (!proposal || !(await runtime.goals.resolveProposal(proposal.id, to))) {
         return
       }
@@ -61,24 +66,15 @@ export function settleProposalOfSuggestion(
 /** The owner answered the proposal: its suggestion leaves Up next the same way. */
 export function settleSuggestionOfProposal(
   runtime: KnotportRuntimeService,
-  proposal: Pick<StoredGoalProposal, 'botId' | 'title'>,
+  { botId, suggestionId }: Pick<StoredGoalProposal, 'botId' | 'suggestionId'>,
   response: GoalProposalResponse
 ): void {
-  const key = suggestionTitleKey(proposal.title)
-  runtime.lookAround.update(proposal.botId, (state) => {
-    const open = state.suggestions.find(
-      (entry) => entry.status === 'open' && suggestionTitleKey(entry.title) === key
-    )
-    return {
-      state: open
-        ? resolve(
-            state,
-            open.id,
-            response === 'accept' || response === 'auto_draft_next' ? 'started' : 'dismissed',
-            Date.now()
-          ).state
-        : state,
-      result: null
-    }
-  })
+  if (suggestionId === null) {
+    return
+  }
+  const to = response === 'accept' || response === 'auto_draft_next' ? 'started' : 'dismissed'
+  runtime.lookAround.update(botId, (state) => ({
+    state: resolve(state, suggestionId, to, Date.now()).state,
+    result: null
+  }))
 }

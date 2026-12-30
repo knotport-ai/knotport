@@ -21,6 +21,8 @@ import { MobileBotRequestCard, MobileSentSessionRequest } from './MobileBotReque
 import { MobileBotToolAddedCard } from './MobileBotToolAddedCard'
 import { MobileBotWebhookCard } from './MobileBotWebhookCard'
 import { MobileComposioSetupCard } from './MobileComposioSetupCard'
+import { MobileGoalPlanCard } from './MobileGoalPlanCard'
+import { MobileGoalRollupCard } from './MobileGoalRollupCard'
 import { MobileGoogleSetupCard } from './MobileGoogleSetupCard'
 
 export type MobileBotCardContext = {
@@ -81,6 +83,9 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
   goalSuggested: () => null,
   goalDigest: () => null,
   goalUrgent: () => null,
+  // One in a briefing has no item, so its answers are here.
+  goalRollup: (card, { fontScale }) => <MobileGoalRollupCard card={card} fontScale={fontScale} />,
+  goalPlan: (card, { fontScale }) => <MobileGoalPlanCard card={card} fontScale={fontScale} />,
   toolAdded: (added, { timestamp, fontScale }) => (
     <MobileBotToolAddedCard added={added} timestamp={timestamp} fontScale={fontScale} />
   ),

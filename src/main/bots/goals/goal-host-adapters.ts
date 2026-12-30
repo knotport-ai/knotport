@@ -59,12 +59,7 @@ export function goalHostAdapters(runtime: KnotportRuntimeService): GoalProbeAdap
             await runtime.botItems.existingStore()
           )?.list({ botId, statuses: [...BOT_ITEM_STATUSES], actsForAccounts: null, limit })
         )?.items ?? [],
-      proposalItems: async (botId) =>
-        new Set(
-          (await runtime.goals.listProposals(botId, { limit: 500 })).flatMap(
-            ({ itemUid }) => itemUid ?? []
-          )
-        )
+      ofProposals: async (uids) => new Set(await runtime.goals.itemsOfProposals(uids))
     })
   }
 }

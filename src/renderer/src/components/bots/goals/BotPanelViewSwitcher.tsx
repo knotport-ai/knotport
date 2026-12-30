@@ -8,6 +8,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGoalsSummary } from '../../../../../shared/bots/bot-goal-views'
 import type { BotPanelView } from '../use-bot-panel-memory'
 import { useUnseenProposal } from './use-bot-goals'
+import { useGoalRollupRoute } from './use-goal-rollup-target'
 
 export function BotPanelViewSwitcher({
   bot,
@@ -23,7 +24,9 @@ export function BotPanelViewSwitcher({
   const t = useTranslate()
   const suggestions = useBotUpNextUnseen(bot)
   const unseenProposal = useUnseenProposal(bot.id, summary)
-  const unseen = view !== 'goals' && (suggestions > 0 || unseenProposal)
+  // One a briefing shows is new there, not here.
+  const briefed = Boolean(useGoalRollupRoute(bot)?.target)
+  const unseen = view !== 'goals' && (suggestions > 0 || (unseenProposal && !briefed))
   return (
     <div className="mx-2 mt-1 h-8.75 border-b border-foreground/[0.085]">
       <ToggleGroup

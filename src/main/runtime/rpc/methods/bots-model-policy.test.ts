@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
 import { BotModelPolicyStore } from '../../../bots/bot-model-policy-store'
 import { makeTestBot } from '../../../bots/bot.test-fixture'
@@ -212,4 +212,34 @@ it('lets only the owner lift the acceptance their bot’s deliveries need', asyn
       updateBot({ botId: bot.id, updates: { deliveries: 'close' } }, context)
     ).rejects.toThrow('Only the owner can change whether deliveries need their acceptance.')
   }
+})
+
+it('lets only the owner, or their phone, choose where a bot’s proposals go', async () => {
+  const update = vi.fn(async () => bot)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the update reads only the bot list.
+  const runtime = { bots: { list: () => [bot], update } } as unknown as RpcContext['runtime']
+  const choices = [{ goalRollup: 'direct' as const }, { goalUrgentDirect: true }]
+  for (const updates of choices) {
+    for (const context of [
+      contextOf(runtime, AGENT_SESSION),
+      contextOf(runtime, 'local-cli'),
+      contextOf(runtime, PHONE_AGENT, { kind: 'mobile' }),
+      contextOf(runtime, 'desktop', TEAMMATE)
+    ]) {
+      await expect(updateBot({ botId: bot.id, updates }, context)).rejects.toThrow(
+        'Only the owner can change where a bot’s proposals go.'
+      )
+    }
+  }
+  expect(update).not.toHaveBeenCalled()
+  for (const context of [
+    contextOf(runtime, 'desktop', { kind: 'owner' }),
+    contextOf(runtime, PHONE, { kind: 'mobile' })
+  ]) {
+    await updateBot({ botId: bot.id, updates: choices[0]! }, context)
+  }
+  expect(update.mock.calls).toEqual([
+    [bot.id, { goalRollup: 'direct' }],
+    [bot.id, { goalRollup: 'direct' }]
+  ])
 })

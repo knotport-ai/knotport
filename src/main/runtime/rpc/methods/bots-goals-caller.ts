@@ -1,6 +1,7 @@
 // Who may read and change a bot's goals: its owner in Knotport or on their phone, and the bot itself
 // from its owner's chats. What it watches is the owner's, so a chat with other people sees none of it.
 import type { Bot } from '../../../../shared/bot-types'
+import { goalBriefingSessionPrefix } from '../../../../shared/bots/bot-internal-session'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
 import { isPeopleBotSession } from '../../../bots/bot-group-runtime'
 import { botOfCaller } from '../../../bots/bot-of-caller'
@@ -57,7 +58,8 @@ export function goalWriter(
   if (!caller) {
     throw new InvalidArgumentError(BOT_CHAT_ONLY)
   }
-  if (chatOnly && caller.run) {
+  // A run arranging a briefing reads what other bots proposed; writing here would propose it again.
+  if (caller.run && (chatOnly || caller.sessionId.startsWith(goalBriefingSessionPrefix))) {
     throw new InvalidArgumentError(RUN_ONLY_READS)
   }
   return caller

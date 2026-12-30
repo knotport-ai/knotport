@@ -1919,6 +1919,10 @@
       "evidence_other": "Why? · {{count}} linked signals",
       "proposalCount_one": "{{count}} proposal",
       "proposalCount_other": "{{count}} proposals",
+      "rollup": {
+        "from_one": "{{proposals}} from {{count}} bot",
+        "from_other": "{{proposals}} from {{count}} bots"
+      },
       "waitingCount_one": "{{count}} proposal waiting",
       "waitingCount_other": "{{count}} proposals waiting"
     },
@@ -2029,6 +2033,10 @@
     "notices": {
       "accessAsked": "{{person}} asked to use {{bot}}",
       "askedYou": "{{bot}} asked you",
+      "briefingAfternoon": "Afternoon briefing",
+      "briefingMore": "{{title}}, and {{count}} more",
+      "briefingMorning": "Morning briefing",
+      "briefingUrgent": "{{bot}} found something urgent",
       "couldNotFinish": "{{bot}} couldn't finish",
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
@@ -2043,6 +2051,8 @@
       "activeFilters_other": "Bot options ({{count}} filters active)"
     },
     "palette": {
+      "briefed_one": "{{count}} proposal to decide",
+      "briefed_other": "{{count}} proposals to decide",
       "scopedStatus_one": "Showing only bots. {{count}} result found.",
       "scopedStatus_other": "Showing only bots. {{count}} results found.",
       "sidebarSearchUnifiedLabel": "Search people, groups, bots, repositories, and tabs",
@@ -2568,6 +2578,8 @@
       "groupArchived_other": "Moved {{name}} and {{count}} chats to History › Archived."
     },
     "upNext": {
+      "briefed_one": "{{count}} proposal to decide · click to see",
+      "briefed_other": "{{count}} proposals to decide · click to see",
       "newSuggestions": "{{count}} new suggestions · click to see",
       "newSuggestions_one": "{{count}} new suggestion · click to see",
       "newSuggestions_other": "{{count}} new suggestions · click to see"

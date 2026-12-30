@@ -11,6 +11,7 @@ import type {
   ChiefOfStaffOverview,
   ChiefOfStaffSessionDigest
 } from '../../shared/bots/chief-of-staff-types'
+import { REPEATED_FLAG_SEPARATOR } from '../arguments/args'
 import { AGENT_CONVERSATION_HANDLERS } from '../agents/agent-conversations'
 import { botItemStatusFromCli } from '../bots/bot-item-cli-status'
 import { BOT_ITEM_HANDLERS } from '../bots/bot-items'
@@ -476,6 +477,60 @@ describe('CLI convergence: knotport cos read views vs SSOT primitives', () => {
     expect(cosWorker.dispatchId).toBe(orchWorker.dispatchId)
     expect(cosWorker.worktreeId).toBe(orchWorker.workspace)
     expect(inboxOut.parsed.result.messages[0]!.from).toBe(cosWorker.dispatchId)
+  })
+})
+
+describe('knotport cos proposals', () => {
+  const plan = { planId: 'pl-1', actions: [], snoozeUntil: 0 }
+
+  it('reads what waits, as the briefing cards hold it', async () => {
+    const proposals = [{ id: 'gp-1', botName: 'Docs', title: 'Update the setup guide' }]
+    const { parsed, calls } = await captureCliJson(
+      COS_HANDLERS['cos proposals']!,
+      new Map([['cos-bot', 'Maple']]),
+      { 'cos.proposals': { proposals, total: 1 } }
+    )
+    expect(parsed.result).toEqual({ proposals, total: 1 })
+    expect(calls).toEqual([
+      { method: 'cos.proposals', params: expect.objectContaining({ botId: 'Maple' }) }
+    ])
+  })
+
+  it('asks for a card, by id, and never answers a proposal itself', async () => {
+    const { calls } = await captureCliJson(
+      COS_HANDLERS['cos proposals plan']!,
+      new Map([
+        ['accept', ['gp-1', 'gp-2,gp-3'].join(REPEATED_FLAG_SEPARATOR)],
+        ['not-now', 'gp-4'],
+        ['snooze', 'gp-5'],
+        ['until', '2026-08-03T09:00:00Z']
+      ]),
+      { 'cos.proposals.plan': plan }
+    )
+    expect(calls).toEqual([
+      {
+        method: 'cos.proposals.plan',
+        params: expect.objectContaining({
+          accept: ['gp-1', 'gp-2', 'gp-3'],
+          notNow: ['gp-4'],
+          snooze: ['gp-5'],
+          snoozeUntil: Date.parse('2026-08-03T09:00:00Z')
+        })
+      }
+    ])
+  })
+
+  it('refuses a time it cannot read before calling anything', async () => {
+    await expect(
+      captureCliJson(
+        COS_HANDLERS['cos proposals plan']!,
+        new Map([
+          ['snooze', 'gp-5'],
+          ['until', 'soon']
+        ]),
+        {}
+      )
+    ).rejects.toThrow('--until takes an ISO date and time')
   })
 })
 

@@ -36,8 +36,9 @@ const { edges } = vi.hoisted(() => ({
     ends: new Map<string, unknown>(),
     limits: new Map<string, unknown>(),
     reply: (_run: unknown): unknown => '',
-    /** Cards Knotport wrote in chats. */
-    cards: new Array<{ sessionId: string | undefined; body: Record<string, unknown> }>()
+    /** Cards Knotport wrote in chats, and whether a chat takes one now. */
+    cards: new Array<{ sessionId: string | undefined; body: Record<string, unknown> }>(),
+    chatsTake: true
   }
 }))
 
@@ -54,6 +55,7 @@ export function resetJourneyEdges(): void {
   edges.ends.clear()
   edges.limits.clear()
   edges.cards.length = 0
+  edges.chatsTake = true
   edges.reply = () => 'NO_REPLY'
 }
 
@@ -241,7 +243,10 @@ vi.mock('../bot-chat-status-line', async (original) => ({
     edges.cards.push({ sessionId, body })
   },
   writeOnceInChat: async (sessionId: string | undefined, body: Record<string, unknown>) => {
-    edges.cards.push({ sessionId, body })
+    if (edges.chatsTake) {
+      edges.cards.push({ sessionId, body })
+    }
+    return edges.chatsTake
   }
 }))
 

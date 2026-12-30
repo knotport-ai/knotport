@@ -11,6 +11,8 @@ import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
 import { NativeChatGoalConfirmCard } from './NativeChatGoalConfirmCard'
 import { NativeChatGoalDigestCard, NativeChatGoalUrgentCard } from './NativeChatGoalDigestCard'
 import { NativeChatGoalSuggestedCard } from './NativeChatGoalSuggestedCard'
+import { NativeChatGoalPlanCard } from './goal-rollup/NativeChatGoalPlanCard'
+import { NativeChatGoalRollupCard } from './goal-rollup/NativeChatGoalRollupCard'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
@@ -61,7 +63,9 @@ const DESKTOP_BOT_CARDS: {
   goalConfirm: (card, context) => <NativeChatGoalConfirmCard card={card} {...context} />,
   goalSuggested: (card, context) => <NativeChatGoalSuggestedCard card={card} {...context} />,
   goalDigest: (card, context) => <NativeChatGoalDigestCard card={card} {...context} />,
-  goalUrgent: (card, context) => <NativeChatGoalUrgentCard card={card} {...context} />
+  goalUrgent: (card, context) => <NativeChatGoalUrgentCard card={card} {...context} />,
+  goalRollup: (card, context) => <NativeChatGoalRollupCard card={card} {...context} />,
+  goalPlan: (card, context) => <NativeChatGoalPlanCard card={card} {...context} />
 }
 
 function drawCard<K extends NativeChatBlockBotCardKind>(

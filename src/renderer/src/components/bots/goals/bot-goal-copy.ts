@@ -167,16 +167,25 @@ export function goalStateLine(goal: GoalListEntry, now: number, t: Translate): s
   return parts.filter(Boolean).join(' · ')
 }
 
-/** Its work began, on a yes or by itself; one passed on, expired or withdrawn never did. */
-export function proposalStarted({ state }: Pick<GoalProposalView, 'state'>): boolean {
-  return state === 'accepted' || state === 'done'
+/** Its work began, on a yes or by itself, and has its item. One passed on, expired or withdrawn never
+ *  did; one said yes to whose item is still being made has not yet. */
+export function proposalStarted({
+  state,
+  start
+}: Pick<GoalProposalView, 'state' | 'start'>): boolean {
+  return (state === 'accepted' || state === 'done') && start === undefined
 }
 
 /** How an answered proposal ended; null while it still waits. */
 export function proposalOutcome(
-  proposal: Pick<GoalProposalView, 'state' | 'handledAlone'>,
+  proposal: Pick<GoalProposalView, 'state' | 'handledAlone' | 'start'>,
   t: Translate
 ): string | null {
+  if (proposal.start) {
+    return proposal.start === 'starting'
+      ? t('bots.goals.outcome.starting', 'Starting…')
+      : t('bots.goals.outcome.retrying', 'Could not start yet, trying again')
+  }
   switch (proposal.state) {
     case 'accepted':
       return t('bots.goals.outcome.started', 'Started')

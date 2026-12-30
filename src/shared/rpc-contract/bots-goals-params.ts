@@ -9,6 +9,7 @@ import {
   GoalDraftSchema,
   GoalPatchSchema
 } from '../bots/bot-goals'
+import { GOAL_CARD_ROWS } from '../bots/bot-goal-rollup-cards'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
@@ -142,7 +143,7 @@ export const BotProposalList = lazyZodSchema(() =>
     botId: OptionalString,
     callerSessionId: OptionalString,
     goalId: OptionalString,
-    ids: z.array(id('Missing proposal id')).max(20).optional()
+    ids: z.array(id('Missing proposal id')).max(GOAL_CARD_ROWS).optional()
   })
 )
 
@@ -169,6 +170,14 @@ export const BotProposalWithdraw = lazyZodSchema(() =>
   })
 )
 
+/** Other bots' proposals of the same thing that the owner was shown as answered with this one. The host
+ *  answers no other, so a client that shows none names none. */
+const covers = () => z.array(id('Missing proposal id')).max(GOAL_CARD_ROWS).optional()
+
+/** The briefing an answer was given in: refused once that one has the proposal no more. Unset for one
+ *  given anywhere else. */
+const answeredIn = () => id('Missing briefing id').optional()
+
 /** The owner's answer to a proposal, once; answering again changes nothing. */
 export const BotProposalRespond = lazyZodSchema(() =>
   z.object({
@@ -176,10 +185,44 @@ export const BotProposalRespond = lazyZodSchema(() =>
     proposalId: requiredString('Missing proposal id'),
     response: z.enum(GOAL_PROPOSAL_RESPONSES),
     /** With auto_draft_next: the owner confirmed that this goal may prepare drafts from now on. */
-    allowDrafts: z.boolean().optional()
+    allowDrafts: z.boolean().optional(),
+    covers: covers(),
+    rollupId: answeredIn()
   })
+)
+
+/** Puts a briefed proposal off, or brings it back; one an item carries is snoozed on the item. */
+export const BotProposalSnooze = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    proposalId: requiredString('Missing proposal id'),
+    until: z.number().int().positive().nullable(),
+    covers: covers(),
+    rollupId: answeredIn()
+  })
+)
+
+/** One plan the Superagent drew up, as its host keeps it. */
+export const BotProposalPlan = lazyZodSchema(() =>
+  z.object({
+    /** The Superagent that drew it up. */
+    botId: requiredString('Missing bot id'),
+    planId: requiredString('Missing plan id')
+  })
+)
+
+/** The owner's one yes to a whole plan. Strict: what it answers is the host's to know, so a client can
+ *  neither add a proposal nor change an answer. */
+export const BotProposalPlanConfirm = lazyZodSchema(() =>
+  z
+    .object({
+      botId: requiredString('Missing bot id'),
+      planId: requiredString('Missing plan id')
+    })
+    .strict()
 )
 
 export type BotGoalUpdateParams = z.infer<typeof BotGoalUpdate>
 export type BotGoalConfirmParams = z.infer<typeof BotGoalConfirm>
 export type BotProposalRespondParams = z.infer<typeof BotProposalRespond>
+export type BotProposalPlanConfirmParams = z.infer<typeof BotProposalPlanConfirm>

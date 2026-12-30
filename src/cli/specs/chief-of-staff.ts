@@ -102,5 +102,25 @@ export const CHIEF_OF_STAFF_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...COS_COMMON_FLAGS, 'advance', 'seen-key'],
     repeatableFlags: ['seen-key'],
     notes: COS_NOTES
+  },
+  {
+    path: ['cos', 'proposals'],
+    summary: 'List the goal proposals your briefings hold that your owner has not answered',
+    usage: 'knotport cos proposals [--cos-bot <name>] [--json]',
+    allowedFlags: [...COS_COMMON_FLAGS],
+    notes: [...COS_NOTES, 'Read-only. Every proposal stays with the bot that made it.']
+  },
+  {
+    path: ['cos', 'proposals', 'plan'],
+    summary: 'Show your owner a card that answers several proposals at once when they confirm it',
+    usage:
+      'knotport cos proposals plan [--accept <id>]... [--not-now <id>]... [--snooze <id>]... [--until <iso>] [--cos-bot <name>] [--json]',
+    allowedFlags: [...COS_COMMON_FLAGS, 'accept', 'not-now', 'snooze', 'until'],
+    repeatableFlags: ['accept', 'not-now', 'snooze'],
+    notes: [
+      ...COS_NOTES,
+      'Run it in the chat your owner asked in, with ids from `cos proposals`. It changes nothing: the card lists each proposal with its bot, and only your owner’s Confirm answers them.',
+      'Snoozed ones come back tomorrow at 9:00 unless --until says when. "Less like this" and letting a goal draft next time are your owner’s own to press.'
+    ]
   }
 ]

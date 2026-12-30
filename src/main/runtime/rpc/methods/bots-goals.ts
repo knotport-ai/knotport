@@ -22,6 +22,7 @@ import { defineMethod } from '../core'
 import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
 import { accepted, assertOpenDraft, change, confirm, goalOf } from './bots-goals-changes'
 import { BOT_GOAL_FINDING_METHODS } from './bots-goals-findings'
+import { BOT_GOAL_PLAN_METHODS } from './bots-goals-plans'
 import { goalView, probeView, proposalViews } from './bots-goals-views'
 
 const OPEN_STATES = ['candidate', 'queued', 'presented'] as const
@@ -229,5 +230,6 @@ export const BOT_GOAL_METHODS = [
     params: BotGoalArchive,
     handler: (params, context) => change({ ...params, patch: { status: 'archived' } }, context)
   }),
-  ...BOT_GOAL_FINDING_METHODS
+  ...BOT_GOAL_FINDING_METHODS,
+  ...BOT_GOAL_PLAN_METHODS
 ]

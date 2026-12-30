@@ -27232,7 +27232,9 @@
       "scopedStatus_other": "Yalnızca bots gösteriliyor. {{count}} sonuç bulundu.",
       "section": "Bots",
       "upNext_one": "{{count}} yeni öneri",
-      "upNext_other": "{{count}} yeni öneri"
+      "upNext_other": "{{count}} yeni öneri",
+      "briefed_one": "Karar bekleyen {{count}} öneri",
+      "briefed_other": "Karar bekleyen {{count}} öneri"
     },
     "templates": {
       "browse": "Şablonlara göz at",
@@ -28919,6 +28921,15 @@
         "tierFor": "{{name}} ile onay",
         "everyoneElse": "Diğer herkes: her seferinde sor",
         "detail": "Bu Bot’un başka birinin Bot’uyla vardığı her son taslağı siz onaylarsınız."
+      },
+      "goalRollup": {
+        "title": "Öneriler Superagent özetinde",
+        "direct": "Bu botun kendi sohbetine gelirler.",
+        "briefed": "{{bot}} bunları sabah ve öğleden sonra diğer botların önerileriyle birlikte listeler.",
+        "several": "Birden fazla Superagent açık olduğu için şimdilik bu botun kendi sohbetine gelirler.",
+        "none": "Açık bir Superagent olmadığı için şimdilik bu botun kendi sohbetine gelirler.",
+        "urgent": "Acil olanlar doğrudan bana",
+        "urgentDetail": "Açıkken acil bir öneri Superagent’ın sohbeti yerine bu botun kendi sohbetine gelir."
       }
     },
     "share": {
@@ -29093,7 +29104,9 @@
       "startFailed": "Bu öneri artık listede yok.",
       "newSuggestions_one": "{{count}} yeni öneri · Görmek için tıklayın",
       "newSuggestions_other": "{{count}} yeni öneri · Görmek için tıklayın",
-      "newSuggestions": "{{count}} yeni öneri · Görmek için tıklayın"
+      "newSuggestions": "{{count}} yeni öneri · Görmek için tıklayın",
+      "briefed_one": "Karar bekleyen {{count}} öneri · Görmek için tıklayın",
+      "briefed_other": "Karar bekleyen {{count}} öneri · Görmek için tıklayın"
     },
     "webhooks": {
       "delete": {
@@ -29557,7 +29570,11 @@
       "accessAsked": "{{person}}, {{bot}} kullanmak istedi",
       "webhookNeedsLook": "{{bot}} webhook’unun kontrol edilmesi gerekiyor",
       "webhookRefusals": "\"{{automation}}\" son 10 dakikada {{refused}} çağrıyı reddetti. Beklemiyorsanız duraklatın.",
-      "webhookHourlyCap": "\"{{automation}}\" saatte {{limit}} çalıştırma sınırına ulaştı; diğer çağrılar bekliyor. Durdurmak için duraklatın."
+      "webhookHourlyCap": "\"{{automation}}\" saatte {{limit}} çalıştırma sınırına ulaştı; diğer çağrılar bekliyor. Durdurmak için duraklatın.",
+      "briefingMorning": "Sabah özeti",
+      "briefingAfternoon": "Öğleden sonra özeti",
+      "briefingUrgent": "{{bot}} acil bir şey buldu",
+      "briefingMore": "{{title}} ve {{count}} tane daha"
     },
     "tools": {
       "pasteInvalid": "Yapıştırılan içerik geçersiz.",
@@ -30706,7 +30723,77 @@
       "link": {
         "pull": "{{repo}} PR #{{number}}",
         "run": "{{repo}} · çalıştırma #{{number}}"
-      }
+      },
+      "goAhead": "Başla",
+      "notNow": "Şimdi değil",
+      "snoozeUntil": "Şu zamana kadar ertele: {{when}}",
+      "snoozeFailed": "Ertelenemedi. Yeniden deneyin.",
+      "answerFailed": "Yanıt gönderilemedi. Yeniden deneyin.",
+      "outcome": {
+        "started": "Başladı",
+        "handled": "Sorulmadan halledildi",
+        "done": "Tamamlandı",
+        "passed": "Geçildi",
+        "expired": "Süresi doldu",
+        "withdrawn": "Artık geçerli değil",
+        "waiting": "Sonraki özette",
+        "starting": "Başlatılıyor…",
+        "retrying": "Henüz başlatılamadı, yeniden deneniyor"
+      },
+      "radius": {
+        "here": "Yalnızca bu bilgisayar",
+        "works": "bot üzerinde çalışmaya başlar",
+        "draftPr": "incelemeniz için taslak bir pull request",
+        "patch": "incelemeniz için bir değişiklik",
+        "reply": "göndermeniz için bir yanıt",
+        "local": "yerel bir değişiklik"
+      },
+      "card": {
+        "handled": "Sorulmadan halledildi ({{count}}): {{what}}"
+      },
+      "giveTo": "{{bot}} botuna ver",
+      "giveToLine": "Aynı şeyi önerdi. Henüz hiçbir şey başlamaz",
+      "routedTo": "{{bot}} botuna yönlendirilir",
+      "rollup": {
+        "morning": "Sabah özeti",
+        "afternoon": "Öğleden sonra özeti",
+        "urgent": "{{bot}} botundan, özetten önce",
+        "from_one": "{{count}} bottan {{proposals}} öneri",
+        "from_other": "{{count}} bottan {{proposals}} öneri",
+        "later": "Sonraki bir özette",
+        "inChat": "{{bot}} sohbetinde bekliyor",
+        "open": "Aç",
+        "more": "{{count}} tane daha",
+        "filtered": "{{count}} öneri elendi",
+        "waiting": "Önceki özetlerde bekleyen: {{count}}",
+        "show": "Göster",
+        "reason": {
+          "routine": "Rutin",
+          "moving": "Zaten sürüyor",
+          "thin": "Yetersiz dayanak",
+          "later": "Bekleyebilir"
+        },
+        "together": "Aynı yanıt şunun için de geçerli: {{title}} · {{bot}}",
+        "unread": "Şu anki durumları denetlenemedi.",
+        "retry": "Yeniden dene"
+      },
+      "plan": {
+        "title": "Bu yanıtları onaylayın",
+        "answered": "Yanıtlarınız",
+        "snoozed": "Ertelendi",
+        "confirm": "Onayla",
+        "line": "Onaylayana kadar hiçbir şey değişmez.",
+        "over": "Onaylanmadı",
+        "already": "Yanıtlandı",
+        "goalEnded": "Hedefi sona erdi",
+        "goalPaused": "Hedefi duraklatıldı",
+        "moved": "Sonradan değişti",
+        "unkept": "Bu plan artık saklanmıyor. {{bot}} botundan yenisini isteyin.",
+        "expired": "Bu planın süresi doldu, bu yüzden hiçbir şey yanıtlanmadı. {{bot}} botundan yenisini isteyin.",
+        "changed": "Bunlardan bazıları değişti, bu yüzden hiçbir şey yanıtlanmadı. {{bot}} botundan yeni bir plan isteyin.",
+        "failed": "Onaylanamadı. Yeniden deneyin."
+      },
+      "willDo": "Yapacağı: {{ask}}"
     }
   },
   "plugins": {

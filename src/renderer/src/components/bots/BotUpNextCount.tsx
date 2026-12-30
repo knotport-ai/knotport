@@ -6,19 +6,29 @@ import { useTranslate } from '@/i18n/use-translate'
 /** Up next's glyph: the bot row's count and the panel heading share it, so one teaches the other. */
 export const UpNextIcon = Lightbulb
 
-/** A bot row's new Up next suggestions; a click shows them. */
+/** A bot row's new Up next suggestions; a click shows them. A Superagent's counts what its briefings
+ *  ask too, and then a click shows those. */
 export function BotUpNextCount({
-  count,
+  suggestions,
+  briefed,
   onReveal
 }: {
-  count: number
+  suggestions: number
+  briefed: number
   onReveal: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = t('bots.upNext.newSuggestions', '{{count}} new suggestions · click to see', {
-    count,
-    defaultValue_one: '{{count}} new suggestion · click to see'
-  })
+  const count = suggestions + briefed
+  const label =
+    briefed > 0
+      ? t('bots.upNext.briefed', '{{count}} proposals to decide · click to see', {
+          count,
+          defaultValue_one: '{{count}} proposal to decide · click to see'
+        })
+      : t('bots.upNext.newSuggestions', '{{count}} new suggestions · click to see', {
+          count,
+          defaultValue_one: '{{count}} new suggestion · click to see'
+        })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
