@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Loader2, Monitor, Smartphone, Terminal } from 'lucide-react'
+import { Check, Monitor, Smartphone, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { Trans } from 'react-i18next'
 import type { DesktopPairingNotification } from '../../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
@@ -258,17 +258,15 @@ export function DesktopPairingNotificationCard({
           variant={attention ? 'ghost-destructive' : 'ghost-muted-destructive'}
           size="sm-notice"
           className="-ml-2 mr-auto"
-          disabled={isRevoking}
+          busy={isRevoking}
+          busyShows="spinner"
+          busyLabel={t(
+            'auto.components.mobile.DesktopPairingNotificationToast.revoking',
+            'Revoking…'
+          )}
           onClick={handleRevoke}
         >
-          {isRevoking ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              {t('auto.components.mobile.DesktopPairingNotificationToast.revoking', 'Revoking…')}
-            </>
-          ) : (
-            t('auto.components.mobile.DesktopPairingNotificationToast.revoke', 'Revoke')
-          )}
+          {t('auto.components.mobile.DesktopPairingNotificationToast.revoke', 'Revoke')}
         </Button>
         <Button
           type="button"

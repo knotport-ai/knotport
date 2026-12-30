@@ -199,14 +199,13 @@ export function AddWslHostFormPanel({
           <Button
             type="button"
             onClick={onSubmit}
-            disabled={adding || serverFilesMissing || !canAddWslDistro(selected)}
+            disabled={serverFilesMissing || !canAddWslDistro(selected)}
+            busy={adding}
+            busyLabel={t('auto.components.sidebar.AddWslHostFormPanel.adding', 'Setting up…')}
           >
-            {adding ? <LoadingSpinner className="size-4" /> : null}
-            {adding
-              ? t('auto.components.sidebar.AddWslHostFormPanel.adding', 'Setting up…')
-              : stopped
-                ? t('auto.components.sidebar.AddWslHostFormPanel.startAndAdd', 'Start and add')
-                : t('auto.components.sidebar.AddWslHostFormPanel.add', 'Add host')}
+            {stopped
+              ? t('auto.components.sidebar.AddWslHostFormPanel.startAndAdd', 'Start and add')
+              : t('auto.components.sidebar.AddWslHostFormPanel.add', 'Add host')}
           </Button>
         </div>
       </DialogFooter>

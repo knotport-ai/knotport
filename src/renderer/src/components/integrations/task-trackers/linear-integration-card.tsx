@@ -2,7 +2,7 @@ import { taskProviderErrorMessage } from '@/lib/work-items/task-provider-error-c
 import { UnsealedCredentialNotice } from '../../provider-accounts/UnsealedCredentialNotice'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AlertCircle, CheckCircle2, LoaderCircle, Unlink } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Unlink } from 'lucide-react'
 import { LinearApiKeyDialog } from '@/components/integrations/task-trackers/linear-api-key-dialog'
 import { IntegrationIconBadge } from '../presentation/IntegrationIconBadge'
 import { Button } from '@/components/ui/button'
@@ -315,21 +315,17 @@ function LinearIntegrationCardView({
                     variant="outline"
                     size="sm"
                     onClick={() => void handleTest(workspace.id)}
-                    disabled={testing || writeBlockedNote !== null}
+                    disabled={writeBlockedNote !== null}
+                    busy={testing}
+                    busyShows="spinner"
+                    busyLabel={t(
+                      'auto.components.settings.task.tracker.integration.cards.3e7c10d286',
+                      'Testing...'
+                    )}
                   >
-                    {testing ? (
-                      <>
-                        <LoaderCircle className="size-3.5 mr-1.5 animate-spin" />
-                        {t(
-                          'auto.components.settings.task.tracker.integration.cards.3e7c10d286',
-                          'Testing...'
-                        )}
-                      </>
-                    ) : (
-                      t(
-                        'auto.components.settings.task.tracker.integration.cards.c24e56c532',
-                        'Test'
-                      )
+                    {t(
+                      'auto.components.settings.task.tracker.integration.cards.c24e56c532',
+                      'Test'
                     )}
                   </Button>
                   <button

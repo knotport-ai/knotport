@@ -119,7 +119,7 @@ export function GroupMentionInviteDialog({
         }
       }}
     >
-      <DialogContent>
+      <DialogContent steadyTop>
         <DialogHeader>
           <DialogTitle>{t('bots.groups.inviteMention', 'Invite & mention')}</DialogTitle>
           <DialogDescription>

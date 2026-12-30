@@ -107,7 +107,7 @@ function LinearIssueWorkspaceIssue({
       <div
         ref={activityScrollRef}
         tabIndex={0}
-        className="@container min-h-0 flex-1 overflow-y-auto scrollbar-sleek [overflow-anchor:none]"
+        className="@container min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek [overflow-anchor:none]"
       >
         <div className="mx-auto grid w-full grid-cols-1 gap-10 px-5 py-6 @2xl:px-7 @2xl:py-10 @5xl:grid-cols-[minmax(0,1fr)_320px] @5xl:px-10 @7xl:px-12">
           <main className="min-w-0">

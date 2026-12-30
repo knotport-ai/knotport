@@ -284,7 +284,7 @@ export function EditorConflictReviewSurface({
       return liveEntry?.conflictStatus === 'unresolved' && liveEntry.conflictKind ? [liveEntry] : []
     })
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto bg-editor-surface scrollbar-sleek">
+      <div className="min-h-0 flex-1 overflow-y-auto scroll-stable bg-editor-surface scrollbar-sleek">
         {unresolvedEntries.map(renderInlineFile)}
       </div>
     )

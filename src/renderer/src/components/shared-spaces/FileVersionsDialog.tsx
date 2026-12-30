@@ -68,7 +68,7 @@ export function FileVersionsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="list">
+      <DialogContent steadyTop size="list">
         <DialogHeader>
           <DialogTitle>{file.name}</DialogTitle>
           <DialogDescription>

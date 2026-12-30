@@ -11,7 +11,6 @@ import {
 } from '../../task-page-source-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import { LoaderCircle } from 'lucide-react'
 import { TaskPageGitHubRows } from './Rows'
 import { PaginationBar } from '../../PaginationBar'
 import { TaskPageProjectsEmptyState } from '../../TaskPageProjectsEmptyState'
@@ -192,16 +191,11 @@ export function TaskPageGitHubList({
                   variant="outline"
                   size="sm"
                   onClick={() => handleRetryIssuesFetch(s.sourceKey)}
-                  disabled={githubListPending || retryingSourceKeys.has(s.sourceKey)}
+                  disabled={githubListPending}
+                  busy={retryingSourceKeys.has(s.sourceKey)}
+                  busyLabel={t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
                 >
-                  {retryingSourceKeys.has(s.sourceKey) ? (
-                    <span className="flex items-center gap-1">
-                      <LoaderCircle className="h-3 w-3 animate-spin" />
-                      {t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
-                    </span>
-                  ) : (
-                    t('auto.components.TaskPage.0bfbf62f75', 'Retry')
-                  )}
+                  {t('auto.components.TaskPage.0bfbf62f75', 'Retry')}
                 </Button>
               </div>
             )
@@ -230,16 +224,11 @@ export function TaskPageGitHubList({
               variant="outline"
               size="sm"
               onClick={() => handleRetryIssuesFetch(r.sourceKey)}
-              disabled={githubListPending || retryingSourceKeys.has(r.sourceKey)}
+              disabled={githubListPending}
+              busy={retryingSourceKeys.has(r.sourceKey)}
+              busyLabel={t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
             >
-              {retryingSourceKeys.has(r.sourceKey) ? (
-                <span className="flex items-center gap-1">
-                  <LoaderCircle className="h-3 w-3 animate-spin" />
-                  {t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
-                </span>
-              ) : (
-                t('auto.components.TaskPage.0bfbf62f75', 'Retry')
-              )}
+              {t('auto.components.TaskPage.0bfbf62f75', 'Retry')}
             </Button>
           </div>
         ))}

@@ -20,9 +20,7 @@ function renderDownloading(progress: {
       changelog={null}
       prefersReducedMotion={false}
       mediaFailed={false}
-      mediaLoaded={false}
       onMediaError={() => {}}
-      onMediaLoad={() => {}}
       onCollapse={() => {}}
       showReleaseNotes
     />

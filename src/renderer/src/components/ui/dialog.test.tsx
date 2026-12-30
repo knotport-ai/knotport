@@ -163,6 +163,7 @@ describe('DialogContent steady top', () => {
       }
     )
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height)
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
     render(
       <Dialog open>
         <DialogContent steadyTop>
@@ -176,12 +177,20 @@ describe('DialogContent steady top', () => {
       style.getPropertyValue('--dialog-opened-height'),
       style.getPropertyValue('--dialog-height')
     ]
-    expect(heights()).toEqual(['200px', '200px'])
-    height = 320
-    for (const deliver of observed) {
-      deliver()
+    const grow = (next: number): void => {
+      height = next
+      for (const deliver of observed) {
+        deliver()
+      }
     }
-    expect(heights()).toEqual(['200px', '320px'])
+    expect(heights()).toEqual(['200px', '200px'])
+    // Still opening: an answer that was at hand centres it.
+    clock.mockReturnValue(1100)
+    grow(240)
+    expect(heights()).toEqual(['240px', '240px'])
+    clock.mockReturnValue(1300)
+    grow(320)
+    expect(heights()).toEqual(['240px', '320px'])
     window.dispatchEvent(new Event('resize'))
     expect(heights()).toEqual(['320px', '320px'])
   })

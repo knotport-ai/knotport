@@ -239,12 +239,12 @@ export function ListeningReview({
         <Button
           type="button"
           size="xs"
-          disabled={sending || !target || !scope.trim()}
+          disabled={!target || !scope.trim()}
+          busy={sending}
+          busyLabel={translate('listeningCopilot.sending', 'Delegating…')}
           onClick={() => target && void delegate(review, target, inline?.row)}
         >
-          {sending
-            ? translate('listeningCopilot.sending', 'Delegating…')
-            : translate('listeningCopilot.delegate', 'Delegate')}
+          {translate('listeningCopilot.delegate', 'Delegate')}
         </Button>
         <Button
           type="button"

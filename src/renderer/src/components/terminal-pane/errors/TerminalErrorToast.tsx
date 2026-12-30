@@ -232,10 +232,17 @@ export function TerminalErrorToast({
               </Button>
             ) : null}
             {paneOwnerUnverified && onRetry ? (
-              <Button size="sm" onClick={() => void handleRetry()} disabled={retrying}>
-                {retrying
-                  ? t('auto.components.terminal.pane.TerminalErrorToast.retrying', 'Retrying…')
-                  : t('auto.components.terminal.pane.TerminalErrorToast.retry', 'Retry')}
+              <Button
+                size="sm"
+                onClick={() => void handleRetry()}
+                busy={retrying}
+                busyShows="spinner"
+                busyLabel={t(
+                  'auto.components.terminal.pane.TerminalErrorToast.retrying',
+                  'Retrying…'
+                )}
+              >
+                {t('auto.components.terminal.pane.TerminalErrorToast.retry', 'Retry')}
               </Button>
             ) : null}
             {paneOwnerUnverified && onOpenNewTerminal ? (

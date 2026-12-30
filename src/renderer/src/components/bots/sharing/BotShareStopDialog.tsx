@@ -1,6 +1,5 @@
 // Stop sharing a link whose bot isn't on this computer, confirmed: the link stops working.
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,7 +47,7 @@ export function BotShareStopDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent showCloseButton={false} className="sm:max-w-[440px]">
+      <DialogContent steadyTop showCloseButton={false} className="sm:max-w-[440px]">
         <DialogHeader>
           <DialogTitle>{t('bots.share.stopTitle', 'Stop sharing {{name}}?', { name })}</DialogTitle>
           <DialogDescription>
@@ -64,13 +63,7 @@ export function BotShareStopDialog({
           <Button type="button" variant="outline" onClick={onCancel}>
             {t('bots.share.cancel', 'Cancel')}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={stopping}
-            onClick={() => void stop()}
-          >
-            {stopping ? <Loader2 className="animate-spin" /> : null}
+          <Button type="button" variant="destructive" busy={stopping} onClick={() => void stop()}>
             {t('bots.share.stopSharing', 'Stop sharing')}
           </Button>
         </DialogFooter>

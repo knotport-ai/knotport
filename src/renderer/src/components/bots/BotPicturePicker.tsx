@@ -158,12 +158,11 @@ export function BotPicturePicker({
             type="button"
             variant="secondary"
             size="xs"
-            disabled={saving}
+            busy={saving}
+            busyLabel={t('avatars.menu.savingPicture', 'Saving…')}
             onClick={() => void save()}
           >
-            {saving
-              ? t('avatars.menu.savingPicture', 'Saving…')
-              : t('avatars.menu.usePicture', 'Use This One')}
+            {t('avatars.menu.usePicture', 'Use This One')}
           </Button>
           <Button
             type="button"

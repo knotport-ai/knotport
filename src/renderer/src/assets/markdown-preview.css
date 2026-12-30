@@ -759,9 +759,12 @@
   }
 }
 
+/* Before the icon and no taller than it: the button is held at its top right corner, so the icon stays
+   under the pointer when the label appears. */
 .code-block-copy-label {
   font-size: 11px;
-  margin-left: 3px;
+  line-height: 14px;
+  margin-right: 3px;
   font-family: var(--font-sans, sans-serif);
 }
 

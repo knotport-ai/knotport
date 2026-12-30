@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import React from 'react'
 import { ExternalLink, KanbanSquare, Map as MapIcon, Table as TableIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -95,7 +96,9 @@ function ProjectViewTab({
       )}
     >
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className={cn(active && 'font-medium')}>{view.name}</span>
+      <span className={cn('inline-flex', active && 'font-medium')}>
+        <WeightStableLabel weight={500}>{view.name}</WeightStableLabel>
+      </span>
     </button>
   )
   if (supported) {

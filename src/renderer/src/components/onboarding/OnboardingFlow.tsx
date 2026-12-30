@@ -44,10 +44,9 @@ export default function OnboardingFlow({
   const shouldShowSetUpLater = currentStep.id !== 'notifications'
   const shouldShowFooterBusy = Boolean(busyLabel)
   const footerPrimaryLabel =
-    busyLabel ??
-    (currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
+    currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
       ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
-      : t('components.onboarding.flow.actions.continue', 'Continue'))
+      : t('components.onboarding.flow.actions.continue', 'Continue')
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false)
   const [skipConfirmOpen, setSkipConfirmOpen] = useState(false)
@@ -150,7 +149,7 @@ export default function OnboardingFlow({
                   src={logo}
                   alt=""
                   aria-hidden="true"
-                  className="h-7 w-auto shrink-0 invert dark:invert-0"
+                  className="size-7 shrink-0 invert dark:invert-0"
                 />
                 <span>{t('auto.components.onboarding.OnboardingFlow.a249f81538', 'Knotport')}</span>
               </div>

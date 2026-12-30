@@ -222,15 +222,10 @@ export default function HostedReviewActions({
                         : void handleMerge(mergeMethods.defaultMethod)
                     }
                     disabled={primaryMergeDisabled}
-                  >
-                    {merging ? (
-                      <LoaderCircle className="size-3.5 animate-spin" />
-                    ) : (
-                      <GitMerge className="size-3.5" />
-                    )}
-                    <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
-                      {merging
-                        ? stackMergeScope
+                    busy={merging}
+                    busyLabel={
+                      <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
+                        {stackMergeScope
                           ? stackUsesMergeQueue
                             ? t(
                                 'auto.components.right.sidebar.HostedReviewActions.73e0e1819d',
@@ -243,11 +238,16 @@ export default function HostedReviewActions({
                           : t(
                               'auto.components.right.sidebar.HostedReviewActions.d2ca293f3d',
                               'Working...'
-                            )
-                        : mergePresentation.directMergeAvailable
-                          ? (stackMergeLabel ??
-                            getPullRequestMergeMethodLabel(mergeMethods.defaultMethod, t))
-                          : (mergePresentation.autoMergeAction?.label ?? mergePresentation.label)}
+                            )}
+                      </span>
+                    }
+                  >
+                    <GitMerge className="size-3.5" />
+                    <span className={RIGHT_SIDEBAR_PRIMARY_BUTTON_LABEL_CLASS}>
+                      {mergePresentation.directMergeAvailable
+                        ? (stackMergeLabel ??
+                          getPullRequestMergeMethodLabel(mergeMethods.defaultMethod, t))
+                        : (mergePresentation.autoMergeAction?.label ?? mergePresentation.label)}
                     </span>
                   </Button>
                 </span>

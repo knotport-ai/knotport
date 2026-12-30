@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import React from 'react'
 import { GitHubBodyImageUrlsContext } from './comment-markdown-github-image-urls'
 import {
@@ -61,10 +62,11 @@ export function DocumentMarkdownImage({
       'cursor-pointer'
     ].join(' ')
     return (
-      <img
+      <SizedImage
         key={src}
         src={src}
         alt={alt ?? ''}
+        maxHeight={384}
         className={imageClassName}
         onClick={(e) => handleMarkdownImageClick(e, src, onLinkClick)}
         onError={onError}
@@ -76,6 +78,7 @@ export function DocumentMarkdownImage({
       key={src}
       src={src}
       alt={alt}
+      maxHeight={384}
       className="max-h-96 max-w-full rounded-md object-contain outline outline-1 outline-black/10 dark:outline-white/10"
       onError={onError}
     />

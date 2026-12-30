@@ -2,7 +2,7 @@ import { bundledSkillSetupActionLabel } from './bundled-skill-setup-copy'
 import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { WslLinearAgentSkillInstallCta } from './WslLinearAgentSkillInstallCta'
 import { useCallback, useMemo } from 'react'
-import { Download, Loader2, RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { SkillUnsupportedStatusPill } from '../freshness/SkillFreshnessStatusPill'
 import { Button } from '@/components/ui/button'
@@ -144,28 +144,24 @@ function BundledLinearAgentSkillInstallCta({
                 size="xs"
                 className="w-fit"
                 onClick={() => void install([skillName], replacePaths)}
-                disabled={installing || !ready || action.kind === 'loading'}
-              >
-                {installing ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : (
-                  <Download className="size-3" />
+                disabled={!ready || action.kind === 'loading'}
+                busy={installing}
+                busyLabel={t(
+                  'auto.components.settings.AgentSkillSetupPanel.installing',
+                  'Installing...'
                 )}
-                {installing
-                  ? t('auto.components.settings.AgentSkillSetupPanel.installing', 'Installing...')
-                  : replacePaths
-                    ? t(
-                        'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
-                        'Replace with Knotport’s'
-                      )
-                    : action.kind === 'run' && action.changes
-                      ? bundledSkillSetupActionLabel(action.changes, t)
-                      : skill.installed
-                        ? t('auto.components.settings.AgentSkillSetupPanel.updateLabel', 'Update')
-                        : t(
-                            'auto.components.skills.SkillInstallDialog.39acb9e8f4',
-                            'Install skill'
-                          )}
+              >
+                <Download className="size-3" />
+                {replacePaths
+                  ? t(
+                      'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
+                      'Replace with Knotport’s'
+                    )
+                  : action.kind === 'run' && action.changes
+                    ? bundledSkillSetupActionLabel(action.changes, t)
+                    : skill.installed
+                      ? t('auto.components.settings.AgentSkillSetupPanel.updateLabel', 'Update')
+                      : t('auto.components.skills.SkillInstallDialog.39acb9e8f4', 'Install skill')}
               </Button>
             </BundledSkillReplaceHint>
           )}

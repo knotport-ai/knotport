@@ -66,7 +66,7 @@ export function BrowserPasswordEntryDialog({
 }): React.JSX.Element {
   return (
     <Dialog open={start !== null} onOpenChange={(open) => !open && onDone(false)}>
-      <DialogContent surface="security" className="sm:max-w-md">
+      <DialogContent steadyTop surface="security" className="sm:max-w-md">
         {start ? (
           <BrowserPasswordEntryForm
             key={start.mode === 'edit' ? start.entryId : 'add'}

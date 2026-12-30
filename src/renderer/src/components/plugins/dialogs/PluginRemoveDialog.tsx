@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { Loader2 } from 'lucide-react'
 import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
 import { joinSentences } from '../../../../../shared/text/sentence-joining'
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,10 +62,10 @@ export function PluginRemoveDialog({
           </Button>
           <Button
             variant="destructive"
-            disabled={busy || !plugin}
+            disabled={!plugin}
+            busy={busy}
             onClick={() => plugin && onConfirm(plugin.pluginKey)}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
             {t('auto.components.settings.PluginRemoveDialog.remove', 'Remove')}
           </Button>
         </DialogFooter>

@@ -187,12 +187,16 @@ export function ComposioAccountStep({
               )}
         </p>
         <div className="mt-5 flex justify-end">
-          <Button type="submit" size="sm" disabled={busy || !trimmed}>
-            {busy
-              ? t('bots.composio.key.checking', 'Checking…')
-              : replacing
-                ? t('bots.apps.composio.replaceKey', 'Replace key and continue')
-                : t('bots.apps.composio.addKey', 'Add key and continue')}
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!trimmed}
+            busy={busy}
+            busyLabel={t('bots.composio.key.checking', 'Checking…')}
+          >
+            {replacing
+              ? t('bots.apps.composio.replaceKey', 'Replace key and continue')
+              : t('bots.apps.composio.addKey', 'Add key and continue')}
           </Button>
         </div>
       </form>

@@ -46,7 +46,7 @@ export function RuntimeAddServerDialog({
         }
       }}
     >
-      <DialogContent scrollable onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent steadyTop onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.serverList.addTitle', 'Add server')}

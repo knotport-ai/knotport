@@ -155,7 +155,7 @@ export function AgentHandoffDialog({ batch, close, complete }: BatchDialogProps)
                     {roles.get(botRefKey(item)) || getAgentLabel(item.agent)}
                   </small>
                 </span>
-                <span className="batch-indicator">
+                <span className="batch-indicator size-4.5">
                   {bot === item && <span className="size-1.5 rounded-full bg-current" />}
                 </span>
               </button>
@@ -188,7 +188,9 @@ export function AgentHandoffDialog({ batch, close, complete }: BatchDialogProps)
                 className="batch-result"
                 onClick={() => setTracking(!tracking)}
               >
-                <span className="batch-indicator">{track && <Check className="size-3.5" />}</span>
+                <span className="batch-indicator size-4.5">
+                  {track && <Check className="size-3.5" />}
+                </span>
                 <strong>{t('batch.track', 'Track as task')}</strong>
                 {!instruction.trim() && (
                   <small>{t('batch.trackHint', 'Add an instruction to track this handoff.')}</small>

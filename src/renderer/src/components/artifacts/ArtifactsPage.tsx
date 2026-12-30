@@ -22,6 +22,7 @@ import {
 } from '@/components/ucp/ucp-rpc'
 import type { DiscoveryItem, NetworkResource } from '../../../../shared/ucp/ucp-wire'
 import type { ExternalArtifactLink } from './external-artifact-links'
+import { artifactAccountIdentity } from './useArtifactPagination'
 import { useMyPublished } from './use-my-published'
 import {
   usePublishedElsewhere,
@@ -30,7 +31,10 @@ import {
 } from './use-published-elsewhere'
 import { ShareExternalLinkDialog } from './ShareExternalLinkDialog'
 import { OwnerPendingPane, ReceivedGrantsPane } from '@/components/ucp/grants/GrantPanels'
-import { useNetworkAccountKey } from '@/components/ucp/grants/use-network-access-changes'
+import {
+  useNetworkAccountKey,
+  useNetworkSignInKey
+} from '@/components/ucp/grants/use-network-access-changes'
 import { ArtifactsMyTab } from './ArtifactsMyTab'
 import { ArtifactsDiscoverTab } from './ArtifactsDiscoverTab'
 import { usePeople } from '@/components/people/use-people'
@@ -116,6 +120,8 @@ function AccountArtifactsPage({
   })
   const [loadingDiscover, setLoadingDiscover] = useState(false)
   const [discoverRefreshSignal, setDiscoverRefreshSignal] = useState(0)
+  // The same person may sign in again without the page ever showing them signed out.
+  const discoverSignInKey = useNetworkSignInKey()
   const [sharedRefreshSignal, setSharedRefreshSignal] = useState(0)
   const [loadingShared, setLoadingShared] = useState(false)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
@@ -301,7 +307,8 @@ function AccountArtifactsPage({
           />
         ) : (
           <ArtifactsDiscoverTab
-            signedIn={signedIn}
+            key={discoverSignInKey}
+            accountIdentity={artifactAccountIdentity(authStatus)}
             refreshSignal={discoverRefreshSignal}
             onOpenShareLink={() => setShareLinkOpen(true)}
             onOpenPublish={openPublish}

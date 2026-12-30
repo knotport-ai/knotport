@@ -248,7 +248,7 @@ export function AutomationEditorDialog({
           }}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col scrollbar-sleek @max-[35rem]:overflow-y-auto @min-[35rem]:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col scrollbar-sleek @max-[35rem]:overflow-y-auto scroll-stable @min-[35rem]:flex-row">
           <AutomationEditorPromptSection
             draft={draft}
             onDraftChange={handleDraftChange}

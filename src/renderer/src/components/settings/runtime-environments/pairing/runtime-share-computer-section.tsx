@@ -127,7 +127,7 @@ export function RuntimeShareComputerSection(): React.JSX.Element {
           </DialogTrigger>
         </div>
       </div>
-      <DialogContent className="sm:max-w-xl" scrollable>
+      <DialogContent className="sm:max-w-xl" steadyTop>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.serverList.shareTitle', 'Share this computer')}

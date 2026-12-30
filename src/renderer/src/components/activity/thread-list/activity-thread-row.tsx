@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import React from 'react'
 import { Bell, ExternalLink, X } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -136,11 +137,17 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
                 }}
                 className={cn(
                   'block min-w-0 flex-1 cursor-pointer text-left text-[13px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  compactMode ? 'truncate' : 'line-clamp-2 break-words',
+                  compactMode ? 'truncate' : 'break-words',
                   thread.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'
                 )}
               >
-                {taskTitle}
+                {compactMode ? (
+                  taskTitle
+                ) : (
+                  <WeightStableLabel block lines={2}>
+                    {taskTitle}
+                  </WeightStableLabel>
+                )}
               </button>
               <EventTime
                 timestamp={thread.latestTimestamp}

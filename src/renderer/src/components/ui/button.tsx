@@ -245,6 +245,10 @@ const Button = React.forwardRef<
       busy?: boolean
       /** Shown in place of the label while busy, such as "Saving…". */
       busyLabel?: React.ReactNode
+      /** `spinner` draws only the spinner and leaves `busyLabel` to screen readers, so the button is no
+       *  wider than its own label. For a row without room for the longer words; the default for a link
+       *  inside a sentence. */
+      busyShows?: 'words' | 'spinner'
     }
 >(function Button(
   {
@@ -254,6 +258,7 @@ const Button = React.forwardRef<
     asChild = false,
     busy,
     busyLabel,
+    busyShows = size === 'inlineText' || size === 'inlineInherit' ? 'spinner' : 'words',
     disabled,
     children,
     ...props
@@ -279,6 +284,7 @@ const Button = React.forwardRef<
         <BusyButtonContent
           busy={busy}
           busyLabel={busyLabel}
+          busyShows={busyShows}
           iconOnly={size?.startsWith('icon') ?? false}
         >
           {children}

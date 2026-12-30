@@ -263,7 +263,7 @@ export default function RunTargetCombobox({
           <div
             ref={setListNode}
             role="presentation"
-            className="max-h-72 min-h-0 flex-1 overflow-y-auto p-1 scrollbar-sleek"
+            className="max-h-72 min-h-0 flex-1 overflow-y-auto scroll-stable p-1 scrollbar-sleek"
           >
             {rows.filter((row) => row.kind !== 'add-host' && row.kind !== 'manage-hosts').length ===
             0 ? (

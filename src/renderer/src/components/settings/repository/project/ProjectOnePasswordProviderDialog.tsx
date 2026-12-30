@@ -75,7 +75,7 @@ export function ProjectOnePasswordProviderDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent size="form" busy={saving}>
+      <DialogContent steadyTop size="form" busy={saving}>
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">

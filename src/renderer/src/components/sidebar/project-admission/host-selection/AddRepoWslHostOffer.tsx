@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { addOnThisComputerLabel } from '@/lib/workspace/creation/wsl-host-windows-drive-refusal-toast'
@@ -97,11 +96,14 @@ export function AddRepoWslHostOffer({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => void accept()} disabled={busy !== null}>
-          {busy === 'accept' ? <LoadingSpinner className="size-4" /> : null}
-          {busy === 'accept'
-            ? t('auto.components.sidebar.AddWslHostFormPanel.adding', 'Setting up…')
-            : t('sidebar.wslHostOffer.accept', 'Run as host')}
+        <Button
+          size="sm"
+          onClick={() => void accept()}
+          disabled={busy !== null}
+          busy={busy === 'accept'}
+          busyLabel={t('auto.components.sidebar.AddWslHostFormPanel.adding', 'Setting up…')}
+        >
+          {t('sidebar.wslHostOffer.accept', 'Run as host')}
         </Button>
         <Button size="sm" variant="secondary" onClick={decline} disabled={busy !== null}>
           {addOnThisComputerLabel(t)}

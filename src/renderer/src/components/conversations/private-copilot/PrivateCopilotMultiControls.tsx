@@ -88,13 +88,13 @@ export function PrivateCopilotMultiControls({
           type="button"
           variant="ghost-muted"
           size="xs-compact"
-          disabled={dismissingAll}
+          busy={dismissingAll}
+          busyShows="spinner"
+          busyLabel={t('privateCopilot.dismissingAll', 'Dismissing…')}
           data-private-copilot-dismiss-all=""
           onClick={onDismissAll}
         >
-          {dismissingAll
-            ? t('privateCopilot.dismissingAll', 'Dismissing…')
-            : t('privateCopilot.dismissAll', 'Dismiss all')}
+          {t('privateCopilot.dismissAll', 'Dismiss all')}
         </Button>
       </div>
     </div>

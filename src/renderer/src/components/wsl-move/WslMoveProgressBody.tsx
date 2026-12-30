@@ -116,10 +116,10 @@ export function WslMoveProgressBody({
           variant="ghost"
           disabled={!cancellable || cancel !== 'idle'}
           onClick={onCancel}
+          busy={cancel === 'requested'}
+          busyLabel={t('wslMove.progress.cancelling', 'Cancelling…')}
         >
-          {cancel === 'requested'
-            ? t('wslMove.progress.cancelling', 'Cancelling…')
-            : t('wslMove.progress.cancel', 'Cancel move')}
+          {t('wslMove.progress.cancel', 'Cancel move')}
         </Button>
       </DialogFooter>
     </>

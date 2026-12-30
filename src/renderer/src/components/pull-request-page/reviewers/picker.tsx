@@ -118,7 +118,10 @@ export function ReviewerPicker({
             }}
           />
         </div>
-        <div id={reviewerListId} className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+        <div
+          id={reviewerListId}
+          className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
+        >
           {reviewerMetadataLoading ? (
             <div className="px-3 py-2 text-[13px] text-muted-foreground">
               {t('auto.components.PullRequestPage.57750f4a8c', 'Loading...')}

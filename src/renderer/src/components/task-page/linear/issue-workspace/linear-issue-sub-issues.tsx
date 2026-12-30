@@ -246,9 +246,9 @@ export function LinearIssueSubIssues({
               <Button
                 size="sm"
                 onClick={() => void handleCreate()}
-                disabled={!title.trim() || submitting}
+                disabled={!title.trim()}
+                busy={submitting}
               >
-                {submitting ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
                 {t('auto.components.LinearIssueWorkspace.42589845bc', 'Create')}
               </Button>
             </div>

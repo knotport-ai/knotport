@@ -248,6 +248,7 @@ export function NewBotDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="form"
+        steadyTop
         // Running someone else's instructions: a plugin theme never restyles it.
         surface={fromShare ? 'security-raised' : 'raised'}
         showCloseButton

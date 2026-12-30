@@ -45,6 +45,7 @@ for (const theme of FIXTURE_THEMES) {
       ['swap', 2],
       ['weight', 3],
       ['weight-wrap', 2],
+      ['weight-lines', 2],
       ['numeric', 2],
       ['hint', 3],
       ['notice', 2],
@@ -89,8 +90,9 @@ for (const theme of FIXTURE_THEMES) {
 
   test(`a late picture lands in its frame in the ${theme} theme`, async ({ page }, info) => {
     const waiting = new Map<string, () => void>()
-    await page.route('**/stability-*.svg', async (route) => {
-      const name = new URL(route.request().url()).pathname
+    await page.route('**/stability-*.svg*', async (route) => {
+      const { pathname, search } = new URL(route.request().url())
+      const name = `${pathname}${search}`
       await new Promise<void>((resolve) => waiting.set(name, resolve))
       await route.fulfill({
         contentType: 'image/svg+xml',
@@ -98,7 +100,7 @@ for (const theme of FIXTURE_THEMES) {
       })
     })
     await openDesktop(page, `${PRIMITIVES}:media`, theme)
-    await expect.poll(() => waiting.size).toBe(3)
+    await expect.poll(() => waiting.size).toBe(4)
     const frame = (name: string) => `[data-slot="aspect-media"]:has([data-media="${name}"])`
     const sizedPictures = {
       sized: frame('sized'),
@@ -112,12 +114,19 @@ for (const theme of FIXTURE_THEMES) {
     })
     // A picture nothing knew the size of grows once, and is known by its second visit.
     waiting.get('/stability-unknown.svg')?.()
+    waiting.get('/stability-flowing.svg?visit=1')?.()
     await expect(page.locator(frame('unknown'))).toHaveCSS('height', '80px')
+    await expect(page.locator('[data-media="flowing"]')).toHaveCSS('height', '80px')
     await measure(
       info,
       `${theme} known picture returns`,
       page.locator('[data-revisit]'),
-      { unknown: frame('unknown'), below: '[data-below-unknown]' },
+      // The flowing one comes from another address this time, and is still on its way.
+      {
+        unknown: frame('unknown'),
+        flowing: '[data-media="flowing"]',
+        below: '[data-below-unknown]'
+      },
       undefined,
       { includeRecentInput: true }
     )
@@ -146,6 +155,37 @@ test('the recorder catches a wider button, a pushed line and the resize itself',
   expect(metrics.maxWidthDelta).toBeGreaterThan(50)
   expect(metrics.resizeCount).toBeGreaterThan(0)
   expect(metrics.cls).toBeGreaterThan(0)
+})
+
+test('text keeps its lines when the interface font replaces its stand-in', async ({ page }) => {
+  await openDesktop(page, `${PRIMITIVES}:primitives`)
+  const sizes = await page.evaluate(async () => {
+    const text = 'Review the workspace settings before the next release, then archive it.'
+    const measured: Record<string, { width: number; height: number }> = {}
+    for (const weight of [400, 600]) {
+      for (const family of ['Geist', 'Geist Fallback']) {
+        const faces = await document.fonts.load(`${weight} 13px "${family}"`, text)
+        if (faces.length === 0) {
+          return null
+        }
+        const line = document.createElement('span')
+        line.textContent = text
+        line.style.cssText = `position:absolute;white-space:nowrap;font:${weight} 13px/normal "${family}"`
+        document.body.append(line)
+        const { width, height } = line.getBoundingClientRect()
+        measured[`${family} ${weight}`] = { width, height }
+        line.remove()
+      }
+    }
+    return measured
+  })
+  test.skip(sizes === null, 'This machine has no local font to stand in.')
+  for (const weight of [400, 600]) {
+    const font = sizes![`Geist ${weight}`]
+    const standIn = sizes![`Geist Fallback ${weight}`]
+    expect(standIn.height, `line height at ${weight}`).toBe(font.height)
+    expect(Math.abs(standIn.width / font.width - 1), `width at ${weight}`).toBeLessThan(0.05)
+  }
 })
 
 test.describe('conditional rows', () => {

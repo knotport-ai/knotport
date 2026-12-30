@@ -1,4 +1,4 @@
-import { Loader2, RefreshCw, Share2 } from 'lucide-react'
+import { RefreshCw, Share2 } from 'lucide-react'
 import { KnotportSignInWaitNotice } from '@/components/knotport-profiles/KnotportSignInProgress'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -142,10 +142,10 @@ export function Footer({
           <Button
             type="button"
             variant="destructive"
-            disabled={phase.kind === 'stopping' || !link}
+            disabled={!link}
+            busy={phase.kind === 'stopping'}
             onClick={onStop}
           >
-            {phase.kind === 'stopping' ? <Loader2 className="animate-spin" /> : null}
             {t('bots.share.stopSharing', 'Stop sharing')}
           </Button>
         )}
@@ -216,9 +216,15 @@ export function Footer({
         </Button>
       )
       primary = (
-        <Button type="button" disabled={off} onClick={onPublish}>
-          {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-          {busy ? t('bots.share.updating', 'Updating…') : t('bots.share.updateLink', 'Update link')}
+        <Button
+          type="button"
+          disabled={off}
+          onClick={onPublish}
+          busy={busy}
+          busyLabel={t('bots.share.updating', 'Updating…')}
+        >
+          <RefreshCw />
+          {t('bots.share.updateLink', 'Update link')}
         </Button>
       )
     }
@@ -234,11 +240,15 @@ export function Footer({
         {t('bots.share.signInToPublish', 'Sign in to publish')}
       </KnotportCloudSignInButton>
     ) : (
-      <Button type="button" disabled={off || read.kind !== 'read'} onClick={onPublish}>
-        {busy ? <Loader2 className="animate-spin" /> : <Share2 />}
-        {busy
-          ? t('bots.share.publishing', 'Publishing…')
-          : t('bots.share.publishLink', 'Publish link')}
+      <Button
+        type="button"
+        disabled={off || read.kind !== 'read'}
+        onClick={onPublish}
+        busy={busy}
+        busyLabel={t('bots.share.publishing', 'Publishing…')}
+      >
+        <Share2 />
+        {t('bots.share.publishLink', 'Publish link')}
       </Button>
     )
   }

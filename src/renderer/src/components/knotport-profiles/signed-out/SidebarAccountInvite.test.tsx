@@ -108,7 +108,7 @@ describe('SidebarAccountInvite', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide account card' }))
     expect(card()).toBeNull()
-    expect(pill()?.textContent).toBe('Sign in')
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBe(pill())
 
     unmount()
     render(<SidebarAccountInvite />)

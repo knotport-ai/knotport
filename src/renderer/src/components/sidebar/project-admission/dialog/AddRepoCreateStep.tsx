@@ -245,10 +245,15 @@ export function CreateStep({
           </p>
         )}
 
-        <Button onClick={onCreate} disabled={!canSubmit} size="lg" className="w-full">
-          {isCreating
-            ? t('auto.components.sidebar.AddRepoCreateStep.85085d74d2', 'Creating…')
-            : t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create project')}
+        <Button
+          onClick={onCreate}
+          disabled={!canSubmit}
+          size="lg"
+          className="w-full"
+          busy={isCreating}
+          busyLabel={t('auto.components.sidebar.AddRepoCreateStep.85085d74d2', 'Creating…')}
+        >
+          {t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create project')}
         </Button>
       </div>
     </>

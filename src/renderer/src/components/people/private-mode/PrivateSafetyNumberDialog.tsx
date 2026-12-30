@@ -66,7 +66,7 @@ export function PrivateSafetyNumberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         surface="security"
-        scrollable
+        steadyTop
         className="max-w-md"
         data-private-safety-dialog=""
       >
@@ -200,11 +200,10 @@ export function PrivateSafetyNumberDialog({
             <Button
               type="button"
               variant={keyChanged ? 'destructive' : 'default'}
-              disabled={verifying}
+              busy={verifying}
               data-private-mark-verified=""
               onClick={() => onVerify({ acceptKeyChange: keyChanged })}
             >
-              {verifying ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
               <span>
                 {keyChanged
                   ? t(

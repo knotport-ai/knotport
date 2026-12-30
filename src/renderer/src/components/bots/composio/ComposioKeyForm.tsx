@@ -82,12 +82,16 @@ export function ComposioKeyForm({
           onChange={(event) => setKey(event.target.value)}
           className="h-7 min-w-0 flex-1 basis-48"
         />
-        <Button type="submit" size="xs" disabled={busy || !trimmed}>
-          {busy
-            ? t('bots.composio.key.checking', 'Checking…')
-            : replacing
-              ? t('bots.composio.key.replace', 'Replace key')
-              : t('bots.composio.key.add', 'Add key')}
+        <Button
+          type="submit"
+          size="xs"
+          disabled={!trimmed}
+          busy={busy}
+          busyLabel={t('bots.composio.key.checking', 'Checking…')}
+        >
+          {replacing
+            ? t('bots.composio.key.replace', 'Replace key')
+            : t('bots.composio.key.add', 'Add key')}
         </Button>
         <Button
           type="button"

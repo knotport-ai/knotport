@@ -67,8 +67,7 @@ export function WslHostStoppedNotice({
               distro
             })}
           </span>
-          <Button type="button" size={size} disabled={starting} onClick={start}>
-            {starting ? <LoadingSpinner /> : null}
+          <Button type="button" size={size} busy={starting} onClick={start}>
             {t('components.native-chat.hostOutage.start', 'Start')}
           </Button>
         </>

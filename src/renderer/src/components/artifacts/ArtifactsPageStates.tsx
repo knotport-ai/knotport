@@ -1,4 +1,4 @@
-import { ArrowRight, Files, Loader2 } from 'lucide-react'
+import { ArrowRight, Files } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -160,10 +160,9 @@ export function ArtifactsPageEmptyState({
           variant="outline"
           size="sm"
           className="mt-1"
-          disabled={loadingMore}
+          busy={loadingMore}
           onClick={onLoadMore}
         >
-          {loadingMore ? <Loader2 className="animate-spin" /> : null}
           {t('auto.components.artifacts.ArtifactCollection.loadMore', 'Load more')}
         </Button>
       ) : null}

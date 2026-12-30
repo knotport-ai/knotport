@@ -1,5 +1,5 @@
 import { memo, useMemo, useSyncExternalStore } from 'react'
-import { FolderGit2, LoaderCircle } from 'lucide-react'
+import { FolderGit2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
@@ -83,10 +83,9 @@ export const FolderWorkspaceEmptyState = memo(function FolderWorkspaceEmptyState
                   <Button
                     variant="outline"
                     size="xs"
-                    disabled={creating}
+                    busy={creating}
                     onClick={() => void createFolderRepoWorktree(folder, repo)}
                   >
-                    {creating ? <LoaderCircle className="animate-spin" /> : null}
                     {t(
                       'auto.components.rightSidebar.FolderWorkspaceEmptyState.createWorktree',
                       'Create worktree'

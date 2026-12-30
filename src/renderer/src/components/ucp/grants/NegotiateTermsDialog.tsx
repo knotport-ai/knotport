@@ -2,7 +2,7 @@
 // and total quota, how long the grant lasts and what may be kept. The price is fixed at zero. If the
 // owner's policy issues the grant at once the dialog connects it; otherwise it waits for sign-off.
 import { useEffect, useState } from 'react'
-import { Handshake, Loader2 } from 'lucide-react'
+import { Handshake } from 'lucide-react'
 import { toast } from 'sonner'
 import { CopilotBotIcon } from '@/components/icons/CopilotBotIcon'
 import { Button } from '@/components/ui/button'
@@ -166,7 +166,7 @@ export function NegotiateTermsDialog({
   const name = target.identifier ?? target.title
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="form" data-negotiate-dialog={target.resourceId}>
+      <DialogContent steadyTop size="form" data-negotiate-dialog={target.resourceId}>
         <DialogHeader>
           <DialogTitle>
             <span className="flex items-center gap-2">
@@ -214,8 +214,8 @@ export function NegotiateTermsDialog({
                   disabled={busy}
                   data-negotiate-connect-existing=""
                   onClick={() => void connect(activeGrant)}
+                  busy={phase === 'connecting'}
                 >
-                  {phase === 'connecting' ? <Loader2 className="size-3 animate-spin" /> : null}
                   {t('ucp.grants.connect', 'Connect')}
                 </Button>
               </div>
@@ -331,10 +331,8 @@ export function NegotiateTermsDialog({
               disabled={!valid || busy}
               data-negotiate-send=""
               onClick={() => void send()}
+              busy={phase === 'sending'}
             >
-              {phase === 'sending' ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              ) : null}
               {resolved?.caller_can_auto_connect
                 ? t('ucp.negotiate.connect', 'Connect')
                 : t('ucp.negotiate.send', 'Send request')}

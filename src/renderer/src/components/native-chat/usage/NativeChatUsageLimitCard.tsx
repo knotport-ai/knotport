@@ -309,13 +309,13 @@ export function NativeChatUsageLimitCard({
             className="mr-auto"
             disabled={!actionable || actions.disabled}
             onClick={actions.handOff}
+            busy={actions.preparing}
+            busyLabel={t(
+              'components.native-chat.usageLimitActions.handOffPreparing',
+              'Preparing hand off…'
+            )}
           >
-            {actions.preparing
-              ? t(
-                  'components.native-chat.usageLimitActions.handOffPreparing',
-                  'Preparing hand off…'
-                )
-              : t('components.native-chat.usageLimitActions.handOff', 'Hand off to agent')}
+            {t('components.native-chat.usageLimitActions.handOff', 'Hand off to agent')}
           </Button>
         ) : null}
         <div ref={slotRef} className="flex shrink-0 items-center gap-0.5">

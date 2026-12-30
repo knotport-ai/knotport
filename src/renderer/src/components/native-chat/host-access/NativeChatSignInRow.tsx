@@ -1,6 +1,5 @@
 import { AlertCircle, CircleCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -68,11 +67,11 @@ function SignInButton({ button }: { button: NativeChatSignInButton }): React.JSX
           type="button"
           size="composer-pill"
           variant="composer-pill"
-          disabled={button.busy}
+          busy={button.busy}
+          busyLabel={button.busyLabel}
           aria-description={button.description}
           onClick={button.onClick}
         >
-          {button.busy ? <LoadingSpinner className="size-3" /> : null}
           {button.label}
         </Button>
       </TooltipTrigger>

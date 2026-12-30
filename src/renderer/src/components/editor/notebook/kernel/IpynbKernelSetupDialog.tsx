@@ -1,5 +1,5 @@
 // @protected-copy: notebook trust and kernel setup copy.
-import { Copy, Loader2 } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -104,7 +104,7 @@ export function IpynbKernelSetupDialog({
         }
       }}
     >
-      <DialogContent className="max-w-lg sm:max-w-lg" showCloseButton={false}>
+      <DialogContent steadyTop className="max-w-lg sm:max-w-lg" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
@@ -168,17 +168,14 @@ export function IpynbKernelSetupDialog({
               type="button"
               size="sm"
               autoFocus
-              disabled={working}
+              busy={working}
               onClick={() =>
                 void (offer === 'venv'
                   ? createVirtualEnvironment(filePath, rootPath)
                   : installIpykernel(filePath))
               }
             >
-              {working ? <Loader2 className="animate-spin" /> : null}
-              {error && !working
-                ? t('auto.components.editor.IpynbViewer.tryAgain', 'Try again')
-                : copy.action}
+              {error ? t('auto.components.editor.IpynbViewer.tryAgain', 'Try again') : copy.action}
             </Button>
           </div>
         </DialogFooter>

@@ -93,7 +93,7 @@ export function CombinedSearchResults({
     <>
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
+        className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
         data-combined-search-results=""
       >
         <div

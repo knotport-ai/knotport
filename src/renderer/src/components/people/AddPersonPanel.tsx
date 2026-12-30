@@ -152,13 +152,16 @@ function AddPersonSearch({
             onChange={(event) => setNote(event.target.value)}
           />
           <div className="mt-2 flex justify-end">
-            <Button type="button" size="xs" disabled={sending} onClick={() => send(note)}>
-              {sending ? <Loader2 className="animate-spin" /> : null}
-              {sending
-                ? t('people.add.sending', 'Sending…')
-                : state.step === 'send-failed'
-                  ? t('people.add.retry', 'Try again')
-                  : t('people.add.send', 'Send request')}
+            <Button
+              type="button"
+              size="xs"
+              busy={sending}
+              busyLabel={t('people.add.sending', 'Sending…')}
+              onClick={() => send(note)}
+            >
+              {state.step === 'send-failed'
+                ? t('people.add.retry', 'Try again')
+                : t('people.add.send', 'Send request')}
             </Button>
           </div>
         </>

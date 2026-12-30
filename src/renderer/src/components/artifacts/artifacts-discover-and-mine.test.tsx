@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -7,7 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import type { DiscoveryItem, NetworkResource } from '../../../../shared/ucp/ucp-wire'
 import ArtifactsPage, { type ArtifactsPageProps } from './ArtifactsPage'
-import { DISCOVER_PAGE_SIZE } from './ArtifactsDiscoverTab'
+import { DISCOVER_PAGE_SIZE } from './discover-search-params'
 import {
   addExternalArtifactLink,
   EXTERNAL_ARTIFACT_LINKS_STORAGE_KEY
@@ -114,6 +114,32 @@ describe('Discover', () => {
       })
     )
     expect(document.querySelector('[data-discover-capability-filter]')).toBeTruthy()
+  })
+
+  it('stands rows in for the first answer only, and never says "nothing found" before it', async () => {
+    let answer: (items: DiscoveryItem[]) => void = () => {}
+    const discover = vi.fn(
+      () =>
+        new Promise<DiscoveryItem[]>((resolve) => {
+          answer = resolve
+        })
+    )
+    renderPage({ discoverResources: discover, listResources: vi.fn().mockResolvedValue([]) })
+    const waiting = { name: 'Searching Knotport Network…' }
+    expect(screen.getByRole('status', waiting)).toBeTruthy()
+    expect(document.querySelector('[data-artifacts-discover-empty]')).toBeNull()
+
+    await act(async () => answer([item(1)]))
+    expect(screen.queryByRole('status', waiting)).toBeNull()
+    expect(screen.getByText('Listing 1')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(discover).toHaveBeenCalledTimes(2)
+    // The results stay while the next answer is on its way.
+    expect(screen.getByText('Listing 1')).toBeTruthy()
+    expect(screen.queryByRole('status', waiting)).toBeNull()
+    await act(async () => answer([]))
+    expect(document.querySelector('[data-artifacts-discover-empty]')).toBeTruthy()
   })
 
   it('offers to publish or ask a Bot when nothing matches', async () => {

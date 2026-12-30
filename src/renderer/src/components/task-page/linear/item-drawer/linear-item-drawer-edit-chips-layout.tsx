@@ -197,13 +197,7 @@ export function renderLinearIssueChipsLayout(
               >
                 {t('auto.components.LinearItemDrawer.ceeb8c6153', 'Clear')}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleEstimateSubmit}
-                disabled={estimatePending}
-              >
-                {estimatePending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
+              <Button type="button" size="sm" onClick={handleEstimateSubmit} busy={estimatePending}>
                 {t('auto.components.LinearItemDrawer.b5675b0694', 'Save')}
               </Button>
             </div>

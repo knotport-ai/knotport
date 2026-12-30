@@ -155,8 +155,8 @@ export function SkillSharedLinkRow({
               autoFocus
               disabled={busy || deleting}
               onClick={() => (confirming === 'revoke' ? onRevoke() : void deletePackage())}
+              busy={busy || deleting}
             >
-              {busy || deleting ? <Loader2 className="animate-spin" /> : null}
               {confirming === 'revoke'
                 ? t('auto.components.settings.shareSkills.confirmUnshare', 'Confirm unshare')
                 : t('common.delete', 'Delete')}

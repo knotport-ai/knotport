@@ -101,11 +101,11 @@ export function AutomationRecentRunsRail({
                       className={cn(
                         'flex h-full w-full min-w-0 items-center gap-2 px-3 text-left text-sm transition-colors [--list-table-gutter:0.75rem] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50',
                         LIST_TABLE_ROW_HIGHLIGHT_CLASS,
-                        current && 'font-medium before:bg-accent'
+                        current && 'before:bg-accent'
                       )}
                     >
                       <AutomationRunStatusDot status={run.status} />
-                      <span className="min-w-0 flex-1 truncate">
+                      <span className={cn('min-w-0 flex-1 truncate', current && 'font-medium')}>
                         {formatAutomationRunLabel(run, t, intlLocale)}
                         {showStatus ? (
                           <span

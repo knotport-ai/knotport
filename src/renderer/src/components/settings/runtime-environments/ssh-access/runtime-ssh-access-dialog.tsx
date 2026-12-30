@@ -30,7 +30,7 @@ export function RuntimeSshAccessDialog({
   const t = useTranslate()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent steadyTop>
         <DialogHeader>
           <DialogTitle>
             {t(

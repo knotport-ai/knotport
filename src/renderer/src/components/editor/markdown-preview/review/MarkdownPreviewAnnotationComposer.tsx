@@ -145,11 +145,15 @@ export function MarkdownPreviewAnnotationComposer({
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={submitting}>
           {t('auto.components.editor.MarkdownPreview.e4683f70c4', 'Cancel')}
         </Button>
-        <Button size="sm" onClick={() => void submit()} disabled={submitting || !trimmed}>
-          {submitting
-            ? t('auto.components.editor.MarkdownPreview.d652c87c91', 'Saving…')
-            : t('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
-          {!submitting && <CornerDownLeft className="ml-1 size-3 opacity-70" />}
+        <Button
+          size="sm"
+          onClick={() => void submit()}
+          disabled={!trimmed}
+          busy={submitting}
+          busyLabel={t('auto.components.editor.MarkdownPreview.d652c87c91', 'Saving…')}
+        >
+          {t('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
+          <CornerDownLeft className="ml-1 size-3 opacity-70" />
         </Button>
       </div>
     </div>

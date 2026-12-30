@@ -297,8 +297,7 @@ export function PluginUpdateReviewToast({
             {t('auto.components.settings.PluginUpdateReviewToast.details', 'Details')}
           </Button>
           {quick ? (
-            <Button size="sm" disabled={busy} onClick={() => void update()}>
-              {busy ? <Loader2 className="animate-spin" /> : null}
+            <Button size="sm" busy={busy} onClick={() => void update()}>
               {notices.length === 1
                 ? t(
                     'auto.components.settings.PluginUpdateReviewToast.approveOne',

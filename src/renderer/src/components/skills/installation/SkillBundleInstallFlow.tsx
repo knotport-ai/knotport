@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download, Loader2 } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -329,18 +329,16 @@ export function SkillBundleInstallFlow(props: {
         {!result || retryIds.size ? (
           <Button
             type="button"
-            disabled={
-              busy || (!result && (!selectedSkillIds.size || (scope === 'workspace' && !workspace)))
-            }
+            disabled={!result && (!selectedSkillIds.size || (scope === 'workspace' && !workspace))}
+            busy={busy}
+            busyLabel={t('auto.components.skills.SkillBundleInstallFlow.01c5a13e03', 'Installing…')}
             onClick={() => void (result ? install(retryIds, false) : install())}
             className="w-40"
           >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-            {busy
-              ? t('auto.components.skills.SkillBundleInstallFlow.01c5a13e03', 'Installing…')
-              : result
-                ? retrySkillsActionLabel(retryIds.size, t)
-                : installSkillsActionLabel(selectedSkillIds.size, t)}
+            <Download className="size-4" />
+            {result
+              ? retrySkillsActionLabel(retryIds.size, t)
+              : installSkillsActionLabel(selectedSkillIds.size, t)}
           </Button>
         ) : null}
       </DialogFooter>

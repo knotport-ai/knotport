@@ -353,7 +353,7 @@ function Shelf({
   return (
     <div
       data-group-shared-panel={conversationId ?? ''}
-      className="compact-type-scale flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-2 text-settings-body scrollbar-sleek"
+      className="compact-type-scale flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-stable px-2 py-2 text-settings-body scrollbar-sleek"
     >
       {children}
     </div>

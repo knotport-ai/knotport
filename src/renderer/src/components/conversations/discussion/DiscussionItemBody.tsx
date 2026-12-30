@@ -155,7 +155,7 @@ export function DiscussionItemBody({
     >
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* What needs the viewer is at the top, so the pane opens there and never follows the end. */}
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
+        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable [overflow-anchor:none]">
           <div className="sticky top-0 z-10 bg-[var(--bot-item-surface,var(--sidebar))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-[var(--bot-item-surface,var(--sidebar))] after:to-transparent">
             <div className={cn('flex flex-col gap-1 pt-0.5 pb-2.5', BOT_ITEM_GUTTER)}>
               <h2

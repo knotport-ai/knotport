@@ -81,12 +81,12 @@ export function CommentReplyForm({
         </Button>
         <Button
           size="sm"
-          disabled={!canSubmitReply || submitting || uploading}
+          disabled={!canSubmitReply || uploading}
+          busy={submitting}
+          busyLabel={t('auto.components.GitHubItemDialog.5752c25aff', 'Posting…')}
           onClick={() => void submit()}
         >
-          {submitting
-            ? t('auto.components.GitHubItemDialog.5752c25aff', 'Posting…')
-            : t('auto.components.GitHubItemDialog.f64dd90102', 'Reply')}
+          {t('auto.components.GitHubItemDialog.f64dd90102', 'Reply')}
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { BusyButtonContent } from '@/components/ui/BusyButtonLabel'
 import React from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -43,12 +44,14 @@ export function CommitActionMenu({
               onClick={() => onPrimaryAction()}
               className="w-full rounded-r-none px-3 text-[11px]"
             >
-              {showSpinner ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : PrimaryIcon ? (
-                <PrimaryIcon className="size-3.5" aria-hidden="true" />
-              ) : null}
-              <span className="truncate">{primaryAction.label}</span>
+              <BusyButtonContent
+                busy={showSpinner}
+                busyLabel={<span className="truncate">{primaryAction.label}</span>}
+                iconOnly={false}
+              >
+                {PrimaryIcon ? <PrimaryIcon className="size-3.5" aria-hidden="true" /> : null}
+                <span className="truncate">{primaryAction.label}</span>
+              </BusyButtonContent>
             </Button>
           </span>
         </PrimaryActionTooltip>

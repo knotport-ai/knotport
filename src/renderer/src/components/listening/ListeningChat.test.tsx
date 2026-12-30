@@ -374,7 +374,7 @@ it.each([false, true])(
     expect(page.getByRole('textbox')).toHaveProperty('value', 'Proposed task')
     const scope = page.getByRole('textbox')
     fireEvent.change(scope, { target: { value: '  ' } })
-    expect(page.getByText('Delegate')).toHaveProperty('disabled', true)
+    expect(page.getByRole('button', { name: 'Delegate' })).toHaveProperty('disabled', true)
     fireEvent.change(scope, { target: { value: 'Compare worker permissions' } })
     const picker = page.getByRole('combobox', { name: 'Task Bot' })
     expect(picker).toHaveProperty('value', bot.id)
@@ -398,7 +398,7 @@ it.each([false, true])(
     fireEvent.click(page.getByText('Delegate'))
     expect(page.queryByRole('combobox')).toBeNull()
     expect(page.getByText('Delegating…')).toBeTruthy()
-    expect(page.queryByText('Delegate')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Delegate' })).toBeNull()
     expect(task.add).toHaveBeenCalledTimes(2)
     expect(task.add).toHaveBeenLastCalledWith(target, 'bots.items.add', {
       callerSessionId: id,

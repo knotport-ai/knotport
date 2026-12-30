@@ -142,14 +142,17 @@ export function EmulatorPaneToolbar({
           className={cn('h-7 px-2 text-xs', loading && 'text-muted-foreground')}
           onClick={onAttach}
           disabled={
-            loading ||
             devices.length === 0 ||
             devices.find((device) => device.udid === selectedUdid)?.isAvailable === false
           }
+          busy={loading}
+          busyShows="spinner"
+          busyLabel={t(
+            'auto.components.emulator.pane.emulator.pane.toolbar.868c0f2938',
+            'Working…'
+          )}
         >
-          {loading
-            ? t('auto.components.emulator.pane.emulator.pane.toolbar.868c0f2938', 'Working…')
-            : t('auto.components.emulator.pane.emulator.pane.toolbar.81b3571a07', 'Connect')}
+          {t('auto.components.emulator.pane.emulator.pane.toolbar.81b3571a07', 'Connect')}
         </Button>
       )}
     </div>

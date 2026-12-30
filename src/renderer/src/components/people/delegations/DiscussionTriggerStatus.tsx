@@ -163,12 +163,12 @@ function PendingTrigger({
           variant="secondary-pill"
           size="composer-pill"
           data-discussion-retry=""
-          disabled={busy}
+          busy={busy}
+          busyShows="spinner"
+          busyLabel={t('people.discussion.trigger.retrying', 'Retrying…')}
           onClick={() => void retry()}
         >
-          {busy
-            ? t('people.discussion.trigger.retrying', 'Retrying…')
-            : t('people.chat.retry', 'Retry')}
+          {t('people.chat.retry', 'Retry')}
         </Button>
       ) : null}
       {canAsk && trigger.reason !== 'PEER_BOT_UNAVAILABLE' ? (

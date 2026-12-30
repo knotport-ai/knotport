@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import { useState } from 'react'
 import { FileText, Image, Mic } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -30,11 +31,15 @@ export function RecordMedia({ file }: { file: Media }) {
       {open &&
         file.dataUrl &&
         (file.kind === 'image' ? (
-          <img
-            alt={file.name}
-            className="mt-2 max-h-72 max-w-full rounded-xl object-contain"
-            src={file.dataUrl}
-          />
+          <div className="mt-2 w-fit max-w-full overflow-hidden rounded-xl">
+            <SizedImage
+              alt={file.name}
+              className="max-w-full object-contain"
+              maxHeight={288}
+              pendingHeight={96}
+              src={file.dataUrl}
+            />
+          </div>
         ) : (
           <audio aria-label={file.name} className="mt-2 max-w-full" controls src={file.dataUrl} />
         ))}

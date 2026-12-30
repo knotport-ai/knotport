@@ -306,7 +306,7 @@ export function BotSettingsView({
             'flex min-w-0 flex-col outline-none',
             host === 'page' ? 'gap-3' : 'gap-[18px]',
             host === 'panel'
-              ? 'scrollbar-sleek min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-3.5 pb-6'
+              ? 'scrollbar-sleek min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-stable px-3 pt-3.5 pb-6'
               : 'pt-4 pb-6'
           )}
         >

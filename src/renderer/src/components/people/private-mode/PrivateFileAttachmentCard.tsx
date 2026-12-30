@@ -1,3 +1,4 @@
+import { AspectMedia } from '@/components/ui/aspect-media'
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Download, FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -56,10 +57,12 @@ export function PrivateFileAttachmentCard({
     >
       {item.previewDataUrl ? (
         <div className="mb-2 overflow-hidden rounded-lg bg-surface-inner">
-          <img
+          <AspectMedia
             src={item.previewDataUrl}
             alt={item.fileName}
-            className="max-h-52 w-full object-cover"
+            ratio={16 / 10}
+            maxHeight={208}
+            fit="cover"
           />
         </div>
       ) : null}

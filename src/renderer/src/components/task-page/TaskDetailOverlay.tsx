@@ -63,7 +63,7 @@ export function TaskDetailOverlay({
       )}
       <div
         key={itemKey}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-sleek motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable scrollbar-sleek motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       >
         {children}
       </div>

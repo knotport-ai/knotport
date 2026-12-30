@@ -1,7 +1,7 @@
 // Custom domain display, inline attach form, DNS verification, and Agent delegation
 // section rendered inside UcpResourceInspectorDialog.
 import { useState } from 'react'
-import { Globe, Loader2, Plus } from 'lucide-react'
+import { Globe, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -183,8 +183,7 @@ export function InspectorCustomDomainSection({
               className="min-w-0 flex-1"
               aria-label={t('ucp.domain.fieldLabel', 'Custom domain (optional)')}
             />
-            <Button type="submit" size="xs" disabled={savingDomain || !domainInput.trim()}>
-              {savingDomain ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
+            <Button type="submit" size="xs" disabled={!domainInput.trim()} busy={savingDomain}>
               {t('ucp.domain.saveAction', 'Save')}
             </Button>
             <Button

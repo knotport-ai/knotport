@@ -2,7 +2,6 @@ import { useAgentPickerDraftScope } from '../agent/AgentLaunchSetupButton'
 import { agentsOfferedForLaunch } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import { worktreeLaunchWorkspace } from '@/lib/agent-session/launch/routing/agent-launch-route-input'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import {
   attachLaunchedHandoffTab,
@@ -292,6 +291,7 @@ export function AgentSessionContinuationDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        steadyTop
         size="form"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
@@ -409,11 +409,10 @@ export function AgentSessionContinuationDialog({
             size="sm"
             disabled={startDisabled}
             onClick={() => void handleStart()}
+            busy={showStarting}
+            busyLabel={t('components.agentSessionContinuation.starting', 'Starting…')}
           >
-            {showStarting ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            {starting
-              ? t('components.agentSessionContinuation.starting', 'Starting…')
-              : t('components.agentSessionContinuation.startSessionSentence', 'Start session')}
+            {t('components.agentSessionContinuation.startSessionSentence', 'Start session')}
           </Button>
         </DialogFooter>
       </DialogContent>

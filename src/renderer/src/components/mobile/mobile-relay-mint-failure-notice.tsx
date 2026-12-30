@@ -177,11 +177,13 @@ export function MobileRelayMintFailureNotice({
               onClick={onRetry}
               disabled={busy}
               className="w-28"
+              busy={visibleBusy}
+              busyLabel={t(
+                'auto.components.mobile.MobileRelayMintFailureNotice.retrying',
+                'Retrying…'
+              )}
             >
-              {visibleBusy ? <Loader2 className="animate-spin" /> : null}
-              {visibleBusy
-                ? t('auto.components.mobile.MobileRelayMintFailureNotice.retrying', 'Retrying…')
-                : t('auto.components.mobile.MobileRelayMintFailureNotice.retry', 'Try again')}
+              {t('auto.components.mobile.MobileRelayMintFailureNotice.retry', 'Try again')}
             </Button>
           ) : null}
           <Button

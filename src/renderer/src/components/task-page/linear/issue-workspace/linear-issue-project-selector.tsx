@@ -171,11 +171,13 @@ export function LinearIssueProjectSelector({
                       style={project.color ? { backgroundColor: project.color } : undefined}
                     />
                     <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                    {savingProjectId === project.id ? (
-                      <LoaderCircle className="size-3.5 animate-spin" />
-                    ) : issue.project?.id === project.id ? (
-                      <Check className="size-3.5" />
-                    ) : null}
+                    <span className="flex size-3.5 shrink-0">
+                      {savingProjectId === project.id ? (
+                        <LoaderCircle className="size-3.5 animate-spin" />
+                      ) : issue.project?.id === project.id ? (
+                        <Check className="size-3.5" />
+                      ) : null}
+                    </span>
                   </button>
                 ))
               ) : (

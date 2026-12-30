@@ -102,7 +102,7 @@ export function WarpThemeImportModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-w-2xl">
+      <DialogContent steadyTop className="max-w-2xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="text-sm">
             {mode === 'yaml'

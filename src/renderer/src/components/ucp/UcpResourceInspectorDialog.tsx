@@ -229,7 +229,7 @@ export function UcpResourceInspectorDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-2xl" scrollable>
+      <DialogContent className="sm:max-w-2xl" steadyTop>
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">

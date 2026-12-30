@@ -186,10 +186,14 @@ export function CloneStep({
 
         {cloneError && <p className="text-[11px] text-destructive">{cloneError}</p>}
 
-        <Button onClick={onClone} disabled={!canClone || submitDisabled} className="w-full">
-          {isCloning
-            ? t('auto.components.sidebar.AddRepoSteps.69f5b5380d', 'Cloning...')
-            : t('auto.components.sidebar.AddRepoSteps.32a7256d85', 'Clone')}
+        <Button
+          onClick={onClone}
+          disabled={!canClone || submitDisabled}
+          className="w-full"
+          busy={isCloning}
+          busyLabel={t('auto.components.sidebar.AddRepoSteps.69f5b5380d', 'Cloning...')}
+        >
+          {t('auto.components.sidebar.AddRepoSteps.32a7256d85', 'Clone')}
         </Button>
 
         {/* Place progress below the button so its appearance cannot shift the target. */}

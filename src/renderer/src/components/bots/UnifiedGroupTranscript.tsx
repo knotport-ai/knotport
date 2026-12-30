@@ -1,7 +1,6 @@
 import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native-chat-link-peek-context'
 import { useBurstMotionMessages } from '../people/burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
-import { Loader2 } from 'lucide-react'
 import { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -279,11 +278,10 @@ export function UnifiedGroupTranscript({
                   type="button"
                   variant="ghost-inset"
                   size="xs"
-                  disabled={loadingEarlier}
+                  busy={loadingEarlier}
                   data-group-chat-load-earlier=""
                   onClick={handleLoadEarlier}
                 >
-                  {loadingEarlier ? <Loader2 className="size-3.5 animate-spin" /> : null}
                   {t('people.chat.loadEarlier', 'Load earlier messages')}
                 </Button>
               </div>

@@ -9,6 +9,8 @@ import type { NativeChatHostSetup, NativeChatSignIn } from './native-chat-host-s
 
 export type NativeChatSignInButton = {
   label: string
+  /** Shown in place of the label while the sign-in runs. */
+  busyLabel?: string
   /** Where the press goes: the button's tooltip and accessible description. */
   description: string
   busy: boolean
@@ -93,9 +95,8 @@ export function nativeChatSignInNoticeView(
   return {
     signedIn: false,
     button: {
-      label: signIn.signingIn
-        ? t('components.native-chat.claudeSignIn.signingIn', 'Signing in…')
-        : t('components.native-chat.signInNotice.signIn', 'Sign in'),
+      label: t('components.native-chat.signInNotice.signIn', 'Sign in'),
+      busyLabel: t('components.native-chat.claudeSignIn.signingIn', 'Signing in…'),
       description: signInDescription(entry, signIn, t),
       busy: signIn.signingIn,
       onClick: signIn.signIn

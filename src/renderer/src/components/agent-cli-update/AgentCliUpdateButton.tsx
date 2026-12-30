@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store/index'
@@ -61,13 +60,11 @@ export function AgentCliUpdateButton({
           type="button"
           variant="outline"
           size="xs"
-          disabled={running}
+          busy={running}
+          busyLabel={t('agentCliUpdate.updating', 'Updating…')}
           onClick={() => void start()}
         >
-          {running ? <Loader2 className="animate-spin" /> : null}
-          {running
-            ? t('agentCliUpdate.updating', 'Updating…')
-            : t('agentCliUpdate.update', 'Update')}
+          {t('agentCliUpdate.update', 'Update')}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

@@ -225,7 +225,7 @@ export function TerminalQuickCommandDialog({
         </DialogHeader>
 
         {/* Why: Chromium won't wheel-scroll an overflowing fieldset, so a plain div owns the overflow. */}
-        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
+        <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable">
           <fieldset
             disabled={saving}
             className="flex min-w-0 flex-col gap-4 px-6 py-5"

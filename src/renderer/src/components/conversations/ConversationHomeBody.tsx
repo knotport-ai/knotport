@@ -293,7 +293,7 @@ export function ConversationHomeBody({
           data-conversation-home-panel={tabScopeKey}
           data-bot-items-scroller=""
           tabIndex={-1}
-          className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
+          className="@container scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto scroll-stable pl-3.5 pr-2 py-3 outline-none"
           {...gutterResize}
         >
           <ConversationHomeHeader

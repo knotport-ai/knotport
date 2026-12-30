@@ -196,11 +196,11 @@ export function GovernancePolicyControl({
           <Button
             type="button"
             size="xs"
-            disabled={saving || (automatic && !dailyValid)}
+            disabled={automatic && !dailyValid}
+            busy={saving}
             data-governance-save=""
             onClick={() => void save()}
           >
-            {saving ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
             {t('ucp.governance.save', 'Save policy')}
           </Button>
         </div>

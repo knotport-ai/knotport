@@ -1,7 +1,7 @@
 // Interactive owner-only approval/question card for Bots waiting inside People 1:1 DMs,
 // Unified Groups, Private Mode, and the Right-Sidebar Home panel.
 import { useState } from 'react'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SecuritySurface } from '@/components/ui/security-surface'
@@ -238,15 +238,11 @@ function SharedBotToolApprovalCard({
               variant="ghost"
               disabled={submitting || !replyText.trim()}
               onClick={handleQuestionReply}
+              busy={submittingId === '__text__'}
+              busyShows="spinner"
+              busyLabel={t('people.chat.botApproval.sending', 'Sending…')}
             >
-              {submittingId === '__text__' ? (
-                <>
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                  {t('people.chat.botApproval.sending', 'Sending…')}
-                </>
-              ) : (
-                t('people.chat.botApproval.reply', 'Reply')
-              )}
+              {t('people.chat.botApproval.reply', 'Reply')}
             </Button>
           </div>
         ) : null}
@@ -270,15 +266,11 @@ function SharedBotToolApprovalCard({
                   disabled={submitting}
                   data-shared-bot-approval-option={option.id}
                   onClick={() => void submit(option.id, { optionId: option.id })}
+                  busy={active}
+                  busyShows="spinner"
+                  busyLabel={busyLabel}
                 >
-                  {active ? (
-                    <>
-                      <Loader2 className="size-3 animate-spin" aria-hidden />
-                      {busyLabel}
-                    </>
-                  ) : (
-                    option.label
-                  )}
+                  {option.label}
                 </Button>
               )
             })}
@@ -292,15 +284,11 @@ function SharedBotToolApprovalCard({
               disabled={submitting}
               data-shared-bot-approval-approve=""
               onClick={() => void submit(FALLBACK_ALLOW_ID, { optionId: FALLBACK_ALLOW_ID })}
+              busy={submittingId === FALLBACK_ALLOW_ID}
+              busyShows="spinner"
+              busyLabel={t('people.chat.botApproval.approving', 'Approving…')}
             >
-              {submittingId === FALLBACK_ALLOW_ID ? (
-                <>
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                  {t('people.chat.botApproval.approving', 'Approving…')}
-                </>
-              ) : (
-                t('people.chat.botApproval.approve', 'Approve')
-              )}
+              {t('people.chat.botApproval.approve', 'Approve')}
             </Button>
             <Button
               type="button"
@@ -309,15 +297,11 @@ function SharedBotToolApprovalCard({
               disabled={submitting}
               data-shared-bot-approval-deny=""
               onClick={() => void submit(FALLBACK_DENY_ID, { optionId: FALLBACK_DENY_ID })}
+              busy={submittingId === FALLBACK_DENY_ID}
+              busyShows="spinner"
+              busyLabel={t('people.chat.botApproval.denying', 'Denying…')}
             >
-              {submittingId === FALLBACK_DENY_ID ? (
-                <>
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                  {t('people.chat.botApproval.denying', 'Denying…')}
-                </>
-              ) : (
-                t('people.chat.botApproval.deny', 'Deny')
-              )}
+              {t('people.chat.botApproval.deny', 'Deny')}
             </Button>
           </div>
         ) : null}

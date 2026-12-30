@@ -121,7 +121,7 @@ export function DropAnythingPublishPanel({
       </div>
       <div
         data-artifact-publish-body=""
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-1 pb-2 scrollbar-sleek"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scroll-stable px-5 pt-1 pb-2 scrollbar-sleek"
       >
         <ArtifactDropZone
           line={line}
@@ -246,8 +246,13 @@ export function DropAnythingPublishPanel({
         <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>
           {t('ucp.common.cancel', 'Cancel')}
         </Button>
-        <Button type="button" size="sm" disabled={!canPublish} onClick={() => void submit()}>
-          {submitting ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+        <Button
+          type="button"
+          size="sm"
+          disabled={!canPublish}
+          onClick={() => void submit()}
+          busy={submitting}
+        >
           {t('artifacts.network.publishButton', 'Publish')}
         </Button>
       </DialogFooter>

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -149,19 +149,10 @@ export function SparseCheckoutPresetDraftForm({
           <Button
             type="submit"
             disabled={!canSave}
-            aria-busy={submitting}
+            busy={submitting}
             aria-label={t('sparsePreset.save', 'Save preset')}
           >
-            <span className="relative">
-              <span className="data-[saving=true]:invisible" data-saving={submitting}>
-                {t('sparsePreset.save', 'Save preset')}
-              </span>
-              {submitting ? (
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <Loader2 className="size-4 animate-spin" />
-                </span>
-              ) : null}
-            </span>
+            {t('sparsePreset.save', 'Save preset')}
           </Button>
         </div>
       </div>

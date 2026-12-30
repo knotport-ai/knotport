@@ -108,7 +108,7 @@ export function DocumentAccessDialog({
         }
       }}
     >
-      <DialogContent size="form" busy={busy} scrollable>
+      <DialogContent size="form" busy={busy} steadyTop>
         <DialogHeader>
           <DialogTitle>{t('collaboration.documents.manageAccess', 'Doc access')}</DialogTitle>
           <DialogDescription>

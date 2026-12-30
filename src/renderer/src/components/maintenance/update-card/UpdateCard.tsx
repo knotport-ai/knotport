@@ -32,7 +32,6 @@ export function UpdateCard(): React.JSX.Element | null {
   const dismissAnimationTimerRef = useRef<number | null>(null)
   const collapseAnimationTimerRef = useRef<number | null>(null)
   const [mediaFailed, setMediaFailed] = useState(false)
-  const [mediaLoaded, setMediaLoaded] = useState(false)
   const installTarget = useAppStore((state) => state.retainedUpdateTarget)
   const [installFailure, setInstallFailure] = useState<{
     target: RetainedUpdateTarget
@@ -59,7 +58,6 @@ export function UpdateCard(): React.JSX.Element | null {
     prevVersionRef.current = status.version
     hasStartedDownload.current = false
     setMediaFailed(false)
-    setMediaLoaded(false)
   }
   const prevStateRef = useRef(status.state)
   if (status.state !== prevStateRef.current) {
@@ -260,9 +258,7 @@ export function UpdateCard(): React.JSX.Element | null {
       hasStartedDownload={hasStartedDownload.current}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
-      mediaLoaded={mediaLoaded}
       onMediaError={() => setMediaFailed(true)}
-      onMediaLoad={() => setMediaLoaded(true)}
       onUpdate={handleUpdate}
       onInstallRetry={handleInstallRetry}
       onRestartNow={

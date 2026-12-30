@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Bot, Check, Download, Layers, Loader2, Plus, Settings2 } from 'lucide-react'
+import { Bot, Check, Download, Layers, Plus, Settings2 } from 'lucide-react'
 import { KnotportSkillsIcon } from '@/components/icons/KnotportSkillsIcon'
 import { toast } from 'sonner'
 import { LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
@@ -194,21 +194,14 @@ export function BotsItemsStepPanel({
               variant="outline"
               size="sm"
               disabled={
-                installing ||
-                checkingSkills ||
-                !skillInstall.ready ||
-                installAction.kind === 'unsupported'
+                checkingSkills || !skillInstall.ready || installAction.kind === 'unsupported'
               }
+              busy={installing}
+              busyLabel={t('quickTips.botsItems.installingSkills', 'Installing skills…')}
               onClick={() => void handleInstallSkills()}
             >
-              {installing ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Download className="size-3.5" />
-              )}
-              {installing
-                ? t('quickTips.botsItems.installingSkills', 'Installing skills…')
-                : t('quickTips.botsItems.installSkills', 'Install Knotport skills')}
+              <Download className="size-3.5" />
+              {t('quickTips.botsItems.installSkills', 'Install Knotport skills')}
             </Button>
           </div>
         ) : null}

@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import React from 'react'
 import { CircleX } from 'lucide-react'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -57,11 +58,13 @@ export function WorktreeCardSlot({
               : 'text-muted-foreground/70'
       )}
     >
-      {signal.kind === 'offline'
-        ? t('sidebar.cardSlot.offline', 'offline')
-        : signal.at === null
-          ? ''
-          : formatUiShortTimeAgo(signal.at, intlLocale, now)}
+      {signal.kind === 'offline' ? (
+        t('sidebar.cardSlot.offline', 'offline')
+      ) : signal.at === null ? null : (
+        <WeightStableLabel weight={500}>
+          {formatUiShortTimeAgo(signal.at, intlLocale, now)}
+        </WeightStableLabel>
+      )}
     </span>
   )
 }

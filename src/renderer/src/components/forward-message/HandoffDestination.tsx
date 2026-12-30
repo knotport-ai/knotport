@@ -90,7 +90,7 @@ export function HandoffDestination({
                       {chat.title || t('batch.untitled', 'Untitled chat')}
                     </strong>
                     <small>{messageTime(chat.lastActiveAt)}</small>
-                    <span className="batch-indicator">
+                    <span className="batch-indicator size-4.5">
                       {selected && <span className="size-1.5 rounded-full bg-current" />}
                     </span>
                   </button>

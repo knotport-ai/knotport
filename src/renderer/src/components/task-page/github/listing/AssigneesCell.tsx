@@ -262,11 +262,13 @@ function GHAssigneesCellActive({
           )}
         >
           {triggerContent}
-          {pendingLogin ? (
-            <LoaderCircle className="size-3 shrink-0 animate-spin text-muted-foreground" />
-          ) : assignees.length > 0 ? (
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-          ) : null}
+          <span className="flex size-3 shrink-0 text-muted-foreground">
+            {pendingLogin ? (
+              <LoaderCircle className="size-3 animate-spin" />
+            ) : assignees.length > 0 ? (
+              <ChevronDown className="size-3" />
+            ) : null}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent

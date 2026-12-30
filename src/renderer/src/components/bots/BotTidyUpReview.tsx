@@ -187,7 +187,7 @@ export function BotTidyUpReview({
       </div>
       {groups.length > 0 ? (
         <div
-          className="scrollbar-sleek min-h-0 max-h-[340px] flex-1 space-y-2 overflow-y-auto px-1.5 pb-1.5 text-settings-body"
+          className="scrollbar-sleek min-h-0 max-h-[340px] flex-1 space-y-2 overflow-y-auto scroll-stable px-1.5 pb-1.5 text-settings-body"
           onKeyDown={moveRowFocus}
         >
           {groups.map(({ kind, caption, rows }) => {

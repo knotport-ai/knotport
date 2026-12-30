@@ -184,7 +184,7 @@ export function PluginUpdateAllDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
-      <DialogContent surface="security" scrollable aria-describedby={undefined}>
+      <DialogContent surface="security" steadyTop aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -266,8 +266,7 @@ export function PluginUpdateAllDialog({
               ? t('auto.components.settings.PluginUpdateAllDialog.close', 'Close')
               : t('auto.components.settings.PluginUpdateAllDialog.cancel', 'Cancel')}
           </Button>
-          <Button disabled={busy || chosen.length === 0} onClick={() => void update()}>
-            {busy ? <Loader2 className="animate-spin" /> : null}
+          <Button disabled={chosen.length === 0} busy={busy} onClick={() => void update()}>
             {failure
               ? t('auto.components.settings.PluginUpdateAllDialog.retry', 'Try again')
               : approving

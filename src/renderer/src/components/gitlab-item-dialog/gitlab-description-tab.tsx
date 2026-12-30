@@ -103,10 +103,9 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
               type="button"
               variant="outline"
               size="xs"
-              disabled={reviewerOptionsLoading}
+              busy={reviewerOptionsLoading}
               onClick={() => void loadGitLabReviewerOptions()}
             >
-              {reviewerOptionsLoading ? <LoaderCircle className="size-3 animate-spin" /> : null}
               {t('auto.components.GitLabItemDialog.cb55b0390f', 'Manage')}
             </Button>
           </div>
@@ -165,7 +164,8 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
               <Button
                 type="button"
                 size="xs"
-                disabled={!reviewerDraftId || reviewerUpdating}
+                disabled={!reviewerDraftId}
+                busy={reviewerUpdating}
                 onClick={() => {
                   const reviewer = reviewerOptionRows.find(
                     (user) => gitLabUserKey(user) === reviewerDraftId
@@ -175,7 +175,6 @@ export function GitLabDescriptionTab({ item, state, detailsEditing, reviewAction
                   }
                 }}
               >
-                {reviewerUpdating ? <LoaderCircle className="size-3 animate-spin" /> : null}
                 {t('auto.components.GitLabItemDialog.7a2117129a', 'Add')}
               </Button>
             </div>

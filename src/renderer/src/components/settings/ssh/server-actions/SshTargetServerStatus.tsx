@@ -201,7 +201,7 @@ export function SshTargetServerDialogs({
         onChanged={onChanged}
       />
       <Dialog open={dialog === 'details' && Boolean(detail)} onOpenChange={openChange('details')}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent steadyTop className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {t('auto.components.settings.sshHostServer.failureDetails', 'Details')}

@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { cn } from '@/lib/class-names'
@@ -44,6 +45,8 @@ type WorktreeTitleInlineRenameProps = {
   onBeginEditingConsumed?: () => void
   /** Overrides the non-editing title span tabIndex (null omits it inside an already-focusable row). */
   titleTabIndex?: number | null
+  /** For a title followed by marks: keeps the room this weight takes, so they stay put as it changes. */
+  boldestWeight?: 600 | 700
 }
 
 export function WorktreeTitleInlineRename({
@@ -62,7 +65,8 @@ export function WorktreeTitleInlineRename({
   onRename,
   beginEditing = false,
   onBeginEditingConsumed,
-  titleTabIndex
+  titleTabIndex,
+  boldestWeight
 }: WorktreeTitleInlineRenameProps): React.JSX.Element {
   const t = useTranslate()
   const editingRef = useRef(false)
@@ -170,18 +174,22 @@ export function WorktreeTitleInlineRename({
     </>
   )
 
-  return wrapTitle ? (
-    <span
-      {...titleProps}
-      ref={titleRef}
-      className={cn(
-        'block min-w-0 break-words whitespace-normal focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring focus-visible:outline-none',
-        titleClassName
-      )}
-    >
-      {title}
-    </span>
-  ) : (
+  if (wrapTitle) {
+    return (
+      <span
+        {...titleProps}
+        ref={titleRef}
+        className={cn(
+          'block min-w-0 break-words whitespace-normal focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring focus-visible:outline-none',
+          titleClassName
+        )}
+      >
+        {title}
+      </span>
+    )
+  }
+
+  const name = (
     <SidebarRowName
       {...titleProps}
       ref={titleRef}
@@ -191,5 +199,18 @@ export function WorktreeTitleInlineRename({
     >
       {title}
     </SidebarRowName>
+  )
+  return boldestWeight ? (
+    <span className={cn('flex min-w-0 leading-tight', className)}>
+      <WeightStableLabel
+        weight={boldestWeight}
+        text={displayName}
+        className="min-w-0 whitespace-nowrap"
+      >
+        {name}
+      </WeightStableLabel>
+    </span>
+  ) : (
+    name
   )
 }

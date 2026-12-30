@@ -19,6 +19,7 @@ export function WeightStableLabel({
   text,
   weight = 600,
   block = false,
+  lines,
   truncate = false,
   className,
   style,
@@ -31,6 +32,8 @@ export function WeightStableLabel({
   weight?: 500 | 600 | 700
   /** For a label that may wrap: also reserves the lines its boldest weight needs. */
   block?: boolean
+  /** With `block`: the most lines it takes, the last one ending in an ellipsis. */
+  lines?: 2
   /** One line, cut with an ellipsis where the row is too narrow. */
   truncate?: boolean
 }): React.JSX.Element {
@@ -44,13 +47,16 @@ export function WeightStableLabel({
       data-label={text ?? plainText(children)}
       className={cn(
         block ? 'weight-reserve-block' : 'weight-reserve',
+        lines === 2 && 'after:line-clamp-2',
         truncate && 'whitespace-nowrap after:overflow-hidden',
         className
       )}
       style={labelStyle}
       {...props}
     >
-      <span className={cn('min-w-0', truncate && 'truncate')}>{children}</span>
+      <span className={cn('min-w-0', lines === 2 && 'line-clamp-2', truncate && 'truncate')}>
+        {children}
+      </span>
     </span>
   )
 }

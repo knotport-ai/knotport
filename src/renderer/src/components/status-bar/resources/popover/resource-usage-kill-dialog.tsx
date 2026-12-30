@@ -1,5 +1,4 @@
 import React, { type Dispatch, type SetStateAction } from 'react'
-import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -86,14 +85,16 @@ export function renderResourceUsageKillDialog(
           <Button variant="outline" onClick={() => setKillConfirm(null)} disabled={killing}>
             {t('auto.components.status.bar.ResourceUsageStatusSegment.946d9f94d0', 'Cancel')}
           </Button>
-          <Button variant="destructive" onClick={() => void runKillConfirmed()} disabled={killing}>
-            {killing ? <LoaderCircle className="size-4 animate-spin" /> : null}
-            {killing
-              ? t('auto.components.status.bar.ResourceUsageStatusSegment.41ae4fa725', 'Killing…')
-              : t(
-                  'auto.components.status.bar.ResourceUsageStatusSegment.b10695d6ce',
-                  'Kill session'
-                )}
+          <Button
+            variant="destructive"
+            onClick={() => void runKillConfirmed()}
+            busy={killing}
+            busyLabel={t(
+              'auto.components.status.bar.ResourceUsageStatusSegment.41ae4fa725',
+              'Killing…'
+            )}
+          >
+            {t('auto.components.status.bar.ResourceUsageStatusSegment.b10695d6ce', 'Kill session')}
           </Button>
         </DialogFooter>
       </DialogContent>

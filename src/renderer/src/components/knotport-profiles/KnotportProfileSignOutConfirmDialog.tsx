@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -72,8 +71,7 @@ export function KnotportProfileSignOutConfirmDialog({
           >
             {t('auto.components.knotport.profiles.signout.confirm.cancel', 'Cancel')}
           </Button>
-          <Button size="sm" onClick={onConfirm} disabled={signingOut}>
-            {signingOut ? <Loader2 className="size-4 animate-spin" /> : null}
+          <Button size="sm" onClick={onConfirm} busy={signingOut}>
             {t('auto.components.knotport.profiles.signout.confirm.action', 'Sign out')}
           </Button>
         </DialogFooter>

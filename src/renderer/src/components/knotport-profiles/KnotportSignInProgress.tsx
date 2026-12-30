@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../ui/button'
 import { translate } from '@/i18n/i18n'
@@ -41,7 +40,9 @@ export function KnotportSignInButton({
     <Button
       {...props}
       type="button"
-      disabled={disabled || signingIn}
+      disabled={disabled}
+      busy={signingIn}
+      busyLabel={t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')}
       onClick={() => {
         onStart?.()
         void connect().then((result) => {
@@ -55,14 +56,7 @@ export function KnotportSignInButton({
         })
       }}
     >
-      {signingIn ? (
-        <>
-          <Loader2 className="animate-spin" />
-          {t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')}
-        </>
-      ) : (
-        children
-      )}
+      {children}
     </Button>
   )
 }

@@ -15,6 +15,7 @@ import {
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { DashboardAgentRowMessage } from './rows/DashboardAgentRowMessage'
 import { DashboardAgentRowTrailingControls } from './rows/DashboardAgentRowTrailingControls'
 import { DashboardAgentRowToolStep } from './rows/DashboardAgentRowToolStep'
@@ -252,7 +253,13 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
       )}
       title={displayLabel}
     >
-      {displayLabel}
+      {expanded ? (
+        <WeightStableLabel block weight={600}>
+          {displayLabel}
+        </WeightStableLabel>
+      ) : (
+        displayLabel
+      )}
     </span>
   )
   // Why: "+N" shows the hidden child count when collapsed; it sits left of the model chip so the chip column stays aligned.

@@ -323,23 +323,23 @@ export function ChecksPanelEmptyContent({
             {canPublishBranch && (
               <Button
                 size="xs"
-                disabled={isPublishingBranch || isRemoteOperationActive}
+                disabled={isRemoteOperationActive}
+                busy={isPublishingBranch}
+                busyLabel={t('auto.components.right.sidebar.ChecksPanel.fdb27637f2', 'Publishing…')}
                 onClick={handlePublishBranch}
               >
-                {isPublishingBranch
-                  ? t('auto.components.right.sidebar.ChecksPanel.fdb27637f2', 'Publishing…')
-                  : t('auto.components.right.sidebar.ChecksPanel.6633c7a1fb', 'Publish Branch')}
+                {t('auto.components.right.sidebar.ChecksPanel.6633c7a1fb', 'Publish Branch')}
               </Button>
             )}
             {reviewShowSyncBranch && (
               <Button
                 size="xs"
-                disabled={isSyncingBranch || isRemoteOperationActive}
+                disabled={isRemoteOperationActive}
+                busy={isSyncingBranch}
+                busyLabel={t('auto.components.right.sidebar.ChecksPanel.sync.pending', 'Syncing…')}
                 onClick={() => void handleSyncBranch()}
               >
-                {isSyncingBranch
-                  ? t('auto.components.right.sidebar.ChecksPanel.sync.pending', 'Syncing…')
-                  : t('auto.components.right.sidebar.ChecksPanel.sync.branch', 'Sync Branch')}
+                {t('auto.components.right.sidebar.ChecksPanel.sync.branch', 'Sync Branch')}
               </Button>
             )}
             {reviewShowOpenReview && reviewState.openReviewUrl ? (
@@ -364,11 +364,10 @@ export function ChecksPanelEmptyContent({
                 size="xs"
                 variant="outline"
                 disabled={
-                  emptyRefreshing ||
-                  isPublishingBranch ||
-                  isRemoteOperationActive ||
-                  reviewRecoveryRetryDisabled
+                  isPublishingBranch || isRemoteOperationActive || reviewRecoveryRetryDisabled
                 }
+                busy={emptyRefreshing}
+                busyLabel={t('auto.components.right.sidebar.ChecksPanel.71026ca2cb', 'Refreshing…')}
                 onClick={() => {
                   if (!activeWorktreeId) {
                     return
@@ -379,11 +378,9 @@ export function ChecksPanelEmptyContent({
                   })
                 }}
               >
-                {emptyRefreshing
-                  ? t('auto.components.right.sidebar.ChecksPanel.71026ca2cb', 'Refreshing…')
-                  : reviewRecoveryLabelIsRefresh
-                    ? t('auto.components.right.sidebar.ChecksPanel.7f4489f370', 'Refresh')
-                    : t('auto.components.right.sidebar.ChecksPanel.review.retry', 'Retry')}
+                {reviewRecoveryLabelIsRefresh
+                  ? t('auto.components.right.sidebar.ChecksPanel.7f4489f370', 'Refresh')
+                  : t('auto.components.right.sidebar.ChecksPanel.review.retry', 'Retry')}
               </Button>
             ) : null}
           </div>

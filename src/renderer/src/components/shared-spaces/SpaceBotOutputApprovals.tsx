@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { SecuritySurface } from '@/components/ui/security-surface'
@@ -101,10 +100,9 @@ export function SpaceBotOutputApprovals({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  disabled={working}
+                  busy={working}
                   onClick={() => void decide(proposal, true)}
                 >
-                  {working ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
                   {proposal.state === 'failed'
                     ? t('sharedSpaces.botOutput.retry', 'Try again')
                     : t('sharedSpaces.botOutput.approve', 'Approve and post')}

@@ -1,6 +1,5 @@
 import { SecuritySurface } from '@/components/ui/security-surface'
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
@@ -207,15 +206,10 @@ export function BrowserLoadFailureOverlay({
           className="w-48"
           disabled={actionsDisabled}
           onClick={proceedCertificate}
+          busy={activeProceedAttempt?.state === 'submitting' && activeProceedAttempt.showConnecting}
+          busyLabel={t('browser.loadFailure.connecting', 'Connecting…')}
         >
-          {activeProceedAttempt?.state === 'submitting' && activeProceedAttempt.showConnecting ? (
-            <>
-              <Loader2 className="animate-spin" />
-              {t('browser.loadFailure.connecting', 'Connecting…')}
-            </>
-          ) : (
-            t('browser.loadFailure.proceedUnsafe', 'Proceed Anyway (Unsafe)')
-          )}
+          {t('browser.loadFailure.proceedUnsafe', 'Proceed Anyway (Unsafe)')}
         </Button>
       ) : null}
     </>

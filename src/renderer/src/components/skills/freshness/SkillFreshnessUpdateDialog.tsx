@@ -199,10 +199,15 @@ function SkillUpdateFooter({
             : t('auto.components.skills.SkillFreshnessUpdateDialog.close', 'Close')}
         </Button>
         {!showResult && updatePlan ? (
-          <Button type="button" size="sm" disabled={!canUpdate} onClick={onUpdate}>
-            {isRunning
-              ? t('auto.components.skills.SkillFreshnessUpdateDialog.updating', 'Updating…')
-              : updateActionLabel(updatePlan, t)}
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canUpdate}
+            onClick={onUpdate}
+            busy={isRunning}
+            busyLabel={t('auto.components.skills.SkillFreshnessUpdateDialog.updating', 'Updating…')}
+          >
+            {updateActionLabel(updatePlan, t)}
           </Button>
         ) : null}
       </div>
@@ -307,9 +312,10 @@ export function SkillFreshnessUpdateDialog(): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        steadyTop
         aria-describedby={undefined}
         closeButtonVariant="minimize"
-        className="scrollbar-sleek max-h-[85vh] overflow-y-auto sm:max-w-xl"
+        className="max-h-[85vh] sm:max-w-xl"
       >
         <DialogHeader>
           <DialogTitle>

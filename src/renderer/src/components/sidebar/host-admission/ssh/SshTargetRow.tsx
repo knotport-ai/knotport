@@ -1,3 +1,5 @@
+import { cn } from '@/lib/class-names'
+import { SwapLabel } from '@/components/ui/swap-label'
 import React from 'react'
 import { Loader2 } from 'lucide-react'
 import type {
@@ -82,14 +84,19 @@ export function SshTargetRow({
           onClick={handleConnectClick}
           disabled={isBusy}
         >
-          {isBusy ? (
-            <>
-              <Loader2 className="size-3 animate-spin" />
-              {t('auto.components.sidebar.SshTargetRow.4677394048', 'Connecting…')}
-            </>
-          ) : (
-            t('auto.components.sidebar.SshTargetRow.75ad429b5d', 'Connect')
-          )}
+          <SwapLabel
+            active={isBusy ? 'connecting' : 'connect'}
+            align="end"
+            options={{
+              connect: t('auto.components.sidebar.SshTargetRow.75ad429b5d', 'Connect'),
+              connecting: (
+                <span className="inline-flex items-center gap-1">
+                  <Loader2 className={cn('size-3', isBusy && 'animate-spin')} />
+                  {t('auto.components.sidebar.SshTargetRow.4677394048', 'Connecting…')}
+                </span>
+              )
+            }}
+          />
         </button>
       )}
     </div>

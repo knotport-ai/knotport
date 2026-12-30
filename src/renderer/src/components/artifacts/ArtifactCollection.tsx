@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
 import { Button } from '@/components/ui/button'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -267,10 +266,9 @@ export function ArtifactCollection({
                 variant="ghost"
                 size="sm"
                 className="w-full"
-                disabled={loadingMore}
+                busy={loadingMore}
                 onClick={loadMore}
               >
-                {loadingMore ? <Loader2 className="animate-spin" /> : null}
                 {t('auto.components.artifacts.ArtifactCollection.loadMore', 'Load more')}
               </Button>
             </div>

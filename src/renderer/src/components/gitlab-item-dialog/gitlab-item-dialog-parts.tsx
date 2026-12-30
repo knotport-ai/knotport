@@ -162,11 +162,10 @@ export function CommentCard({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={resolving}
+              busy={resolving}
               onClick={() => onResolve(comment.threadId ?? '', !comment.isResolved)}
               className="h-6"
             >
-              {resolving ? <LoaderCircle className="size-3 animate-spin" /> : null}
               {comment.isResolved
                 ? t('auto.components.GitLabItemDialog.65e784c1f1', 'Reopen')
                 : t('auto.components.GitLabItemDialog.4168eb2c51', 'Resolve')}
@@ -248,11 +247,10 @@ export function PipelineJobRow({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={retrying}
+              busy={retrying}
               onClick={() => onRetry(job)}
               className="h-6"
             >
-              {retrying ? <LoaderCircle className="size-3 animate-spin" /> : null}
               {t('auto.components.GitLabItemDialog.fa3e042203', 'Retry')}
             </Button>
           ) : null}

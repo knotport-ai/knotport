@@ -1,7 +1,6 @@
 // The one way a bot surface asks for Knotport sign-in before a Knotport Cloud feature: a reason, Sign in that
 // opens the browser right away, then the action the owner started carries on in the same place.
 import React, { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { KnotportSignInWaitNotice } from '@/components/knotport-profiles/KnotportSignInProgress'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -49,15 +48,15 @@ function SignInButton({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <Button {...props} type="button" disabled={busy || disabled} onClick={onClick}>
-      {busy ? (
-        <>
-          <Loader2 className="animate-spin" />
-          {t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')}
-        </>
-      ) : (
-        (children ?? t('bots.cloudSignIn.signIn', 'Sign in'))
-      )}
+    <Button
+      {...props}
+      type="button"
+      disabled={disabled}
+      busy={busy}
+      busyLabel={t('auto.components.KnotportSignInProgress.signingIn', 'Signing in…')}
+      onClick={onClick}
+    >
+      {children ?? t('bots.cloudSignIn.signIn', 'Sign in')}
     </Button>
   )
 }

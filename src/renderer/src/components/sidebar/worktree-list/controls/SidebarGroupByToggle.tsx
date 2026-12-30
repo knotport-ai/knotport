@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import { GROUP_BY_OPTIONS } from './sidebar-workspace-option-items'
@@ -29,7 +30,7 @@ export function SidebarGroupByToggle({ groupBy, setGroupBy }: SidebarGroupByTogg
           onPointerDownCapture={() => setGroupBy(option.id)}
           className="h-6 grow basis-0 px-1 text-[10px] data-[state=on]:bg-foreground/10 data-[state=on]:font-semibold data-[state=on]:text-foreground"
         >
-          {option.label}
+          <WeightStableLabel weight={600}>{option.label}</WeightStableLabel>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

@@ -1,3 +1,4 @@
+import { AspectMedia } from '@/components/ui/aspect-media'
 import { Copy, Image, MessageSquarePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -65,14 +66,17 @@ export default function GrabConfirmationSheet({
           {/* Only PNG data URIs may populate the screenshot preview; reject crafted non-image URIs. */}
           {payload.screenshot?.dataUrl?.startsWith('data:image/png;base64,') ? (
             <div className="overflow-hidden rounded-lg bg-surface-inner">
-              <img
-                src={payload.screenshot.dataUrl}
-                alt={t(
-                  'auto.components.browser.pane.GrabConfirmationSheet.9c6ce0632a',
-                  'Selected element screenshot'
-                )}
-                className="max-h-48 w-full object-contain bg-black/5"
-              />
+              <div className="bg-black/5">
+                <AspectMedia
+                  src={payload.screenshot.dataUrl}
+                  alt={t(
+                    'auto.components.browser.pane.GrabConfirmationSheet.9c6ce0632a',
+                    'Selected element screenshot'
+                  )}
+                  ratio={payload.screenshot.width / payload.screenshot.height}
+                  maxHeight={192}
+                />
+              </div>
             </div>
           ) : null}
 

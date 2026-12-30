@@ -71,6 +71,7 @@ export default function NodeDistMirrorDialog(): React.JSX.Element | null {
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && closeModal()}>
       <DialogContent
+        steadyTop
         surface="security"
         showCloseButton={!busy}
         onCloseAutoFocus={(event) => {

@@ -85,10 +85,13 @@ export function AddRemoteHostSshFormPanel({
           <Button type="button" variant="outline" onClick={onCancel} disabled={disabled}>
             {t('auto.components.sidebar.AddRemoteHostDialog.cancel', 'Cancel')}
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={disabled}>
-            {disabled
-              ? t('auto.components.sidebar.AddRemoteHostDialog.saving', 'Saving...')
-              : t('auto.components.sidebar.AddRemoteHostDialog.save', 'Save')}
+          <Button
+            type="button"
+            onClick={onSubmit}
+            busy={disabled}
+            busyLabel={t('auto.components.sidebar.AddRemoteHostDialog.saving', 'Saving...')}
+          >
+            {t('auto.components.sidebar.AddRemoteHostDialog.save', 'Save')}
           </Button>
         </div>
       </DialogFooter>

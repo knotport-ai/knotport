@@ -147,6 +147,7 @@ export function UntitledFileRenameDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
+        steadyTop
         showCloseButton={false}
         className="max-w-[340px]"
         onOpenAutoFocus={(event) => {

@@ -76,12 +76,15 @@ export function MobileGatewayAddressForm({
         <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
           {t('components.mobile.gateways.design.back', 'Back')}
         </Button>
-        <Button type="submit" disabled={busy || !entry.trim()}>
-          {busy
-            ? t('components.mobile.gateways.connecting', 'Connecting…')
-            : connect
-              ? t('components.mobile.gateways.design.connect', 'Connect')
-              : t('components.mobile.gateways.service.save', 'Save')}
+        <Button
+          type="submit"
+          disabled={!entry.trim()}
+          busy={busy}
+          busyLabel={t('components.mobile.gateways.connecting', 'Connecting…')}
+        >
+          {connect
+            ? t('components.mobile.gateways.design.connect', 'Connect')
+            : t('components.mobile.gateways.service.save', 'Save')}
         </Button>
       </DialogFooter>
     </form>

@@ -38,8 +38,7 @@ export function PRReviewerPickerRow({
       aria-pressed={selected}
       className={cn(
         'flex min-h-10 w-full items-center gap-2 border-b border-border/70 px-3 py-2 text-left text-[13px] outline-none last:border-b-0 hover:bg-accent/70 focus-visible:bg-accent focus-visible:text-accent-foreground',
-        active && 'bg-accent text-accent-foreground',
-        selected && 'font-medium'
+        active && 'bg-accent text-accent-foreground'
       )}
       onMouseEnter={onHover}
       onMouseDown={(event) => {
@@ -104,7 +103,7 @@ export function PRReviewersPickerList({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+    <div className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek">
       {loading ? (
         <div className="px-3 py-2 text-[13px] text-muted-foreground">
           {t('auto.components.GitHubItemDialog.a98433e73d', 'Loading...')}

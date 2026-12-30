@@ -328,7 +328,7 @@ export function AiVaultSessionVirtualList({
     <SubagentExpansionProvider>
       <div
         ref={listScrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-sleek"
+        className="min-h-0 flex-1 overflow-y-auto scroll-stable overflow-x-hidden scrollbar-sleek"
       >
         {(loading && sessionsCount === 0) ||
         (scopePending && filteredSessionsCount === 0 && !noAgentsSelected) ? (

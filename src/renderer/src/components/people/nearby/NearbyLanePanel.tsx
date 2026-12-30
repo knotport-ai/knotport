@@ -219,10 +219,8 @@ function Compare({
             className="-ml-1.5"
             disabled={deciding !== null}
             onClick={decide(incoming ? 'decline' : 'cancel')}
+            busy={deciding === 'decline' || deciding === 'cancel'}
           >
-            {deciding === 'decline' || deciding === 'cancel' ? (
-              <Loader2 className="animate-spin" />
-            ) : null}
             {incoming ? t('people.nearby.decline', 'Decline') : t('people.nearby.cancel', 'Cancel')}
           </Button>
           <span className="flex-1" />
@@ -232,12 +230,17 @@ function Compare({
             variant="secondary"
             disabled={deciding !== null}
             onClick={decide('mismatch')}
+            busy={deciding === 'mismatch'}
           >
-            {deciding === 'mismatch' ? <Loader2 className="animate-spin" /> : null}
             {t('people.nearby.mismatch', 'Codes don’t match')}
           </Button>
-          <Button type="button" size="xs" disabled={deciding !== null} onClick={decide('match')}>
-            {deciding === 'match' ? <Loader2 className="animate-spin" /> : null}
+          <Button
+            type="button"
+            size="xs"
+            disabled={deciding !== null}
+            onClick={decide('match')}
+            busy={deciding === 'match'}
+          >
             {t('people.nearby.match', 'Codes match')}
           </Button>
         </div>

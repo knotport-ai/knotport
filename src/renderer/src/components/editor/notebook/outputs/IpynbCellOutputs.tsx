@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import { cn } from '@/lib/class-names'
 import '@/lib/terminal/appearance/terminal-theme'
 import { getTheme } from '@/lib/terminal/appearance/terminal-themes-data'
@@ -92,9 +93,10 @@ function DisplayItem({ item }: { item: IpynbOutputItem }): React.JSX.Element | n
   if (item.mime.startsWith('image/')) {
     const uri = ipynbImageDataUri(item)
     return uri ? (
-      <img
+      <SizedImage
         src={uri}
         alt={item.mime}
+        maxHeight={520}
         className="mx-3 max-h-[520px] max-w-full self-start object-contain"
       />
     ) : null

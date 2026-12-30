@@ -1,4 +1,5 @@
 // The host the Knotport sign-in fixtures share: a bot catalog, the cloud's answers signed in and out, and Sign in.
+import { shownText } from '../../component-fixtures/fixture-shown-text'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
@@ -59,7 +60,7 @@ export function signedOutStore(waits = false): Partial<AppState> {
 export async function click(name: string): Promise<void> {
   for (let tries = 0; tries < 60; tries++) {
     const button = [...document.querySelectorAll('button')].find(
-      (candidate) => !candidate.disabled && candidate.textContent?.trim() === name
+      (candidate) => !candidate.disabled && shownText(candidate) === name
     )
     if (button) {
       button.click()

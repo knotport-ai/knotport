@@ -21,9 +21,10 @@ describe('busy-label-swap', () => {
         "<Button>{saving ? t('a.b', 'Saving the file...') : t('a.c', 'Save')}</Button>",
         '<Button>{saving ? <Loader2 className="animate-spin" /> : null}Save</Button>',
         '<button>{saving && <LoadingSpinner />}Save</button>',
-        '<AlertDialog.CancelButton><span>{a ? <><LoadingSpinner /> Stopping…</> : b}</span></AlertDialog.CancelButton>'
+        '<AlertDialog.CancelButton><span>{a ? <><LoadingSpinner /> Stopping…</> : b}</span></AlertDialog.CancelButton>',
+        '<Button><span className="[&_svg]:size-3">{saving ? <LoadingSpinner /> : null}</span>Save</Button>'
       ].map(swaps)
-    ).toEqual([1, 1, 1, 1, 1])
+    ).toEqual([1, 1, 1, 1, 1, 1])
   })
 
   it('counts a nested choice once', () => {
@@ -38,9 +39,67 @@ describe('busy-label-swap', () => {
         "<Button><SwapLabel options={{}} />{open ? 'Remove…' : 'Add…'}</Button>",
         "<Button><BusyButtonLabel busy={a}>{b ? 'Saving…' : 'Save'}</BusyButtonLabel></Button>",
         "<p>{saving ? 'Saving…' : 'Saved'}</p>",
-        "<Button onClick={() => toast(ok ? 'Saving…' : 'Failed')}>Save</Button>"
+        "<Button onClick={() => toast(ok ? 'Saving…' : 'Failed')}>Save</Button>",
+        // One icon for another, and a box that keeps its size.
+        '<Button>{busy ? <span className="flex"><LoadingSpinner /></span> : <Check />}Save</Button>',
+        '<Button><span className="flex size-3">{saving ? <LoadingSpinner /> : null}</span>Save</Button>'
+      ].map(swaps)
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('finds an icon that comes and goes beside the label', () => {
+    expect(
+      [
+        '<Button>{found && (saving ? <SpinnerFrame>x</SpinnerFrame> : <Check />)}Save</Button>',
+        '<Button>{waiting > 0 ? <LoaderCircle className="size-3" /> : null}Queue</Button>',
+        '<Button>Send{!submitting && <CornerDownLeft />}</Button>',
+        '<Button>{selected ? <Check /> : null}Blue</Button>',
+        '<Button>{copied ? undefined : <Copy />}Copy</Button>',
+        '<Button>{row.id === chosenId && <span className="ml-1"><Check /></span>}Blue</Button>'
+      ].map(swaps)
+    ).toEqual([1, 1, 1, 1, 1, 1])
+  })
+
+  it('leaves alone an icon that moves nothing or never comes and goes', () => {
+    expect(
+      [
+        // Laid over the button, or in one as wide as its row.
+        '<Button>{unread ? <Dot className="absolute top-0 right-0" /> : null}Chat</Button>',
+        '<button className="flex w-full">Blue{selected ? <Check className="ml-auto" /> : null}</button>',
+        "const f = () => { const row = 'flex w-full'; return <button className={row}>Blue{selected && <Check />}</button> }",
+        // What the button is, rather than the state it is in.
+        '<Button>{external ? <ArrowUpRight /> : null}Docs</Button>',
+        '<Button>{canOpen ? <ExternalLink /> : null}Docs</Button>',
+        '<Button>{code === null ? null : <ExitCode code={code} />}Run</Button>'
       ].map(swaps)
     ).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  it('trusts a set size only when the box has it in every state', () => {
+    const box = (classes) =>
+      swaps(
+        `<Button><span className={${classes}}>{saving && <LoadingSpinner />}</span>Save</Button>`
+      )
+    expect(
+      [
+        "cn('flex', 'size-4')",
+        "cn('flex', wide ? 'size-6' : 'size-4')",
+        '`size-4 ${tone}`',
+        "['flex', 'size-4'].join(' ')",
+        "wide && 'size-4'",
+        "cn('flex', wide ? 'size-4' : 'px-1')",
+        "cn('flex', { 'size-4': wide })"
+      ].map(box)
+    ).toEqual([0, 0, 0, 0, 1, 1, 1])
+  })
+
+  it('does not take a parameter for the constant of the same name', () => {
+    const list = (parameter) =>
+      swaps(
+        `const row = 'w-full'
+         const List = () => rows.map((${parameter}) => <button className={row}>A{selected && <Check />}</button>)`
+      )
+    expect([list('item'), list('row'), list('{ row }')]).toEqual([0, 1, 1])
   })
 })
 
@@ -68,9 +127,29 @@ describe('unreserved-active-weight', () => {
         "<b className={compact ? 'text-xs' : 'font-medium'} />",
         "<b className={cn(variant === 'title' && 'font-semibold')} />",
         '<b className="data-[variant=create]:font-medium" />',
-        "const Row = () => <b className={cn(active && 'font-semibold')}><WeightStableLabel>A</WeightStableLabel></b>"
+        "const Row = () => <b className={cn(active && 'font-semibold')}><WeightStableLabel>A</WeightStableLabel></b>",
+        // As wide as the row or as its own box, whatever the weight.
+        "<b className={cn('min-w-0 flex-1 truncate', active && 'font-semibold')} />",
+        "<b className={cn('size-5 rounded-full', selected && 'font-semibold')} />",
+        "<b className={active ? 'size-5 font-semibold' : 'size-5'} />",
+        "<SidebarRowName className={cn('flex-1', active && 'font-semibold')}>A</SidebarRowName>"
       ].map(weights)
-    ).toEqual([0, 0, 0, 0, 0, 0])
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('still finds one whose width or single line only some states set', () => {
+    expect(
+      [
+        "<b className={cn('flex-1', open ? 'h-auto' : 'truncate', active && 'font-semibold')} />",
+        "<b className={cn(wide && 'size-5', active && 'font-semibold')} />",
+        "<b className={active ? 'size-5 font-semibold' : 'px-1'} />",
+        "<SidebarRowName className={cn(active && 'font-semibold')}>A</SidebarRowName>"
+      ].map(weights)
+    ).toEqual([1, 1, 1, 1])
+  })
+
+  it('still finds one that fills its row but may wrap to another line', () => {
+    expect(weights("<b className={cn('min-w-0 flex-1', active && 'font-semibold')} />")).toBe(1)
   })
 
   it('judges each component of a file on its own', () => {
@@ -99,6 +178,16 @@ describe('unstable-shared-scroller', () => {
     expect(
       lanes('<div className="overflow-hidden overflow-x-auto" />', 'components/ui/table.tsx')
     ).toBe(0)
+  })
+
+  it('wants the lane whenever the box scrolls', () => {
+    expect(
+      [
+        "<div className={cn('overflow-y-auto', tall && 'scroll-stable')} />",
+        "<div className={tall ? 'overflow-y-auto scroll-stable' : 'overflow-hidden'} />",
+        "<div className={cn(tall ? cn('overflow-y-auto', 'scroll-stable') : 'p-1')} />"
+      ].map((source) => lanes(source, 'components/ui/dialog.tsx'))
+    ).toEqual([1, 0, 0])
   })
 })
 
@@ -133,9 +222,64 @@ describe('unsized-image', () => {
         '<img src={src} alt="" className="absolute inset-0" />',
         '<img src={src} alt="" className="aspect-square w-full" />',
         '<img src={src} alt="" style={{ width: 20, height: 20 }} />',
-        "<img src={src} alt='' className={cn('rounded-full', className)} />"
+        "<img src={src} alt='' className={cn('rounded-full', className)} />",
+        "<img src={src} alt='' className={small ? 'size-4' : 'h-6 w-8'} />",
+        "<img src={src} alt='' className={cn('absolute top-0', shown || 'invisible')} />"
       ].map(images)
-    ).toEqual([0, 0, 0, 0, 0, 0, 0])
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('does not accept a size that only one state gives it', () => {
+    expect(
+      [
+        "<img src={src} alt='' className={small ? 'size-4' : 'max-w-full'} />",
+        "<img src={src} alt='' className={cn('h-5', wide && 'w-8')} />",
+        "<img src={src} alt='' className={`w-full ${loaded ? '' : 'absolute inset-0'}`} />",
+        "<img src={src} alt='' style={size ? { width: size.w, height: size.h } : undefined} />"
+      ].map(images)
+    ).toEqual([1, 1, 1, 1])
+  })
+})
+
+describe('drifting-dialog', () => {
+  const dialogs = (attributes, body) =>
+    count(`<DialogContent ${attributes}>${body}</DialogContent>`)['drifting-dialog'] ?? 0
+  const error = '{failure ? <DialogError title={failure} /> : null}'
+
+  it('finds a centred dialog that can show an error', () => {
+    expect(dialogs('size="form" className="sm:max-w-md"', error)).toBe(1)
+    expect(dialogs('', '<p role="alert">{failure}</p>')).toBe(1)
+  })
+
+  it('finds an error whose role is an expression', () => {
+    expect(
+      [
+        "<p role={'alert'}>{note}</p>",
+        "<p role={failed ? 'alert' : 'status'}>{note}</p>",
+        "<p role={(failed && 'alert') || undefined}>{note}</p>",
+        "<p role={kind === 'alert' ? 'status' : undefined}>{note}</p>"
+      ].map((body) => dialogs('', body))
+    ).toEqual([1, 1, 1, 0])
+  })
+
+  it('takes a top edge or height as kept only when nothing turns it off', () => {
+    expect(
+      [
+        'steadyTop={true}',
+        "className={cn('h-[80vh]', wide && 'max-w-xl')}",
+        'steadyTop={false}',
+        'steadyTop={!failure}',
+        "className={cn(tall && 'h-[80vh]')}",
+        "className={tall ? 'h-[80vh]' : 'max-h-[80vh]'}"
+      ].map((attributes) => dialogs(attributes, error))
+    ).toEqual([0, 0, 1, 1, 1, 1])
+  })
+
+  it('leaves alone one that keeps its top edge, or has nothing to report', () => {
+    expect(dialogs('size="form" steadyTop', error)).toBe(0)
+    expect(dialogs('className="flex h-[80vh] flex-col"', error)).toBe(0)
+    expect(dialogs('className="top-[2rem] translate-y-0"', error)).toBe(0)
+    expect(dialogs('size="confirm"', '<p>{question}</p>')).toBe(0)
   })
 })
 
@@ -171,6 +315,7 @@ describe('the baseline', () => {
       'unstable-shared-scroller': {},
       'null-suspense-fallback': {},
       'unsized-image': {},
+      'drifting-dialog': {},
       'loading-from-true': {}
     })
   })

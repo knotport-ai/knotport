@@ -156,7 +156,7 @@ export function WorktreeVisibilityDialogBody({
       )}
       <div
         ref={setScrollElement}
-        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-5 pb-1"
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-5 pb-1"
       >
         {listState === 'failed' ? (
           <div role="alert" className="flex min-h-8 items-center gap-3 pt-1.5">

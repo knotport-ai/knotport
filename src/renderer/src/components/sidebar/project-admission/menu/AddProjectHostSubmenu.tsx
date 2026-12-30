@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { ChevronRight, Circle, Loader2, Plus } from 'lucide-react'
+import { ChevronRight, Circle, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenuItem,
@@ -175,7 +175,12 @@ export function AddProjectHostSubmenu({
                     variant="link"
                     size="xs"
                     className="ml-1 h-auto shrink-0 justify-end self-center"
-                    disabled={isConnecting}
+                    busy={isConnecting}
+                    busyShows="spinner"
+                    busyLabel={t(
+                      'auto.components.sidebar.AddRepoHostSelector.connecting',
+                      'Connecting'
+                    )}
                     onClick={(event) => {
                       event.preventDefault()
                       event.stopPropagation()
@@ -187,10 +192,7 @@ export function AddProjectHostSubmenu({
                       })
                     }}
                   >
-                    {isConnecting ? <Loader2 className="size-3 animate-spin" /> : null}
-                    {isConnecting
-                      ? t('auto.components.sidebar.AddRepoHostSelector.connecting', 'Connecting')
-                      : t('auto.components.sidebar.AddRepoHostSelector.connect', 'Connect')}
+                    {t('auto.components.sidebar.AddRepoHostSelector.connect', 'Connect')}
                   </Button>
                 ) : canTurnOn ? (
                   <Button

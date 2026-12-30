@@ -3,7 +3,6 @@ import {
   AlertCircle,
   ChevronRight,
   Clock3,
-  Loader2,
   Minus,
   Network,
   RotateCw,
@@ -12,6 +11,8 @@ import {
 } from 'lucide-react'
 import type { UpdateInstallBlocker } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
+import { BusyButtonContent } from '../../ui/BusyButtonLabel'
+import { SwapLabel } from '../../ui/swap-label'
 import { useTranslate } from '@/i18n/use-translate'
 
 export type UpdateErrorCardAction = {
@@ -67,8 +68,14 @@ function ActionButton({
       // Explicitly dim aria-disabled because ui/button styles only native disabled.
       className="flex-1 gap-1.5 aria-disabled:cursor-default aria-disabled:opacity-50"
     >
-      {action.isPending ? <Loader2 className="size-3.5 animate-spin" /> : leadingIcon}
-      {action.isPending && action.pendingLabel ? action.pendingLabel : action.label}
+      <BusyButtonContent
+        busy={action.isPending === true}
+        busyLabel={action.pendingLabel}
+        iconOnly={false}
+      >
+        {leadingIcon}
+        {action.label}
+      </BusyButtonContent>
     </Button>
   )
 }
@@ -236,9 +243,10 @@ export function UpdateErrorCardContent({
             onClick={tertiaryAction.onClick}
             aria-disabled={tertiaryAction.isPending || tertiaryAction.disabled}
           >
-            {tertiaryAction.isPending && tertiaryAction.pendingLabel
-              ? tertiaryAction.pendingLabel
-              : tertiaryAction.label}
+            <SwapLabel
+              active={tertiaryAction.isPending && tertiaryAction.pendingLabel ? 'pending' : 'idle'}
+              options={{ idle: tertiaryAction.label, pending: tertiaryAction.pendingLabel }}
+            />
           </Button>
         )}
         {footnote && (

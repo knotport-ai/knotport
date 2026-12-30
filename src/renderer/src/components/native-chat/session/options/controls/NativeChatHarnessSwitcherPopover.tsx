@@ -134,7 +134,7 @@ function HarnessSwitcherBody({
         className={
           showRail
             ? 'grid min-h-0 flex-1 grid-cols-[min(9rem,38%)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]'
-            : 'scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto'
+            : 'scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable'
         }
       >
         {showRail ? (

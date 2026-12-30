@@ -162,7 +162,7 @@ export function ScopedShareReview({
         }
       }}
     >
-      <DialogContent size="form" density="compact" busy={busy}>
+      <DialogContent steadyTop size="form" density="compact" busy={busy}>
         <DialogHeader>
           <DialogTitle size="compact">{share.targetLabel}</DialogTitle>
           <DialogDescription size="compact">

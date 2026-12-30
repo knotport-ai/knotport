@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useKnotportTeamFeatureBlocked } from '@/lib/knotport-team-policy'
@@ -87,7 +86,7 @@ export function PluginDevelopmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent steadyTop className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {t(
@@ -150,8 +149,7 @@ export function PluginDevelopmentDialog({
               aria-invalid={Boolean(error)}
               aria-describedby={error ? 'plugin-development-path-error' : undefined}
             />
-            <Button type="submit" variant="outline" size="sm" disabled={busy || teamBlocked}>
-              {busy ? <Loader2 className="animate-spin" /> : null}
+            <Button type="submit" variant="outline" size="sm" disabled={teamBlocked} busy={busy}>
               {t('auto.components.settings.PluginDevelopmentSection.add', 'Add path')}
             </Button>
           </form>

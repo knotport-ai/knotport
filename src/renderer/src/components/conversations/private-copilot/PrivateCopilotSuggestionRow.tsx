@@ -187,10 +187,10 @@ export function PrivateCopilotSuggestionRow({
               data-private-copilot-confirm-delegate={suggestion.id}
               disabled={busy !== null || !target || !scope.trim()}
               onClick={() => void handleConfirmDelegate()}
+              busy={busy === 'delegate'}
+              busyLabel={t('privateCopilot.delegating', 'Delegating…')}
             >
-              {busy === 'delegate'
-                ? t('privateCopilot.delegating', 'Delegating…')
-                : t('privateCopilot.confirmDelegate', 'Confirm delegate')}
+              {t('privateCopilot.confirmDelegate', 'Confirm delegate')}
             </Button>
             <Button
               type="button"
@@ -226,11 +226,11 @@ export function PrivateCopilotSuggestionRow({
             data-private-copilot-save={suggestion.id}
             disabled={busy !== null}
             onClick={() => void handleSave()}
+            busy={busy === 'save'}
+            busyLabel={t('privateCopilot.saving', 'Saving…')}
           >
             <BookmarkPlus className="size-3" aria-hidden />
-            {busy === 'save'
-              ? t('privateCopilot.saving', 'Saving…')
-              : t('privateCopilot.saveTask', 'Save task')}
+            {t('privateCopilot.saveTask', 'Save task')}
           </Button>
           {suggestion.draftReply && onDraftReply ? (
             <Button

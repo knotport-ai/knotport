@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { DiscoveryItem } from '../../../../shared/ucp/ucp-wire'
+import { ArtifactsDiscoverTab } from './ArtifactsDiscoverTab'
+import { DEFAULT_DISCOVER_FILTERS } from './ArtifactsDiscoverFilters'
 import {
-  ArtifactsDiscoverTab,
   buildDiscoverParams,
   DISCOVER_PAGE_SIZE,
   matchesDiscoverFilters
-} from './ArtifactsDiscoverTab'
-import { DEFAULT_DISCOVER_FILTERS } from './ArtifactsDiscoverFilters'
+} from './discover-search-params'
 
 const handoff = vi.hoisted(() => ({ start: vi.fn().mockResolvedValue({ mode: 'bot_chat' }) }))
 vi.mock('../ucp/ucp-bot-handoff', () => ({ startBotWithNetworkResource: handoff.start }))
@@ -64,7 +64,7 @@ function renderTab(items: DiscoveryItem[]) {
   render(
     <I18nProvider>
       <ArtifactsDiscoverTab
-        signedIn
+        accountIdentity="acct_me"
         refreshSignal={0}
         onOpenShareLink={vi.fn()}
         onOpenPublish={vi.fn()}

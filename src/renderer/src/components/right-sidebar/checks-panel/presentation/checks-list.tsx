@@ -123,7 +123,9 @@ export function ChecksList(
             </span>
           )}
           <span className="flex-1" />
-          {checksLoading && <LoaderCircle className="size-3 animate-spin text-muted-foreground" />}
+          <span className="flex size-3 shrink-0 text-muted-foreground">
+            {checksLoading ? <LoaderCircle className="size-3 animate-spin" /> : null}
+          </span>
           <ChevronDown
             className={cn('size-3 shrink-0 transition-transform', !checksExpanded && '-rotate-90')}
           />

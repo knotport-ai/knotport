@@ -265,7 +265,10 @@ function BotTemplatesDialogContent({ onClose }: { onClose: () => void }): React.
                   </ToggleGroup>
                 </div>
               </div>
-              <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+              <div
+                ref={listRef}
+                className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
+              >
                 {shown.length === 0 ? (
                   <BotTemplatesEmpty
                     query={query}

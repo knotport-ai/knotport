@@ -3,6 +3,7 @@ import { Minus } from 'lucide-react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-failure-copy'
+import { AspectMedia } from '../../ui/aspect-media'
 import { Button } from '../../ui/button'
 import { Progress } from '../../ui/progress'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -46,9 +47,7 @@ export function UpdateDownloadingContent({
   changelog,
   prefersReducedMotion,
   mediaFailed,
-  mediaLoaded,
   onMediaError,
-  onMediaLoad,
   onCollapse,
   showReleaseNotes
 }: {
@@ -60,9 +59,7 @@ export function UpdateDownloadingContent({
   changelog: ChangelogData | null
   prefersReducedMotion: boolean
   mediaFailed: boolean
-  mediaLoaded: boolean
   onMediaError: () => void
-  onMediaLoad: () => void
   onCollapse: () => void
   showReleaseNotes: boolean
 }): React.JSX.Element {
@@ -94,21 +91,8 @@ export function UpdateDownloadingContent({
         </Button>
       </div>
       {showMedia && release?.mediaUrl && (
-        <div className="relative overflow-hidden rounded-md">
-          {!mediaLoaded && (
-            <div
-              className="w-full bg-muted/50 animate-pulse rounded-md"
-              style={{ aspectRatio: '16/9' }}
-            />
-          )}
-          <img
-            src={release.mediaUrl}
-            alt=""
-            className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
-            style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
-            onError={onMediaError}
-            onLoad={onMediaLoad}
-          />
+        <div className="overflow-hidden rounded-md">
+          <AspectMedia src={release.mediaUrl} alt="" ratio={16 / 9} onError={onMediaError} />
         </div>
       )}
       <p className="text-sm text-muted-foreground">

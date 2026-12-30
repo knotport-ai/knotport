@@ -200,14 +200,14 @@ export function PhonePairDeviceTab({
                 variant="link-muted"
                 size="inlineText"
                 onClick={session.regeneratePairing}
-                disabled={pairLoading || !session.canGeneratePairing}
+                disabled={!session.canGeneratePairing}
+                busy={pairLoading}
+                busyLabel={t('auto.components.mobile.MobileHero.65b3f2e8bc', 'Generating…')}
               >
                 <RefreshCw />
-                {pairLoading
-                  ? t('auto.components.mobile.MobileHero.65b3f2e8bc', 'Generating…')
-                  : pairQrDataUrl
-                    ? t('components.mobile.popover.regenerate', 'Regenerate')
-                    : t('auto.components.mobile.MobileHero.a6cffbbb0b', 'Generate code')}
+                {pairQrDataUrl
+                  ? t('components.mobile.popover.regenerate', 'Regenerate')
+                  : t('auto.components.mobile.MobileHero.a6cffbbb0b', 'Generate code')}
               </Button>
             ) : null}
           </div>

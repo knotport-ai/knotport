@@ -109,7 +109,7 @@ export function BotItemQuestionLines({
                   sent?.[index] && !answers[index]
                     ? failed?.[index]
                       ? `${words} · ${t('bots.items.ask.notSentYet', 'not sent yet')}`
-                      : `${t('bots.items.ask.sending', 'Sending…')} ${words}`
+                      : `${words} · ${t('bots.items.ask.sending', 'Sending…')}`
                     : words
                 }
                 confirmed={!!answers[index]}

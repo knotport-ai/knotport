@@ -75,7 +75,7 @@ export function ForwardRecordCard({
             aria-label={title}
             tabIndex={0}
             data-forward-record-body=""
-            className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6.5 pt-2 pb-6 outline-none scrollbar-sleek"
+            className="min-h-0 flex-1 space-y-6 overflow-y-auto scroll-stable px-6.5 pt-2 pb-6 outline-none scrollbar-sleek"
           >
             {record.entries.map((entry) => (
               <article key={entry.sequence} className="break-words">

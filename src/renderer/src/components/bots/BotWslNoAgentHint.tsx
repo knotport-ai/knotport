@@ -2,7 +2,6 @@
 import React, { useEffect } from 'react'
 import { AlertCircle, Check, Copy, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useAppStore } from '@/store'
@@ -87,13 +86,12 @@ export function BotWslNoAgentHint({
             type="button"
             variant="outline"
             size="xs"
-            disabled={isRefreshing}
+            busy={isRefreshing}
+            busyLabel={t('bots.new.wslNoAgent.checking', 'Checking again…')}
             onClick={() => reprobeWslAgents(environmentId, true)}
           >
-            {isRefreshing ? <LoadingSpinner className="size-3" /> : <RefreshCw />}
-            {isRefreshing
-              ? t('bots.new.wslNoAgent.checking', 'Checking again…')
-              : t('bots.new.wslNoAgent.checkAgain', 'Check again')}
+            <RefreshCw />
+            {t('bots.new.wslNoAgent.checkAgain', 'Check again')}
           </Button>
         </div>
       </div>

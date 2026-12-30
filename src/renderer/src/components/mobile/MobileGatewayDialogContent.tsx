@@ -186,10 +186,13 @@ export function MobileGatewayDialogContent({
       <Button variant="outline" autoFocus disabled={busy} onClick={goBack}>
         {t('components.mobile.gateways.setup.cancel', 'Cancel')}
       </Button>
-      <Button variant="destructive" disabled={busy} onClick={onRemove}>
-        {busy
-          ? t('components.mobile.gateways.design.removing', 'Removing…')
-          : t('components.mobile.gateways.former.remove', 'Remove')}
+      <Button
+        variant="destructive"
+        busy={busy}
+        busyLabel={t('components.mobile.gateways.design.removing', 'Removing…')}
+        onClick={onRemove}
+      >
+        {t('components.mobile.gateways.former.remove', 'Remove')}
       </Button>
     </DialogFooter>
   )
@@ -201,7 +204,7 @@ export function MobileGatewayDialogContent({
       // Above the Pair phone popover (z-60) it opens over, below its own row menus.
       overlayClassName="z-[61]"
       className="z-[61]"
-      scrollable
+      steadyTop
       busy={busy}
       onEscapeKeyDown={(event) => {
         if (view.kind !== firstView) {

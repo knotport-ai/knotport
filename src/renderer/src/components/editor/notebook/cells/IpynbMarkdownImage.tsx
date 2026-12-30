@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import { createContext, useContext, useMemo, useState } from 'react'
 import type { Components, ExtraProps } from 'react-markdown'
 import { MarkdownPreviewImage } from '../../markdown-preview/render-tree/MarkdownPreviewImage'
@@ -48,7 +49,7 @@ function IpynbAttachmentImage({
     () => buildImageDataUri(mime, ipynbMimeValueText(value)) ?? undefined,
     [mime, value]
   )
-  return <img {...props} src={dataUri} alt={alt ?? ''} />
+  return <SizedImage {...props} src={dataUri} alt={alt ?? ''} />
 }
 
 // Why: react-markdown passes its hast `node`; dropping it keeps it off the DOM <img>.
@@ -60,7 +61,7 @@ function IpynbMarkdownImage({ node: _node, ...props }: ImageProps): React.JSX.El
   }
   // Why: web images need no host, so an unresolved owner must not hide what notebooks always showed.
   if (props.src && isExternalUrl(props.src)) {
-    return <img {...props} alt={props.alt ?? ''} />
+    return <SizedImage {...props} src={props.src} alt={props.alt ?? ''} />
   }
   return <MarkdownPreviewImage {...props} />
 }

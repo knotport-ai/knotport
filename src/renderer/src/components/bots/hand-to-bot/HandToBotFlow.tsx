@@ -225,7 +225,7 @@ export function HandToBotFlow({
         }
       }}
     >
-      <DialogContent className="max-w-md sm:max-w-md">
+      <DialogContent steadyTop className="max-w-md sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('bots.handToBot.title', 'Hand {{name}} to a bot', { name })}</DialogTitle>
           <DialogDescription>

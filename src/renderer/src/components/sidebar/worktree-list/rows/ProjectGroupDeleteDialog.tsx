@@ -102,6 +102,7 @@ export function ProjectGroupDeleteDialog({
       }}
     >
       <DialogContent
+        steadyTop
         surface="security"
         ref={handleDialogContentRef}
         className="max-w-sm sm:max-w-sm"
@@ -209,12 +210,14 @@ export function ProjectGroupDeleteDialog({
             variant="destructive"
             size="sm"
             className="text-xs"
-            disabled={deleting}
+            busy={deleting}
+            busyLabel={t(
+              'auto.components.sidebar.ProjectGroupDeleteDialog.2c14ce677a',
+              'Deleting...'
+            )}
             onClick={handleConfirm}
           >
-            {deleting
-              ? t('auto.components.sidebar.ProjectGroupDeleteDialog.2c14ce677a', 'Deleting...')
-              : t('common.delete', 'Delete')}
+            {t('common.delete', 'Delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

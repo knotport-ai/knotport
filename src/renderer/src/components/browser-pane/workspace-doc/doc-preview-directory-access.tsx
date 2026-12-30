@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DocPreviewFileFailure } from '../../../../../shared/document-preview/doc-preview-scheme'
 import { Button } from '@/components/ui/button'
@@ -155,8 +155,7 @@ export function DocPreviewDirectoryAccessBanner({
       <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={onDismiss}>
         {t('auto.components.editor.HtmlDocPreview.dismissAccessRequest', 'Dismiss')}
       </Button>
-      <Button type="button" size="xs" disabled={busy} onClick={() => void onAllow()}>
-        {busy ? <Loader2 className="size-3 animate-spin" /> : null}
+      <Button type="button" size="xs" busy={busy} onClick={() => void onAllow()}>
         {labels.length === 1
           ? t('auto.components.editor.HtmlDocPreview.allowDirectory', 'Allow folder')
           : t('auto.components.editor.HtmlDocPreview.allowDirectories', 'Allow {{count}} folders', {

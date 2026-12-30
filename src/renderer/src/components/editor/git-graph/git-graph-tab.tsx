@@ -188,7 +188,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
           </div>
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
+            className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek"
             onScroll={onScroll}
           >
             <div

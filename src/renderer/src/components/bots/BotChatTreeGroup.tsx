@@ -195,6 +195,7 @@ export function BotChatTreeGroup({
                 displayName={title}
                 disabled={!canRename}
                 showUnreadEmphasis={mark.count > 0}
+                boldestWeight={600}
                 className={cn('text-[13px] leading-5', mark.count === 0 && 'font-medium')}
                 editingClassName="relative z-10 flex-1"
                 titleRef={titleRef}

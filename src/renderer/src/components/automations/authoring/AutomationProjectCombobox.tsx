@@ -1,3 +1,4 @@
+import { SwapLabel } from '@/components/ui/swap-label'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronsUpDown, Plus, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,11 @@ type AutomationProjectComboboxProps = {
 }
 
 const NO_BOTS: readonly BotTargetOption[] = []
+
+const FOOTER_ROW_CLASS = cn(
+  COMBOBOX_MENU_ROW,
+  'w-full text-left hover:bg-accent hover:text-accent-foreground'
+)
 
 export default function AutomationProjectCombobox({
   repos,
@@ -368,23 +374,22 @@ export default function AutomationProjectCombobox({
                 onClick={() => void handleAddFolder()}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setCommandValue('')}
-                className={cn(
-                  COMBOBOX_MENU_ROW,
-                  'w-full text-left hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50'
-                )}
+                className={cn(FOOTER_ROW_CLASS, 'disabled:pointer-events-none disabled:opacity-50')}
               >
                 <Plus className="size-3.5 text-muted-foreground" />
-                <span>
-                  {isAdding
-                    ? t(
-                        'auto.components.automations.AutomationProjectCombobox.adding',
-                        'Adding project…'
-                      )
-                    : t(
-                        'auto.components.automations.AutomationProjectCombobox.addProject',
-                        'Add project'
-                      )}
-                </span>
+                <SwapLabel
+                  active={isAdding ? 'adding' : 'add'}
+                  options={{
+                    add: t(
+                      'auto.components.automations.AutomationProjectCombobox.addProject',
+                      'Add project'
+                    ),
+                    adding: t(
+                      'auto.components.automations.AutomationProjectCombobox.adding',
+                      'Adding project…'
+                    )
+                  }}
+                />
               </button>
               <button
                 type="button"
@@ -394,10 +399,7 @@ export default function AutomationProjectCombobox({
                 }}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setCommandValue('')}
-                className={cn(
-                  COMBOBOX_MENU_ROW,
-                  'w-full text-left hover:bg-accent hover:text-accent-foreground'
-                )}
+                className={FOOTER_ROW_CLASS}
               >
                 <Settings className="size-3.5 text-muted-foreground" />
                 <span>

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { within } from '@testing-library/react'
 import { act, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -112,4 +113,27 @@ it('activates on Space only after a fresh Space press on the button', () => {
   expect(press('keyup', ' ')).toBe(false)
   expect(press('keydown', ' ')).toBe(true)
   expect(press('keyup', ' ')).toBe(true)
+})
+
+// The spinner covers the label on screen, so the button has to say that its answer is on its way.
+it('tells a screen reader which answer is being sent', () => {
+  const view = (submittingOption?: string): React.JSX.Element => (
+    <NativeChatApprovalCard
+      approval={approval}
+      onChoose={() => {}}
+      isSubmitting={submittingOption !== undefined}
+      submittingOption={submittingOption}
+    />
+  )
+  const busy = (name: string): string | null =>
+    within(container).getByRole('button', { name }).getAttribute('aria-busy')
+  const buttons = (): number => within(container).getAllByRole('button').length
+  render(view())
+  expect([busy('Allow'), busy('Deny'), buttons()]).toEqual([null, null, 2])
+  render(view('accept'))
+  expect([busy('Sending…'), busy('Deny'), buttons()]).toEqual(['true', null, 2])
+  render(view('decline'))
+  expect([busy('Allow'), busy('Sending…'), buttons()]).toEqual([null, 'true', 2])
+  render(view())
+  expect([busy('Allow'), busy('Deny'), buttons()]).toEqual([null, null, 2])
 })

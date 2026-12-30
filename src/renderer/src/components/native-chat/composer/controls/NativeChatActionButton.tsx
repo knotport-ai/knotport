@@ -6,6 +6,8 @@ export function NativeChatActionButton({
   children,
   href,
   disabled,
+  busy,
+  busyLabel,
   onClick
 }: {
   primary?: boolean
@@ -13,6 +15,9 @@ export function NativeChatActionButton({
   children?: React.ReactNode
   href?: string
   disabled?: boolean
+  /** As on Button: its work is running. Not for a link. */
+  busy?: boolean
+  busyLabel?: string
   onClick: () => void
 }): React.JSX.Element {
   const content = children ?? label
@@ -24,6 +29,8 @@ export function NativeChatActionButton({
       className={primary ? 'h-auto min-h-10 max-w-full whitespace-normal' : undefined}
       asChild={Boolean(href)}
       disabled={disabled}
+      busy={busy}
+      busyLabel={busyLabel}
       onClick={(event) => {
         if (href) {
           event.preventDefault()

@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import React from 'react'
 import { ChevronRight, ArrowUp, Home } from 'lucide-react'
 import { cn } from '@/lib/class-names'
@@ -71,7 +72,9 @@ export function RemoteFileBrowserBreadcrumbs({
                 pathSegments.length === 0 && 'text-foreground font-medium'
               )}
             >
-              {browseParts.driveRoot.slice(0, 2)}
+              <WeightStableLabel weight={500}>
+                {browseParts.driveRoot.slice(0, 2)}
+              </WeightStableLabel>
             </button>
           </>
         )}
@@ -86,7 +89,9 @@ export function RemoteFileBrowserBreadcrumbs({
                 i === pathSegments.length - 1 && 'text-foreground font-medium'
               )}
             >
-              {segment}
+              <WeightStableLabel weight={500} truncate className="max-w-full">
+                {segment}
+              </WeightStableLabel>
             </button>
           </React.Fragment>
         ))}

@@ -9,6 +9,7 @@ import { Button } from './button'
 import { FieldHintRow } from './field-hint-row'
 import { NoticeSlot } from './notice-slot'
 import { NumericText } from './numeric-text'
+import { SizedImage } from './sized-image'
 import { Skeleton } from './skeleton'
 import { SwapLabel, SwapSlot } from './swap-label'
 import { WeightStableLabel } from './weight-stable-label'
@@ -65,6 +66,15 @@ function Primitives(): React.JSX.Element {
             <Button size="xs" variant="secondary" busy={isOdd(step)}>
               OK
             </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              busy={isOdd(step)}
+              busyShows="spinner"
+              busyLabel="Connecting to the server…"
+            >
+              Connect
+            </Button>
             <Button size="icon-sm" variant="ghost" aria-label="Reload" busy={isOdd(step)}>
               <RefreshCw />
             </Button>
@@ -109,6 +119,15 @@ function Primitives(): React.JSX.Element {
           // At this width the semibold text needs one more line than the regular one.
           <span className={cn('w-[9.4rem] text-sm', isOdd(step) && 'font-semibold')}>
             <WeightStableLabel block>Workspace minimum width and cleanup rules</WeightStableLabel>
+          </span>
+        )}
+      </Scene>
+      <Scene name="weight-lines">
+        {(step) => (
+          <span className={cn('w-[9.4rem] text-sm', isOdd(step) && 'font-semibold')}>
+            <WeightStableLabel block lines={2}>
+              Workspace minimum width, cleanup rules and everything after them
+            </WeightStableLabel>
           </span>
         )}
       </Scene>
@@ -165,7 +184,7 @@ function Primitives(): React.JSX.Element {
 
 export const primitives = defineFixture({ width: 720, render: () => <Primitives /> })
 
-/** Pictures the test answers late: one shape known, one ratio known, and one whose size nothing knows. */
+/** Pictures the test answers late: one shape known, one ratio known, and two whose size nothing knows. */
 export const media = defineFixture({
   width: 480,
   render: () => (
@@ -209,6 +228,14 @@ function UnknownMedia(): React.JSX.Element {
         data-media="unknown"
         src="/stability-unknown.svg"
         alt="Unknown"
+        pendingHeight={40}
+      />
+      <SizedImage
+        key={`flowing-${visits}`}
+        data-media="flowing"
+        src={`/stability-flowing.svg?visit=${visits}`}
+        sizeKey="flowing.svg"
+        alt="Flowing"
         pendingHeight={40}
       />
       <p data-below-unknown="" className="text-xs text-muted-foreground">

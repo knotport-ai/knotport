@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 import { useTranslate } from '@/i18n/use-translate'
@@ -39,7 +40,7 @@ export function TaskPageLinearProjectFields({
     handleCreateNewLinearProject
   } = model
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 scrollbar-sleek">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-stable px-6 py-5 scrollbar-sleek">
       <ImeInput
         autoFocus
         value={newLinearProjectName}
@@ -94,7 +95,9 @@ export function TaskPageLinearProjectFields({
               >
                 <span className="flex items-center gap-2">
                   <LinearPriorityIcon priority={priority} className="size-3.5" />
-                  {getLinearPriorityLabel(priority)}
+                  <WeightStableLabel weight={500}>
+                    {getLinearPriorityLabel(priority)}
+                  </WeightStableLabel>
                 </span>
                 {newLinearProjectPriority === priority ? (
                   <Check className="size-3 text-foreground" />
@@ -141,7 +144,9 @@ export function TaskPageLinearProjectFields({
                 >
                   <span className="flex items-center gap-2">
                     <UserRound className="size-3.5 text-muted-foreground/50" />
-                    {t('auto.components.TaskPage.cfaadb6b22', 'No lead')}
+                    <WeightStableLabel weight={500}>
+                      {t('auto.components.TaskPage.cfaadb6b22', 'No lead')}
+                    </WeightStableLabel>
                   </span>
                   {newLinearProjectLeadId === null ? <Check className="size-3" /> : null}
                 </button>
@@ -167,7 +172,9 @@ export function TaskPageLinearProjectFields({
                       ) : (
                         <UserRound className="size-3.5 flex-none text-muted-foreground/70" />
                       )}
-                      <span className="truncate">{member.displayName}</span>
+                      <WeightStableLabel weight={500} truncate className="min-w-0">
+                        {member.displayName}
+                      </WeightStableLabel>
                     </span>
                     {newLinearProjectLeadId === member.id ? (
                       <Check className="size-3 flex-none" />
@@ -233,7 +240,9 @@ export function TaskPageLinearProjectFields({
                         ) : (
                           <UserRound className="size-3.5 flex-none text-muted-foreground/70" />
                         )}
-                        <span className="truncate">{member.displayName}</span>
+                        <WeightStableLabel weight={500} truncate className="min-w-0">
+                          {member.displayName}
+                        </WeightStableLabel>
                       </span>
                       {selected ? <Check className="size-3 flex-none" /> : null}
                     </button>
@@ -304,7 +313,9 @@ export function TaskPageLinearProjectFields({
                                 : undefined
                             }
                           />
-                          <span className="truncate">{label.name}</span>
+                          <WeightStableLabel weight={500} truncate className="min-w-0">
+                            {label.name}
+                          </WeightStableLabel>
                         </span>
                         {selected ? <Check className="size-3 flex-none" /> : null}
                       </button>

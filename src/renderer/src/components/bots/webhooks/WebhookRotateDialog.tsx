@@ -43,7 +43,7 @@ export function WebhookRotateDialog(props: {
 }): React.JSX.Element {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent steadyTop className="sm:max-w-md">
         {/* Mounted per opening, so every opening starts on keeping the old key. */}
         {props.open ? <RotateForm {...props} onDone={() => props.onOpenChange(false)} /> : null}
       </DialogContent>

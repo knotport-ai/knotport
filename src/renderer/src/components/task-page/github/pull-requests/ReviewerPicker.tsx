@@ -71,8 +71,7 @@ export function TaskPageGitHubReviewerPicker({
         type="button"
         className={cn(
           'flex min-h-10 w-full items-center gap-2 border-b border-border/50 px-3 py-2 text-left text-[13px] outline-none last:border-b-0 hover:bg-accent/70',
-          active && 'bg-accent text-accent-foreground',
-          selected && 'font-medium'
+          active && 'bg-accent text-accent-foreground'
         )}
         onMouseEnter={() => setActiveReviewerIndex(options.activeIndex)}
         onMouseDown={(event) => {
@@ -167,7 +166,7 @@ export function TaskPageGitHubReviewerPicker({
           }}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+      <div className="min-h-0 flex-1 overflow-y-auto scroll-stable scrollbar-sleek">
         {reviewerMetadataLoading ? (
           <div className="px-3 py-2 text-[13px] text-muted-foreground">
             {t('auto.components.TaskPage.0eacf48491', 'Loading…')}

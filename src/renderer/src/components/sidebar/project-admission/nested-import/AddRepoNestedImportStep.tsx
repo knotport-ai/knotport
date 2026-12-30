@@ -183,8 +183,8 @@ export function AddRepoNestedImportStep({
                 onClick={handleOpenAsFolder}
                 disabled={isAdding || scanInProgress}
                 variant="secondary"
+                busy={showOpenAsFolderSpinner}
               >
-                {showOpenAsFolderSpinner ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 {t('auto.components.sidebar.AddRepoNestedImportStep.e52454b7f6', 'Open as Folder')}
               </Button>
             ) : null}
@@ -192,16 +192,16 @@ export function AddRepoNestedImportStep({
               onClick={() => handleImport(groupSeparatelyInSidebar ? 'group' : 'separate')}
               disabled={isAdding || scanInProgress || noRepositoriesSelected}
               variant={isSsh ? 'default' : 'outline'}
+              busy={showSeparateSpinner}
             >
-              {showSeparateSpinner ? <Loader2 className="size-3.5 animate-spin" /> : null}
               {t('auto.components.sidebar.AddRepoNestedImportStep.aa0247680d', 'Import separately')}
             </Button>
             {!isSsh ? (
               <Button
                 onClick={() => handleImport('project')}
                 disabled={isAdding || scanInProgress || noRepositoriesSelected}
+                busy={showProjectSpinner}
               >
-                {showProjectSpinner ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 {t(
                   'auto.components.sidebar.AddRepoNestedImportStep.createMultiRepoProject',
                   'Create Multi-Repo Project'

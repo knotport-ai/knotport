@@ -190,18 +190,20 @@ export function IpynbKernelToolbar({
       <DropdownMenu open={pickerOpen} onOpenChange={setPickerOpen}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="xs" disabled={settling}>
-            {settling ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : kernel.status === 'ready' ? (
-              <span
-                className={cn(
-                  'size-2 rounded-full',
-                  kernel.busy
-                    ? 'animate-pulse bg-muted-foreground motion-reduce:animate-none'
-                    : 'bg-status-success'
-                )}
-              />
-            ) : null}
+            <span className="flex size-3 shrink-0 items-center justify-center">
+              {settling ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : kernel.status === 'ready' ? (
+                <span
+                  className={cn(
+                    'size-2 rounded-full',
+                    kernel.busy
+                      ? 'animate-pulse bg-muted-foreground motion-reduce:animate-none'
+                      : 'bg-status-success'
+                  )}
+                />
+              ) : null}
+            </span>
             <span className={cn(kernel.status === 'dead' && 'text-destructive')}>
               {kernelLabel(kernel, t)}
             </span>

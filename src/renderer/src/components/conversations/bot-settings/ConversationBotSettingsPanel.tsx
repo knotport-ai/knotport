@@ -34,7 +34,7 @@ export function ConversationBotSettingsPanel({
     <section
       aria-label={title}
       data-conversation-bot-settings={audience.kind}
-      className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3 pr-2 pl-3.5"
+      className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scroll-stable py-3 pr-2 pl-3.5"
     >
       <header className="flex flex-col gap-0.5 px-0.5">
         <h2 className="text-sm leading-[18px] font-semibold text-foreground">{title}</h2>

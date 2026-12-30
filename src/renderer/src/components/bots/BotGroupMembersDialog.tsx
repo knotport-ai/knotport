@@ -252,7 +252,7 @@ export function BotGroupMembersDialog({
   return (
     <Dialog open onOpenChange={(open) => (!open && !saving ? onClose() : undefined)}>
       <DialogContent
-        scrollable
+        steadyTop
         density="compact"
         className="w-[calc(100%-2rem)] max-w-md grid-rows-[auto_auto_auto_minmax(3.5rem,1fr)] sm:max-w-md"
       >

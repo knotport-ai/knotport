@@ -204,7 +204,7 @@ function DelegationItemBody({
         <div
           ref={scrollRef}
           {...scrollerProps}
-          className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+          className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable [overflow-anchor:none]"
         >
           {/* Who takes part stays with the title, whole, however far the activity scrolls. */}
           <div className="sticky top-0 z-10 bg-[var(--bot-item-surface,var(--sidebar))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-[var(--bot-item-surface,var(--sidebar))] after:to-transparent">

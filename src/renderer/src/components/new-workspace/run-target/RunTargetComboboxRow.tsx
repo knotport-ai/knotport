@@ -91,7 +91,7 @@ export function RunTargetRow({
       </span>
       {showDetail ? (
         <span className={cn('flex min-w-0 flex-1 flex-col', dimmed && 'opacity-60')}>
-          <span className={cn('truncate', current && 'font-medium')}>{label}</span>
+          <span className={cn('w-full truncate', current && 'font-medium')}>{label}</span>
           <ProjectOptionDetail
             detail={detail}
             className="text-[11px] leading-[15px] text-muted-foreground"

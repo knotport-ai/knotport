@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import { GitHubBodyImageUrlsContext } from './comment-markdown-github-image-urls'
 import React from 'react'
 
@@ -120,10 +121,14 @@ function AttachmentImage({
       className="inline-block max-w-full"
       onClick={(e) => e.stopPropagation()}
     >
-      <img
+      <SizedImage
         key={displaySrc}
         src={displaySrc}
         alt={alt ?? ''}
+        // The address is short-lived; the attachment keeps its own.
+        sizeKey={src}
+        maxHeight={384}
+        pendingHeight={96}
         // Tells a chat copy that this picture is the message's own.
         data-native-chat-image-alt={alt ?? ''}
         className="my-3 max-h-96 max-w-full rounded-md object-contain outline outline-1 outline-black/10 dark:outline-white/10"

@@ -1,3 +1,4 @@
+import { SwapLabel } from '@/components/ui/swap-label'
 import { Check } from 'lucide-react'
 import type { TerminalConfigImportPreview } from '../../../../shared/terminal/appearance/terminal-config-import-preview'
 import { ghosttyIcon } from '@/lib/optional-terminal-icons'
@@ -77,9 +78,14 @@ export function GhosttyDiscoveryRow({
         disabled={importing || disabled}
         onClick={() => onImport(preview)}
       >
-        {importing
-          ? t('auto.components.onboarding.ThemeStep.ad19e5c916', 'Importing…')
-          : t('auto.components.onboarding.ThemeStep.248c812283', 'Import')}
+        <SwapLabel
+          active={importing ? 'importing' : 'import'}
+          align="center"
+          options={{
+            import: t('auto.components.onboarding.ThemeStep.248c812283', 'Import'),
+            importing: t('auto.components.onboarding.ThemeStep.ad19e5c916', 'Importing…')
+          }}
+        />
       </button>
     </div>
   )

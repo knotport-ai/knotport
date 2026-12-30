@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { gitRepositoryOwnerLabel } from '../../../../../shared/plugins/catalog/plugin-marketplace'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
@@ -53,6 +52,7 @@ export function PluginCatalogLinkDialog({
       }}
     >
       <DialogContent
+        steadyTop
         surface="security"
         size="compact"
         onOpenAutoFocus={(event) => {
@@ -80,8 +80,7 @@ export function PluginCatalogLinkDialog({
           <Button ref={cancelRef} variant="ghost" disabled={busy} onClick={onCancel}>
             {t('auto.components.plugins.PluginCatalogLinkDialog.cancel', 'Cancel')}
           </Button>
-          <Button disabled={busy} onClick={() => void add()}>
-            {busy ? <Loader2 className="animate-spin" /> : null}
+          <Button busy={busy} onClick={() => void add()}>
             {t('auto.components.plugins.PluginCatalogLinkDialog.add', 'Add catalog')}
           </Button>
         </DialogFooter>

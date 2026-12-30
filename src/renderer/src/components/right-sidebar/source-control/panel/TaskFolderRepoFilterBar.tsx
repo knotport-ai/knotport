@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { Layers, RefreshCw } from 'lucide-react'
 import type { MultiRepoRepositoryStatus } from '../../../../../../shared/project/source-control/multi-repo-source-control-types'
 import { useTranslate } from '@/i18n/use-translate'
@@ -36,7 +37,9 @@ export function TaskFolderRepoFilterBar({
           )}
         >
           <Layers className="size-3 shrink-0" />
-          <span>{t('sourceControl.multiRepo.allRepos', 'All repos')}</span>
+          <WeightStableLabel weight={500}>
+            {t('sourceControl.multiRepo.allRepos', 'All repos')}
+          </WeightStableLabel>
           <span className="font-mono tabular-nums opacity-75">{totalChanges}</span>
         </button>
         {repositories.map((repo) => {
@@ -53,7 +56,9 @@ export function TaskFolderRepoFilterBar({
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
               )}
             >
-              <span className="truncate">{repo.displayName}</span>
+              <WeightStableLabel weight={500} truncate className="min-w-0">
+                {repo.displayName}
+              </WeightStableLabel>
               {repo.changes.length > 0 ? (
                 <span className="font-mono tabular-nums opacity-75">{repo.changes.length}</span>
               ) : null}

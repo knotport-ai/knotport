@@ -246,6 +246,7 @@ export function BotSidebarRow({
                       displayName={name}
                       showUnreadEmphasis={isUnread}
                       dimReadTitle={!titleActive}
+                      boldestWeight={700}
                       className={cn(
                         'text-[13px] leading-5',
                         unreadCount > 0

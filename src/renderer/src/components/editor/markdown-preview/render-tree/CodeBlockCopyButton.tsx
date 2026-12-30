@@ -81,10 +81,10 @@ export default function CodeBlockCopyButton({
       >
         {copied ? (
           <>
-            <Check size={14} />
             <span className="code-block-copy-label">
               {t('auto.components.editor.CodeBlockCopyButton.28921f5bf9', 'Copied')}
             </span>
+            <Check size={14} />
           </>
         ) : (
           <Copy size={14} />

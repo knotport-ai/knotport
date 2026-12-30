@@ -176,7 +176,7 @@ export function BitbucketCredentialsDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="form"
-        scrollable
+        steadyTop
         busy={connecting}
         overlayClassName={overlayClassName}
         onPointerDownOutside={guardOutsideDismiss}
@@ -381,13 +381,17 @@ export function BitbucketCredentialsDialog({
               : t('auto.components.settings.bitbucket.credentials.dialog.cancel', 'Cancel')}
           </DialogCancel>
           {locked ? null : (
-            <Button size="sm" onClick={() => void handleConnect()} disabled={!canSubmit}>
-              {connecting
-                ? t(
-                    'components.settings.bitbucket.credentials.dialog.verifyingEllipsis',
-                    'Verifying…'
-                  )
-                : t('auto.components.settings.bitbucket.credentials.dialog.connect', 'Connect')}
+            <Button
+              size="sm"
+              onClick={() => void handleConnect()}
+              disabled={!canSubmit}
+              busy={connecting}
+              busyLabel={t(
+                'components.settings.bitbucket.credentials.dialog.verifyingEllipsis',
+                'Verifying…'
+              )}
+            >
+              {t('auto.components.settings.bitbucket.credentials.dialog.connect', 'Connect')}
             </Button>
           )}
         </DialogFooter>

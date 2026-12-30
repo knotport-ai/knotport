@@ -1,4 +1,5 @@
 // The host answers the Connectors fixtures share: a bot catalog, connector state and tool RPCs.
+import { shownText } from '../../component-fixtures/fixture-shown-text'
 import { withBotConnectorRuntime } from '@/lib/bot-connector-host-calls.test-fixture'
 import React from 'react'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
@@ -404,7 +405,7 @@ export async function clickWhenShown(match: (button: HTMLElement) => boolean): P
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 }
-export const named = (name: string) => (button: HTMLElement) => button.textContent?.trim() === name
+export const named = (name: string) => (button: HTMLElement) => shownText(button) === name
 
 /** The Connectors tab, at a sidebar `width` when given. */
 export const Panel = ({ bot, width }: { bot: Bot; width?: number }): React.JSX.Element => (

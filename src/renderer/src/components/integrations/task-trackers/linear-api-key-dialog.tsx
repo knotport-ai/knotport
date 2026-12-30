@@ -3,7 +3,7 @@ import {
   taskProviderErrorText
 } from '@/lib/work-items/task-provider-error-copy'
 import { useId, useMemo, useState } from 'react'
-import { ExternalLink, LoaderCircle, Lock } from 'lucide-react'
+import { ExternalLink, Lock } from 'lucide-react'
 import type { LinearWorkspace } from '../../../../../shared/linear/workspace-types'
 import {
   buildLinearPersonalApiKeySettingsUrl,
@@ -170,6 +170,7 @@ export function LinearApiKeyDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        steadyTop
         overlayClassName={overlayClassName}
         className={cn('sm:max-w-lg', contentClassName)}
         onPointerDownOutside={guardOutsideDismiss}
@@ -274,16 +275,11 @@ export function LinearApiKeyDialog({
           </Button>
           <Button
             onClick={() => void handleConnect()}
-            disabled={!apiKeyDraft.trim() || connectState === 'connecting'}
+            disabled={!apiKeyDraft.trim()}
+            busy={connectState === 'connecting'}
+            busyLabel={t('auto.components.linear.api.key.dialog.834a52c084', 'Verifying...')}
           >
-            {connectState === 'connecting' ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" />
-                {t('auto.components.linear.api.key.dialog.834a52c084', 'Verifying...')}
-              </>
-            ) : (
-              submitLabel
-            )}
+            {submitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

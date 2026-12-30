@@ -62,7 +62,7 @@ export function SshHostKeepServerVersionDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(open) => !open && !busy && setKeeping(false)}>
-      <DialogContent showCloseButton={!busy}>
+      <DialogContent steadyTop showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.settings.keepServer.title', 'Keep the server’s version')}

@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ContactRequestView } from './people-view-model'
@@ -31,10 +30,8 @@ export function FriendRequestActions({
           disabled={pending !== null}
           data-friend-request-accept={request.id}
           onClick={() => people.actions.accept(request)}
+          busy={pending === 'accept'}
         >
-          {pending === 'accept' ? (
-            <Loader2 aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />
-          ) : null}
           {t('people.requests.accept', 'Accept')}
         </Button>
         <Button
@@ -44,10 +41,8 @@ export function FriendRequestActions({
           disabled={pending !== null}
           data-friend-request-decline={request.id}
           onClick={() => people.actions.decline(request)}
+          busy={pending === 'reject'}
         >
-          {pending === 'reject' ? (
-            <Loader2 aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />
-          ) : null}
           {t('people.requests.decline', 'Decline')}
         </Button>
       </div>

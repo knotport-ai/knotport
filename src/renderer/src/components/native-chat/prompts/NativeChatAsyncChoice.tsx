@@ -1,3 +1,4 @@
+import { SwapLabel } from '@/components/ui/swap-label'
 import { NATIVE_CHAT_DOCK_COLUMN } from '../pane/dock/native-chat-dock-column'
 import { ChevronDown, Pencil } from 'lucide-react'
 import { type RefObject, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -182,9 +183,14 @@ export function NativeChatAsyncChoice({
                   </button>
                   <span aria-hidden className="h-3 w-px bg-foreground/15" />
                   <button type="button" disabled={blocked} onClick={onSkip} className={ACTION}>
-                    {blocked
-                      ? t('components.native-chat.question.sending', 'Sending…')
-                      : t('components.native-chat.question.skip', 'Skip')}
+                    <SwapLabel
+                      active={blocked ? 'sending' : 'skip'}
+                      align="center"
+                      options={{
+                        skip: t('components.native-chat.question.skip', 'Skip'),
+                        sending: t('components.native-chat.question.sending', 'Sending…')
+                      }}
+                    />
                   </button>
                 </div>
                 <div className="ml-auto flex min-w-0 flex-wrap justify-end gap-1.5">

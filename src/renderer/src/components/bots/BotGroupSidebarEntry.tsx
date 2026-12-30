@@ -281,7 +281,7 @@ export function BotGroupRoomRow({
       aria-current={active ? 'true' : undefined}
       className={cn(
         'flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-2 pl-1 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        active ? 'font-semibold text-sidebar-foreground' : 'text-muted-foreground'
+        active ? 'text-sidebar-foreground' : 'text-muted-foreground'
       )}
       onClick={press}
       onKeyDown={(event) => {

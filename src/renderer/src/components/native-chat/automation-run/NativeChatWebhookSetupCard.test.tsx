@@ -96,7 +96,10 @@ function renderSaved(hookId: string): void {
   )
 }
 const copyButton = (): HTMLButtonElement | undefined =>
-  [...container.querySelectorAll('button')].find((button) => button.textContent === 'Copy URL')
+  [...container.querySelectorAll('button')].find(
+    (button) =>
+      button.querySelector('[data-swap-state]:not([aria-hidden])')?.textContent === 'Copy URL'
+  )
 
 it('draws a created webhook automation with Copy URL in view, and copies the key-bearing URL', async () => {
   act(() =>

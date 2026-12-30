@@ -1,7 +1,6 @@
 // Publishing to the Knotport Network: anything as a machine artifact (Drop-Anything), or a hosted
 // Content or Service listing, which is also where a published resource is edited.
 import { useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
@@ -271,7 +270,7 @@ export function PublishResourceDialog({
             >
               <div
                 data-ucp-publish-body=""
-                className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-1 pb-2 scrollbar-sleek"
+                className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto scroll-stable px-5 pt-1 pb-2 scrollbar-sleek"
               >
                 <PublishCategorySwitcher
                   value={form.publishCategory}
@@ -403,8 +402,7 @@ export function PublishResourceDialog({
                 >
                   {t('ucp.common.cancel', 'Cancel')}
                 </Button>
-                <Button type="submit" size="sm" disabled={!canSubmit}>
-                  {submitting ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                <Button type="submit" size="sm" disabled={!canSubmit} busy={submitting}>
                   {isEditing
                     ? t('ucp.publish.saveChanges', 'Save changes')
                     : lanOnly

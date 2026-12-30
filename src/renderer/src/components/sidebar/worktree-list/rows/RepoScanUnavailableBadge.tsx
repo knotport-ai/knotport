@@ -1,8 +1,8 @@
+import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import React from 'react'
 import { Check, ChevronDown, ChevronUp, Copy, TriangleAlert } from 'lucide-react'
 import { useCopyFeedbackState } from '@/components/right-sidebar/source-control/notes/copy-feedback'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality'
@@ -240,15 +240,9 @@ export function RepoScanUnavailableBadge({
               aria-busy={pending}
               onClick={retry}
             >
-              {/* The label keeps its space and accessible name under the spinner, so the button never changes width. */}
-              <span className={cn(pending && 'opacity-0')}>
+              <BusyButtonLabel busy={pending}>
                 {t('auto.components.sidebar.RepoScanUnavailableIndicator.retryButton', 'Retry')}
-              </span>
-              {pending ? (
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <LoadingSpinner className="size-3" />
-                </span>
-              ) : null}
+              </BusyButtonLabel>
             </Button>
           </div>
           {detailsOpen ? (

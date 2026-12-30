@@ -91,7 +91,7 @@ export function RevokeAccountDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent density="compact" busy={busy}>
+      <DialogContent steadyTop density="compact" busy={busy}>
         <DialogHeader>
           <DialogTitle>
             {t('settings.connections.revoke.title', 'Revoke access to {{name}}', { name })}

@@ -34,6 +34,7 @@ export function RuntimeEnvironmentSwitchDialog({
   return (
     <Dialog open={pendingSwitchValue !== null} onOpenChange={onOpenChange}>
       <DialogContent
+        steadyTop
         className="max-w-sm sm:max-w-sm"
         showCloseButton={false}
         onCloseAutoFocus={onCloseAutoFocus}
@@ -93,7 +94,7 @@ export function RuntimeEnvironmentRemoveDialog({
   const t = useTranslate()
   return (
     <Dialog open={pendingRemove !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm sm:max-w-sm" showCloseButton={false}>
+      <DialogContent steadyTop className="max-w-sm sm:max-w-sm" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="text-sm">
             {t('auto.components.settings.RuntimeEnvironmentsPane.4ae8a4a381', 'Remove server')}

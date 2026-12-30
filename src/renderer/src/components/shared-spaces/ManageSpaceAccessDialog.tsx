@@ -108,7 +108,7 @@ export function ManageSpaceAccessDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="list" surface="security">
+      <DialogContent steadyTop size="list" surface="security">
         <DialogHeader>
           <DialogTitle>
             {t('sharedSpaces.access.title', 'Manage access to {{group}}', { group: space.title })}

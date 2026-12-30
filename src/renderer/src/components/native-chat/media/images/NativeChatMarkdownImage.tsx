@@ -7,6 +7,7 @@ import {
 } from '@/components/comment-markdown/comment-markdown-github-attachment-media'
 import {
   getLocalImageCacheKey,
+  getLocalImageSrcCacheKey,
   useLocalImageSrc
 } from '@/components/editor/document-images/useLocalImageSrc'
 import { chatImageAccess } from '@/lib/files/access/local-file-access'
@@ -238,6 +239,18 @@ function NativeChatMarkdownImagePreview({ src, alt }: MarkdownImageProps): React
         }
       }}
       triggerLabel={`${t('components.native-chat.composer.viewAttachment', 'View image')}: ${title}`}
+      sizeKey={
+        localSrc
+          ? (getLocalImageSrcCacheKey(
+              localSrc,
+              target?.absolutePath ?? '',
+              runtimeContext?.connectionId,
+              imageRuntimeContext,
+              IMAGE_ACCESS
+            ) ?? undefined)
+          : src
+      }
+      maxHeight={384}
       className="max-h-96 max-w-full rounded-md object-contain outline outline-1 outline-border/70"
       onError={() => setFailedSrc(imageSrc)}
       onLoad={() => {

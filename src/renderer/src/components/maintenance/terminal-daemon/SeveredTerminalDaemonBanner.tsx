@@ -1,5 +1,5 @@
 import React from 'react'
-import { LoaderCircle, RotateCw, TriangleAlert, X } from 'lucide-react'
+import { RotateCw, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -202,8 +202,7 @@ export function SeveredTerminalDaemonBanner(): React.JSX.Element | null {
             <Button variant="outline" disabled={restarting} onClick={() => setConfirming(false)}>
               {t('terminal.severedDaemonBanner.cancel', 'Cancel')}
             </Button>
-            <Button variant="destructive" disabled={restarting} onClick={() => void restart()}>
-              {restarting ? <LoaderCircle className="size-4 animate-spin" /> : null}
+            <Button variant="destructive" busy={restarting} onClick={() => void restart()}>
               {t('terminal.severedDaemonBanner.confirm', 'Restart & end processes')}
             </Button>
           </DialogFooter>

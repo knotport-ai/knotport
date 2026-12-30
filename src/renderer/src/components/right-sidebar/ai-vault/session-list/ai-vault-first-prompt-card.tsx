@@ -180,7 +180,9 @@ export function FirstPromptCard({
           }}
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-[11.5px] leading-4 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          {brief ? (
+          {loading || copying ? (
+            <LoaderCircle className="size-3 shrink-0 animate-spin text-muted-foreground/70" />
+          ) : brief ? (
             <FileText className="size-3 shrink-0" />
           ) : (
             <TextCursorInput className="size-3 shrink-0" />
@@ -192,9 +194,6 @@ export function FirstPromptCard({
           <ChevronRight
             className={cn('size-3 shrink-0 transition-transform', open && 'rotate-90')}
           />
-          {loading || copying ? (
-            <LoaderCircle className="size-3 shrink-0 animate-spin text-muted-foreground/70" />
-          ) : null}
         </button>
         {open && !copyHidden ? (
           <Button

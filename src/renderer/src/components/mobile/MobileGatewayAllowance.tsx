@@ -120,12 +120,11 @@ export function MobileGatewayAllowance({
           type="button"
           size="sm"
           variant={pressing ? 'default' : 'outline'}
-          disabled={sending}
+          busy={sending}
+          busyLabel={t('components.mobile.gateways.service.request.sending', 'Sending…')}
           onClick={() => void send()}
         >
-          {sending
-            ? t('components.mobile.gateways.service.request.sending', 'Sending…')
-            : t('components.mobile.gateways.service.request.action', 'Request more')}
+          {t('components.mobile.gateways.service.request.action', 'Request more')}
         </Button>
       </div>
       {failure}

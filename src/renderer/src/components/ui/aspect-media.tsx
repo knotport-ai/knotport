@@ -1,26 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/class-names'
-
-type NaturalSize = { width: number; height: number }
-
-const REMEMBERED_SIZE_LIMIT = 500
-// A data: URL holds the picture itself, so it would keep every picture ever shown in memory.
-const REMEMBERED_URL_LENGTH = 2048
-const naturalSizes = new Map<string, NaturalSize>()
-
-function rememberNaturalSize(src: string, size: NaturalSize): void {
-  if (src.length > REMEMBERED_URL_LENGTH) {
-    return
-  }
-  naturalSizes.delete(src)
-  naturalSizes.set(src, size)
-  if (naturalSizes.size > REMEMBERED_SIZE_LIMIT) {
-    const oldest = naturalSizes.keys().next()
-    if (!oldest.done) {
-      naturalSizes.delete(oldest.value)
-    }
-  }
-}
+import { knownNaturalSize, rememberNaturalSize } from './natural-image-size'
 
 type AspectMediaProps = Omit<
   React.ComponentProps<'img'>,
@@ -64,7 +44,7 @@ function AspectMediaFrame({
   onError,
   ...props
 }: AspectMediaProps): React.JSX.Element {
-  const [remembered, setRemembered] = React.useState(() => naturalSizes.get(src) ?? null)
+  const [remembered, setRemembered] = React.useState(() => knownNaturalSize(src))
   const [settled, setSettled] = React.useState(remembered !== null)
   const size = width && height ? { width, height } : remembered
   return (
@@ -99,7 +79,8 @@ function AspectMediaFrame({
           onLoad?.(event)
         }}
         onError={(event) => {
-          // Shown so the alternative text can be read.
+          // Shown so the alternative text can be read, without the room of a picture that never came.
+          setRemembered(null)
           setSettled(true)
           onError?.(event)
         }}
@@ -114,7 +95,7 @@ function frameStyle({
   maxHeight,
   pendingHeight
 }: {
-  size: NaturalSize | null
+  size: { width: number; height: number } | null
   ratio: number | undefined
   maxHeight: number | undefined
   pendingHeight: number

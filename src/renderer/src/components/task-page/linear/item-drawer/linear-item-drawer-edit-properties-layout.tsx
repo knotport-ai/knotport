@@ -279,9 +279,8 @@ export function renderLinearIssuePropertiesLayout(
                     type="button"
                     size="sm"
                     onClick={handleEstimateSubmit}
-                    disabled={estimatePending}
+                    busy={estimatePending}
                   >
-                    {estimatePending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
                     {t('auto.components.LinearItemDrawer.b5675b0694', 'Save')}
                   </Button>
                 </div>

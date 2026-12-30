@@ -1,3 +1,4 @@
+import { SizedImage } from '@/components/ui/sized-image'
 import { isTrustedCompactImageSrc } from './comment-markdown-sanitize'
 import type { Components } from 'react-markdown'
 import {
@@ -178,15 +179,17 @@ export function createCompactCommentMarkdownComponents(
             src={src}
             alt={alt}
             triggerClassName="my-1"
+            maxHeight={128}
             className="max-h-32 max-w-full rounded-sm object-contain outline outline-1 outline-border/70"
           />
         )
       }
 
       const image = (
-        <img
+        <SizedImage
           src={src}
           alt={alt ?? ''}
+          maxHeight={128}
           className="my-1 max-h-32 max-w-full rounded-sm object-contain outline outline-1 outline-border/70"
         />
       )

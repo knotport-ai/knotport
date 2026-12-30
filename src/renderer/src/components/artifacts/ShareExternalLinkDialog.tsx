@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { Link2, Loader2 } from 'lucide-react'
+import { Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -155,7 +155,7 @@ export function ShareExternalLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="form">
+      <DialogContent steadyTop size="form">
         <DialogHeader>
           <DialogTitle>
             <span className="flex items-center gap-2">
@@ -276,8 +276,7 @@ export function ShareExternalLinkDialog({
             >
               {t('artifacts.shareLink.cancel', 'Cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={submitting}>
-              {submitting ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+            <Button type="submit" size="sm" busy={submitting}>
               {signedIn && alsoPublish
                 ? t('artifacts.shareLink.saveAndPublish', 'Save & publish')
                 : t('artifacts.shareLink.save', 'Save link')}

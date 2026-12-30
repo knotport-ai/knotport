@@ -348,7 +348,7 @@ export function WorktreeCardsIntroNotice(): React.JSX.Element | null {
           >
             {/* Why equal side slots: the spinner appears without changing the button's width. */}
             <span className="grid grid-cols-[10px_auto_10px] items-center gap-1">
-              <span aria-hidden="true" className="flex">
+              <span aria-hidden="true" className="flex size-2.5">
                 {saving ? (
                   <LoaderCircle className="size-2.5 animate-spin motion-reduce:animate-none" />
                 ) : null}

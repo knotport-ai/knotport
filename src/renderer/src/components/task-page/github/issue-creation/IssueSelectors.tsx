@@ -62,7 +62,9 @@ export function GitHubIssueLabelSelector({
                 ))}
               </span>
             )}
-            {loading ? <LoaderCircle className="ml-auto size-3.5 animate-spin" /> : null}
+            <span className="ml-auto flex size-3.5 shrink-0">
+              {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
+            </span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="popover-scroll-content scrollbar-sleek w-64 p-1" align="start">
@@ -159,7 +161,9 @@ export function GitHubIssueAssigneeSelector({
                 </span>
               </span>
             )}
-            {loading ? <LoaderCircle className="ml-auto size-3.5 animate-spin" /> : null}
+            <span className="ml-auto flex size-3.5 shrink-0">
+              {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
+            </span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className="popover-scroll-content scrollbar-sleek w-72 p-1" align="start">

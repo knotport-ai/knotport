@@ -284,7 +284,7 @@ function BotActivityTab({
       data-bot-home-panel=""
       // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
       // `relative`: the pinned header's sentinel sits at the scroller's top.
-      className="@container scrollbar-sleek relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
+      className="@container scrollbar-sleek relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto scroll-stable pl-3.5 pr-2 py-3 outline-none"
       {...gutterResize}
     >
       {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}

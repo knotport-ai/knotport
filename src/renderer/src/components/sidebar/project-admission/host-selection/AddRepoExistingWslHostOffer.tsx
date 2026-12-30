@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
 import { addOnThisComputerLabel } from '@/lib/workspace/creation/wsl-host-windows-drive-refusal-toast'
 
@@ -37,8 +36,7 @@ export function AddRepoExistingWslHostOffer({
         )}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={addOnHost} disabled={busy}>
-          {busy ? <LoadingSpinner className="size-4" /> : null}
+        <Button size="sm" onClick={addOnHost} busy={busy}>
           {t('sidebar.wslHostOffer.existingAccept', 'Add on host')}
         </Button>
         <Button size="sm" variant="secondary" onClick={onAddOnThisComputer} disabled={busy}>

@@ -7,7 +7,7 @@ import { FeatureSetupInlineTerminal } from '../../../onboarding/FeatureSetupInli
 import { buildAgentFeatureSkillInstallCommand } from '@/lib/skills/installation/agent-feature-install-commands'
 import { buildSkillCommandForRuntime } from '../../../../lib/skills/runtime/skill-runtime-command'
 import { useCallback, useState } from 'react'
-import { ArrowUpRight, Download, Loader2 } from 'lucide-react'
+import { ArrowUpRight, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
@@ -248,22 +248,24 @@ function BrowserSkillInstallForRuntime({
           className="w-fit gap-2"
           disabled={
             (!legacyWsl && installAction.kind === 'loading') ||
-            busy ||
             (legacyWsl ? Boolean(activeRuntime.installDisabledReason) : !skillInstall.ready)
           }
+          busy={busy}
+          busyLabel={t(
+            'auto.components.feature.wall.FeatureWallBrowserAction.5f97caf76b',
+            'Installing…'
+          )}
           onClick={() => void handleInstall()}
         >
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
-          {busy
-            ? t('auto.components.feature.wall.FeatureWallBrowserAction.5f97caf76b', 'Installing…')
-            : installAction.kind === 'replace'
-              ? t(
-                  'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
-                  'Replace with Knotport’s'
-                )
-              : installAction.kind === 'run' && installAction.changes
-                ? bundledSkillSetupActionLabel(installAction.changes, t)
-                : t('auto.components.skills.SkillInstallDialog.39acb9e8f4', 'Install skill')}
+          <Download className="size-3.5" />
+          {installAction.kind === 'replace'
+            ? t(
+                'auto.components.settings.AgentSkillSetupPanel.replaceWithKnotportCopy',
+                'Replace with Knotport’s'
+              )
+            : installAction.kind === 'run' && installAction.changes
+              ? bundledSkillSetupActionLabel(installAction.changes, t)
+              : t('auto.components.skills.SkillInstallDialog.39acb9e8f4', 'Install skill')}
         </Button>
       </BundledSkillReplaceHint>
       <BundledSkillInstallStatus install={skillInstall} />

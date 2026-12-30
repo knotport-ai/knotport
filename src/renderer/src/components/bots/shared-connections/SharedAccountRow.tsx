@@ -1,4 +1,3 @@
-import { LoaderCircle } from 'lucide-react'
 import { AppleIcon } from '@/components/native-chat/apple-connector-presentation'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -82,13 +81,13 @@ export function SharedAccountRow({
       type="button"
       variant="ghost"
       size="xs"
-      // Ends its text on the row's edge; with an icon the button has 2px less padding.
-      className={connecting ? '-mr-1.5' : '-mr-2'}
-      disabled={disabled || connecting}
+      // Ends its text on the row's edge.
+      className="-mr-2"
+      disabled={disabled}
+      busy={connecting}
       aria-label={`${label} · ${name}`}
       onClick={() => host.connect(connectorId)}
     >
-      {connecting ? <LoaderCircle className="animate-spin" /> : null}
       {label}
     </Button>
   )

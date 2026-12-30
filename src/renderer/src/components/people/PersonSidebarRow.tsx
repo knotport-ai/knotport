@@ -1,3 +1,4 @@
+import { WeightStableLabel } from '@/components/ui/weight-stable-label'
 import { useMemo, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/components/ui/context-menu'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
@@ -190,23 +191,25 @@ export function PersonSidebarRow({
         unreadCount={mark.count}
       />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <SidebarRowName
-            // The row's own hover text opens with the name.
-            withTooltip={false}
-            className={cn(
-              'text-[13px] leading-5',
-              hasUnread
-                ? 'font-bold text-foreground'
-                : titleActive
-                  ? 'font-semibold text-sidebar-foreground'
-                  : 'font-normal text-foreground'
-            )}
-          >
-            {displayName}
-            {/* Offline presence stays quiet visually while still announced to screen readers. */}
-            {presence && !online ? <span className="sr-only">, {presence.text}</span> : null}
-          </SidebarRowName>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] leading-5">
+          {/* The presence dot follows the name, so the name keeps the room its boldest weight takes. */}
+          <WeightStableLabel weight={700} text={displayName} className="min-w-0 whitespace-nowrap">
+            <SidebarRowName
+              // The row's own hover text opens with the name.
+              withTooltip={false}
+              className={
+                hasUnread
+                  ? 'font-bold text-foreground'
+                  : titleActive
+                    ? 'font-semibold text-sidebar-foreground'
+                    : 'font-normal text-foreground'
+              }
+            >
+              {displayName}
+              {/* Offline presence stays quiet visually while still announced to screen readers. */}
+              {presence && !online ? <span className="sr-only">, {presence.text}</span> : null}
+            </SidebarRowName>
+          </WeightStableLabel>
           <OnlinePresenceDot online={online} tooltip />
         </span>
         {muted ? <MutedIndicator /> : null}
