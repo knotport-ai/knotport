@@ -31,6 +31,8 @@ type OpenBotHomeOptions = {
   homeDraft?: string
   current?: () => boolean
   item?: number
+  /** The bot's item with this id opens instead of its Home Chat. */
+  itemUid?: string
   /** The bots the computer lists, for an item another of them owns. */
   hostBots?: readonly HostBot[]
 }
@@ -49,7 +51,7 @@ export function useOpenBotHome({ standalone = false } = {}): (
   const clients = useRpcClientContext()
   return useCallback(
     (place: BotHomePlace, bot: HostBot, options: OpenBotHomeOptions = {}) => {
-      const { homeDraft, current, item, hostBots = [] } = options
+      const { homeDraft, current, item, itemUid: openItem, hostBots = [] } = options
       const openHome = (homeChatId?: string | null, itemUid?: string, home: HostBot = bot) =>
         openMobileSession({
           hostId: place.pairedHostId,
@@ -66,6 +68,10 @@ export function useOpenBotHome({ standalone = false } = {}): (
             ? {}
             : { executionHost: place.executionHost })
         })
+      if (openItem) {
+        openHome(null, openItem)
+        return
+      }
       const client = clients
         .getAllClients()
         .find((entry) => entry.hostId === place.pairedHostId)?.client

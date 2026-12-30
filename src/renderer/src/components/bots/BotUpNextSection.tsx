@@ -10,6 +10,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import {
   lookedDay,
+  suggestionExecutorId,
   suggestionLinkLabel,
   type BotUpNext,
   type Suggestion,
@@ -19,10 +20,12 @@ import { GitHubIcon } from '../icons/GitHubIcon'
 import { LinearIcon } from '../icons/LinearIcon'
 import { SlackIcon } from '../icons/SlackIcon'
 import { BotPanelSection } from './BotPanelSection'
+import { BotProposalAsk } from './goals/BotProposalAsk'
 import { BotRowHoverCard } from './BotPanelRow'
 import { useBotPanelFold } from './use-bot-panel-fold'
 import { dismissSuggestion, lookNow, startSuggestion } from './bot-up-next-actions'
 import { BotLookSteps } from './BotLookSteps'
+import { useBots } from '@/lib/bot-catalog'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useNativeChatComposerGlow } from '@/components/native-chat/native-chat-composer-glow'
@@ -162,9 +165,19 @@ function UpNextRow({
   const t = useTranslate()
   const Icon = item.source ? SOURCE_ICONS[item.source] : null
   const link = item.link
+  const executorId = suggestionExecutorId(bot.id, item)
+  const bots = useBots(executorId !== bot.id)
+  const executor =
+    executorId === bot.id
+      ? bot
+      : bots.find(({ id, hostId }) => id === executorId && hostId === bot.hostId)
+  const startsText = t('bots.goals.radius.starts', '{{bot}} starts on it', {
+    bot: executor?.name ?? t('automations.botTarget.deletedBot', 'Deleted bot')
+  })
+  const startText = t('bots.upNext.start', 'Start')
   // The panel's fieldset already disables Start and Dismiss; this says why, and their variants keep them readable.
   const offline = useBotHostOffline(bot.hostId)
-  const offlineId = useId()
+  const noteId = useId()
   const offlineText = t('bots.upNext.hostOffline', '{{bot}}’s computer is offline', {
     bot: bot.name
   })
@@ -181,10 +194,11 @@ function UpNextRow({
         size="xs"
         className={cn(!offline && REVEALED_POINTER)}
         disabled={offline}
-        aria-describedby={offline ? offlineId : undefined}
-        onClick={() => void startSuggestion(bot, item.id)}
+        aria-label={[startText, item.title, startsText].join(', ')}
+        aria-describedby={noteId}
+        onClick={() => void startSuggestion(bot, item)}
       >
-        {t('bots.upNext.start', 'Start')}
+        {startText}
       </Button>
       <Button
         variant="ghost-on-accent"
@@ -192,7 +206,7 @@ function UpNextRow({
         className={cn(!offline && REVEALED_POINTER)}
         disabled={offline}
         aria-label={t('bots.upNext.dismiss', 'Dismiss')}
-        aria-describedby={offline ? offlineId : undefined}
+        aria-describedby={offline ? noteId : undefined}
         onClick={() => void dismissSuggestion(bot, item.id)}
       >
         <X />
@@ -206,21 +220,22 @@ function UpNextRow({
         card={
           <>
             <p className="font-medium">{item.title}</p>
-            <p className="mt-1 text-muted-foreground">{item.why}</p>
-            {link ? (
-              <p className="mt-1.5 text-muted-foreground">{suggestionLinkLabel(link)}</p>
-            ) : null}
+            <p className="mt-1 mb-1.5 text-muted-foreground">{item.why}</p>
+            {/* Start sends just this, so it is read here first. */}
+            <BotProposalAsk proposal={item} />
+            <p className="text-muted-foreground">{startsText}</p>
+            {link ? <p className="text-muted-foreground">{suggestionLinkLabel(link)}</p> : null}
           </>
         }
       >
         <button
           type="button"
           className={cn(
-            'flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left focus-visible:outline-none',
+            'flex min-w-0 flex-1 items-start gap-2 px-2 py-1 text-left focus-visible:outline-none',
             link ? 'cursor-pointer' : 'cursor-default'
           )}
           aria-disabled={link ? undefined : true}
-          aria-describedby={offline ? offlineId : undefined}
+          aria-describedby={offline ? noteId : undefined}
           onClick={
             link
               ? (event) =>
@@ -235,11 +250,19 @@ function UpNextRow({
           <span className="flex h-5 w-4 shrink-0 items-center justify-center text-muted-foreground">
             {Icon ? <Icon className="size-3.5" /> : null}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">
-            {item.title}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] leading-5 text-foreground">
+              {item.title}
+            </span>
+            {/* Its own bot starts on it unless this says otherwise. */}
+            {executorId === bot.id ? null : (
+              <span className="block truncate text-xs leading-4 text-muted-foreground">
+                {startsText}
+              </span>
+            )}
           </span>
           {unseen ? (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+            <span aria-hidden className="my-1.75 size-1.5 shrink-0 rounded-full bg-foreground" />
           ) : null}
         </button>
       </BotRowHoverCard>
@@ -254,11 +277,9 @@ function UpNextRow({
         ) : (
           actions
         )}
-        {offline ? (
-          <span id={offlineId} className="sr-only">
-            {offlineText}
-          </span>
-        ) : null}
+        <span id={noteId} className="sr-only">
+          {offline ? offlineText : t('bots.goals.willDo', 'Will do: {{ask}}', { ask: item.ask })}
+        </span>
       </span>
     </div>
   )

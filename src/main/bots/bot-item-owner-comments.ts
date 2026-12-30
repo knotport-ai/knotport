@@ -19,6 +19,14 @@ import { eventRecordOf } from './bot-items-rows'
 import { assertAnswerTarget, skippedQuestionsOf } from './bot-item-waiting-ask-keep'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
 
+/** An answer to one line of a question that other surfaces show too. */
+export type SharedQuestionAnswer = Parameters<typeof validateSharedQuestionAnswer>[2] & {
+  requestId?: string
+}
+export type SharedAnswerRead =
+  | { kind: 'already_answered'; eventId: number | null }
+  | { kind: 'answer'; text: string; questionLine?: number }
+
 export abstract class BotItemOwnerComments extends BotItemsWrites {
   /** `images` were admitted and claimed on the host first; attachments alone make a comment.
    *  `requestId`: the sender's id for this comment; sent again (a retry after a lost answer), it
@@ -43,8 +51,9 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
     if (!commentText.trim() && images.length === 0) {
       throw new BotItemError('invalid_argument', 'A comment needs its text.')
     }
-    return this.transaction(() =>
-      this.commitOwnerComment(
+    return this.transaction(() => {
+      this.assertNotHeld(uid, requestId)
+      return this.commitOwnerComment(
         uid,
         commentText,
         actor,
@@ -57,7 +66,28 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
         skipped,
         questionLine
       )
-    )
+    })
+  }
+
+  /** What an answer to a shared question comes to, all of it checked, writing nothing: its words and the
+   *  line they answer, or the answer that is there already. */
+  readSharedAnswer(uid: string, input: SharedQuestionAnswer): SharedAnswerRead {
+    const item = this.requireItem(uid)
+    const made =
+      input.requestId === undefined ? null : this.ownerCommentByRequest(uid, input.requestId)
+    const checked = made === null ? validateSharedQuestionAnswer(this.db, item, input) : null
+    if (checked?.kind !== 'answer') {
+      return { kind: 'already_answered', eventId: made }
+    }
+    if (checked.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)) {
+      throw new BotItemError('invalid_argument', 'Attach files in the original task.')
+    }
+    assertBotItemText('text', checked.text)
+    return {
+      kind: 'answer',
+      text: checked.text,
+      ...(checked.plainQuestion ? {} : { questionLine: input.line })
+    }
   }
 
   /**
@@ -67,14 +97,7 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
    */
   answerSharedQuestion(
     uid: string,
-    input: {
-      expectedBotId: string
-      event: number
-      line: number
-      option?: number
-      text?: string
-      requestId?: string
-    },
+    input: SharedQuestionAnswer,
     actor: BotItemOwnerActor,
     now = Date.now()
   ): {
@@ -85,30 +108,16 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
   } {
     return this.transaction(() => {
       const item = this.requireItem(uid)
-      if (input.requestId !== undefined) {
-        const made = this.ownerCommentByRequest(uid, input.requestId)
-        if (made !== null) {
-          return {
-            status: 'already_answered' as const,
-            uid: item.uid,
-            ownerBotId: item.ownerBotId,
-            eventId: made
-          }
-        }
-      }
-      const checked = validateSharedQuestionAnswer(this.db, item, input)
+      const checked = this.readSharedAnswer(uid, input)
       if (checked.kind === 'already_answered') {
         return {
           status: 'already_answered' as const,
           uid: item.uid,
           ownerBotId: item.ownerBotId,
-          eventId: null
+          eventId: checked.eventId
         }
       }
-      if (checked.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)) {
-        throw new BotItemError('invalid_argument', 'Attach files in the original task.')
-      }
-      assertBotItemText('text', checked.text)
+      this.assertNotHeld(uid, input.requestId)
       const outcome = this.commitOwnerComment(
         item.uid,
         checked.text,
@@ -120,7 +129,7 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
         false,
         [],
         [],
-        checked.plainQuestion ? undefined : input.line
+        checked.questionLine
       )
       return {
         status: 'answered' as const,
@@ -131,7 +140,8 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
     })
   }
 
-  private commitOwnerComment(
+  /** One comment of the owner's, inside its caller's transaction. */
+  protected commitOwnerComment(
     uid: string,
     commentText: string,
     actor: BotItemOwnerActor,
@@ -239,16 +249,40 @@ export abstract class BotItemOwnerComments extends BotItemsWrites {
     return event?.actor.kind === 'bot' && !event.data.botMailId ? event : null
   }
 
+  /** Not one kept as a yes that could not start: sent again, that one may start now. */
   ownerCommentByRequest(uid: string, requestId: string): number | null {
     const row: unknown = this.db
       .prepare(
         `SELECT id FROM item_events WHERE item_uid = ? AND kind = 'commented'
-           AND json_extract(data, '$.requestId') = ? LIMIT 1`
+           AND json_extract(data, '$.requestId') = ? AND json_extract(data, '$.held') IS NULL
+         LIMIT 1`
       )
       .get(uid, requestId)
     return typeof row === 'object' && row !== null && 'id' in row && typeof row.id === 'number'
       ? row.id
       : null
+  }
+
+  /** A yes kept because it could not start is only ever that yes. Sent again where the item asks for it no
+   *  more, it answers nothing else that is asked there by now. */
+  private assertNotHeld(uid: string, requestId: string | undefined): void {
+    if (
+      requestId !== undefined &&
+      this.ownerCommentByRequest(uid, requestId) === null &&
+      this.heldAnswerByRequest(uid, requestId) !== null
+    ) {
+      throw new BotItemError('item_changed', 'This item no longer asks what you said yes to.')
+    }
+  }
+
+  protected heldAnswerByRequest(uid: string, requestId: string): number | null {
+    const row = this.db
+      .prepare(
+        `SELECT id FROM item_events WHERE item_uid = ? AND kind = 'commented'
+           AND json_extract(data, '$.requestId') = ? AND json_extract(data, '$.held') LIMIT 1`
+      )
+      .get(uid, requestId)
+    return row ? Number(row.id) : null
   }
 
   protected writeOwnerComment(

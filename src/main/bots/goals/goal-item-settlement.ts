@@ -1,11 +1,12 @@
 // An owner may answer a proposal on the item that carries it. What they did there is read back once,
-// so the proposal, the item and what was learned agree whichever one they used.
+// so the proposal, the item and what was learned agree whichever one they used. A yes was held to what
+// every yes is before it got there (bots-items-proposal-yes.ts), so here it is only read.
 import { isOpenBotItemStatus } from '../../../shared/bots/bot-items'
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type { BotItemEventRecord, BotItemRecord } from '../bot-items-schema'
-import { closeProposalItem, goalResponseOfReply } from './goal-proposal-item'
 import type { GoalFeedbackActor } from './goal-feedback'
+import { declineProposalItem, goalResponseOfReply, linkStartedCarrier } from './goal-proposal-item'
 import { settleSuggestionOfProposal } from './goal-suggestion-mirror'
 
 /** The newest ones, which hold what its owner did last however long the item is. */
@@ -32,7 +33,8 @@ export function answerOnItem(
   if (item.status === 'needs_you') {
     return null
   }
-  const byOwner = events.filter((event) => event.actor.kind === 'owner')
+  // A yes that could not start is on it too, and answered nothing.
+  const byOwner = events.filter((event) => event.actor.kind === 'owner' && !event.data.held)
   const moved = byOwner.findLast((event) => event.kind === 'status')
   if (moved && (moved.data.cause === 'dismissed' || moved.data.to === 'canceled')) {
     return answeredBy(moved, 'not_now')
@@ -81,6 +83,7 @@ export async function settleProposalsOfItems(
       continue
     }
     const { response, actor } = answer
+    const starts = response === 'accept' && isOpenBotItemStatus(item.status)
     const outcome = await runtime.goals.respond(
       proposal.botId,
       proposal.id,
@@ -88,19 +91,23 @@ export async function settleProposalsOfItems(
       actor,
       false,
       Date.now(),
-      { itemUid }
+      { itemUid, started: true }
     )
     if (outcome.ok && 'handled' in outcome) {
       continue
     }
     if (outcome.ok) {
       settleSuggestionOfProposal(runtime, proposal, response)
+      if (starts) {
+        await linkStartedCarrier(runtime, item, proposal)
+        await runtime.goals.itemStarted(proposal.id)
+      }
     } else {
       // Its goal ended, so the answer is only about the item.
       await withdraw()
     }
     if (response === 'not_now' || response === 'less_like_this') {
-      await closeProposalItem(runtime, proposal, 'declined')
+      await declineProposalItem(runtime, proposal)
     }
   }
   return changed

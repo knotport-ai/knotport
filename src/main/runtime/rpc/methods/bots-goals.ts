@@ -19,7 +19,7 @@ import { upNextState } from '../../../bots/bot-look-around-state'
 import { goalTriageRetryAt } from '../../../bots/goals/goal-triage-admission'
 import { runtimeGoals } from '../../../bots/goals/goals-runtime'
 import { defineMethod } from '../core'
-import { goalOwner, goalReader, goalWriter } from './bots-goals-caller'
+import { goalOwner, goalReader, goalWriter, readsOthersWork } from './bots-goals-caller'
 import { accepted, assertOpenDraft, change, confirm, goalOf } from './bots-goals-changes'
 import { BOT_GOAL_FINDING_METHODS } from './bots-goals-findings'
 import { BOT_GOAL_PLAN_METHODS } from './bots-goals-plans'
@@ -211,7 +211,11 @@ export const BOT_GOAL_METHODS = [
       return {
         goal: goalView(goal, Date.now()),
         probes: probes.map(probeView),
-        proposals: await proposalViews(runtime, proposals),
+        proposals: await proposalViews(
+          runtime,
+          proposals,
+          readsOthersWork(params.callerSessionId, context)
+        ),
         runsToday: runs
       }
     }

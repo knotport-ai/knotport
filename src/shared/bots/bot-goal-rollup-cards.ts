@@ -19,7 +19,14 @@ export const GOAL_ROLLUP_FILTER_REASONS = [
 export type GoalRollupFilterReason = (typeof GOAL_ROLLUP_FILTER_REASONS)[number]
 
 const proposalRef = () =>
-  z.object({ botId: id(), botName: z.string(), id: id(), title: z.string() })
+  z.object({
+    botId: id(),
+    botName: z.string(),
+    id: id(),
+    title: z.string(),
+    /** The bot a Superagent named to do it; absent when the bot that proposes it does it. */
+    assignee: z.object({ botId: id(), botName: z.string() }).optional()
+  })
 const row = () =>
   proposalRef().extend({
     /** The same thing proposed by other bots: answered together with this one, so each is shown. */
@@ -75,6 +82,13 @@ export const GoalPlanCardSchema = lazyZodSchema(() =>
 )
 export type GoalPlanCard = z.infer<typeof GoalPlanCardSchema>
 
+/** Who starts on a proposal once its owner says yes: the bot a Superagent named, else the one that
+ *  proposed it. By its name now, or as the card was written once it is gone. */
+export const goalExecutorName = (
+  { botId, botName, assignee }: Pick<GoalRollupRef, 'botId' | 'botName' | 'assignee'>,
+  nameOf: (botId: string) => string | undefined
+): string => (assignee ? (nameOf(assignee.botId) ?? assignee.botName) : (nameOf(botId) ?? botName))
+
 const everyRow = (card: Pick<GoalRollupCard, 'rows' | 'more' | 'filtered'>): GoalRollupRow[] => [
   ...card.rows,
   ...card.more,
@@ -100,10 +114,14 @@ const BRIEFING_NAMES: Record<Exclude<GoalBriefingKind, 'urgent'>, string> = {
   afternoon: 'Afternoon briefing'
 }
 
+/** A proposal by whose it is, and who would do it where that is another bot. */
+const refText = ({ title, botName, assignee }: Omit<GoalRollupRef, 'id' | 'botId'>): string =>
+  `${title} (${botName}${assignee ? `, for ${assignee.botName}` : ''})`
+
 /** The line a client that can't draw the card shows: every proposal, with whose it is. */
 export function goalRollupText(card: Omit<GoalRollupCard, 'botId' | 'rollupId'>): string {
-  const listed = [...card.rows, ...card.more].map(({ title, botName, also = [] }) =>
-    [{ title, botName }, ...also].map((ref) => `${ref.title} (${ref.botName})`).join(' + ')
+  const listed = [...card.rows, ...card.more].map(({ also = [], ...kept }) =>
+    [kept, ...also].map(refText).join(' + ')
   )
   if (card.filtered.length > 0) {
     listed.push(`${card.filtered.length} filtered`)
@@ -133,10 +151,8 @@ const PLAN_WORDS: Record<GoalPlanAction, string> = {
 
 export function goalPlanText(card: Pick<GoalPlanCard, 'actions'>): string {
   const lines = card.actions.map(
-    ({ action, title, botName, also = [] }) =>
-      `${PLAN_WORDS[action]}: ${[{ title, botName }, ...also]
-        .map((ref) => `${ref.title} (${ref.botName})`)
-        .join(' + ')}`
+    ({ action, also = [], ...kept }) =>
+      `${PLAN_WORDS[action]}: ${[kept, ...also].map(refText).join(' + ')}`
   )
   return `Waiting for you to confirm. ${lines.join(' · ')}`
 }

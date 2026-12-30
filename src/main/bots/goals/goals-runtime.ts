@@ -1,7 +1,6 @@
 // The runtime's goals: probes, triage, preparation and digests on the automation scheduler's minute,
 // and what other parts of Knotport tell them.
 import type { Bot } from '../../../shared/bot-types'
-import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import type {
   ConnectorDelivery,
   ConnectorTrigger
@@ -9,10 +8,7 @@ import type {
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { writeOnceInChat } from '../bot-chat-status-line'
-import { startBotSession } from '../start-bot-session'
-import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { botMessageBody } from '../bot-run-message-body'
-import { randomUUID } from 'node:crypto'
+import { readBotScope, readBotSoul } from '../scope/bot-scope-host'
 import { GoalBriefings } from './goal-briefings'
 import {
   buildGoalTriggers,
@@ -21,19 +17,23 @@ import {
   type OwnedGoalProbe
 } from './goal-connector-triggers'
 import { GoalPresenter } from './goal-digest'
+import { draftFacts } from './goal-draft-facts'
 import { goalPreferences } from './goal-feedback-memory'
+import { endCovered, EndedProposals } from './goal-ended-proposals'
+import { cannotStart } from './goal-executor'
 import { GoalHost } from './goal-host-reading'
 import { goalHostAdapters } from './goal-host-adapters'
 import { goalHostPrep } from './goal-host-prep'
 import { openSuggestions, syncDefaultGoal } from './goal-look-around-migration'
+import { suggestionStoodFor } from './goal-suggestion-mirror'
 import { GoalPrepDispatcher } from './goal-prep-dispatch'
 import { GoalProbeRunner } from './goal-probe-runner'
 import { alertProposal, carryProposal, closeProposalItem } from './goal-proposal-item'
 import {
   closeAbandonedGoalRuns,
   goalRunPower,
-  runGoalReading,
-  runGoalSession
+  runGoalPrep,
+  runGoalReading
 } from './goal-run-session'
 import type { GoalStoreRemote } from './goal-store-ops'
 import { settleProposalsOfItems } from './goal-item-settlement'
@@ -60,9 +60,11 @@ export class GoalEngine {
   /** Bots being judged and presented for now; the next minute waits for them. */
   private readonly working = new Set<string>()
   private decayedAt = 0
+  private readonly ended: EndedProposals
 
   constructor(private readonly runtime: KnotportRuntimeService) {
     this.host = new GoalHost(runtime)
+    this.ended = new EndedProposals(runtime)
     const store = (): GoalStoreRemote => runtime.goals
     const now = Date.now
     this.probes = new GoalProbeRunner({
@@ -79,7 +81,9 @@ export class GoalEngine {
       passedQuietly: (goalId, slotKey) => this.presenter.passedQuietly(goalId, slotKey),
       run: (bot, run) => runGoalReading(runtime, bot, run, TRIAGE_LIMIT_MS),
       preferences: (bot) => goalPreferences(runtime, bot),
-      suggestionFacts: (bot) => this.host.suggestionFacts(bot),
+      scopeOf: (bot) => readBotScope(runtime, bot, now()),
+      connectors: (bot) => this.host.connectors(bot),
+      facts: (bot, said) => draftFacts(runtime, bot, said),
       now
     })
     this.prep = new GoalPrepDispatcher({
@@ -93,37 +97,16 @@ export class GoalEngine {
           coolingDown: false,
           lastChance: false
         }).admit,
-      run: (bot, run) =>
-        runGoalSession(runtime, bot, {
-          sessionId: run.sessionId,
-          limitMs: PREP_LIMIT_MS,
-          start: async (gates) => {
-            const clientMessageId = randomUUID()
-            await startBotSession(runtime, bot, {
-              sessionId: run.sessionId,
-              message: { text: run.text, clientMessageId },
-              background: true,
-              userConversationName: run.title,
-              actsFor: { actsFor: [...OWNER_ACTS_FOR] },
-              refuseDuringShutdown: true,
-              explicitAgent: true,
-              ...(run.worktree ? { worktree: `id:${run.worktree.id}` } : {}),
-              ...gates
-            })
-            return {
-              sessionId: run.sessionId,
-              clientMessageId,
-              fingerprint: agentSessionSendBodyFingerprint(run.sessionId, botMessageBody(run.text))
-            }
-          }
-        }),
+      run: (bot, run) => runGoalPrep(runtime, bot, run, PREP_LIMIT_MS),
       now
     })
     this.presenter = new GoalPresenter({
       store,
-      carry: (bot, proposal) => carryProposal(runtime, bot, proposal),
+      mayStart: (proposal) => cannotStart(proposal, runtime.bots.list()) === null,
+      endCovered: async () => (await endCovered(runtime)).forEach((botId) => this.changed(botId)),
+      carry: (proposal) => carryProposal(runtime, proposal),
       note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
-      alert: (bot, proposal) => alertProposal(runtime, bot, proposal),
+      alert: (proposal) => alertProposal(runtime, proposal),
       drop: (proposal) => closeProposalItem(runtime, proposal, 'withdrawn'),
       now
     })
@@ -170,7 +153,10 @@ export class GoalEngine {
     const { proposals } = await store.closeAbandoned()
     await this.prep.recover(proposals)
     for (const bot of this.bots()) {
-      await store.adoptSuggestions(bot.id, openSuggestions(this.runtime.lookAround.get(bot.id)))
+      const open = openSuggestions(this.runtime.lookAround.get(bot.id))
+      for (const { suggestionId, proposalId } of await store.adoptSuggestions(bot.id, open)) {
+        suggestionStoodFor(this.runtime, bot.id, suggestionId, proposalId)
+      }
       await this.presenter.recover(bot)
     }
     await this.refreshTriggers()
@@ -189,13 +175,16 @@ export class GoalEngine {
       // Sampled each minute, so the awake clock sees every sleep.
       goalRunPower().settled()
       for (const bot of this.bots()) {
-        await syncDefaultGoal(store, bot, this.runtime.lookAround.get(bot.id), now)
+        const look = this.runtime.lookAround.get(bot.id)
+        await syncDefaultGoal(store, bot, look, now, () => readBotSoul(bot))
       }
       await this.probes.tick()
       for (const proposal of await store.expireProposals(now)) {
         await closeProposalItem(this.runtime, proposal, 'expired')
         this.changed(proposal.botId)
       }
+      // Before anything is presented: what is already in hand, or settled since, is not brought again.
+      ;(await this.ended.end(now)).forEach((botId) => this.changed(botId))
       await this.briefings.recover()
       await this.prep.cleanUp()
       if (now - this.decayedAt >= DECAY_EVERY_MS) {

@@ -1,26 +1,30 @@
 import { botCodedText } from '../../../src/shared/bots/bot-failure-copy'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { ArrowUpRight, X } from 'lucide-react-native'
 import {
+  suggestionExecutorId,
   suggestionLinkLabel,
   type BotUpNext,
   type Suggestion
 } from '../../../src/shared/bots/bot-look-around'
+import { MobilePendingButton } from '../components/controls/MobilePendingButton'
 import { LIST_LEADING_INSET, ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
 import { SwipeRowActions } from '../components/list/SwipeRowActions'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { openExternalLink } from '../platform/external-links/external-link'
+import { MobileGoalAsk } from '../session/native-chat/transcript/bot-cards/MobileGoalCardParts'
 import { SettingsNote } from '../settings/settings-screen-frame'
-import { pressedStyle, spacing, type } from '../theme/mobile-theme'
+import { pressedStyle, radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { lookedText } from './bot-up-next-copy'
+import { useHostBotsEntry } from './host-bot-store'
 import { MobileConnectorSourceIcon } from './MobileConnectorSourceIcon'
 
 export type UpNextActions = {
   /** Null while no chat shows to put the request in. */
-  start: ((suggestionId: string) => void) | null
+  start: ((item: Suggestion) => void) | null
   dismiss: (suggestionId: string) => void
   /** Off while one runs or the host is offline. */
   busy: boolean
@@ -30,15 +34,26 @@ export type UpNextActions = {
   dismissed?: readonly string[]
 }
 
-function ignorePress(): void {}
-
-function UpNextRow({ item, actions }: { item: Suggestion; actions: UpNextActions }) {
+function UpNextRow({
+  item,
+  executor,
+  actions
+}: {
+  item: Suggestion
+  /** The bot that starts on it. `other`: it is not the one whose list this is. */
+  executor: { name: string; other: boolean }
+  actions: UpNextActions
+}) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(upNextStylesSheet)
   const { link, source } = item
-  const start = actions.start
+  const { start } = actions
   const linkLabel = link ? suggestionLinkLabel(link) : null
+  const startLabel = t('bots.upNext.start', 'Start')
+  const startsText = t('chat.botCards.goals.accept.starts', '{{bot}} starts on it', {
+    bot: executor.name
+  })
   const dismissLabel = t('bots.upNext.dismissTitle', 'Dismiss {{title}}', { title: item.title })
   const openLabel = linkLabel
     ? t('bots.upNext.openSource', 'Open {{source}}', { source: linkLabel })
@@ -63,67 +78,87 @@ function UpNextRow({ item, actions }: { item: Suggestion; actions: UpNextActions
           leading={source ? <MobileConnectorSourceIcon source={source} /> : <View />}
           leadingAlign="firstLine"
           accessory={
-            actions.starting === item.id ? (
-              <ActivityIndicator size="small" color={colors.textMuted} />
-            ) : link && linkLabel ? (
-              // On the title's line, so a row stays title + two lines. The guard, a press that does
-              // nothing, takes a near miss around the link's 44 pt target: nested presses stop at the
-              // innermost on native and the page, so it neither opens the link nor starts the row.
+            link && linkLabel ? (
               <Pressable
-                style={styles.linkGuard}
-                onPress={ignorePress}
-                accessible={false}
-                importantForAccessibility="no"
+                style={({ pressed }) => [styles.link, pressed && pressedStyle]}
+                onPress={guardDragRelease(() => openExternalLink(link))}
+                accessibilityRole="link"
+                accessibilityLabel={openLabel ?? undefined}
               >
-                <Pressable
-                  style={({ pressed }) => [styles.link, pressed && pressedStyle]}
-                  onPress={guardDragRelease(() => openExternalLink(link))}
-                  accessibilityRole="link"
-                  accessibilityLabel={openLabel ?? undefined}
-                >
-                  <Text style={styles.linkText} numberOfLines={1}>
-                    {linkLabel}
-                  </Text>
-                  <ArrowUpRight size={12} color={colors.textMuted} />
-                </Pressable>
+                <Text style={styles.linkText} numberOfLines={1}>
+                  {linkLabel}
+                </Text>
+                <ArrowUpRight size={12} color={colors.textMuted} />
               </Pressable>
             ) : undefined
           }
-          busy={actions.busy}
-          onPress={start ? guardPress(() => start(item.id)) : undefined}
-          accessible
-          accessibilityLabel={`${item.title}, ${item.why}${linkLabel ? `, ${linkLabel}` : ''}`}
-          // A screen reader can't swipe, and the row's press hides the link inside it.
-          accessibilityActions={[
-            { name: 'dismiss', label: dismissLabel },
-            ...(openLabel ? [{ name: 'openSource', label: openLabel }] : [])
-          ]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'dismiss') {
-              actions.dismiss(item.id)
-            } else if (event.nativeEvent.actionName === 'openSource' && link) {
-              openExternalLink(link)
-            }
-          }}
+          detail={
+            // Work begins only on this button, never on a touch of the row, under what it asks for and beside
+            // whose work it is.
+            <>
+              <MobileGoalAsk proposal={item} fontScale={1} />
+              <View style={styles.foot}>
+                <MobilePendingButton
+                  label={startLabel}
+                  pending={actions.starting === item.id}
+                  disabled={start === null || actions.busy}
+                  onPress={guardPress(() => start?.(item))}
+                  style={styles.start}
+                  labelStyle={styles.startLabel}
+                  spinnerColor={colors.textSecondary}
+                  hitSlop={START_SLOP}
+                  accessibilityLabel={[startLabel, item.title, startsText].join(', ')}
+                  // A screen reader can't swipe.
+                  accessibilityActions={[
+                    { name: 'dismiss', label: dismissLabel },
+                    ...(openLabel ? [{ name: 'openSource', label: openLabel }] : [])
+                  ]}
+                  onAccessibilityAction={(event) => {
+                    if (event.nativeEvent.actionName === 'dismiss') {
+                      actions.dismiss(item.id)
+                    } else if (event.nativeEvent.actionName === 'openSource' && link) {
+                      openExternalLink(link)
+                    }
+                  }}
+                />
+                {executor.other ? (
+                  <Text style={styles.starts} numberOfLines={1}>
+                    {startsText}
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          }
         />
       )}
     </SwipeRowActions>
   )
 }
 
-/** The desktop's Up next, above the bot's Activity: what its last look suggests. A tap starts one in
- *  chat; a left swipe dismisses it. */
+/** The desktop's Up next, above the bot's Activity: what its last look suggests. Its Start button starts one,
+ *  by the bot named beside it; a left swipe dismisses it. */
 export function MobileBotUpNext({
-  botName,
+  bot,
+  hostKey,
   upNext,
   actions
 }: {
-  botName: string
+  bot: { id: string; name: string }
+  hostKey: string
   upNext: BotUpNext
   actions: UpNextActions
 }) {
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
+  const listed = useHostBotsEntry(hostKey)?.bots
+  const executorOf = (item: Suggestion): { name: string; other: boolean } => {
+    const id = suggestionExecutorId(bot.id, item)
+    const name = id === bot.id ? bot.name : listed?.find((entry) => entry.id === id)?.name
+    return {
+      name: name ?? t('automations.botTarget.deletedBot', 'Deleted bot'),
+      other: id !== bot.id
+    }
+  }
   const { state } = upNext
   const items = upNext.items.filter((item) => !actions.dismissed?.includes(item.id))
   return (
@@ -141,7 +176,7 @@ export function MobileBotUpNext({
       {items.length > 0 ? (
         <ListGroup separatorInset={LIST_LEADING_INSET}>
           {items.map((item) => (
-            <UpNextRow key={item.id} item={item} actions={actions} />
+            <UpNextRow key={item.id} item={item} executor={executorOf(item)} actions={actions} />
           ))}
         </ListGroup>
       ) : state.running ? null : (
@@ -151,7 +186,7 @@ export function MobileBotUpNext({
             : t(
                 'bots.upNext.notYet',
                 '{{name}} hasn’t looked around yet. Look now in Settings, or it looks on its own a few times a day.',
-                { name: botName }
+                { name: bot.name }
               )}
         </SettingsNote>
       )}
@@ -169,21 +204,24 @@ const LINK_TOP = spacing.sm
 const LINK_BOTTOM = 44 - LINK_LINE - LINK_TOP
 const LINK_LEFT = spacing.md
 const LINK_RIGHT = spacing.lg
-// Dead space under and before the target, so a near miss starts nothing.
-const LINK_GAP = spacing.xsm
+
+const START_HEIGHT = 32
+/** A 44 pt target around a button as tall as a line and a half. */
+const START_SLOP = {
+  top: (44 - START_HEIGHT) / 2,
+  bottom: (44 - START_HEIGHT) / 2,
+  left: spacing.sm,
+  right: spacing.sm
+}
 
 const upNextStylesSheet = themedStyleSheet((colors) => ({
-  linkGuard: {
-    alignSelf: 'flex-start',
-    paddingLeft: LINK_GAP,
-    paddingBottom: LINK_GAP,
-    marginTop: -LINK_TOP,
-    marginRight: -LINK_RIGHT,
-    marginBottom: -(LINK_BOTTOM + LINK_GAP),
-    marginLeft: -(LINK_LEFT + LINK_GAP)
-  },
   // Top-aligned on the title's line; the row centres everything else.
   link: {
+    alignSelf: 'flex-start',
+    marginTop: -LINK_TOP,
+    marginRight: -LINK_RIGHT,
+    marginBottom: -LINK_BOTTOM,
+    marginLeft: -LINK_LEFT,
     height: LINK_TOP + LINK_LINE + LINK_BOTTOM,
     maxWidth: 140 + LINK_LEFT + LINK_RIGHT,
     paddingTop: LINK_TOP,
@@ -194,5 +232,16 @@ const upNextStylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     gap: 2
   },
-  linkText: { ...type.meta, color: colors.textMuted, flexShrink: 1 }
+  linkText: { ...type.meta, color: colors.textMuted, flexShrink: 1 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xsm },
+  start: {
+    height: START_HEIGHT,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cardPillFill
+  },
+  startLabel: { ...type.buttonCompact, color: colors.textPrimary },
+  starts: { ...type.meta, color: colors.textMuted, flexShrink: 1 }
 }))

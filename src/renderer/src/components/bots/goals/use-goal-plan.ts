@@ -9,6 +9,7 @@ import { callBotRpc, useStableBotRef, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { BOT_GOAL_KINDS } from '../../../../../shared/bots/bot-change-scope'
 import type { GoalPlanView } from '../../../../../shared/bots/bot-goal-plans'
+import { botFailureMessage } from '../bot-presentation'
 import { confirmGoalPlan } from './bot-goal-actions'
 
 type PlanRead = {
@@ -98,10 +99,14 @@ export function useGoalPlan(superagent: BotRef, planId: string): GoalPlanState {
       })
       .catch(async (error: unknown) => {
         console.error('Failed to confirm a plan:', error)
-        // It may have gone through before its answer was lost.
         const plan = await load()
-        if (plan?.standing !== 'confirmed') {
-          toast.error(translate('bots.goals.plan.failed', 'Could not confirm that. Try again.'))
+        // Its host's own reason counts whatever the plan says now: the other lines went through. Any
+        // other failure may be an answer that was lost after all of it did.
+        const why = botFailureMessage(error)
+        if (why || plan?.standing !== 'confirmed') {
+          toast.error(
+            why ?? translate('bots.goals.plan.failed', 'Could not confirm that. Try again.')
+          )
         }
       })
       .finally(() => {

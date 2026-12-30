@@ -7,12 +7,15 @@ import {
   GOAL_PROPOSAL_STATES,
   GOAL_STATUSES,
   GOAL_URGENCIES,
+  GOAL_WORK_KINDS,
   type GoalStatus,
+  type GoalWorkKind,
   type GoalProposal,
   type GoalProposalResponse
 } from '../../../shared/bots/bot-goals'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { BotItemOwnerActor } from '../bot-items-input'
+import { workKindOf } from './goal-same-work'
 import { jsonColumn, nullableNumber, nullableText, type Row } from './goal-store-rows'
 
 const BlastRadiusSchema = lazyZodSchema(() =>
@@ -94,6 +97,15 @@ const ProposalRow = lazyZodSchema(() =>
     decisions: z.number(),
     suggestion_id: nullableText,
     scope_key: nullableText,
+    assignee_bot_id: nullableText,
+    covered_item_uid: nullableText,
+    work_kind: z.enum(GOAL_WORK_KINDS).nullable().catch(null),
+    links_weak: z.number(),
+    end_note: nullableText,
+    conflict_note: nullableText,
+    seen_at: z.number(),
+    links: jsonColumn(z.array(z.string())),
+    others_links: jsonColumn(z.array(z.string())),
     goal_status: z.enum(GOAL_STATUSES)
   })
 )
@@ -128,8 +140,43 @@ export type StoredGoalProposal = GoalProposal & {
   suggestionId: string | null
   /** Exactly what its work is on; null when the host can't tell. */
   scopeKey: string | null
+  /** The bot that starts on it once its owner says yes; null for the bot that proposed it. */
+  assigneeBotId: string | null
+  /** The open item that already did the same, once this one ended for it. */
+  coveredItemUid: string | null
+  /** The addresses what it is about was seen under, first seen first. */
+  links: string[]
+  /** The ones among them that only another bot saw it under. */
+  othersLinks: string[]
+  /** They were read out of its text by an upgrade: shown, and proof of nothing. */
+  linksWeak: boolean
+  /** When what it is about was last seen: a failing run's own time. */
+  seenAt: number
+  /** The kind of work it asks for; null when nothing says. */
+  workKind: GoalWorkKind | null
+  /** What its item closes with, once Knotport ended it by itself. Such an item closes only untouched. */
+  endNote: string | null
+  /** What Knotport said on its item instead of ending it there, because its owner had acted on it. */
+  conflictNote: string | null
   goalStatus: GoalStatus
 }
+
+/** The addresses of one proposal a read brings, and the most it keeps. */
+export const LINKS_READ = 20
+/** When what it is about was last seen: the newest of its links, or when it was proposed. */
+export const SEEN_AT = `COALESCE((SELECT MAX(l.at) FROM goal_proposal_links l
+  WHERE l.proposal_id = p.id), p.created_at)`
+export const SELECT_PROPOSALS = `SELECT p.*, g.bot_id, g.status AS goal_status, ${SEEN_AT} AS seen_at,
+    (SELECT COUNT(*) FROM goal_proposal_evidence e WHERE e.proposal_id = p.id) AS evidence_count,
+    (SELECT json_group_array(url) FROM (SELECT l.url FROM goal_proposal_links l
+      WHERE l.proposal_id = p.id ORDER BY l.rowid LIMIT ${LINKS_READ})) AS links,
+    (SELECT json_group_array(l.url) FROM goal_proposal_links l
+      WHERE l.proposal_id = p.id AND l.bot_id IS NOT NULL) AS others_links
+  FROM goal_proposals p JOIN goals g ON g.id = p.goal_id`
+
+/** Its owner may still answer it. */
+export const isOpenProposal = ({ state }: Pick<StoredGoalProposal, 'state'>): boolean =>
+  ['candidate', 'queued', 'presented'].includes(state)
 
 export function proposalOf(row: Row): StoredGoalProposal[] {
   const parsed = ProposalRow.safeParse(row)
@@ -180,6 +227,16 @@ export function proposalOf(row: Row): StoredGoalProposal[] {
       decisions: at.decisions,
       suggestionId: at.suggestion_id,
       scopeKey: at.scope_key,
+      assigneeBotId: at.assignee_bot_id,
+      coveredItemUid: at.covered_item_uid,
+      links: at.links,
+      othersLinks: at.others_links,
+      linksWeak: at.links_weak === 1,
+      seenAt: at.seen_at,
+      // One from before kinds were kept says it by what it makes, or by how its title opens.
+      workKind: at.work_kind ?? workKindOf(at.action_kind, at.title),
+      endNote: at.end_note,
+      conflictNote: at.conflict_note,
       goalStatus: at.goal_status
     }
   ]

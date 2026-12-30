@@ -1,7 +1,7 @@
 // The owner's item calls from the phone: the host the route reaches (a paired server's too) reads and
 // changes the bot's items. Only a comment carries a request id (where the host takes one), so only a
 // comment's Retry is safe after a dropped reply.
-import { botFailureMessage } from '../bot-failure-message'
+import { besideConfirmations, botFailureMessage } from '../bot-failure-message'
 import * as z from 'zod'
 import {
   BotItemShowReadSchema,
@@ -232,13 +232,15 @@ export function commentOnBotItem(
         ...(extra.skills?.length ? { skills: [...extra.skills] } : {}),
         ...(extra.questionId ? { questionId: extra.questionId } : {}),
         ...(extra.plain ? { plain: true } : {}),
-        ...(extra.skipped?.length ? { skipped: [...extra.skipped] } : {})
+        ...(extra.skipped?.length ? { skipped: [...extra.skipped] } : {}),
+        ...besideConfirmations.fields([uid])
       },
       { failWhenDisconnected: true }
     )
     try {
       return itemComment.interpret(reply)
     } catch (error) {
+      besideConfirmations.told([uid], error)
       return error instanceof Error ? error : new Error(String(error))
     }
   })
@@ -257,13 +259,18 @@ export function setBotItemsStatus(
   return write(async () => {
     const reply = await itemsStatus.request(
       client,
-      { items: [...uids], ...botItemStatusFields(status, note, cancelTakesNoReason) },
+      {
+        items: [...uids],
+        ...botItemStatusFields(status, note, cancelTakesNoReason),
+        ...besideConfirmations.fields(uids)
+      },
       { failWhenDisconnected: true }
     )
     try {
       itemsStatus.interpret(reply)
       return null
     } catch (error) {
+      besideConfirmations.told(uids, error)
       return error instanceof Error ? error : new Error(String(error))
     }
   })

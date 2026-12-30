@@ -1,5 +1,6 @@
 import { isAppleSource } from '../bots/apple-events'
 import * as z from 'zod'
+import { GOAL_WORK_KINDS } from '../bots/bot-goals'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   LOOK_AROUND_EVERY_CHOICES,
@@ -7,6 +8,7 @@ import {
   SUGGESTION_LIMITS
 } from '../bots/bot-look-around'
 import { ConnectorContinuationSchema, OFFER_SOURCES } from '../bots/bot-connector-offer'
+import { ConfirmBeside } from './bot-item-identifiers'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
@@ -23,15 +25,35 @@ export const BotSuggest = lazyZodSchema(() =>
       .trim()
       .max(2048)
       .refine((value) => /^https?:\/\//i.test(value), 'The link must be an http(s) URL')
-      .optional()
+      .optional(),
+    /** The bot that would start on it, for the Superagent, which alone hands work to others. */
+    assign: OptionalString,
+    /** What kind of work it is, so a review and a fix of one thing are told apart. */
+    workKind: z.enum(GOAL_WORK_KINDS).optional()
   })
 )
 
-/** Start or Dismiss one Up next suggestion. */
+/** Dismiss one Up next suggestion. */
 export const BotSuggestionAct = lazyZodSchema(() =>
   z.object({
     botId: requiredString('Missing bot id'),
     suggestionId: requiredString('Missing suggestion id')
+  })
+)
+
+/** Start one, with all of it that its owner was shown: started only while that is still what it says. A
+ *  client from before these names none, and then only starts what its own bot would do. */
+export const BotSuggestionStart = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    suggestionId: requiredString('Missing suggestion id'),
+    revision: OptionalString,
+    proposalId: OptionalString,
+    /** The bot shown to start on it. */
+    executorBotId: OptionalString,
+    /** The kind of work shown; null where it says none. */
+    workKind: z.enum(GOAL_WORK_KINDS).nullable().optional(),
+    confirmBeside: ConfirmBeside
   })
 )
 
@@ -57,7 +79,7 @@ export const BotLookAroundSet = lazyZodSchema(() =>
 )
 
 export type BotSuggestParams = z.infer<typeof BotSuggest>
-export type BotSuggestionActParams = z.infer<typeof BotSuggestionAct>
+export type BotSuggestionStartParams = z.infer<typeof BotSuggestionStart>
 export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
 
 /** `knotport bot connectors --offer`: the bot asks Knotport to show its owner a Connect card in this chat. */

@@ -100,9 +100,11 @@ describe('findings nobody repeats', () => {
     })
     // Friday, after the last digest of the week.
     await journey.at(on(9, 14))
-    slackSays('C1', { ref: 'm1', text: 'cited, open', at: Date.now(), author: 'Sam' })
-    slackSays('C1', { ref: 'm2', text: 'cited, taken up', at: Date.now(), author: 'Sam' })
-    slackSays('C1', { ref: 'm3', text: 'in passing', at: Date.now(), author: 'Sam' })
+    // ast-grep-ignore: test-no-wall-clock -- the journey runs on fake timers of its own.
+    const at = Date.now()
+    slackSays('C1', { ref: 'm1', text: 'cited, open', at, author: 'Sam' })
+    slackSays('C1', { ref: 'm2', text: 'cited, taken up', at, author: 'Sam' })
+    slackSays('C1', { ref: 'm3', text: 'in passing', at, author: 'Sam' })
     pullOpened(API, 5, 'an ordinary change')
     await journey.at(on(9, 14, 10))
     await journey.at(on(12, 7, 30))
@@ -297,9 +299,7 @@ describe('what came before goals', () => {
     expect(journey.items.get(proposal.itemUid!)?.status).toBe('working')
     expect(journey.badge()).toBe(0)
     expect(
-      journey.items
-        .owedMail(0)
-        .mails.flatMap(({ changes }) => changes.map(({ event }) => event.data.text))
+      journey.mail.flatMap(({ changes }) => changes.map(({ event }) => event.data.text))
     ).toContain('No, leave the parser alone.')
   })
 
@@ -337,6 +337,7 @@ describe('what came before goals', () => {
 
     // Without the goals file, the same item is an ordinary question.
     const nowhere = join(journey.root, 'no-goals.sqlite')
+    // ast-grep-ignore: test-no-wall-clock -- the journey runs on fake timers of its own.
     const facts = await readGatewayBotItems(journey.paths.items, Date.now(), nowhere)
     expect(JSON.stringify(facts)).toContain(itemUid)
     expect(JSON.stringify(facts)).not.toContain('"proposal"')

@@ -29,12 +29,19 @@ const covering = (...wheres: Where[]): Scope[0] => ({
 const keyAt = (where: Where, watched: Scope[1] = [], over: Partial<Scope[2]> = {}): string | null =>
   goalProposalScope(covering(where), watched, { where, actionKind: 'suggest', ...over })
 
-/** Whether a briefing run may bring two bots' proposals as one. */
+/** Whether a briefing run may bring two bots' proposals, which say the same, as one. */
 function merges(one: string | null, other: string | null): boolean {
   const reply = JSON.stringify({ rank: ['R1'], merge: [{ keep: 'R1', also: ['R2'] }] })
+  const said = {
+    title: 'Mend the slow query',
+    actionKind: 'suggest',
+    workKind: null,
+    assigneeBotId: null,
+    seenAt: 0
+  } as const
   const verdict = readGoalBriefingReply(reply, [
-    { id: 'p1', botId: 'docs', scopeKey: one },
-    { id: 'p2', botId: 'api', scopeKey: other }
+    { ...said, id: 'p1', botId: 'docs', scopeKey: one },
+    { ...said, id: 'p2', botId: 'api', scopeKey: other }
   ])
   return verdict!.merged.length > 0
 }

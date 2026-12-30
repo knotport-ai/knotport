@@ -165,6 +165,46 @@ it('answers the bot that made it, then shows that it started and where', async (
   expect(home).toHaveBeenCalledWith(apiBot)
 })
 
+it('names the bot that starts on it where that is another than the one that proposed it', async () => {
+  const opened = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  const home = vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
+  const [slow] = rollupCard.rows.slice(-1)
+  const assignee = { botId: docsBot.id, botName: docsBot.name }
+  changes = { slow: { assigneeBotId: docsBot.id } }
+  show(
+    <NativeChatGoalRollupCard
+      card={{ ...rollupCard, rows: [{ ...slow!, assignee }], more: [] }}
+      {...at}
+    />
+  )
+  const query = await row('Look into the slow orders query')
+  expect(query.getByText('API')).toBeTruthy()
+  expect(query.getByText(/· This computer only · Docs starts on it$/)).toBeTruthy()
+  press(query, 'Go ahead')
+  // The answer is to whoever asked; the work, and the way to it, is with the bot it names.
+  expect(answers).toMatchObject([['bots.proposals.respond', { botId: apiBot.id }]])
+  hostSays({ slow: { ...changes.slow, state: 'accepted', itemUid: 'item-slow' } }, [apiBot.id])
+  expect(await query.findByText('Started')).toBeTruthy()
+  press(query, 'Open')
+  await waitFor(() => expect(opened).toHaveBeenCalledWith(docsBot, 'item-slow'))
+  expect(home).toHaveBeenCalledWith(docsBot)
+})
+
+it('leads to the item that already covers one, whichever bot has it', async () => {
+  const opened = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
+  const coveredBy = { itemUid: 'item-elsewhere', botId: releaseBot.id }
+  show(<NativeChatGoalRollupCard card={rollupCard} {...at} />)
+  const slow = await row('Look into the slow orders query')
+  hostSays({ slow: { state: 'withdrawn', coveredBy } }, [apiBot.id])
+  expect(await slow.findByText('Already open')).toBeTruthy()
+  expect(slow.queryByRole('button', { name: 'Go ahead' })).toBeNull()
+  // It started nothing here, so it says of nobody that they will.
+  expect(slow.queryByText(/starts on it/)).toBeNull()
+  press(slow, 'Open')
+  await waitFor(() => expect(opened).toHaveBeenCalledWith(releaseBot, 'item-elsewhere'))
+})
+
 it('puts one off in its briefing, which has no item to snooze', async () => {
   show(<NativeChatGoalRollupCard card={rollupCard} {...at} />)
   const notes = await row('Gather the notes for version 2.4')

@@ -93,3 +93,8 @@ function canonicalKnotportSessionFromPredecessor(
   // Record ids are minted as Knotport session ids; one that is not cannot name the conversation.
   return isKnotportSessionId(root) ? root : knotportSessionId
 }
+
+/** Whether two ids name one agent session, however each is spelled. */
+export const sameSession = (a: string, b: string): boolean =>
+  (isKnotportSessionId(a) ? canonicalKnotportSessionId(a) : a) ===
+  (isKnotportSessionId(b) ? canonicalKnotportSessionId(b) : b)

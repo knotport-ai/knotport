@@ -7,6 +7,7 @@ import { intlLocaleFor } from '../../../../i18n/ui-intl-locale'
 import { botItemSnoozePresets } from '../../../../../../src/shared/bots/bot-item-snooze'
 import { suggestionLinkLabel } from '../../../../../../src/shared/bots/bot-look-around'
 import {
+  goalExecutorName,
   goalRollupCounts,
   goalRollupRefs,
   type GoalRollupCard,
@@ -252,11 +253,17 @@ function Row({
   const answering = useMobileAnswering(!known || !reading.reachable)
   const bot = bots.get(lead.botId)
   const nameOf = (ref: GoalRollupRef): string => bots.get(ref.botId)?.name ?? ref.botName
+  const executor = goalExecutorName(lead, (id) => bots.get(id)?.name)
   const gone = known && !proposal
   const standing = useStanding(proposal, nameOf(lead), gone, reading)
   const started = mobileProposalStarted(proposal)
+  /** The bot that has its item: the one that started on it, or the one that already was. */
+  const worksOnIt =
+    started || proposal?.coveredBy
+      ? bots.get(proposal?.coveredBy?.botId ?? proposal?.assigneeBotId ?? lead.botId)
+      : undefined
   const meta = scaledType(typography.metaSize, fontScale, 4)
-  const about = [proposal && !started ? mobileProposalReach(proposal, t) : null, because]
+  const about = [proposal && !started ? mobileProposalReach(proposal, executor, t) : null, because]
   const mateOf = (
     ref: GoalRollupRef,
     mate: MobileProposal | undefined,
@@ -330,11 +337,11 @@ function Row({
           ) : null}
         </View>
       ) : null}
-      {started && bot && host ? (
+      {worksOnIt && host ? (
         <View style={styles.actions}>
           <MobileNativeChatNoticePill
-            label={t('chat.agentMessage.open', 'Open {{name}}', { name: bot.name })}
-            onPress={() => host.openBotHome(bot)}
+            label={t('chat.agentMessage.open', 'Open {{name}}', { name: worksOnIt.name })}
+            onPress={() => host.openBotHome(worksOnIt)}
           />
         </View>
       ) : null}

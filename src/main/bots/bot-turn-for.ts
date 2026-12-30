@@ -3,16 +3,10 @@
 // turn says owner. A request Knotport didn't verify as the chat itself (another session, or none it could
 // verify) says none, so its post counts as no one, not even the person its turn started for.
 import type { ConnectorTurnFor } from '../../shared/connectors/connector-cloud-contract'
-import { isKnotportSessionId } from '../../shared/agent-session/identity/knotport-session-address'
-import { canonicalKnotportSessionId } from '../runtime/orchestration/addressing/session-lineage/canonical-knotport-session-id'
+import { sameSession } from '../runtime/orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { readBotTurn } from '../runtime/rpc/methods/orchestration/messaging/bot-recipient'
 import { turnActsForOwner, type BotActingTurn } from './bot-request-asker'
-
-/** Whether two ids name one agent session, however each is spelled. */
-export const sameSession = (a: string, b: string): boolean =>
-  (isKnotportSessionId(a) ? canonicalKnotportSessionId(a) : a) ===
-  (isKnotportSessionId(b) ? canonicalKnotportSessionId(b) : b)
 
 /** Who asks: the host itself (a run's final result it delivers), or a request with the session Knotport
  *  verified it came from; `undefined` when it verified none (a paired client, or no evidence). */

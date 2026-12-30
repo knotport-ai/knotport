@@ -1,4 +1,4 @@
-// What this computer says before a goal's run may start, and what a run may know of the bot's work.
+// What this computer says before a goal's run may start, and where its bot can hear of things.
 import type { Bot } from '../../../shared/bot-types'
 import { ResourceTelemetryClient } from '../../native-backend/resource-telemetry'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
@@ -7,12 +7,10 @@ import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { classifyResourceTelemetry } from '../../runtime/orchestration/scheduler/concurrency-governor'
 import { botTurns } from '../bot-automation-sessions'
 import { usageLimitedUntil } from '../bot-look-around-failures'
-import { dreamBotSessions, gatherDreamSignals } from '../memory/dream-sources'
-import { githubNameOf } from './goal-host-prep'
+import { dreamBotSessions } from '../memory/dream-sources'
 import { goalRunPower } from './goal-run-session'
-import type { GoalHostReading } from './goal-triage-runner'
+import type { GoalHostReading } from './goal-triage-deps'
 
-const RECENT_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000
 const ENOUGH_FREE_MIB = 2048
 
 export class GoalHost {
@@ -64,24 +62,12 @@ export class GoalHost {
     }
   }
 
-  /** What a run that suggests goals may know: projects, connectors and recent work. */
-  async suggestionFacts(bot: Bot) {
-    const now = Date.now()
-    const { signals } = await gatherDreamSignals(this.runtime, bot, {
-      since: now - RECENT_LOOKBACK_MS,
-      through: now
-    }).catch(() => ({ signals: [] }))
-    return {
-      repos: this.runtime
-        .listRepos()
-        .flatMap((repo) => githubNameOf(repo) ?? [])
-        .slice(0, 30),
-      connectors: [
-        ...(bot.slack || bot.slackApps?.length ? ['slack'] : []),
-        ...(bot.linear || bot.linearWorkspaces?.length ? ['linear'] : []),
-        ...(bot.github ? ['github'] : [])
-      ],
-      recent: signals.slice(-20).map(({ text }) => text)
-    }
+  /** Where the bot can hear of things, besides the repositories its work is about. */
+  connectors(bot: Bot): string[] {
+    return [
+      ...(bot.slack || bot.slackApps?.length ? ['slack'] : []),
+      ...(bot.linear || bot.linearWorkspaces?.length ? ['linear'] : []),
+      ...(bot.github ? ['github'] : [])
+    ]
   }
 }

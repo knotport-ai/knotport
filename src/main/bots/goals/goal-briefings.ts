@@ -7,6 +7,8 @@ import { isHostShuttingDown } from '../../startup/quit/host-shutdown-state'
 import { writeOnceInChat } from '../bot-chat-status-line'
 import { arrangeGoalBriefing } from '../chief-of-staff/goal-briefing-run'
 import { itemMove, settleOwedItems } from './goal-briefed-item'
+import { endCovered } from './goal-ended-proposals'
+import { cannotStart } from './goal-executor'
 import { alertGoalBriefing } from './goal-briefing-notice'
 import type { GoalPresenter } from './goal-digest'
 import type { GoalHost } from './goal-host-reading'
@@ -39,6 +41,8 @@ export class GoalBriefings {
       superagent: () => goalRollupSuperagent(deps.bots()),
       sources: () => deps.bots().filter((bot) => this.superagentOf(bot) !== null),
       reading: deps.reading,
+      mayStart: (proposal) => cannotStart(proposal, runtime.bots.list()) === null,
+      endCovered: async () => (await endCovered(runtime)).forEach(deps.changed),
       move: (proposal) => itemMove(runtime, proposal),
       note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
       alert: async (bot, card) => alertGoalBriefing(runtime, bot, card),

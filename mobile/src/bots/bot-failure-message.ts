@@ -1,5 +1,6 @@
 import { translate } from '../i18n/mobile-i18n'
 import { RpcRefusedError } from '../transport/rpc/rpc-refused-error'
+import { createBesideConfirmations } from '../../../src/shared/bots/bot-beside-confirm'
 import {
   botFailureText,
   readBotFailure,
@@ -11,6 +12,9 @@ export function botFailureMessage(error: unknown): string | null {
   const failure = refusalBotFailure(error)
   return failure ? botFailureText(failure, translate) : null
 }
+
+/** What this phone told its owner a yes may do twice, which their next yes to the same thing says back. */
+export const besideConfirmations = createBesideConfirmations(refusalBotFailure)
 
 function refusalBotFailure(error: unknown): BotFailure | null {
   const data = error instanceof RpcRefusedError ? error.data : undefined

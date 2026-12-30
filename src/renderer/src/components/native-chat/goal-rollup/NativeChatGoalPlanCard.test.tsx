@@ -9,7 +9,10 @@ import { setBotHostListing } from '@/lib/bot-catalog-snapshot'
 import { noteBotHostCameBack } from '@/lib/bot-host-link-read'
 import * as hosts from '@/lib/bot-hosts'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { GoalPlanConfirmation, GoalPlanView } from '../../../../../shared/bots/bot-goal-plans'
+import { botFailure } from '../../../../../shared/bots/bot-failure-copy'
+import * as itemOpen from '../../bots/items/bot-item-open'
 import { NativeChatGoalPlanCard } from './NativeChatGoalPlanCard'
 import { docsBot, planAs, planCard, rollupBots, superagent } from './goal-rollup.test-fixture'
 
@@ -59,9 +62,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const card = (): React.JSX.Element => (
+const card = (shown = planCard): React.JSX.Element => (
   <TooltipProvider>
-    <NativeChatGoalPlanCard card={planCard} timestamp={null} fallback="The host’s line" />
+    <NativeChatGoalPlanCard card={shown} timestamp={null} fallback="The host’s line" />
   </TooltipProvider>
 )
 const waitingConfirm = async (): Promise<HTMLElement> => {
@@ -87,6 +90,53 @@ it('shows the whole of what each yes would do before anything is confirmed', asy
     retry.getByText('Answered together: Stop the sync job from retrying forever · Release')
   ).toBeTruthy()
   expect(calls).toEqual([])
+})
+
+/** What the host answers when the bot that would start is paused. */
+const pausedRefusal = () =>
+  new RuntimeRpcCallError({
+    id: '1',
+    ok: false,
+    error: {
+      code: 'invalid_argument',
+      message: 'paused',
+      data: { botFailure: botFailure('proposalBotPaused', { bot: 'Docs' }) }
+    },
+    _meta: { runtimeId: 'r' }
+  })
+
+it('names the bot each yes would start, before and after it is confirmed', async () => {
+  const handed = { reply: { assigneeBotId: docsBot.id } }
+  plan = planAs('waiting', handed)
+  confirmPlan = async () => ({
+    outcome: 'confirmed',
+    plan: planAs('confirmed', { reply: { ...answered.reply, ...handed.reply } })
+  })
+  const opened = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  const home = vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
+  const assignee = { botId: docsBot.id, botName: docsBot.name }
+  const actions = planCard.actions.map((action) =>
+    action.id === 'reply' ? { ...action, assignee } : action
+  )
+  render(card({ ...planCard, actions }))
+  const confirm = await waitingConfirm()
+  const reply = 'Draft a reply about the export limit'
+  expect(line(reply).getByText(/a reply for you to send · Docs starts on it/)).toBeTruthy()
+  fireEvent.click(confirm)
+  expect(await screen.findByRole('group', { name: 'Your answers' })).toBeTruthy()
+  fireEvent.click(line(reply).getByRole('button', { name: 'Open' }))
+  await waitFor(() => expect(opened).toHaveBeenCalledWith(docsBot, 'item-reply'))
+  expect(home).toHaveBeenCalledWith(docsBot)
+})
+
+it('says which bot is paused when that is why a plan did not go through', async () => {
+  const said = vi.spyOn(toast, 'error').mockImplementation(() => 'id')
+  confirmPlan = () => Promise.reject(pausedRefusal())
+  render(card())
+  fireEvent.click(await waitingConfirm())
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith('Docs is paused, so it can’t start on this. Resume it first.')
+  )
 })
 
 it('confirms the whole plan in one call, and says what each line came to', async () => {
@@ -138,6 +188,28 @@ it('says which line changed when the host answers none of them', async () => {
   expect(line('Gather the notes for version 2.4').getByText('No longer applies')).toBeTruthy()
   expect(line('Update the setup guide for the new sign-in').getByText('Changed since')).toBeTruthy()
   expect(line('Fix the retry loop in the sync job').getByText('Its goal is paused')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull()
+})
+
+it('never says of a line that did not start that it did, and says why once', async () => {
+  const toasted = vi.spyOn(toast, 'error').mockReturnValue('')
+  confirmPlan = async () => {
+    plan = planAs(
+      'confirmed',
+      { ...answered, reply: { state: 'presented' } },
+      { reply: 'unstarted' }
+    )
+    throw pausedRefusal()
+  }
+  render(card())
+  fireEvent.click(await waitingConfirm())
+  const reply = line('Draft a reply about the export limit')
+  await waitFor(() => expect(reply.getByText('Did not start')).toBeTruthy())
+  expect(reply.queryByText('Started')).toBeNull()
+  expect(line('Look into the slow orders query').getByText('Passed')).toBeTruthy()
+  expect(toasted).toHaveBeenCalledExactlyOnceWith(
+    'Docs is paused, so it can’t start on this. Resume it first.'
+  )
   expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull()
 })
 

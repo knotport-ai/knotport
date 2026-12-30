@@ -40,7 +40,11 @@ const MobileProposalSchema = z.looseObject({
     .catch(undefined),
   rollupId: z.string().nullable().optional(),
   snoozedUntil: z.number().nullable().optional(),
-  mergedInto: z.string().nullable().optional()
+  mergedInto: z.string().nullable().optional(),
+  /** The bot a Superagent named to start on it; an older host always has the one that proposed it. */
+  assigneeBotId: z.string().nullable().optional().catch(null),
+  /** The open item that was already about the same, for one that ended because of it. */
+  coveredBy: z.looseObject({ botId: z.string() }).optional().catch(undefined)
 })
 export type MobileProposal = z.infer<typeof MobileProposalSchema>
 

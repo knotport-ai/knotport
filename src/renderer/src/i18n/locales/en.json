@@ -20030,6 +20030,16 @@
       "groupMailNeverStarted": "This mail never started a turn.",
       "groupMentionAmbiguous": "Correct the ambiguous bot mention before sending.",
       "groupMentionUnavailable": "Correct the unavailable or ambiguous bot mention before sending.",
+      "proposalBotPaused": "{{bot}} is paused, so it can’t start on this. Resume it first.",
+      "proposalBotGone": "The bot this was for is no longer here, so nothing was started.",
+      "proposalBotNoHome": "{{bot}} has no Home Chat yet, so it can’t start on this. Open it first.",
+      "proposalMayNotAssign": "The bot that proposed this can’t hand work to {{bot}} any more, so nothing was started.",
+      "proposalItemMoved": "The item that asks for this is with another bot now, so nothing was started.",
+      "proposalHomeMoved": "{{bot}} got a new Home Chat in the same moment, so nothing was started. Try again.",
+      "proposalCovered": "“{{title}}” is already open and covers this, so nothing was started. This one still waits for you.",
+      "proposalBeside": "“{{title}}” is open on the same thing and may already be this work. To start this one too, answer again.",
+      "suggestionChanged": "This suggestion changed since you saw it, so nothing was started. Check it, then start it again.",
+      "proposalItemsUnread": "The open items could not be read, so nothing was changed. Try again in a moment.",
       "groupMessageIdReused": "Message identity was already used.",
       "groupNameTaken": "{{name}} is already in this group. Members need different names so mentions stay unambiguous.",
       "groupNeedsLocalBot": "This group needs at least one bot on this computer.",
@@ -23133,7 +23143,7 @@
       "radius": {
         "never": "Nothing is merged or sent without you.",
         "here": "This computer only",
-        "works": "the bot starts on it",
+        "starts": "{{bot}} starts on it",
         "draftPr": "a draft pull request for you to review",
         "patch": "a change for you to review",
         "reply": "a reply for you to send",
@@ -23183,7 +23193,8 @@
         "withdrawn": "No longer applies",
         "waiting": "In the next digest",
         "starting": "Starting…",
-        "retrying": "Could not start yet, trying again"
+        "retrying": "Could not start yet, trying again",
+        "alreadyOpen": "Already open"
       },
       "fromItem": "Make this an ongoing goal",
       "card": {
@@ -23247,6 +23258,7 @@
         "goalEnded": "Its goal ended",
         "goalPaused": "Its goal is paused",
         "moved": "Changed since",
+        "unstarted": "Did not start",
         "unkept": "This plan is no longer kept. Ask {{bot}} for a new one.",
         "expired": "This plan ran out, so nothing was answered. Ask {{bot}} for a new one.",
         "changed": "Some of these changed, so nothing was answered. Ask {{bot}} for a new plan.",

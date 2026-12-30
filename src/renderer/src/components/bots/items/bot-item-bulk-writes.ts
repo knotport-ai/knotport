@@ -5,6 +5,7 @@ import {
 } from '../../../../../shared/bot-runtime-capabilities'
 import { botItemStatusFields } from '../../../../../shared/bots/bot-item-status-fields'
 import type { BotItem, BotItemStatus } from '../../../../../shared/bots/bot-items'
+import { sayYes } from '../bot-beside-confirmations'
 import { botHostTakes } from '../bot-host-capability'
 
 /** Items by the bot that holds them, for one write per bot: a host takes only its bot's items. `bot`
@@ -25,18 +26,25 @@ export function botItemsByBot<I extends Pick<BotItem, 'uid'>>(
 }
 
 /** One status for any number of items: one mail per chat, so one turn for the bot. `note`: Cancel's
- *  reason, or what Waiting waits on. */
+ *  reason, or what Waiting waits on. In progress says yes to what an item proposes. */
 export function setBotItemsStatus(
   bot: BotRef,
   uids: readonly string[],
   status: BotItemStatus,
   note?: string
 ): Promise<unknown> {
-  return callBotRpc(bot, 'bots.items.owner.status', {
-    botId: bot.id,
-    items: uids,
-    ...botItemStatusFields(status, note, botHostTakes(bot, BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY))
-  })
+  return sayYes(uids, (confirm) =>
+    callBotRpc(bot, 'bots.items.owner.status', {
+      botId: bot.id,
+      items: uids,
+      ...botItemStatusFields(
+        status,
+        note,
+        botHostTakes(bot, BOTS_ITEM_CANCEL_NO_REASON_CAPABILITY)
+      ),
+      ...confirm
+    })
+  )
 }
 
 /** The owner lets the bot close one item itself once its work clears, or takes that back: the one

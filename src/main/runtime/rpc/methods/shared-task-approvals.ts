@@ -9,6 +9,10 @@ import {
   BotItemsOwnerResolveLinks,
   BotItemsOwnerSharedRequests
 } from '../../../../shared/rpc-contract/bots-items-params'
+import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
+import { BotItemError } from '../../../bots/bot-item-error'
+import type { SharedQuestionAnswer } from '../../../bots/bot-item-owner-comments'
+import type { BotItemsRemote } from '../../../bots/bot-items-ops'
 import { dismissBotItemQuestionNotice } from '../../../bots/bot-item-question-notice'
 import { actingTeammateOf } from '../../../bots/team-share/bot-share-chats'
 import { peekContextAdapterRuntime } from '../../../context-adapters/context-adapter-runtime'
@@ -16,6 +20,7 @@ import { approvalOwnerView } from '../../../context-adapters/write-approval-owne
 import { defineMethod, InvalidArgumentError } from '../core'
 import { ownerActor } from './bots-items-owner-person'
 import { peopleItemsAccess } from './bots-items-people'
+import { saysYes, yesOnItem } from './bots-items-proposal-yes'
 import {
   isLocalOwnerBot,
   isLocalOwnerLinkBot,
@@ -95,6 +100,36 @@ export const BOT_ITEMS_OWNER_SHARED_REQUESTS = defineMethod({
   }
 })
 
+/** What an answer is, before anything is written. Only one that was read is ever written: a yes that could
+ *  not be told from other words would start work with none of a yes's checks. */
+type AnswerRoute =
+  | { kind: 'already-answered'; eventId: number | null }
+  | { kind: 'normal-answer' }
+  | { kind: 'proposal-yes'; words: { text: string; questionLine?: number } }
+  | { kind: 'read-failed'; why: BotFailureError }
+
+async function routeOf(
+  store: BotItemsRemote,
+  uid: string,
+  input: SharedQuestionAnswer
+): Promise<AnswerRoute> {
+  try {
+    const read = await store.readSharedAnswer(uid, input)
+    if (read.kind === 'already_answered') {
+      return { kind: 'already-answered', eventId: read.eventId }
+    }
+    const { kind: _kind, ...words } = read
+    return saysYes(words.text) ? { kind: 'proposal-yes', words } : { kind: 'normal-answer' }
+  } catch (error) {
+    if (error instanceof BotItemError && error.code !== 'items_unavailable') {
+      // What is wrong with the answer itself.
+      throw error
+    }
+    console.warn('[bots] items: a shared question could not be read', error)
+    return { kind: 'read-failed', why: new BotFailureError('proposalItemsUnread') }
+  }
+}
+
 export const BOT_ITEMS_OWNER_ANSWER_SHARED_QUESTION = defineMethod({
   name: 'bots.items.owner.answerSharedQuestion',
   permission: 'workspace',
@@ -114,18 +149,41 @@ export const BOT_ITEMS_OWNER_ANSWER_SHARED_QUESTION = defineMethod({
       throw new InvalidArgumentError('This task is not available for shared answers.')
     }
     const actor = ownerActor(context)
-    const outcome = await store.answerSharedQuestion(
-      existing.uid,
-      {
-        expectedBotId: originBot.id,
-        event: params.event,
-        line: params.line,
-        option: params.option,
-        text: params.text,
-        requestId: params.requestId
-      },
-      actor
-    )
+    const input = {
+      expectedBotId: originBot.id,
+      event: params.event,
+      line: params.line,
+      option: params.option,
+      text: params.text,
+      requestId: params.requestId
+    }
+    const route = await routeOf(store, existing.uid, input)
+    if (route.kind === 'read-failed') {
+      throw route.why
+    }
+    if (route.kind === 'already-answered') {
+      return {
+        status: 'already_answered',
+        eventId: route.eventId === null ? null : botItemEventId(route.eventId)
+      }
+    }
+    const yes =
+      route.kind === 'proposal-yes'
+        ? await yesOnItem(runtime, existing.uid, {
+            ...route.words,
+            by: actor,
+            requestId: params.requestId,
+            questionEventId: params.event,
+            confirmBeside: params.confirmBeside
+          })
+        : null
+    if (yes?.why) {
+      runtime.botItems.changed([existing])
+      throw yes.why
+    }
+    const outcome = yes
+      ? { status: 'answered' as const, eventId: yes.eventId }
+      : await store.answerSharedQuestion(existing.uid, input, actor)
     if (outcome.status === 'already_answered') {
       return {
         status: 'already_answered',

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { Check, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBots } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { GoalAutonomy, GoalProposalResponse } from '../../../../../shared/bots/bot-goals'
@@ -15,9 +16,10 @@ import { formatBotItemSnoozeTime } from '../items/bot-item-snooze-time'
 import { openBotItem } from '../items/bot-item-open'
 import { BotProposalAsk } from './BotProposalAsk'
 import { BotProposalEvidence } from './BotProposalEvidence'
+import { BotProposalItemLink } from './BotProposalItemLink'
 import { BotProposalMoreMenu } from './BotProposalMoreMenu'
 import { BotProposalReason } from './BotProposalReason'
-import { blastRadiusText, proposalOutcome, proposalStarted } from './bot-goal-copy'
+import { proposalOutcome, proposalReachText, proposalStarted } from './bot-goal-copy'
 import {
   canSnoozeProposal,
   proposalSnoozeUntil,
@@ -49,7 +51,12 @@ export function BotProposalCard({
   const inFlight = useRef(false)
   const more = useRef<HTMLButtonElement>(null)
   const outcome = proposalOutcome(proposal, t)
-  const { itemUid } = proposal
+  const { itemUid, coveredBy } = proposal
+  const listed = useBots()
+  const botOf = (id: string): Bot | undefined =>
+    listed.find((entry) => entry.hostId === bot.hostId && entry.id === id)
+  const executor = proposal.assigneeBotId ? botOf(proposal.assigneeBotId) : bot
+  const covering = coveredBy && botOf(coveredBy.botId)
   const snoozedUntil = proposalSnoozedUntil(proposal, now)
   const aside =
     outcome ??
@@ -117,6 +124,16 @@ export function BotProposalCard({
           <span className="flex shrink-0 items-baseline gap-1 text-xs leading-[max(18px,1.5em)] text-muted-foreground tabular-nums">
             {started ? <Check className="size-3 self-center" aria-hidden /> : null}
             {aside}
+            {coveredBy && covering ? (
+              <>
+                {' · '}
+                <BotProposalItemLink
+                  bot={covering}
+                  itemUid={coveredBy.itemUid}
+                  besideBotId={bot.id}
+                />
+              </>
+            ) : null}
           </span>
         ) : null}
       </div>
@@ -133,16 +150,11 @@ export function BotProposalCard({
             <ShieldCheck className="size-3" />
           </span>
           <span className="min-w-0 [overflow-wrap:anywhere]">
-            {blastRadiusText(proposal.blastRadius, t)}
+            {proposalReachText(proposal, executor?.name, t)}
           </span>
         </p>
       )}
-      <BotProposalEvidence
-        bot={bot}
-        proposalId={proposal.id}
-        count={proposal.evidenceCount}
-        now={now}
-      />
+      <BotProposalEvidence bot={bot} proposal={proposal} now={now} />
       {outcome ? null : confirming ? (
         <div
           ref={focusOnMount}

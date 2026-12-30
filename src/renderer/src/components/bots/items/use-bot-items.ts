@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged, onPeopleBotItemsChanged } from '@/lib/bots-changed-window-event'
 import type { Bot } from '../../../../../shared/bot-types'
-import {
-  BOT_ITEM_LIMITS,
-  type BotItem,
-  type BotItemCommentSkill
-} from '../../../../../shared/bots/bot-items'
+import { BOT_ITEM_LIMITS, type BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemsWhoseParams, type BotItemsWhose } from '../../../../../shared/bots/bot-chat-people'
 import type { BotItemsListRead, BotItemShowRead } from '../../../../../shared/bots/bot-item-schema'
 import {
@@ -325,35 +321,7 @@ export function showBotItem(
   })
 }
 
-/** `images`: chat-attachment paths on the bot's host; files ride in `text` as `@path`. `requestId`:
- *  this comment's id, so a resend returns the comment already made; only for a host that takes it. */
-export function commentOnBotItem(
-  bot: BotRef,
-  uid: string,
-  text: string,
-  images: readonly string[] = [],
-  requestId?: string,
-  questionId?: string,
-  plain = false,
-  skills: readonly BotItemCommentSkill[] = [],
-  skipped: readonly number[] = [],
-  questionLine?: number
-): Promise<unknown> {
-  return callBotRpc(bot, 'bots.items.owner.comment', {
-    botId: bot.id,
-    item: uid,
-    text,
-    // An older host refuses these fields, so a comment without them leaves them off.
-    ...(images.length > 0 ? { images } : {}),
-    ...(requestId ? { requestId } : {}),
-    ...(questionId ? { questionId } : {}),
-    ...(questionLine === undefined ? {} : { questionLine }),
-    ...(plain ? { plain } : {}),
-    ...(skills.length > 0 ? { skills } : {}),
-    ...(skipped.length > 0 ? { skipped } : {})
-  })
-}
-
+export { commentOnBotItem } from './comment-on-bot-item'
 export {
   botItemsByBot,
   setBotItemAutoClose,

@@ -4,14 +4,18 @@ import { useState } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
-import type { GoalRollupRef, GoalRollupRow } from '../../../../../shared/bots/bot-goal-rollup-cards'
+import {
+  goalExecutorName,
+  type GoalRollupRef,
+  type GoalRollupRow
+} from '../../../../../shared/bots/bot-goal-rollup-cards'
 import {
   goalRollupRowState,
   proposalSnoozedUntil,
   waitsInBriefing
 } from '../../../../../shared/bots/bot-goal-rollup-row'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
-import { blastRadiusText, proposalOutcome, proposalStarted } from '../../bots/goals/bot-goal-copy'
+import { proposalOutcome, proposalReachText, proposalStarted } from '../../bots/goals/bot-goal-copy'
 import { BotProposalAsk } from '../../bots/goals/BotProposalAsk'
 import { BotProposalReason } from '../../bots/goals/BotProposalReason'
 import { formatBotItemSnoozeTime } from '../../bots/items/bot-item-snooze-time'
@@ -80,6 +84,8 @@ export function NativeChatGoalRollupRow({
   const outcome = proposal ? proposalOutcome(proposal, t) : gone
   const standing = proposal ? settledAs(proposal, nameOf(lead), reading, t) : gone
   const title = proposal?.title ?? lead.title
+  const executorOf = (ref: GoalRollupRef): string =>
+    goalExecutorName(ref, (id) => bots.get(id)?.name)
   return (
     <article
       ref={focused ? focusOnMount : undefined}
@@ -93,7 +99,7 @@ export function NativeChatGoalRollupRow({
           <NativeChatGoalBotName bot={bot} name={lead.botName} />
           {proposal && !proposalStarted(proposal) ? (
             <span title={t('bots.goals.radius.never', 'Nothing is merged or sent without you.')}>
-              {` · ${blastRadiusText(proposal.blastRadius, t)}`}
+              {` · ${proposalReachText(proposal, executorOf(lead), t)}`}
             </span>
           ) : null}
         </p>
@@ -101,7 +107,8 @@ export function NativeChatGoalRollupRow({
           <NativeChatGoalStanding
             text={standing}
             proposal={proposal}
-            bot={bot}
+            botId={lead.botId}
+            botOf={(id) => bots.get(id)}
             superagentId={superagentId}
           />
         ) : null}
@@ -143,7 +150,7 @@ export function NativeChatGoalRollupRow({
           covers={others.map(({ id }) => id)}
           takers={others.map((ref) => ({
             id: ref.id,
-            name: nameOf(ref),
+            name: executorOf(ref),
             onTake: () => setChosen(ref.id)
           }))}
           unsure={offline || !known}

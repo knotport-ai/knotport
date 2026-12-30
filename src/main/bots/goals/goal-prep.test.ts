@@ -7,9 +7,10 @@ import {
   type GoalActionKind,
   type GoalPatch
 } from '../../../shared/bots/bot-goals'
+import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { goalBlastRadius } from './goal-blast-radius'
-import { rerunnableRuns } from './goal-host-prep'
-import { GoalPrepDispatcher, type GoalPrepDeps } from './goal-prep-dispatch'
+import { goalHostPrep, rerunnableRuns } from './goal-host-prep'
+import { GoalPrepDispatcher, goalPrepPlan, type GoalPrepDeps } from './goal-prep-dispatch'
 import { goalPrepEditsAllowed, goalPrepToolDecision } from './goal-prep-policy'
 import { goalScopeOf } from './goal-scope'
 import type { GoalStore } from './goal-store'
@@ -341,5 +342,27 @@ describe('preparing drafts', () => {
     expect(deps.act).toHaveBeenCalledOnce()
     expect(store.proposal(id)).toMatchObject({ state: 'done', itemUid: null })
     expect(store.autoHandled('bot-1')).toEqual([{ title: 'Fix the failing release' }])
+  })
+
+  it('does nothing unasked for work that is another bot’s to start', async () => {
+    const { id } = queued(
+      { autonomy: 'auto_safe', allowedActions: ['rerun_ci'] },
+      { autoAction: 'rerun_ci' }
+    )
+    const { autoAction, ...proposal } = store.proposal(id)!
+    const goal = store.goal(proposal.goalId)!
+    const plan = (assigneeBotId: string | null) =>
+      goalPrepPlan(goal, { ...proposal, autoAction, assigneeBotId }, WEDNESDAY)
+    expect(plan(null)).toEqual({ kind: 'act', action: 'rerun_ci' })
+    expect(plan('docs')).toBeNull()
+    await expect(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: it is refused before the runtime is asked for anything.
+      goalHostPrep({} as KnotportRuntimeService).act(
+        goalBot(),
+        'item_manage',
+        { ...proposal, autoAction, assigneeBotId: 'docs' },
+        []
+      )
+    ).resolves.toBe(false)
   })
 })

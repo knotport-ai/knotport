@@ -1,4 +1,4 @@
-import { setBotHostListing, stampBotHost } from '@/lib/bot-catalog-snapshot'
+import { publishBots, setBotHostListing, stampBotHost } from '@/lib/bot-catalog-snapshot'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { fixtureCos } from '../../component-fixtures/fixture-bot-panel'
 import type { Bot } from '../../../../shared/bot-types'
@@ -48,6 +48,8 @@ const UP_NEXT: BotUpNext = {
   ]
 }
 
+const DOCS: Bot = { ...fixtureCos, id: 'bot-docs', name: 'Docs', folder: 'docs' }
+
 const SERVER: ExecutionHostId = 'runtime:m4'
 // Listed from a paired server, as that server's listing stamps it.
 const serverBot = stampBotHost(SERVER, fixtureCos)
@@ -71,6 +73,28 @@ function Panel({
 }
 
 export const panel = defineFixture({ width: 340, render: () => <Panel /> })
+
+// A Superagent's own first, then one it hands to a bot that is listed and one whose bot is gone.
+export const handedOver = defineFixture({
+  width: 340,
+  setup: () => publishBots([fixtureCos, DOCS]),
+  render: () => (
+    <Panel
+      upNext={{
+        ...UP_NEXT,
+        items: UP_NEXT.items.slice(0, 3).map((item, index) => ({
+          ...item,
+          ...(index === 0
+            ? {}
+            : {
+                ask: 'Rebase it on main, run its tests again, and say here what still fails.',
+                assigneeBotId: index === 1 ? DOCS.id : 'gone'
+              })
+        }))
+      }}
+    />
+  )
+})
 
 export const narrow = defineFixture({ width: 240, render: () => <Panel /> })
 

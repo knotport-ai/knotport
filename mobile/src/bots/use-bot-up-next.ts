@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { BotUpNext } from '../../../src/shared/bots/bot-look-around'
+import {
+  suggestionStartParams,
+  type BotUpNext,
+  type Suggestion
+} from '../../../src/shared/bots/bot-look-around'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerError, triggerSelection } from '../platform/haptics/haptics'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import { besideConfirmations, botFailureMessage } from './bot-failure-message'
 import { lookNowRefusalText } from './bot-up-next-copy'
 import {
   lookAroundNow,
@@ -21,6 +26,7 @@ export function useBotUpNext({
   showing,
   showToast,
   onStart,
+  onStarted,
   refresh,
   online
 }: {
@@ -29,8 +35,11 @@ export function useBotUpNext({
   upNext: BotUpNext | undefined
   showing: boolean
   showToast: (message: string, durationMs?: number) => void
-  /** Puts the request in the Home Chat's message box, unsent; null while no chat shows. */
-  onStart: ((ask: string) => void) | null
+  /** Puts the request in the Home Chat's message box of the bot it is for, unsent; null while no chat
+   *  shows. */
+  onStart: ((ask: string, botId: string) => void) | null
+  /** A bot has it now, in this item. `covered`: that was open already, so nothing new was started. */
+  onStarted: (started: { botId: string; itemUid: string | null; covered: boolean }) => void
   refresh: () => void
   /** The host answers; off, the actions are too. */
   online: boolean
@@ -76,26 +85,42 @@ export function useBotUpNext({
   }
 
   const start = onStart
-    ? (suggestionId: string) => {
+    ? (item: Suggestion) => {
         if (!client || busy) {
           return
         }
         triggerSelection()
-        setStarting(suggestionId)
+        setStarting(item.id)
         void act(
           async (rpc) => {
-            const { ask } = suggestionStart.interpret(
-              await suggestionStart.request(
-                rpc,
-                { botId, suggestionId },
-                { failWhenDisconnected: true }
+            const {
+              ask,
+              botId: starter = botId,
+              started
+            } = await besideConfirmations.sayYes([item.id], async (confirm) =>
+              suggestionStart.interpret(
+                await suggestionStart.request(
+                  rpc,
+                  // As it is on screen: once it says something else its computer refuses, and lists it anew.
+                  { ...suggestionStartParams(botId, item), ...confirm },
+                  { failWhenDisconnected: true }
+                )
               )
             )
-            onStart(ask)
+            if (started) {
+              const { itemUid, covered = false } = started
+              onStarted({ botId: starter, itemUid, covered })
+            } else {
+              onStart(ask, starter)
+            }
           },
-          () => {
+          (error) => {
             triggerError()
-            showToast(t('bots.upNext.startFailed', 'That suggestion is no longer listed.'), 1800)
+            const refused = botFailureMessage(error)
+            showToast(
+              refused ?? t('bots.upNext.startFailed', 'That suggestion is no longer listed.'),
+              refused ? 4000 : 1800
+            )
           }
         ).finally(() => setStarting(null))
       }

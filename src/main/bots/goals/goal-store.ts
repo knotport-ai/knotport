@@ -6,8 +6,9 @@ import { ensureIncrementalAutoVacuum } from '../../sqlite/incremental-auto-vacuu
 import type { Goal, GoalPatch } from '../../../shared/bots/bot-goals'
 import type { GoalFeedbackActor } from './goal-feedback'
 import type { GoalRefusal } from './goal-findings'
-import { goalProposalKey, type GoalProposalInput, type GoalProposalSource } from './goal-proposals'
-import type { StoredGoalProposal } from './goal-proposal-row'
+import { goalStoryKey } from './goal-tellings'
+import { proposalOf, SELECT_PROPOSALS, type StoredGoalProposal } from './goal-proposal-row'
+import { isCarriedAs, type GoalCarriedSuggestion } from './goal-carried-suggestion'
 import { OPEN_PROPOSALS } from './goal-proposal-lifecycle'
 import { GoalPlanStore } from './goal-plan-store'
 import { GoalRuns } from './goal-runs'
@@ -15,12 +16,6 @@ import { migrateGoals } from './goal-store-schema'
 import type { GoalCreateInput, GoalOutcome } from './goal-store-types'
 import { GoalSuggestions, type GoalSuggestionInput } from './goal-suggestions'
 import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
-
-/** A Look around suggestion that is still open, as its proposal says it. */
-export type GoalCarriedSuggestion = {
-  said: Pick<GoalProposalInput, 'title' | 'why' | 'ask'>
-  suggestion: NonNullable<GoalProposalSource['suggestion']>
-}
 
 export class GoalStore extends GoalPlanStore {
   private readonly suggestions: GoalSuggestions
@@ -151,17 +146,13 @@ export class GoalStore extends GoalPlanStore {
             goalId: goal.id,
             kind: 'not_now',
             title: entry.title,
-            proposalKey: goalProposalKey(
-              goal.id,
-              { clusterId: null, title: entry.title },
-              'suggest'
-            ),
+            proposalKey: goalStoryKey(goal.id, { clusterId: null, title: entry.title }, 'suggest'),
             actor: { kind: 'owner', device: 'desktop' }
           },
           entry.at
         )
       }
-      for (const { said, suggestion } of carried.open) {
+      for (const { said, suggestion, assigneeBotId } of carried.open) {
         this.proposals.draft(
           goal,
           {
@@ -172,7 +163,7 @@ export class GoalStore extends GoalPlanStore {
             evidence: []
           },
           now,
-          { suggestion }
+          { suggestion, ...(assigneeBotId ? { assigneeBotId } : {}) }
         )
       }
       if (input.status !== goal.status) {
@@ -183,24 +174,49 @@ export class GoalStore extends GoalPlanStore {
   }
 
   /** Names each suggestion on the proposal an older Knotport made of it, which did not say which it
-   *  was: one with no evidence, as only a look's has none, that says the very same word for word. */
-  adoptSuggestions(botId: string, open: readonly GoalCarriedSuggestion[]): void {
+   *  was: one with no evidence, as only a look's has none, that says the very same word for word, about the
+   *  same thing, for the same bot to start on. One that names a suggestion whose words changed since, as an
+   *  older Knotport let them, stands for it no more. Returns the proposal of each, by suggestion. */
+  adoptSuggestions(
+    botId: string,
+    open: readonly GoalCarriedSuggestion[]
+  ): { suggestionId: string; proposalId: string }[] {
     const goal = this.defaultGoal(botId)
     if (!goal) {
-      return
+      return []
     }
-    this.transaction(() => {
-      for (const { said, suggestion } of open) {
-        this.db
+    return this.transaction(() =>
+      open.flatMap((carried) => {
+        const { said, suggestion } = carried
+        const mirrored = this.proposals.ofSuggestion(botId, suggestion.id)
+        if (mirrored && isCarriedAs(mirrored, carried)) {
+          return [{ suggestionId: suggestion.id, proposalId: mirrored.id }]
+        }
+        if (mirrored) {
+          this.db
+            .prepare('UPDATE goal_proposals SET suggestion_id = NULL WHERE id = ?')
+            .run(mirrored.id)
+        }
+        const row = this.db
           .prepare(
-            `UPDATE goal_proposals SET suggestion_id = ?
-              WHERE goal_id = ? AND suggestion_id IS NULL AND action_kind = 'suggest'
-                AND state IN ${OPEN_PROPOSALS} AND title = ? AND why = ? AND ask = ?
-                AND id NOT IN (SELECT proposal_id FROM goal_proposal_evidence)`
+            `${SELECT_PROPOSALS} WHERE p.goal_id = ? AND p.suggestion_id IS NULL
+               AND p.action_kind = 'suggest' AND p.state IN ${OPEN_PROPOSALS}
+               AND p.title = ? AND p.why = ? AND p.ask = ?
+               AND p.id NOT IN (SELECT proposal_id FROM goal_proposal_evidence)
+             ORDER BY p.created_at DESC, p.id`
           )
-          .run(suggestion.id, goal.id, said.title, said.why, said.ask)
-      }
-    })
+          .all(goal.id, said.title, said.why, said.ask)
+          .flatMap(proposalOf)
+          .find((proposal) => isCarriedAs(proposal, carried))
+        if (!row) {
+          return []
+        }
+        this.db
+          .prepare('UPDATE goal_proposals SET suggestion_id = ? WHERE id = ?')
+          .run(suggestion.id, row.id)
+        return [{ suggestionId: suggestion.id, proposalId: row.id }]
+      })
+    )
   }
 
   /** The open proposal that mirrors this very Look around suggestion, whatever others are called. */
@@ -272,6 +288,18 @@ export class GoalStore extends GoalPlanStore {
       ]) {
         this.db.prepare(`DELETE FROM ${table} WHERE bot_id = ?`).run(botId)
       }
+      // What only this one was to start still waits for its owner, who is told so on answering it. Its
+      // items went with it, and a yes that never started anything is taken back.
+      for (const { id } of this.owedStartsOf(botId)) {
+        this.startRefused(id)
+      }
+      this.db
+        .prepare(
+          `UPDATE goal_proposals SET item_uid = NULL,
+             digest_id = CASE WHEN state = 'presented' THEN digest_id END
+            WHERE assignee_bot_id = ? AND state IN ${OPEN_PROPOSALS} AND item_uid IS NOT NULL`
+        )
+        .run(botId)
     })
   }
 }

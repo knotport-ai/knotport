@@ -2,12 +2,11 @@
 // starts only when there is enough to read and the host has room, and any agent can do it.
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../shared/bot-types'
+import { scopeRoleOf } from '../scope/bot-scope-brief'
 import { goalTriageSessionPrefix } from '../../../shared/bots/bot-internal-session'
 import { goalDigestDueAt } from '../../../shared/bots/bot-goal-cadence'
 import { GOAL_TIMES, type Goal, type GoalFinding } from '../../../shared/bots/bot-goals'
-import type { GoalRunEnd } from './goal-run-session'
 import type { GoalTriageRecord, GoalTriageTrigger } from './goal-runs'
-import type { GoalStoreRemote } from './goal-store-ops'
 import {
   admitGoalTriage,
   digestNeedsTriage,
@@ -16,37 +15,17 @@ import {
   type GoalAdmissionReading,
   type GoalDeferral
 } from './goal-triage-admission'
+import type { GoalTriageDeps } from './goal-triage-deps'
 import {
   goalSuggestionPrompt,
   goalTriagePrompt,
   goalTriageRefs,
-  type GoalSuggestionPack,
   type GoalTriageRefs
 } from './goal-triage-prompt'
 import { readGoalSuggestionReply, readGoalTriageReply } from './goal-triage-reply'
 
 /** Findings are read once together they weigh this much, or just before a digest needs them. */
 export const TRIAGE_WEIGHT = 3
-
-export type GoalHostReading = Omit<
-  GoalAdmissionReading,
-  'runsToday' | 'coolingDown' | 'lastChance' | 'busy'
->
-
-export type GoalTriageDeps = {
-  store: () => GoalStoreRemote
-  reading: (bot: Bot) => Promise<GoalHostReading>
-  /** Another turn or background run of the bot is going. */
-  busy: (bot: Bot) => boolean
-  /** A digest slot came while the goal had nothing for it. */
-  passedQuietly: (goalId: string, slotKey: string) => boolean
-  run: (bot: Bot, run: { sessionId: string; title: string; text: string }) => Promise<GoalRunEnd>
-  preferences: (bot: Bot) => Promise<{ goalId: string; text: string }[]>
-  suggestionFacts: (
-    bot: Bot
-  ) => Promise<Pick<GoalSuggestionPack, 'repos' | 'connectors' | 'recent'>>
-  now: () => number
-}
 
 export type GoalTriageOutcome =
   | { ran: true; proposals: number }
@@ -190,6 +169,8 @@ export class GoalTriageRunner {
         declined: titlesOf('declined')
       },
       preferences: await this.deps.preferences(bot),
+      peers: (await this.deps.scopeOf(bot)).peers,
+      role: scopeRoleOf(bot),
       now: startedAt
     }
     const refs = goalTriageRefs(pack)
@@ -247,9 +228,19 @@ export class GoalTriageRunner {
       }
     }
     let kept = 0
-    for (const { goal, action, target, auto, evidence, ...said } of reply.proposals) {
+    for (const { goal, action, kind, target, assign, auto, evidence, ...said } of reply.proposals) {
       const goalId = refs.goals.get(goal)
       if (!goalId) {
+        continue
+      }
+      const cited = idsOf(evidence)
+      const checked = await this.deps.facts(bot, {
+        ...said,
+        links: findings.flatMap(({ id, url }) => (url && cited.includes(id) ? url : [])),
+        ...(assign ? { assign } : {})
+      })
+      if (!checked.ok) {
+        console.warn('[goals] a proposal was left out:', checked.refusal)
         continue
       }
       const outcome = await store.draftProposal(
@@ -258,11 +249,12 @@ export class GoalTriageRunner {
           ...said,
           goalId,
           actionKind: action,
+          ...(kind ? { workKind: kind } : {}),
           ...(target ? { target } : {}),
           ...(auto ? { autoAction: auto } : {}),
-          evidence: idsOf(evidence)
+          evidence: cited
         },
-        { sessionId },
+        { ...checked.facts, sessionId },
         this.deps.now()
       )
       kept += outcome.ok && outcome.created ? 1 : 0
@@ -296,7 +288,9 @@ export class GoalTriageRunner {
       const startedAt = this.deps.now()
       const sessionId = goalTriageSessionPrefix + randomUUID()
       const text = goalSuggestionPrompt({
-        ...(await this.deps.suggestionFacts(bot)),
+        scope: await this.deps.scopeOf(bot),
+        role: scopeRoleOf(bot),
+        connectors: this.deps.connectors(bot),
         goals: (await store.goals(bot.id)).map(({ title }) => title),
         dismissed: await store.dismissedSuggestionTitles(bot.id)
       })

@@ -6,7 +6,6 @@ import {
   containsSecretLike,
   redactSecretLike
 } from '../../../shared/crash-reporting/crash-report-redaction'
-import { linkCarriesCredential } from '../../../shared/bots/bot-look-around'
 import {
   GOAL_LIMITS,
   type Goal,
@@ -17,6 +16,7 @@ import {
 import { inlineUntrusted } from '../../../shared/quoted-text-fence'
 import { classifyOutgoing } from '../discussions/discussion-disclosure'
 import { enforceLiveFindingCap } from './goal-finding-decay'
+import { isWebLink } from './goal-link'
 import { findingOf } from './goal-store-rows'
 
 export type GoalFindingInput = {
@@ -49,7 +49,8 @@ export type GoalFindingQuery = {
 }
 
 export const GOAL_FINDING_REFUSALS = {
-  secret: 'That looks like it contains a credential. Leave secrets out of findings.',
+  secret:
+    'That has a credential, or a link that is no web page. Leave secrets out of findings, and link only web pages.',
   goal: 'That goal is not one of yours, or it has ended.',
   audience: 'That finding came from other sources than the goal may read.',
   unknown: 'No such finding of yours.',
@@ -108,7 +109,7 @@ export class GoalFindings {
     now: number,
     written: 'probe' | 'bot'
   ): GoalFindingOutcome {
-    const badUrl = input.url !== undefined && linkCarriesCredential(input.url)
+    const badUrl = input.url !== undefined && !isWebLink(input.url)
     if (
       written === 'bot' &&
       (badUrl || containsSecretLike(`${input.summary}\n${input.key}\n${input.anchor ?? ''}`))

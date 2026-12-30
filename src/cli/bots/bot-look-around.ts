@@ -22,6 +22,8 @@ function choice(
 export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
   'bot suggest': async ({ flags, client, json }) => {
     const link = getOptionalStringFlag(flags, 'link')
+    const assign = getOptionalStringFlag(flags, 'assign')
+    const workKind = getOptionalStringFlag(flags, 'kind')
     const result = await callBots<{ suggestion: { id: string; title: string } }>(
       client,
       'bots.suggest',
@@ -30,7 +32,9 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
         title: getRequiredStringFlag(flags, 'title'),
         why: getRequiredStringFlag(flags, 'why'),
         ask: getRequiredStringFlag(flags, 'ask'),
-        ...(link ? { link } : {})
+        ...(link ? { link } : {}),
+        ...(assign ? { assign } : {}),
+        ...(workKind ? { workKind } : {})
       }
     )
     printResult(result, json, (value) => `Suggested: ${value.suggestion.title}`)

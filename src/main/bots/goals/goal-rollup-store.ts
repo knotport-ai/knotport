@@ -6,8 +6,7 @@ import {
   goalRollupRefs,
   type GoalRollupCard
 } from '../../../shared/bots/bot-goal-rollup-cards'
-import { SELECT_PROPOSALS } from './goal-proposal-lifecycle'
-import { proposalOf, type StoredGoalProposal } from './goal-proposal-row'
+import { proposalOf, SELECT_PROPOSALS, type StoredGoalProposal } from './goal-proposal-row'
 import { rollupWith, type GoalRollupDraft } from './goal-rollup-plan'
 import { GoalHostSpending, type GoalHostBudget } from './goal-host-spending'
 import { GoalItemDebts } from './goal-item-debts'
@@ -51,28 +50,21 @@ export class GoalRollupStore extends GoalItemDebts {
     botIds: readonly string[],
     now = Date.now()
   ): Record<'standing' | 'woken', StoredGoalProposal[]> {
-    const open = this.db
-      .prepare(
-        `${SELECT_PROPOSALS} WHERE g.bot_id IN (SELECT value FROM json_each(?)) AND p.state = 'presented'
-           AND g.status <> 'archived' ORDER BY p.rank DESC, p.created_at, p.id LIMIT 500`
-      )
-      .all(JSON.stringify(botIds))
-      .flatMap(proposalOf)
-    const own = new Set(
+    const here = 'COALESCE(p.rollup_id IN (SELECT id FROM goal_rollups WHERE bot_id = ?2), 0)'
+    // Every one of them: which ones a briefing may take is known only once their items are read too, and none
+    // is to wait behind others for good.
+    const read = (which: string): StoredGoalProposal[] =>
       this.db
-        .prepare('SELECT id FROM goal_rollups WHERE bot_id = ?')
-        .all(superagentId)
-        .map((row) => String(row.id))
-    )
-    const here = ({ rollupId }: StoredGoalProposal): boolean =>
-      rollupId !== null && own.has(rollupId)
-    const awake = ({ snoozedUntil }: StoredGoalProposal): boolean =>
-      snoozedUntil === null || snoozedUntil <= now
+        .prepare(
+          `${SELECT_PROPOSALS} WHERE g.bot_id IN (SELECT value FROM json_each(?1))
+             AND p.state = 'presented' AND g.status <> 'archived' AND ${which}
+           ORDER BY p.rank DESC, p.created_at, p.id`
+        )
+        .all(JSON.stringify(botIds), superagentId, now)
+        .flatMap(proposalOf)
     return {
-      standing: open.filter((proposal) => !here(proposal) && awake(proposal)),
-      woken: open.filter(
-        (proposal) => here(proposal) && proposal.snoozedUntil !== null && awake(proposal)
-      )
+      standing: read(`NOT ${here} AND (p.snoozed_until IS NULL OR p.snoozed_until <= ?3)`),
+      woken: read(`${here} AND p.snoozed_until <= ?3`)
     }
   }
 

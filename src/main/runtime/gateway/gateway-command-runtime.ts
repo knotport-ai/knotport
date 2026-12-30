@@ -18,6 +18,7 @@ import {
   dispatchGatewayAction,
   effectFree,
   GatewayAdmissionError,
+  isBotFailure,
   isConflict,
   requireCurrentAdmission,
   type EffectContext
@@ -156,7 +157,12 @@ async function answerDecision(
     return { status: 'conflict' }
   }
   const blocked = result.admissionFailure
-  if (blocked || result.error.code === 'invalid_argument' || result.error.code === 'not_found') {
+  if (
+    blocked ||
+    result.error.code === 'invalid_argument' ||
+    result.error.code === 'not_found' ||
+    isBotFailure(result.error.data)
+  ) {
     return { status: blocked ?? 'refused' }
   }
   throw new Error('Bot item answer outcome is unknown')

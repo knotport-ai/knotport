@@ -68,6 +68,22 @@ export const BOT_FAILURE_COPY = {
   toolCodexNoSignInPage: 'Codex gave no sign-in page for {{name}}.',
   toolClaudeSignInFailed: "Claude couldn't start signing in to {{name}}.",
   toolClaudeNoSignInPage: "Claude didn't open a sign-in page for {{name}}.",
+  proposalBotPaused: '{{bot}} is paused, so it can’t start on this. Resume it first.',
+  proposalBotGone: 'The bot this was for is no longer here, so nothing was started.',
+  proposalBotNoHome: '{{bot}} has no Home Chat yet, so it can’t start on this. Open it first.',
+  proposalMayNotAssign:
+    'The bot that proposed this can’t hand work to {{bot}} any more, so nothing was started.',
+  proposalItemMoved: 'The item that asks for this is with another bot now, so nothing was started.',
+  proposalHomeMoved:
+    '{{bot}} got a new Home Chat in the same moment, so nothing was started. Try again.',
+  proposalCovered:
+    '“{{title}}” is already open and covers this, so nothing was started. This one still waits for you.',
+  proposalBeside:
+    '“{{title}}” is open on the same thing and may already be this work. To start this one too, answer again.',
+  suggestionChanged:
+    'This suggestion changed since you saw it, so nothing was started. Check it, then start it again.',
+  proposalItemsUnread:
+    'The open items could not be read, so nothing was changed. Try again in a moment.',
   groupMessageIdReused: 'Message identity was already used.',
   groupChangedBeforeSend: 'The group changed. Review the current members before sending.',
   groupEmptyBeforeSend: 'Every bot has left this group. Add a bot before sending.',

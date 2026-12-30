@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { GOAL_LIMITS, GOAL_TIMES, effectiveGoalAutonomy } from '../../../shared/bots/bot-goals'
+import {
+  GOAL_LIMITS,
+  GOAL_TIMES,
+  effectiveGoalAutonomy,
+  type Goal
+} from '../../../shared/bots/bot-goals'
 import { GOAL_FINDING_REFUSALS } from './goal-findings'
 import type { GoalStore } from './goal-store'
 import {
@@ -13,6 +18,7 @@ import {
   WEDNESDAY
 } from './goal-store.test-fixture'
 import { GOAL_REFUSALS, GOAL_PROPOSAL_REFUSALS, GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
+import { targetOfLink } from './goal-target'
 
 let store: GoalStore
 beforeEach(() => {
@@ -96,6 +102,21 @@ describe('findings', () => {
     })
     expect(store.recordFindings('bot-1', [leaked])).toBe(1)
     expect(store.listFindings('bot-1')[0]?.summary).not.toContain('ghp_')
+  })
+
+  it.each([
+    'javascript:alert(1)',
+    'file:///etc/hosts',
+    'data:text/html,hello',
+    `https://ada:${'a1B2'.repeat(9)}@github.com/acme/api/pull/1`,
+    'not a link'
+  ])('refuses one that links %s', (url) => {
+    const goal = madeGoal(store)
+    expect(store.recordBotFinding('bot-1', findingInput(goal.id, { url }))).toEqual({
+      ok: false,
+      refusal: GOAL_FINDING_REFUSALS.secret
+    })
+    expect(store.listFindings('bot-1')).toEqual([])
   })
 
   it('refuses a goal of another bot', () => {
@@ -199,6 +220,83 @@ describe('proposals', () => {
     expect(first).toMatchObject({ ok: true, created: true })
     expect(again).toMatchObject({ ok: true, created: false })
     expect(store.listProposals('bot-1')).toHaveLength(1)
+  })
+
+  const pull = (number: number) => `https://github.com/acme/api/pull/${number}`
+  const about = (goal: Goal, number: number) =>
+    foundIn(store, goal, { key: `pull ${number}`, url: pull(number) })
+
+  it('never puts one thing under the proposal of another that has its title', () => {
+    const goal = madeGoal(store)
+    const draft = (number: number) =>
+      store.draftProposal(
+        'bot-1',
+        proposalInput(goal.id, [about(goal, number)], { title: 'Review the pull request' })
+      )
+    const [first, second] = [draft(41), draft(42)]
+    expect(first).toMatchObject({ created: true, proposal: { scopeKey: targetOfLink(pull(41)) } })
+    expect(second).toMatchObject({ created: true, proposal: { scopeKey: targetOfLink(pull(42)) } })
+    const { id } = first?.ok ? first.proposal : { id: '' }
+    // Nor is anything of the second written to the first.
+    expect(store.proposalEvidence(id)).toMatchObject([{ url: pull(41) }])
+    expect(draft(41)).toMatchObject({ created: false, proposal: { id } })
+    expect(store.listProposals('bot-1')).toHaveLength(2)
+  })
+
+  it('keeps a review and a fix of one thing, and the parts of it handed to two bots, apart', () => {
+    const goal = madeGoal(store)
+    const evidence = [about(goal, 41)]
+    const draft = (
+      title: string,
+      from: Parameters<GoalStore['draftProposal']>[2] = {},
+      over: Parameters<typeof proposalInput>[2] = {}
+    ) => store.draftProposal('bot-1', proposalInput(goal.id, evidence, { title, ...over }), from)
+    expect(draft('Review it')).toMatchObject({ created: true })
+    expect(draft('Fix it')).toMatchObject({ created: true, proposal: { workKind: 'change' } })
+    expect(draft('Have a look', {}, { workKind: 'review' })).toMatchObject({ created: false })
+    // Its own offer to do it is that very review, whoever it would hand it to.
+    expect(draft('Review it', { assigneeBotId: 'docs' })).toMatchObject({ ok: false })
+    expect(store.listProposals('bot-1')).toHaveLength(2)
+    for (const assigneeBotId of ['docs', 'api']) {
+      expect(draft('Reply to it', { assigneeBotId })).toMatchObject({
+        created: true,
+        proposal: { assigneeBotId }
+      })
+    }
+    expect(store.listProposals('bot-1')).toHaveLength(4)
+  })
+
+  it('keeps only web pages beside a proposal, whoever writes them there', () => {
+    const goal = madeGoal(store)
+    const input = proposalInput(goal.id, [about(goal, 41)])
+    const drafted = store.draftProposal('bot-1', input)
+    const { id } = drafted.ok ? drafted.proposal : { id: '' }
+    const unsafe = [
+      'javascript:alert(1)',
+      'file:///etc/hosts',
+      `${pull(41)}?token=${'a1B2'.repeat(9)}`
+    ]
+    store.keepProposalLinks(
+      id,
+      [...unsafe, `${pull(41)}/files?plain=1`].map((url) => ({ url, at: null, botId: 'bot-1' }))
+    )
+    expect(store.proposal(id)?.links).toEqual([pull(41)])
+  })
+
+  it('hands no other bot what is to run unasked', () => {
+    const { draft } = goalInput()
+    const goal = madeGoal(store, {
+      draft: { ...draft, autonomy: 'auto_safe', allowedActions: ['rerun_ci'] }
+    })
+    const input = proposalInput(goal.id, [foundIn(store, goal)], { autoAction: 'rerun_ci' })
+    expect(store.draftProposal('bot-1', input, { assigneeBotId: 'docs' })).toEqual({
+      ok: false,
+      refusal: GOAL_PROPOSAL_REFUSALS.autoAssigned
+    })
+    expect(store.draftProposal('bot-1', input, { assigneeBotId: 'bot-1' })).toMatchObject({
+      ok: true,
+      proposal: { assigneeBotId: null }
+    })
   })
 
   const presented = (over: Parameters<typeof proposalInput>[2] = {}) => {

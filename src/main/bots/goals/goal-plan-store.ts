@@ -4,8 +4,11 @@ import { randomUUID } from 'node:crypto'
 import { GOAL_CARD_ROWS, type GoalPlanAction } from '../../../shared/bots/bot-goal-rollup-cards'
 import { GOAL_TIMES } from '../../../shared/bots/bot-goals'
 import type { BotItemOwnerActor } from '../bot-items-input'
+import { GOAL_CLOSE_NOTES } from './goal-close-notes'
+import type { BesideWork } from './goal-active-work'
 import type { GoalFeedbackActor } from './goal-feedback'
 import type { GoalRefusal } from './goal-findings'
+import type { OpenItems } from './goal-open-item'
 import { planOf, type GoalPlanLine } from './goal-plan-row'
 import {
   briefedStanding,
@@ -16,6 +19,8 @@ import {
 import type { StoredGoalProposal } from './goal-proposal-row'
 import { GoalRollupStore } from './goal-rollup-store'
 import { GOAL_PLAN_REFUSALS, GOAL_PROPOSAL_REFUSALS, type GoalAnswering } from './goal-store-types'
+import { kinshipOf } from './goal-same-work'
+import { ITEMS_UNREAD } from './goal-work-store'
 
 const KEPT_MS = GOAL_TIMES.archivedFinding
 
@@ -32,10 +37,13 @@ export type GoalPlanOutcome =
       reading: GoalPlanReading
       /** What was answered just now: empty unless confirmed. */
       answers: GoalPlanAnswer[]
+      /** What ended because it is already under way somewhere else, as it stood. */
+      ended: StoredGoalProposal[]
       /** Bots whose goals read differently now. */
       changed: string[]
     }
-  | GoalRefusal
+  /** `beside`: open work that may be one of its lines already. */
+  | (GoalRefusal & { beside?: BesideWork })
 
 export class GoalPlanStore extends GoalRollupStore {
   /** Puts a briefed proposal off until a time, or brings it back, with the ones that say the same and
@@ -122,6 +130,21 @@ export class GoalPlanStore extends GoalRollupStore {
         if (lines.some((line) => line.id === id || line.also.includes(id))) {
           return { ok: false as const, refusal: GOAL_PLAN_REFUSALS.twice }
         }
+        const same = lines.find((line) => {
+          const other = this.proposals.get(line.id)
+          return (
+            line.action === 'accept' &&
+            action === 'accept' &&
+            other !== null &&
+            kinshipOf(other, proposal) === 'same'
+          )
+        })
+        if (same) {
+          return {
+            ok: false as const,
+            refusal: `${GOAL_PLAN_REFUSALS.same} ${same.id} and ${id}. Accept one and pass on the other.`
+          }
+        }
         if ([proposal, ...twins].some(({ goalStatus }) => goalStatus !== 'active')) {
           return { ok: false as const, refusal: `${GOAL_PLAN_REFUSALS.paused} ${id}.` }
         }
@@ -181,13 +204,16 @@ export class GoalPlanStore extends GoalRollupStore {
 
   /** The owner's one Confirm. Every line is checked before any is answered, so a plan that no longer
    *  holds, even in one line, changes nothing and says which. Nor does one while the item that asked
-   *  for a line before the briefing did can still be answered. */
+   *  for a line before the briefing did can still be answered. A line to start what is already under way
+   *  ends, and the plan with it: its owner sees where before anything else is answered. */
   confirmPlan(
     superagentId: string,
     id: string,
     actor: GoalFeedbackActor,
     now = Date.now(),
-    by: BotItemOwnerActor = { kind: 'owner' }
+    by: BotItemOwnerActor = { kind: 'owner' },
+    openItems: OpenItems = ITEMS_UNREAD,
+    confirmBeside: readonly string[] = []
   ): GoalPlanOutcome {
     return this.transaction((): GoalPlanOutcome => {
       const found = this.readPlan(superagentId, id, now)
@@ -196,15 +222,47 @@ export class GoalPlanStore extends GoalRollupStore {
       }
       if (found.standing !== 'waiting') {
         const outcome = found.standing === 'confirmed' ? 'already' : found.standing
-        return { ok: true, outcome, reading: found, answers: [], changed: [] }
+        return { ok: true, outcome, reading: found, answers: [], ended: [], changed: [] }
       }
       if (found.moving) {
         return { ok: false, refusal: GOAL_PLAN_REFUSALS.moving }
       }
+      const endTaken = ({ action, proposal, also }: (typeof found.lines)[number]) => {
+        const taken = action === 'accept' && this.underWay(proposal!, also, openItems)
+        // A briefing shows them, so no item of theirs is there to be touched.
+        const ending = { note: GOAL_CLOSE_NOTES.covered, versions: {}, now }
+        return taken ? this.endAsTaken(proposal!, also, taken, ending) : []
+      }
+      const ended = found.lines.flatMap(endTaken)
+      if (ended.length > 0) {
+        return {
+          ok: true,
+          outcome: 'changed',
+          reading: this.readPlan(superagentId, id, now)!,
+          answers: [],
+          ended,
+          changed: [superagentId, ...ended.map(({ botId }) => botId)]
+        }
+      }
+      // Lines of one plan are beside each other already, and its owner says yes to all of them at once. One
+      // line is asked about at a time, so each is started only by a yes that knew what is open beside it.
+      for (const { id: line, action, proposal, also } of found.lines) {
+        const own = action === 'accept' && [proposal!, ...this.shownTwins(proposal!, also)]
+        const beside = own && this.askBeside(line, openItems, own, confirmBeside)
+        if (beside) {
+          return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.beside, beside }
+        }
+      }
       const answers: GoalPlanAnswer[] = []
       const changed = new Set([superagentId])
-      for (const { action, proposal, also } of found.lines) {
-        if (action === 'snooze') {
+      for (const line of found.lines) {
+        const { action, proposal, also } = line
+        // An earlier line may have just started the same thing.
+        const again = endTaken(line)
+        if (again.length > 0) {
+          ended.push(...again)
+          again.forEach(({ botId }) => changed.add(botId))
+        } else if (action === 'snooze') {
           this.putOff(proposal!, found.plan.snoozeUntil, also, actor, now).forEach((botId) =>
             changed.add(botId)
           )
@@ -214,12 +272,19 @@ export class GoalPlanStore extends GoalRollupStore {
           ;[answered.proposal, ...answered.also].forEach(({ botId }) => changed.add(botId))
         }
       }
-      this.db.prepare('UPDATE goal_plans SET confirmed_at = ? WHERE id = ?').run(now, id)
+      // Kept with the yes itself: what is started after it says so, and nothing else takes a line off.
+      const starts = found.lines.flatMap(({ id: line, action }) =>
+        action === 'accept' ? [line] : []
+      )
+      this.db
+        .prepare('UPDATE goal_plans SET confirmed_at = ?, unstarted = ? WHERE id = ?')
+        .run(now, JSON.stringify(starts), id)
       return {
         ok: true,
         outcome: 'confirmed',
         reading: this.readPlan(superagentId, id, now)!,
         answers,
+        ended,
         changed: [...changed]
       }
     })

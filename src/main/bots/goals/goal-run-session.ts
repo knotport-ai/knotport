@@ -1,5 +1,7 @@
 // One background run of a goal: recorded before it starts, held to a time limit awake, and stopped
 // at it. Triage and prep share it, on whichever agent the bot runs.
+import { randomUUID } from 'node:crypto'
+import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import type { Bot } from '../../../shared/bot-types'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
@@ -16,10 +18,12 @@ import {
 } from '../bot-background-run'
 import { withBackgroundRun, type LookAroundRun } from '../bot-background-run-history'
 import { systemBackgroundRunPower } from '../bot-background-run-power'
+import { botMessageBody } from '../bot-run-message-body'
 import type { BotRunSend } from '../bot-run-turn-watch'
 import { watchBotTurnEnds } from '../bot-run-turn-watch'
 import { runUsageLimitOf } from '../bot-run-usage-limit'
 import { requireStructuredHost } from '../bot-structured-host'
+import { startBotSession } from '../start-bot-session'
 
 const RUNS_KEPT = 50
 
@@ -96,7 +100,39 @@ export function runGoalReading(
   })
 }
 
-export async function runGoalSession(
+/** A run that prepares a draft, in the worktree made for it. */
+export function runGoalPrep(
+  runtime: KnotportRuntimeService,
+  bot: Bot,
+  run: { sessionId: string; title: string; text: string; worktree?: { id: string } },
+  limitMs: number
+): Promise<GoalRunEnd> {
+  return runGoalSession(runtime, bot, {
+    sessionId: run.sessionId,
+    limitMs,
+    start: async (gates) => {
+      const clientMessageId = randomUUID()
+      await startBotSession(runtime, bot, {
+        sessionId: run.sessionId,
+        message: { text: run.text, clientMessageId },
+        background: true,
+        userConversationName: run.title,
+        actsFor: { actsFor: [...OWNER_ACTS_FOR] },
+        refuseDuringShutdown: true,
+        explicitAgent: true,
+        ...(run.worktree ? { worktree: `id:${run.worktree.id}` } : {}),
+        ...gates
+      })
+      return {
+        sessionId: run.sessionId,
+        clientMessageId,
+        fingerprint: agentSessionSendBodyFingerprint(run.sessionId, botMessageBody(run.text))
+      }
+    }
+  })
+}
+
+async function runGoalSession(
   runtime: KnotportRuntimeService,
   bot: Bot,
   request: GoalRunRequest

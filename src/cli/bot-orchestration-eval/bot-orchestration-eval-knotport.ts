@@ -4,7 +4,8 @@
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
 import { BotSuggest } from '../../shared/rpc-contract/bots-look-around-params'
-import { beginRun, suggest } from '../../main/bots/bot-look-around-state'
+import { beginRun } from '../../main/bots/bot-look-around-state'
+import { suggest } from '../../main/bots/bot-look-around-suggest'
 import { check, reply, send } from './bot-orchestration-eval-mail'
 import { serveNamedMethods, terminalRead } from './bot-orchestration-eval-served'
 import { listed, release, retain, shown, stop } from './bot-orchestration-eval-worker-control'
@@ -104,7 +105,7 @@ export function serveOrchestration(
             'Only a look-around run can suggest next steps.'
           )
         }
-        const { callerSessionId, ...input } = BotSuggest.parse(params)
+        const { callerSessionId, assign: _assign, ...input } = BotSuggest.parse(params)
         if (!callerSessionId) {
           throw new RuntimeClientError('invalid_argument', 'A look needs its caller session.')
         }

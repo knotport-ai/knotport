@@ -27,18 +27,19 @@ import type { RpcContext } from '../../runtime/rpc/core'
 import { BOT_GOAL_METHODS } from '../../runtime/rpc/methods/bots-goals'
 import { BOT_LOOK_AROUND_METHODS } from '../../runtime/rpc/methods/bots-look-around'
 import { COS_METHODS } from '../../runtime/rpc/methods/chief-of-staff'
-import { BOT_ITEM_OWNER_COMMENT_METHOD } from '../../runtime/rpc/methods/bots-items-owner-comment'
-import { BotItemOwnerWatch } from '../bot-item-owed-mail'
+import { BOT_ITEMS_METHODS } from '../../runtime/rpc/methods/bots-items'
 import { BotItemsStore } from '../bot-items-store'
-import type { BotItemRecord } from '../bot-items-schema'
+import type { BotItemMail } from '../bot-items-schema'
 import { BotLookAroundStore } from '../bot-look-around-store'
 import { UnsettledBotSessions } from '../bot-unsettled-sessions'
 import { BotMemoryLedgerStore } from '../memory/ledger-store'
 import { runBotDream } from '../memory/dream-runtime'
 import { JourneyCheckout } from './goal-journey-checkout.test-fixture'
+import { openJourneyItems } from './goal-journey-items.test-fixture'
+import { trackWork } from './goal-journey-work.test-fixture'
 import { GoalStore } from './goal-store'
 import { remoteOf } from './goal-store.test-fixture'
-import { runtimeGoals, type GoalEngine } from './goals-runtime'
+import { runtimeGoals } from './goals-runtime'
 
 const appRoot = vi.hoisted(() => ({ path: '' }))
 vi.mock('../../persistence/loading-store/user-data-path', async (original) => ({
@@ -51,7 +52,7 @@ const METHODS = [
   ...BOT_GOAL_METHODS,
   ...BOT_LOOK_AROUND_METHODS,
   ...COS_METHODS,
-  BOT_ITEM_OWNER_COMMENT_METHOD
+  ...BOT_ITEMS_METHODS
 ]
 /** `day` days after Wednesday, 10 June 2026, at this time on the host's clock. */
 export const on = (day: number, hour: number, minute = 0): number =>
@@ -77,38 +78,35 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
   const items = BotItemsStore.open(paths.items)
   const goals = GoalStore.open(paths.goals)
   const shadow = new GatewayShadowStore(':memory:', undefined, true)
-  const ownerWatch = new BotItemOwnerWatch()
   const notices: { id: string; body: string }[] = []
   const lookAround = new BotLookAroundStore({ read: () => null, write: async () => {} }, () => {})
   const checkout = new JourneyCheckout(root)
+  const mailed = openJourneyItems(items, bots, () => runtime)
+  // One change of a bot at a time, as its controller has it.
+  let queue: Promise<unknown> = Promise.resolve()
+  const holding = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = queue.then(work, work)
+    queue = run.catch(() => undefined)
+    return run
+  }
   bots.forEach((bot) => mkdirSync(join(root, 'bots', bot.folder), { recursive: true }))
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: goals reach only these parts of the runtime.
-  const runtime = {
+  const runtime: KnotportRuntimeService = {
     goals: remoteOf(goals),
     bots: {
       assertEnabled: () => {},
       enabled: () => true,
-      list: () => bots,
+      // As they are saved now: what was read before a change does not change with it.
+      list: () => bots.map((bot) => ({ ...bot })),
       update: async () => bots[0],
+      serialize: holding,
       memory: new BotMemoryLedgerStore()
     },
     lookAround,
     unsettledBotSessions: new UnsettledBotSessions(),
-    botItems: {
-      store: () => items,
-      existingStore: async () => items,
-      changed: (changed: readonly BotItemRecord[]) => ownerWatch.notify(changed),
-      sendOwedMail: async () => {},
-      chatRootOf: (id: string) => id,
-      numbers: { saw: () => {} },
-      ownerWatch,
-      views: async (records: readonly BotItemRecord[]) => records
-    },
-    getOrchestrationDb: () => ({
-      listBotConversationActsFor: () => new Map(),
-      getBotConversationActsFor: () => undefined,
-      getActiveDispatchForIdentity: () => undefined
-    }),
+    botItems: Object.assign(mailed.host, { numbers: { saw: () => {} } }),
+    getOrchestrationDb: () => mailed.orchestration,
+    notifyMessageArrived: mailed.arrived,
     getConnectorCloud: () => ({}),
     requireStore: () => ({ getSettings: () => ({ notifications: {} }) }),
     isWorkspaceNotificationMuted: () => false,
@@ -117,6 +115,7 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     notifyBotsChanged: () => {},
     listRepos: () => checkout.repos(),
     listFolderWorkspaces: () => [],
+    getWorktreePs: async () => ({ worktrees: [] }),
     createManagedWorktree: checkout.add,
     removeManagedWorktree: checkout.remove,
     createHostedReview: checkout.openReview
@@ -223,6 +222,30 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
       await call('bots.proposals.respond', { botId: owner, proposalId: id, response, covers })
       await settle()
     },
+    /** A change of a bot, which waits for whatever holds them. */
+    changeBot: (id: string, change: Partial<Bot>): Promise<void> =>
+      holding(async () => {
+        const at = bots.findIndex((bot) => bot.id === id)
+        bots[at] = { ...bots[at]!, ...change }
+      }),
+    deleteBot: (id: string): Promise<void> =>
+      holding(async () => {
+        bots.splice(
+          bots.findIndex((bot) => bot.id === id),
+          1
+        )
+      }),
+    /** What bots were woken with, oldest first. */
+    mail: mailed.mail,
+    /** Whether the item shows its bot on it, for a message of its owner's that it was woken with. */
+    handled: mailed.handled,
+    /** The mail of an item: what woke its bot, and what is owed it still. */
+    mailOf: async (uid: string) => {
+      const owed = (await mailed.remote.owedMail(0)).mails
+      const about = (mails: readonly BotItemMail[]): number =>
+        mails.filter(({ changes }) => changes.some(({ item }) => item.uid === uid)).length
+      return { delivered: about(mailed.mail), owed: about(owed) }
+    },
     needsYou: (owner = botId): number =>
       items.list({ botId: owner, statuses: ['needs_you'], actsForAccounts: null, limit: 200 }).items
         .length,
@@ -255,6 +278,7 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     },
     close: (): void => {
       shadow.close()
+      mailed.close()
       items.dispose()
       goals.dispose()
       rmSync(root, { recursive: true, force: true })
@@ -265,26 +289,3 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
 }
 
 export type Journey = ReturnType<typeof openJourney>
-
-/** Each bot's work, and the briefing after it, go on past the minute that began them; the tests wait. */
-function trackWork(engine: GoalEngine): { finished: () => Promise<void> } {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the engine has this method; it is private because only its own minute calls it.
-  const inner = engine as unknown as { work: (...minute: unknown[]) => Promise<void> }
-  const { briefings } = engine
-  const work = inner.work.bind(engine)
-  const brief = briefings.brief.bind(briefings)
-  const going = new Set<Promise<void>>()
-  const tracked = (run: Promise<void>): Promise<void> => {
-    going.add(run)
-    return run
-  }
-  inner.work = (...minute) => tracked(work(...minute))
-  briefings.brief = () => tracked(brief())
-  return {
-    finished: async () => {
-      const runs = [...going]
-      going.clear()
-      await Promise.all(runs)
-    }
-  }
-}

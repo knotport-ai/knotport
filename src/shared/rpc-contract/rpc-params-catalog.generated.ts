@@ -296,6 +296,7 @@ import {
   BotRequestOutcomeParams,
   BotSuggest,
   BotSuggestionAct,
+  BotSuggestionStart,
   BotTidyUpAct,
   BotTidyUpUndo,
   BotUpNextSeen
@@ -1740,7 +1741,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.slack.state': BotSlackBot,
   'bots.suggest': BotSuggest,
   'bots.suggestions.dismiss': BotSuggestionAct,
-  'bots.suggestions.start': BotSuggestionAct,
+  'bots.suggestions.start': BotSuggestionStart,
   'bots.takeOver': BotTakeOverParams,
   'bots.teamShares.add': BotTeamSharesAdd,
   'bots.teamShares.remove': BotTeamSharesRemove,

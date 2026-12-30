@@ -5,38 +5,39 @@ import {
   BotLookNow,
   BotSuggest,
   BotSuggestionAct,
+  BotSuggestionStart,
   BotUpNextSeen,
-  type BotLookAroundSetParams,
-  type BotSuggestionActParams
+  type BotLookAroundSetParams
 } from '../../../../shared/rpc-contract/bots-look-around-params'
 import {
   botLookAround,
   lookAroundSupported,
   LOOK_AROUND_EVERY_LABELS,
-  type BotLookAround,
-  type Suggestion
+  type BotLookAround
 } from '../../../../shared/bots/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
-import { resolve, suggest } from '../../../bots/bot-look-around-state'
+import { suggest } from '../../../bots/bot-look-around-suggest'
+import { suggestionSighting } from '../../../bots/bot-suggestion-identity'
 import { markUpNextSeen } from '../../../bots/bot-look-around-seen'
 import { upNextCounts } from '../../../bots/goals/goal-briefed-counts'
+import { assignmentOf } from '../../../bots/goals/goal-executor'
+import { isUnseen } from '../../../bots/goals/goal-proposal-targets'
+import { suggestionFacts } from '../../../bots/goals/goal-draft-facts'
+import { ciTargetsOf } from '../../../bots/goals/goal-open-work'
 import {
-  mirrorSuggestion,
-  settleProposalOfSuggestion
+  declineProposalOfSuggestion,
+  mirrorSuggestion
 } from '../../../bots/goals/goal-suggestion-mirror'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
 import { noteInChat } from '../../../bots/bot-chat-status-line'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 import { goalOwner } from './bots-goals-caller'
+import { closeSuggestion, startSuggestion } from './bots-suggestion-start'
+import { verifiedCaller } from './bots-verified-caller'
 
-/** A session id names a chat only on its own host, so a paired client's claim names none. */
-function callerOf(
-  callerSessionId: string | undefined,
-  context: Pick<RpcContext, 'pairedDeviceId'>
-): string | undefined {
-  return context.pairedDeviceId === undefined ? callerSessionId : undefined
-}
+const LOOK_ONLY_SUGGESTS = 'Only a look-around run can suggest next steps.'
+const OWNERS_CHATS_ONLY = 'Look around is your owner’s. Change it from a chat with your owner only.'
 
 function botById(context: RpcContext, botId: string): Bot {
   const bot = context.runtime.bots.list().find((entry) => entry.id === botId)
@@ -66,7 +67,10 @@ export function lookAroundChangeText(before: BotLookAround, after: BotLookAround
 async function setLookAround(params: BotLookAroundSetParams, context: RpcContext) {
   const { runtime } = context
   runtime.bots.assertEnabled()
-  const caller = callerOf(params.callerSessionId, context)
+  const { sessionId: caller, trusted } = verifiedCaller(context, params.callerSessionId)
+  if (!trusted) {
+    throw new InvalidArgumentError(OWNERS_CHATS_ONLY)
+  }
   // A look itself only reads, so it can't widen or turn off what it is.
   if (caller && runtime.lookAround.botOfLook(caller)) {
     throw new InvalidArgumentError('Looking around can only read.')
@@ -94,54 +98,59 @@ async function setLookAround(params: BotLookAroundSetParams, context: RpcContext
   return { bot: saved, change }
 }
 
-/** The owner's answer to a suggestion, which answers the proposal that mirrors it too. So it takes the
- *  owner's own hand, as an answer on the proposal does, before either is touched. */
-function answerSuggestion(
-  { botId, suggestionId }: BotSuggestionActParams,
-  context: RpcContext,
-  to: 'started' | 'dismissed'
-): Suggestion {
-  const { bot } = goalOwner(context, botId)
-  const { runtime } = context
-  const outcome = runtime.lookAround.update(bot.id, (state) => {
-    const next = resolve(state, suggestionId, to, Date.now())
-    return { state: next.state, result: next.outcome }
-  })
-  if (!outcome.ok) {
-    throw new InvalidArgumentError(outcome.refusal)
-  }
-  const { suggestion } = outcome
-  settleProposalOfSuggestion(
-    runtime,
-    bot.id,
-    suggestion.id,
-    to === 'started' ? 'accepted' : 'declined'
-  )
-  return suggestion
-}
-
 export const BOT_LOOK_AROUND_METHODS = [
   defineMethod({
     name: 'bots.suggest',
     permission: 'workspace',
     share: 'not-shared',
     params: BotSuggest,
-    handler: (params, context) => {
+    handler: async (params, context) => {
       const { runtime } = context
-      const caller = callerOf(params.callerSessionId, context)
-      const botId = caller ? runtime.lookAround.botOfLook(caller) : null
+      const { sessionId: caller, trusted } = verifiedCaller(context, params.callerSessionId)
+      const botId = caller && trusted ? runtime.lookAround.botOfLook(caller) : null
       if (!caller || !botId) {
-        throw new InvalidArgumentError('Only a look-around run can suggest next steps.')
+        throw new InvalidArgumentError(LOOK_ONLY_SUGGESTS)
       }
-      const { callerSessionId: _caller, ...input } = params
+      const { callerSessionId: _caller, assign, ...text } = params
+      const bot = botById(context, botId)
+      const assigned = assignmentOf(bot, assign, runtime.bots.list())
+      if (!assigned.ok) {
+        throw new InvalidArgumentError(assigned.refusal)
+      }
+      const { assigneeBotId } = assigned
+      // The address of a run may show another failure than when it was suggested before.
+      const targets = await ciTargetsOf(runtime, text.link ? [text.link] : [])
+      const said = {
+        ...text,
+        ...(assigneeBotId ? { assigneeBotId } : {}),
+        sighting: suggestionSighting(text.link, targets, Date.now())
+      }
+      // All of what the suggestion itself may not be comes first: what is found out about it after may
+      // reach another bot's proposal.
+      const { outcome: allowed } = suggest(runtime.lookAround.get(botId), caller, said, Date.now())
+      if (!allowed.ok) {
+        throw new InvalidArgumentError(allowed.refusal)
+      }
+      const input = { ...text, ...(assign ? { assign } : {}), targets }
+      const checked = await suggestionFacts(runtime, bot, input, caller)
+      if (!checked.ok) {
+        throw new InvalidArgumentError(checked.refusal)
+      }
+      const before = allowed.replaces
+        ? await runtime.goals.proposalOfSuggestion(botId, allowed.replaces)
+        : null
+      const shown = before !== null && !isUnseen(before)
       const outcome = runtime.lookAround.update(botId, (state) => {
-        const next = suggest(state, caller, input, Date.now())
+        const next = suggest(state, caller, said, Date.now(), shown)
         return { state: next.state, result: next.outcome }
       })
       if (!outcome.ok) {
         throw new InvalidArgumentError(outcome.refusal)
       }
-      mirrorSuggestion(runtime, botId, outcome.suggestion)
+      const { suggestion, replaces } = outcome
+      if (!shown || !outcome.kept) {
+        await mirrorSuggestion(runtime, botId, suggestion, checked.facts, replaces)
+      }
       return { suggestion: { id: outcome.suggestion.id, title: outcome.suggestion.title } }
     }
   }),
@@ -149,17 +158,18 @@ export const BOT_LOOK_AROUND_METHODS = [
     name: 'bots.suggestions.start',
     permission: 'workspace',
     share: 'not-shared',
-    params: BotSuggestionAct,
-    // The client puts this in the bot's message box, unsent.
-    handler: (params, context) => ({ ask: answerSuggestion(params, context, 'started').ask })
+    params: BotSuggestionStart,
+    handler: startSuggestion
   }),
   defineMethod({
     name: 'bots.suggestions.dismiss',
     permission: 'workspace',
     share: 'not-shared',
     params: BotSuggestionAct,
-    handler: (params, context) => {
-      answerSuggestion(params, context, 'dismissed')
+    handler: ({ botId, suggestionId }, context) => {
+      const { bot } = goalOwner(context, botId)
+      closeSuggestion(context, bot.id, suggestionId, 'dismissed')
+      declineProposalOfSuggestion(context.runtime, bot.id, suggestionId)
       return { dismissed: true }
     }
   }),

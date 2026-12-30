@@ -1,7 +1,11 @@
 // The item that carries a presented proposal: a Needs you question the owner answers there or on the
 // proposal itself. The proposal names its item; the item knows nothing of proposals.
 import { randomUUID } from 'node:crypto'
-import { formatBotItemNumber, type BotItemActor } from '../../../shared/bots/bot-items'
+import {
+  formatBotItemNumber,
+  isOpenBotItemStatus,
+  type BotItemActor
+} from '../../../shared/bots/bot-items'
 import { BOT_ITEM_ASK_LIMITS, type BotItemAsk } from '../../../shared/bots/bot-item-ask'
 import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
@@ -12,16 +16,12 @@ import { botHomeMailSession } from '../bot-mail-chat'
 import { runtimeBotOwnerNotice } from '../bot-could-not-finish'
 import { dismissBotItemQuestionNotice, notifyBotItemQuestion } from '../bot-item-question-notice'
 import type { BotItemOwnerActor } from '../bot-items-input'
+import type { BotItemRecord } from '../bot-items-schema'
+import { GOAL_CLOSE_NOTES, keptNote } from './goal-close-notes'
+import { cannotStart, executorOf } from './goal-executor'
+import { noteOnItem } from './goal-item-note'
+import { itemLinksOf } from './goal-open-item'
 import type { StoredGoalProposal } from './goal-proposal-row'
-
-export const GOAL_CLOSE_NOTES = {
-  declined: 'Your owner passed on this.',
-  expired: 'Nobody answered this in time.',
-  withdrawn: 'This no longer applies.',
-  started: 'Your owner started this from Up next.',
-  ended: 'The goal this came from has ended.',
-  briefed: 'Your owner sees this in the Superagent’s briefing now.'
-} as const
 
 /** The answer a reply on the item picked. Only the answers' own words count, or an accept as an
  *  earlier Knotport wrote it, with the ask after it. Anything else is null: the owner is talking to the
@@ -76,18 +76,24 @@ export function goalProposalAsk(proposal: StoredGoalProposal): BotItemAsk {
   }
 }
 
-/** Makes the item and asks on it, under the id reserved for it: done twice, it changes nothing. */
+/** Makes the item and asks on it, under the id reserved for it: done twice, it changes nothing. It is the
+ *  item of the bot that starts on it once its owner says yes, from the first. False when that bot can't
+ *  now, so nothing asks for what nobody could start. */
 export async function carryProposal(
   runtime: KnotportRuntimeService,
-  bot: Bot,
   proposal: StoredGoalProposal
-): Promise<{ chatId: string }> {
+): Promise<boolean> {
   const uid = proposal.itemUid
   if (!uid) {
     throw new Error('goal_proposal_not_reserved')
   }
   const items = runtime.botItems.store()
   let item = await items.get(uid)
+  const bots = runtime.bots.list()
+  const bot = executorOf(proposal, bots)
+  if (!bot || (!item && cannotStart(proposal, bots))) {
+    return false
+  }
   const chatId = item?.chatId ?? runtime.botItems.chatRootOf(await botHomeMailSession(runtime, bot))
   const actor: Extract<BotItemActor, { kind: 'bot' }> = { kind: 'bot', botId: bot.id, chatId }
   if (!item) {
@@ -118,13 +124,12 @@ export async function carryProposal(
     runtime.botItems.numbers.saw(carried.number)
     runtime.botItems.changed([carried])
   }
-  return { chatId }
+  return true
 }
 
 /** The one alert a digest or an urgent proposal may send. */
 export async function alertProposal(
   runtime: KnotportRuntimeService,
-  bot: Bot,
   proposal: StoredGoalProposal
 ): Promise<void> {
   const items = runtime.botItems.store()
@@ -133,7 +138,8 @@ export async function alertProposal(
     return
   }
   const [view] = await runtime.botItems.views([record])
-  if (view) {
+  const bot = runtime.bots.list().find(({ id }) => id === record.ownerBotId)
+  if (view && bot) {
     notifyBotItemQuestion(
       runtimeBotOwnerNotice(runtime),
       bot,
@@ -143,65 +149,84 @@ export async function alertProposal(
   }
 }
 
-export async function answerProposalItem(
+/** Once its owner says yes, the item that carried a proposal is what it is worked under: found again by
+ *  what it is about, and told when that is merged or closed. */
+export async function linkStartedCarrier(
   runtime: KnotportRuntimeService,
-  proposal: StoredGoalProposal,
-  response: GoalProposalResponse,
-  actor: BotItemOwnerActor
+  item: Pick<BotItemRecord, 'uid' | 'ownerBotId' | 'chatId'>,
+  proposal: Pick<StoredGoalProposal, 'links' | 'othersLinks' | 'linksWeak'>
+): Promise<void> {
+  const about = itemLinksOf(proposal)
+  if (about.length === 0) {
+    return
+  }
+  try {
+    await runtime.botItems
+      .store()
+      .link(item.uid, about, { kind: 'bot', botId: item.ownerBotId, chatId: item.chatId })
+  } catch (error) {
+    console.warn('[goals] an accepted proposal’s item could not be linked', error)
+  }
+}
+
+/** Its owner passed on it, so its item goes too, whatever was said on it before. */
+export async function declineProposalItem(
+  runtime: KnotportRuntimeService,
+  { itemUid }: Pick<StoredGoalProposal, 'itemUid'>,
+  actor?: BotItemOwnerActor
 ): Promise<void> {
   const items = runtime.botItems.store()
-  const item = proposal.itemUid ? await items.get(proposal.itemUid) : null
+  const item = itemUid ? await items.get(itemUid) : null
   if (!item) {
     return
   }
   dismissBotItemQuestionNotice(item.uid, undefined, (id) => runtime.dismissMobileNotification?.(id))
-  if (response === 'accept' || response === 'auto_draft_next') {
-    await items.ownerComment(
-      item.uid,
-      // Only what they said: the ask is its bot's text, and the item has it as its description.
-      GOAL_ANSWERS[response],
-      actor,
-      [],
-      undefined,
-      `goal-proposal:${proposal.id}`,
-      item.questionEvent ?? undefined
-    )
-    runtime.botItems.changed([item])
-    // The answer is stored and its mail owed; the reply never waits on the chat taking it.
-    void runtime.botItems
-      .sendOwedMail()
-      .catch((error: unknown) => console.warn('[goals] mailing an answer failed', error))
-    return
+  if (actor) {
+    await items.ownerDismiss([item.uid], actor)
   }
-  await items.ownerDismiss([item.uid], actor)
-  await closeProposalItem(runtime, proposal, 'declined')
+  const left = await items.get(item.uid)
+  if (left && isOpenBotItemStatus(left.status)) {
+    await items.close(item.uid, 'canceled', GOAL_CLOSE_NOTES.declined, {
+      kind: 'bot',
+      botId: item.ownerBotId,
+      chatId: item.chatId
+    })
+  }
+  runtime.botItems.changed([item])
 }
 
-/** Closes the item of a proposal that ended another way, telling nobody. */
+/** Closes the item of a proposal that ended without its owner's word, telling nobody. One its owner did
+ *  anything on is theirs: it stays, and says what happened. */
 export async function closeProposalItem(
   runtime: KnotportRuntimeService,
-  proposal: Pick<StoredGoalProposal, 'itemUid' | 'botId'>,
-  because: keyof typeof GOAL_CLOSE_NOTES,
+  proposal: Pick<StoredGoalProposal, 'id' | 'itemUid'>,
+  because: 'expired' | 'withdrawn',
   /** The bot's own reason, after Knotport's. */
   reason?: string
 ): Promise<void> {
+  const { itemUid } = proposal
+  if (itemUid === null) {
+    return
+  }
   const items = runtime.botItems.store()
-  const item = proposal.itemUid ? await items.get(proposal.itemUid) : null
-  if (!item || item.status === 'done' || item.status === 'canceled') {
-    return
-  }
-  // Its owner did say something, and the bot has it in hand: the item goes on without the proposal.
-  if (because === 'expired' && item.status !== 'needs_you') {
-    return
-  }
-  dismissBotItemQuestionNotice(item.uid, undefined, (id) => runtime.dismissMobileNotification?.(id))
   const note = [GOAL_CLOSE_NOTES[because], reason ? redactSecretLike(reason) : '']
-  await items.close(item.uid, 'canceled', note.filter(Boolean).join(' '), {
-    kind: 'bot',
-    botId: item.ownerBotId,
-    chatId: item.chatId
-  })
-  runtime.botItems.changed([item])
+    .filter(Boolean)
+    .join(' ')
+  const end = await items.closeUntouched(itemUid, null, note)
+  if (end === 'gone') {
+    return
+  }
+  if (end === 'kept') {
+    const item = await items.getStatus(itemUid)
+    // While it still asks, what it asks for is not there any more.
+    if (item === 'needs_you') {
+      await noteOnItem(runtime, proposal, keptNote(note))
+    }
+    return
+  }
+  dismissBotItemQuestionNotice(itemUid, undefined, (id) => runtime.dismissMobileNotification?.(id))
+  const item = await items.get(itemUid)
+  runtime.botItems.changed(item ? [item] : [])
 }
 
 /** An item the bot keeps for later, the one thing "item_manage" does unasked. */

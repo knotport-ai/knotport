@@ -5,6 +5,7 @@ import { errorMessage } from '../../../../../../src/shared/errors/error-message'
 import { useClientState } from '../../../../query/host-mutation'
 import { hostConnectionEpoch } from '../../../../query/host-status-query'
 import { useCalmConnectionState } from '../../../../transport/connection/calm-connection-state'
+import { botFailureMessage } from '../../../../bots/bot-failure-message'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 
 export type MobileHostReach = {
@@ -53,7 +54,7 @@ export function useMobileAnswering(blocked: boolean): {
       setBusy(true)
       setError(null)
       void work()
-        .catch((caught: unknown) => setError(errorMessage(caught)))
+        .catch((caught: unknown) => setError(botFailureMessage(caught) ?? errorMessage(caught)))
         .finally(() => {
           inFlight.current = false
           setBusy(false)

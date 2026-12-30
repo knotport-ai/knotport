@@ -19,7 +19,7 @@ import { TaskBoardDetail } from './TaskBoardDetail'
 import type { TaskBoardCardActions } from './TaskBoardCardMenu'
 import type { TaskBoardItem } from './task-board-items'
 import type { TaskProvider } from '../../../../../shared/work-items/task-providers'
-import { setBotItemsStatus } from '@/components/bots/items/bot-item-bulk-writes'
+import { startBoardItem } from './start-board-item'
 import { foldTaskBoardItems } from './task-board-fold'
 import { useTaskBoardKnotport } from './use-task-board-knotport'
 import { useTaskBoardFeed } from './use-task-board-feed'
@@ -156,11 +156,8 @@ export function TaskBoardView({
     (card: TaskBoardCard) => {
       const { source } = card.item
       if (source.provider === 'knotport') {
-        // A planned item starts as its status picker does: In progress mails its bot one turn.
         if (source.kind === 'item' && source.item.status === 'planned') {
-          void setBotItemsStatus(source.bot, [source.item.uid], 'working').catch(() =>
-            toast.error(t('taskBoard.knotport.startFailed', 'Could not start the item.'))
-          )
+          void startBoardItem(source.bot, source.item.uid)
         } else {
           toast(t('taskBoard.knotport.workerStartsItself', 'A worker starts on its own.'))
         }

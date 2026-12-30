@@ -11,6 +11,7 @@ import {
   unreadProposals,
   type BotProposalsRead
 } from '../../../../../../src/shared/bots/bot-goal-rollup-row'
+import { besideConfirmations } from '../../../../bots/bot-failure-message'
 import { hostConnectionEpoch } from '../../../../query/host-status-query'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import {
@@ -117,7 +118,11 @@ export function useMobileBriefedProposals(
         proposalSnooze.interpret(await proposalSnooze.request(client, { ...asks, until }))
       } else {
         const response = given.action
-        proposalRespond.interpret(await proposalRespond.request(client, { ...asks, response }))
+        await besideConfirmations.sayYes([proposalId], async (confirm) =>
+          proposalRespond.interpret(
+            await proposalRespond.request(client, { ...asks, response, ...confirm })
+          )
+        )
       }
       // One answer settles the same thing from other bots, so every bot's is read again.
       await load(null)

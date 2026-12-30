@@ -4,7 +4,7 @@ import type { ContextConnectorId } from '../../../../shared/context-adapters/typ
 import type { ConnectorTurnFor } from '../../../../shared/connectors/connector-cloud-contract'
 import type { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
 import { botOfSession } from '../../../bots/bot-session-tabs'
-import { sameSession } from '../../../bots/bot-turn-for'
+import { sameSession } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { CONNECTOR_ACT_REPLAY_METHOD } from '../../../context-adapters/approved-write-executor'
 import {
   enforceLiveConnectorPermission,

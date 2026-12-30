@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fixtureCos as cos } from '@/component-fixtures/fixture-bot-panel'
+import * as catalog from '@/lib/bot-catalog'
 import * as hosts from '@/lib/bot-hosts'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { botFailure } from '../../../../../shared/bots/bot-failure-copy'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import type { GoalAutonomy } from '../../../../../shared/bots/bot-goals'
+import * as itemOpen from '../items/bot-item-open'
 import { BotProposalCard } from './BotProposalCard'
 import { flakyProposal, goalsNow, sampleProposal } from './bot-goals.test-fixture'
 
@@ -194,4 +199,98 @@ it('draws no box, and takes its text size from the surface it is on', () => {
   const title = screen.getByText(flakyProposal.title)
   expect(title.className).toMatch(/(^|\s)text-sm(\s|$)/)
   expect(title.className).toContain('font-medium')
+})
+
+const docs = { ...cos, id: 'bot-docs', name: 'Docs' }
+
+it('says which bot starts on it when that is another than the one that proposed it', () => {
+  vi.spyOn(catalog, 'useBots').mockReturnValue([cos, docs])
+  const about = { id: 'handed', title: 'Answer it' }
+  const { rerender } = show(sampleProposal({ ...about, assigneeBotId: docs.id }))
+  expect(
+    screen.getByText(/a draft pull request for you to review · Docs starts on it$/)
+  ).toBeTruthy()
+  const again = (proposal: GoalProposalView): void =>
+    rerender(<BotProposalCard bot={cos} proposal={proposal} autonomy="prep" now={goalsNow} />)
+  again(sampleProposal(about))
+  expect(screen.queryByText(/starts on it/)).toBeNull()
+  // Gone by now, so nobody is named in its place.
+  again(sampleProposal({ ...about, assigneeBotId: 'bot-gone' }))
+  expect(screen.queryByText(/starts on it/)).toBeNull()
+})
+
+it('leads to the item that already covers it', async () => {
+  vi.spyOn(catalog, 'useBots').mockReturnValue([cos, docs])
+  const home = vi.spyOn(catalog, 'openBotHomeTab').mockResolvedValue(true)
+  const opened = vi.spyOn(itemOpen, 'openBotItem').mockImplementation(() => {})
+  const coveredBy = { itemUid: 'item-elsewhere', botId: docs.id }
+  show(sampleProposal({ id: 'covered', title: 'Answer it', state: 'withdrawn', coveredBy }))
+  expect(screen.getByText(/^Already open/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Go ahead' })).toBeNull()
+  await act(async () => screen.getByRole('button', { name: 'Open' }).click())
+  expect(home).toHaveBeenCalledWith(docs)
+  expect(opened).toHaveBeenCalledWith(docs, 'item-elsewhere')
+})
+
+it('lists every other run of one failure as evidence, and the first only in its reason', () => {
+  const run = (number: number): string => `https://github.com/acme/api/actions/runs/${number}`
+  show(
+    sampleProposal({
+      id: 'runs',
+      title: 'Fix the window size test',
+      why: `It fails on main. ${run(7)}`,
+      evidenceCount: 0,
+      links: [run(7), run(8), run(9)]
+    })
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Why? · 2 linked signals' }))
+  expect(screen.getAllByRole('listitem').map((entry) => entry.textContent)).toEqual([
+    'api · run #8',
+    'api · run #9'
+  ])
+  // Nothing is read for these, so nothing loads either.
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(vi.mocked(hosts.callBotRpc).mock.calls.map(([, method]) => method)).not.toContain(
+    'bots.findings.list'
+  )
+})
+
+it('waits for its signals, and still lists where it was seen when they can’t be read', async () => {
+  let fail = (_error: Error): void => {}
+  vi.mocked(hosts.callBotRpc).mockReturnValueOnce(
+    new Promise((_resolve, reject) => {
+      fail = reject
+    })
+  )
+  const links = ['https://github.com/acme/api/actions/runs/8']
+  show(sampleProposal({ id: 'unread', title: 'Fix the window size test', evidenceCount: 1, links }))
+  await act(async () => screen.getByRole('button', { name: 'Why? · 1 linked signal' }).click())
+  expect(screen.getByRole('status', { name: 'Loading signals' })).toBeTruthy()
+  expect(screen.queryByText('api · run #8')).toBeNull()
+  await act(async () => fail(new Error('offline')))
+  expect(screen.queryByRole('status', { name: 'Loading signals' })).toBeNull()
+  expect(screen.getByText('Couldn’t load signals')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getByText('api · run #8')).toBeTruthy()
+})
+
+it('says that the bot is paused when that is why it could not start', async () => {
+  const said = vi.spyOn(toast, 'error').mockImplementation(() => 'id')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.mocked(hosts.callBotRpc).mockRejectedValueOnce(
+    new RuntimeRpcCallError({
+      id: '1',
+      ok: false,
+      error: {
+        code: 'invalid_argument',
+        message: 'paused',
+        data: { botFailure: botFailure('proposalBotPaused', { bot: 'Docs' }) }
+      },
+      _meta: { runtimeId: 'r' }
+    })
+  )
+  show()
+  await act(async () => screen.getByRole('button', { name: 'Go ahead' }).click())
+  expect(said).toHaveBeenCalledWith('Docs is paused, so it can’t start on this. Resume it first.')
+  expect(screen.getByRole('button', { name: 'Go ahead' }).hasAttribute('disabled')).toBe(false)
 })

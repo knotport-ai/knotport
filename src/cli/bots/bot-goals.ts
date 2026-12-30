@@ -215,6 +215,8 @@ export const BOT_GOAL_HANDLERS: Record<string, CommandHandler> = {
   },
   'bot proposal draft': async ({ flags, client, json }) => {
     const target = getOptionalStringFlag(flags, 'target')
+    const assign = getOptionalStringFlag(flags, 'assign')
+    const workKind = getOptionalStringFlag(flags, 'kind')
     const result = await callBots<{ proposal: GoalProposal; created: boolean }>(
       client,
       'bots.proposals.draft',
@@ -227,7 +229,9 @@ export const BOT_GOAL_HANDLERS: Record<string, CommandHandler> = {
         actionKind: getRequiredStringFlag(flags, 'action'),
         urgency: flags.get('urgent') === true ? 'urgent' : 'digest',
         evidence: getRepeatedStringFlag(flags, 'evidence'),
-        ...(target ? { target } : {})
+        ...(target ? { target } : {}),
+        ...(assign ? { assign } : {}),
+        ...(workKind ? { workKind } : {})
       }
     )
     printResult(result, json, (value) =>

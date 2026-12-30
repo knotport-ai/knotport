@@ -79,6 +79,8 @@ export function createHarness() {
       store.resolveTaskLinks(...args),
     sharedTaskViews: async (...args: Parameters<BotItemsStore['sharedTaskViews']>) =>
       store.sharedTaskViews(...args),
+    readSharedAnswer: async (...args: Parameters<BotItemsStore['readSharedAnswer']>) =>
+      store.readSharedAnswer(...args),
     answerSharedQuestion: async (...args: Parameters<BotItemsStore['answerSharedQuestion']>) =>
       store.answerSharedQuestion(...args),
     ownerComment: async (...args: Parameters<BotItemsStore['ownerComment']>) =>

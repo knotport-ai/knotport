@@ -148,6 +148,7 @@ export function formatCosProposals(proposals: readonly ChiefOfStaffProposalDiges
     : proposals
         .map((proposal) => {
           const marks = [
+            proposal.assignee ? `${proposal.assignee} would start on it` : '',
             proposal.urgent ? 'urgent' : '',
             proposal.snoozedUntil ? `snoozed until ${formatTimestamp(proposal.snoozedUntil)}` : '',
             proposal.sameAs ? `same as ${proposal.sameAs}` : ''
@@ -166,8 +167,8 @@ export function formatCosProposalPlan({ actions, snoozeUntil }: ChiefOfStaffProp
   return [
     'Shown to your owner. Nothing changes until they confirm:',
     ...actions.map(
-      ({ action, botName, title }) =>
-        `- ${PLAN_WORDS[action]}: ${title} (${botName})${
+      ({ action, botName, title, assignee }) =>
+        `- ${PLAN_WORDS[action]}: ${title} (${botName}${assignee ? `, for ${assignee.botName}` : ''})${
           action === 'snooze' ? ` until ${formatTimestamp(snoozeUntil)}` : ''
         }`
     )

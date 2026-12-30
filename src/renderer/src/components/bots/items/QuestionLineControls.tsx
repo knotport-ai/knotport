@@ -18,6 +18,7 @@ import { basename } from '@/lib/path'
 import { BotItemCommentFiles } from './BotItemCommentFiles'
 import { BotItemAttachments } from './BotItemAttachments'
 import { BOT_ITEM_OPEN_QUESTION_BLOCK } from './BotItemQuickReplyRows'
+import { botFailureMessage } from '../bot-presentation'
 import { answerSharedTaskQuestion } from './shared-task-requests-store'
 
 // Stored attachments can use chat previews. Other absolute references are
@@ -62,7 +63,7 @@ export function QuestionLineControls({
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const prompt = mirroredText(line.question)
   const answer = mirroredText(line.answerText ?? '')
@@ -78,7 +79,7 @@ export function QuestionLineControls({
       return
     }
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
       const open = ask.lines.flatMap((part, index) => (part.answered ? [] : [index]))
       const words = optionIndex === undefined ? reply : (line.options[optionIndex]?.label ?? '')
@@ -95,8 +96,11 @@ export function QuestionLineControls({
       )
       setText('')
       setPicked([])
-    } catch {
-      setError(true)
+    } catch (cause) {
+      setError(
+        botFailureMessage(cause) ??
+          t('sharedTask.checkTask', 'This request changed. Check the original task.')
+      )
     } finally {
       setBusy(false)
     }
@@ -182,7 +186,7 @@ export function QuestionLineControls({
           </div>
           {error ? (
             <span role="alert" className="w-full text-xs text-destructive">
-              {t('sharedTask.checkTask', 'This request changed. Check the original task.')}
+              {error}
             </span>
           ) : null}
         </form>

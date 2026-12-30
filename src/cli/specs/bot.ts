@@ -100,10 +100,12 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'suggest'],
     hidden: true,
     summary: 'From a look-around run: add one next step to the owner’s Suggestions',
-    usage: 'knotport bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link'],
+    usage:
+      'knotport bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--kind review|change|reply] [--assign <bot>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link', 'kind', 'assign'],
     notes: [
-      'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.'
+      'Run it from a look-around run; at most 5 a run. --ask is what the bot is told to do once its owner says Start.',
+      'It is work this bot would do itself. Only the Superagent hands work to another bot, named with --assign. What is already open, or already brought to the owner, is refused.'
     ]
   },
   {

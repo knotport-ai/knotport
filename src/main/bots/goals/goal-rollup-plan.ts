@@ -9,6 +9,7 @@ import type {
 } from '../../../shared/bots/bot-goal-rollup-cards'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
 import type { StoredGoalProposal } from './goal-proposal-row'
+import { onePieceWith, sameAsAll } from './goal-same-work'
 
 /** A triage run's answer once the host has checked it: ids of proposals it was handed, each used once. */
 export type GoalRollupVerdict = {
@@ -23,7 +24,15 @@ export type GoalRollupVerdict = {
 /** A briefing before it has an id. */
 export type GoalRollupDraft = Omit<GoalRollupCard, 'rollupId'>
 type Listed = Pick<GoalRollupDraft, 'rows' | 'more' | 'filtered' | 'summary'>
-type Rolled = Pick<StoredGoalProposal, 'id' | 'botId' | 'title' | 'rank' | 'urgency' | 'createdAt'>
+/** What says whether two proposals are one piece of work. */
+export type SameWork = Pick<
+  StoredGoalProposal,
+  'title' | 'scopeKey' | 'actionKind' | 'workKind' | 'seenAt' | 'assigneeBotId'
+>
+type Rolled = SameWork & Pick<StoredGoalProposal, 'id' | 'botId' | 'rank' | 'urgency' | 'createdAt'>
+type BotName = (botId: string) => string
+/** One row: the proposal that stands for it, and the others that say the same. */
+type Group<T extends Rolled> = { kept: T; also: T[] }
 
 const byRank = (a: Rolled, b: Rolled): number =>
   b.rank - a.rank || a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)
@@ -43,87 +52,130 @@ export function rollupOrder<T extends Rolled>(proposals: readonly T[]): T[] {
   return [...urgent, ...inTurn]
 }
 
+/** A run's merges without the ones it had no ground for. Those keep a row of their own, right after. */
+function groundedMerges(
+  ordered: readonly Rolled[],
+  { merged, ranked }: Pick<GoalRollupVerdict, 'merged' | 'ranked'>
+): Pick<GoalRollupVerdict, 'merged' | 'ranked'> {
+  const byId = new Map(ordered.map((proposal) => [proposal.id, proposal]))
+  const apartOf = new Map<string, string[]>()
+  const grounded = merged.map(({ keep, also }) => {
+    const kept = byId.get(keep)
+    const others = also.flatMap((id) => byId.get(id) ?? [])
+    const same = new Set(kept ? onePieceWith(kept, others).map(({ id }) => id) : [])
+    const apart = also.filter((id) => !same.has(id))
+    apartOf.set(keep, apart)
+    return { keep, also: [...same] }
+  })
+  return { merged: grounded, ranked: ranked.flatMap((id) => [id, ...(apartOf.get(id) ?? [])]) }
+}
+
+/** Folds what says the same into one row, in every briefing: a short one, one no model could arrange, and
+ *  one whose arrangement missed it. What a run merged stays under the one it kept. */
+function foldSame<T extends Rolled>(
+  ordered: readonly T[],
+  merged: GoalRollupVerdict['merged'] = []
+): Group<T>[] {
+  const byId = new Map(ordered.map((proposal) => [proposal.id, proposal]))
+  const alsoOf = new Map(
+    merged.flatMap(({ keep, also }) => {
+      const others = also.flatMap((id) => byId.get(id) ?? [])
+      return byId.has(keep) && others.length > 0 ? [[keep, others] as const] : []
+    })
+  )
+  const folded = new Set([...alsoOf.values()].flat().map(({ id }) => id))
+  const groups: Group<T>[] = []
+  const single = ordered.filter(({ id }) => !folded.has(id))
+  for (const proposal of [
+    ...single.filter(({ id }) => alsoOf.has(id)),
+    ...single.filter(({ id }) => !alsoOf.has(id))
+  ]) {
+    const own = [proposal, ...(alsoOf.get(proposal.id) ?? [])]
+    const same = groups.find(({ kept, also }) =>
+      own.every((other) => sameAsAll([kept, ...also], other))
+    )
+    if (same) {
+      same.also.push(...own)
+    } else {
+      groups.push({ kept: proposal, also: own.slice(1) })
+    }
+  }
+  const place = new Map(ordered.map(({ id }, index) => [id, index]))
+  return groups.toSorted((a, b) => (place.get(a.kept.id) ?? 0) - (place.get(b.kept.id) ?? 0))
+}
+
 export function rollupList(
   proposals: readonly Rolled[],
-  botName: (botId: string) => string,
+  botName: BotName,
   verdict: GoalRollupVerdict | null
 ): Listed {
   const ordered = rollupOrder(proposals)
-  return (
-    (verdict && triagedList(ordered, botName, verdict)) ?? {
-      rows: rowsOf(ordered.slice(0, GOAL_LIMITS.rollupVisible), botName),
-      more: rowsOf(ordered.slice(GOAL_LIMITS.rollupVisible), botName),
-      filtered: []
-    }
-  )
+  const arranged = verdict && triagedList(ordered, botName, verdict)
+  if (arranged) {
+    return arranged
+  }
+  const rows = foldSame(ordered).map((group) => rowOf(group, botName))
+  return {
+    rows: rows.slice(0, GOAL_LIMITS.rollupVisible),
+    more: rows.slice(GOAL_LIMITS.rollupVisible),
+    filtered: []
+  }
 }
 
-const refOf = (
-  { id, title, botId }: Rolled,
-  botName: (botId: string) => string
-): GoalRollupRef => ({
+const refOf = ({ id, title, botId, assigneeBotId }: Rolled, botName: BotName): GoalRollupRef => ({
   botId,
   botName: botName(botId),
   id,
-  title
+  title,
+  ...(assigneeBotId ? { assignee: { botId: assigneeBotId, botName: botName(assigneeBotId) } } : {})
 })
-const rowsOf = (proposals: readonly Rolled[], botName: (botId: string) => string) =>
-  proposals.map((proposal) => refOf(proposal, botName))
+const rowOf = ({ kept, also }: Group<Rolled>, botName: BotName): GoalRollupRow => ({
+  ...refOf(kept, botName),
+  ...(also.length > 0 ? { also: also.map((proposal) => refOf(proposal, botName)) } : {})
+})
 
 function triagedList(
   ordered: readonly Rolled[],
-  botName: (botId: string) => string,
+  botName: BotName,
   verdict: GoalRollupVerdict
 ): Listed | null {
-  const byId = new Map(ordered.map((proposal) => [proposal.id, proposal]))
-  const alsoOf = new Map<string, Rolled[]>()
-  const folded = new Set<string>()
-  for (const { keep, also } of verdict.merged) {
-    const others = also.flatMap((id) => byId.get(id) ?? [])
-    if (byId.has(keep) && others.length > 0) {
-      alsoOf.set(keep, others)
-      others.forEach(({ id }) => folded.add(id))
-    }
-  }
-  const row = (proposal: Rolled): GoalRollupRow => {
-    const also = alsoOf.get(proposal.id)
-    return {
-      ...refOf(proposal, botName),
-      ...(also ? { also: rowsOf(also, botName) } : {})
-    }
-  }
-  // Something urgent is never put aside on a model's word, nor through one it was merged into.
-  const urgent = (id: string): boolean =>
-    [byId.get(id), ...(alsoOf.get(id) ?? [])].some((proposal) => proposal?.urgency === 'urgent')
-  const reasons = new Map(
-    verdict.filtered.flatMap(({ id, reason }) =>
-      byId.has(id) && !folded.has(id) && !urgent(id) ? [[id, reason] as const] : []
-    )
-  )
-  const open = ordered.filter(({ id }) => !folded.has(id) && !reasons.has(id))
+  const reasons = new Map(verdict.filtered.map(({ id, reason }) => [id, reason]))
   const handed = new Set(verdict.handed)
-  const place = new Map(verdict.ranked.map((id, index) => [id, index]))
-  const ranked = open
-    .filter(({ id }) => place.has(id))
-    .toSorted((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
+  const grounded = groundedMerges(ordered, verdict)
+  const ranks = new Map(grounded.ranked.map((id, index) => [id, index]))
+  const merged = new Set(grounded.merged.flatMap(({ also }) => also))
+  const rows = foldSame(ordered, grounded.merged).map((group) => {
+    const all = [group.kept, ...group.also]
+    // A row goes by the best its run said of any of them, so none is put aside with a twin it kept.
+    const said = all.filter(({ id }) => !merged.has(id))
+    const urgent = all.some(({ urgency }) => urgency === 'urgent')
+    return {
+      row: rowOf(group, botName),
+      // Something urgent is never put aside on a model's word, nor through one it was merged into.
+      urgent,
+      reason:
+        !urgent && said.every(({ id }) => reasons.has(id)) ? reasons.get(group.kept.id) : undefined,
+      rank: Math.min(...said.map(({ id }) => ranks.get(id) ?? Infinity)),
+      handed: said.some(({ id }) => handed.has(id))
+    }
+  })
+  const open = rows.filter(({ reason }) => reason === undefined)
+  const ranked = open.filter(({ rank }) => rank < Infinity).toSorted((a, b) => a.rank - b.rank)
   if (ranked.length === 0) {
     return null
   }
   const first = [
-    ...open.filter(({ id }) => urgent(id)),
-    ...ranked.filter(({ id }) => !urgent(id)),
+    ...open.filter(({ urgent }) => urgent),
+    ...ranked.filter(({ urgent }) => !urgent),
     // Drafted after the run began, so it never saw them.
-    ...open.filter(({ id }) => !handed.has(id) && !urgent(id))
+    ...open.filter((entry) => !entry.handed && !entry.urgent && entry.rank === Infinity)
   ]
-  const forgotten = open.filter(({ id }) => handed.has(id) && !place.has(id) && !urgent(id))
+  const forgotten = open.filter((entry) => entry.handed && !entry.urgent && entry.rank === Infinity)
   return {
     ...(verdict.summary ? { summary: verdict.summary } : {}),
-    rows: first.slice(0, GOAL_LIMITS.rollupVisible).map(row),
-    more: [...first.slice(GOAL_LIMITS.rollupVisible), ...forgotten].map(row),
-    filtered: ordered.flatMap((proposal) => {
-      const reason = reasons.get(proposal.id)
-      return reason ? [{ ...row(proposal), reason }] : []
-    })
+    rows: first.slice(0, GOAL_LIMITS.rollupVisible).map(({ row }) => row),
+    more: [...first.slice(GOAL_LIMITS.rollupVisible), ...forgotten].map(({ row }) => row),
+    filtered: rows.flatMap(({ row, reason }) => (reason ? [{ ...row, reason }] : []))
   }
 }
 
@@ -131,11 +183,10 @@ function triagedList(
  *  proposal left goes on with the next that says the same. */
 export function rollupWith(draft: GoalRollupDraft, taken: ReadonlySet<string>): GoalRollupDraft {
   const left = <T extends GoalRollupRow>(row: T): T[] => {
-    const { also = [], botId, botName, id, title } = row
-    const [kept, ...others] = [{ botId, botName, id, title }, ...also].filter((ref) =>
-      taken.has(ref.id)
-    )
-    const { also: _also, ...rest } = row
+    const { also = [], botId, botName, id, title, assignee } = row
+    const own: GoalRollupRef = { botId, botName, id, title, ...(assignee ? { assignee } : {}) }
+    const [kept, ...others] = [own, ...also].filter((ref) => taken.has(ref.id))
+    const { also: _also, assignee: _assignee, ...rest } = row
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row's own fields, with another of its proposals first.
     return kept ? [{ ...rest, ...kept, ...(others.length > 0 ? { also: others } : {}) } as T] : []
   }

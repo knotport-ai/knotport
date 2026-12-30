@@ -21,16 +21,23 @@ export function probeView(probe: StoredGoalProbe): GoalProbe {
 /** Proposals with the item each still waits in, which is what a client snoozes. */
 export async function proposalViews(
   runtime: RpcContext['runtime'],
-  proposals: readonly StoredGoalProposal[]
+  proposals: readonly StoredGoalProposal[],
+  /** Whether to say what other bots have to do with one: which already had it in hand and under which item,
+   *  what it is shown beside, and where only they saw it. */
+  others: boolean
 ): Promise<GoalProposalView[]> {
   const items = await runtime.botItems.existingStore()
-  const records = items
-    ? await Promise.all(
-        proposals.flatMap(({ state, itemUid }) =>
-          state === 'presented' && itemUid ? [items.get(itemUid)] : []
-        )
-      )
-    : []
+  const read = async (uids: readonly string[]) =>
+    items ? await Promise.all(uids.map((uid) => items.get(uid))) : []
+  const [records, covering] = await Promise.all([
+    read(
+      proposals.flatMap(({ state, itemUid }) => (state === 'presented' && itemUid ? itemUid : []))
+    ),
+    read(others ? proposals.flatMap(({ coveredItemUid }) => coveredItemUid ?? []) : [])
+  ])
+  const coveredBy = new Map(
+    covering.flatMap((item) => (item ? [[item.uid, item.ownerBotId] as const] : []))
+  )
   const waiting = records.flatMap((item) => (item?.status === 'needs_you' ? [item] : []))
   const views = new Map(
     waiting.length > 0
@@ -39,8 +46,13 @@ export async function proposalViews(
   )
   return proposals.map((proposal) => {
     const item = proposal.itemUid ? views.get(proposal.itemUid) : undefined
+    const { coveredItemUid } = proposal
+    const botId = coveredItemUid === null ? undefined : coveredBy.get(coveredItemUid)
     return {
-      ...proposalView(proposal),
+      ...proposalView(proposal, others),
+      ...(coveredItemUid !== null && botId !== undefined
+        ? { coveredBy: { itemUid: coveredItemUid, botId } }
+        : {}),
       ...(item
         ? {
             item: {
@@ -53,7 +65,7 @@ export async function proposalViews(
   })
 }
 
-export function proposalView(proposal: StoredGoalProposal): GoalProposalView {
+export function proposalView(proposal: StoredGoalProposal, others: boolean): GoalProposalView {
   const {
     botId: _bot,
     worktreeId: _worktree,
@@ -67,12 +79,22 @@ export function proposalView(proposal: StoredGoalProposal): GoalProposalView {
     decisions: _decisions,
     suggestionId: _suggestionId,
     scopeKey: _scopeKey,
+    coveredItemUid: _coveredItemUid,
+    linksWeak: _linksWeak,
+    seenAt: _seenAt,
+    endNote: _endNote,
+    conflictNote: _conflictNote,
     goalStatus,
     autoAction,
+    links,
+    othersLinks,
+    mergedInto,
     ...view
   } = proposal
   return {
     ...view,
+    links: others ? links : links.filter((link) => !othersLinks.includes(link)),
+    ...(others ? { mergedInto } : {}),
     // Its goal ended, so nothing can be answered any more, whatever its own row still says.
     ...(goalStatus === 'archived' && view.state === 'presented'
       ? { state: 'withdrawn' as const }
@@ -83,20 +105,35 @@ export function proposalView(proposal: StoredGoalProposal): GoalProposalView {
 }
 
 /** A plan as its Superagent's owner reads it. */
-export function planView({ plan, standing, lines }: GoalPlanReading): GoalPlanView {
+export async function planView(
+  runtime: RpcContext['runtime'],
+  { plan, standing, lines }: GoalPlanReading
+): Promise<GoalPlanView> {
+  const views = new Map(
+    (
+      await proposalViews(
+        runtime,
+        lines.flatMap(({ proposal }) => proposal ?? []),
+        true
+      )
+    ).map((view) => [view.id, view] as const)
+  )
   return {
     planId: plan.id,
     botId: plan.botId,
     standing,
     expiresAt: plan.expiresAt,
     snoozeUntil: plan.snoozeUntil,
-    lines: lines.map(({ id, botId, action, standing: line, proposal, others }) => ({
-      id,
-      botId,
-      action,
-      standing: line,
-      ...(proposal ? { proposal: proposalView(proposal) } : {}),
-      also: others.map((other) => ({ id: other.id, botId: other.botId, title: other.title }))
-    }))
+    lines: lines.map(({ id, botId, action, standing: line, others }) => {
+      const proposal = views.get(id)
+      return {
+        id,
+        botId,
+        action,
+        standing: line,
+        ...(proposal ? { proposal } : {}),
+        also: others.map((other) => ({ id: other.id, botId: other.botId, title: other.title }))
+      }
+    })
   }
 }

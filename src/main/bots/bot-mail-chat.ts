@@ -68,6 +68,12 @@ export async function botHomeMailSession(
   return botChatTakingMailNow(runtime, bot, home)?.sessionId ?? home
 }
 
+/** The same, as it stands: null when the bot has no Home Chat. It makes none and waits for nothing. */
+export function botHomeMailSessionNow(runtime: KnotportRuntimeService, bot: Bot): string | null {
+  const home = botHome(bot, 'owner')
+  return home && (botChatTakingMailNow(runtime, bot, home)?.sessionId ?? home)
+}
+
 /** The destination still takes this mail after a claim; check and insert in the same turn. */
 export function botMailSessionStillCurrent(
   runtime: KnotportRuntimeService,

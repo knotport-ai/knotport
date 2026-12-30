@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GOAL_CADENCE_DEFAULTS } from '../../../shared/bots/bot-goal-cadence'
 import { GOAL_LIMITS, type Goal } from '../../../shared/bots/bot-goals'
-import { GoalPresenter } from './goal-digest'
+import { GoalPresenter, type GoalPresenterDeps } from './goal-digest'
 import type { GoalStore } from './goal-store'
 import {
   DAY,
@@ -23,7 +23,10 @@ beforeEach(() => {
 })
 afterEach(() => store.dispose())
 
-function presenter(carry: (id: string) => Promise<void> = async () => undefined) {
+function presenter(
+  carry: (id: string) => Promise<boolean | void> = async () => undefined,
+  over: Partial<Pick<GoalPresenterDeps, 'mayStart' | 'endCovered'>> = {}
+) {
   const carried: string[] = []
   const dropped: string[] = []
   const note = vi.fn(async (_bot: unknown, _card: unknown, _id: string) => true)
@@ -36,9 +39,15 @@ function presenter(carry: (id: string) => Promise<void> = async () => undefined)
     alert,
     presenter: new GoalPresenter({
       store: () => remote,
-      carry: async (_bot, proposal) => {
-        await carry(proposal.id)
+      mayStart: () => true,
+      endCovered: async () => undefined,
+      ...over,
+      carry: async (proposal) => {
+        if ((await carry(proposal.id)) === false) {
+          return false
+        }
         carried.push(proposal.itemUid ?? '')
+        return true
       },
       drop: async (proposal) => {
         dropped.push(proposal.itemUid ?? '')
@@ -87,12 +96,66 @@ describe('a digest', () => {
     })
     // The alert opens its item, so it goes out with the one it was given.
     expect(shown.alert).toHaveBeenCalledExactlyOnceWith(
-      goalBot(),
       expect.objectContaining({ title: 'Number 5', itemUid: shown.carried[0] })
     )
     expect(alerting()).toEqual(['Number 5'])
     now = WEDNESDAY + 4 * 60 * 60 * 1000
     expect(await shown.presenter.digest(goalBot())).toBe(2)
+  })
+
+  it('leaves out what nobody could start, and gives its place to the next', async () => {
+    const goal = madeGoal(store)
+    for (let index = 1; index <= GOAL_LIMITS.digestProposals + 1; index += 1) {
+      propose(goal, `Number ${index}`, index)
+    }
+    const shown = presenter(undefined, { mayStart: ({ title }) => title !== 'Number 4' })
+    expect(await shown.presenter.digest(goalBot())).toBe(GOAL_LIMITS.digestProposals)
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({
+      text: 'From your goals: Number 3 · Number 2 · Number 1'
+    })
+    expect(store.listProposals('bot-1', { states: ['queued'] })).toMatchObject([
+      { title: 'Number 4', digestId: null, itemUid: null }
+    ])
+  })
+
+  it('lets go of one whose bot stopped while its item was being made', async () => {
+    const goal = madeGoal(store)
+    const [stopped] = [propose(goal, 'Stopped', 3), propose(goal, 'Still on', 2)]
+    const shown = presenter(async (id) => id !== stopped)
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({
+      goalDigest: { proposals: [{ title: 'Still on' }] }
+    })
+    // It was to alert, and nothing alerts in its place.
+    expect(shown.alert).not.toHaveBeenCalled()
+    expect(store.proposal(stopped!)).toMatchObject({
+      state: 'queued',
+      digestId: null,
+      itemUid: null,
+      alerts: false
+    })
+  })
+
+  it('writes no card where none could be shown', async () => {
+    const goal = madeGoal(store)
+    propose(goal, 'Stopped', 3)
+    const shown = presenter(async () => false)
+    expect(await shown.presenter.digest(goalBot())).toBe(0)
+    expect(shown.note).not.toHaveBeenCalled()
+    expect(store.unsentDigests('bot-1')).toEqual([])
+  })
+
+  it('ends what something open already does before it chooses', async () => {
+    const goal = madeGoal(store)
+    const covered = propose(goal, 'Covered', 3)
+    propose(goal, 'Not covered', 2)
+    const shown = presenter(undefined, {
+      endCovered: async () => void store.resolveProposal(covered, 'withdrawn', now)
+    })
+    expect(await shown.presenter.digest(goalBot())).toBe(1)
+    expect(shown.note.mock.calls[0]?.[1]).toMatchObject({
+      goalDigest: { proposals: [{ title: 'Not covered' }] }
+    })
   })
 
   it('says nothing and makes no item when nothing is worth it', async () => {
@@ -191,7 +254,7 @@ describe('a restart before the card and the alert', () => {
       }),
       cardId
     )
-    expect(next.alert).toHaveBeenCalledExactlyOnceWith(goalBot(), expect.objectContaining({ id }))
+    expect(next.alert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id }))
   })
 
   it('brings an urgent one’s too', async () => {

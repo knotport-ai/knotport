@@ -1,20 +1,17 @@
 // What a bot's looks found, and what the owner did with it. Pure: the store persists it.
 import type { BotTidyUpSummary } from '../../shared/bot-memory/views'
 import { botRunFailure } from './bot-run-failure-code'
-import { randomUUID } from 'node:crypto'
-import { containsSecretLike } from '../../shared/crash-reporting/crash-report-redaction'
+import { areTwoFailuresOfRun, suggestionRevision } from './bot-suggestion-identity'
 import type { Bot } from '../../shared/bot-types'
+import type { GoalWorkKind } from '../../shared/bots/bot-goals'
 import {
   botLookAround,
   lookAroundSupported,
-  SUGGESTION_LIMITS,
   type BotUpNext,
-  suggestionSource,
-  suggestionKey,
-  linkCarriesCredential,
   type Suggestion,
   type UpNextState
 } from '../../shared/bots/bot-look-around'
+import type { Sighting } from './goals/goal-same-work'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 /** A dismissed title is refused this long. */
@@ -33,6 +30,8 @@ export type StoredSuggestion = Suggestion & {
   runSessionId: string
   status: SuggestionStatus
   resolvedAt?: number
+  /** Exactly what it is about, as its host found when it was listed. Absent from an older Knotport's. */
+  sighting?: Sighting
 }
 
 export {
@@ -75,35 +74,20 @@ export type BotLookState = BackgroundRuns & {
   goalRuns?: BackgroundRuns
 }
 
-/** `key` is the suggestion's key (see `suggestionKey`); absent in a record from before links keyed it. */
-export type Dismissal = { title: string; key?: string; at: number }
-
-function dismissalKey(dismissal: Dismissal): string {
-  return dismissal.key ?? suggestionKey({ title: dismissal.title })
+/** `key` is what it was about (see `suggestionThing`); absent in a record from before links keyed it. */
+export type Dismissal = {
+  title: string
+  key?: string
+  workKind?: GoalWorkKind
+  assigneeBotId?: string
+  sighting?: Sighting
+  at: number
 }
 
 export const EMPTY_BOT_LOOK: BotLookState = {
   runs: [],
   suggestions: [],
   dismissals: []
-}
-
-export type SuggestInput = { title: string; why: string; ask: string; link?: string }
-
-export type SuggestOutcome =
-  | { ok: true; suggestion: StoredSuggestion }
-  | { ok: false; refusal: string }
-
-export const SUGGEST_REFUSALS = {
-  notALook: 'Only a look-around run can suggest next steps.',
-  full: `You already suggested ${SUGGESTION_LIMITS.perRun} this time. Stop here.`,
-  repeated: 'Already suggested in this run.',
-  dismissed: 'They dismissed this recently. Don’t suggest it again, in any wording.',
-  secret: 'The request looks like it contains a credential. Leave secrets out of suggestions.'
-} as const
-
-function inRun(state: BotLookState, sessionId: string): LookAroundRun | undefined {
-  return state.runs.find((run) => run.sessionId === sessionId)
 }
 
 /** The newest look, stopped by its usage limit: continuing its session (at the reset, or by the
@@ -133,6 +117,17 @@ export function beginRun(state: BotLookState, sessionId: string, now: number): B
   return withBackgroundRun(state, sessionId, now, MAX_RUNS)
 }
 
+/** Open suggestions of earlier looks at the address of a run in which this look found another failure. */
+export function besideNewFailure(state: BotLookState, sessionId: string): StoredSuggestion[] {
+  const made = state.suggestions.filter((entry) => entry.runSessionId === sessionId)
+  return state.suggestions.filter(
+    (entry) =>
+      entry.status === 'open' &&
+      entry.runSessionId !== sessionId &&
+      made.some((other) => areTwoFailuresOfRun(entry, other))
+  )
+}
+
 /** A finished look replaces the open list with what it suggested; a failed one only adds. */
 export function endRun(
   state: BotLookState,
@@ -141,7 +136,10 @@ export function endRun(
   error?: string,
   alerted = false,
   asleep = false,
-  usageLimited?: LookUsageLimit
+  usageLimited?: LookUsageLimit,
+  /** Suggestions whose own proposal still waits for the owner. One this look found another failure beside
+   *  stays with it: the look says nothing of the first. */
+  proposed: ReadonlySet<string> = new Set()
 ): BotLookState {
   const failure = error
     ? {
@@ -156,116 +154,15 @@ export function endRun(
       ? { ...run, endedAt: now, ...failure }
       : run
   )
+  const beside = besideNewFailure(state, sessionId).filter(({ id }) => proposed.has(id))
   const suggestions = error
     ? state.suggestions
     : state.suggestions.map((entry) =>
-        entry.status === 'open' && entry.runSessionId !== sessionId
+        entry.status === 'open' && entry.runSessionId !== sessionId && !beside.includes(entry)
           ? { ...entry, status: 'replaced' as const, resolvedAt: now }
           : entry
       )
   return expired({ ...state, runs, suggestions }, now)
-}
-
-export function suggest(
-  state: BotLookState,
-  sessionId: string,
-  input: SuggestInput,
-  now: number
-): { state: BotLookState; outcome: SuggestOutcome } {
-  const refuse = (refusal: string) => ({ state, outcome: { ok: false as const, refusal } })
-  const run = inRun(state, sessionId)
-  if (!run || (run.endedAt !== undefined && !continuable(state, run))) {
-    return refuse(SUGGEST_REFUSALS.notALook)
-  }
-  const key = suggestionKey(input)
-  const thisRun = state.suggestions.filter((entry) => entry.runSessionId === sessionId)
-  if (thisRun.some((entry) => suggestionKey(entry) === key)) {
-    return refuse(SUGGEST_REFUSALS.repeated)
-  }
-  if (thisRun.length >= SUGGESTION_LIMITS.perRun) {
-    return refuse(SUGGEST_REFUSALS.full)
-  }
-  if (
-    state.dismissals.some(
-      (entry) => dismissalKey(entry) === key && now - entry.at <= DISMISSED_FOR_MS
-    )
-  ) {
-    return refuse(SUGGEST_REFUSALS.dismissed)
-  }
-  if (
-    containsSecretLike(`${input.title}\n${input.why}\n${input.ask}`) ||
-    (input.link !== undefined && linkCarriesCredential(input.link))
-  ) {
-    return refuse(SUGGEST_REFUSALS.secret)
-  }
-  const source = suggestionSource(input.link)
-  const fields = {
-    title: input.title,
-    why: input.why,
-    ask: input.ask,
-    ...(input.link ? { link: input.link } : {}),
-    ...(source ? { source } : {}),
-    runSessionId: sessionId
-  }
-  // Suggested again: it keeps its id and age, so on screen it neither moves nor reads as new.
-  const earlier = state.suggestions.find(
-    (entry) => entry.status === 'open' && suggestionKey(entry) === key
-  )
-  const suggestion: StoredSuggestion = earlier
-    ? { id: earlier.id, createdAt: earlier.createdAt, status: 'open', ...fields }
-    : { id: randomUUID(), createdAt: now, status: 'open', ...fields }
-  const suggestions = earlier
-    ? state.suggestions.map((entry) => (entry.id === earlier.id ? suggestion : entry))
-    : [...state.suggestions, suggestion]
-  return { state: { ...state, suggestions }, outcome: { ok: true, suggestion } }
-}
-
-export type ResolveOutcome =
-  | { ok: true; suggestion: StoredSuggestion }
-  | {
-      ok: false
-      refusal: 'not_found' | 'already_started' | 'already_dismissed' | 'no_longer_listed'
-    }
-
-/** Start or Dismiss moves a suggestion out of open exactly once. */
-export function resolve(
-  state: BotLookState,
-  id: string,
-  to: 'started' | 'dismissed',
-  now: number
-): { state: BotLookState; outcome: ResolveOutcome } {
-  const entry = state.suggestions.find((candidate) => candidate.id === id)
-  if (!entry) {
-    return { state, outcome: { ok: false, refusal: 'not_found' } }
-  }
-  if (entry.status !== 'open') {
-    const refusal =
-      entry.status === 'started'
-        ? 'already_started'
-        : entry.status === 'dismissed'
-          ? 'already_dismissed'
-          : 'no_longer_listed'
-    return { state, outcome: { ok: false, refusal } }
-  }
-  const resolved = { ...entry, status: to, resolvedAt: now }
-  const key = suggestionKey(entry)
-  const dismissals =
-    to === 'dismissed'
-      ? [
-          ...state.dismissals.filter((dismissal) => dismissalKey(dismissal) !== key),
-          { title: entry.title, key, at: now }
-        ]
-      : state.dismissals
-  return {
-    state: {
-      ...state,
-      suggestions: state.suggestions.map((candidate) =>
-        candidate.id === id ? resolved : candidate
-      ),
-      dismissals
-    },
-    outcome: { ok: true, suggestion: resolved }
-  }
 }
 
 function visible(entry: StoredSuggestion): Suggestion {
@@ -276,6 +173,10 @@ function visible(entry: StoredSuggestion): Suggestion {
     ask: entry.ask,
     ...(entry.link ? { link: entry.link } : {}),
     ...(entry.source ? { source: entry.source } : {}),
+    ...(entry.workKind ? { workKind: entry.workKind } : {}),
+    ...(entry.assigneeBotId ? { assigneeBotId: entry.assigneeBotId } : {}),
+    ...(entry.proposalId ? { proposalId: entry.proposalId } : {}),
+    revision: suggestionRevision(entry),
     createdAt: entry.createdAt
   }
 }
@@ -318,6 +219,8 @@ export function lookHistory(state: BotLookState, now: number) {
       .map((entry) => entry.title)
   }
 }
+
+export type LookHistory = ReturnType<typeof lookHistory>
 
 export function lookAroundOn(bot: Pick<Bot, 'agent' | 'lookAround'>): boolean {
   return botLookAround(bot).on && lookAroundSupported(bot.agent)

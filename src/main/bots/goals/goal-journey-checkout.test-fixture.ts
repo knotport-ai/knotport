@@ -38,7 +38,7 @@ export class JourneyCheckout {
 
   repos() {
     const gitRemoteIdentity = { canonicalKey: 'github.com/acme/api', remoteName: 'origin' }
-    return this.made ? [{ id: 'r1', path: this.main, gitRemoteIdentity }] : []
+    return this.made ? [{ id: 'r1', path: this.main, displayName: 'API', gitRemoteIdentity }] : []
   }
 
   /** A name whose branch an earlier try left gets a number, as Knotport's own worktrees do. */

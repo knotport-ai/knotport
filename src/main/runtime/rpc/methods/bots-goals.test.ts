@@ -24,7 +24,10 @@ import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
 import type { RpcContext } from '../core'
 import { BOT_GOAL_METHODS } from './bots-goals'
 
-vi.mock('../../../bots/bot-mail-chat', () => ({ botHomeMailSession: async () => 'home-chat' }))
+vi.mock('../../../bots/bot-mail-chat', () => ({
+  botHomeMailSession: async () => 'home-chat',
+  botHomeMailSessionNow: () => 'home-chat'
+}))
 vi.mock('../../../bots/bot-group-runtime', async (original) => ({
   ...(await original<object>()),
   isPeopleBotSession: (_runtime: unknown, sessionId: string) => sessionId === 'people-chat'
@@ -56,7 +59,13 @@ function rig() {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: goals over RPC read only these parts of the runtime
   const runtime = {
     goals: remoteOf(goals),
-    bots: { assertEnabled: () => {}, enabled: () => true, list: () => [BOT], update },
+    bots: {
+      assertEnabled: () => {},
+      enabled: () => true,
+      list: () => [BOT],
+      update,
+      serialize: <T>(work: () => Promise<T>) => work()
+    },
     lookAround: {
       botOfLook: (sessionId: string) => (sessionId === LOOK ? BOT.id : null),
       get: () => look,
@@ -108,7 +117,9 @@ function rig() {
     call(name, { callerSessionId: sessionId, ...input }, { kind: 'local-cli' })
   const presenter: GoalPresenter = new Presenter({
     store: () => runtime.goals,
-    carry: (owner, proposal) => carryProposal(runtime, owner, proposal),
+    mayStart: () => true,
+    endCovered: async () => {},
+    carry: (proposal) => carryProposal(runtime, proposal),
     drop: async () => {},
     note: async () => true,
     alert: async () => {},
@@ -228,7 +239,7 @@ describe('what a client reads', () => {
     expect(await list()).toMatchObject({
       goals: [{ openProposals: 1, presentedProposals: 0, checkedAt: null }]
     })
-    expect((await list()).nextDigestAt).toBeGreaterThan(Date.now())
+    expect((await list()).nextDigestAt).toBeGreaterThan(drafted.proposal.createdAt)
     expect(goals.summary('bot-1')).toEqual({ active: 1, proposals: 0, suggestions: 0 })
     expect(await call('bots.proposals.list', { botId: 'bot-1' })).toEqual({ proposals: [] })
     goals.proposalPresented(id, WEDNESDAY)
@@ -347,7 +358,7 @@ describe('a proposal on its item', () => {
   it('asks once however often it is presented again', async () => {
     const { presenter, runtime, proposal } = await presented()
     await presenter.recover(BOT)
-    await carryProposal(runtime, BOT, proposal)
+    await carryProposal(runtime, proposal)
     expect(listed()).toHaveLength(1)
     expect(items.owedMail(0).mails).toEqual([])
   })
@@ -433,6 +444,7 @@ describe('a proposal on its item', () => {
     const { call, uid } = await presented()
     const read = async () => (await call('bots.proposals.list', { botId: 'bot-1' })).proposals
     expect(await read()).toMatchObject([{ item: { snoozedUntil: null } }])
+    // ast-grep-ignore: test-no-wall-clock -- a snooze is taken only for a time still to come.
     const until = Date.now() + 60_000
     items.ownerSnooze({ items: [{ uid, othersLastEventId: 1000 }], until }, { kind: 'owner' })
     expect(await read()).toMatchObject([{ item: { snoozedUntil: until } }])

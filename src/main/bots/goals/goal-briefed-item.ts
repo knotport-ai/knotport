@@ -1,18 +1,19 @@
-// The item of a proposal a briefing shows. None asks while it waits there: one that asked before is
-// closed, and a yes starts a new one with the bot that proposed it, in that bot's own Home Chat.
-import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
+// The item of a proposal that something else shows, or that ended by itself. None asks while it waits in a
+// briefing: one that asked before is closed, unless its owner turned to it, and a yes starts a new one.
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
-import type { Bot } from '../../../shared/bot-types'
-import { BOT_ITEM_LIMITS } from '../../../shared/bots/bot-items'
+import { BotFailureError } from '../../../shared/bots/bot-failure-copy'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
-import { botHomeMailSession } from '../bot-mail-chat'
-import type { BotItemOwnerActor } from '../bot-items-input'
-import { settleProposalsOfItems } from './goal-item-settlement'
 import { dismissBotItemQuestionNotice } from '../bot-item-question-notice'
-import { answerProposalItem, GOAL_CLOSE_NOTES, preparedContext } from './goal-proposal-item'
-import type { GoalStartAnswer, StoredGoalProposal } from './goal-proposal-row'
+import type { BotItemOwnerActor } from '../bot-items-input'
+import { GOAL_CLOSE_NOTES, keptNote } from './goal-close-notes'
+import { noteOnItem } from './goal-item-note'
+import { settleProposalsOfItems } from './goal-item-settlement'
+import { declineProposalItem } from './goal-proposal-item'
+import type { StoredGoalProposal } from './goal-proposal-row'
+import { startAccepted, type GoalStarted } from './goal-started-item'
 import type { GoalResponseOutcome } from './goal-store-types'
-import { settleSuggestionOfProposal } from './goal-suggestion-mirror'
+import { settleSuggestionOfProposal, suggestionCovered } from './goal-suggestion-mirror'
+import type { GoalEndings } from './goal-target-store'
 
 /** Whether a briefing may take a proposal from the item that carries it: only one that still asks and
  *  that its owner never touched. `version` is how that item stood, which closing it is held to. */
@@ -30,63 +31,6 @@ export async function itemMove(
   return { may: version !== null, version }
 }
 
-/** What a yes says when how it was given can't be read. */
-const PLAIN_YES: GoalStartAnswer = { response: 'accept', by: { kind: 'owner' } }
-
-const starting = new Map<string, Promise<void>>()
-
-/** One start at a time: the owner's answer and the minute that finishes owed ones may both ask. */
-function startProposalItem(...start: Parameters<typeof makeStartedItem>): Promise<void> {
-  const uid = start[2]
-  const going = starting.get(uid) ?? makeStartedItem(...start).finally(() => starting.delete(uid))
-  starting.set(uid, going)
-  return going
-}
-
-/** Makes the item an accepted proposal is worked under, under the id reserved for it: done twice, it
- *  changes nothing. What is asked for is the bot's own text and stays its item's description; the
- *  owner's comment says only what they said. */
-async function makeStartedItem(
-  runtime: KnotportRuntimeService,
-  bot: Bot,
-  uid: string,
-  proposal: StoredGoalProposal,
-  words: string,
-  actor: BotItemOwnerActor
-): Promise<void> {
-  const items = runtime.botItems.store()
-  if (!(await items.get(uid))) {
-    const chatId = runtime.botItems.chatRootOf(await botHomeMailSession(runtime, bot))
-    await items.add(
-      {
-        uid,
-        ownerBotId: bot.id,
-        chatId,
-        source: { kind: 'home', title: 'Home Chat' },
-        title: proposal.title,
-        description: [proposal.ask, preparedContext(proposal)]
-          .filter(Boolean)
-          .join('\n\n')
-          .slice(0, BOT_ITEM_LIMITS.description),
-        status: 'working',
-        links: []
-      },
-      { kind: 'bot', botId: bot.id, chatId }
-    )
-  }
-  await items.ownerComment(uid, words, actor, [], undefined, `goal-proposal:${proposal.id}`)
-  await runtime.goals.itemStarted(proposal.id)
-  const item = await items.get(uid)
-  if (item) {
-    runtime.botItems.numbers.saw(item.number)
-    runtime.botItems.changed([item])
-  }
-  // The answer is stored and its mail owed; the reply never waits on the chat taking it.
-  void runtime.botItems
-    .sendOwedMail()
-    .catch((error: unknown) => console.warn('[goals] mailing an answer failed', error))
-}
-
 const retiring = new Map<string, Promise<string[]>>()
 
 /** One at a time: an answer waits for the minute that already lets the same item go. */
@@ -99,7 +43,11 @@ function retireProposalItem(
   return going
 }
 
-/** What the item of a proposal that ended says. */
+/** Whether its owner answered it somewhere, which settles the item that asked the same. */
+const isAnswered = ({ state }: StoredGoalProposal): boolean =>
+  ['accepted', 'declined', 'done'].includes(state)
+
+/** What the item of a proposal that ended otherwise says. */
 const endedNote = ({ goalStatus, state }: StoredGoalProposal): string =>
   goalStatus === 'archived'
     ? GOAL_CLOSE_NOTES.ended
@@ -107,29 +55,46 @@ const endedNote = ({ goalStatus, state }: StoredGoalProposal): string =>
       ? GOAL_CLOSE_NOTES.expired
       : GOAL_CLOSE_NOTES.withdrawn
 
-/** Closes the item a briefing took a proposal from, unless its owner turned to it meanwhile: then it
- *  stays open, carries the proposal again, and what they answered there counts. The item of one that
- *  ended closes too while it still asks. The debt is paid last, so whatever cuts this short leaves it
- *  for the next minute. Returns the bots whose goals read differently for it. */
+/** Closes the item a briefing took a proposal from, or that asked for one Knotport ended by itself, unless
+ *  its owner turned to it meanwhile: then it stays open, carries the proposal again, and what they answered
+ *  there counts. The item of one that ended otherwise closes too; one its owner did anything on, and never
+ *  answered elsewhere, is theirs, and stays though the goal it came from is gone. The debt is paid last, so
+ *  whatever cuts this short leaves it for the next minute. Returns the bots whose goals read differently for
+ *  it. */
 async function letItemGo(runtime: KnotportRuntimeService, id: string): Promise<string[]> {
   const proposal = await runtime.goals.proposal(id)
   if (!proposal?.retireOwed) {
     return []
   }
-  const { botId, itemUid, retiredItemUid: uid, retiredItemVersion: version } = proposal
+  const { botId, itemUid, retiredItemUid: uid, retiredItemVersion: version, endNote } = proposal
   if (itemUid) {
     return readKeptItem(runtime, proposal, itemUid)
   }
   const items = runtime.botItems.store()
-  const waits = proposal.state === 'presented' && proposal.goalStatus !== 'archived'
+  const goes = proposal.goalStatus === 'archived'
+  const note =
+    proposal.state === 'presented' && !goes ? GOAL_CLOSE_NOTES.briefed : goes ? null : endNote
   const end = !uid
     ? 'gone'
-    : waits
-      ? await items.closeUntouched(uid, version, GOAL_CLOSE_NOTES.briefed)
-      : await items.closeAsking(uid, endedNote(proposal))
-  if (uid && end === 'kept') {
+    : note !== null
+      ? await items.closeUntouched(uid, version, note)
+      : isAnswered(proposal)
+        ? await items.closeAsking(uid, endedNote(proposal))
+        : await items.closeUntouched(uid, null, endedNote(proposal))
+  if (uid && end === 'kept' && note === null) {
+    // It carries nothing any more, so while it still asks it says that what it asks for came to an end.
+    if ((await items.getStatus(uid)) === 'needs_you') {
+      await noteOnItem(runtime, { id, itemUid: uid }, keptNote(endedNote(proposal)))
+    }
+  } else if (uid && end === 'kept') {
     // One that ended just now is closed in the next minute, as such.
-    return (await runtime.goals.keepItem(id)) ? readKeptItem(runtime, proposal, uid) : []
+    if (!(await runtime.goals.keepItem(id))) {
+      return []
+    }
+    if (endNote) {
+      await noteOnItem(runtime, { id, itemUid: uid }, keptNote(endNote))
+    }
+    return readKeptItem(runtime, proposal, uid)
   }
   if (uid && end === 'closed') {
     dismissBotItemQuestionNotice(uid, undefined, (notice) =>
@@ -139,6 +104,9 @@ async function letItemGo(runtime: KnotportRuntimeService, id: string): Promise<s
     runtime.botItems.changed(closed ? [closed] : [])
   }
   await runtime.goals.itemRetired(id)
+  if (endNote) {
+    suggestionCovered(runtime, proposal)
+  }
   return [botId]
 }
 
@@ -151,6 +119,25 @@ async function readKeptItem(
   const changed = await settleProposalsOfItems(runtime, [uid])
   await runtime.goals.itemRead(id)
   return [botId, ...changed]
+}
+
+/** Lets go of what still asked for proposals Knotport ended by itself, and says on the items it left alone
+ *  why it would have. Returns the bots whose goals read differently for it. */
+export async function letGoOfEnded(
+  runtime: KnotportRuntimeService,
+  { ended, kept }: GoalEndings,
+  note: string = GOAL_CLOSE_NOTES.covered
+): Promise<string[]> {
+  for (const proposal of kept) {
+    await noteOnItem(runtime, proposal, keptNote(note))
+  }
+  for (const proposal of ended.filter(({ itemUid }) => itemUid === null)) {
+    suggestionCovered(runtime, proposal)
+  }
+  const ids = ended.map(({ id }) => id)
+  return [
+    ...new Set([...ended.map(({ botId }) => botId), ...(await settleMovingItems(runtime, ids))])
+  ]
 }
 
 /** Lets the items go that still ask for these, before their owner answers them in a briefing: what they
@@ -181,8 +168,8 @@ export async function settleOwedItems(runtime: KnotportRuntimeService): Promise<
         ;(await retireProposalItem(runtime, proposal)).forEach((botId) => changed.add(botId))
       }
       if (proposal.startOwed) {
-        await startOwedItem(runtime, proposal)
         changed.add(proposal.botId)
+        await startTaken(runtime, proposal)
       }
     } catch (error) {
       console.warn('[goals] an item could not follow its proposal', error)
@@ -191,39 +178,57 @@ export async function settleOwedItems(runtime: KnotportRuntimeService): Promise<
   return [...changed]
 }
 
-/** Starts what a yes still owes, in the words it was given in and as the one who gave it, however late
- *  that is. A failure is stored, so every client can say that it did not start yet, and tried again
- *  within the minute. */
-async function startOwedItem(
+/** Starts what a yes said, in the words it was given in and as the one who gave it, however late that is.
+ *  A new item that can't be made is stored, so every client can say that it did not start yet, and tried
+ *  again within the minute. A yes that is not to be carried out at all is taken back, and says why. */
+async function startTaken(
   runtime: KnotportRuntimeService,
-  proposal: StoredGoalProposal
-): Promise<void> {
-  const bot = runtime.bots.list().find(({ id }) => id === proposal.botId)
-  if (!bot || !proposal.itemUid) {
-    return
-  }
-  const { response, by } = proposal.startAnswer ?? PLAIN_YES
+  proposal: StoredGoalProposal,
+  ...answer: [Parameters<typeof startAccepted>[2]?]
+): Promise<GoalStarted | 'owed'> {
+  let started: GoalStarted
   try {
-    await startProposalItem(runtime, bot, proposal.itemUid, proposal, GOAL_ANSWERS[response], by)
+    started = await startAccepted(runtime, proposal, ...answer)
   } catch (error) {
+    if (error instanceof BotFailureError) {
+      throw error
+    }
+    if (!proposal.startOwed) {
+      await runtime.goals.startRefused(proposal.id)
+      throw error
+    }
     console.warn('[goals] an accepted proposal could not start', error)
     await runtime.goals.itemStartFailed(proposal.id)
+    return 'owed'
   }
+  if (started === 'covered') {
+    const ended = await runtime.goals.proposal(proposal.id)
+    await letGoOfEnded(runtime, { ended: ended ? [ended] : [], kept: [] })
+  } else if (started === 'closed' && proposal.itemUid) {
+    await settleProposalsOfItems(runtime, [proposal.itemUid])
+  }
+  return started
 }
 
-/** What an owner's answer changes outside the goal store, for the proposal and for the same thing
- *  other bots proposed. Returns the bots whose goals now read differently. */
+/** What an owner's answer changes outside the goal store, for the proposal and for the same thing other
+ *  bots proposed. False when it started nothing, since something open already does it. Throws why a yes
+ *  was taken back. */
 export async function carryOutAnswer(
   runtime: KnotportRuntimeService,
   { proposal, also }: Pick<Extract<GoalResponseOutcome, { also: unknown }>, 'proposal' | 'also'>,
   response: GoalProposalResponse,
-  actor: BotItemOwnerActor
-): Promise<string[]> {
-  await (proposal.startOwed
-    ? startOwedItem(runtime, proposal)
-    : answerProposalItem(runtime, proposal, response, actor))
+  by: BotItemOwnerActor
+): Promise<boolean> {
+  if (response === 'accept' || response === 'auto_draft_next') {
+    const started = await startTaken(runtime, proposal, { response, by })
+    if (started === 'covered' || started === 'closed') {
+      return false
+    }
+  } else {
+    await declineProposalItem(runtime, proposal, by)
+  }
   for (const answered of [proposal, ...also]) {
     settleSuggestionOfProposal(runtime, answered, response)
   }
-  return [...new Set([proposal, ...also].map(({ botId }) => botId))]
+  return true
 }

@@ -73,7 +73,13 @@ export function goalPrepPlan(
   goal: Pick<Goal, 'autonomy' | 'observeUntil' | 'allowedActions' | 'status'>,
   proposal: Pick<
     StoredGoalProposal,
-    'actionKind' | 'autoAction' | 'blastRadius' | 'state' | 'prepState' | 'digestId'
+    | 'actionKind'
+    | 'assigneeBotId'
+    | 'autoAction'
+    | 'blastRadius'
+    | 'state'
+    | 'prepState'
+    | 'digestId'
   >,
   now: number
 ): GoalPrepPlan | null {
@@ -88,6 +94,10 @@ export function goalPrepPlan(
     return null
   }
   const auto = proposal.autoAction
+  // What runs unasked is done by the bot that proposed it. For another bot only its owner says go.
+  if (auto && proposal.assigneeBotId !== null) {
+    return null
+  }
   if (auto && (effective !== 'auto_safe' || !goal.allowedActions.includes(auto))) {
     return null
   }

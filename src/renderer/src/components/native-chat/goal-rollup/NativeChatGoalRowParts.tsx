@@ -3,49 +3,41 @@
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { openBotHomeTab } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
+import { proposalItemAt } from '../../../../../shared/bots/bot-goal-rollup-row'
 import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views'
 import { proposalStarted } from '../../bots/goals/bot-goal-copy'
-import { openBotItem } from '../../bots/items/bot-item-open'
+import { BotProposalItemLink } from '../../bots/goals/BotProposalItemLink'
 
 const QUIET = 'text-xs leading-[max(18px,1.5em)] text-muted-foreground'
 
-/** "Started · Open ↗". Only one whose item is there has the mark and the way to it. */
+/** "Started · Open ↗". Only one whose item is there has the way to it, and only its own the mark. */
 export function NativeChatGoalStanding({
   text,
   proposal,
-  bot,
+  botId,
+  botOf,
   superagentId
 }: {
   text: string
   proposal: GoalProposalView | undefined
-  bot: Bot | undefined
+  /** The bot that proposed it. */
+  botId: string
+  botOf: (id: string) => Bot | undefined
   /** The Superagent whose chat this is: its own items open beside it. */
   superagentId: string
 }): React.JSX.Element {
-  const t = useTranslate()
   const started = proposal !== undefined && proposalStarted(proposal)
-  const itemUid = started ? proposal.itemUid : null
+  const at = proposal && proposalItemAt(proposal, botId)
+  const bot = at ? botOf(at.botId) : undefined
   return (
     <span className="flex shrink-0 items-baseline gap-1 tabular-nums">
       {started ? <Check className="size-3 self-center" aria-hidden /> : null}
       <span>{text}</span>
-      {bot && itemUid ? (
+      {at && bot ? (
         <>
           {' · '}
-          <button
-            type="button"
-            className="rounded-xs underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={() =>
-              bot.id === superagentId
-                ? openBotItem(bot, itemUid)
-                : void openBotHomeTab(bot).then(() => openBotItem(bot, itemUid))
-            }
-          >
-            {t('bots.goals.rollup.open', 'Open')}
-            <span aria-hidden>{'\u00a0↗'}</span>
-          </button>
+          <BotProposalItemLink bot={bot} itemUid={at.itemUid} besideBotId={superagentId} />
         </>
       ) : null}
     </span>

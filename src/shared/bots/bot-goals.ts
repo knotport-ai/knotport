@@ -41,6 +41,11 @@ export const GOAL_ACTION_KINDS = [
 ] as const
 export type GoalActionKind = (typeof GOAL_ACTION_KINDS)[number]
 
+/** What kind of work a proposal asks for. Reading a change over and writing one are two pieces of work,
+ *  even on one pull request. */
+export const GOAL_WORK_KINDS = ['review', 'change', 'reply'] as const
+export type GoalWorkKind = (typeof GOAL_WORK_KINDS)[number]
+
 /** Actions a prep worker can have ready before the owner sees the proposal. */
 export const GOAL_PREPARED_ACTION_KINDS: ReadonlySet<GoalActionKind> = new Set([
   'draft_pr',
