@@ -17,6 +17,7 @@ import type {
   McpEventInboxRow,
   McpEventServerKey,
   McpEventSource,
+  McpEventSourceChange,
   McpEventSourceRef,
   McpEventSubscription,
   McpEventSubscriptionState,
@@ -141,10 +142,13 @@ export class McpEventStore {
     this.sourceTable.note(sourceId, found)
   }
 
-  /** Asks the server again: a changed address or sign-in may have changed the answer. */
-  forgetSourceFindings(sourceId: string): void {
+  /** What the server refused may be tried again. What was found of the server itself holds until it is
+   *  the server that changed. */
+  sourceChanged(sourceId: string, what: McpEventSourceChange): void {
     this.transaction(() => {
-      this.sourceTable.forgetFindings(sourceId)
+      if (what === 'server') {
+        this.sourceTable.forgetFindings(sourceId)
+      }
       this.subscriptionTable.reactivate(sourceId)
     })
   }

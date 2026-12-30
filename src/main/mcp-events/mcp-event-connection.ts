@@ -8,6 +8,8 @@ export type McpEventConnection = {
   headers: Record<string, string>
   /** Whose credential this is now; events are taken only while it is the source's own principal. */
   principalKey: string
+  /** The way this host reaches the server, such as through the app's proxy; absent is Node's own. */
+  fetch?: typeof globalThis.fetch
 }
 
 /** Null while the server is off, removed, or signed out. `refresh` follows a refused credential. The

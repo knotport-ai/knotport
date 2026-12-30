@@ -32,7 +32,8 @@ import type { UcpCloudCallAuth } from './ucp-cloud-commerce-client'
 
 export type UcpCloudAccess = {
   cloud: UcpCloudClient
-  resolveAuth: () => Promise<SyncAuth>
+  /** The signal aborts when nobody waits for it any more. */
+  resolveAuth: (signal?: AbortSignal) => Promise<SyncAuth>
   resolveOptionalAuth: () => Promise<UcpCloudCallAuth>
   /** The fetch anonymous reads of other sites and artifact uploads go through. */
   fetchImpl?: typeof globalThis.fetch

@@ -39,6 +39,10 @@ import type {
 import type { KnotportCloudAuthConfig } from './cloud-auth/profile-cloud-auth-config'
 import { signInCurrentKnotportProfileWithCode } from './cloud-auth/profile-cloud-code-sign-in'
 import { getKnotportProfileAuthStatusAsync } from './cloud-auth/profile-cloud-auth-status'
+import {
+  endKnotportCloudSignOut,
+  startKnotportCloudSignOut
+} from './cloud-auth/profile-cloud-sign-out-progress'
 import type { KnotportCloudAuthorizationCode } from './cloud-auth/profile-cloud-pkce'
 import type {
   CloudAccountTransition,
@@ -237,11 +241,18 @@ export class KnotportAccountService {
   }
   private async finishSignOut(): Promise<SignOutCurrentKnotportProfileResult> {
     supersedeCloudConnectAttempts()
-    for (const listener of this.signOutListeners) {
-      listener()
+    startKnotportCloudSignOut()
+    try {
+      for (const listener of this.signOutListeners) {
+        listener()
+      }
+      await this.hooks.onBeforeSignOut?.()
+      return await signOutCurrentKnotportProfile(this.userDataPath()).finally(
+        this.hooks.onAfterSignOut
+      )
+    } finally {
+      endKnotportCloudSignOut()
     }
-    await this.hooks.onBeforeSignOut?.()
-    return signOutCurrentKnotportProfile(this.userDataPath()).finally(this.hooks.onAfterSignOut)
   }
 }
 

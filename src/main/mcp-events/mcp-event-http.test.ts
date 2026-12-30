@@ -6,14 +6,20 @@ import { McpEventSourceLimits } from './mcp-event-source-limits'
 
 const URL_A = 'https://events.example/mcp'
 
-function http(deps: Partial<McpEventHttpDeps> & { fetch: typeof globalThis.fetch }): McpEventHttp {
+/** `fetch` is how every connection of it reaches the server. */
+function http({
+  fetch,
+  refresh = () => Promise.reject(new Error('No refresh expected.')),
+  ...deps
+}: Partial<McpEventHttpDeps> & { fetch: typeof globalThis.fetch }): McpEventHttp {
   const now = deps.now ?? Date.now
   return new McpEventHttp({
-    connection: { url: URL_A, headers: { authorization: 'Bearer one' }, principalKey: 'a' },
+    connection: { url: URL_A, headers: { authorization: 'Bearer one' }, principalKey: 'a', fetch },
     limits: new McpEventSourceLimits(now),
     signal: new AbortController().signal,
-    refresh: () => Promise.reject(new Error('No refresh expected.')),
+    refresh: async () => ({ ...(await refresh()), fetch }),
     onUnreachable: () => undefined,
+    onGone: () => undefined,
     now,
     ...deps
   })
@@ -63,7 +69,29 @@ describe('McpEventHttp', () => {
     await expect(refused).rejects.toMatchObject({ failure: { kind: 'closed' } })
     await expect(send(URL_A)).rejects.toMatchObject({ failure: { kind: 'closed' } })
     expect(fetch).toHaveBeenCalledTimes(1)
+    // Nor is the session renewed for it.
+    expect(refresh).not.toHaveBeenCalled()
   })
+
+  it.each([[404], [405], [501]])(
+    'takes a %i to an events request for a server that is gone, and to another for just that',
+    async (status) => {
+      const onGone = vi.fn()
+      const fetch = vi.fn<typeof globalThis.fetch>(() =>
+        Promise.resolve(new Response(null, { status }))
+      )
+      const { fetch: send } = http({ fetch, onGone })
+      const post = (method: string) =>
+        send(URL_A, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method }) })
+      // Such as the stream an older server may not have, or a session it does not end.
+      expect((await send(URL_A)).status).toBe(status)
+      expect((await send(URL_A, { method: 'DELETE' })).status).toBe(status)
+      expect((await post('server/discover')).status).toBe(status)
+      expect(onGone).not.toHaveBeenCalled()
+      await expect(post('events/poll')).rejects.toMatchObject({ failure: { kind: 'unsupported' } })
+      expect(onGone).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('refreshes once for requests refused together', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>((_input, init) =>

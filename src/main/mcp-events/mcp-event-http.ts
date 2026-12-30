@@ -4,7 +4,7 @@
 // ended, another server and an endless answer are stopped.
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import type { McpEventConnection } from './mcp-event-connection'
-import { McpEventError } from './mcp-event-failure'
+import { isNoMcpServerStatus, LET_GO, McpEventError, OFFERS_NO_EVENTS } from './mcp-event-failure'
 import { boundedResponse, type McpEventAsked } from './mcp-event-response-limit'
 import type { McpEventSourceLimits } from './mcp-event-source-limits'
 
@@ -30,8 +30,9 @@ export type McpEventHttpDeps = {
   refresh: () => Promise<McpEventConnection>
   /** Nothing answered several times running: the address may have moved, as a local relay's port does. */
   onUnreachable: () => void
+  /** The server that offered events is no longer at its address. */
+  onGone: () => void
   now: () => number
-  fetch?: typeof globalThis.fetch
 }
 
 /** Milliseconds a 429 or 503 asks for, as seconds or a date. */
@@ -82,6 +83,7 @@ export class McpEventHttp {
     let response = await this.send(used, input, init)
     if (response.status === 401) {
       await cancelUnreadResponseBody(response)
+      this.requireHeld()
       // Requests refused together share one refresh; a second refusal reaches the client as it is.
       const fresh = this.connection === used ? await this.refreshed() : this.connection
       response = await this.send(fresh, input, init)
@@ -93,6 +95,12 @@ export class McpEventHttp {
       throw throttled(this.deps.limits.waitMs)
     }
     const asked = askedIn(input, init)
+    if (isNoMcpServerStatus(response.status) && asked.eventsRequestId !== null) {
+      await cancelUnreadResponseBody(response)
+      // The client would ask for ever, and each of its subscriptions by itself.
+      this.deps.onGone()
+      throw new McpEventError(OFFERS_NO_EVENTS)
+    }
     if (response.status === 403 && asked.eventsRequestId !== null) {
       await cancelUnreadResponseBody(response)
       // The client would retry a bare 403 for ever; as the protocol's own refusal it stops.
@@ -113,15 +121,19 @@ export class McpEventHttp {
     return this.connection
   }
 
+  private requireHeld(): void {
+    if (this.deps.signal.aborted) {
+      throw new McpEventError(LET_GO)
+    }
+  }
+
   /** The checks and the request are one step: nothing can change between them. */
   private async send(
     connection: McpEventConnection,
     input: FetchInput,
     init: FetchInit
   ): Promise<Response> {
-    if (this.deps.signal.aborted) {
-      throw new McpEventError({ kind: 'closed', message: 'The connection was closed.' })
-    }
+    this.requireHeld()
     const wait = this.deps.limits.waitMs
     if (wait !== undefined) {
       throw throttled(wait)
@@ -142,7 +154,7 @@ export class McpEventHttp {
       headers.set(name, value)
     }
     try {
-      const send = this.deps.fetch ?? globalThis.fetch
+      const send = connection.fetch ?? globalThis.fetch
       const response = await send(input, { ...init, headers, redirect: 'manual' })
       this.unanswered = 0
       const servedAt = Date.parse(response.headers.get('date') ?? '')

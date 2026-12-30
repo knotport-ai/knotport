@@ -8,7 +8,7 @@ import {
   startKnotportdAutomations
 } from './knotportd-automations'
 import type { KnotportdUsageClients } from './knotportd-usage-service'
-import { stopRuntimeMcpEvents } from '../../mcp-events/mcp-events-runtime'
+import { startRuntimeCloudEvents, stopRuntimeMcpEvents } from '../../mcp-events/mcp-events-runtime'
 
 /** The host's own background jobs: automation schedules and workspace cleanup rules. */
 export function startKnotportdSchedulers(
@@ -18,6 +18,8 @@ export function startKnotportdSchedulers(
   registerCleanup: (cleanup: () => void | Promise<void>) => void
 ): void {
   startKnotportdAutomations(runtime, store, usage, registerCleanup)
+  // knotportd applies no persisted proxy, so there is none to wait for.
+  startRuntimeCloudEvents(runtime, { whenNetworkReady: Promise.resolve() })
   registerCleanup(() => stopRuntimeMcpEvents(runtime))
   const cleanupRunner = startWorkspaceCleanupRunner(runtime, store)
   registerCleanup(() => cleanupRunner?.stop())

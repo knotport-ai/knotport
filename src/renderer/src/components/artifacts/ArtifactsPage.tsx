@@ -30,6 +30,7 @@ import {
 } from './use-published-elsewhere'
 import { ShareExternalLinkDialog } from './ShareExternalLinkDialog'
 import { OwnerPendingPane, ReceivedGrantsPane } from '@/components/ucp/grants/GrantPanels'
+import { useNetworkAccountKey } from '@/components/ucp/grants/use-network-access-changes'
 import { ArtifactsMyTab } from './ArtifactsMyTab'
 import { ArtifactsDiscoverTab } from './ArtifactsDiscoverTab'
 import { usePeople } from '@/components/people/use-people'
@@ -54,8 +55,25 @@ export type ArtifactsPageProps = {
   sharedSpacesApi?: SharedSpacesApi | null
 }
 
+/** Everything on the page is one account's, so another one starts over, on the same tab. */
 export default function ArtifactsPage({
   initialTab = 'discover',
+  ...props
+}: ArtifactsPageProps = {}): React.JSX.Element {
+  const [activeTab, setActiveTab] = useState<ArtifactsTab>(initialTab)
+  return (
+    <AccountArtifactsPage
+      key={useNetworkAccountKey()}
+      {...props}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+    />
+  )
+}
+
+function AccountArtifactsPage({
+  activeTab,
+  setActiveTab,
   listResources = ucpRpc.listResources,
   archiveResource = ucpRpc.archiveResource,
   discoverResources = ucpRpc.discoverResources,
@@ -63,7 +81,10 @@ export default function ArtifactsPage({
   listArtifacts,
   listSkillShares,
   sharedSpacesApi
-}: ArtifactsPageProps = {}): React.JSX.Element {
+}: Omit<ArtifactsPageProps, 'initialTab'> & {
+  activeTab: ArtifactsTab
+  setActiveTab: (tab: ArtifactsTab) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const closePage = useAppStore((state) => state.closeArtifactsPage)
   const authStatus = useAppStore((state) => state.knotportProfileAuthStatus)
@@ -85,7 +106,6 @@ export default function ArtifactsPage({
   const sharedAvailable = (signedIn && spacesApi !== null) || canShare
   const pageId = useId()
 
-  const [activeTab, setActiveTab] = useState<ArtifactsTab>(initialTab)
   const mine = useMyPublished({ signedIn, listResources, archiveResource })
   const [mineRefreshSignal, setMineRefreshSignal] = useState(0)
   const elsewhere = usePublishedElsewhere({
@@ -142,7 +162,7 @@ export default function ArtifactsPage({
       }
       setActiveTab('mine')
     },
-    [mine]
+    [mine, setActiveTab]
   )
 
   const handlePublishedResource = useCallback(
@@ -151,7 +171,7 @@ export default function ArtifactsPage({
       setEditingResource(null)
       setActiveTab('mine')
     },
-    [mine]
+    [mine, setActiveTab]
   )
 
   const openPublish = (): void => {

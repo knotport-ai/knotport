@@ -60,7 +60,7 @@ describe('what is left of a sign-in that has ended', () => {
       next ? [next] : []
     )
     await expect(world.inbox.setSourceEnabled(source, true)).rejects.toThrow(ENDED)
-    await expect(world.inbox.sourceChanged(source)).rejects.toThrow(ENDED)
+    await expect(world.inbox.sourceChanged(source, 'server')).rejects.toThrow(ENDED)
 
     // The file's own check, for whatever gets past the inbox.
     const { store } = world

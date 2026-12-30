@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { KnotportCloudAuthConfig } from '../knotport-profiles/cloud-auth/profile-cloud-auth-config'
+import type { CloudSessionNeed } from '../knotport-profiles/cloud-session/profile-cloud-session-rotation'
 import type { KnotportCloudSession } from '../knotport-profiles/cloud-session/profile-cloud-session-store'
 import {
   readFreshKnotportCloudSession,
@@ -117,15 +118,20 @@ export function connectorAccountCloudCall(
   authConfig: KnotportCloudAuthConfig,
   userDataPath: string
 ): <T>(
-  operation: (accessToken: string, apiBaseUrl: string, session: KnotportCloudSession) => Promise<T>
+  operation: (accessToken: string, apiBaseUrl: string, session: KnotportCloudSession) => Promise<T>,
+  need?: CloudSessionNeed
 ) => Promise<{ status: 'ok'; value: T } | { status: 'reconnect-required' }> {
-  return async (operation) => {
+  return async (operation, need) => {
     const active = await readExistingActiveKnotportProfile(userDataPath)
     if (!active) {
       return { status: 'reconnect-required' }
     }
-    return runWithFreshKnotportCloudSession(authConfig, active, userDataPath, (session) =>
-      operation(session.accessToken, authConfig.apiBaseUrl, session)
+    return runWithFreshKnotportCloudSession(
+      authConfig,
+      active,
+      userDataPath,
+      (session) => operation(session.accessToken, authConfig.apiBaseUrl, session),
+      need
     )
   }
 }

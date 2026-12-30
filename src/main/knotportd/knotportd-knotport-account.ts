@@ -11,6 +11,7 @@ import { GoogleConnect, installGoogleConnect } from '../google/google-connect'
 import { installUcpService } from '../ucp/ucp-service-slot'
 import type { BotController } from '../bots/bot-controller'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
+import { runtimeCloudEvents } from '../mcp-events/mcp-events-runtime'
 import type { KnotportdRelay, KnotportdRelaySettingsStore } from './knotportd-relay'
 import type { BackendServiceCleanup } from '../backend/service-composition'
 import { knotportdServedProfileId } from './knotportd-served-profile'
@@ -48,7 +49,7 @@ export async function installKnotportdConnectorHost(
 
 /** knotportd's Knotport account: signed in only through a client that relays the code, never a browser here. */
 export function installKnotportdKnotportAccount(
-  runtime: {
+  runtime: Parameters<typeof runtimeCloudEvents>[0] & {
     bots: Pick<BotController, 'list'>
     serveKnotportProfile: (profileId: string) => void
     getConnectorCloud: () => Pick<
@@ -78,11 +79,12 @@ export function installKnotportdKnotportAccount(
       bots: () => runtime.bots,
       profileId: () => profileId
     }),
-    // A sign-out or switch on this server stops its relay and connector at once, as on the desktop.
+    // A sign-out or switch on this server stops its relay, connector and events at once, as on the desktop.
     hooks: {
       onAuthMutation: () => {
         relay.accountChanged()
         runtime.getConnectorCloud()?.accountChanged()
+        runtimeCloudEvents(runtime)?.accountChanged()
         broadcastToDesktopHost(KNOTPORT_PROFILE_AUTH_STATUS_CHANGED_CHANNEL)
         refreshActivePeopleAccount()
       },
@@ -93,12 +95,14 @@ export function installKnotportdKnotportAccount(
       onBeforeSignOut: () => {
         relay.signOutStarted()
         runtime.getConnectorCloud()?.signOutStarted()
+        runtimeCloudEvents(runtime)?.signOutStarted()
         return Promise.all([leaveActivePeopleServices(), withdrawHostBadges()]).then(
           () => undefined
         )
       },
       onAfterSignOut: () => {
         runtime.getConnectorCloud()?.signOutFinished()
+        runtimeCloudEvents(runtime)?.signOutFinished()
         broadcastToDesktopHost(KNOTPORT_PROFILE_AUTH_STATUS_CHANGED_CHANNEL)
         refreshActivePeopleAccount()
       }

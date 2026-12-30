@@ -11,6 +11,7 @@ import {
   mainProcessConnectorCloud,
   refreshSharedBotHosts
 } from './cloud-startup/main-process-connector-startup'
+import { mainProcessCloudEvents } from './cloud-startup/main-process-cloud-events-startup'
 import { mainProcessState as state } from './main-process-state'
 import { redeclarePairedDesktopAccounts } from '../ipc/runtime-environments/connections/runtime-environment-request-connections'
 import { broadcastKnotportProfileAuthStatusChanged } from '../ipc/profiles/knotport-profile-auth-status-broadcast'
@@ -30,6 +31,7 @@ export function createDesktopKnotportAccountService(
         // An auth change retries relay installation after launch-time failure.
         state.core.relayHost?.accountChanged()
         mainProcessConnectorCloud()?.accountChanged()
+        mainProcessCloudEvents()?.accountChanged()
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         broadcastKnotportProfileAuthStatusChanged()
@@ -46,6 +48,7 @@ export function createDesktopKnotportAccountService(
         state.deepLinks.endSession()
         state.core.relayHost?.signOutStarted()
         mainProcessConnectorCloud()?.signOutStarted()
+        mainProcessCloudEvents()?.signOutStarted()
         // Sharing hides now, not once the logout request returns.
         refreshSharedBotHosts()
         return Promise.all([
@@ -58,6 +61,7 @@ export function createDesktopKnotportAccountService(
         state.deepLinks.endSession()
         broadcastKnotportProfileAuthStatusChanged()
         mainProcessConnectorCloud()?.signOutFinished()
+        mainProcessCloudEvents()?.signOutFinished()
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         refreshActivePeopleAccount()

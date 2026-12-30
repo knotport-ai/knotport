@@ -8,7 +8,7 @@ export const MCP_EVENT_STORE_OPS = [
   'sources',
   'setSourceEnabled',
   'noteSource',
-  'forgetSourceFindings',
+  'sourceChanged',
   'beginRun',
   'tidy',
   'subscription',

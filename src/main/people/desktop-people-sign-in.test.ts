@@ -112,6 +112,8 @@ it('denies old People requests once withdrawal starts and permits only the captu
     status: 'ok',
     value: 'disposable-access'
   })
+  // Only the clean-up says that it is part of the sign-out, which would otherwise end its second try.
+  expect(run.mock.calls.map((call) => call[4])).toEqual([undefined, { partOf: 'sign-out' }])
   snapshot = profile('account-b')
   await signIn.refresh('/fixture', () => {})
   refreshed.resolve()

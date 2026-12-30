@@ -38,7 +38,8 @@ import {
 } from './ucp-mandate-signer'
 
 export type NetworkTermsAccess = {
-  resolveAuth: () => Promise<SyncAuth>
+  /** The signal aborts when nobody waits for it any more. */
+  resolveAuth: (signal?: AbortSignal) => Promise<SyncAuth>
   resolveOptionalAuth?: () => Promise<UcpCloudCallAuth>
   resolveMandateDevice?: () => Promise<MandateDevice>
   fetchImpl?: typeof globalThis.fetch
@@ -179,8 +180,12 @@ export function createNetworkNegotiationService(
       return { negotiation: await verified(opened.negotiation), created: opened.created }
     },
 
-    get: async (ref: NegotiationRef): Promise<TypedNegotiation> =>
-      verified(await client.get(await access.resolveAuth(), ref.resourceId, ref.negotiationId)),
+    get: async (ref: NegotiationRef, signal?: AbortSignal): Promise<TypedNegotiation> => {
+      const auth = await access.resolveAuth(signal)
+      // The account it was asked for may have signed out while its session was read or renewed.
+      signal?.throwIfAborted()
+      return verified(await client.get(auth, ref.resourceId, ref.negotiationId, signal))
+    },
 
     counter: async (
       input: DecisionInput & { terms: OpenTermsInput }

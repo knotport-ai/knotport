@@ -11,6 +11,7 @@ import type { MainWindowOpenOptions } from '../../window/main-window/main-window
 import { registerLazyMobileHandlers } from '../../ipc/register-lazy-mobile-handlers'
 import { createRuntimeEnvironmentMobileRelayHosts } from '../../ipc/runtime-environments/mobile-relay/runtime-environment-mobile-relay-hosts'
 import { getDesktopRelayStatus } from '../cloud-startup/main-process-relay-status'
+import { startMainProcessCloudEvents } from '../cloud-startup/main-process-cloud-events-startup'
 import { startMainProcessRelayService } from '../cloud-startup/main-process-relay-startup'
 import type { ServeOptions } from '../serve-launch/serve-options'
 import {
@@ -196,6 +197,7 @@ async function launchDesktopMode(
   }
   // Register before proxy await so concurrent token mints wait rather than fail provider_missing; installer requests are already guarded.
   startMainProcessRelayService(runtimeRpc)
+  startMainProcessCloudEvents()
   connectMainProcessConnectorCloud()
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady

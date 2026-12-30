@@ -18,7 +18,14 @@ import {
   type EventSubscription
 } from '@modelcontextprotocol/client/ext/events'
 import type { McpEventConnection, McpEventConnectionResolver } from './mcp-event-connection'
-import { McpEventError, mcpEventFailureOf, type McpEventFailure } from './mcp-event-failure'
+import {
+  isNoMcpServerStatus,
+  LET_GO,
+  McpEventError,
+  mcpEventFailureOf,
+  OFFERS_NO_EVENTS,
+  type McpEventFailure
+} from './mcp-event-failure'
 import { McpEventHttp } from './mcp-event-http'
 import { mcpEventOccurrenceOf } from './mcp-event-occurrence'
 import type { McpEventSourceLimits } from './mcp-event-source-limits'
@@ -85,7 +92,8 @@ export class McpEventSession {
       signal: deps.signal,
       now: deps.now,
       refresh: () => this.refreshed(),
-      onUnreachable: () => void this.end({ kind: 'closed', message: 'The server did not answer.' })
+      onUnreachable: () => void this.end({ kind: 'closed', message: 'The server did not answer.' }),
+      onGone: () => void this.end(OFFERS_NO_EVENTS)
     })
     // Ends what is under way too; the client has no signal of its own to take.
     deps.signal.addEventListener('abort', this.letGo, { once: true })
@@ -143,17 +151,20 @@ export class McpEventSession {
       await this.client.connect(transport)
       if (!this.events.supported) {
         await transport.terminateSession().catch(() => undefined)
-        throw new McpEventError({ kind: 'unsupported', message: 'This server offers no events.' })
+        throw new McpEventError(OFFERS_NO_EVENTS)
       }
     } catch (error) {
-      const failure = this.errorOf(error)
+      const failure =
+        error instanceof SdkHttpError && isNoMcpServerStatus(error.status) && !this.ended
+          ? new McpEventError(OFFERS_NO_EVENTS)
+          : this.errorOf(error)
       await this.close()
       throw failure
     }
   }
 
   close(): Promise<void> {
-    return this.end({ kind: 'closed', message: 'The connection was closed.' })
+    return this.end(LET_GO)
   }
 
   private readonly letGo = (): void => void this.close()
@@ -201,6 +212,10 @@ async function connectionFor(
   deps: McpEventSessionDeps,
   reason: 'open' | 'refresh'
 ): Promise<McpEventConnection> {
+  if (deps.signal.aborted) {
+    // Asking alone can renew a session, which must not happen once its sign-out has begun.
+    throw new McpEventError(LET_GO)
+  }
   const connection = await unlessAborted(
     deps.resolve(deps.source, reason, deps.signal),
     deps.signal

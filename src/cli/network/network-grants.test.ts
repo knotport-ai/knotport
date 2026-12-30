@@ -119,10 +119,60 @@ describe('knotport network negotiate (typed terms)', () => {
     })
   })
 
-  it('says when the owner still has to approve', () => {
+  it('says when the owner still has to approve, and how to wait for it', () => {
     const text = formatTypedNegotiation(NEGOTIATION)
     expect(text).toContain('invoke, 25/day, 7200 s, price 0')
     expect(text).toContain('Waiting for the resource owner to approve in Knotport.')
+    const hint = text.split('\n').find((line) => line.startsWith('Wait for the answer: knotport '))
+    // The command it names is one that parses, for this negotiation and from this version on.
+    const { call } = run(hint!.slice('Wait for the answer: knotport '.length).split(' '), {
+      negotiation: NEGOTIATION,
+      outcome: 'changed'
+    })
+    expect(call).toHaveBeenCalledWith(
+      'network.negotiations.wait',
+      { resourceId: 'res-1', negotiationId: 'neg-1', afterVersion: 1 },
+      { timeoutMs: 605_000 }
+    )
+    expect(formatTypedNegotiation({ ...NEGOTIATION, state: 'declined' })).not.toContain('Wait for')
+  })
+
+  describe('wait', () => {
+    const WAIT = ['network', 'negotiate', 'wait', 'res-1', '--negotiation', 'neg-1']
+    const before = process.exitCode
+
+    afterEach(() => {
+      process.exitCode = before
+    })
+
+    it('gives the host its full time before it gives up itself', async () => {
+      const { call, log, done } = run(
+        [...WAIT, '--timeout-ms', '60000'],
+        { negotiation: { ...NEGOTIATION, state: 'grant_issued' }, outcome: 'settled' },
+        false
+      )
+      await done
+      expect(call).toHaveBeenCalledWith(
+        'network.negotiations.wait',
+        { resourceId: 'res-1', negotiationId: 'neg-1', timeoutMs: 60_000 },
+        { timeoutMs: 65_000 }
+      )
+      expect(String(log.mock.calls[0]?.[0])).toContain('grant_issued')
+      expect(process.exitCode).toBe(before)
+    })
+
+    it('fails when nothing changed in time, so that a chained command does not run', async () => {
+      const { log, done } = run(WAIT, { negotiation: NEGOTIATION, outcome: 'timeout' }, false)
+      await done
+      expect(String(log.mock.calls[0]?.[0])).toContain('Nothing changed in the time given.')
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('refuses a time the host would not wait', async () => {
+      const { call, done } = run([...WAIT, '--timeout-ms', '1800001'])
+      await expect(done).rejects.toThrow(/timeout-ms/)
+      expect(call).not.toHaveBeenCalled()
+    })
   })
 })
 

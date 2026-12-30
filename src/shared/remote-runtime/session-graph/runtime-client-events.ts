@@ -88,6 +88,8 @@ export type RuntimeClientEvent =
   | { type: 'peerMailReturned' }
   /** This host's MCP server list changed; clients showing it re-read. Old clients drop it. */
   | { type: 'mcpServersChanged' }
+  /** Knotport Network negotiations or grants of this host's account changed, or the account itself; clients showing them re-read. Old clients drop it. */
+  | { type: 'networkAccessChanged'; accountChanged: boolean }
   // Old clients drop the unknown type; the report RPC has the same run.
   | WorkspaceCleanupRunFinishedEvent
   | {

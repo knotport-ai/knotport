@@ -7,6 +7,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { emitPeerMailReturnedWindowEvent } from '@/lib/peer-mail-returned-window-event'
 import { emitMcpServersChangedWindowEvent } from '@/lib/mcp-servers-changed-window-event'
+import { emitNetworkAccessChangedWindowEvent } from '@/lib/network-access-changed-window-event'
 import { installBotHostListing } from '@/lib/bot-host-listing'
 import { installSharedBotHostCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { installSharedBotHomeCatalog } from '@/runtime/hosts/shared-bot-hosts/shared-bot-home-catalog'
@@ -121,6 +122,12 @@ export function installAppLifetimeIpcEvents(): () => void {
   )
   if (stopMcpServerChanges) {
     unsubs.push(stopMcpServerChanges)
+  }
+  const stopNetworkAccessChanges = window.api.runtime.onNetworkAccessChanged?.((accountChanged) =>
+    emitNetworkAccessChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, accountChanged)
+  )
+  if (stopNetworkAccessChanges) {
+    unsubs.push(stopNetworkAccessChanges)
   }
   unsubs.push(
     window.api.workspaceCleanup.onRunFinished((run) =>

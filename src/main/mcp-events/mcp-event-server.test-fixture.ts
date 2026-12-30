@@ -36,6 +36,8 @@ export class EventServer {
   offersEvents = true
   /** Only knows revisions from before discovery. */
   legacy = false
+  /** What else is served on this address, by path; these requests are recorded under theirs. */
+  readonly routes = new Map<string, (body: Record<string, unknown>) => Reply>()
   /** Answers a request in the server's place. */
   intercept: ((request: ReceivedRequest) => Reply | RpcFailure | null) | null = null
   nextPollMs = 10
@@ -145,14 +147,17 @@ export class EventServer {
     }
     const message = objectOf(chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString()) : {})
     const token = request.headers.authorization?.replace('Bearer ', '') ?? ''
+    const path = request.url ?? ''
+    const route = this.routes.get(path)
+    const named = typeof message.method === 'string' ? message.method : (request.method ?? '')
     const received: ReceivedRequest = {
-      method: typeof message.method === 'string' ? message.method : (request.method ?? ''),
+      method: route ? path : named,
       params: objectOf(message.params),
       account: this.tokens.get(token) ?? null,
       at: Date.now()
     }
     this.requests.push(received)
-    const intercepted = this.intercept?.(received) ?? null
+    const intercepted = route?.(message) ?? this.intercept?.(received) ?? null
     if (intercepted && 'status' in intercepted) {
       response.writeHead(intercepted.status, intercepted.headers)
       response.end(intercepted.body === undefined ? '' : JSON.stringify(intercepted.body))

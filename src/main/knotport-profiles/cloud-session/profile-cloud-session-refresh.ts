@@ -13,7 +13,8 @@ import {
   hasInFlightCloudSessionRefresh,
   readSessionForAccount,
   refreshStoredCloudSession,
-  StaleCloudSessionMutationError
+  StaleCloudSessionMutationError,
+  type CloudSessionNeed
 } from './profile-cloud-session-rotation'
 
 const CLOUD_SESSION_REFRESH_SKEW_MS = 60_000
@@ -117,7 +118,8 @@ function warnIfPossibleRefreshReplay(
 export async function readFreshKnotportCloudSession(
   config: KnotportCloudAuthConfig,
   active: ActiveKnotportProfileState,
-  userDataPath: string
+  userDataPath: string,
+  need?: CloudSessionNeed
 ): Promise<FreshCloudSessionResult> {
   const session = readSessionForAccount(active, userDataPath)
   if (!session) {
@@ -126,20 +128,21 @@ export async function readFreshKnotportCloudSession(
   if (!shouldRefreshCloudSession(session)) {
     return { status: 'found', session }
   }
-  return forceRefreshKnotportCloudSession(config, active, userDataPath, session)
+  return forceRefreshKnotportCloudSession(config, active, userDataPath, session, need)
 }
 
 export async function forceRefreshKnotportCloudSession(
   config: KnotportCloudAuthConfig,
   active: ActiveKnotportProfileState,
   userDataPath: string,
-  session: KnotportCloudSession
+  session: KnotportCloudSession,
+  need?: CloudSessionNeed
 ): Promise<FreshCloudSessionResult> {
   const id = active.profile.id
   const { generation } = takeCloudSessionTicket(id, userDataPath)
   const isCurrent = () => takeCloudSessionTicket(id, userDataPath).generation === generation
   try {
-    const refreshed = await refreshStoredCloudSession(config, active, userDataPath, session)
+    const refreshed = await refreshStoredCloudSession(config, active, userDataPath, session, need)
     return isCurrent() ? { status: 'found', session: refreshed } : { status: 'reconnect-required' }
   } catch (error) {
     if (
@@ -157,12 +160,13 @@ export async function runWithFreshKnotportCloudSession<T>(
   config: KnotportCloudAuthConfig,
   active: ActiveKnotportProfileState,
   userDataPath: string,
-  operation: (session: KnotportCloudSession) => Promise<T>
+  operation: (session: KnotportCloudSession) => Promise<T>,
+  need?: CloudSessionNeed
 ): Promise<CloudSessionOperationResult<T>> {
   const { id } = active.profile
   const { generation } = takeCloudSessionTicket(id, userDataPath)
   const isCurrent = () => takeCloudSessionTicket(id, userDataPath).generation === generation
-  const session = await readFreshKnotportCloudSession(config, active, userDataPath)
+  const session = await readFreshKnotportCloudSession(config, active, userDataPath, need)
   if (session.status !== 'found' || !isCurrent()) {
     return { status: 'reconnect-required' }
   }
@@ -185,7 +189,8 @@ export async function runWithFreshKnotportCloudSession<T>(
       config,
       active,
       userDataPath,
-      session.session
+      session.session,
+      need
     )
     if (!isCurrent()) {
       return { status: 'reconnect-required' }
@@ -217,7 +222,8 @@ export async function refreshAfterRejectedAccessToken(
   config: KnotportCloudAuthConfig,
   active: ActiveKnotportProfileState,
   userDataPath: string,
-  session: KnotportCloudSession
+  session: KnotportCloudSession,
+  need?: CloudSessionNeed
 ): Promise<FreshCloudSessionResult | { status: 'skipped' }> {
   const { id } = active.profile
   const { generation } = takeCloudSessionTicket(id, userDataPath)
@@ -234,5 +240,5 @@ export async function refreshAfterRejectedAccessToken(
   ) {
     return { status: 'skipped' }
   }
-  return await forceRefreshKnotportCloudSession(config, active, userDataPath, session)
+  return await forceRefreshKnotportCloudSession(config, active, userDataPath, session, need)
 }

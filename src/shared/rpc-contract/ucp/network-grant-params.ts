@@ -9,6 +9,7 @@ import {
   GRANT_ACCESS_MODES,
   GRANT_ROLES
 } from '../../network/network-grant-wire'
+import { NEGOTIATION_WAIT_MAX_MS } from '../../network/negotiation-wait'
 import { TERMS_LIMITS, TIGHTEN_PRESETS } from '../../network/network-terms'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
@@ -58,6 +59,15 @@ export const NetworkNegotiationCreateParams = lazyZodSchema(() =>
 )
 
 export const NetworkNegotiationRefParams = lazyZodSchema(() => z.object(NegotiationRef()))
+
+export const NetworkNegotiationWaitParams = lazyZodSchema(() =>
+  z.object({
+    ...NegotiationRef(),
+    /** The version the caller has; a newer one ends the wait at once. */
+    afterVersion: Version().optional(),
+    timeoutMs: z.number().int().min(1).max(NEGOTIATION_WAIT_MAX_MS).optional()
+  })
+)
 
 export const NetworkNegotiationCounterParams = lazyZodSchema(() =>
   z.object({

@@ -1,5 +1,6 @@
 import type { KnotportCloudAuthConfig } from '../knotport-profiles/cloud-auth/profile-cloud-auth-config'
 import { runWithFreshKnotportCloudSession } from '../knotport-profiles/cloud-session/profile-cloud-session-refresh'
+import type { CloudSessionNeed } from '../knotport-profiles/cloud-session/profile-cloud-session-rotation'
 import type { WithSyncAuth } from './people-account-ops'
 import type { SyncAuth } from './people-sync-client'
 import { getKnotportProfileAuthStatusFromProfileAsync } from '../knotport-profiles/cloud-auth/profile-cloud-auth-status'
@@ -73,7 +74,11 @@ export function desktopPeopleAuth(
 ): { withAuth: WithSyncAuth; withdraw: () => WithSyncAuth } {
   const withdrawn = Symbol()
   const withSignIn =
-    (active: ActiveKnotportProfileState | null, generation: number): WithSyncAuth =>
+    (
+      active: ActiveKnotportProfileState | null,
+      generation: number,
+      need?: CloudSessionNeed
+    ): WithSyncAuth =>
     async <T>(call: (auth: SyncAuth) => Promise<T>) => {
       const config = serviceConfig()
       if (!config || !active || generation !== signIn.generation) {
@@ -86,7 +91,8 @@ export function desktopPeopleAuth(
         (session) =>
           generation === signIn.generation
             ? call({ baseUrl: config.apiBaseUrl, accessToken: session.accessToken })
-            : Promise.resolve(withdrawn)
+            : Promise.resolve(withdrawn),
+        need
       )
       return generation === signIn.generation &&
         result.status === 'ok' &&
@@ -98,7 +104,7 @@ export function desktopPeopleAuth(
     withAuth: (call) => withSignIn(signIn.active, signIn.generation)(call),
     withdraw: () => {
       const ending = signIn.withdraw()
-      return withSignIn(ending?.active ?? null, signIn.generation)
+      return withSignIn(ending?.active ?? null, signIn.generation, { partOf: 'sign-out' })
     }
   }
 }

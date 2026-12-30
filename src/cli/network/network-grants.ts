@@ -1,6 +1,11 @@
 // CLI handlers for typed zero-amount negotiation (`network negotiate open|terms|offer|lock|cancel`),
 // grants (`network grants`, `connect`, `revoke`) and governance (`network governance`). Approving
 // terms is the owner's decision in the Knotport window or on their phone, so it is not a command.
+import {
+  NEGOTIATION_WAIT_DEFAULT_MS,
+  NEGOTIATION_WAIT_MAX_MS,
+  type NegotiationWaitOutcome
+} from '../../shared/network/negotiation-wait'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -91,7 +96,10 @@ export function formatTypedNegotiation(negotiation: Negotiation): string {
     `Terms: ${String(terms.access_mode ?? '?')}, ${String(terms.quota_requests_per_day ?? 100)}/day, ${String(terms.duration_seconds ?? 86_400)} s, price 0 | sha256 ${negotiation.terms_sha256.slice(0, 12)}`
   ]
   if (negotiation.state === 'awaiting_signoff') {
-    lines.push('Waiting for the resource owner to approve in Knotport.')
+    lines.push(
+      'Waiting for the resource owner to approve in Knotport.',
+      `Wait for the answer: knotport network negotiate wait ${negotiation.resource_id} --negotiation ${negotiation.negotiation_id} --after-version ${negotiation.version}`
+    )
   }
   if (negotiation.grant_id) {
     lines.push(`Grant: ${negotiation.grant_id} (connect it with knotport network connect)`)
@@ -137,6 +145,35 @@ const handleTerms: CommandHandler = async (ctx) => {
     negotiationRef(ctx)
   )
   printResult(response, ctx.json, formatTypedNegotiation)
+}
+
+/** Past the host's own limit, so its answer comes before this call gives up. */
+const WAIT_GRACE_MS = 5_000
+
+const handleWait: CommandHandler = async (ctx) => {
+  const timeoutMs = parseIntFlag(ctx, 'timeout-ms', 1, NEGOTIATION_WAIT_MAX_MS)
+  const afterVersion = parseIntFlag(ctx, 'after-version', 0)
+  const response = await ctx.client.call<{
+    negotiation: Negotiation
+    outcome: NegotiationWaitOutcome
+  }>(
+    'network.negotiations.wait',
+    {
+      ...negotiationRef(ctx),
+      ...(afterVersion !== undefined ? { afterVersion } : {}),
+      ...(timeoutMs !== undefined ? { timeoutMs } : {})
+    },
+    { timeoutMs: (timeoutMs ?? NEGOTIATION_WAIT_DEFAULT_MS) + WAIT_GRACE_MS }
+  )
+  printResult(response, ctx.json, ({ negotiation, outcome }) =>
+    outcome === 'timeout'
+      ? `Nothing changed in the time given.\n${formatTypedNegotiation(negotiation)}`
+      : formatTypedNegotiation(negotiation)
+  )
+  if (response.result.outcome === 'timeout') {
+    // As other waits do, so that a command chained after this one does not run.
+    process.exitCode = 1
+  }
 }
 
 const handleOffer: CommandHandler = async (ctx) => {
@@ -274,6 +311,7 @@ const handleGovernance: CommandHandler = async (ctx) => {
 export const NETWORK_GRANT_HANDLERS: Record<string, CommandHandler> = {
   'network negotiate open': handleOpen,
   'network negotiate terms': handleTerms,
+  'network negotiate wait': handleWait,
   'network negotiate offer': handleOffer,
   'network negotiate lock': decision('network.negotiations.accept'),
   'network negotiate cancel': decision('network.negotiations.withdraw'),

@@ -1,4 +1,6 @@
 import type { KnotportCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
+import { isActiveManagedAuthBlocked } from '../cloud-auth/active-team-capabilities'
+import { isKnotportCloudSignOutUnderWay } from '../cloud-auth/profile-cloud-sign-out-progress'
 import type { ActiveKnotportProfileState } from '../profile-index-store'
 import { knotportCloudSessionKey, type KnotportCloudSession } from './profile-cloud-session-store'
 import { sessionBelongsToProfile } from './profile-cloud-session-identity'
@@ -23,7 +25,27 @@ import {
   type CloudSessionTicket
 } from './profile-cloud-session-owner'
 
-const inflightCloudSessionRefreshes = new Map<string, Promise<KnotportCloudSession>>()
+/** What a caller needs the session for: a failed refresh is tried again only while somebody does. */
+export type CloudSessionNeed = {
+  /** False once the caller has stopped waiting for it. */
+  isWanted?: () => boolean
+  /** Nobody needs it once a sign-out has begun or a policy blocks this host, except the request that is
+   *  part of that: the sign-out's own clean-up, or the one that can lift the policy. */
+  partOf?: 'sign-out' | 'policy-refresh'
+}
+
+function isStillNeeded({ isWanted, partOf }: CloudSessionNeed): boolean {
+  return (
+    isWanted?.() !== false &&
+    (partOf === 'sign-out' || !isKnotportCloudSignOutUnderWay()) &&
+    (partOf === 'policy-refresh' || !isActiveManagedAuthBlocked())
+  )
+}
+
+/** One refresh for everyone who needs the session at the time. */
+type SharedRefresh = { task: Promise<KnotportCloudSession>; needs: CloudSessionNeed[] }
+
+const inflightCloudSessionRefreshes = new Map<string, SharedRefresh>()
 
 export class StaleCloudSessionMutationError extends Error {
   constructor() {
@@ -52,7 +74,8 @@ async function attemptCloudSessionRefresh(
   active: ActiveKnotportProfileState,
   userDataPath: string,
   session: KnotportCloudSession,
-  ticket: CloudSessionTicket
+  ticket: CloudSessionTicket,
+  isNeeded: () => boolean
 ): Promise<CloudSessionRefreshAttempt> {
   // The per-install id the connector token is minted for, as this process last read it (share-list
   // reads and sign-in load it first); without one there is no wake token.
@@ -86,6 +109,9 @@ async function attemptCloudSessionRefresh(
       if (current.refreshToken !== session.refreshToken) {
         return { status: 'rotated-elsewhere', session: current }
       }
+      if (!isNeeded()) {
+        throw error
+      }
     }
   }
 }
@@ -94,7 +120,8 @@ export async function refreshStoredCloudSession(
   config: KnotportCloudAuthConfig,
   active: ActiveKnotportProfileState,
   userDataPath: string,
-  session: KnotportCloudSession
+  session: KnotportCloudSession,
+  need: CloudSessionNeed = {}
 ): Promise<KnotportCloudSession> {
   // Single-flight rotating tokens: a duplicate POST can revoke the whole family.
   const key = knotportCloudSessionKey(active.profile.id, userDataPath)
@@ -109,7 +136,17 @@ export async function refreshStoredCloudSession(
   }
   const inflight = inflightCloudSessionRefreshes.get(inflightKey)
   if (inflight) {
-    return inflight
+    inflight.needs.push(need)
+    return inflight.task
+  }
+  const needs = [need]
+  const isNeeded = (): boolean => {
+    const needed = needs.some(isStillNeeded)
+    if (!needed) {
+      // Whoever asks from now on gets a refresh of their own.
+      inflightCloudSessionRefreshes.delete(inflightKey)
+    }
+    return needed
   }
   const task = (async () => {
     if (!active.profile.cloud) {
@@ -125,7 +162,8 @@ export async function refreshStoredCloudSession(
       active,
       userDataPath,
       session,
-      ticket
+      ticket,
+      isNeeded
     )
     if (attempt.status === 'rotated-elsewhere') {
       return attempt.session
@@ -149,11 +187,13 @@ export async function refreshStoredCloudSession(
     }
     return saved
   })()
-  inflightCloudSessionRefreshes.set(inflightKey, task)
+  inflightCloudSessionRefreshes.set(inflightKey, { task, needs })
   try {
     return await task
   } finally {
-    inflightCloudSessionRefreshes.delete(inflightKey)
+    if (inflightCloudSessionRefreshes.get(inflightKey)?.task === task) {
+      inflightCloudSessionRefreshes.delete(inflightKey)
+    }
   }
 }
 
