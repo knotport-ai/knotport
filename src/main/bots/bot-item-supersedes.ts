@@ -5,7 +5,7 @@ import { isOpenBotItemStatus } from '../../shared/bots/bot-items'
 import type { BotItemRef } from '../../shared/bots/bot-item-supersedes'
 import { BotItemError } from './bot-item-error'
 import type { BotItemBotActor } from './bot-items-input'
-import { BotItemsReads } from './bot-items-reads'
+import { BotItemOpenWork } from './bot-item-open-work'
 import type { BotItemRecord } from './bot-items-schema'
 
 /** An item a write closed as replaced, and the event that closed it. */
@@ -44,7 +44,7 @@ export function assertBotItemsSupersedable(
   }
 }
 
-export class BotItemSupersedes extends BotItemsReads {
+export class BotItemSupersedes extends BotItemOpenWork {
   /** The items `uids` name, once each, ready to be replaced by `replacement`. */
   protected supersedable(
     uids: readonly string[] | undefined,

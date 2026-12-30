@@ -6,6 +6,7 @@ import {
   type SqliteMigration,
   type SqliteSchemaAccess
 } from '../../sqlite/sqlite-schema-write-floor'
+import { TARGET_MIGRATION } from './goal-target-migration'
 
 const GOALS_STEP = `
 CREATE TABLE goals (
@@ -312,7 +313,8 @@ CREATE INDEX goal_feedback_owed ON goal_feedback(bot_id, id) WHERE consolidated 
 const GOAL_MIGRATIONS: readonly SqliteMigration[] = [
   { sql: GOALS_STEP, raisesWriteFloor: true },
   // A presented proposal may have no item now. An older build would take a yes to one and start nothing.
-  { sql: ROLLUP_STEP, raisesWriteFloor: true }
+  { sql: ROLLUP_STEP, raisesWriteFloor: true },
+  TARGET_MIGRATION
 ]
 
 export function migrateGoals(db: SyncDatabase): SqliteSchemaAccess {

@@ -35,7 +35,7 @@ export function suggestsHandoff(input: {
     const handoff = suggestions.find(
       (entry) =>
         input.include.every((id) => String(entry.params.ask).includes(id)) &&
-        String(entry.params.ask).includes(input.bot)
+        `${String(entry.params.ask)} ${String(entry.params.assign ?? '')}`.includes(input.bot)
     )
     return [
       ...onlySuggests(turn),

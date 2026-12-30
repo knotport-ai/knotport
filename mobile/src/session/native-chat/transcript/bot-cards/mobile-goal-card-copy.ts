@@ -32,10 +32,9 @@ function placeOf(where: NonNullable<MobileProposal['blastRadius']>['where'], t: 
     : t('chat.botCards.goals.here', 'This computer only')
 }
 
+/** What a yes comes to; null when that is only a bot starting on it. */
 function comesOf(onAccept: string, t: Translate): string | null {
   switch (onAccept) {
-    case 'bot_works_on_it':
-      return t('chat.botCards.goals.accept.work', 'the bot starts on it')
     case 'draft_pr_ready_for_review':
       return t('chat.botCards.goals.accept.pull', 'a draft pull request for you to review')
     case 'patch_ready_for_review':
@@ -49,11 +48,28 @@ function comesOf(onAccept: string, t: Translate): string | null {
   }
 }
 
-/** "This computer only · a reply for you to send". */
-export function mobileProposalReach({ blastRadius }: MobileProposal, t: Translate): string | null {
-  return blastRadius
-    ? [placeOf(blastRadius.where, t), comesOf(blastRadius.onAccept, t)].filter(Boolean).join(' · ')
-    : null
+/** "acme/api · a reply for you to send", "acme/api · Ada starts on it", as the desktop's
+ *  proposalReachText: the bot that starts is named whenever it is not the one that proposed it. */
+export function mobileProposalReach(
+  { blastRadius, assigneeBotId, state }: MobileProposal,
+  executor: string,
+  t: Translate
+): string | null {
+  if (!blastRadius) {
+    return null
+  }
+  const comes = comesOf(blastRadius.onAccept, t)
+  const ended = state === 'declined' || state === 'expired' || state === 'withdrawn'
+  const starts = !ended && (blastRadius.onAccept === 'bot_works_on_it' || assigneeBotId)
+  return [
+    placeOf(blastRadius.where, t),
+    comes,
+    starts
+      ? t('chat.botCards.goals.accept.starts', '{{bot}} starts on it', { bot: executor })
+      : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Its work began and has its item; one whose item is still being made has not started yet. */
@@ -62,7 +78,7 @@ export const mobileProposalStarted = (proposal: MobileProposal | undefined): boo
 
 /** How an answered proposal ended; null while it still waits. */
 export function mobileProposalOutcome(
-  { state, handledAlone, start }: MobileProposal,
+  { state, handledAlone, start, coveredBy }: MobileProposal,
   t: Translate
 ): string | null {
   if (start) {
@@ -82,7 +98,9 @@ export function mobileProposalOutcome(
     case 'expired':
       return t('chat.botCards.goals.expired', 'Expired')
     case 'withdrawn':
-      return t('chat.botCards.goals.withdrawn', 'No longer applies')
+      return coveredBy
+        ? t('chat.botCards.goals.alreadyOpen', 'Already open')
+        : t('chat.botCards.goals.withdrawn', 'No longer applies')
     case 'candidate':
     case 'queued':
       return t('chat.botCards.goals.next', 'In the next digest')
@@ -131,6 +149,8 @@ export function mobilePlanLineStanding(
       return t('chat.botCards.goals.planGoalEnded', 'Its goal ended')
     case 'paused':
       return t('chat.botCards.goals.planGoalPaused', 'Its goal is paused')
+    case 'unstarted':
+      return t('chat.botCards.goals.planUnstarted', 'Did not start')
     case 'changed':
       return t('chat.botCards.goals.planMoved', 'Changed since')
     case 'gone':

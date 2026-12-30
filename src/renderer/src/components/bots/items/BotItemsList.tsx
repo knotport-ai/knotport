@@ -141,23 +141,26 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
     to: BotItemStatus,
     reason?: string
   ): Promise<boolean> => {
-    try {
-      await Promise.all(
-        botItemsByBot(items, botOf).map(([ref, mine]) =>
-          setBotItemsStatus(
-            ref,
-            mine.map((item) => item.uid),
-            to,
-            reason
-          )
+    const moved = await Promise.allSettled(
+      botItemsByBot(items, botOf).map(([ref, mine]) =>
+        setBotItemsStatus(
+          ref,
+          mine.map((item) => item.uid),
+          to,
+          reason
         )
       )
-      setSelected(new Set())
-      return true
-    } catch (error) {
-      toast.error(botErrorMessage(error))
+    )
+    // Each bot's host may refuse for its own reason, and a yes said again counts as an answer to it.
+    const refused = new Set(
+      moved.flatMap((each) => (each.status === 'rejected' ? [botErrorMessage(each.reason)] : []))
+    )
+    refused.forEach((why) => toast.error(why))
+    if (refused.size > 0) {
       return false
     }
+    setSelected(new Set())
+    return true
   }
 
   const dismiss = async (items: readonly BotItem[]): Promise<boolean> => {

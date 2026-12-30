@@ -6,10 +6,12 @@ import {
   GOAL_LIMITS,
   GOAL_PROPOSAL_RESPONSES,
   GOAL_URGENCIES,
+  GOAL_WORK_KINDS,
   GoalDraftSchema,
   GoalPatchSchema
 } from '../bots/bot-goals'
 import { GOAL_CARD_ROWS } from '../bots/bot-goal-rollup-cards'
+import { ConfirmBeside } from './bot-item-identifiers'
 import { OptionalString, requiredString } from './rpc-param-primitives'
 
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
@@ -157,6 +159,10 @@ export const BotProposalDraft = lazyZodSchema(() =>
     actionKind: z.enum(GOAL_ACTION_KINDS),
     /** The repository or place its work goes to; the host checks it against the goal. */
     target: OptionalString,
+    /** The bot that would start on it, for the Superagent, which alone hands work to others. */
+    assign: OptionalString,
+    /** What kind of work it is, so a review and a fix of one thing are told apart. */
+    workKind: z.enum(GOAL_WORK_KINDS).optional(),
     urgency: z.enum(GOAL_URGENCIES).default('digest'),
     evidence: z.array(id('Missing finding id')).min(1).max(GOAL_LIMITS.evidence)
   })
@@ -187,7 +193,8 @@ export const BotProposalRespond = lazyZodSchema(() =>
     /** With auto_draft_next: the owner confirmed that this goal may prepare drafts from now on. */
     allowDrafts: z.boolean().optional(),
     covers: covers(),
-    rollupId: answeredIn()
+    rollupId: answeredIn(),
+    confirmBeside: ConfirmBeside
   })
 )
 
@@ -217,7 +224,8 @@ export const BotProposalPlanConfirm = lazyZodSchema(() =>
   z
     .object({
       botId: requiredString('Missing bot id'),
-      planId: requiredString('Missing plan id')
+      planId: requiredString('Missing plan id'),
+      confirmBeside: ConfirmBeside
     })
     .strict()
 )

@@ -2,13 +2,14 @@
 // from its owner's chats. What it watches is the owner's, so a chat with other people sees none of it.
 import type { Bot } from '../../../../shared/bot-types'
 import { goalBriefingSessionPrefix } from '../../../../shared/bots/bot-internal-session'
+import { superagentMay } from '../../../../shared/bots/chief-of-staff-policy'
 import { botItemPeopleOfChat } from '../../../bots/bot-item-access'
 import { isPeopleBotSession } from '../../../bots/bot-group-runtime'
-import { botOfCaller } from '../../../bots/bot-of-caller'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import { InvalidArgumentError, type RpcContext } from '../core'
 import { ownerOrOwnPhoneOnly } from './bots-caller-gates'
 import { itemsAccess } from './bots-items-caller'
+import { botOfVerifiedCaller, verifiedCaller } from './bots-verified-caller'
 
 const OWNERS_CHATS_ONLY = 'Goals are your owner’s. Use them from a chat with your owner only.'
 const BOT_CHAT_ONLY = "Run this from the bot's chat."
@@ -33,18 +34,27 @@ function refusePeopleChats(context: RpcContext, sessionId: string | undefined): 
   }
 }
 
-/** The bot a chat or run on this host belongs to; a paired client's claim names none. */
+/** The bot a chat or run on this host belongs to; a paired client's claim names none. An agent whose
+ *  token signs for a bot is held to that bot, so one with no chat of its own is refused. */
 export function goalCaller(
   callerSessionId: string | undefined,
   context: RpcContext
 ): GoalCaller | null {
-  const { runtime, pairedDeviceId } = context
-  const sessionId = pairedDeviceId === undefined ? callerSessionId : undefined
+  const caller = verifiedCaller(context, callerSessionId)
+  const { sessionId, principal, trusted } = caller
+  if (!trusted) {
+    throw new InvalidArgumentError(OWNERS_CHATS_ONLY)
+  }
   refusePeopleChats(context, sessionId)
-  const bot = botOfCaller(runtime, sessionId, pairedDeviceId)
-  return bot && sessionId
-    ? { bot, sessionId, run: runtime.lookAround.botOfLook(sessionId) !== null }
-    : null
+  const bot = botOfVerifiedCaller(context, caller)
+  if (bot && sessionId) {
+    const run = context.runtime.lookAround.botOfLook(sessionId) !== null
+    return { bot, sessionId, run }
+  }
+  if (principal && principal.principalKind !== 'worker') {
+    throw new InvalidArgumentError(BOT_CHAT_ONLY)
+  }
+  return null
 }
 
 /** A bot writing for itself. `chatOnly`: its read-only runs may not. */
@@ -90,6 +100,12 @@ export function goalReader(
     throw new InvalidArgumentError('Name the bot with --bot, or run this from the bot’s chat.')
   }
   return goalBot(context, params.botId)
+}
+
+/** Whether this caller may read which other bot has something in hand: its owner, and the Superagent. */
+export function readsOthersWork(callerSessionId: string | undefined, context: RpcContext): boolean {
+  const caller = goalCaller(callerSessionId, context)
+  return caller ? superagentMay(caller.bot, 'bots') : !isAgentRpcCaller(context.caller)
 }
 
 /** An answer or change only the owner makes, in Knotport or on their own phone. */

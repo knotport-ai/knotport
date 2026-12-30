@@ -16,7 +16,7 @@ import {
 import { assertBotItemText, botItemWaitText, type BotItemOwnerActor } from './bot-items-input'
 import { eventRecordOf } from './bot-items-rows'
 import type { BotItemMail } from './bot-items-schema'
-import { BotItemUntouched } from './bot-item-untouched'
+import { BotItemStarts } from './bot-item-starts'
 import { botItemClosesItself } from './bot-item-acceptance'
 
 const OWED_MAIL_PAGE = 50
@@ -39,7 +39,7 @@ export type BotItemOwnerSnoozeInput = {
   until: number | null
 }
 
-export class BotItemsOwner extends BotItemUntouched {
+export class BotItemsOwner extends BotItemStarts {
   /** One status for every item named, each its own event, in one transaction. */
   ownerStatus(
     input: BotItemOwnerStatusInput,

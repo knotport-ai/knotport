@@ -33,7 +33,6 @@ import { botAgentLabel } from './mobile-bot-sheet-copy'
 import type { BotChatTreeActions } from './MobileBotChatTree'
 import { useBotAccessRequests } from './use-bot-access-requests'
 import { upNextWithoutAsked } from './bot-up-next-without-asked'
-import { useBotUpNext } from './use-bot-up-next'
 import type { RouteBot } from './use-route-bot'
 import { usePhoneBotChatTree } from './use-phone-bot-chat-tree'
 import { useBotItemsSeenAtOpen } from './items/use-bot-items-seen-at-open'
@@ -50,6 +49,7 @@ import { useWriteApprovalPage } from './items/MobileWriteApprovalDecision'
 import { usePhoneWriteApprovals } from './items/use-phone-write-approvals'
 import { useBotAccessDecisionPage } from './MobileBotAccessDecision'
 import { useBotPanelAutomations } from './use-bot-panel-automations'
+import { useBotPanelUpNext } from './use-bot-panel-up-next'
 import { useMobileBotChatDelete } from './MobileBotChatDelete'
 
 type PanelPage = 'settings' | 'access' | 'write' | `item:${string}` | `automation:${string}`
@@ -88,7 +88,9 @@ export function MobileBotPanel(props: {
   onAskInChat: ((draft: string) => void) | null
   /** Opens an automation's runs on the Automations page. */
   onViewRuns: ((automationId: string) => void) | null
-  onStartSuggestion: ((ask: string) => void) | null
+  onStartSuggestion: ((ask: string, botId?: string) => void) | null
+  /** Opens an item of another bot on this computer; false when that bot is not listed. */
+  onOpenBotItem: (botId: string, itemUid: string) => boolean
   treeActions: BotChatTreeActions
   /** Opens an item's chat, or another chat of its agent by id; the panel closes first. */
   onOpenItemChat: (item: BotItem, chatId?: string) => void
@@ -180,16 +182,7 @@ export function MobileBotPanel(props: {
 
   const seenAtOpen = useBotItemsSeenAtOpen(props.shown, items.read, props.client, bot.id)
 
-  const upNext = useBotUpNext({
-    client: props.client,
-    botId: bot.id,
-    upNext: props.routeBot.activity?.upNext,
-    showing: props.shown,
-    showToast,
-    onStart: props.onStartSuggestion,
-    refresh: props.routeBot.refresh,
-    online: props.online
-  })
+  const upNext = useBotPanelUpNext(props, pager, showToast)
   const moves = useBotItemMoves({ client: props.client, hostName: props.hostName, showToast })
   // A write the host took ends the selection it came from.
   const clearOnWrite = (ok: boolean): boolean => {
@@ -220,7 +213,7 @@ export function MobileBotPanel(props: {
     <>
       {automations.tab}
       {suggestions ? (
-        <MobileBotUpNext botName={bot.name} upNext={suggestions} actions={upNext} />
+        <MobileBotUpNext bot={bot} hostKey={props.hostKey} upNext={suggestions} actions={upNext} />
       ) : null}
     </>
   )

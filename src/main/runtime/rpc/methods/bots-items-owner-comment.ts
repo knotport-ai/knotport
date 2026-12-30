@@ -16,6 +16,7 @@ import {
 import { defineMethod, type RpcContext } from '../core'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
+import { saysYes, yesOnItem, type YesOutcome } from './bots-items-proposal-yes'
 import { resolveItem } from './bots-items-write-support'
 import { peopleItemsAccess } from './bots-items-people'
 
@@ -32,14 +33,19 @@ export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
     const store = people?.store ?? botItems.store()
     const item = await resolveItem(store, params.item)
     assertItemsOfBot(params.botId, [item])
-    const eventId = await postOwnerComment(
+    const { eventId, why } = await postOwnerComment(
       store,
       item,
       params,
       context,
       actor,
-      people?.assertCurrent
+      people ? people.assertCurrent : null
     )
+    if (why) {
+      // Their words stay on the item, which still asks; nothing was started and no bot is told.
+      botItems.changed([item])
+      throw why
+    }
     if (people) {
       people.changed([item])
       people.assertCurrent()
@@ -72,8 +78,9 @@ async function postOwnerComment(
   params: z.output<typeof BotItemsOwnerComment>,
   context: RpcContext,
   actor: BotItemOwnerActor,
-  assertCurrent?: () => void
-): Promise<number | null> {
+  /** Set for an item of other people's, which no goal asks on. */
+  assertCurrent: (() => void) | null
+): Promise<YesOutcome> {
   const { runtime, caller, gatewayCommand } = context
   const hasAttachments =
     params.images?.length || params.text.includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)
@@ -82,7 +89,7 @@ async function postOwnerComment(
   // A reply may have committed before the response was lost. Its uploads need not still exist.
   const replay = hasAttachments ? await posted() : null
   if (replay !== null) {
-    return replay
+    return { eventId: replay }
   }
   if (hasAttachments) {
     await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
@@ -110,25 +117,45 @@ async function postOwnerComment(
     return prior
   })
   if (typeof attached === 'number') {
-    return attached
+    return { eventId: attached }
   }
   assertCurrent?.()
   gatewayCommand?.beforeEffect()
-  const outcome = await store.ownerComment(
-    item.uid,
-    attached.text,
-    actor,
-    attached.images,
-    undefined,
-    requestId,
-    params.questionId === undefined ? undefined : (parseBotItemEventId(params.questionId) ?? -1),
-    params.plain === true,
-    params.skills,
-    params.skipped,
-    params.questionLine
-  )
+  const { text, images } = attached
+  const questionEventId =
+    params.questionId === undefined ? undefined : (parseBotItemEventId(params.questionId) ?? -1)
+  const { skills, skipped, questionLine } = params
+  const yes =
+    assertCurrent === null && params.plain !== true && saysYes(text)
+      ? await yesOnItem(runtime, item.uid, {
+          text,
+          by: actor,
+          images,
+          requestId,
+          questionEventId,
+          questionLine,
+          skills,
+          skipped,
+          confirmBeside: params.confirmBeside
+        })
+      : null
+  const outcome =
+    yes ??
+    (await store.ownerComment(
+      item.uid,
+      text,
+      actor,
+      images,
+      undefined,
+      requestId,
+      questionEventId,
+      params.plain === true,
+      skills,
+      skipped,
+      questionLine
+    ))
   if (attached.claimed && outcome.eventId !== null) {
     rememberAdmittedCommentClaim(store, outcome.eventId, attached.claimed)
   }
-  return outcome.eventId
+  return outcome
 }

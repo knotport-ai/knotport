@@ -7,6 +7,8 @@ import type { GitHubConditionalRead } from '../../github/api/github-rest-revalid
 import type { LookUsageLimit } from '../bot-background-run-history'
 import type { BotTurnEnd } from '../bot-run-turn-watch'
 
+export { checkFailed, pullOpened } from './goal-journey-github.test-fixture'
+
 /** One background run as its agent got it. */
 export type JourneyRun = {
   botId: string
@@ -31,6 +33,8 @@ const { edges } = vi.hoisted(() => ({
     /** Reads of a source, and how many of them found nothing changed. */
     reads: { all: 0, unchanged: 0 },
     githubWrites: new Array<string[]>(),
+    /** What GitHub says of one run, job or issue, by what is asked; it knows of no other. */
+    githubAnswers: new Map<string, unknown>(),
     power: { source: 'ac', thermal: 'nominal', awake: true },
     runs: new Array<unknown>(),
     ends: new Map<string, unknown>(),
@@ -38,7 +42,11 @@ const { edges } = vi.hoisted(() => ({
     reply: (_run: unknown): unknown => '',
     /** Cards Knotport wrote in chats, and whether a chat takes one now. */
     cards: new Array<{ sessionId: string | undefined; body: Record<string, unknown> }>(),
-    chatsTake: true
+    chatsTake: true,
+    /** The Home Chat of a bot that has another than its first, or none. */
+    homes: new Map<string, string | null>(),
+    /** What happens while a bot's Home Chat is made ready. */
+    homeOpened: async (): Promise<void> => {}
   }
 }))
 
@@ -50,12 +58,15 @@ export function resetJourneyEdges(): void {
   edges.slack.clear()
   edges.reads = { all: 0, unchanged: 0 }
   edges.githubWrites.length = 0
+  edges.githubAnswers.clear()
   edges.power = { source: 'ac', thermal: 'nominal', awake: true }
   edges.runs.length = 0
   edges.ends.clear()
   edges.limits.clear()
   edges.cards.length = 0
   edges.chatsTake = true
+  edges.homes.clear()
+  edges.homeOpened = async () => {}
   edges.reply = () => 'NO_REPLY'
 }
 
@@ -113,10 +124,23 @@ vi.mock('../../connector-cloud/connector-actions', async (original) => ({
 vi.mock('../../git/command-runner/hosted-cli/gh-exec-file', async (original) => ({
   ...(await original<object>()),
   ghExecFileAsync: async (args: string[]) => {
-    edges.githubWrites.push(args)
-    return { stdout: '', stderr: '' }
+    const asked = githubRead(args)
+    if (asked !== null && !edges.githubAnswers.has(asked)) {
+      throw new Error(`HTTP 404: ${asked}`)
+    }
+    edges.githubWrites.push(...(asked === null ? [args] : []))
+    const stdout = asked === null ? '' : JSON.stringify(edges.githubAnswers.get(asked))
+    return { stdout, stderr: '' }
   }
 }))
+
+/** What a `gh` call only reads: "acme/api/runs/7", or the REST path without its query. */
+function githubRead(args: readonly string[]): string | null {
+  if (args[0] === 'run' && args[1] === 'view') {
+    return `${args[args.indexOf('--repo') + 1]}/runs/${args[2]}`
+  }
+  return args[0] === 'api' && args.length === 2 ? args[1]!.replace(/^repos\/|\?.*$/g, '') : null
+}
 
 vi.mock('../../native-backend/resource-telemetry', async (original) => ({
   ...(await original<object>()),
@@ -250,8 +274,20 @@ vi.mock('../bot-chat-status-line', async (original) => ({
   }
 }))
 
+// Each bot has one chat, its Home Chat, which takes its mail.
+const homeOf = async (_runtime: unknown, bot: Bot) => edges.homes.get(bot.id) ?? `home-${bot.id}`
 vi.mock('../bot-mail-chat', () => ({
-  botHomeMailSession: async (_runtime: unknown, bot: Bot) => `home-${bot.id}`
+  botHomeMailSession: async (runtime: unknown, bot: Bot) => {
+    const home = await homeOf(runtime, bot)
+    await edges.homeOpened()
+    return home
+  },
+  botMailSession: homeOf,
+  botCheckBackMailSession: homeOf,
+  openBotMailSession: homeOf,
+  botMailSessionStillCurrent: () => true,
+  botHomeMailSessionNow: (_runtime: unknown, bot: Bot) =>
+    edges.homes.has(bot.id) ? edges.homes.get(bot.id) : `home-${bot.id}`
 }))
 vi.mock('../bot-group-runtime', async (original) => ({
   ...(await original<object>()),
@@ -262,39 +298,6 @@ vi.mock('../bot-session-tabs', async (original) => ({
   botOfSession: (bots: { list: () => Bot[] }, sessionId: string) =>
     bots.list().find((bot) => sessionId === `home-${bot.id}`) ?? null
 }))
-
-// Rows as GitHub's REST API answers them.
-
-const iso = (at: number): string => new Date(at).toISOString()
-
-function addRow(place: string, row: Record<string, unknown>): void {
-  edges.github.set(place, [...(edges.github.get(place) ?? []), row])
-}
-
-export function pullOpened(repo: string, number: number, title: string, at = Date.now()): void {
-  addRow(`${repo}/pulls`, {
-    number,
-    title,
-    html_url: `https://github.com/${repo}/pull/${number}`,
-    state: 'open',
-    created_at: iso(at),
-    updated_at: iso(at),
-    user: { login: 'dev' }
-  })
-}
-
-let checks = 0
-export function checkFailed(repo: string, name: string, sha: string, at = Date.now()): void {
-  checks += 1
-  addRow(`${repo}/checks`, {
-    id: checks,
-    name,
-    html_url: `https://github.com/${repo}/actions/runs/${checks}`,
-    head_sha: sha,
-    conclusion: 'failure',
-    completed_at: iso(at)
-  })
-}
 
 /** What one triage prompt lists, by the short names its answer cites. */
 export function promptFindings(text: string): { finding: string; goals: string[]; text: string }[] {

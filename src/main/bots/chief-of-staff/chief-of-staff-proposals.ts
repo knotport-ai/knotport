@@ -7,7 +7,8 @@ import {
   goalPlanBody,
   goalPlanText,
   type GoalPlanAction,
-  type GoalPlanCard
+  type GoalPlanCard,
+  type GoalRollupRef
 } from '../../../shared/bots/bot-goal-rollup-cards'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
 import { BOT_ITEM_SNOOZE_MAX_MS, botItemSnoozePresets } from '../../../shared/bots/bot-item-snooze'
@@ -69,6 +70,9 @@ export async function listCosProposals(
     id: proposal.id,
     botId: proposal.botId,
     botName: names.get(proposal.botId) ?? proposal.botId,
+    ...(proposal.assigneeBotId
+      ? { assignee: names.get(proposal.assigneeBotId) ?? proposal.assigneeBotId }
+      : {}),
     title: boundedRedactedPreview(proposal.title, GOAL_LIMITS.title) ?? '',
     why: boundedRedactedPreview(proposal.why, GOAL_LIMITS.why) ?? '',
     where: briefedPlace(proposal),
@@ -132,11 +136,12 @@ export async function planCosProposals(
     throw new ChiefOfStaffValidationError(drawn.refusal)
   }
   const names = namesOf(runtime)
-  const refOf = ({ id, botId, title }: StoredGoalProposal) => ({
+  const refOf = ({ id, botId, title, assigneeBotId: to }: StoredGoalProposal): GoalRollupRef => ({
     botId,
     botName: names.get(botId) ?? botId,
     id,
-    title
+    title,
+    ...(to ? { assignee: { botId: to, botName: names.get(to) ?? to } } : {})
   })
   const card: GoalPlanCard = {
     botId: superagent.id,

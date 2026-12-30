@@ -1,6 +1,6 @@
 // A goal that ends takes what it proposed with it, wherever that waited: nothing asks its owner for
 // something they already ended, whichever way the proposals travel afterwards.
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { on, openJourney, type Journey } from './goal-journey.test-fixture'
 import {
   bot,
@@ -68,7 +68,72 @@ it('closes the item that asked for it, in a bot’s own chat', async () => {
   expect(journey.needsYou('docs')).toBe(0)
 })
 
-it('is not in the next briefing, nor back on the item one was taking it from', async () => {
+describe('an item its owner acted on', () => {
+  const asks = async (...ids: string[]) => {
+    journey = openJourney(ids.map((id) => bot(id)))
+    proposesIn(journey, ids[0]!, 'Update the setup guide')
+    await journey.at(on(1, 8, 1))
+    return itemsIn(journey, ids[0]!)[0]!
+  }
+  const owner = { kind: 'owner' } as const
+  const said = (uid: string) =>
+    journey.items
+      .events(uid, 0, 100)
+      .filter(({ kind, actor }) => kind === 'commented' && actor.kind === 'knotport')
+      .map(({ data }) => data.text)
+  const STAYS = 'The goal this came from has ended. You acted on this item, so it stays open.'
+
+  it.each([
+    [
+      'wrote on',
+      (uid: string) =>
+        journey.call('bots.items.owner.comment', { item: uid, text: 'Which guide?' }),
+      { status: 'working' },
+      []
+    ],
+    [
+      'left a note on',
+      (uid: string) =>
+        journey.items.ownerComment(uid, 'Ask me later', owner, [], undefined, 'r', undefined, true),
+      { status: 'needs_you' },
+      [STAYS]
+    ],
+    [
+      'put off',
+      (uid: string) =>
+        journey.items.ownerSnooze(
+          {
+            items: [{ uid, othersLastEventId: journey.items.events(uid, 0, 100).at(-1)!.id }],
+            until: on(5, 9)
+          },
+          owner,
+          on(1, 9)
+        ),
+      { status: 'needs_you' },
+      [STAYS]
+    ]
+  ])('stays when they end its goal: one they %s', async (_what, acts, stands, notes) => {
+    const { uid } = await asks('docs')
+    const { id } = journey.goals.proposalsOfItems([uid])[0]!
+    await acts(uid)
+    await journey.settle()
+    const before = await journey.mailOf(uid)
+    await ends('docs')
+    await journey.until(on(2, 9))
+    // The goal is over all the same, and what it proposed with it.
+    expect(journey.goals.goals('docs').map(({ title }) => title)).not.toContain('docs watches')
+    expect(journey.goals.proposal(id)).toMatchObject({
+      state: 'withdrawn',
+      itemUid: null,
+      retireOwed: false
+    })
+    expect(journey.items.get(uid)).toMatchObject(stands)
+    expect(said(uid)).toEqual(notes)
+    expect(await journey.mailOf(uid)).toEqual(before)
+  })
+})
+
+it('is not in the next briefing, nor taken from an item its owner wrote on as it was made', async () => {
   const chief = superagent({ paused: true })
   journey = openJourney([chief, bot('docs'), bot('api')])
   const guide = proposesIn(journey, 'docs', 'Update the setup guide')
@@ -86,7 +151,7 @@ it('is not in the next briefing, nor back on the item one was taking it from', a
         'docs',
         journey.goals.proposal(guide)!.goalId,
         { status: 'archived' },
-        Date.now()
+        on(1, 8, 5)
       )
       const owner = { kind: 'owner' } as const
       journey.items.ownerComment(
@@ -106,7 +171,8 @@ it('is not in the next briefing, nor back on the item one was taking it from', a
   await journey.until(on(1, 13, 5))
   expect(stateOf(guide)).toBe('withdrawn')
   expect(journey.goals.proposal(guide)).toMatchObject({ itemUid: null, retireOwed: false })
-  expect(journey.items.get(asked!.uid)!.status).toBe('canceled')
-  expect(journey.needsYou('docs')).toBe(0)
+  // What they wrote on is theirs, and is all that is left of it.
+  expect(journey.items.get(asked!.uid)!.status).toBe('needs_you')
+  expect(journey.needsYou('docs')).toBe(1)
   expect(briefingsIn(journey)).toHaveLength(1)
 })

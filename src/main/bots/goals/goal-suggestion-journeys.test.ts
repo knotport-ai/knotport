@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { RpcContext } from '../../runtime/rpc/core'
 import type { RpcCallerIdentity } from '../../runtime/rpc/callers/rpc-caller-identity'
 import SyncDatabase from '../../sqlite/sync-database'
-import { beginRun, suggest } from '../bot-look-around-state'
+import { beginRun } from '../bot-look-around-state'
+import { suggest } from '../bot-look-around-suggest'
 import { on, openJourney, type Journey } from './goal-journey.test-fixture'
 import {
   arranges,
   bot,
   briefingsIn,
+  itemsIn,
   proposesIn,
   SUPERAGENT,
   superagent
@@ -45,15 +47,17 @@ async function briefed() {
   mirrorSuggestion(runtime, 'api', {
     ...suggested,
     id: 'su-api',
-    title: 'Rewrite the setup guide'
+    title: 'Update the Setup Guide',
+    link: `${LINK}0`
   })
   await journey.settle()
+  sameTarget('su-api', suggestion.id)
   proposesIn(journey, 'api', 'Fix the slow query')
   proposesIn(journey, 'docs', 'Fix a typo')
   journey.answerWith(
     arranges((ref) => ({
       rank: [ref(suggested.title)],
-      merge: [{ keep: ref(suggested.title), also: [ref('Rewrite the setup guide')] }]
+      merge: [{ keep: ref(suggested.title), also: [ref('Update the Setup Guide')] }]
     }))
   )
   await journey.at(on(1, 7, 50))
@@ -63,6 +67,16 @@ async function briefed() {
   return { suggestionId: suggestion.id, mirrored: mirrored.id, twin: twin.id }
 }
 type World = Awaited<ReturnType<typeof briefed>>
+
+/** Two of one thing, as a host kept them that did not yet look for the first when the second came. */
+function sameTarget(suggestionId: string, as: string): void {
+  const db = new SyncDatabase(journey.paths.goals)
+  db.prepare(
+    `UPDATE goal_proposals SET scope_key =
+       (SELECT scope_key FROM goal_proposals WHERE suggestion_id = ?) WHERE suggestion_id = ?`
+  ).run(as, suggestionId)
+  db.close()
+}
 
 const stateOf = (id: string) => journey.goals.proposal(id)!.state
 const suggestionIs = (id: string) =>
@@ -116,7 +130,14 @@ describe.each(['start', 'dismiss'] as const)('%s in Up next', (how) => {
     async (_where, caller, over) => {
       const world = await briefed()
       const answer = await answers(how, world, caller, over)
-      expect(answer.ask).toBe(how === 'start' ? suggested.ask : undefined)
+      // Begun, with an item to show for it, so there is nothing left for its owner to send.
+      const [item] = itemsIn(journey, 'docs')
+      expect(answer).toEqual(
+        how === 'start'
+          ? { ask: '', botId: 'docs', started: { itemUid: item!.uid } }
+          : expect.not.objectContaining({ started: expect.anything() })
+      )
+      expect(item?.status).toBe(how === 'start' ? 'working' : undefined)
       expect(suggestionIs(world.suggestionId)).toBe(how === 'start' ? 'started' : 'dismissed')
       // The other bot's is not shown in Up next, so it still waits where it is.
       expect([stateOf(world.mirrored), stateOf(world.twin)]).toEqual([
@@ -182,19 +203,25 @@ describe('a suggestion and its proposal with no link between them', () => {
     return outcome.suggestion
   }
 
-  it.each([
-    ['says the very same', plain, true],
-    ['is only called the same', { ...plain, why: 'It has a dead link.' }, false]
-  ])('go together only when it %s', async (_what, words, together) => {
+  it('are the one it had already when it says the very same', async () => {
     const suggestion = await looked(plain)
-    mirrorSuggestion(journey.runtime, 'docs', { ...words, id: 'su-before' })
-    await journey.settle()
+    await mirrorSuggestion(journey.runtime, 'docs', { ...plain, id: 'su-before' })
     const { id } = journey.goals.proposalOfSuggestion('docs', 'su-before')!
-    mirrorSuggestion(journey.runtime, 'docs', suggestion)
-    await journey.settle()
-    expect(journey.goals.proposalOfSuggestion('docs', suggestion.id)?.id).toBe(
-      together ? id : undefined
-    )
+    await mirrorSuggestion(journey.runtime, 'docs', suggestion)
+    expect(journey.goals.proposalOfSuggestion('docs', suggestion.id)?.id).toBe(id)
+    expect(journey.goals.listProposals('docs')).toHaveLength(1)
+  })
+
+  it('are a new one in the place of what nobody saw, when it says more than its name', async () => {
+    const suggestion = await looked(plain)
+    const before = { ...plain, id: 'su-before', why: 'It has a dead link.' }
+    await mirrorSuggestion(journey.runtime, 'docs', before)
+    const { id } = journey.goals.proposalOfSuggestion('docs', 'su-before')!
+    await mirrorSuggestion(journey.runtime, 'docs', suggestion)
+    expect(journey.goals.proposal(id)).toBeNull()
+    expect(journey.goals.listProposals('docs')).toMatchObject([
+      { suggestionId: suggestion.id, why: plain.why, state: 'queued' }
+    ])
   })
 
   it.each([
@@ -203,7 +230,13 @@ describe('a suggestion and its proposal with no link between them', () => {
   ])('from an older Knotport go together only when it %s', async (_what, why, together) => {
     const suggestion = await looked(plain, { started: false })
     const { runtime, goals, paths } = journey
-    await syncDefaultGoal(runtime.goals, bot('docs'), runtime.lookAround.get('docs'), Date.now())
+    await syncDefaultGoal(
+      runtime.goals,
+      bot('docs'),
+      runtime.lookAround.get('docs'),
+      on(0, 10),
+      async () => null
+    )
     const { id } = goals.proposalOfSuggestion('docs', suggestion.id)!
     const db = new SyncDatabase(paths.goals)
     db.prepare('UPDATE goal_proposals SET suggestion_id = NULL, why = ? WHERE id = ?').run(why, id)

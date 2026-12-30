@@ -24,7 +24,9 @@ import { useRouteHandoff } from '../navigation/route-handoff'
 import { hostStackHostRoute } from '../navigation/host-stack-navigation'
 import { WorkspaceServerContext } from '../worktree/execution-hosts/workspace-server-context'
 import type { MobileSessionController } from './use-mobile-session-controller'
+import { useHostBotsEntry } from '../bots/host-bot-store'
 import { hostBotsKey } from '../bots/host-bots-read'
+import { useOpenBotHome } from '../bots/use-open-bot-home'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { useOpenMobileSession } from './use-open-mobile-session'
 import {
@@ -67,6 +69,9 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const executionHost = useWorkspaceExecutionHost()
   const openMobileSession = useOpenMobileSession()
   const openMobileAutomations = useOpenMobileAutomations()
+  const openBotHome = useOpenBotHome()
+  const hostKey = hostId ? hostBotsKey(hostId, executionHost) : ''
+  const hostBots = useHostBotsEntry(hostKey || null)?.bots
   // An item's comment box dictates with this screen's one dictation, as its chat composers do.
   const dictationLive = useMobileDictationLive(dictation, controller.cancelDictation, hostId ?? '')
   const { dictationEnabled, dictationMode, handleDictationToggle } = controller
@@ -103,6 +108,9 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
     hostId,
     worktreeId,
     executionHost,
+    botId: routeBot?.bot.id,
+    bots: hostBots,
+    openBotHome,
     homeChatId,
     homeTab,
     sessionTabs,
@@ -128,9 +136,21 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const startSuggestion = useMemo(
     () =>
       hasHomeTab
-        ? (ask: string) => {
+        ? (ask: string, botId?: string) => {
             const cur = actionsRef.current
             if (!cur.homeTab || !cur.hostId) {
+              return
+            }
+            const other = botId === cur.botId ? undefined : cur.bots?.find(({ id }) => id === botId)
+            if (other) {
+              cur.openBotHome(
+                {
+                  pairedHostId: cur.hostId,
+                  executionHost: cur.executionHost ?? LOCAL_EXECUTION_HOST_ID
+                },
+                other,
+                { homeDraft: ask }
+              )
               return
             }
             leaveBotItemsPage(cur.pageKey)
@@ -148,6 +168,19 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
         : null,
     [hasHomeTab]
   )
+  const openBotItem = useCallback((botId: string, itemUid: string): boolean => {
+    const cur = actionsRef.current
+    const bot = cur.bots?.find(({ id }) => id === botId)
+    if (!bot || !cur.hostId) {
+      return false
+    }
+    cur.openBotHome(
+      { pairedHostId: cur.hostId, executionHost: cur.executionHost ?? LOCAL_EXECUTION_HOST_ID },
+      bot,
+      { itemUid }
+    )
+    return true
+  }, [])
   // An opener's draft (Update from Import) waits for the Home Chat's tab and its saved draft, then is spent.
   const homeDraft = useSessionRouteRequest('homeDraft')
   const appliedHomeDraft = useRef<typeof homeDraft>(null)
@@ -296,7 +329,6 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const online = connState === 'connected'
   const hostName =
     (server ? server.name : controller.hostName) || t('bots.items.thisComputer', 'The computer')
-  const hostKey = hostId ? hostBotsKey(hostId, executionHost) : ''
   // Drawn by the page, inside this session's dictation and Connect trips; memoized so unrelated session renders do not republish.
   const page = useMemo<BotItemsPageHost | null>(() => {
     if (!routeBot || !itemsOnPhone || !hostId) {
@@ -322,6 +354,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
             onOpenItemChat={onOpenItemChat}
             onOpenFile={onOpenFile}
             onStartSuggestion={startSuggestion}
+            onOpenBotItem={openBotItem}
             onNewAutomation={newAutomation}
             home={home}
             onAskInChat={startSuggestion}
@@ -354,6 +387,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
     onOpenItemChat,
     onOpenFile,
     startSuggestion,
+    openBotItem,
     newAutomation,
     home,
     viewRuns,

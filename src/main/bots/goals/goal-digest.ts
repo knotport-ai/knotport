@@ -2,19 +2,15 @@
 // itself. Each slot is claimed once and each proposal's item reserved before it exists, and its card
 // has the slot's own id, so a restart at any point finishes what was begun and repeats nothing.
 import type { Bot } from '../../../shared/bot-types'
-import {
-  goalDigestDueAt,
-  inQuietHours,
-  type GoalDigestDue
-} from '../../../shared/bots/bot-goal-cadence'
+import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
 import {
   goalDigestBody,
   goalUrgentBody,
   type AgentJournalGoalCardItem
 } from '../../../shared/bots/bot-goal-cards'
-import { GOAL_LIMITS, goalCalibrating, type Goal } from '../../../shared/bots/bot-goals'
+import { GOAL_LIMITS, goalCalibrating } from '../../../shared/bots/bot-goals'
 import { goalBudgetDayStart } from './goal-triage-admission'
-import type { GoalHostBudget } from './goal-host-spending'
+import { botDigestDue, urgentCardBudget, type GoalDigestDraft } from './goal-digest-slot'
 import type { GoalStoreRemote } from './goal-store-ops'
 import type { StoredGoalProposal } from './goal-proposal-row'
 import { reviewUrgentProposal } from './goal-urgent-gate'
@@ -27,7 +23,9 @@ export type GoalPresenterDeps = {
     | 'pendingFindings'
     | 'readyForDigest'
     | 'reserveProposal'
+    | 'releaseProposal'
     | 'unfinishedPresentations'
+    | 'proposal'
     | 'proposalPresented'
     | 'proposalToDigest'
     | 'proposalEvidence'
@@ -40,56 +38,20 @@ export type GoalPresenterDeps = {
     | 'autoHandled'
     | 'takeUrgentCard'
   >
-  /** Makes the item that carries it; repeatable. */
-  carry: (bot: Bot, proposal: StoredGoalProposal) => Promise<unknown>
+  /** Whether the bot that would start on it could now. Nothing is brought that nobody could start. */
+  mayStart: (proposal: StoredGoalProposal) => boolean
+  /** Ends what something open already does, before anything is brought. */
+  endCovered: () => Promise<void>
+  /** Makes the item that carries it; repeatable. False when its bot can't start on it any more. */
+  carry: (proposal: StoredGoalProposal) => Promise<boolean>
   /** A quiet card in the Home Chat: no turn, no alert, nothing unread. Repeatable by its id. False
    *  when the chat did not take it. */
   note: (bot: Bot, card: AgentJournalGoalCardItem, id: string) => Promise<boolean>
-  alert: (bot: Bot, proposal: StoredGoalProposal) => Promise<void>
+  alert: (proposal: StoredGoalProposal) => Promise<void>
   /** Closes the item of one that ended while that item was being made. */
   drop: (proposal: StoredGoalProposal) => Promise<void>
   now: () => number
 }
-
-/** The slot in force for a bot, and the goals that speak in it. */
-export function botDigestDue(
-  goals: readonly Goal[],
-  now: number
-): { due: GoalDigestDue; goalIds: ReadonlySet<string> } | null {
-  const slots = goals.flatMap((goal) => {
-    const due = goal.status === 'active' ? goalDigestDueAt(goal.cadence, now) : null
-    return due ? [{ goal, due }] : []
-  })
-  const latest = slots.toSorted((a, b) => b.due.at - a.due.at)[0]?.due
-  if (!latest) {
-    return null
-  }
-  return {
-    due: latest,
-    goalIds: new Set(
-      slots
-        .filter(({ goal, due }) => due.key === latest.key && !inQuietHours(goal.cadence, now))
-        .map(({ goal }) => goal.id)
-    )
-  }
-}
-
-/** What the slot in force would bring from one bot. */
-export type GoalDigestDraft = {
-  key: string
-  at: number
-  /** Its goals that speak in this slot. */
-  goals: readonly Goal[]
-  chosen: readonly StoredGoalProposal[]
-  /** The one its alert is about; null when none may. */
-  alertingId: string | null
-}
-
-/** What this computer's day has for urgent cards, whichever goals and bots they come from. */
-export const urgentCardBudget = (now: number): GoalHostBudget => ({
-  since: goalBudgetDayStart(now),
-  count: GOAL_LIMITS.urgentCardsPerDay
-})
 
 const URGENT_SLOT = 'urgent:'
 const refOf = ({ id, title }: StoredGoalProposal): { id: string; title: string } => ({ id, title })
@@ -117,7 +79,7 @@ export class GoalPresenter {
     let finished = false
     const store = this.deps.store()
     for (const proposal of await store.unfinishedPresentations(bot.id)) {
-      await this.show(bot, proposal)
+      await this.show(proposal)
       finished = true
     }
     for (const { id, slot } of await store.unsentDigests(bot.id)) {
@@ -160,7 +122,7 @@ export class GoalPresenter {
       return false
     }
     if (alerting) {
-      await this.deps.alert(bot, alerting)
+      await this.deps.alert(alerting)
     }
     await this.deps.store().digestDelivered(digestId, this.deps.now())
     return true
@@ -205,8 +167,10 @@ export class GoalPresenter {
     let presented = 0
     const store = this.deps.store()
     const now = this.deps.now()
-    const waiting = await store.listProposals(bot.id, { states: ['candidate'] })
-    for (const proposal of waiting.filter(({ digestId }) => digestId === null)) {
+    const waiting = (await store.listProposals(bot.id, { states: ['candidate'] })).filter(
+      (proposal) => proposal.digestId === null && this.deps.mayStart(proposal)
+    )
+    for (const proposal of waiting) {
       const goal = await store.goal(proposal.goalId)
       if (!goal) {
         continue
@@ -232,12 +196,20 @@ export class GoalPresenter {
   private async showUrgent(bot: Bot, proposal: StoredGoalProposal): Promise<boolean> {
     const store = this.deps.store()
     const now = this.deps.now()
+    await this.deps.endCovered()
+    if ((await store.proposal(proposal.id))?.state !== 'candidate') {
+      return false
+    }
     if (!(await store.takeUrgentCard(proposal.id, urgentCardBudget(now), now))) {
       await store.proposalToDigest(proposal.id)
       return false
     }
     const slot = await store.claimDigest(bot.id, `${URGENT_SLOT}${proposal.id}`, now)
-    const alerting = await this.present(bot, slot.id, [proposal], proposal.id)
+    const { shown, alerting } = await this.present(slot.id, [proposal], proposal.id)
+    if (shown.length === 0) {
+      await store.digestDelivered(slot.id, this.deps.now())
+      return false
+    }
     const card = goalUrgentBody({ botId: bot.id, proposal: refOf(proposal) })
     await this.send(bot, slot.id, card, alerting)
     return true
@@ -254,7 +226,9 @@ export class GoalPresenter {
     const { key } = slot.due
     const heard = goals.filter(({ id }) => slot.goalIds.has(id) && !this.passedQuietly(id, key))
     const chosen = (await store.readyForDigest(bot.id))
-      .filter((proposal) => heard.some(({ id }) => id === proposal.goalId))
+      .filter(
+        (proposal) => heard.some(({ id }) => id === proposal.goalId) && this.deps.mayStart(proposal)
+      )
       .slice(0, GOAL_LIMITS.digestProposals)
     const top = chosen.find((proposal) => {
       const goal = heard.find(({ id }) => id === proposal.goalId)
@@ -281,6 +255,10 @@ export class GoalPresenter {
 
   private async showDigest(bot: Bot): Promise<number> {
     const store = this.deps.store()
+    if (!(await this.due(bot))) {
+      return 0
+    }
+    await this.deps.endCovered()
     const draft = await this.due(bot)
     if (!draft) {
       return 0
@@ -294,19 +272,22 @@ export class GoalPresenter {
     if (!digest.created) {
       return 0
     }
-    const alerting = await this.present(bot, digest.id, chosen, alertingId)
-    await this.send(bot, digest.id, await this.digestCard(bot, digest.id, chosen), alerting)
-    return chosen.length
+    const { shown, alerting } = await this.present(digest.id, chosen, alertingId)
+    if (shown.length === 0) {
+      await store.digestDelivered(digest.id, this.deps.now())
+      return 0
+    }
+    await this.send(bot, digest.id, await this.digestCard(bot, digest.id, shown), alerting)
+    return shown.length
   }
 
-  /** Returns the one that alerts as it is now held, with the item its alert opens. */
+  /** What was shown, and the one that alerts as it is now held, with the item its alert opens. */
   private async present(
-    bot: Bot,
     digestId: string,
     proposals: readonly StoredGoalProposal[],
     /** The one that may alert, stored before any item exists: a phone sees the item first. */
     alertingId: string | null
-  ): Promise<StoredGoalProposal | undefined> {
+  ): Promise<{ shown: StoredGoalProposal[]; alerting: StoredGoalProposal | undefined }> {
     const store = this.deps.store()
     // Every item is reserved before the first is made, so a restart knows the whole digest.
     const reserved: StoredGoalProposal[] = []
@@ -316,19 +297,22 @@ export class GoalPresenter {
         reserved.push(held)
       }
     }
-    let alerting: StoredGoalProposal | undefined
+    const shown: StoredGoalProposal[] = []
     for (const proposal of reserved) {
-      if ((await this.show(bot, proposal)) && proposal.id === alertingId) {
-        alerting = proposal
+      if (await this.show(proposal)) {
+        shown.push(proposal)
       }
     }
-    return alerting
+    return { shown, alerting: shown.find(({ id }) => id === alertingId) }
   }
 
-  /** Makes the item that asks for it. False when its goal ended meanwhile: that item then asks for
-   *  nothing, so it goes too. */
-  private async show(bot: Bot, proposal: StoredGoalProposal): Promise<boolean> {
-    await this.deps.carry(bot, proposal)
+  /** Makes the item that asks for it. False when its bot can't start on it any more, so it waits for a
+   *  later digest, or when its goal ended meanwhile: that item then asks for nothing, so it goes too. */
+  private async show(proposal: StoredGoalProposal): Promise<boolean> {
+    if (!(await this.deps.carry(proposal))) {
+      await this.deps.store().releaseProposal(proposal.id)
+      return false
+    }
     const shown = await this.deps.store().proposalPresented(proposal.id, this.deps.now())
     if (!shown) {
       await this.deps.drop(proposal)

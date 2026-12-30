@@ -5,7 +5,8 @@ import {
   GOAL_ACTION_KINDS,
   GOAL_ALLOWED_ACTIONS,
   GOAL_LIMITS,
-  GOAL_URGENCIES
+  GOAL_URGENCIES,
+  GOAL_WORK_KINDS
 } from '../../../shared/bots/bot-goals'
 import { GoalProbeInputSchema } from '../../../shared/bots/bot-goal-probes'
 import { isQuietBotResult } from '../../../shared/bot-quiet-result'
@@ -19,17 +20,24 @@ const Group = lazyZodSchema(() =>
   z.object({ findings: Refs.min(1), title: text(GOAL_LIMITS.clusterTitle).optional() })
 )
 const Proposal = lazyZodSchema(() =>
-  z.object({
-    goal: z.string().max(12),
-    title: text(GOAL_LIMITS.title),
-    why: text(GOAL_LIMITS.why),
-    ask: text(GOAL_LIMITS.ask),
-    action: z.enum(GOAL_ACTION_KINDS).default('suggest'),
-    target: z.string().trim().max(200).optional(),
-    auto: z.enum(GOAL_ALLOWED_ACTIONS).optional(),
-    urgency: z.enum(GOAL_URGENCIES).default('digest'),
-    evidence: Refs.min(1)
-  })
+  z
+    .object({
+      goal: z.string().max(12),
+      title: text(GOAL_LIMITS.title),
+      why: text(GOAL_LIMITS.why),
+      ask: text(GOAL_LIMITS.ask),
+      action: z.enum(GOAL_ACTION_KINDS).default('suggest'),
+      /** What it says about itself only ever keeps it apart from another, so an unknown word is no reason
+       *  to lose it. */
+      kind: z.enum(GOAL_WORK_KINDS).optional().catch(undefined),
+      target: z.string().trim().max(200).optional(),
+      assign: z.string().trim().max(200).optional(),
+      auto: z.enum(GOAL_ALLOWED_ACTIONS).optional(),
+      urgency: z.enum(GOAL_URGENCIES).default('digest'),
+      evidence: Refs.min(1)
+    })
+    // What runs unasked is done by the bot that proposes it, never by another one.
+    .refine(({ assign, auto }) => assign === undefined || auto === undefined)
 )
 const Suggestion = lazyZodSchema(() =>
   z.object({

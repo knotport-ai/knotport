@@ -25,14 +25,14 @@ async function merged() {
   journey = openJourney([superagent(), bot('docs'), bot('api')])
   const ids = {
     guide: proposesIn(journey, 'docs', 'Update the setup guide'),
-    guide2: proposesIn(journey, 'api', 'Rewrite the setup guide'),
+    guide2: proposesIn(journey, 'api', 'Update the Setup Guide'),
     query: proposesIn(journey, 'api', 'Fix the slow query'),
     typo: proposesIn(journey, 'docs', 'Fix a typo')
   }
   journey.answerWith(
     arranges((ref) => ({
       rank: [ref('Update the setup guide')],
-      merge: [{ keep: ref('Update the setup guide'), also: [ref('Rewrite the setup guide')] }]
+      merge: [{ keep: ref('Update the setup guide'), also: [ref('Update the Setup Guide')] }]
     }))
   )
   await journey.at(on(1, 7, 50))

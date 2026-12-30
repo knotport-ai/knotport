@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
+import { GOAL_WORK_KINDS } from '../../shared/bots/bot-goals'
 import { SUGGESTION_SOURCES } from '../../shared/bots/bot-look-around'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
 import { lookFailureIsQuiet, usageLimitNotedBefore } from './bot-look-around-failures'
@@ -15,6 +16,10 @@ import { goalTriageSessionPrefix } from '../../shared/bots/bot-internal-session'
 export function lookAroundStoreFile(userDataPath: string): string {
   return join(userDataPath, 'bot-look-around.json')
 }
+
+const SightingSchema = lazyZodSchema(() =>
+  z.object({ scopeKey: z.string().nullable(), seenAt: z.number() }).optional().catch(undefined)
+)
 
 const SuggestionSchema = lazyZodSchema(() =>
   z.object({
@@ -27,7 +32,11 @@ const SuggestionSchema = lazyZodSchema(() =>
     createdAt: z.number(),
     runSessionId: z.string(),
     status: z.enum(['open', 'started', 'dismissed', 'replaced']),
-    resolvedAt: z.number().optional()
+    resolvedAt: z.number().optional(),
+    workKind: z.enum(GOAL_WORK_KINDS).optional().catch(undefined),
+    assigneeBotId: z.string().optional(),
+    proposalId: z.string().optional(),
+    sighting: SightingSchema
   })
 )
 
@@ -57,6 +66,9 @@ const BotLookSchema = lazyZodSchema(() =>
         z.object({
           title: z.string(),
           key: z.string().optional(),
+          workKind: z.enum(GOAL_WORK_KINDS).optional().catch(undefined),
+          assigneeBotId: z.string().optional(),
+          sighting: SightingSchema,
           at: z.number()
         })
       )

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { makeTestBotItem } from '../../shared/bots/bot-item.test-fixture'
 import { lookAroundIdleItemFacts, lookAroundPrompt } from './bot-look-around-prompt'
+import { testScope } from './scope/bot-scope.test-fixture'
 
 it('keeps item and chat titles on one quoted line inside the facts fence', () => {
   const item = makeTestBotItem(7, {
@@ -31,7 +32,9 @@ describe('the look prompt on Windows', () => {
       Object.defineProperty(process, 'platform', { value: platform })
       const prompt = lookAroundPrompt({
         focus: '',
-        history: { open: [], started: [], dismissed: [] }
+        history: { open: [], started: [], dismissed: [] },
+        scope: testScope(),
+        role: { coordinates: false, delegates: false }
       })
       expect(prompt.includes('permission denied reading Knotport runtime metadata')).toBe(told)
       expect(prompt.includes('with escalated permissions')).toBe(told)

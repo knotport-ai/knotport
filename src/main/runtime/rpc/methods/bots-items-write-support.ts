@@ -13,7 +13,9 @@ import {
   terminalWorkerTargetOfRef
 } from '../../../../shared/bots/bot-item-terminal-ref'
 import {
+  joinBotItemAdvice,
   openSiblingsAdvice,
+  sameWorkAdvice,
   type BotItemWriteAdvice
 } from '../../../../shared/bots/bot-item-write-advice'
 import { botNotFound } from '../../../bots/bot-request-policy'
@@ -85,7 +87,7 @@ export async function writeResult(
   writer: BotItemWriter
 ): Promise<BotItemWriteResult> {
   const { runtime } = context
-  const { uid, eventId, superseded, siblings, ...rest } = outcome
+  const { uid, eventId, superseded, siblings, beside, ...rest } = outcome
   const store = runtime.botItems.store()
   const record = await store.get(uid)
   if (!record) {
@@ -113,12 +115,16 @@ export async function writeResult(
   }
   // A write from another chat of the bot owes the item's chat a mail.
   await runtime.botItems.sendOwedMail()
+  const advice = joinBotItemAdvice([
+    beside ? sameWorkAdvice(record.number, 'number' in beside ? beside : null) : null,
+    siblings ? openSiblingsAdvice(record.number, siblings) : null
+  ])
   return {
     item: item!,
     eventId: eventId === null ? null : botItemEventId(eventId),
     ...rest,
     ...(superseded ? { superseded: superseded.map(({ number }) => number) } : {}),
-    ...(siblings ? { advice: openSiblingsAdvice(record.number, siblings) } : {})
+    ...(advice ? { advice } : {})
   }
 }
 

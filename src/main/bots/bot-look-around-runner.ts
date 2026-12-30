@@ -24,7 +24,6 @@ import {
   supersededLimitedLooks,
   usageLimitAlreadyNoted
 } from './bot-look-around-failures'
-import { lookAroundPrompt } from './bot-look-around-prompt'
 import { lookAroundDueAt } from './bot-look-around-schedule'
 import {
   BACKGROUND_RUN_STOP_GRACE_MS,
@@ -250,10 +249,7 @@ export class BotLookAroundRunner {
 
   private async runRegistered(bot: Bot, sessionId: string, slot?: number): Promise<boolean> {
     const startedAt = this.deps.now()
-    const text = lookAroundPrompt({
-      focus: botLookAround(bot).focus,
-      history: lookHistory(this.deps.store.get(bot.id), startedAt)
-    })
+    const history = lookHistory(this.deps.store.get(bot.id), startedAt)
     // Recorded before the session exists, so its launch already knows it only reads.
     let before: BotLookState | undefined
     this.change(bot.id, (state) => beginRun((before = state), sessionId, startedAt))
@@ -275,6 +271,7 @@ export class BotLookAroundRunner {
         {
           setup: () => this.deps.watchTurns(),
           start: async () => {
+            const text = await this.deps.promptOf(bot, history)
             await gate.beforeFirstMessage()
             const send = await this.deps.sessions.startConversation(bot, {
               text,
@@ -316,6 +313,7 @@ export class BotLookAroundRunner {
         failure = LOOK_FAILURES.asleep
         notifies = false
       }
+      const proposed = await this.deps.stillProposed(bot.id, sessionId)
       this.change(bot.id, (state) =>
         deferred
           ? withoutBackgroundRun(state, sessionId, before)
@@ -328,7 +326,8 @@ export class BotLookAroundRunner {
                 !lookFailureIsQuiet(state, sessionId) &&
                 !(usageLimited && usageLimitAlreadyNoted(state.runs)),
               asleep,
-              usageLimited
+              usageLimited,
+              proposed
             )
       )
     }

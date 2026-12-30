@@ -4,7 +4,7 @@ import {
   type ChiefOfStaffTrustContext
 } from '../../../../shared/bots/chief-of-staff-policy'
 import { botOfSession } from '../../../bots/bot-session-tabs'
-import { sameSession } from '../../../bots/bot-turn-for'
+import { sameSession } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { UNAUTHORIZED_AGENT_CALLER_CODE } from '../../../security/session-capability-token'
 import { InvalidArgumentError, type RpcContext } from '../core'
 

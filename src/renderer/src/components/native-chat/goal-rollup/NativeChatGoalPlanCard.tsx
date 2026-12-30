@@ -12,8 +12,11 @@ import {
   type GoalPlanLineView,
   type GoalPlanView
 } from '../../../../../shared/bots/bot-goal-plans'
-import type { GoalPlanCard } from '../../../../../shared/bots/bot-goal-rollup-cards'
-import { blastRadiusText, proposalOutcome } from '../../bots/goals/bot-goal-copy'
+import {
+  goalExecutorName,
+  type GoalPlanCard
+} from '../../../../../shared/bots/bot-goal-rollup-cards'
+import { proposalOutcome, proposalReachText } from '../../bots/goals/bot-goal-copy'
 import { BotProposalAsk } from '../../bots/goals/BotProposalAsk'
 import { useGoalPlan } from '../../bots/goals/use-goal-plan'
 import { formatBotItemSnoozeTime } from '../../bots/items/bot-item-snooze-time'
@@ -159,6 +162,8 @@ function lineStanding(
       return t('bots.goals.plan.goalEnded', 'Its goal ended')
     case 'paused':
       return t('bots.goals.plan.goalPaused', 'Its goal is paused')
+    case 'unstarted':
+      return t('bots.goals.plan.unstarted', 'Did not start')
     case 'changed':
       return t('bots.goals.plan.moved', 'Changed since')
     case 'gone':
@@ -169,7 +174,7 @@ function lineStanding(
 }
 
 function PlanLine({
-  action: { botId, botName, title, action, also },
+  action: { botId, botName, title, action, also, assignee },
   line,
   snoozeUntil,
   superagentId,
@@ -195,6 +200,7 @@ function PlanLine({
   const proposal = line?.proposal
   const settled = lineStanding(line, now, t)
   const starts = action === 'accept' && settled === null && proposal
+  const executor = goalExecutorName({ botId, botName, assignee }, (id) => botOf(id)?.name)
   return (
     <li className="flex min-w-0 flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
       <div className="flex min-w-0 items-baseline gap-2 text-xs leading-[max(18px,1.5em)] text-muted-foreground">
@@ -204,7 +210,7 @@ function PlanLine({
           <NativeChatGoalBotName bot={botOf(botId)} name={botName} quiet />
           {starts ? (
             <span title={t('bots.goals.radius.never', 'Nothing is merged or sent without you.')}>
-              {` · ${blastRadiusText(starts.blastRadius, t)}`}
+              {` · ${proposalReachText(starts, executor, t)}`}
             </span>
           ) : null}
         </p>
@@ -212,7 +218,8 @@ function PlanLine({
           <NativeChatGoalStanding
             text={settled}
             proposal={proposal}
-            bot={botOf(botId)}
+            botId={botId}
+            botOf={botOf}
             superagentId={superagentId}
           />
         ) : null}

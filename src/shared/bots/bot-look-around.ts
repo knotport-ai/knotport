@@ -5,6 +5,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { containsSecretLike } from '../crash-reporting/crash-report-redaction'
 import type { BotAgent } from '../bot-types'
+import type { GoalWorkKind } from './bot-goals'
 import { startOfLocalDay } from '../automations/scheduling/automation-cron-occurrence'
 
 /** Only these agents have a place where Knotport can hold a run to reads. */
@@ -127,8 +128,32 @@ export type Suggestion = {
   link?: string
   /** Read from the link's host, for its mark and label. */
   source?: SuggestionSource
+  /** The kind of work it asks for, where its look said so. */
+  workKind?: GoalWorkKind
+  /** The bot that is to start on it, when that is not the one that suggested it. */
+  assigneeBotId?: string
+  /** The goal proposal that stands for it; absent until there is one. */
+  proposalId?: string
+  /** All of it that Start says yes to, in short, which Start names again. Absent from an older host. */
+  revision?: string
   createdAt: number
 }
+
+/** The bot that starts on one: whichever it names, else the bot that suggested it. */
+export const suggestionExecutorId = (
+  botId: string,
+  { assigneeBotId }: Pick<Suggestion, 'assigneeBotId'>
+): string => assigneeBotId ?? botId
+
+/** What Start sends: which suggestion, and all of it that was on screen, so its host starts that or nothing. */
+export const suggestionStartParams = (botId: string, item: Suggestion) => ({
+  botId,
+  suggestionId: item.id,
+  executorBotId: suggestionExecutorId(botId, item),
+  workKind: item.workKind ?? null,
+  ...(item.revision ? { revision: item.revision } : {}),
+  ...(item.proposalId ? { proposalId: item.proposalId } : {})
+})
 
 export type UpNextState = {
   lastLookedAt?: number
@@ -152,32 +177,6 @@ export type UpNextState = {
 
 /** The bot's Up next list and when it last looked; absent when Look around is off. */
 export type BotUpNext = { state: UpNextState; items: Suggestion[] }
-
-/** A link as the thing it names: lower case, no query or fragment, and no tail past a GitHub PR or
- *  issue number or a Linear issue key, so `…/pull/12/files#r1` and `…/pull/12` are one. */
-function normalizedLink(link: string): string | null {
-  try {
-    const url = new URL(link)
-    const parts = url.pathname.toLowerCase().split('/').filter(Boolean)
-    const github = parts.findIndex((part) => part === 'pull' || part === 'issues')
-    const linear = parts.indexOf('issue')
-    const kept =
-      github !== -1 && /^\d+$/.test(parts[github + 1] ?? '')
-        ? parts.slice(0, github + 2)
-        : linear !== -1 && parts[linear + 1]
-          ? parts.slice(0, linear + 2)
-          : parts
-    return `${url.hostname.toLowerCase().replace(/^www\./, '')}/${kept.join('/')}`
-  } catch {
-    return null
-  }
-}
-
-/** What makes two suggestions the same: the thing their link names, else their title. */
-export function suggestionKey(suggestion: { title: string; link?: string }): string {
-  const link = suggestion.link ? normalizedLink(suggestion.link) : null
-  return link ? `link:${link}` : `title:${suggestionTitleKey(suggestion.title)}`
-}
 
 /** Titles match ignoring case and spacing, so a reworded-by-whitespace title is the same one. */
 export function suggestionTitleKey(title: string): string {

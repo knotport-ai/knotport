@@ -10,6 +10,7 @@ import type {
   SharedTaskView
 } from '../../../../../shared/bots/shared-task-approval'
 import type { WriteApprovalRequest } from '../../../../../shared/context-adapters/types'
+import { sayYes } from '../bot-beside-confirmations'
 
 export type SharedRequestsResponse = {
   tasks: SharedTaskView[]
@@ -188,10 +189,12 @@ export async function answerSharedTaskQuestion(input: {
   requestId?: string
 }): Promise<SharedTaskAnswerResult> {
   try {
-    return await callRuntimeRpc<SharedTaskAnswerResult>(
-      ownBotHost().target,
-      'bots.items.owner.answerSharedQuestion',
-      input
+    return await sayYes([input.itemUid], (confirm) =>
+      callRuntimeRpc<SharedTaskAnswerResult>(
+        ownBotHost().target,
+        'bots.items.owner.answerSharedQuestion',
+        { ...input, ...confirm }
+      )
     )
   } finally {
     invalidateSharedTaskRequests()

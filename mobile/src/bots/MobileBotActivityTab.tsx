@@ -98,7 +98,6 @@ export function MobileBotActivityTab({
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const botName = bot.name
   const t = useMobileTranslation()
   if (!activity) {
     return !online ? (
@@ -122,7 +121,7 @@ export function MobileBotActivityTab({
   const { upNext } = activity
   const upNextSection =
     upNext && !withoutUpNext ? (
-      <MobileBotUpNext botName={botName} upNext={upNext} actions={upNextActions} />
+      <MobileBotUpNext bot={bot} hostKey={hostKey} upNext={upNext} actions={upNextActions} />
     ) : null
   if (tree.kind === 'loading') {
     return (

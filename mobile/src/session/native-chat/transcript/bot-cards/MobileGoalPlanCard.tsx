@@ -1,7 +1,10 @@
 // What the Superagent understood from its owner's words, as the desktop's card: one line for each
 // proposal it would answer. The host holds Confirm to it: every line is answered as shown, or none is.
 import { Text, View } from 'react-native'
-import type { GoalPlanCard } from '../../../../../../src/shared/bots/bot-goal-rollup-cards'
+import {
+  goalExecutorName,
+  type GoalPlanCard
+} from '../../../../../../src/shared/bots/bot-goal-rollup-cards'
 import { useHostBotsEntry } from '../../../../bots/host-bot-store'
 import { formatPhoneSnoozeTime } from '../../../../bots/items/bot-item-snooze-time'
 import { useNow } from '../../../../hooks/use-now'
@@ -62,6 +65,8 @@ export function MobileGoalPlanCard({
   const meta = scaledType(typography.metaSize, fontScale, 4)
   const over = mobilePlanOver(plan, botOf(card.botId)?.name ?? 'Superagent', t)
   const waits = plan === undefined || plan?.standing === 'waiting'
+  // Once confirmed, only a line that did not start needs its reason: with a lost answer nothing is wrong.
+  const saysWhy = waits || plan?.lines.some((line) => line.standing === 'unstarted') === true
   return (
     <MobileGoalCard
       heading={
@@ -74,18 +79,19 @@ export function MobileGoalPlanCard({
       fontScale={fontScale}
       testID={`goal-plan-card:${card.planId}`}
     >
-      {card.actions.map(({ id, botId, botName, title, action, also = [] }) => {
+      {card.actions.map(({ id, botId, botName, title, action, assignee, also = [] }) => {
         const line = plan?.lines.find((entry) => entry.id === id)
         const proposal = line?.proposal
         const standing = mobilePlanLineStanding(line, now, t)
         const starts = action === 'accept' && standing === null ? proposal : undefined
+        const executor = goalExecutorName({ botId, botName, assignee }, (of) => botOf(of)?.name)
         return (
           <MobileGoalCardEntry
             key={id}
             bot={botOf(botId)}
             botName={botName}
             lead={words[action]}
-            about={(starts && mobileProposalReach(starts, t)) ?? undefined}
+            about={(starts && mobileProposalReach(starts, executor, t)) ?? undefined}
             standing={standing}
             started={standing !== null && mobileProposalStarted(proposal)}
             title={proposal?.title ?? title}
@@ -107,7 +113,7 @@ export function MobileGoalPlanCard({
           </MobileGoalCardEntry>
         )
       })}
-      {answering.error && waits ? (
+      {answering.error && saysWhy ? (
         <Text style={[styles.error, meta]}>{answering.error}</Text>
       ) : null}
       {plan?.standing === 'waiting' || (plan === undefined && failed) ? (

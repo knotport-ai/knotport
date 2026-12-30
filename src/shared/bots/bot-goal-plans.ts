@@ -6,6 +6,8 @@ import type { GoalProposalView } from './bot-goal-views'
 
 /** How one line stands. Only `waiting` can be confirmed:
  *  - applied: this plan answered it
+ *  - unstarted: it was confirmed, and its bot has not started on it: the start is still owed, or was
+ *    taken back, or something else does it already
  *  - settled: it was answered, or ended, some other way
  *  - archived: its goal ended
  *  - paused: its goal, or that of one it also answers, is paused
@@ -14,6 +16,7 @@ import type { GoalProposalView } from './bot-goal-views'
 export const GOAL_PLAN_LINE_STANDINGS = [
   'waiting',
   'applied',
+  'unstarted',
   'settled',
   'archived',
   'paused',
@@ -59,7 +62,7 @@ export type GoalPlanLineEnd =
   | 'outcome'
   | 'snoozed'
   | 'answered'
-  | Extract<GoalPlanLineStanding, 'archived' | 'paused' | 'changed' | 'gone'>
+  | Extract<GoalPlanLineStanding, 'unstarted' | 'archived' | 'paused' | 'changed' | 'gone'>
 
 /** Null while it waits. */
 export function goalPlanLineEnd(
@@ -74,11 +77,15 @@ export function goalPlanLineEnd(
   if (standing === 'waiting') {
     return null
   }
-  if (standing !== 'applied' && standing !== 'settled') {
-    return standing
-  }
-  if (proposal && proposal.state !== 'presented') {
+  const answered = standing === 'applied' || standing === 'settled'
+  if ((answered || standing === 'unstarted') && proposal && proposal.state !== 'presented') {
     return 'outcome'
   }
-  return proposal && proposalSnoozedUntil(proposal, now) !== null ? 'snoozed' : 'answered'
+  if (!answered) {
+    return standing
+  }
+  if (proposal && proposalSnoozedUntil(proposal, now) !== null) {
+    return 'snoozed'
+  }
+  return 'answered'
 }

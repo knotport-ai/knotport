@@ -3,13 +3,34 @@ import { vi } from 'vitest'
 import type { Bot } from '../../../shared/bot-types'
 import { makeTestBot } from '../../../shared/bots/bot.test-fixture'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../shared/bots/chief-of-staff-policy'
+import {
+  BESIDE_READ_MS,
+  createBesideConfirmations,
+  type BesideConfirm,
+  type BesideConfirmations
+} from '../../../shared/bots/bot-beside-confirm'
+import { BotFailureError } from '../../../shared/bots/bot-failure-copy'
 import type { GoalPlanCard, GoalRollupCard } from '../../../shared/bots/bot-goal-rollup-cards'
-import type { GoalUrgency } from '../../../shared/bots/bot-goals'
+import type { GoalUrgency, GoalWorkKind } from '../../../shared/bots/bot-goals'
+import { suggestionStartParams, type Suggestion } from '../../../shared/bots/bot-look-around'
+import type { BotItemLinkInput } from '../bot-items-input'
 import type { BotItemRecord } from '../bot-items-schema'
+import { runtimeLookAroundRunner } from '../bot-look-around-runtime'
+import { beginRun, upNextItems } from '../bot-look-around-state'
+import type { SuggestionStarted } from '../../runtime/rpc/methods/bots-suggestion-start'
 import type { Journey } from './goal-journey.test-fixture'
 import { foundIn, madeGoal, proposalInput } from './goal-store.test-fixture'
 
 export const SUPERAGENT = 'chief'
+
+/** A window or phone of the owner's, as the app has it: each refusal is read before they answer again. */
+export function ownersDevice(): BesideConfirmations {
+  let clock = 0
+  return createBesideConfirmations(
+    (error) => (error instanceof BotFailureError ? error.data.botFailure : null),
+    () => (clock += BESIDE_READ_MS)
+  )
+}
 
 export const bot = (id: string, over: Partial<Bot> = {}): Bot =>
   makeTestBot({
@@ -54,6 +75,117 @@ export function proposesIn(
   }
   goals.markTriaged([finding], Date.now())
   return outcome.proposal.id
+}
+
+type Said = {
+  title: string
+  why?: string
+  ask?: string
+  link?: string
+  assign?: string
+  workKind?: GoalWorkKind
+}
+
+let looks = 0
+/** One look of this bot, which suggests by command as its run would, as often as it is called. */
+export function looksIn(
+  { runtime, call, settle }: Journey,
+  botId: string
+): (said: Said) => Promise<string> {
+  looks += 1
+  const session = `look-${looks}`
+  runtime.lookAround.update(botId, (state) => ({
+    state: beginRun(state, session, Date.now()),
+    result: null
+  }))
+  return async (said) => {
+    const { suggestion } = await call<{ suggestion: { id: string } }>(
+      'bots.suggest',
+      { callerSessionId: session, why: 'It waits for someone.', ask: `Do: ${said.title}`, ...said },
+      { kind: 'local-cli' }
+    )
+    await settle()
+    return suggestion.id
+  }
+}
+
+/** A look of its own for each suggestion. */
+export const suggestsIn = (journey: Journey, botId: string, said: Said): Promise<string> =>
+  looksIn(journey, botId)(said)
+
+/** A whole look of this bot by the host's own runner, from Look now to its successful end, which suggests this
+ *  one thing on its way. Settles as that suggestion did. */
+export async function looksThrough(journey: Journey, botId: string, said: Said): Promise<string> {
+  const { runtime, call } = journey
+  const suggested: Promise<{ suggestion: { id: string } }>[] = []
+  journey.answerWith(async ({ sessionId, title }) => {
+    if (title === 'Look around') {
+      suggested.push(
+        call(
+          'bots.suggest',
+          { callerSessionId: sessionId, why: 'It waits.', ask: `Do: ${said.title}`, ...said },
+          { kind: 'local-cli' }
+        )
+      )
+      await Promise.allSettled(suggested)
+    }
+    return 'NO_REPLY'
+  })
+  const outcome = runtimeLookAroundRunner(runtime).lookNow(botId)
+  if ('refused' in outcome) {
+    throw new Error(`The look was refused: ${outcome.refused}`)
+  }
+  const look = () => runtime.lookAround.get(botId).runs.at(-1)
+  for (let round = 0; round < 100 && look()?.endedAt === undefined; round += 1) {
+    await journey.settle()
+  }
+  if (look()?.endedAt === undefined || look()?.error !== undefined) {
+    throw new Error(look()?.error ?? 'The look did not end')
+  }
+  return (await suggested[0]!).suggestion.id
+}
+
+/** What the bot's Up next shows. */
+export const upNextOf = ({ runtime }: Journey, botId: string): Suggestion[] =>
+  upNextItems(runtime.lookAround.get(botId), Date.now())
+
+/** Start on a suggestion as Up next shows it, or as it showed it then. */
+export async function startsIn(
+  journey: Journey,
+  botId: string,
+  shown: Suggestion,
+  confirm: BesideConfirm = {}
+): Promise<SuggestionStarted> {
+  try {
+    return await journey.call('bots.suggestions.start', {
+      ...suggestionStartParams(botId, shown),
+      ...confirm
+    })
+  } finally {
+    await journey.settle()
+  }
+}
+
+/** An item this bot is on already. */
+export const worksOn = (
+  { items }: Journey,
+  botId: string,
+  title: string,
+  links: BotItemLinkInput[]
+): BotItemRecord => {
+  const chatId = `home-${botId}`
+  const { uid } = items.add(
+    {
+      ownerBotId: botId,
+      chatId,
+      source: { kind: 'home', title: null },
+      title,
+      status: 'working',
+      links
+    },
+    { kind: 'bot', botId, chatId }
+  )
+  return items.get(uid)!
 }
 
 export const briefingsIn = (journey: Journey, chief = SUPERAGENT): GoalRollupCard[] =>

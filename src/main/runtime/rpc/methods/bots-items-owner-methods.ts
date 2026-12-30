@@ -11,8 +11,7 @@ import {
   BotItemsOwnerMark,
   BotItemsOwnerOpened,
   BotItemsOwnerRouteRequest,
-  BotItemsOwnerSnooze,
-  BotItemsOwnerStatus
+  BotItemsOwnerSnooze
 } from '../../../../shared/rpc-contract/bots-items-params'
 import { chooseBotRequestTask } from './orchestration/messaging/bot-request-task'
 import { BOT_ITEMS_OWNER_AUTO_CLOSE } from './bots-items-owner-auto-close'
@@ -32,6 +31,7 @@ import {
 import { BOT_ITEM_OWNER_COMMENT_METHOD } from './bots-items-owner-comment'
 import { BOT_ITEMS_OWNER_RENAME } from './bots-items-owner-rename'
 import { BOT_ITEMS_OWNER_SHARED_SESSION } from './bots-items-owner-shared-session'
+import { BOT_ITEMS_OWNER_STATUS } from './bots-items-owner-status'
 import { SHARED_TASK_APPROVAL_METHODS } from './shared-task-approvals'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import {
@@ -142,50 +142,6 @@ const ROUTE_REQUEST = defineMethod({
   handler: async ({ messageId, botId, uid }, context) => {
     ownerActor(context)
     return chooseBotRequestTask(context.runtime, messageId, { botId, uid })
-  }
-})
-
-/** The owner lets the bot close an item itself once its work clears, or takes that back: the one grant
- *  that lets a bot mark a deliverable item done without the owner's Accept; a bot cannot write it. */
-const STATUS = defineMethod({
-  name: 'bots.items.owner.status',
-  permission: 'workspace',
-  share: SHARE_BY_BOT,
-  params: BotItemsOwnerStatus,
-  handler: async (params, context) => {
-    const actor = ownerActor(context)
-    const { botItems } = context.runtime
-    const people =
-      params.peopleScope && peopleItemsAccess(context, params.peopleScope, params.botId)
-    const store = people?.store ?? botItems.store()
-    const items = await Promise.all(params.items.map((ref) => resolveItem(store, ref)))
-    assertItemsOfBot(params.botId, items)
-    const uids = items.map((item) => item.uid)
-    people?.assertCurrent()
-    const result = await store.ownerStatus(
-      {
-        uids,
-        to: params.status,
-        ...(params.reason !== undefined ? { reason: params.reason } : {}),
-        ...(params.note !== undefined ? { note: params.note } : {}),
-        ...(params.comment !== undefined ? { comment: params.comment } : {})
-      },
-      actor
-    )
-    if (people) {
-      people.changed(items)
-      people.assertCurrent()
-    } else {
-      botItems.changed(items)
-      await botItems.sendOwedMail()
-    }
-    return {
-      items: result.items.map((entry) => ({
-        uid: entry.uid,
-        eventId: entry.eventId === null ? null : botItemEventId(entry.eventId),
-        woke: entry.woke
-      }))
-    }
   }
 })
 
@@ -309,7 +265,7 @@ export const BOT_ITEMS_OWNER_METHODS = [
   BOT_ITEM_OWNER_COMMENT_METHOD,
   ...SHARED_TASK_APPROVAL_METHODS,
   BOT_ITEMS_OWNER_SHARED_SESSION,
-  STATUS,
+  BOT_ITEMS_OWNER_STATUS,
   BOT_ITEMS_OWNER_AUTO_CLOSE,
   SNOOZE,
   BOT_ITEMS_OWNER_DISMISS,

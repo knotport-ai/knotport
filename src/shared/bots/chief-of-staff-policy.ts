@@ -85,6 +85,14 @@ export function isChiefOfStaffBot(bot: ChiefOfStaffSubject | null | undefined): 
   return bot?.chiefOfStaff?.enabled === true
 }
 
+/** Whether its owner lets this Superagent do this at all; false for every other bot. */
+export function superagentMay(
+  bot: ChiefOfStaffSubject | null | undefined,
+  scope: ChiefOfStaffScope
+): boolean {
+  return isChiefOfStaffBot(bot) && bot?.chiefOfStaff?.scopes[scope] === true
+}
+
 export function isChiefOfStaffProactiveReadOnly(
   bot: ChiefOfStaffSubject | null | undefined
 ): boolean {

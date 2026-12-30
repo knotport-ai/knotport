@@ -34,6 +34,7 @@ import type { KnotportRuntimeService } from '../../knotport-runtime'
 import { defineMethod, type RpcContext } from '../core'
 import { itemsAccess, itemsReader, itemsWriter } from './bots-items-caller'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
+import { assertLookReadsOwn } from './bots-look-reads'
 import { BOT_ITEMS_OWNER_METHODS } from './bots-items-owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
 import {
@@ -61,6 +62,7 @@ const LIST = defineMethod({
     const { runtime } = context
     runtime.bots.assertEnabled()
     const bot = itemsReader(params, context)
+    assertLookReadsOwn(context, params.callerSessionId, bot.id)
     const statuses: readonly BotItemStatus[] = params.statuses?.length
       ? botItemStatusesForClient(params.statuses, context)
       : params.all
@@ -105,6 +107,7 @@ const SHOW = defineMethod({
     runtime.bots.assertEnabled()
     const store = runtime.botItems.store()
     const record = await resolveItem(store, params.item)
+    assertLookReadsOwn(context, params.callerSessionId, record.ownerBotId)
     const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
     if (after === null) {
       throw new BotItemError('invalid_argument', '--after takes an event id such as e41.')

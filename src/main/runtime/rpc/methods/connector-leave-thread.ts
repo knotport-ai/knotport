@@ -5,7 +5,7 @@
 import type { ConnectorConversation } from '../../../../shared/connectors/connector-cloud-contract'
 import { ConnectorLeaveThread } from '../../../../shared/rpc-contract/connectors/connector-params'
 import { botOfSession } from '../../../bots/bot-session-tabs'
-import { sameSession } from '../../../bots/bot-turn-for'
+import { sameSession } from '../../orchestration/addressing/session-lineage/canonical-knotport-session-id'
 import { sessionCallerOf } from '../../orchestration/addressing/orchestration-caller-identity'
 import { requireStructuredHost } from '../../../bots/bot-chat-session'
 import { leaveThreadRefusal } from '../../../bots/bot-leave-thread-authority'

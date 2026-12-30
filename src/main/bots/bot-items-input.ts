@@ -182,7 +182,11 @@ export type BotItemWriteOutcome = {
   superseded?: SupersededBotItem[]
   /** An add's: open items of the same chat it might belong with. */
   siblings?: BotItemSibling[]
+  /** An add's: another open item that is already on what this one links. */
+  beside?: BotItemBeside
 }
+
+export type BotItemBeside = { number: number } | { ofAnotherBot: true }
 
 const TEXT_LIMITS = {
   title: BOT_ITEM_LIMITS.title,

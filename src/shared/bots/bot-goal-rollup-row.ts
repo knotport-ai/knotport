@@ -11,6 +11,27 @@ export type BriefedProposal = Pick<
 const started = (proposal: BriefedProposal | undefined): boolean =>
   proposal?.state === 'accepted' || proposal?.state === 'done'
 
+/** The item to open for a proposal that ended: the one its work is in, under the bot that does it, or the
+ *  one that was already about the same. Null for one that still waits, never ran, or has no item yet. */
+export function proposalItemAt(
+  {
+    state,
+    start,
+    itemUid,
+    assigneeBotId,
+    coveredBy
+  }: Pick<GoalProposalView, 'state' | 'start' | 'itemUid' | 'assigneeBotId' | 'coveredBy'>,
+  /** The bot that proposed it. */
+  botId: string
+): { botId: string; itemUid: string } | null {
+  if (coveredBy) {
+    return coveredBy
+  }
+  return (state === 'accepted' || state === 'done') && start === undefined && itemUid !== null
+    ? { botId: assigneeBotId ?? botId, itemUid }
+    : null
+}
+
 /** By bot, the ids to read, in one string that stays the same while they do. */
 export function proposalIdsByBot(refs: readonly Pick<GoalRollupRef, 'botId' | 'id'>[]): string {
   const ids: Record<string, string[]> = {}

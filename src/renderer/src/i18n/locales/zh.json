@@ -31270,6 +31270,16 @@
       "toolCodexNoSignInPage": "Codex 没有提供 {{name}} 的登录页面",
       "toolClaudeSignInFailed": "Claude 无法开始登录 {{name}}",
       "toolClaudeNoSignInPage": "Claude 没有打开 {{name}} 的登录页面",
+      "proposalBotPaused": "{{bot}} 已暂停，无法开始处理。请先恢复这个机器人",
+      "proposalBotGone": "负责这件事的机器人已经不在了，所以没有开始任何工作",
+      "proposalBotNoHome": "{{bot}} 还没有主聊天，无法开始处理。请先打开这个机器人",
+      "proposalMayNotAssign": "提出这件事的机器人已不能再把工作交给 {{bot}}，所以没有开始任何工作",
+      "proposalItemMoved": "询问这件事的事项现在属于另一个机器人，所以没有开始任何工作",
+      "proposalHomeMoved": "{{bot}} 在同一时刻换了新的主聊天，所以没有开始任何工作。请重试",
+      "proposalCovered": "“{{title}}”已在进行中，并涵盖了这件事，所以没有开始任何工作。这件事仍在等你答复",
+      "proposalBeside": "“{{title}}”正在处理同一件事，可能就是这项工作。如果也要开始这一项，请再答复一次",
+      "suggestionChanged": "这条建议在你看到之后有了变化，所以没有开始任何工作。请先查看，再重新开始",
+      "proposalItemsUnread": "无法读取进行中的事项，所以没有做任何更改。请稍后再试一次",
       "groupMessageIdReused": "消息标识已被使用",
       "groupChangedBeforeSend": "群组已更改。发送前请查看当前成员",
       "groupEmptyBeforeSend": "所有机器人都已离开这个群组。发送前请添加一个机器人",
@@ -31560,7 +31570,7 @@
       "radius": {
         "never": "没有你的同意，不会合并或发送任何内容。",
         "here": "仅限这台电脑",
-        "works": "机器人开始处理",
+        "starts": "{{bot}} 开始处理",
         "draftPr": "一个草稿 PR，等你审阅",
         "patch": "一份改动，等你审阅",
         "reply": "一条回复，由你发送",
@@ -31610,7 +31620,8 @@
         "withdrawn": "已不适用",
         "waiting": "留到下次摘要",
         "starting": "正在开始…",
-        "retrying": "还没能开始，正在重试"
+        "retrying": "还没能开始，正在重试",
+        "alreadyOpen": "已有进行中的事项"
       },
       "fromItem": "变成长期目标",
       "card": {
@@ -31674,6 +31685,7 @@
         "goalEnded": "所属目标已结束",
         "goalPaused": "所属目标已暂停",
         "moved": "之后有变化",
+        "unstarted": "未开始",
         "unkept": "这份计划已经不再保留。让 {{bot}} 重新拟一份。",
         "expired": "这份计划已过期，所以什么都没有答复。让 {{bot}} 重新拟一份。",
         "changed": "其中有些变了，所以什么都没有答复。让 {{bot}} 重新拟一份计划。",

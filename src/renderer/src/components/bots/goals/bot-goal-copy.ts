@@ -54,6 +54,8 @@ export function allowedActionName(action: GoalAllowedAction, t: Translate): stri
   }
 }
 
+type ReachingProposal = Pick<GoalProposalView, 'blastRadius' | 'assigneeBotId' | 'state'>
+
 function placeOf(where: BlastRadius['where'], t: Translate): string {
   switch (where.kind) {
     case 'repo':
@@ -65,10 +67,11 @@ function placeOf(where: BlastRadius['where'], t: Translate): string {
   }
 }
 
-function acceptText(onAccept: BlastRadius['onAccept'], t: Translate): string {
+/** What a yes comes to; null when that is only a bot starting on it. */
+function acceptText(onAccept: BlastRadius['onAccept'], t: Translate): string | null {
   switch (onAccept) {
     case 'bot_works_on_it':
-      return t('bots.goals.radius.works', 'the bot starts on it')
+      return null
     case 'draft_pr_ready_for_review':
       return t('bots.goals.radius.draftPr', 'a draft pull request for you to review')
     case 'patch_ready_for_review':
@@ -80,9 +83,22 @@ function acceptText(onAccept: BlastRadius['onAccept'], t: Translate): string {
   }
 }
 
-/** Where a proposal's work lands and what it comes to: "acme/api · a draft pull request for you to review". */
-export function blastRadiusText(radius: BlastRadius, t: Translate): string {
-  return `${placeOf(radius.where, t)} · ${acceptText(radius.onAccept, t)}`
+/** Where a proposal's work lands, what it comes to and who starts on it: "acme/api · a draft pull request
+ *  for you to review", "acme/api · Ada starts on it". That bot is named whenever it is not the one that
+ *  proposed it. One that ended starts nobody. */
+export function proposalReachText(
+  { blastRadius: { where, onAccept }, assigneeBotId, state }: ReachingProposal,
+  /** The bot that starts on it; undefined once it is gone. */
+  executor: string | undefined,
+  t: Translate
+): string {
+  const comes = acceptText(onAccept, t)
+  const ended = state === 'declined' || state === 'expired' || state === 'withdrawn'
+  const starts =
+    executor !== undefined && !ended && (comes === null || assigneeBotId)
+      ? t('bots.goals.radius.starts', '{{bot}} starts on it', { bot: executor })
+      : null
+  return [placeOf(where, t), comes, starts].filter((part) => part !== null).join(' · ')
 }
 
 const NUMBERED_GITHUB_LINK =
@@ -178,7 +194,7 @@ export function proposalStarted({
 
 /** How an answered proposal ended; null while it still waits. */
 export function proposalOutcome(
-  proposal: Pick<GoalProposalView, 'state' | 'handledAlone' | 'start'>,
+  proposal: Pick<GoalProposalView, 'state' | 'handledAlone' | 'start' | 'coveredBy'>,
   t: Translate
 ): string | null {
   if (proposal.start) {
@@ -198,7 +214,9 @@ export function proposalOutcome(
     case 'expired':
       return t('bots.goals.outcome.expired', 'Expired')
     case 'withdrawn':
-      return t('bots.goals.outcome.withdrawn', 'No longer applies')
+      return proposal.coveredBy
+        ? t('bots.goals.outcome.alreadyOpen', 'Already open')
+        : t('bots.goals.outcome.withdrawn', 'No longer applies')
     case 'candidate':
     case 'queued':
       return t('bots.goals.outcome.waiting', 'In the next digest')

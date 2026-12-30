@@ -173,23 +173,24 @@ describe('answering in a briefing', () => {
 })
 
 describe('a longer briefing', () => {
-  const five = () => {
+  /** The first two are of one repository, and one piece of work only where they also say the same. */
+  const five = (guide2 = 'Rewrite the setup guide') => {
     journey = openJourney([superagent(), bot('docs'), bot('api')])
     return {
       guide: proposes('docs', 'Update the setup guide'),
-      guide2: proposes('api', 'Rewrite the setup guide'),
+      guide2: proposes('api', guide2),
       query: proposes('api', 'Fix the slow query'),
       typo: proposes('docs', 'Fix a typo'),
       cache: proposes('api', 'Cache the config')
     }
   }
   it('is arranged once, a little ahead, and goes out on time', async () => {
-    const ids = five()
+    const ids = five('Update the Setup Guide')
     journey.answerWith(
       arranges((ref) => ({
         summary: 'The slow query is what customers notice.',
         rank: [ref('Fix the slow query'), ref('Update the setup guide'), 'R99'],
-        merge: [{ keep: ref('Update the setup guide'), also: [ref('Rewrite the setup guide')] }],
+        merge: [{ keep: ref('Update the setup guide'), also: [ref('Update the Setup Guide')] }],
         filter: [{ id: ref('Fix a typo'), reason: 'routine' }]
       }))
     )
@@ -326,13 +327,33 @@ describe('a longer briefing', () => {
     expect(refusals).toHaveLength(1)
   })
 
+  it('keeps two that only share a repository apart, whatever the run says, so each has its own yes', async () => {
+    const ids = five()
+    journey.answerWith(
+      arranges((ref) => ({
+        rank: [ref('Update the setup guide'), ref('Fix the slow query')],
+        merge: [{ keep: ref('Update the setup guide'), also: [ref('Rewrite the setup guide')] }]
+      }))
+    )
+    await journey.at(on(1, 7, 50))
+    await journey.at(on(1, 8))
+    const { rows, more } = briefings()[0]!
+    expect([...rows, ...more].flatMap(({ also = [] }) => also)).toEqual([])
+    await journey.respond(ids.guide, 'accept', 'docs', [ids.guide2])
+    expect(journey.goals.proposal(ids.guide)).toMatchObject({ state: 'accepted' })
+    expect(journey.goals.proposal(ids.guide2)).toMatchObject({
+      state: 'presented',
+      mergedInto: null
+    })
+  })
+
   describe('with the same thing from two bots', () => {
     const merged = async () => {
-      const ids = five()
+      const ids = five('Update the Setup Guide')
       journey.answerWith(
         arranges((ref) => ({
           rank: [ref('Update the setup guide'), ref('Fix the slow query')],
-          merge: [{ keep: ref('Update the setup guide'), also: [ref('Rewrite the setup guide')] }]
+          merge: [{ keep: ref('Update the setup guide'), also: [ref('Update the Setup Guide')] }]
         }))
       )
       await journey.at(on(1, 7, 50))
@@ -340,7 +361,38 @@ describe('a longer briefing', () => {
       return ids
     }
     const stateOf = (id: string) => journey.goals.proposal(id)!.state
+    const now = (id: string, set: string, value: string) =>
+      journey.goals['db']
+        .prepare(`UPDATE goal_proposals SET ${set} = ? WHERE id = ?`)
+        .run(value, id)
     const taught = (botId: string) => journey.goals.owedFeedback(botId).map(({ kind }) => kind)
+
+    it.each([
+      ['title', 'Write a guide to tests'],
+      ['assignee_bot_id', 'api']
+    ])(
+      'one an older briefing put there with another %s waits for its own answer',
+      async (set, value) => {
+        const { guide, guide2 } = await merged()
+        now(guide, 'assignee_bot_id', 'docs')
+        now(guide2, set, value)
+        await journey.respond(guide, 'accept', 'docs', [guide2])
+        expect([stateOf(guide), stateOf(guide2)]).toEqual(['accepted', 'presented'])
+        await journey.respond(guide2, 'not_now', 'api')
+        expect(stateOf(guide2)).toBe('declined')
+      }
+    )
+
+    it('two an older briefing put under one, for two bots by name, are not both ended by its answer', async () => {
+      const { guide, guide2, query } = await merged()
+      now(query, 'title', 'Update the setup guide')
+      now(query, 'merged_into', guide)
+      now(query, 'assignee_bot_id', 'docs')
+      now(guide2, 'assignee_bot_id', 'api')
+      await journey.respond(guide, 'accept', 'docs', [guide2, query])
+      expect(stateOf(guide)).toBe('accepted')
+      expect([guide2, query].map(stateOf).toSorted()).toEqual(['presented', 'withdrawn'])
+    })
 
     it('one yes covers both and teaches the other bot nothing', async () => {
       const ids = await merged()
@@ -351,14 +403,14 @@ describe('a longer briefing', () => {
       expect(itemsOf('api')).toEqual([])
       expect(itemsOf('docs')).toHaveLength(1)
       // The other bot does not bring it again while the work is under way.
-      expect(() => proposes('api', 'Rewrite the setup guide')).toThrow()
+      expect(() => proposes('api', 'Update the Setup Guide')).toThrow()
     })
 
     it('a yes to the other bot’s gives that bot the work', async () => {
       const ids = await merged()
       await journey.respond(ids.guide2, 'accept', 'api', [ids.guide])
       expect([stateOf(ids.guide), stateOf(ids.guide2)]).toEqual(['withdrawn', 'accepted'])
-      expect(itemsOf('api')).toMatchObject([{ title: 'Rewrite the setup guide' }])
+      expect(itemsOf('api')).toMatchObject([{ title: 'Update the Setup Guide' }])
       expect(itemsOf('docs')).toEqual([])
     })
 

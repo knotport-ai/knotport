@@ -91,6 +91,9 @@ async function runHostAction(
   proposal: StoredGoalProposal,
   evidence: readonly GoalFinding[]
 ): Promise<boolean> {
+  if (proposal.assigneeBotId !== null) {
+    return false
+  }
   if (action === 'item_manage') {
     await addPlannedItem(runtime, bot, { title: proposal.title, description: proposal.ask })
     return true

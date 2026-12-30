@@ -4,14 +4,18 @@ import { randomUUID } from 'node:crypto'
 import type SyncDatabase from '../../sqlite/sync-database'
 import { redactSecretLike } from '../../../shared/crash-reporting/crash-report-redaction'
 import { GOAL_TIMES, type BlastRadius } from '../../../shared/bots/bot-goals'
-import { proposalOf, type GoalStartAnswer, type StoredGoalProposal } from './goal-proposal-row'
+import {
+  proposalOf,
+  SELECT_PROPOSALS,
+  type GoalStartAnswer,
+  type StoredGoalProposal
+} from './goal-proposal-row'
+import { onePieceWith } from './goal-same-work'
 
 const PREPARED_TEXT_CHARS = 8000
 export const OPEN_PROPOSALS = "('candidate','queued','presented')"
-export const SELECT_PROPOSALS = `SELECT p.*, g.bot_id, g.status AS goal_status,
-    (SELECT COUNT(*) FROM goal_proposal_evidence e WHERE e.proposal_id = p.id) AS evidence_count
-  FROM goal_proposals p JOIN goals g ON g.id = p.goal_id`
-
+/** More starts than are ever counted. */
+export const STARTS_AFTER_ANY = Number.MAX_SAFE_INTEGER
 export class GoalProposalLifecycle {
   constructor(
     protected readonly db: SyncDatabase,
@@ -59,12 +63,35 @@ export class GoalProposalLifecycle {
     return this.get(id)
   }
 
+  /** Gives back what was reserved for one no item was made for, so a later digest may bring it. */
+  release(id: string): void {
+    this.db
+      .prepare(
+        `UPDATE goal_proposals SET digest_id = NULL, item_uid = NULL, alerts = 0
+          WHERE id = ? AND state IN ('candidate','queued') AND presented_at IS NULL`
+      )
+      .run(id)
+  }
+
   /** The proposals these items carry. */
   ofItems(itemUids: readonly string[]): StoredGoalProposal[] {
     return this.db
       .prepare(`${SELECT_PROPOSALS} WHERE p.item_uid IN (SELECT value FROM json_each(?))`)
       .all(JSON.stringify(itemUids))
       .flatMap(proposalOf)
+  }
+
+  /** The proposal an item asks its owner about, or asked before something took it from there. */
+  askedOn(itemUid: string): StoredGoalProposal | null {
+    return (
+      this.db
+        .prepare(
+          `${SELECT_PROPOSALS} WHERE p.item_uid = ?1 OR p.retired_item_uid = ?1
+             ORDER BY p.item_uid IS ?1 DESC, p.created_at DESC, p.id LIMIT 1`
+        )
+        .all(itemUid)
+        .flatMap(proposalOf)[0] ?? null
+    )
   }
 
   /** Which of these items are, or were, a proposal's own. */
@@ -135,7 +162,7 @@ export class GoalProposalLifecycle {
     to: 'accepted' | 'declined' | 'expired' | 'withdrawn' | 'done',
     now: number
   ): boolean {
-    return (
+    const ended =
       this.db
         .prepare(
           `UPDATE goal_proposals SET state = ?, resolved_at = ?,
@@ -143,20 +170,38 @@ export class GoalProposalLifecycle {
             WHERE id = ? AND state IN ${OPEN_PROPOSALS}`
         )
         .run(to, now, to, id).changes > 0
-    )
+    if (ended && to === 'accepted') {
+      this.countStart(id)
+    }
+    return ended
   }
 
-  /** Open proposals of the same briefing that say the same as this one, and that an answer to it ends. */
-  twins({ id, rollupId, mergedInto }: StoredGoalProposal): StoredGoalProposal[] {
-    return rollupId === null
-      ? []
-      : this.db
-          .prepare(
-            `${SELECT_PROPOSALS} WHERE p.rollup_id = ? AND p.state = 'presented' AND p.id <> ?
-               AND g.status <> 'archived' AND COALESCE(p.merged_into, p.id) = ? ORDER BY p.id`
-          )
-          .all(rollupId, id, mergedInto ?? id)
-          .flatMap(proposalOf)
+  /** Takes the next number of the count of starts, in the write that starts it or that says its item is
+   *  there. Whoever read the open items before that number knows they can't show it. */
+  countStart(id: string): void {
+    const clock = this.db.prepare('UPDATE goal_start_clock SET seq = seq + 1 RETURNING seq').get()
+    this.db
+      .prepare('UPDATE goal_proposals SET start_seq = ? WHERE id = ?')
+      .run(Number(clock?.seq), id)
+  }
+
+  /** How far the starts are counted. Taken before the open items are read. */
+  startMark(): number {
+    return Number(this.db.prepare('SELECT seq FROM goal_start_clock').get()?.seq ?? 0)
+  }
+
+  /** Open proposals of the same briefing that say the same as this one, and that an answer to it ends; none
+   *  of one no briefing shows. One an older briefing put beside it for less stays, and waits for an answer of
+   *  its own. */
+  twins(proposal: StoredGoalProposal): StoredGoalProposal[] {
+    const { id, rollupId, mergedInto } = proposal
+    const shown = this.db
+      .prepare(
+        `${SELECT_PROPOSALS} WHERE p.rollup_id = ? AND p.state = 'presented' AND p.id <> ?
+           AND g.status <> 'archived' AND COALESCE(p.merged_into, p.id) = ? ORDER BY p.id`
+      )
+      .all(rollupId, id, mergedInto ?? id)
+    return onePieceWith(proposal, shown.flatMap(proposalOf))
   }
 
   /** Whether an item that asked before a briefing did may still hold an answer nobody read yet: one of

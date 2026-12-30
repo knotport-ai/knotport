@@ -12,6 +12,8 @@ export type BotItemWriteAdviceCode =
   | 'unresolved_pr'
   /** Added beside open items of the same chat that wait on the owner or were delivered. */
   | 'open_siblings'
+  /** Added while another open item, its bot's or another one's, is already on what it links. */
+  | 'same_work'
   /** An item closed as superseded still has a PR, worker or wait open. */
   | 'superseded_open_work'
   /** Set Waiting with nothing linked to wake the bot for it. */
@@ -85,6 +87,20 @@ export function openSiblingsAdvice(
       `If this is the same work as one of them, deliver its next revision there and cancel ${number}. If ${number} replaces one, pass \`--supersedes <n>\` when you deliver it. If it is separate work, carry on.`
     ].join('\n'),
     siblings: siblings.slice(0, SIBLINGS_NAMED).map(({ number, title }) => ({ number, title }))
+  }
+}
+
+/** An add on what an open item already links. Another bot's item is not this one's to read, so only that it
+ *  is there is said. */
+export function sameWorkAdvice(
+  number: number,
+  beside: { number: number } | null
+): BotItemWriteAdvice {
+  return {
+    codes: ['same_work'],
+    tip: beside
+      ? `Added, but your open item #${beside.number} is already on what this links. Is it the same work? Then go on there and cancel ${number}.`
+      : `Added, but another bot already has an open item on what this links. Is it the same work? Then cancel ${number} and leave it there.`
   }
 }
 

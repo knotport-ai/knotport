@@ -170,6 +170,8 @@ export type ChiefOfStaffProposalDigest = {
   id: string
   botId: string
   botName: string
+  /** The bot it was handed to, which starts on it once accepted; absent when that is `botName`. */
+  assignee?: string
   title: string
   why: string
   /** The repository or channel its work would go to. */

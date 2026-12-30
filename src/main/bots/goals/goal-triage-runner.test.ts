@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOT_AGENTS } from '../../../shared/bot-types'
 import { goalTriageSessionPrefix } from '../../../shared/bots/bot-internal-session'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
+import type { BotScope } from '../scope/bot-scope'
+import { testScope } from '../scope/bot-scope.test-fixture'
 import type { GoalRunEnd } from './goal-run-session'
 import type { GoalStore } from './goal-store'
 import {
@@ -13,7 +15,8 @@ import {
   WEDNESDAY
 } from './goal-store.test-fixture'
 import { readGoalSuggestionReply, readGoalTriageReply } from './goal-triage-reply'
-import { GoalTriageRunner, type GoalHostReading } from './goal-triage-runner'
+import type { GoalHostReading, GoalTriageDeps } from './goal-triage-deps'
+import { GoalTriageRunner } from './goal-triage-runner'
 
 let store: GoalStore
 beforeEach(() => {
@@ -21,6 +24,7 @@ beforeEach(() => {
 })
 afterEach(() => store.dispose())
 
+const nothingOpen = { mark: 0, items: [] }
 const idle: GoalHostReading = {
   fullWake: true,
   pressure: 'steady',
@@ -30,7 +34,13 @@ const idle: GoalHostReading = {
 
 function runnerAnswering(
   answer: string | ((text: string) => GoalRunEnd | Promise<GoalRunEnd>),
-  over: { reading?: Partial<GoalHostReading>; busy?: boolean; now?: () => number } = {}
+  over: {
+    reading?: Partial<GoalHostReading>
+    busy?: boolean
+    now?: () => number
+    facts?: GoalTriageDeps['facts']
+    scope?: BotScope
+  } = {}
 ) {
   const remote = remoteOf(store)
   const run = vi.fn(async (_bot: unknown, request: { sessionId: string; text: string }) =>
@@ -43,7 +53,10 @@ function runnerAnswering(
     passedQuietly: () => false,
     run,
     preferences: async () => [],
-    suggestionFacts: async () => ({ repos: ['acme/api'], connectors: [], recent: [] }),
+    scopeOf: async () => over.scope ?? testScope({ bound: ['acme/api'] }),
+    connectors: () => [],
+    facts:
+      over.facts ?? (async () => ({ ok: true, facts: { openItems: nothingOpen, targets: {} } })),
     now: () => over.now?.() ?? WEDNESDAY
   })
   return { runner, run }
@@ -227,5 +240,19 @@ describe('reading a reply', () => {
     const [one] = readGoalTriageReply(reply()).proposals
     const many = JSON.stringify({ proposals: Array.from({ length: 20 }, () => one) })
     expect(readGoalTriageReply(many).proposals).toHaveLength(GOAL_LIMITS.proposalsPerRun)
+  })
+
+  it('takes none that hands another bot what is to run unasked', () => {
+    const { proposals } = readGoalTriageReply(reply({ assign: 'Docs', auto: 'rerun_ci' }))
+    expect(proposals).toEqual([])
+    expect(readGoalTriageReply(reply({ assign: 'Docs' })).proposals).toHaveLength(1)
+    expect(readGoalTriageReply(reply({ auto: 'rerun_ci' })).proposals).toHaveLength(1)
+  })
+
+  it('keeps the kind of work it names, and the proposal where it names none it knows', () => {
+    const kindOf = (kind: string) => readGoalTriageReply(reply({ kind })).proposals[0]
+    expect(kindOf('review')).toMatchObject({ kind: 'review' })
+    expect(kindOf('look at it')).toMatchObject({ title: 'Fix the failing release' })
+    expect(kindOf('look at it')?.kind).toBeUndefined()
   })
 })

@@ -51,7 +51,12 @@ export class BotItemsEdits extends BotItemDeliveryLinks {
       // Only its own chat's: another bot's, or another chat's, are not the caller's to weigh.
       const own = input.ownerBotId === actor.botId && input.chatId === actor.chatId
       const siblings = own ? this.siblingsOf(this.requireItem(added.uid)) : []
-      return { ...added, ...(siblings.length > 0 ? { siblings } : {}) }
+      const beside = input.actsForAccounts ? null : this.besideAdded(added.uid, input, links, now)
+      return {
+        ...added,
+        ...(siblings.length > 0 ? { siblings } : {}),
+        ...(beside ? { beside } : {})
+      }
     })
   }
 

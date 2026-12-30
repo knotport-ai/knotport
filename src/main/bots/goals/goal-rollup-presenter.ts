@@ -7,7 +7,8 @@ import type { Bot } from '../../../shared/bot-types'
 import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
 import type { GoalItemMove } from './goal-briefed-item'
-import { urgentCardBudget, type GoalDigestDraft, type GoalPresenter } from './goal-digest'
+import type { GoalPresenter } from './goal-digest'
+import { urgentCardBudget, type GoalDigestDraft } from './goal-digest-slot'
 import type { StoredGoalProposal } from './goal-proposal-row'
 import { GoalRollupDelivery, type GoalRollupDeliveryDeps } from './goal-rollup-delivery'
 import {
@@ -52,6 +53,10 @@ export type GoalRollupDeps = Omit<GoalRollupDeliveryDeps, 'store'> & {
   sources: () => Bot[]
   /** The bot is judging what its goals found. */
   reading: (bot: Bot) => boolean
+  /** Whether the bot that would start on it could now. */
+  mayStart: (proposal: StoredGoalProposal) => boolean
+  /** Ends what something open already does, before a card brings it. */
+  endCovered: () => Promise<void>
   /** Whether the item that carries a proposal may give it up, and how that item stands now. */
   move: (proposal: StoredGoalProposal) => Promise<GoalItemMove>
   arrange: (
@@ -120,8 +125,7 @@ export class GoalRollupPresenter {
     if (!superagent) {
       return
     }
-    const sources = await this.sourcesAt(this.deps.now())
-    const slot = latest(sources)
+    const slot = latest(await this.sourcesAt(this.deps.now()))
     if (!slot) {
       await this.first(superagent)
       await this.arrangeAhead(superagent)
@@ -130,6 +134,9 @@ export class GoalRollupPresenter {
     if (await this.deps.store().rollupBegun(superagent.id, slot.key)) {
       return
     }
+    await this.deps.endCovered()
+    // Read only now: what just ended is not among what each bot would bring.
+    const sources = await this.sourcesAt(this.deps.now())
     const taken = await this.candidates(superagent, sources)
     if (taken.proposals.length === 0) {
       for (const { bot, draft } of sources) {
@@ -163,11 +170,16 @@ export class GoalRollupPresenter {
       this.deps.now()
     )
     const urgentDirect = new Set(bots.flatMap((bot) => (bot.goalUrgentDirect ? bot.id : [])))
-    const all = [...sources.flatMap(({ draft }) => draft.chosen), ...woken]
+    const all = [...sources.flatMap(({ draft }) => draft.chosen), ...woken].filter(
+      this.deps.mayStart
+    )
     const itemVersions: Record<string, number> = {}
     for (const proposal of standing) {
       // Urgent ones its owner asked to get from the bot itself stay in that chat.
-      if (proposal.urgency === 'urgent' && urgentDirect.has(proposal.botId)) {
+      if (
+        (proposal.urgency === 'urgent' && urgentDirect.has(proposal.botId)) ||
+        !this.deps.mayStart(proposal)
+      ) {
         continue
       }
       const { may, version } = await this.deps.move(proposal)
@@ -223,6 +235,7 @@ export class GoalRollupPresenter {
     if (await store.everRolledUp(superagent.id)) {
       return
     }
+    await this.deps.endCovered()
     const { proposals, itemVersions } = await this.candidates(superagent, [])
     const awake: StoredGoalProposal[] = []
     for (const proposal of proposals) {
@@ -286,6 +299,7 @@ export class GoalRollupPresenter {
   async urgent(superagent: Bot, proposal: StoredGoalProposal): Promise<boolean> {
     const store = this.deps.store()
     const now = this.deps.now()
+    await this.deps.endCovered()
     const rollup = await store.openRollup(
       {
         botId: superagent.id,

@@ -19,7 +19,7 @@ export type GoalPlanReading = {
 }
 
 type Rows = Pick<GoalProposalLifecycle, 'get' | 'twins' | 'isMoving'>
-type OpenStanding = Exclude<GoalPlanLineStanding, 'applied'>
+type OpenStanding = Exclude<GoalPlanLineStanding, 'applied' | 'unstarted'>
 
 /** Whether a proposal waits for its owner in a briefing. */
 export function briefedStanding(proposal: StoredGoalProposal | null): OpenStanding {
@@ -67,12 +67,19 @@ function lineStanding(
   return reached.every(({ goalStatus }) => goalStatus === 'active') ? 'waiting' : 'paused'
 }
 
+/** What a confirmed line came to. A yes is only carried out once its item is there. */
+const confirmedStanding = (plan: StoredGoalPlan, { id }: GoalPlanLine): GoalPlanLineStanding =>
+  plan.unstarted.includes(id) ? 'unstarted' : 'applied'
+
 export function goalPlanReading(rows: Rows, plan: StoredGoalPlan, now: number): GoalPlanReading {
   const lines = plan.lines.map((line) => {
     const proposal = rows.get(line.id)
     return {
       ...line,
-      standing: plan.confirmedAt === null ? lineStanding(rows, line, proposal) : 'applied',
+      standing:
+        plan.confirmedAt === null
+          ? lineStanding(rows, line, proposal)
+          : confirmedStanding(plan, line),
       proposal,
       others: line.also.flatMap((other) => rows.get(other) ?? [])
     } as const

@@ -18,6 +18,12 @@ it('says how a line of a plan stands, and nothing while it waits', () => {
   // Put off, and back since: this plan still answered it.
   expect(end('applied', { ...presented, snoozedUntil: NOW })).toBe('answered')
   expect(end('applied')).toBe('answered')
+  // Confirmed, but its bot has not begun: it waits again, or is put off since, or something else has it.
+  expect(end('unstarted', presented)).toBe('unstarted')
+  expect(end('unstarted', { ...presented, snoozedUntil: NOW + 1 })).toBe('unstarted')
+  expect(end('unstarted')).toBe('unstarted')
+  expect(end('unstarted', { state: 'withdrawn' })).toBe('outcome')
+  expect(end('settled', presented)).toBe('answered')
   // Its goal ended, whatever its own row says.
   expect(end('archived', { state: 'withdrawn' })).toBe('archived')
   expect(end('paused', presented)).toBe('paused')

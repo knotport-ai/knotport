@@ -2,6 +2,7 @@ import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import {
   GOAL_ACTION_KINDS,
+  GOAL_WORK_KINDS,
   GOAL_ALLOWED_ACTIONS,
   GOAL_AUTONOMY,
   GOAL_FINDING_SOURCES,
@@ -131,7 +132,7 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'proposal', 'draft'],
     summary: 'Propose a next step for a goal, citing what it is based on',
-    usage: `knotport bot proposal draft --goal <goal id> --title <text> --why <text> --ask <text> --action ${GOAL_ACTION_KINDS.join('|')} [--target <owner/repo|place id>] [--urgent] --evidence <finding id>... [--json]`,
+    usage: `knotport bot proposal draft --goal <goal id> --title <text> --why <text> --ask <text> --action ${GOAL_ACTION_KINDS.join('|')} [--target <owner/repo|place id>] [--kind ${GOAL_WORK_KINDS.join('|')}] [--assign <bot>] [--urgent] --evidence <finding id>... [--json]`,
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'goal',
@@ -140,6 +141,8 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
       'ask',
       'action',
       'target',
+      'kind',
+      'assign',
       'urgent',
       'evidence'
     ],
@@ -147,7 +150,9 @@ export const BOT_GOAL_SPECS: CommandSpec[] = [
     booleanFlags: ['urgent'],
     notes: [
       'Your owner sees it in the goal’s next digest. --ask is what you do once they say go ahead.',
-      'Knotport works out where the work would land; you cannot set it.'
+      'Knotport works out where the work would land; you cannot set it.',
+      '--kind tells apart two pieces of work on one thing: a review of a pull request and a fix of it are two.',
+      'It is work you would do yourself. Only the Superagent hands work to another bot, named with --assign, and that bot starts it in its own Home Chat.'
     ]
   },
   {

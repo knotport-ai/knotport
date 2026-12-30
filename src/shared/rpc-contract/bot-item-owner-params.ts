@@ -9,7 +9,7 @@ import {
   SendSkillRef
 } from './structured-agent-session/structured-agent-session-message-params'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
-import { Item, BOT_ITEM_LIST_CHATS_MAX } from './bot-item-identifiers'
+import { ConfirmBeside, Item, BOT_ITEM_LIST_CHATS_MAX } from './bot-item-identifiers'
 
 const peopleScope = lazyZodSchema(() =>
   z
@@ -98,7 +98,8 @@ export const BotItemsOwnerComment = lazyZodSchema(() =>
       skills: z.array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional(),
       /** With `questionId`, the ask's lines (by index) this answer skips: they close unanswered. Only to a
        *  host advertising BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY. */
-      skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional()
+      skipped: z.array(z.number().int().min(0).max(99)).min(1).max(100).optional(),
+      confirmBeside: ConfirmBeside
     })
     .refine((value) => value.text.trim() || value.images?.length, 'Missing text')
     .refine(
@@ -144,7 +145,8 @@ export const BotItemsOwnerStatus = lazyZodSchema(() =>
     status: z.enum(BOT_ITEM_STATUSES),
     reason: OptionalString,
     comment: OptionalString,
-    note: OptionalString
+    note: OptionalString,
+    confirmBeside: ConfirmBeside
   })
 )
 
@@ -275,7 +277,8 @@ export const BotItemsOwnerAnswerSharedQuestion = lazyZodSchema(() =>
       /** Custom owner reply text (when not picking a single option by index). */
       text: z.string().trim().min(1).max(4000).optional(),
       /** Optional idempotency key for safe retries. */
-      requestId: z.string().min(1).max(128).optional()
+      requestId: z.string().min(1).max(128).optional(),
+      confirmBeside: ConfirmBeside
     })
     .refine(
       (value) => (value.option === undefined) !== (value.text === undefined),

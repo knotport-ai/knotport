@@ -10,6 +10,8 @@ import type { GoalProposalView } from '../../../../../shared/bots/bot-goal-views
 import type { BotItem } from '../../../../../shared/bots/bot-items'
 import { botItemSnoozePresets } from '../../../../../shared/bots/bot-item-snooze'
 import { snoozeBotItems } from '../items/bot-item-bulk-writes'
+import { sayYes } from '../bot-beside-confirmations'
+import { botFailureMessage } from '../bot-presentation'
 import { showBotPanelView } from '../use-bot-panel-memory'
 import { useAppStore } from '@/store'
 
@@ -19,7 +21,8 @@ async function said(work: Promise<unknown>, failure: string): Promise<boolean> {
     return true
   } catch (error) {
     console.error(failure, error)
-    toast.error(failure)
+    // A refusal its host has words for, such as a paused bot, says what to do; trying again would not.
+    toast.error(botFailureMessage(error) ?? failure)
     return false
   }
 }
@@ -68,13 +71,16 @@ export function respondToProposal(
   { allowDrafts = false, ...where }: Briefed & { allowDrafts?: boolean } = {}
 ): Promise<boolean> {
   return said(
-    callBotRpc(bot, 'bots.proposals.respond', {
-      botId: bot.id,
-      proposalId,
-      response,
-      ...(allowDrafts ? { allowDrafts } : {}),
-      ...briefed(where)
-    }),
+    sayYes([proposalId], (confirm) =>
+      callBotRpc(bot, 'bots.proposals.respond', {
+        botId: bot.id,
+        proposalId,
+        response,
+        ...(allowDrafts ? { allowDrafts } : {}),
+        ...briefed(where),
+        ...confirm
+      })
+    ),
     translate('bots.goals.answerFailed', 'Could not send that answer. Try again.')
   )
 }
@@ -115,7 +121,13 @@ export function snoozeProposal(
 
 /** Carries out a whole plan, or none of it, and says what each line came to. */
 export function confirmGoalPlan(superagent: BotRef, planId: string): Promise<GoalPlanConfirmation> {
-  return callBotRpc(superagent, 'bots.proposals.confirmPlan', { botId: superagent.id, planId })
+  return sayYes([planId], (confirm) =>
+    callBotRpc(superagent, 'bots.proposals.confirmPlan', {
+      botId: superagent.id,
+      planId,
+      ...confirm
+    })
+  )
 }
 
 /** Whether the host began suggesting goals; false while it has no room, or no model can run. */

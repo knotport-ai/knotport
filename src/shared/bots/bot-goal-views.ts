@@ -50,6 +50,13 @@ export type GoalProposalView = GoalProposal & {
   /** Said yes to, and the item it is worked under is still to be made: being made now, or tried again
    *  within the minute after it failed. Absent once that item is there. */
   start?: 'starting' | 'failed'
+  /** The bot a Superagent named to start on it; null for the bot that proposed it. Absent from an older
+   *  host, where it is always that one. */
+  assigneeBotId?: string | null
+  /** Addresses that show what it is about, such as each run one test failed in, first seen first. */
+  links?: string[]
+  /** It ended because this open item is already about the same. */
+  coveredBy?: { itemUid: string; botId: string }
 }
 
 export type GoalProposalsRead = {

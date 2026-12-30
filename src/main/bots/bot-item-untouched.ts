@@ -19,6 +19,15 @@ export abstract class BotItemUntouched extends BotItemOwnerDismiss {
     return item && this.isUntouched(item, now) ? item.version : null
   }
 
+  /** The same of several. One that is not there has no entry. */
+  untouchedVersions(uids: readonly string[], now = Date.now()): Record<string, number | null> {
+    return Object.fromEntries(
+      [...new Set(uids)]
+        .filter((uid) => this.get(uid) !== null)
+        .map((uid) => [uid, this.untouchedVersion(uid, now)])
+    )
+  }
+
   /** Closes it as canceled, telling nobody. Only as it stood at `version`: any event since, whoever
    *  made it, keeps it open. */
   closeUntouched(
@@ -43,8 +52,8 @@ export abstract class BotItemUntouched extends BotItemOwnerDismiss {
     })
   }
 
-  /** Closes one whose question has nothing behind it any more, put off or not. One its owner already
-   *  moved on, or that is closed, stays as it is. */
+  /** Closes one whose question its owner answered elsewhere, put off or not. One they already moved on, or
+   *  that is closed, stays as it is. */
   closeAsking(uid: string, note: string, now = Date.now()): BotItemUntouchedClose {
     return this.transaction(() => {
       const item = this.get(uid)

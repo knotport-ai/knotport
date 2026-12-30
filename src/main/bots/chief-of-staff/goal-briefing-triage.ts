@@ -9,6 +9,7 @@ import { fenceQuotedText, inlineUntrusted } from '../../../shared/quoted-text-fe
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { StoredGoalProposal } from '../goals/goal-proposal-row'
 import type { GoalRollupVerdict } from '../goals/goal-rollup-plan'
+import { sameWork, type Sighting, type Work } from '../goals/goal-same-work'
 import { replyObject } from '../goals/goal-triage-reply'
 
 const SUMMARY_CHARS = 160
@@ -33,10 +34,8 @@ const Reply = lazyZodSchema(() =>
     .strict()
 )
 
-type Proposal = Pick<
-  StoredGoalProposal,
-  'id' | 'botId' | 'title' | 'why' | 'urgency' | 'blastRadius' | 'scopeKey'
->
+type Handed = Work & Sighting & Pick<StoredGoalProposal, 'id' | 'botId'>
+type Proposal = Handed & Pick<StoredGoalProposal, 'why' | 'urgency' | 'blastRadius'>
 
 /** Where its work would land, in words for the Superagent. */
 export const briefedPlace = ({
@@ -46,12 +45,10 @@ export const briefedPlace = ({
 }): string =>
   where.kind === 'repo' ? where.repo : where.kind === 'channel' ? where.name : 'this computer'
 
-/** Two bots' proposals can be one piece of work only when the host can prove they are about the same
- *  thing. A label that reads the same proves nothing. */
-const mayMerge = (
-  one: Pick<Proposal, 'botId' | 'scopeKey'>,
-  other: Pick<Proposal, 'botId' | 'scopeKey'>
-): boolean => one.botId !== other.botId && one.scopeKey !== null && one.scopeKey === other.scopeKey
+/** Two bots' proposals can be one piece of work only when the host can prove it. One place, or a label that
+ *  reads the same, proves nothing. */
+const mayMerge = (one: Handed, other: Handed): boolean =>
+  one.botId !== other.botId && sameWork(one, other)
 
 /** By proposal, a short name for what it shares with another bot's; none for one that shares nothing. */
 function sharedTargets(proposals: readonly Proposal[]): ReadonlyMap<string, string> {
@@ -70,6 +67,9 @@ export function goalBriefingPrompt(
     return JSON.stringify({
       id: `R${index + 1}`,
       bot: inlineUntrusted(botName(proposal.botId), 80),
+      ...(proposal.assigneeBotId
+        ? { starts: inlineUntrusted(botName(proposal.assigneeBotId), 80) }
+        : {}),
       title: inlineUntrusted(proposal.title, GOAL_LIMITS.title),
       why: inlineUntrusted(proposal.why, WHY_CHARS),
       where: inlineUntrusted(briefedPlace(proposal), 120),
@@ -89,7 +89,7 @@ export function goalBriefingPrompt(
     '{"summary":"...","rank":["R2","R1"],"merge":[{"keep":"R2","also":["R3"]}],"filter":[{"id":"R4","reason":"routine"}]}',
     `- summary: one plain sentence on what matters most, under ${SUMMARY_CHARS} characters, with no links. Say only what the proposals say.`,
     `- rank: the proposals worth your owner's time, most important first. The first ${GOAL_LIMITS.rollupVisible} show at once.`,
-    '- merge: proposals from different bots for the same piece of work. Only ones with the same "target" can be merged. Keep the one whose bot is best placed to do it. Your owner sees every one you merge, and one answer goes to all of them, so leave out ones that are only related.',
+    '- merge: proposals from different bots for the same piece of work. Only ones with the same "target" can be merged. Keep the one whose bot is best placed to do it ("starts" names the bot that would, where that is another one). Your owner sees every one you merge, and one answer goes to all of them, so leave out ones that are only related.',
     `- filter: ones that can stay folded away, each with a reason: ${GOAL_ROLLUP_FILTER_REASONS.join(', ')}. When unsure, rank it instead.`,
     'Write the summary in the language your owner uses with you.'
   ].join('\n')
@@ -106,10 +106,10 @@ function plainSummary(summary: string | undefined): string | undefined {
 }
 
 /** The answer in the host's own terms: ids it handed out, each used once, and merged only across bots
- *  whose work is provably on one thing. Null when it is not the asked-for shape. */
+ *  whose work is provably the same. Null when it is not the asked-for shape. */
 export function readGoalBriefingReply(
   reply: string,
-  proposals: readonly Pick<Proposal, 'id' | 'botId' | 'scopeKey'>[]
+  proposals: readonly Handed[]
 ): GoalRollupVerdict | null {
   const parsed = Reply.safeParse(replyObject(reply))
   if (!parsed.success) {

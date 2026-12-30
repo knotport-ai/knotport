@@ -64,14 +64,14 @@ async function merged() {
   journey = openJourney([superagent(), bot('docs'), bot('api')])
   const ids = {
     guide: proposesIn(journey, 'docs', 'Update the setup guide'),
-    guide2: proposesIn(journey, 'api', 'Rewrite the setup guide'),
+    guide2: proposesIn(journey, 'api', 'Update the Setup Guide'),
     query: proposesIn(journey, 'api', 'Fix the slow query'),
     typo: proposesIn(journey, 'docs', 'Fix a typo')
   }
   journey.answerWith(
     arranges((ref) => ({
       rank: [ref('Update the setup guide'), ref('Fix the slow query')],
-      merge: [{ keep: ref('Update the setup guide'), also: [ref('Rewrite the setup guide')] }]
+      merge: [{ keep: ref('Update the setup guide'), also: [ref('Update the Setup Guide')] }]
     }))
   )
   await journey.at(on(1, 7, 50))
@@ -287,15 +287,15 @@ describe('what a line reaches', () => {
       {
         id: ids.guide,
         botName: 'Docs',
-        also: [{ id: ids.guide2, botName: 'Api', title: 'Rewrite the setup guide' }]
+        also: [{ id: ids.guide2, botName: 'Api', title: 'Update the Setup Guide' }]
       },
       { id: ids.query }
     ])
     expect(journey.cards().at(-1)!.body.text).toContain(
-      'Not now: Update the setup guide (Docs) + Rewrite the setup guide (Api)'
+      'Not now: Update the setup guide (Docs) + Update the Setup Guide (Api)'
     )
     expect((await reads(planId))?.lines[0]!.also).toEqual([
-      { id: ids.guide2, botId: 'api', title: 'Rewrite the setup guide' }
+      { id: ids.guide2, botId: 'api', title: 'Update the Setup Guide' }
     ])
     await confirms(planId)
     expect([stateOf(ids.guide), stateOf(ids.guide2)]).toEqual(['declined', 'declined'])

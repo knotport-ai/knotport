@@ -6,31 +6,35 @@ import type {
   GoalFeedbackKind,
   GoalProposalResponse
 } from '../../../shared/bots/bot-goals'
-import { GoalCatalogStore } from './goal-catalog-store'
 import { GoalFeedback, type GoalFeedbackActor } from './goal-feedback'
 import { decayGoalFindings } from './goal-finding-decay'
 import type { GoalFindingInput, GoalFindingQuery } from './goal-findings'
-import {
+import type {
+  GoalProposalInput,
+  GoalProposalOutcome,
   GoalProposals,
-  type GoalProposalInput,
-  type GoalProposalOutcome,
-  type GoalProposalSource
+  GoalProposalSource
 } from './goal-proposals'
-import type { StoredGoalProposal } from './goal-proposal-row'
+import { isOpenProposal, type StoredGoalProposal } from './goal-proposal-row'
 import type { BotItemOwnerActor } from '../bot-items-input'
+import { isAsListed } from './goal-carried-suggestion'
+import { GOAL_CLOSE_NOTES } from './goal-close-notes'
+import type { OpenItems } from './goal-open-item'
 import type { GoalAnswering, GoalResponseOutcome } from './goal-store-types'
 import { GOAL_PROPOSAL_REFUSALS } from './goal-store-types'
+import { GoalTargetStore } from './goal-target-store'
+
+/** Where nobody said what is open, every yes given before may still be under way. */
+export const ITEMS_UNREAD: OpenItems = { mark: 0, items: [] }
 
 const takesUp = (response: GoalProposalResponse): boolean =>
   response === 'accept' || response === 'auto_draft_next'
 
-export class GoalWorkStore extends GoalCatalogStore {
-  protected readonly proposals: GoalProposals
+export class GoalWorkStore extends GoalTargetStore {
   protected readonly feedback: GoalFeedback
 
   protected constructor(db: SyncDatabase) {
     super(db)
-    this.proposals = new GoalProposals(db, this.inTransaction, this.findings)
     this.feedback = new GoalFeedback(db)
   }
 
@@ -114,6 +118,10 @@ export class GoalWorkStore extends GoalCatalogStore {
     return this.proposals.reserve(id, digestId, alerts)
   }
 
+  releaseProposal(id: string): void {
+    this.proposals.release(id)
+  }
+
   unfinishedPresentations(botId: string) {
     return this.proposals.unfinished(botId)
   }
@@ -169,15 +177,33 @@ export class GoalWorkStore extends GoalCatalogStore {
     actor: GoalFeedbackActor,
     raiseAutonomy: boolean,
     now = Date.now(),
-    { covers = [], by = { kind: 'owner' }, rollupId, itemUid }: GoalAnswering = {}
+    {
+      covers = [],
+      by = { kind: 'owner' },
+      rollupId,
+      itemUid,
+      openItems = ITEMS_UNREAD,
+      itemVersions = {},
+      listed,
+      started = false,
+      confirmBeside
+    }: GoalAnswering = {}
   ): GoalResponseOutcome {
     return this.transaction((): GoalResponseOutcome => {
       const proposal = this.proposals.get(id)
       if (proposal?.botId !== botId) {
         return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.gone }
       }
-      if (proposal.state !== 'presented' || !this.isCarriedBy(proposal, itemUid)) {
+      const presented = proposal.state === 'presented'
+      const waits = presented || (listed !== undefined && isOpenProposal(proposal))
+      if (!waits || !this.isCarriedBy(proposal, itemUid)) {
         return { ok: true, handled: true, proposal }
+      }
+      if (listed && !isAsListed(proposal, listed)) {
+        return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.unlike, unlike: true }
+      }
+      if (!presented && (proposal.digestId !== null || proposal.prepState === 'running')) {
+        return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.preparing }
       }
       if (proposal.goalStatus === 'archived') {
         return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.archived }
@@ -193,12 +219,43 @@ export class GoalWorkStore extends GoalCatalogStore {
       if (takesUp(response) && covers.some((other) => this.isTakenUp(other))) {
         return { ok: true, handled: true, proposal }
       }
+      const taken =
+        takesUp(response) && !started ? this.underWay(proposal, covers, openItems) : null
+      if (taken) {
+        const shown = [proposal, ...this.shownTwins(proposal, covers)]
+        // An item its owner acted on, as by this yes, stays theirs: it still asks, and nothing starts.
+        if (itemUid !== undefined || shown.some((entry) => this.isTouched(entry, itemVersions))) {
+          return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.covered, taken }
+        }
+        const ended = this.endAsTaken(proposal, covers, taken, {
+          note: GOAL_CLOSE_NOTES.covered,
+          versions: itemVersions,
+          now
+        })
+        return { ok: true, handled: true, proposal: this.proposals.get(id)!, ended }
+      }
+      const beside =
+        takesUp(response) && !started
+          ? this.askBeside(
+              id,
+              openItems,
+              [proposal, ...this.shownTwins(proposal, covers)],
+              confirmBeside
+            )
+          : null
+      if (beside) {
+        return { ok: false, refusal: GOAL_PROPOSAL_REFUSALS.beside, beside }
+      }
       const answered = this.answer(proposal, response, covers, actor, now, by)
       const goal = this.goal(proposal.goalId)
       if (response === 'auto_draft_next' && raiseAutonomy && goal?.autonomy === 'observe') {
         this.updateGoal(botId, goal.id, { autonomy: 'prep' }, now)
       }
-      return { ok: true, ...answered, goal: this.goal(proposal.goalId) }
+      return {
+        ok: true,
+        ...answered,
+        goal: this.goal(proposal.goalId)
+      }
     })
   }
 
@@ -234,14 +291,6 @@ export class GoalWorkStore extends GoalCatalogStore {
     return state === 'accepted' || state === 'done'
   }
 
-  /** The others an answer reaches: ones that still say the same, of those its owner was shown. */
-  protected shownTwins(
-    proposal: StoredGoalProposal,
-    covers: readonly string[]
-  ): StoredGoalProposal[] {
-    return this.proposals.twins(proposal).filter(({ id }) => covers.includes(id))
-  }
-
   /** What the answer taught, kept with the bot and goal that proposed it, whoever showed it. */
   protected learn(
     proposal: StoredGoalProposal,
@@ -274,6 +323,10 @@ export class GoalWorkStore extends GoalCatalogStore {
 
   proposalsOfItems(itemUids: readonly string[]) {
     return this.proposals.ofItems(itemUids)
+  }
+
+  askedOn(itemUid: string) {
+    return this.proposals.askedOn(itemUid)
   }
 
   itemsOfProposals(itemUids: readonly string[]) {

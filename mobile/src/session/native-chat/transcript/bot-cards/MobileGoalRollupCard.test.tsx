@@ -7,6 +7,8 @@ import type {
   GoalPlanCard,
   GoalRollupCard
 } from '../../../../../../src/shared/bots/bot-goal-rollup-cards'
+import { botFailure } from '../../../../../../src/shared/bots/bot-failure-copy'
+import { RpcRefusedError } from '../../../../transport/rpc/rpc-refused-error'
 import type { ConnectionState } from '../../../../transport/connection/connection-state'
 import {
   createFakeRpcClient,
@@ -74,6 +76,8 @@ type Standing = {
   snoozedUntil?: number
   rollupId?: string | null
   mergedInto?: string | null
+  assigneeBotId?: string
+  coveredBy?: { itemUid: string; botId: string }
 }
 let standing: Record<string, Standing>
 let planStanding: GoalPlanStanding | null
@@ -88,7 +92,7 @@ let connection: ConnectionState
  *  at once. */
 let connectedAt: number | null
 let answers: { method: string; params: unknown }[]
-let refusal: string | null
+let refusal: Error | null
 let mounted: ReactTestRenderer[]
 
 beforeEach(() => {
@@ -158,7 +162,7 @@ async function settle(
         const missing = gone.filter((id) => params.ids?.includes(id))
         request.resolve(rpcSuccess(request.method, { proposals: mine.map(proposal), missing }))
       } else if (refusal) {
-        request.reject(new Error(refusal))
+        request.reject(refusal)
       } else {
         answers.push({ method: request.method, params })
         request.resolve(
@@ -253,7 +257,7 @@ it('lists a briefing with its answers, and folds the rest', async () => {
   expect(words()).toContain('Docs')
   expect(words()).toContain('Will do: Replace both screenshots and name the new button.')
   expect(words()).toContain('Answered together: Repair the guide’s links · API')
-  expect(words()).toContain('This computer only · the bot starts on it')
+  expect(words()).toContain('This computer only · Docs starts on it')
   expect(pills()).toEqual(['Go ahead', 'Not now', 'Snooze'])
   unfold('1 more')
   unfold('1 filtered')
@@ -298,6 +302,49 @@ it('answers the bot that made it, then opens that bot once it started', async ()
   expect(shown.openBotHome).toHaveBeenCalledWith(BOTS[1])
 })
 
+it('names the bot that starts on it where that is another than the one that proposed it', async () => {
+  const handed = { ...slow, assignee: { botId: 'docs', botName: 'Docs' } }
+  standing = { slow: { state: 'presented', assigneeBotId: 'docs' } }
+  const shown = await show(
+    <MobileGoalRollupCard card={{ ...card, rows: [handed], more: [] }} fontScale={1} />
+  )
+  expect(words()).toContain('This computer only · Docs starts on it')
+  press('Go ahead')
+  await shown.settle()
+  expect(answers).toMatchObject([{ params: { botId: 'api', proposalId: 'slow' } }])
+  standing = { slow: { state: 'accepted', assigneeBotId: 'docs' } }
+  goalsChange(shown.client, ['api'])
+  await shown.settle()
+  expect(pills()).toEqual(['Open Docs'])
+  press('Open Docs')
+  expect(shown.openBotHome).toHaveBeenCalledWith(BOTS[1])
+})
+
+it('leads to the bot that already has it open', async () => {
+  standing = {
+    slow: { state: 'withdrawn', coveredBy: { itemUid: 'item-elsewhere', botId: 'docs' } }
+  }
+  const shown = await show(
+    <MobileGoalRollupCard card={{ ...card, rows: [slow], more: [] }} fontScale={1} />
+  )
+  expect(words()).toContain('Already open')
+  expect(words()).not.toContain('starts on it')
+  expect(pills()).toEqual(['Open Docs'])
+  press('Open Docs')
+  expect(shown.openBotHome).toHaveBeenCalledWith(BOTS[1])
+})
+
+it('says that the bot is paused in the phone’s own words', async () => {
+  const shown = await show(<MobileGoalRollupCard card={card} fontScale={1} />)
+  refusal = new RpcRefusedError('invalid_argument', 'paused', {
+    botFailure: botFailure('proposalBotPaused', { bot: 'Docs' })
+  })
+  press('Go ahead')
+  await shown.settle()
+  expect(words()).toContain('Docs is paused, so it can’t start on this. Resume it first.')
+  expect(pills()).toEqual(['Go ahead', 'Not now', 'Snooze'])
+})
+
 it('snoozes in the briefing, and reads again when the bot’s goals change', async () => {
   const shown = await show(<MobileGoalRollupCard card={card} fontScale={1} />)
   press('Snooze')
@@ -326,7 +373,7 @@ it('snoozes in the briefing, and reads again when the bot’s goals change', asy
 
 it('says what the host said when it refuses, and keeps the answers', async () => {
   const shown = await show(<MobileGoalRollupCard card={card} fontScale={1} />)
-  refusal = 'That proposal was already answered.'
+  refusal = new Error('That proposal was already answered.')
   press('Not now')
   await shown.settle()
   expect(words()).toContain('That proposal was already answered.')
@@ -425,7 +472,7 @@ it('answers none that went back to its bot’s own chat, nor names it as answere
 it('confirms a plan in one call, and says what each line came to', async () => {
   const shown = await show(<MobileGoalPlanCard card={plan} fontScale={1} />)
   expect(words()).toContain('Nothing changes until you confirm.')
-  expect(words()).toContain('This computer only · the bot starts on it')
+  expect(words()).toContain('This computer only · Docs starts on it')
   expect(words()).toContain('Will do: Replace both screenshots and name the new button.')
   expect(words()).toContain('Answered together: Repair the guide’s links · API')
   expect(answers).toEqual([])
@@ -451,6 +498,30 @@ it('confirms a plan in one call, and says what each line came to', async () => {
   expect(words()).toContain('Passed')
   expect(words()).toContain('Snoozed')
   expect(pills()).toEqual([])
+})
+
+it('never says of a line that did not start that it did, and says why', async () => {
+  const shown = await show(<MobileGoalPlanCard card={plan} fontScale={1} />)
+  refusal = new RpcRefusedError('invalid_argument', 'paused', {
+    botFailure: botFailure('proposalBotPaused', { bot: 'Docs' })
+  })
+  press('Confirm')
+  planStanding = 'confirmed'
+  lineStandings = { guide: 'unstarted' }
+  standing = { typo: { state: 'declined' }, slow: { state: 'snoozed', snoozedUntil: LATER } }
+  await shown.settle()
+  await shown.settle()
+  expect(words()).toContain('Your answers')
+  expect(words()).toContain('Did not start')
+  expect(words()).not.toContain('Started')
+  expect(words()).toContain('Docs is paused, so it can’t start on this. Resume it first.')
+  expect(pills()).toEqual([])
+  // Said yes to again somewhere else, it is what that came to.
+  standing = { ...standing, guide: { state: 'accepted' } }
+  goalsChange(shown.client, ['docs'])
+  await shown.settle()
+  expect(words()).toContain('Started')
+  expect(words()).not.toContain('Did not start')
 })
 
 it('says which line of a plan changed, and answers none of it', async () => {
@@ -509,7 +580,7 @@ it('confirms no plan it could not read, or while the computer is out of reach', 
 
 it('asks how a plan stands when its Confirm got no answer', async () => {
   const shown = await show(<MobileGoalPlanCard card={plan} fontScale={1} />)
-  refusal = 'The connection was lost.'
+  refusal = new Error('The connection was lost.')
   press('Confirm')
   await shown.settle()
   await shown.settle()

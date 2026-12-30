@@ -2,6 +2,7 @@ import type { Bot } from '../../shared/bot-types'
 import type { BotAutomationSessions } from '../automations/bot-automation-launch'
 import type { BackgroundRunPower, BackgroundRunStop } from './bot-background-run'
 import type { LookUsageLimit } from './bot-background-run-history'
+import type { LookHistory } from './bot-look-around-state'
 import type { BotLookAroundStore } from './bot-look-around-store'
 import type { BotTurnWatch } from './bot-run-turn-watch'
 import type { UnsettledBotSessions } from './bot-unsettled-sessions'
@@ -13,6 +14,11 @@ export type BotLookAroundRunnerDeps = {
   hadConversation: (bot: Bot) => Promise<boolean>
   sessions: Pick<BotAutomationSessions, 'startConversation' | 'sendToChat' | 'release'>
   watchTurns: () => Promise<BotTurnWatch>
+  /** What a look of this bot is told, worked out as it starts: what the bot looks after may have moved. */
+  promptOf: (bot: Bot, history: LookHistory) => Promise<string>
+  /** Of the suggestions a finished look found another failure beside, the ones whose own proposal still waits
+   *  for the owner. */
+  stillProposed: (botId: string, sessionId: string) => Promise<ReadonlySet<string>>
   /** Asks the session's host to stop its turn. */
   stopTurn: BackgroundRunStop
   /** Whether the session's host still runs its turn or holds a question in it. */

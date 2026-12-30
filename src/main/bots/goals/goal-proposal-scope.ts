@@ -2,7 +2,9 @@
 // about the same thing are ever brought as one. A label a person reads can't prove it. The same channel
 // name is in many workspaces, and one channel holds many threads.
 import type { BlastRadius, Goal, GoalActionKind } from '../../../shared/bots/bot-goals'
+import type { CiSightings } from './goal-ci-target'
 import type { StoredGoalProbe } from './goal-store-rows'
+import { isOneThing, targetKey as keyOf, targetOfLink } from './goal-target'
 
 type Watched = Pick<StoredGoalProbe, 'adapter' | 'target'>
 type Place = Extract<BlastRadius['where'], { kind: 'channel' }>
@@ -11,7 +13,6 @@ type Place = Extract<BlastRadius['where'], { kind: 'channel' }>
  *  case, which tells two of them apart. */
 const SLACK_PLACE = /^(?:slack:[A-Z0-9]+:)?[CDG][A-Z0-9]+(?::\d+(?:\.\d+)?)?$/
 
-const keyOf = (...parts: readonly (string | null)[]): string => JSON.stringify(parts)
 const said = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 
 /** What a source reads of a place: one thread of a channel, a team in one workspace, or null for all of
@@ -55,29 +56,6 @@ function placeKey(watched: readonly Watched[], place: Place): string | null {
       : keyOf('linear', part, place.name)
 }
 
-/** The thing a link opens. Two addresses are one thing only where the site itself says so: GitHub takes
- *  a repository in any case and answers at www, and what follows a pull request's or issue's number is a
- *  page of it, as is a Linear issue's title. Any other link is its whole address, port and all. */
-function linkKey(link: string): string | null {
-  if (!URL.canParse(link)) {
-    return null
-  }
-  const { protocol, host, pathname, search, hash, href } = new URL(link)
-  const parts = pathname.split('/').slice(1)
-  if (protocol === 'https:' && (host === 'github.com' || host === 'www.github.com')) {
-    const [owner = '', repo = '', kind = '', number = ''] = parts
-    const repository = `${owner}/${repo}`.toLowerCase()
-    return ['pull', 'issues'].includes(kind) && /^\d+$/.test(number)
-      ? keyOf('github', repository, kind, number)
-      : keyOf('github', repository, `${parts.slice(2).join('/')}${search}${hash}`)
-  }
-  const [workspace = '', kind = '', issue = ''] = parts
-  if (protocol === 'https:' && host === 'linear.app' && kind === 'issue' && issue) {
-    return keyOf('linear issue', workspace, issue)
-  }
-  return keyOf('link', href)
-}
-
 /** The key, or null where the host can't tell: work it was not told the place of, a place it knows only
  *  by a name, or "this computer". Such a proposal is brought by itself. */
 export function goalProposalScope(
@@ -89,11 +67,22 @@ export function goalProposalScope(
     target?: string
     /** What a look's suggestion links to; it has no place of its own. */
     link?: string
-  }
+    /** The addresses its evidence came from. */
+    cited?: readonly (string | null)[]
+  },
+  /** By link, what the host found it to be about: the failure behind an Actions run. */
+  known: CiSightings = {}
 ): string | null {
-  const { where, actionKind, target, link } = proposal
+  const { where, actionKind, target, link, cited = [] } = proposal
+  const aboutOf = (address: string): string | null => known[address]?.key ?? targetOfLink(address)
   if (link !== undefined) {
-    return linkKey(link)
+    return aboutOf(link)
+  }
+  // Evidence that is all of one thing says what the work is on more exactly than its place does.
+  const about = new Set(cited.map((address) => (address === null ? null : aboutOf(address))))
+  const [one = null] = about
+  if (about.size === 1 && isOneThing(one)) {
+    return one
   }
   const { repos, places } = goal.scope
   // Unsaid, a place is certain only when the goal covers no other this kind of work could go to.

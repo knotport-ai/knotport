@@ -10,19 +10,24 @@ import { botTurns, runtimeBotAutomationSessions } from './bot-automation-session
 import { systemBackgroundRunPower } from './bot-background-run-power'
 import { requireStructuredHost } from './bot-chat-session'
 import { writeInChat } from './bot-chat-status-line'
+import { botLookAround } from '../../shared/bots/bot-look-around'
 import { lookAroundOffNoteBody } from '../../shared/bots/bot-look-around-off-note'
 import {
   limitedLookContinuesInItsChat,
   LOOK_FAILURES_TO_TURN_OFF,
   supersededLimitedLooks
 } from './bot-look-around-failures'
+import { lookAroundPrompt } from './bot-look-around-prompt'
 import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
 import { runUsageLimitOf } from './bot-run-usage-limit'
+import { stillProposedBeside } from './goals/goal-suggestion-mirror'
 import { bindGoalsToAutomations } from './goals/goals-runtime'
 import { tickBotDream } from './memory/dream-runtime'
+import { scopeRoleOf } from './scope/bot-scope-brief'
+import { readBotScope } from './scope/bot-scope-host'
 
 const runners = new WeakMap<object, BotLookAroundRunner>()
 const continuedLookWatches = new WeakSet<object>()
@@ -49,6 +54,14 @@ export function runtimeLookAroundRunner(runtime: KnotportRuntimeService): BotLoo
     hadConversation: async (bot) =>
       (await runtime.listChatSessionTabs(folderWorkspaceKey(bot.folderWorkspaceId))).length > 0,
     sessions: runtimeBotAutomationSessions(runtime),
+    promptOf: async (bot, history) =>
+      lookAroundPrompt({
+        focus: botLookAround(bot).focus,
+        history,
+        scope: await readBotScope(runtime, bot, Date.now()),
+        role: scopeRoleOf(bot)
+      }),
+    stillProposed: (botId, sessionId) => stillProposedBeside(runtime, botId, sessionId),
     stopTurn: botTurns.stop,
     turnRunning: botTurns.running,
     usageLimitOf: (sessionId) => runUsageLimitOf(runtime, sessionId),

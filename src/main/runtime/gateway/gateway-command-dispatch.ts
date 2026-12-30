@@ -1,5 +1,6 @@
 import { STRUCTURED_AGENT_SESSION_RENDERER_CLIENT_CAPABILITIES } from '../../../shared/agent-session/capabilities/structured-agent-session-renderer-client-capabilities'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../../shared/orchestration/orchestration-runtime-capabilities'
+import { readBotFailure } from '../../../shared/bots/bot-failure-copy'
 import type { RpcDispatcher } from '../rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../rpc/callers/rpc-caller-identity'
 import type { GatewayCommandEffect } from './gateway-command-authority'
@@ -67,6 +68,13 @@ export function isConflict(code: string): boolean {
     'item_changed'
   ].includes(code)
 }
+
+/** Why Knotport itself started nothing: the answer is known to have had no effect. */
+export const isBotFailure = (data: unknown): boolean =>
+  typeof data === 'object' &&
+  data !== null &&
+  'botFailure' in data &&
+  readBotFailure(data.botFailure) !== null
 
 export function effectFree(data: unknown): boolean {
   return (

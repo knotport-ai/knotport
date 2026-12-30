@@ -354,7 +354,9 @@ export class BotController {
     return { deleted: true }
   }
 
-  private serialize<T>(work: () => Promise<T>): Promise<T> {
+  /** Runs `work` while no bot can be changed, paused, deleted or given another Home Chat, so what it checks
+   *  about a bot still holds when it writes. `work` changes no bot itself: that would wait for its own end. */
+  serialize<T>(work: () => Promise<T>): Promise<T> {
     const run = this.tail.then(work, work)
     this.tail = run.catch(() => undefined)
     return run

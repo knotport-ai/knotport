@@ -97,6 +97,8 @@ vi.mock('./use-open-mobile-session', () => ({
   useOpenMobileSession: () => vi.fn()
 }))
 
+vi.mock('../bots/use-open-bot-home', () => ({ useOpenBotHome: () => STABLE_OPEN_BOT_HOME }))
+
 vi.mock('../automations/use-open-mobile-automations', () => ({
   useOpenMobileAutomations: () => vi.fn()
 }))
@@ -119,6 +121,7 @@ vi.mock('../bots/connectors/MobileConnectSignInSheet', () => ({
   }
 }))
 
+const STABLE_OPEN_BOT_HOME = () => {}
 const STABLE_DICTATION_LIVE = {
   meter: 0,
   engine: 'host' as const,

@@ -9,7 +9,17 @@ export const suggestionStart = bindDeferredRpcOperation(
     method: 'bots.suggestions.start',
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant('suggestion-started', z.looseObject({ ask: z.string() }))
+    // A computer from before bots could hand each other work says only `ask`.
+    read: rpcResultVariant(
+      'suggestion-started',
+      z.looseObject({
+        ask: z.string(),
+        botId: z.string().optional(),
+        started: z
+          .looseObject({ itemUid: z.string().nullable(), covered: z.boolean().optional() })
+          .optional()
+      })
+    )
   })
 )
 

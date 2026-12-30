@@ -5,6 +5,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
   type Insets,
   type StyleProp,
   type TextStyle,
@@ -38,6 +40,8 @@ export function MobilePendingButton({
   hitSlop,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
   contentStyle,
   children
@@ -60,6 +64,9 @@ export function MobilePendingButton({
   hitSlop?: number | Insets
   accessibilityLabel?: string
   accessibilityHint?: string
+  /** What a screen reader offers beside the press, e.g. the swipe of the row it is in. */
+  accessibilityActions?: AccessibilityActionInfo[]
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void
   testID?: string
   /** A list row's content (a choice's label and description) in place of the icon and label; it stays readable while the row's send is out. */
   children?: ReactNode
@@ -71,6 +78,8 @@ export function MobilePendingButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       accessibilityState={{ disabled: off, busy: pending }}
       // react-native-web maps aria-busy but not accessibilityState.busy.
       aria-busy={pending}

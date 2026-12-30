@@ -28,6 +28,8 @@ export type StoredGoalPlan = {
   createdAt: number
   expiresAt: number
   confirmedAt: number | null
+  /** Of the lines it was to start, the ones nothing was started for so far. */
+  unstarted: string[]
 }
 
 const PlanRow = lazyZodSchema(() =>
@@ -51,7 +53,9 @@ const PlanRow = lazyZodSchema(() =>
     snooze_until: nullableNumber,
     created_at: z.number(),
     expires_at: z.number(),
-    confirmed_at: nullableNumber
+    confirmed_at: nullableNumber,
+    // Absent where a gateway reads the file before the host brought it up to date.
+    unstarted: jsonColumn(z.array(z.string())).nullish()
   })
 )
 
@@ -68,7 +72,8 @@ export function planOf(row: Row): StoredGoalPlan[] {
           snoozeUntil: data.snooze_until,
           createdAt: data.created_at,
           expiresAt: data.expires_at,
-          confirmedAt: data.confirmed_at
+          confirmedAt: data.confirmed_at,
+          unstarted: data.unstarted ?? []
         }
       ]
     : []

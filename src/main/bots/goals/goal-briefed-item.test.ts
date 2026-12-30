@@ -105,6 +105,21 @@ function opensWith(opens: (open: Opens, ...opening: Parameters<Opens>) => Return
 }
 
 describe('an item that asked before the briefing', () => {
+  it('takes no yes in the moment it goes, and wakes nobody: the briefing has it now', async () => {
+    const { id, uid } = await askedBefore(['api', 'Fix the slow query'])
+    await duringTheMove(async () => {
+      expect(journey.goals.proposal(id)).toMatchObject({ retireOwed: true })
+      await expect(
+        journey.call('bots.items.owner.comment', { item: uid, text: 'Go ahead' })
+      ).rejects.toThrow(/^Item \d+ is canceled\.$/)
+    })
+    expect(statusOf(uid)).toBe('canceled')
+    expect(await journey.mailOf(uid)).toEqual({ delivered: 0, owed: 0 })
+    expect(journey.goals.proposal(id)).toMatchObject({ state: 'presented', itemUid: null })
+    expect(await onTheCard(id)).toMatchObject({ handled: false })
+    expect(itemsIn(journey, 'docs').filter(({ status }) => status === 'working')).toHaveLength(1)
+  })
+
   it('stays with its owner’s conversation, however long ago in it they wrote', async () => {
     const { id, uid } = await askedBefore()
     const actor = { kind: 'bot', botId: 'docs', chatId: 'home-docs' } as const
@@ -353,7 +368,7 @@ describe('an item that asked before the briefing', () => {
         itemUid: uid,
         retireOwed: true
       })
-      await expect(accepts(same, [id])).rejects.toThrow(/still moving/)
+      await expect(accepts(same, [id])).rejects.toThrow(/could not be read/)
       // Nor when the other is not named, as where it was not shown.
       await expect(accepts(same, [])).rejects.toThrow(/still moving/)
       // Nor does another Superagent's briefing take either of them from this one.
@@ -392,7 +407,7 @@ describe('an item that asked before the briefing', () => {
       })
       justAfterTaking(() => says(uid, 'Go ahead', false))
       await journey.at(on(1, 9))
-      journey.runtime.bots.list().find((entry) => entry.id === SUPERAGENT)!.paused = true
+      await journey.changeBot(SUPERAGENT, { paused: true })
       await journey.at(on(1, 9, 1))
       await journey.at(on(1, 9, 2))
       const asking = () =>
@@ -534,7 +549,7 @@ describe('an item that asked before the briefing', () => {
           retireOwed: true
         })
         await expect(accepts(third!.id, [])).rejects.toThrow(/still moving/)
-        journey.runtime.bots.list().find((entry) => entry.id === SUPERAGENT)!.paused = true
+        await journey.changeBot(SUPERAGENT, { paused: true })
         await journey.at(on(1, 9, 2))
         await journey.at(on(1, 9, 3))
         expect(journey.goals.proposal(third!.id)).toMatchObject({
@@ -665,7 +680,7 @@ describe('the item a yes starts', () => {
 
   it('says it could not start yet, is tried again by itself, and tells every client when it is there', async () => {
     const id = await briefed()
-    const add = vi.spyOn(journey.items, 'add').mockImplementation(() => {
+    const make = vi.spyOn(journey.items, 'startFor').mockImplementation(() => {
       throw new Error('disk full')
     })
     // The answer is kept, so it is no error to whoever pressed it.
@@ -674,7 +689,7 @@ describe('the item a yes starts', () => {
     expect(await reads(id)).toMatchObject({ start: 'failed' })
     expect(itemsIn(journey, 'docs')).toEqual([])
 
-    add.mockRestore()
+    make.mockRestore()
     const changed = vi.spyOn(journey.runtime, 'notifyBotsChanged')
     await journey.at(on(1, 8, 3))
     expect(itemsIn(journey, 'docs')).toMatchObject([{ status: 'working' }])
@@ -709,13 +724,13 @@ describe('a yes that could not start at once', () => {
     journey = openJourney([superagent(), bot('docs')])
     const id = proposesIn(journey, 'docs', 'Update the setup guide')
     await journey.at(on(1, 8, 1))
-    const add = vi.spyOn(journey.items, 'add').mockImplementation(() => {
+    const make = vi.spyOn(journey.items, 'startFor').mockImplementation(() => {
       throw new Error('disk full')
     })
     const answer = { botId: 'docs', proposalId: id, response, ...more }
     await journey.call('bots.proposals.respond', answer, ...phone)
     expect(itemsIn(journey, 'docs')).toEqual([])
-    add.mockRestore()
+    make.mockRestore()
     // Another run of the app would find it so, too: all of it is in the file.
     await journey.at(on(1, 8, 2))
     expect(itemSays()).toEqual([
@@ -733,13 +748,13 @@ describe('a yes that could not start at once', () => {
       { callerSessionId: `home-${SUPERAGENT}`, accept: [id] },
       { kind: 'local-cli' }
     )
-    const comment = vi.spyOn(journey.items, 'ownerComment').mockImplementation(() => {
+    const make = vi.spyOn(journey.items, 'startFor').mockImplementation(() => {
       throw new Error('disk full')
     })
     await journey.call('bots.proposals.confirmPlan', { botId: SUPERAGENT, planId }, ...phone)
-    // The item is there without the owner's words, so it is still owed.
-    expect(itemSays()).toEqual([])
-    comment.mockRestore()
+    // The item and the owner's words on it are one write, so neither is there.
+    expect(itemsIn(journey, 'docs')).toEqual([])
+    make.mockRestore()
     await journey.at(on(1, 8, 2))
     expect(itemSays()).toEqual([{ actor: { kind: 'owner', device: 'phone-1' }, text: 'Go ahead' }])
   })

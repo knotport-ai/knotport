@@ -1,6 +1,7 @@
 // A plan a Superagent drew up, as its host holds it, and the owner's one Confirm. The host answers every
 // line of it or none, so nothing here answers a line by itself.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { besideConfirmations } from '../../../../bots/bot-failure-message'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { hostConnectionEpoch } from '../../../../query/host-status-query'
 import { planConfirm, planRead, type MobileGoalPlan } from './mobile-goal-card-operations'
@@ -69,7 +70,9 @@ export function useMobileGoalPlan(
     }
     const on = hostConnectionEpoch(client)
     try {
-      const { plan } = planConfirm.interpret(await planConfirm.request(client, { botId, planId }))
+      const { plan } = await besideConfirmations.sayYes([planId], async (confirm) =>
+        planConfirm.interpret(await planConfirm.request(client, { botId, planId, ...confirm }))
+      )
       latest.current += 1
       setRead({ planId, plan, failed: false, on })
     } catch (error) {
