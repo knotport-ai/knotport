@@ -1,5 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SwapLabel } from '../../../ui/swap-label'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   refreshPairedMobileDevices,
@@ -29,12 +31,16 @@ export function MobilePairedDevicesSection({
       </h3>
       {devices.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          {hasQrCode
-            ? t(
+          <SwapLabel
+            active={hasQrCode ? 'scan' : 'none'}
+            options={{
+              scan: t(
                 'auto.components.settings.MobilePane.1592afcc7a',
                 'No devices paired yet. Scan the QR code with the Knotport mobile app.'
-              )
-            : t('auto.components.settings.MobilePane.1b1b70279a', 'No devices paired yet.')}
+              ),
+              none: t('auto.components.settings.MobilePane.1b1b70279a', 'No devices paired yet.')
+            }}
+          />
         </p>
       ) : (
         <div className="divide-y divide-settings-divider border-t border-settings-divider">
@@ -122,14 +128,14 @@ export function MobilePairedDevicesSection({
           ))}
         </div>
       )}
-      {devices.length > 0 && (
-        <p className="text-muted-foreground mt-3 text-xs">
+      <NoticeSlot open={devices.length > 0}>
+        <p className="text-muted-foreground pt-3 text-xs">
           {t(
             'auto.components.settings.MobilePane.3939fd062c',
             'Revoking a device disconnects it immediately.'
           )}
         </p>
-      )}
+      </NoticeSlot>
     </div>
   )
 }

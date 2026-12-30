@@ -464,11 +464,7 @@ src/components/new-workspace/composer/NewWorkspaceComposerFooter.tsx border cf7a
 src/components/new-workspace/name-field/smart-workspace-name-input-surface.tsx border 05c6c0f52d4e
 src/components/new-workspace/project-location/SetProjectLocationForms.tsx border 18f86ecff0d7
 src/components/new-workspace/type-ahead/type-ahead-combobox-styles.ts border e71c531b9de1
-src/components/notifications/mac-notification-permission-card.tsx border 67ca031811d3
 src/components/notifications/mac-notification-permission-card.tsx border aa7e5ff8d86c
-src/components/notifications/mac-notification-permission-card.tsx border cf0b2a6e7a1e
-src/components/notifications/mac-notification-permission-card.tsx border e2f82370f23a
-src/components/notifications/mac-notification-permission-card.tsx border e3877ac847ff
 src/components/people/SharedBotApprovalCard.tsx border d527cd7bd986
 src/components/people/SharedBotApprovalCard.tsx border fe2a6a420f5d
 src/components/people/SharedBotNonOwnerApprovalCard.tsx border a7bad0f51897

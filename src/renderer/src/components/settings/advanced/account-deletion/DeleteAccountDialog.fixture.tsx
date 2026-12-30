@@ -72,6 +72,7 @@ const UNINSTALL_PREVIEW_MODEL: KnotportUninstallModel = {
     appPath: '/Applications/Knotport.app',
     removeAppCommand: null
   },
+  lastPlan: null,
   loadFailed: false,
   phase: 'idle',
   runningStep: null,

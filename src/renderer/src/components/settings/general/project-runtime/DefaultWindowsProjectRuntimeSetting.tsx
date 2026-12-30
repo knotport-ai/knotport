@@ -2,7 +2,9 @@ import type { GlobalSettings } from '../../../../../../shared/settings/global-se
 import type { GlobalWindowsRuntimeDefault } from '../../../../../../shared/execution-host/project-runtime-preference'
 import { normalizeGlobalWindowsRuntimeDefault } from '../../../../../../shared/execution-host/project-runtime-preference'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
+import { SwapLabel } from '../../../ui/swap-label'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
+import { SettingsConditional } from '../../section-layout/SettingsConditional'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 
@@ -34,6 +36,7 @@ export function DefaultWindowsProjectRuntimeSetting({
 
   const defaultRuntime = normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault)
   const nextWslDistro = getNextDefaultWslDistro(defaultRuntime, wslDistros)
+  const wslDistro = defaultRuntime.kind === 'wsl' ? defaultRuntime.distro : nextWslDistro
   const distroOptions = getVisibleDistroOptions(defaultRuntime, wslDistros)
   const handleRuntimeChange = (value: DefaultRuntimeSegment): void => {
     if (value === 'windows-host') {
@@ -55,14 +58,20 @@ export function DefaultWindowsProjectRuntimeSetting({
           'Default project runtime'
         )}
         alignTop
-        description={getDefaultRuntimeDescription(
-          defaultRuntime,
-          wslAvailable,
-          wslCapabilitiesLoading,
-          t
-        )}
+        description={
+          <SwapLabel
+            active={defaultRuntime.kind}
+            options={{
+              'windows-host': t(
+                'auto.components.settings.DefaultWindowsProjectRuntimeSetting.windowsDescription',
+                'Projects inherit Windows unless a project overrides it.'
+              ),
+              wsl: getWslDefaultDescription(wslDistro, wslAvailable, wslCapabilitiesLoading, t)
+            }}
+          />
+        }
         control={
-          <div className="flex w-52 flex-col items-stretch gap-2">
+          <div className="flex w-52 flex-col items-stretch">
             <SettingsSegmentedControl<DefaultRuntimeSegment>
               ariaLabel={t(
                 'auto.components.settings.DefaultWindowsProjectRuntimeSetting.defaultRuntime',
@@ -89,43 +98,45 @@ export function DefaultWindowsProjectRuntimeSetting({
                 }
               ]}
             />
-            {defaultRuntime.kind === 'wsl' ? (
-              <Select
-                value={defaultRuntime.distro ?? NO_DISTRO_VALUE}
-                onValueChange={(distro) => {
-                  if (distro !== NO_DISTRO_VALUE) {
-                    void updateSettings({
-                      localWindowsRuntimeDefault: { kind: 'wsl', distro }
-                    })
-                  }
-                }}
-                disabled={wslCapabilitiesLoading || !wslAvailable}
-              >
-                <SelectTrigger size="sm" className="w-full min-w-52">
-                  <SelectValue
-                    placeholder={t(
-                      'auto.components.settings.DefaultWindowsProjectRuntimeSetting.selectDistro',
-                      'Select distro'
-                    )}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {!defaultRuntime.distro ? (
-                    <SelectItem value={NO_DISTRO_VALUE}>
-                      {t(
+            <SettingsConditional open={defaultRuntime.kind === 'wsl'}>
+              <div className="pt-2">
+                <Select
+                  value={wslDistro ?? NO_DISTRO_VALUE}
+                  onValueChange={(distro) => {
+                    if (distro !== NO_DISTRO_VALUE) {
+                      void updateSettings({
+                        localWindowsRuntimeDefault: { kind: 'wsl', distro }
+                      })
+                    }
+                  }}
+                  disabled={wslCapabilitiesLoading || !wslAvailable}
+                >
+                  <SelectTrigger size="sm" className="w-full min-w-52">
+                    <SelectValue
+                      placeholder={t(
                         'auto.components.settings.DefaultWindowsProjectRuntimeSetting.selectDistro',
                         'Select distro'
                       )}
-                    </SelectItem>
-                  ) : null}
-                  {distroOptions.map((distro) => (
-                    <SelectItem key={distro} value={distro}>
-                      {distro}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!wslDistro ? (
+                      <SelectItem value={NO_DISTRO_VALUE}>
+                        {t(
+                          'auto.components.settings.DefaultWindowsProjectRuntimeSetting.selectDistro',
+                          'Select distro'
+                        )}
+                      </SelectItem>
+                    ) : null}
+                    {distroOptions.map((distro) => (
+                      <SelectItem key={distro} value={distro}>
+                        {distro}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </SettingsConditional>
           </div>
         }
       />
@@ -158,25 +169,19 @@ function getVisibleDistroOptions(
   return options
 }
 
-function getDefaultRuntimeDescription(
-  defaultRuntime: GlobalWindowsRuntimeDefault,
+function getWslDefaultDescription(
+  distro: string | null | undefined,
   wslAvailable: boolean,
   wslCapabilitiesLoading: boolean,
   t: Translate = translate
 ): string {
-  if (defaultRuntime.kind === 'windows-host') {
-    return t(
-      'auto.components.settings.DefaultWindowsProjectRuntimeSetting.windowsDescription',
-      'Projects inherit Windows unless a project overrides it.'
-    )
-  }
   if (!wslAvailable && !wslCapabilitiesLoading) {
     return t(
       'auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslUnavailable',
       'WSL is not available. Projects that inherit WSL will need repair.'
     )
   }
-  if (!defaultRuntime.distro) {
+  if (!distro) {
     return t(
       'auto.components.settings.DefaultWindowsProjectRuntimeSetting.distroRequired',
       'Choose a WSL distro before projects can inherit WSL.'
@@ -185,6 +190,6 @@ function getDefaultRuntimeDescription(
   return t(
     'auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslDescription',
     'Projects inherit {{value0}} via WSL unless a project overrides it.',
-    { value0: defaultRuntime.distro }
+    { value0: distro }
   )
 }

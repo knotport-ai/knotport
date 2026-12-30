@@ -83,3 +83,23 @@ function ConditionalRows(): React.JSX.Element {
 }
 
 export const conditionalRows = defineFixture({ width: 640, render: () => <ConditionalRows /> })
+
+/** What a search leaves of two cards: one keeps a row, the other only its conditional slots. */
+export const filteredRows = defineFixture({
+  width: 640,
+  render: () => (
+    <div className="settings-view-shell space-y-4 p-4">
+      <SettingsGroup id="card-with-a-row" title="Voice">
+        <SettingsConditional open={false}>{null}</SettingsConditional>
+        <SettingsRow label="Read replies aloud" control="Off" />
+      </SettingsGroup>
+      <SettingsGroup id="card-without-rows" title="Microphone">
+        <SettingsConditional open>{null}</SettingsConditional>
+        <SettingsConditional open={false}>{null}</SettingsConditional>
+      </SettingsGroup>
+      <SettingsGroup id="card-without-slots" title="Language">
+        {null}
+      </SettingsGroup>
+    </div>
+  )
+})

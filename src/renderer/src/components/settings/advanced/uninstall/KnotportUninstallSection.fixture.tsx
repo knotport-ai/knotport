@@ -104,6 +104,7 @@ function model(
 ): KnotportUninstallModel {
   return {
     plan,
+    lastPlan: null,
     loadFailed: false,
     phase,
     runningStep,

@@ -15,6 +15,7 @@ import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { isWslHostRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import {
@@ -161,7 +162,7 @@ export function ChatNamingSetting({
         <span ref={clearDirtyOnUnmount} />
       </SearchableSetting>
       {/* Manual names need it too; a chosen naming agent names Antigravity chats instead. */}
-      {!recipe?.agentId && !recipe?.agentArgs?.trim() ? (
+      <SettingsConditional open={!recipe?.agentId && !recipe?.agentArgs?.trim()}>
         <SettingsSwitchRow
           label={t('settings.chat.names.antigravity', 'Generate chat titles with Antigravity')}
           description={antigravityNamingCopy(t, settings.antigravityChatAuth?.method)}
@@ -170,8 +171,8 @@ export function ChatNamingSetting({
             updateSettings({ antigravityChatNaming: settings.antigravityChatNaming !== true })
           }
         />
-      ) : null}
-      {settings.nativeChatAutoName !== false || dirty ? (
+      </SettingsConditional>
+      <SettingsConditional open={settings.nativeChatAutoName !== false || dirty}>
         <SettingsGroupDisclosure forceOpen={dirty || isSaving}>
           <div className="space-y-3 pt-1 pb-2">
             {recipe?.agentId === CUSTOM_AGENT_ID ||
@@ -231,7 +232,7 @@ export function ChatNamingSetting({
             />
           </div>
         </SettingsGroupDisclosure>
-      ) : null}
+      </SettingsConditional>
     </SettingsGroup>
   )
 }

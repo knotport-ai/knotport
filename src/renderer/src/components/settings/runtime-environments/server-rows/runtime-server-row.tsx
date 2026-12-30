@@ -11,6 +11,7 @@ import { getRuntimeServerProblemLine, getRuntimeServerRoute } from './runtime-se
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
 import {
   formatRuntimeEndpointAddress,
@@ -283,35 +284,40 @@ export function RuntimeServerRow({
     ) : null
 
   const showSshAccess = sshAccessApi !== null && !deployment && !pendingSshAccess
+  const needsAnswer =
+    pendingSshAccess !== undefined ||
+    (managed !== null && managedServerHasConfirmation(managed, managedForgettable))
   const footer =
-    pendingSshAccess ||
-    expanded ||
-    (managed && managedServerHasConfirmation(managed, managedForgettable)) ? (
-      <>
-        {pendingSshAccess && sshAccessApi ? (
-          <RuntimeSshAccessControl
-            api={sshAccessApi}
-            environment={environment}
-            targets={sshTargets}
-            onChanged={() => onChanged?.()}
-          />
-        ) : null}
-        {managed ? (
-          <ManagedServerConfirmations lifecycle={managed} forgettable={managedForgettable} />
-        ) : null}
-        {expanded ? (
-          <RuntimeServerRowDetails
-            endpoint={endpoint}
-            details={row.effectiveDetails}
-            remoteUpdate={remoteUpdate}
-            problem={row.problem ?? problemLine?.text ?? null}
-            sshRoute={sshRoute}
-            unreachable={row.probeFailed}
-          >
-            {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
-          </RuntimeServerRowDetails>
-        ) : null}
-      </>
+    needsAnswer || expanded ? (
+      <div>
+        <div className="space-y-2">
+          {pendingSshAccess && sshAccessApi ? (
+            <RuntimeSshAccessControl
+              api={sshAccessApi}
+              environment={environment}
+              targets={sshTargets}
+              onChanged={() => onChanged?.()}
+            />
+          ) : null}
+          {managed ? (
+            <ManagedServerConfirmations lifecycle={managed} forgettable={managedForgettable} />
+          ) : null}
+        </div>
+        <NoticeSlot open={expanded}>
+          <div className={needsAnswer ? 'pt-2' : undefined}>
+            <RuntimeServerRowDetails
+              endpoint={endpoint}
+              details={row.effectiveDetails}
+              remoteUpdate={remoteUpdate}
+              problem={row.problem ?? problemLine?.text ?? null}
+              sshRoute={sshRoute}
+              unreachable={row.probeFailed}
+            >
+              {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
+            </RuntimeServerRowDetails>
+          </div>
+        </NoticeSlot>
+      </div>
     ) : null
 
   return (

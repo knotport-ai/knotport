@@ -4,7 +4,10 @@ import { ChevronDown } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { Textarea } from '../../ui/textarea'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
+import { FieldHintRow } from '../../ui/field-hint-row'
+import { SwapLabel } from '../../ui/swap-label'
 import { cn } from '@/lib/class-names'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 import { SettingsSectionStack } from '../section-layout/SettingsSectionStack'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStore } from '../../../store/index'
@@ -114,7 +117,7 @@ export function TerminalPane({
           'Choose what Knotport opens for new local terminal panes.'
         )}
       >
-        <div className="space-y-3 py-3">
+        <div className="py-3">
           <SettingsSegmentedControl
             ariaLabel={t('auto.components.settings.TerminalPane.fd05fb109c', 'Terminal shell')}
             value={shellMode}
@@ -144,8 +147,8 @@ export function TerminalPane({
               }
             ]}
           />
-          {shellMode === 'custom' ? (
-            <div className="space-y-1.5">
+          <SettingsConditional open={shellMode === 'custom'}>
+            <div className="space-y-1.5 pt-3">
               <TerminalCustomShellInput
                 value={settings.terminalDefaultShell ?? ''}
                 placeholder={t(
@@ -163,23 +166,23 @@ export function TerminalPane({
                   'Custom shell executable'
                 )}
                 aria-invalid={shellValidationError != null}
-                aria-describedby={shellValidationError ? 'default-shell-error' : undefined}
+                aria-describedby="default-shell-hint"
               />
-              <p id="default-shell-help" className="text-xs text-muted-foreground">
-                {t(
+              <FieldHintRow
+                id="default-shell-hint"
+                description={t(
                   'auto.components.settings.TerminalPane.59573d0b33',
                   'Enter a shell name on PATH or an executable path. Knotport starts it as a login shell.'
                 )}
-              </p>
-              {shellValidationError ? (
-                <p id="default-shell-error" role="alert" className="text-xs text-destructive">
-                  {shellValidationError}
-                  {t(
-                    'auto.components.settings.TerminalPane.e3ae5aed18',
-                    '. Switch to System shell or choose an executable on this host.'
-                  )}
-                </p>
-              ) : null}
+                error={
+                  shellValidationError
+                    ? `${shellValidationError}${t(
+                        'auto.components.settings.TerminalPane.e3ae5aed18',
+                        '. Switch to System shell or choose an executable on this host.'
+                      )}`
+                    : undefined
+                }
+              />
               <Collapsible open={shellArgsOpen} onOpenChange={setShellArgsOpen}>
                 <CollapsibleTrigger asChild>
                   <button
@@ -193,82 +196,90 @@ export function TerminalPane({
                     />
                   </button>
                 </CollapsibleTrigger>
-                <CollapsibleContent id="default-shell-args-content">
+                <CollapsibleContent id="default-shell-args-content" animation="height">
                   <div className="mt-1.5 space-y-2 rounded-md border border-border/60 bg-muted/20 px-3 py-3">
                     <div className="space-y-1">
                       <label htmlFor="default-shell-args" className="text-xs font-medium">
                         {t('auto.components.settings.TerminalPane.01c600daff', 'Shell arguments')}
                       </label>
                       <p className="text-xs text-muted-foreground">
-                        {shellArgsMode === 'default'
-                          ? t(
+                        <SwapLabel
+                          active={shellArgsMode}
+                          options={{
+                            default: t(
                               'auto.components.settings.TerminalPane.884a006065',
                               'Starts the shell as a login shell with -l.'
-                            )
-                          : t(
+                            ),
+                            custom: t(
                               'auto.components.settings.TerminalPane.578ec79449',
                               'Enter one argument per line. Leave it empty to pass no arguments.'
-                            )}
+                            )
+                          }}
+                        />
                       </p>
                     </div>
-                    <SettingsSegmentedControl
-                      ariaLabel={t(
-                        'auto.components.settings.TerminalPane.5ffc4777b6',
-                        'Shell argument mode'
-                      )}
-                      value={shellArgsMode}
-                      onChange={(value) => {
-                        setShellArgsMode(value)
-                        updateSettings({
-                          terminalDefaultShellArgs:
-                            value === 'default' ? undefined : customShellArgs
-                        })
-                      }}
-                      options={[
-                        {
-                          value: 'default',
-                          label: t(
-                            'auto.components.settings.TerminalPane.7bd83fc1d0',
-                            '-l (default)'
-                          )
-                        },
-                        {
-                          value: 'custom',
-                          label: t(
-                            'auto.components.settings.TerminalPane.48b91a3ed2',
-                            'Custom args'
-                          )
-                        }
-                      ]}
-                    />
-                    {shellArgsMode === 'custom' ? (
-                      <Textarea
-                        id="default-shell-args"
-                        value={customShellArgs.join('\n')}
-                        onChange={(event) => {
-                          const nextArgs = event.target.value
-                            .split('\n')
-                            .filter((argument) => argument.length > 0)
-                          setCustomShellArgs(nextArgs)
-                          updateSettings({ terminalDefaultShellArgs: nextArgs })
+                    <div>
+                      <SettingsSegmentedControl
+                        ariaLabel={t(
+                          'auto.components.settings.TerminalPane.5ffc4777b6',
+                          'Shell argument mode'
+                        )}
+                        value={shellArgsMode}
+                        onChange={(value) => {
+                          setShellArgsMode(value)
+                          updateSettings({
+                            terminalDefaultShellArgs:
+                              value === 'default' ? undefined : customShellArgs
+                          })
                         }}
-                        placeholder={t(
-                          'auto.components.settings.TerminalPane.f58cb71f53',
-                          '--rcfile\n/path/to/rcfile'
-                        )}
-                        className="min-h-20"
-                        spellCheck={false}
-                        aria-label={t(
-                          'auto.components.settings.TerminalPane.8dbe0bc942',
-                          'Shell arguments, one per line'
-                        )}
+                        options={[
+                          {
+                            value: 'default',
+                            label: t(
+                              'auto.components.settings.TerminalPane.7bd83fc1d0',
+                              '-l (default)'
+                            )
+                          },
+                          {
+                            value: 'custom',
+                            label: t(
+                              'auto.components.settings.TerminalPane.48b91a3ed2',
+                              'Custom args'
+                            )
+                          }
+                        ]}
                       />
-                    ) : null}
+                      <SettingsConditional open={shellArgsMode === 'custom'}>
+                        <div className="pt-2">
+                          <Textarea
+                            id="default-shell-args"
+                            value={customShellArgs.join('\n')}
+                            onChange={(event) => {
+                              const nextArgs = event.target.value
+                                .split('\n')
+                                .filter((argument) => argument.length > 0)
+                              setCustomShellArgs(nextArgs)
+                              updateSettings({ terminalDefaultShellArgs: nextArgs })
+                            }}
+                            placeholder={t(
+                              'auto.components.settings.TerminalPane.f58cb71f53',
+                              '--rcfile\n/path/to/rcfile'
+                            )}
+                            className="min-h-20"
+                            spellCheck={false}
+                            aria-label={t(
+                              'auto.components.settings.TerminalPane.8dbe0bc942',
+                              'Shell arguments, one per line'
+                            )}
+                          />
+                        </div>
+                      </SettingsConditional>
+                    </div>
                   </div>
                 </CollapsibleContent>
               </Collapsible>
             </div>
-          ) : null}
+          </SettingsConditional>
         </div>
       </SettingsGroup>
     ) : null

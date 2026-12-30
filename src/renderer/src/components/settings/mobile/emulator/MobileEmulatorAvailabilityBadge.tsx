@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 
 /** Emulator availability beside the Availability row: Disabled, Checking..., Ready or Needs setup. */
 export function MobileEmulatorAvailabilityBadge({
@@ -13,19 +14,40 @@ export function MobileEmulatorAvailabilityBadge({
   refreshing: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = !enabled
-    ? t('auto.components.settings.MobileEmulatorSettingsPane.a4f1c82d90', 'Disabled')
+  const state = !enabled
+    ? 'disabled'
     : available === null
-      ? t('auto.components.settings.MobileEmulatorSettingsPane.b5e2d93e01', 'Checking...')
+      ? 'checking'
       : available
-        ? t('auto.components.settings.MobileEmulatorSettingsPane.c6f3ea4f12', 'Ready')
-        : t('auto.components.settings.MobileEmulatorSettingsPane.d704fb5023', 'Needs setup')
+        ? 'ready'
+        : 'needsSetup'
+  // Every state is laid out, so the text beside the badge wraps the same whichever one shows.
   return (
-    <StatusBadge
-      tone={!enabled || available === null ? 'neutral' : available ? 'success' : 'warning'}
-      busy={refreshing || (enabled && available === null)}
-    >
-      {label}
-    </StatusBadge>
+    <SwapLabel
+      active={state}
+      align="end"
+      options={{
+        disabled: (
+          <StatusBadge busy={refreshing}>
+            {t('auto.components.settings.MobileEmulatorSettingsPane.a4f1c82d90', 'Disabled')}
+          </StatusBadge>
+        ),
+        checking: (
+          <StatusBadge busy>
+            {t('auto.components.settings.MobileEmulatorSettingsPane.b5e2d93e01', 'Checking...')}
+          </StatusBadge>
+        ),
+        ready: (
+          <StatusBadge tone="success" busy={refreshing}>
+            {t('auto.components.settings.MobileEmulatorSettingsPane.c6f3ea4f12', 'Ready')}
+          </StatusBadge>
+        ),
+        needsSetup: (
+          <StatusBadge tone="warning" busy={refreshing}>
+            {t('auto.components.settings.MobileEmulatorSettingsPane.d704fb5023', 'Needs setup')}
+          </StatusBadge>
+        )
+      }}
+    />
   )
 }

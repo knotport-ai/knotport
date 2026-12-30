@@ -35,6 +35,7 @@ type Read = {
 const reads: Read[] = []
 const forgetRuntime = vi.fn(async () => {})
 const stopCleanup = vi.fn(async () => {})
+const cleanupVm = vi.fn()
 const settle = (): Promise<unknown> => act(() => vi.advanceTimersByTimeAsync(0))
 const poll = (): Promise<unknown> => act(() => vi.advanceTimersByTimeAsync(1_000))
 
@@ -58,7 +59,8 @@ beforeEach(() => {
           })
         ),
       forgetRuntime,
-      stopCleanup
+      stopCleanup,
+      cleanup: cleanupVm
     }
   })
 })
@@ -153,4 +155,26 @@ it('takes back the question about stopping once the cleanup has ended', async ()
   await reads[2].answer([cleaning])
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(stopCleanup).not.toHaveBeenCalled()
+})
+
+it('starts no new cleanup on a row until the request to stop the last one is over', async () => {
+  let stop = (): void => {}
+  stopCleanup.mockReturnValueOnce(new Promise((resolve) => (stop = () => resolve())))
+  await openWith(cleaning)
+  fireEvent.click(button('Stop cleanup'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop cleanup' }))
+  expect(stopCleanup).toHaveBeenCalledOnce()
+  await poll()
+  await reads[1].answer([stopped])
+  // The list already calls it stopped, so the dialog is gone and Retry has taken Stop's place.
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(button('Retry cleanup')).toHaveProperty('disabled', true)
+  expect(button('Remove from list')).toHaveProperty('disabled', true)
+  fireEvent.click(button('Retry cleanup'))
+  expect(cleanupVm).not.toHaveBeenCalled()
+  stop()
+  await settle()
+  await reads.at(-1)?.answer([stopped])
+  expect(button('Retry cleanup')).toHaveProperty('disabled', false)
+  expect(button('Remove from list')).toHaveProperty('disabled', false)
 })

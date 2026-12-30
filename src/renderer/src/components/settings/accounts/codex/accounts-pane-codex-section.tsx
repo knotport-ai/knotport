@@ -3,6 +3,7 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { SwapSlot } from '../../../ui/swap-label'
 import { OpenAIIcon } from '../../../status-bar/accounts/provider-icons'
 import { CodexLoginLinkNotice } from './CodexLoginLinkNotice'
@@ -48,6 +49,7 @@ export function renderCodexAccountsSection(
     visibleCodexAccounts,
     wslCapabilitiesLoading
   } = model
+  const accountScopeKey = `${accountOwner.kind}:${accountOwner.kind === 'environment' ? accountOwner.environmentId : 'local'}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`
   return (
     <div key="codex-accounts" id={ACCOUNTS_SECTION_IDS.codex} className="scroll-mt-6">
       <SettingsGroup
@@ -95,58 +97,61 @@ export function renderCodexAccountsSection(
           className="space-y-3 py-3"
         >
           {/* Keep a stable anchor for status-bar account-switcher deep links. */}
-          {activeCodexAuthWarning ? (
-            <div className="flex items-start gap-2 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                {systemCodexMissingSignIn
-                  ? t(
-                      'auto.components.settings.AccountsPane.codexSystemDefaultNeedsSignIn',
-                      'No Codex sign-in was found for {{value0}}.',
-                      { value0: accountRuntimeSentenceLabel }
-                    )
-                  : activeCodexAccountId
+          {/* Another computer's warning goes at once with its accounts, rather than sliding shut. */}
+          <div key={accountScopeKey} className="mb-0">
+            <NoticeSlot open={Boolean(activeCodexAuthWarning)}>
+              <div className="flex items-start gap-2 pb-3 text-xs text-destructive">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {systemCodexMissingSignIn
                     ? t(
-                        'auto.components.settings.AccountsPane.75ca9b718e',
-                        'Codex reported that the active account needs a fresh sign-in. Re-authenticate it before starting new Codex sessions.'
-                      )
-                    : t(
-                        'auto.components.settings.AccountsPane.e4a28e8894',
-                        'Codex reported that the {{value0}} login needs a fresh sign-in. Sign in again before starting new Codex sessions.',
+                        'auto.components.settings.AccountsPane.codexSystemDefaultNeedsSignIn',
+                        'No Codex sign-in was found for {{value0}}.',
                         { value0: accountRuntimeSentenceLabel }
-                      )}
-              </span>
-            </div>
-          ) : null}
-          {codexConfigSyncWarning ? (
-            <div className="flex items-start gap-2 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                {codexConfigSyncWarning === 'managed-home-unavailable'
-                  ? t(
-                      'auto.components.settings.AccountsPane.codexConfigSyncManagedHomeUnavailable',
-                      'Knotport could not read this account’s Codex files just now, so settings may not be syncing. This usually clears on its own — antivirus or a backup tool briefly locks them.'
-                    )
-                  : codexConfigSyncWarning === 'missing-source'
-                    ? t(
-                        'auto.components.settings.AccountsPane.codexConfigSyncMissingSource',
-                        'Codex is still using the settings it last synced because {{value0}} is missing. Restore that file to resume syncing.',
-                        { value0: codexConfigSync?.systemConfigPath ?? '' }
                       )
-                    : codexConfigSyncWarning === 'blank-source'
+                    : activeCodexAccountId
                       ? t(
-                          'auto.components.settings.AccountsPane.codexConfigSyncBlankSource',
-                          'Codex is still using the settings it last synced because {{value0}} is empty. That is expected while a synced folder finishes downloading.',
-                          { value0: codexConfigSync?.systemConfigPath ?? '' }
+                          'auto.components.settings.AccountsPane.75ca9b718e',
+                          'Codex reported that the active account needs a fresh sign-in. Re-authenticate it before starting new Codex sessions.'
                         )
                       : t(
-                          'auto.components.settings.AccountsPane.codexConfigSyncUnreadableSource',
-                          "Codex is still using the settings it last synced because {{value0}} could not be read. Check that file's permissions.",
-                          { value0: codexConfigSync?.systemConfigPath ?? '' }
+                          'auto.components.settings.AccountsPane.e4a28e8894',
+                          'Codex reported that the {{value0}} login needs a fresh sign-in. Sign in again before starting new Codex sessions.',
+                          { value0: accountRuntimeSentenceLabel }
                         )}
-              </span>
-            </div>
-          ) : null}
+                </span>
+              </div>
+            </NoticeSlot>
+            <NoticeSlot open={Boolean(codexConfigSyncWarning)}>
+              <div className="flex items-start gap-2 pb-3 text-xs text-destructive">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {codexConfigSyncWarning === 'managed-home-unavailable'
+                    ? t(
+                        'auto.components.settings.AccountsPane.codexConfigSyncManagedHomeUnavailable',
+                        'Knotport could not read this account’s Codex files just now, so settings may not be syncing. This usually clears on its own — antivirus or a backup tool briefly locks them.'
+                      )
+                    : codexConfigSyncWarning === 'missing-source'
+                      ? t(
+                          'auto.components.settings.AccountsPane.codexConfigSyncMissingSource',
+                          'Codex is still using the settings it last synced because {{value0}} is missing. Restore that file to resume syncing.',
+                          { value0: codexConfigSync?.systemConfigPath ?? '' }
+                        )
+                      : codexConfigSyncWarning === 'blank-source'
+                        ? t(
+                            'auto.components.settings.AccountsPane.codexConfigSyncBlankSource',
+                            'Codex is still using the settings it last synced because {{value0}} is empty. That is expected while a synced folder finishes downloading.',
+                            { value0: codexConfigSync?.systemConfigPath ?? '' }
+                          )
+                        : t(
+                            'auto.components.settings.AccountsPane.codexConfigSyncUnreadableSource',
+                            "Codex is still using the settings it last synced because {{value0}} could not be read. Check that file's permissions.",
+                            { value0: codexConfigSync?.systemConfigPath ?? '' }
+                          )}
+                </span>
+              </div>
+            </NoticeSlot>
+          </div>
           <div className="flex items-center justify-between gap-3">
             <div className="space-y-0.5">
               <Label>{t('auto.components.settings.AccountsPane.94d351af4a', 'Accounts')}</Label>
@@ -240,7 +245,7 @@ export function renderCodexAccountsSection(
                 visibleCodexAccounts,
                 codexAction !== 'idle' || accountRuntimeUnavailable || wslCapabilitiesLoading
               )}
-              resetKey={`${accountOwner.kind}:${accountOwner.kind === 'environment' ? accountOwner.environmentId : 'local'}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
+              resetKey={accountScopeKey}
               t={t}
               getSearchText={(account) => {
                 const plan = getObservedCodexAccountPlan(

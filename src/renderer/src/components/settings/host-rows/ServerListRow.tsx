@@ -4,6 +4,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '../../ui/LoadingSpinner'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
+import { SwapLabel } from '../../ui/swap-label'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 
@@ -212,7 +214,9 @@ function InlineStatusServerListRow({
           ) : null}
         </div>
       </div>
-      {footer ? <div className="space-y-2 px-3 pb-3 pl-10">{footer}</div> : null}
+      <NoticeSlot open={Boolean(footer)}>
+        <div className="space-y-2 px-3 pb-3 pl-10">{footer}</div>
+      </NoticeSlot>
     </div>
   )
 }
@@ -286,7 +290,9 @@ function ColumnServerListRow({
           ) : null}
         </div>
       </div>
-      {footer ? <div className="space-y-2 px-3 pb-3 pl-11">{footer}</div> : null}
+      <NoticeSlot open={Boolean(footer)}>
+        <div className="space-y-2 px-3 pb-3 pl-11">{footer}</div>
+      </NoticeSlot>
     </div>
   )
 }
@@ -306,9 +312,13 @@ export function ServerRowDetailsToggle({
       aria-expanded={expanded}
       onClick={onToggle}
     >
-      {expanded
-        ? t('auto.components.settings.serverList.hideDetails', 'Hide details')
-        : t('auto.components.settings.serverList.details', 'Details')}
+      <SwapLabel
+        active={expanded ? 'hide' : 'show'}
+        options={{
+          hide: t('auto.components.settings.serverList.hideDetails', 'Hide details'),
+          show: t('auto.components.settings.serverList.details', 'Details')
+        }}
+      />
     </button>
   )
 }

@@ -6,6 +6,7 @@ import type {
   KnotportUninstallRunStepArgs,
   KnotportUninstallStep
 } from '../../../../../../shared/uninstall/knotport-uninstall-types'
+import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
 import {
@@ -15,10 +16,14 @@ import {
   shouldRemoveHookScriptsAfterAgentRetry
 } from './knotport-uninstall-plan-state'
 
+const lastPlans = createAsyncCache<KnotportUninstallPlan | null>()
+
 export type KnotportUninstallPhase = 'idle' | 'running' | 'done'
 
 export type KnotportUninstallModel = {
   plan: KnotportUninstallPlan | null
+  /** What an earlier visit found, to name while `plan` is being read. Never what gets removed. */
+  lastPlan: KnotportUninstallPlan | null
   loadFailed: boolean
   phase: KnotportUninstallPhase
   runningStep: KnotportUninstallStep | null
@@ -41,6 +46,7 @@ const failureDetail = (): string =>
 export function useKnotportUninstall(): KnotportUninstallModel {
   const mountedRef = useMountedRef()
   const [plan, setPlan] = useState<KnotportUninstallPlan | null>(null)
+  const [lastPlan, setLastPlan] = useCachedState(lastPlans, { host: 'local' }, null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [phase, setPhase] = useState<KnotportUninstallPhase>('idle')
   const [runningStep, setRunningStep] = useState<KnotportUninstallStep | null>(null)
@@ -56,6 +62,7 @@ export function useKnotportUninstall(): KnotportUninstallModel {
     setLoadFailed(false)
     window.api.knotportUninstall.getPlan().then(
       (next) => {
+        setLastPlan(next)
         if (mountedRef.current) {
           applyPlan(next)
         }
@@ -67,7 +74,7 @@ export function useKnotportUninstall(): KnotportUninstallModel {
         }
       }
     )
-  }, [applyPlan, mountedRef])
+  }, [applyPlan, mountedRef, setLastPlan])
 
   useEffect(() => {
     reload()
@@ -79,6 +86,7 @@ export function useKnotportUninstall(): KnotportUninstallModel {
       return
     }
     setPhase('running')
+    setLastPlan(null)
     void runKnotportUninstallSteps(
       initial,
       (args) => window.api.knotportUninstall.runStep(args),
@@ -94,7 +102,7 @@ export function useKnotportUninstall(): KnotportUninstallModel {
         setPhase('done')
       }
     })
-  }, [applyPlan, mountedRef, phase])
+  }, [applyPlan, mountedRef, phase, setLastPlan])
 
   const retry = useCallback(
     (args: KnotportUninstallRunStepArgs): void => {
@@ -147,5 +155,5 @@ export function useKnotportUninstall(): KnotportUninstallModel {
     })
   }, [])
 
-  return { plan, loadFailed, phase, runningStep, retrying, start, retry, reload, finish }
+  return { plan, lastPlan, loadFailed, phase, runningStep, retrying, start, retry, reload, finish }
 }

@@ -21,6 +21,7 @@ import { PhoneRouteRow } from '../../mobile/popover/PhoneRouteRow'
 import { MobilePairingSetupSection } from './pairing/MobilePairingSetupSection'
 import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-failure-notice'
 import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -342,47 +343,62 @@ export function MobilePane(): React.JSX.Element {
           onGenerateQr={() => void generateQR({ rotate: hasQrCode })}
         />
 
-        {relayMintFailure != null && allowsManagedRelay(routePolicy) ? (
-          <MobileRelayMintFailureNotice
-            failure={relayMintFailure}
-            onUseLan={() => changeRoutePolicy('same-network')}
-            onRetry={() => void generateQR({ rotate: true })}
-            onCopyDiagnostics={() => void copyRelayDiagnostics()}
-            busy={loading}
-          />
-        ) : null}
+        {/* Each notice brings the space below it, so the code slides down rather than jumping. */}
+        <NoticeSlot
+          open={relayMintFailure != null && allowsManagedRelay(routePolicy)}
+          className="mb-0"
+        >
+          {relayMintFailure != null ? (
+            <div className="pb-6">
+              <MobileRelayMintFailureNotice
+                failure={relayMintFailure}
+                onUseLan={() => changeRoutePolicy('same-network')}
+                onRetry={() => void generateQR({ rotate: true })}
+                onCopyDiagnostics={() => void copyRelayDiagnostics()}
+                busy={loading}
+              />
+            </div>
+          ) : null}
+        </NoticeSlot>
 
-        <GatewayServiceNotice
-          failure={hasCode ? serviceFailure : null}
-          busy={loading}
-          onRetry={() => void generateQR({ rotate: true })}
-        />
+        <NoticeSlot open={hasCode && serviceFailure != null} className="mb-0">
+          <div className="pb-6">
+            <GatewayServiceNotice
+              failure={serviceFailure}
+              busy={loading}
+              onRetry={() => void generateQR({ rotate: true })}
+            />
+          </div>
+        </NoticeSlot>
         <span className="sr-only" role="status" aria-live="polite">
           {offer !== null
             ? t('auto.components.settings.MobilePane.pairingCodeReady', 'Pairing code ready')
             : ''}
         </span>
 
-        <MobilePairingQrSection
-          qrDataUrl={offer?.qrDataUrl ?? null}
-          qrSize={offer?.qrSize ?? null}
-          qrError={offer !== null && offer.qrDataUrl === null}
-          pairingUrl={offer?.pairingUrl ?? null}
-          expiresAt={expiresAt}
-          endpoint={offer?.endpoint ?? null}
-          refreshesAutomatically={expiresAt !== null || replaced?.expires === true}
-          loading={loading}
-          replacing={replaced !== null}
-          codeCopied={codeCopied}
-          onExpired={replaceExpiredCode}
-          onCodeCopiedChange={setCodeCopied}
-        />
+        <div>
+          <MobilePairingQrSection
+            qrDataUrl={offer?.qrDataUrl ?? null}
+            qrSize={offer?.qrSize ?? null}
+            qrError={offer !== null && offer.qrDataUrl === null}
+            pairingUrl={offer?.pairingUrl ?? null}
+            expiresAt={expiresAt}
+            endpoint={offer?.endpoint ?? null}
+            refreshesAutomatically={expiresAt !== null || replaced?.expires === true}
+            loading={loading}
+            replacing={replaced !== null}
+            codeCopied={codeCopied}
+            onExpired={replaceExpiredCode}
+            onCodeCopiedChange={setCodeCopied}
+          />
 
-        <WindowsFirewallNotice
-          pairingReady={hasCode}
-          address={selectedAddress}
-          usingRelay={connectionMode === 'automatic'}
-        />
+          <WindowsFirewallNotice
+            pairingReady={hasCode}
+            address={selectedAddress}
+            usingRelay={connectionMode === 'automatic'}
+            className="mt-6"
+          />
+        </div>
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.gateways} data-settings-row="" className="py-4">

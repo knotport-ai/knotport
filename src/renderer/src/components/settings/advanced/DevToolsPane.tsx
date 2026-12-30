@@ -2,6 +2,8 @@ import { toast } from 'sonner'
 import { Bell, Info, OctagonX, CircleCheck, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Badge } from '../../ui/badge'
+import { NoticeSlot } from '../../ui/notice-slot'
+import { SwapLabel } from '../../ui/swap-label'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { showDeleteWorktreeFailureToast } from '../../sidebar/workspace-actions/deletion/delete-worktree-failure-toast'
 import { showLocalBaseRefUpdateSuggestionToast } from '../../sidebar/workspace-creation/base-ref-update/local-base-ref-suggestion-toast'
@@ -130,6 +132,7 @@ function KnotportCloudDevSubsection(): React.JSX.Element {
   const refresh = useAppStore((s) => s.fetchKnotportProfileAuthStatus)
   const configured = authStatus?.configured === true
   const connected = authStatus?.state === 'connected'
+  const waitingForBrowser = useAppStore((s) => Boolean(s.knotportProfileSignInProgress?.link))
   useKnotportProfileAuthStatusRefresh()
 
   return (
@@ -147,26 +150,37 @@ function KnotportCloudDevSubsection(): React.JSX.Element {
       bodyClassName="py-4"
     >
       {configured ? (
-        <div className="space-y-2">
+        <div>
           <p className="text-xs text-muted-foreground">
             {t('auto.components.settings.DevToolsPane.knotportCloudStatus', 'Status')}:{' '}
             <span className="font-medium text-foreground">{authStatus?.state}</span>
           </p>
-          <div className="flex flex-wrap gap-2">
-            {connected ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>
-                {t('auto.components.settings.DevToolsPane.knotportCloudSignOut', 'Sign out')}
-              </Button>
-            ) : (
-              <KnotportSignInButton variant="outline" size="sm">
-                {t('auto.components.settings.DevToolsPane.knotportCloudConnect', 'Connect profile')}
-              </KnotportSignInButton>
-            )}
-            {connected ? null : <KnotportSignInWaitNotice className="basis-full" />}
+          <div className="flex flex-wrap gap-2 pt-2">
+            <SwapLabel
+              active={connected ? 'signOut' : 'connect'}
+              options={{
+                signOut: (
+                  <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>
+                    {t('auto.components.settings.DevToolsPane.knotportCloudSignOut', 'Sign out')}
+                  </Button>
+                ),
+                connect: (
+                  <KnotportSignInButton variant="outline" size="sm">
+                    {t(
+                      'auto.components.settings.DevToolsPane.knotportCloudConnect',
+                      'Connect profile'
+                    )}
+                  </KnotportSignInButton>
+                )
+              }}
+            />
             <Button type="button" variant="ghost" size="sm" onClick={() => void refresh()}>
               {t('auto.components.settings.DevToolsPane.knotportCloudRefresh', 'Refresh status')}
             </Button>
           </div>
+          <NoticeSlot open={!connected && waitingForBrowser}>
+            <KnotportSignInWaitNotice className="pt-2" />
+          </NoticeSlot>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">

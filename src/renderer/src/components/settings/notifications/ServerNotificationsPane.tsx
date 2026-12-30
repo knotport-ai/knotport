@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { HostNotificationSettings } from '../../../../../shared/notifications/notification-settings-types'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useServerSettingValue, type HostSettingsReply } from '../host-scope/use-host-setting'
 import { NotificationSettingToggle } from './NotificationSettingToggle'
@@ -54,7 +55,7 @@ export function ServerNotificationsPane({
   }
   return (
     <SettingsGroup>
-      {setting.state === 'error' && (
+      <NoticeSlot key={environmentId} open={setting.state === 'error'}>
         <div
           role="alert"
           className="flex items-center justify-between gap-3 py-2 text-xs text-muted-foreground"
@@ -70,7 +71,7 @@ export function ServerNotificationsPane({
             {t('components.settings.notifications.server.retry', 'Try again')}
           </Button>
         </div>
-      )}
+      </NoticeSlot>
       <NotificationSettingToggle
         label={t('auto.components.settings.NotificationsPane.9c41a0d367', 'Enable notifications')}
         description={

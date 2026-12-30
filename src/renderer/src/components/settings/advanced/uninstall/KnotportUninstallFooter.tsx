@@ -9,6 +9,7 @@ import { cn } from '@/lib/class-names'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
+import { SwapLabel } from '../../../ui/swap-label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import type { KnotportUninstallModel } from './use-knotport-uninstall'
 
@@ -189,7 +190,10 @@ export function KnotportUninstallFooter({
   return (
     <div className="flex items-center justify-between gap-3 pt-3 pb-3.5">
       <p className={`${HINT_CLASS} min-w-0 flex-1`}>
-        {running ? t('settings.uninstall.removing', 'Removing…') : hint}
+        <SwapLabel
+          active={running ? 'removing' : 'hint'}
+          options={{ hint, removing: t('settings.uninstall.removing', 'Removing…') }}
+        />
       </p>
       <Button
         variant="destructive"

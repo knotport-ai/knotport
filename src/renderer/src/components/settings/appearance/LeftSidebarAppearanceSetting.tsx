@@ -13,6 +13,7 @@ import {
   SettingsRow,
   SettingsSegmentedControl
 } from '../form-controls/SettingsFormControls'
+import { SettingsConditional } from '../section-layout/SettingsConditional'
 
 type LeftSidebarAppearanceSettingProps = {
   settings: GlobalSettings
@@ -25,7 +26,7 @@ export function LeftSidebarAppearanceSetting({
 }: LeftSidebarAppearanceSettingProps): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="space-y-2">
+    <div>
       <SettingsRow
         alignTop
         label={t(
@@ -64,8 +65,8 @@ export function LeftSidebarAppearanceSetting({
           />
         }
       />
-      {settings.leftSidebarAppearanceMode === 'tinted' ? (
-        <div className="space-y-2">
+      <SettingsConditional open={settings.leftSidebarAppearanceMode === 'tinted'}>
+        <div className="space-y-2 pt-2">
           <ColorField
             label={t(
               'auto.components.settings.AppearancePane.leftSidebarAppearance.ba1d9a0607',
@@ -97,7 +98,7 @@ export function LeftSidebarAppearanceSetting({
             onChange={(leftSidebarTintOpacity) => updateSettings({ leftSidebarTintOpacity })}
           />
         </div>
-      ) : null}
+      </SettingsConditional>
     </div>
   )
 }

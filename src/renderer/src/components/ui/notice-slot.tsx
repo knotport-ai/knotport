@@ -9,11 +9,14 @@ import { Collapse } from './collapse'
  * often; keep passing it.
  */
 export function NoticeSlot({
+  id,
   open,
   reserve = false,
   className,
   children
 }: {
+  /** For the `aria-controls` of a button that opens it. */
+  id?: string
   open: boolean
   reserve?: boolean
   className?: string
@@ -27,6 +30,7 @@ export function NoticeSlot({
   if (reserve) {
     return (
       <div
+        id={id}
         data-slot="notice-slot"
         aria-hidden={open ? undefined : true}
         inert={!open}
@@ -37,7 +41,13 @@ export function NoticeSlot({
     )
   }
   return (
-    <Collapse open={open} keepMounted onClosed={() => setLastShown(null)} className={className}>
+    <Collapse
+      id={id}
+      open={open}
+      keepMounted
+      onClosed={() => setLastShown(null)}
+      className={className}
+    >
       {content}
     </Collapse>
   )

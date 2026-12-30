@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import { Check, Circle, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { SwapLabel } from '@/components/ui/swap-label'
 import {
   TASK_PROVIDER_SETUP_STATUS_TONE,
   getTaskProviderCompletedSteps,
   getTaskProviderSetupStatus,
   type TaskProviderReadiness
 } from '../../tasks/task-source-setup-state'
-import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 
 /** The guide renders the skill row, so unlike other providers those facts are required. */
@@ -66,53 +66,54 @@ function SetupStatusIcon({
   )
 }
 
-type LinearSetupPill = {
-  tone: StatusBadgeTone
-  label: string
-  showCount: boolean
-  busy?: boolean
-}
-
-function getLinearSetupPill(
-  readiness: LinearSetupReadiness,
-  t: Translate = translate
-): LinearSetupPill {
+/** Every state is laid out, so the heading beside the badge keeps its width while the checks run. */
+function LinearSetupStatus({ readiness }: { readiness: LinearSetupReadiness }): React.JSX.Element {
+  const t = useTranslate()
+  // Share arithmetic and card precedence with Task Sources, so both setup surfaces agree and an unverified
+  // skill cannot outrank a confirmed unfinished step.
   const { completed, total } = getTaskProviderCompletedSteps(readiness)
-  // Share card precedence so unverified skill status cannot outrank a confirmed unfinished step.
   const status = getTaskProviderSetupStatus(readiness)
-  const tone = TASK_PROVIDER_SETUP_STATUS_TONE[status]
-  if (status === 'checking') {
-    return {
-      tone,
-      busy: true,
-      label: t('auto.components.settings.LinearAgentSkillGuide.setupChecking', 'Checking…'),
-      showCount: false
-    }
-  }
-  if (status === 'ready') {
-    return {
-      tone,
-      label: t('auto.components.settings.LinearAgentSkillGuide.setupReady', 'All set'),
-      showCount: false
-    }
-  }
-  // Report confirmed facts; unverifiable absence must not count as user failure.
-  if (status === 'skill-unverified') {
-    return {
-      tone,
-      label: t('auto.components.settings.LinearAgentSkillGuide.setupUnverified', 'Cannot verify'),
-      showCount: true
-    }
-  }
-  return {
-    tone,
-    label: t(
-      'auto.components.settings.LinearAgentSkillGuide.setupProgress',
-      '{{done}} of {{total}} ready',
-      { done: completed, total }
-    ),
-    showCount: false
-  }
+  const active =
+    status === 'checking' || status === 'ready' || status === 'skill-unverified'
+      ? status
+      : 'progress'
+  return (
+    <SwapLabel
+      active={active}
+      align="end"
+      options={{
+        checking: (
+          <StatusBadge busy={active === 'checking'}>
+            {t('auto.components.settings.LinearAgentSkillGuide.setupChecking', 'Checking…')}
+          </StatusBadge>
+        ),
+        ready: (
+          <StatusBadge tone="success">
+            {t('auto.components.settings.LinearAgentSkillGuide.setupReady', 'All set')}
+          </StatusBadge>
+        ),
+        // Report confirmed facts; unverifiable absence must not count as user failure.
+        'skill-unverified': (
+          <span className="flex items-center gap-2">
+            <StatusBadge tone="warning">
+              {t('auto.components.settings.LinearAgentSkillGuide.setupUnverified', 'Cannot verify')}
+            </StatusBadge>
+            {/* Retain the confirmed count when the status label omits it. */}
+            <StatusBadge variant="tag">{`${completed}/${total}`}</StatusBadge>
+          </span>
+        ),
+        progress: (
+          <StatusBadge tone={TASK_PROVIDER_SETUP_STATUS_TONE[status]}>
+            {t(
+              'auto.components.settings.LinearAgentSkillGuide.setupProgress',
+              '{{done}} of {{total}} ready',
+              { done: completed, total }
+            )}
+          </StatusBadge>
+        )
+      }}
+    />
+  )
 }
 
 export function LinearAgentSkillGuide({
@@ -122,10 +123,6 @@ export function LinearAgentSkillGuide({
   skillPanel
 }: LinearAgentSkillGuideProps): React.JSX.Element {
   const t = useTranslate()
-  // Share arithmetic with Task Sources so both setup surfaces agree.
-  const pill = getLinearSetupPill(readiness, t)
-  const { completed, total } = getTaskProviderCompletedSteps(readiness)
-
   return (
     <SettingsGroup
       title={t('auto.components.settings.LinearAgentSkillGuide.setupTitle', 'Setup checklist')}
@@ -133,17 +130,7 @@ export function LinearAgentSkillGuide({
         'auto.components.settings.LinearAgentSkillGuide.setupBody',
         'All three are required for the full Tasks + agent loop. First-time path is also under Task Sources.'
       )}
-      action={
-        <span className="inline-flex items-center gap-2">
-          <StatusBadge tone={pill.tone} busy={pill.busy}>
-            {pill.label}
-          </StatusBadge>
-          {pill.showCount ? (
-            // Retain the confirmed count when the status label omits it.
-            <StatusBadge variant="tag">{`${completed}/${total}`}</StatusBadge>
-          ) : null}
-        </span>
-      }
+      action={<LinearSetupStatus readiness={readiness} />}
     >
       <div className="divide-y divide-settings-divider">
         <div className="flex flex-wrap items-start gap-3 py-3">
@@ -171,9 +158,17 @@ export function LinearAgentSkillGuide({
             className="shrink-0"
             onClick={onManageLinearAccess}
           >
-            {readiness.connected
-              ? t('auto.components.settings.LinearAgentSkillGuide.manageKeys', 'Manage keys')
-              : t('auto.components.settings.LinearAgentSkillGuide.addAccess', 'Add access')}
+            <SwapLabel
+              align="center"
+              active={readiness.connected ? 'manage' : 'add'}
+              options={{
+                manage: t(
+                  'auto.components.settings.LinearAgentSkillGuide.manageKeys',
+                  'Manage keys'
+                ),
+                add: t('auto.components.settings.LinearAgentSkillGuide.addAccess', 'Add access')
+              }}
+            />
           </Button>
         </div>
 

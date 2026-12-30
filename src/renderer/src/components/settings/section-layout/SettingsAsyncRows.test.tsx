@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { SettingsAsyncRows } from './SettingsAsyncRows'
@@ -64,17 +65,26 @@ describe('SettingsAsyncRows', () => {
 })
 
 describe('SettingsConditional', () => {
-  it('keeps closed rows mounted but out of reach', () => {
+  it('mounts its settings only while they apply', () => {
+    const watched = vi.fn()
+    function Watcher(): React.JSX.Element {
+      useEffect(() => {
+        watched('start')
+        return () => watched('stop')
+      }, [])
+      return <button type="button">Choose a language</button>
+    }
     const view = (open: boolean) => (
       <SettingsConditional open={open}>
-        <button type="button">Choose a language</button>
+        <Watcher />
       </SettingsConditional>
     )
     const { rerender } = render(view(false))
-    const button = screen.getByText('Choose a language')
-    expect(button.closest('[inert]')).not.toBeNull()
+    expect(watched).not.toHaveBeenCalled()
     rerender(view(true))
-    expect(screen.getByRole('button', { name: 'Choose a language' })).toBe(button)
-    expect(button.closest('[inert]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Choose a language' })).toBeTruthy()
+    rerender(view(false))
+    expect(screen.queryByText('Choose a language')).toBeNull()
+    expect(watched.mock.calls).toEqual([['start'], ['stop']])
   })
 })

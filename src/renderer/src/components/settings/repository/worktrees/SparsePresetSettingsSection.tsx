@@ -243,10 +243,14 @@ export function SparsePresetSettingsSection({
           </div>
         </NoticeSlot>
 
-        {draft?.mode === 'new' ? <div className="py-3">{draftEditor}</div> : null}
+        {draft?.mode === 'new' ? (
+          <div data-settings-row="" className="py-3">
+            {draftEditor}
+          </div>
+        ) : null}
 
         {presets === undefined ? (
-          <div className="py-4 text-sm text-muted-foreground">
+          <div data-settings-row="" className="py-4 text-sm text-muted-foreground">
             {loadError
               ? t(
                   'auto.components.settings.SparsePresetSettingsSection.92c08ccae3',
@@ -284,7 +288,7 @@ export function SparsePresetSettingsSection({
             ) : null}
           </div>
         ) : sortedPresets.length === 0 && !draft ? (
-          <div className="py-4 text-sm text-muted-foreground">
+          <div data-settings-row="" className="py-4 text-sm text-muted-foreground">
             {t(
               'auto.components.settings.SparsePresetSettingsSection.88bfbf1a9c',
               'No sparse presets saved for this repository.'

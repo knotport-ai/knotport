@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { BellRing, Bot, CircleDot, EyeOff, Siren } from 'lucide-react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
@@ -116,9 +117,11 @@ export function NotificationsPane({
 
   return (
     <>
-      {macPermissionState !== null ? (
-        <MacNotificationPermissionCard state={macPermissionState} onRequest={requestPermission} />
-      ) : null}
+      <NoticeSlot open={macPermissionState !== null} className="mb-0">
+        <div className="pb-3">
+          <MacNotificationPermissionCard state={macPermissionState} onRequest={requestPermission} />
+        </div>
+      </NoticeSlot>
       <SettingsGroup>
         <NotificationSettingToggle
           label={t('auto.components.settings.NotificationsPane.9c41a0d367', 'Enable notifications')}

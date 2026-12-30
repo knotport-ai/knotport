@@ -28,6 +28,23 @@ it('mounts nothing before it first opens', () => {
   expect(screen.queryByText('Paused')).toBeNull()
 })
 
+it('can be named by the button that opens it, open or shut', () => {
+  const { container, rerender } = render(
+    <NoticeSlot id="details" open={false}>
+      Paused
+    </NoticeSlot>
+  )
+  const slot = container.querySelector('#details')
+  expect(slot).not.toBeNull()
+  rerender(
+    <NoticeSlot id="details" open>
+      Paused
+    </NoticeSlot>
+  )
+  expect(container.querySelector('#details')).toBe(slot)
+  expect(slot?.textContent).toBe('Paused')
+})
+
 it('keeps the space of a reserved notice, out of reach until it opens', () => {
   const view = (open: boolean) => (
     <NoticeSlot open={open} reserve className="px-2">

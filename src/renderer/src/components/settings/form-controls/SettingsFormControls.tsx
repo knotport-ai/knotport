@@ -5,6 +5,7 @@ import type React from 'react'
 import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { FieldHintRow } from '../../ui/field-hint-row'
+import { NoticeSlot } from '../../ui/notice-slot'
 import { SwapLabel } from '../../ui/swap-label'
 import { Switch } from '../../ui/switch'
 import { SettingsDisabledControlTooltip } from './SettingsDisabledControlTooltip'
@@ -21,6 +22,8 @@ type SettingsRowProps = {
   description?: React.ReactNode
   /** Pass it even while empty when the row can fail: a declared error keeps its line under the label. */
   error?: string
+  /** A line that is only there at times. Pass it while empty too, so it slides in under the label. */
+  notice?: React.ReactNode
   control: React.ReactNode
   className?: string
   labelId?: string
@@ -37,6 +40,7 @@ export function SettingsRow(props: SettingsRowProps): React.JSX.Element {
     label,
     description,
     error,
+    notice,
     control,
     className,
     labelId,
@@ -64,7 +68,7 @@ export function SettingsRow(props: SettingsRowProps): React.JSX.Element {
         className
       )}
     >
-      <div className="min-w-0 grow basis-32 space-y-0.5">
+      <div className={cn('min-w-0 grow basis-32', hasHint && 'space-y-0.5')}>
         {labelAccessory || setting ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {labelElement}
@@ -75,6 +79,11 @@ export function SettingsRow(props: SettingsRowProps): React.JSX.Element {
           labelElement
         )}
         {hasHint ? <FieldHintRow description={description} error={error} /> : null}
+        {'notice' in props ? (
+          <NoticeSlot open={Boolean(notice)}>
+            <div className="pt-0.5 text-xs text-muted-foreground">{notice}</div>
+          </NoticeSlot>
+        ) : null}
       </div>
       <div className="max-w-full shrink-0">{control}</div>
     </div>

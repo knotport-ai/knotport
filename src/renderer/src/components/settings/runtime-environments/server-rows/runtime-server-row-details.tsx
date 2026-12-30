@@ -6,6 +6,9 @@ import { joinSentences } from '../../../../../../shared/text/sentence-joining'
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
+import { NoticeSlot } from '../../../ui/notice-slot'
+import { SkeletonLine } from '../../../ui/skeleton'
+import { SwapLabel } from '../../../ui/swap-label'
 import {
   getHostModelCapabilitySummary,
   getRuntimeCapabilitiesSummary,
@@ -64,9 +67,11 @@ export function RuntimeServerRowDetails({
       : null
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/30 px-3 py-2.5 text-xs">
-      {lead ? <p className="text-foreground">{lead}</p> : null}
-      {unreachable ? (
-        <p className="text-muted-foreground">
+      <NoticeSlot open={lead !== null} className="mb-0">
+        <p className="pb-2 text-foreground">{lead}</p>
+      </NoticeSlot>
+      <NoticeSlot open={unreachable} className="mb-0">
+        <p className="pb-2 text-muted-foreground">
           {joinSentences([
             t(
               'auto.components.settings.serverList.unreachableHint',
@@ -85,10 +90,12 @@ export function RuntimeServerRowDetails({
                 : ''
           ])}
         </p>
-      ) : null}
-      {remoteUpdate?.phase === 'manual' ? (
-        <p className="text-muted-foreground">{getRemoteServerManualUpdateHelp(remoteUpdate, t)}</p>
-      ) : null}
+      </NoticeSlot>
+      <NoticeSlot open={remoteUpdate?.phase === 'manual'} className="mb-0">
+        <p className="pb-2 text-muted-foreground">
+          {remoteUpdate ? getRemoteServerManualUpdateHelp(remoteUpdate, t) : null}
+        </p>
+      </NoticeSlot>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-muted-foreground">
         <dt>{t('auto.components.settings.serverList.address', 'Address')}</dt>
         <dd className="truncate font-mono text-foreground">
@@ -101,16 +108,26 @@ export function RuntimeServerRowDetails({
             <dd className="truncate text-foreground">{sshRoute}</dd>
           </>
         ) : null}
-        {runtimeStatus ? (
+        {runtimeStatus || details?.status === 'loading' ? (
           <>
             <dt>{t('auto.components.settings.serverList.protocol', 'Protocol')}</dt>
             <dd className="truncate text-foreground">
-              {runtimeStatus.runtimeProtocolVersion ?? runtimeStatus.protocolVersion ?? 0}
-              {runtimeStatus.hostPlatform ? ` · ${runtimeStatus.hostPlatform}` : ''}
+              {runtimeStatus ? (
+                <>
+                  {runtimeStatus.runtimeProtocolVersion ?? runtimeStatus.protocolVersion ?? 0}
+                  {runtimeStatus.hostPlatform ? ` · ${runtimeStatus.hostPlatform}` : ''}
+                </>
+              ) : (
+                <SkeletonLine width={88} />
+              )}
             </dd>
             <dt>{t('auto.components.settings.serverList.capabilities', 'Capabilities')}</dt>
             <dd className="truncate text-foreground">
-              {getRuntimeCapabilitiesSummary(runtimeStatus, t)}
+              {runtimeStatus ? (
+                getRuntimeCapabilitiesSummary(runtimeStatus, t)
+              ) : (
+                <SkeletonLine width={160} />
+              )}
             </dd>
           </>
         ) : null}
@@ -118,12 +135,7 @@ export function RuntimeServerRowDetails({
       {hostModelSummary ? <p className="text-muted-foreground">{hostModelSummary}</p> : null}
       {children}
       {rawError ? (
-        <div className="space-y-1.5">
-          {errorOpen ? (
-            <pre className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-2xs text-muted-foreground scrollbar-sleek">
-              {rawError}
-            </pre>
-          ) : null}
+        <div>
           <div className="flex items-center gap-1">
             <Button
               type="button"
@@ -132,9 +144,14 @@ export function RuntimeServerRowDetails({
               aria-expanded={errorOpen}
               onClick={() => setErrorOpen((value) => !value)}
             >
-              {errorOpen
-                ? t('auto.components.settings.serverList.hideError', 'Hide error')
-                : t('auto.components.settings.serverList.showError', 'Show error')}
+              <SwapLabel
+                align="center"
+                active={errorOpen ? 'hide' : 'show'}
+                options={{
+                  hide: t('auto.components.settings.serverList.hideError', 'Hide error'),
+                  show: t('auto.components.settings.serverList.showError', 'Show error')
+                }}
+              />
             </Button>
             <Button
               type="button"
@@ -158,6 +175,13 @@ export function RuntimeServerRowDetails({
               {t('auto.components.settings.serverList.copyError', 'Copy error')}
             </Button>
           </div>
+          <NoticeSlot open={errorOpen}>
+            <div className="pt-1.5">
+              <pre className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded bg-muted px-2 py-1.5 font-mono text-2xs text-muted-foreground scrollbar-sleek">
+                {rawError}
+              </pre>
+            </div>
+          </NoticeSlot>
         </div>
       ) : null}
     </div>

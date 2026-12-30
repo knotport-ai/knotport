@@ -7235,7 +7235,11 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 .settings-view-shell .space-y-3 > [data-settings-group]:not(:last-child) {
   margin-bottom: 1.75rem;
 }
-.settings-view-shell > [data-settings-card] [data-settings-group-body] > [data-settings-row] {
+/* A row that a SettingsConditional slides open is as tall as its neighbours. */
+.settings-view-shell
+  > [data-settings-card]
+  :is([data-settings-group-body], :where([data-settings-group-body] > [data-slot='collapse'] > div))
+  > [data-settings-row] {
   min-height: 48px;
 }
 .settings-view-shell > [data-settings-card] [data-slot='switch'][data-state='unchecked'] {
@@ -7293,7 +7297,7 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 }
 
 .settings-view-shell
-  [data-settings-group-body]
+  :is([data-settings-group-body], :where([data-settings-group-body] > [data-slot='collapse'] > div))
   > [data-settings-search-title]
   > [data-settings-row]:only-child {
   min-height: 48px;

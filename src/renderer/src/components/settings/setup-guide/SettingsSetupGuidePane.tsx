@@ -2,6 +2,7 @@ import { useContext, useId, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { StartSetupContext } from '@/app-shell/startup/automatic-guidance'
 import { Button } from '@/components/ui/button'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   getFeatureWallSetupStepsForSection,
@@ -109,18 +110,16 @@ function SetupGuideSection({
                   className="mx-auto size-3.5 text-muted-foreground motion-safe:transition-transform group-aria-expanded:rotate-90"
                 />
               </button>
-              <div id={`${rowId}-details`} hidden={!open}>
-                {open ? (
-                  <div className="pr-4 pb-3 pl-7">
-                    <ul className="mb-1.5 list-disc space-y-0.5 pl-4 text-settings-body leading-relaxed text-muted-foreground">
-                      {tips.map((tip) => (
-                        <li key={tip}>{tip}</li>
-                      ))}
-                    </ul>
-                    <SettingsSetupGuideAction stepId={step.id} />
-                  </div>
-                ) : null}
-              </div>
+              <NoticeSlot id={`${rowId}-details`} open={open}>
+                <div className="pr-4 pb-3 pl-7">
+                  <ul className="mb-1.5 list-disc space-y-0.5 pl-4 text-settings-body leading-relaxed text-muted-foreground">
+                    {tips.map((tip) => (
+                      <li key={tip}>{tip}</li>
+                    ))}
+                  </ul>
+                  <SettingsSetupGuideAction stepId={step.id} />
+                </div>
+              </NoticeSlot>
             </li>
           )
         })}
