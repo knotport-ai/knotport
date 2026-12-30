@@ -309,7 +309,7 @@ export function BotLinearSetupFlow({
             </p>
             {linearAwait === 'checking' ? (
               <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
                 {t('bots.linear.setup.installing', 'Waiting for the install…')}
               </p>
             ) : linearAwait === 'unchanged' ? (

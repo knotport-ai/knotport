@@ -148,18 +148,45 @@ describe('Tauri local desktop runtime auto-connect', () => {
     render(<WebRoot shellComponent={FakeWorkspaceShell} />)
 
     await waitFor(() => {
-      expect(screen.getByText('Local Knotport runtime unavailable')).toBeTruthy()
+      expect(screen.getByText('Couldn’t start Knotport')).toBeTruthy()
     })
+    // Known Tauri start messages stay visible as the description.
     expect(screen.getByText('Node.js 24 or newer was not found.')).toBeTruthy()
     expect(screen.queryByText(/Connect to Knotport/i)).toBeNull()
     expect(screen.queryByText(/Paste a pairing URL/i)).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('fake-workspace-shell')).toBeTruthy()
     })
     expect(invoke).toHaveBeenCalledWith('local_runtime_restart')
+  })
+
+  it('keeps unknown raw Tauri start errors behind Details', async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      status: 'error',
+      mode: 'local-desktop',
+      hostName: 'Local Mac',
+      error: 'Error: unexpected launcher crash at src/boot.rs:42'
+    })
+
+    Reflect.set(window, '__KNOTPORT_TAURI__', {
+      version: '2',
+      shell: 'tauri-v2',
+      browserBackend: 'external-chromium',
+      localRuntime: { mode: 'local-desktop', hostName: 'Local Mac', enabled: true }
+    })
+    Reflect.set(window, '__TAURI__', { core: { invoke, Channel: class {} } })
+
+    render(<WebRoot shellComponent={FakeWorkspaceShell} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Couldn’t start Knotport')).toBeTruthy()
+    })
+    expect(screen.queryByText(/unexpected launcher crash/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByText(/unexpected launcher crash/)).toBeTruthy()
   })
 
   it('keeps WebConnect unchanged in normal remote web browsers without __KNOTPORT_TAURI__', () => {

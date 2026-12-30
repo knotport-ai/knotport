@@ -209,7 +209,7 @@ describe('My published', () => {
       listResources: vi.fn().mockRejectedValue(new Error('offline'))
     })
     await waitFor(() => expect(document.querySelector('[data-artifacts-my-error]')).toBeTruthy())
-    expect(screen.getByText(/Couldn't reach Knotport Network/)).toBeTruthy()
+    expect(screen.getByText(/Couldn’t load your published items/)).toBeTruthy()
   })
 
   it('asks before unpublishing and keeps the resource when the owner cancels', async () => {

@@ -17,8 +17,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function Block({ source }: { source: string }): React.JSX.Element {
-  const content = `\`\`\`kp-ui\n${source}\n\`\`\`\n`
+function Block({
+  source,
+  streaming = false
+}: {
+  source: string
+  streaming?: boolean
+}): React.JSX.Element {
+  const content = streaming ? `\`\`\`kp-ui\n${source}` : `\`\`\`kp-ui\n${source}\n\`\`\`\n`
   const chat = useMemo(
     (): NativeChatBotKickoffView => ({
       live: false,
@@ -39,7 +45,7 @@ function Block({ source }: { source: string }): React.JSX.Element {
             <NativeChatMarkdown
               rowKey="m1"
               content={content}
-              streaming={false}
+              streaming={streaming}
               variant="document"
               renderCodeBlock={KpUiReplyCodeBlock}
             />
@@ -139,5 +145,25 @@ describe('words from values', () => {
       '\u5408',
       '0'
     ])
+  })
+})
+
+describe('empty and streaming states', () => {
+  it('suppresses "No data" and reserves height while a chart block is arriving, then shows empty copy once settled', () => {
+    const source = '<Chart title="Monthly revenue" type="bar" x="month" y="amount" />'
+    const { container, rerender } = render(<Block source={source} streaming />)
+    expect(screen.queryByText('No data for this chart')).toBeNull()
+    expect(container.querySelector('[data-kp-ui-arriving]')).toBeTruthy()
+
+    rerender(<Block source={source} streaming={false} />)
+    expect(screen.getByText('Monthly revenue')).toBeTruthy()
+    expect(screen.getByText('No data for this chart')).toBeTruthy()
+    expect(container.querySelector('[data-kp-ui-arriving]')).toBeNull()
+  })
+
+  it('shows only "No matching rows" and never "No rows" when a table filter hides every row', () => {
+    draw('<State q="zzz" /><Table filter={q}>\n| Name |\n|---|\n| Alpha |\n</Table>')
+    expect(screen.getByText('No matching rows')).toBeTruthy()
+    expect(screen.queryByText('No rows')).toBeNull()
   })
 })

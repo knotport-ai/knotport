@@ -1216,7 +1216,9 @@
           "clipboard": "pano",
           "localNetwork": "yerel ağ",
           "apps": "uygulamalar"
-        }
+        },
+        "loadFailed": "Site izinleri yüklenemedi",
+        "tryAgain": "Tekrar dene"
       },
       "profileScope": {
         "optionShared": "Paylaşılan",
@@ -4736,8 +4738,6 @@
         "c1d1600362": "Tarayıcıda aç",
         "b6329379ca": "Yeni çalışma alanı başlat",
         "054bf695cc": "Taslak",
-        "5b6b2af943": "Yeniden deneniyor…",
-        "0c0de0fc0e": "Sorunlar şuradan yüklenemedi:",
         "443f7dd928": "Merge",
         "a7396b05c6": "Kontroller",
         "f6fa3c97d0": "İnceleyenler",
@@ -4846,7 +4846,6 @@
         "e4b29c5bcf": "PR üzerinden çalışma alanı başlat",
         "67d881244c": "PR'a bağlı çalışma alanına devam et",
         "6430594b18": "bilinmeyen yazar",
-        "0bfbf62f75": "Yeniden dene",
         "31f81cc334": "GitHub işi yenileniyor…",
         "bc46d8204e": "GitHub'da açmak için bir proje seçin",
         "d1132848f8": "GitHub'da açmak için bir GitHub projesi seçin",
@@ -4872,9 +4871,6 @@
         "linearEmptyAttributeFilter": "Seçili filtrelerle eşleşen sorun yok. Bir filtreyi temizleyin veya farklı ölçütler deneyin.",
         "linearEmptyUnfilteredScope": "Bu çalışma alanı kapsamında sorun yok. Arama yapmayı veya takımları ayarlamayı deneyin.",
         "linearFetchMore": "Daha fazla getir",
-        "75a38d7df8": "GitHub verileri geçici olarak kullanılamıyor. API'si çökmüş, hız sınırına takılmış veya erişilemez olabilir. Lütfen kısa süre sonra tekrar deneyin.",
-        "noGithubSourceDetected": "Şunun için GitHub kaynağı tespit edilemedi:",
-        "noGithubSourceDetectedHint": "GitHub remote'u olmayabilir veya kaynak çözümlenemedi.",
         "loadPageUnreachable": "Sayfa {{value0}}, GitHub aramasının döndürebileceği sınırın ötesinde.",
         "loadPageFailed": "Sayfa {{value0}} GitHub'dan yüklenemedi.",
         "loadPageNoMoreResults": "Sayfa {{value0}}'da başka sonuç yok.",
@@ -9844,8 +9840,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "{{value0}} oturumunu sonlandır",
           "2896a50f50": "{{value0}} terminaline git",
-          "e26a60d9eb": "Oturum yok.",
-          "39c53d6d74": "Yükleniyor…",
           "5ed15e778c": "Daemon'ı yeniden başlat",
           "3282db098c": "Tüm oturumları sonlandır",
           "b3b1cc5708": "Yenile",
@@ -9854,7 +9848,6 @@
           "8dbd96b463": "Oturum sonlandırılamadı.",
           "0735b7a586": "Oturum sonlandırılamadı - oturum zaten sona ermiş olabilir.",
           "bfba05dccd": "Oturum sonlandırıldı.",
-          "c535cbdd09": "Oturumlar yüklenemedi.",
           "0e07cc838b": "Oturumları Yönet"
         },
         "McpConfigFileRow": {
@@ -10338,7 +10331,6 @@
           "6cb6eae14f": "Çalışma zamanı ortamı kaydedilemedi.",
           "serverAlreadyPaired": "Bu sunucu zaten {{value0}} olarak eşleştirilmiş; bağlantısı güncellendi.",
           "0c55a47480": "Ad ve eşleştirme kodu gereklidir.",
-          "e6410d72c3": "Çalışma zamanı ortamları yüklenemedi.",
           "6ef71985da": "Uç nokta yok",
           "ed3e3f069d": "Bu işlem, kayıtlı sunucuyu Knotport'dan kaldırır. Yeni projeler için varsayılan ana makineyi değiştirmez.",
           "d25f0688b1": "Kaldır",
@@ -10602,11 +10594,9 @@
           "b4ba0ce33d": "Hedef güncellendi",
           "4db9afce1c": "Port 1 ile 65535 arasında olmalıdır",
           "0e5aa04161": "Sunucu veya SSH yapılandırma takma adı gereklidir",
-          "f1fc50dad2": "SSH hedefleri yüklenemedi",
           "0cda732f43": "Bağlantı testi başarısız oldu",
           "syncedServerSingular": "{{count}} sunucu eşitlendi",
           "syncedServerPlural": "{{count}} sunucu eşitlendi",
-          "noFilterMatch": "Eşleşen sunucu yok.",
           "addHost": "Sunucu ekle",
           "alreadyInSync": "~/.ssh/config zaten eşitlenmiş"
         },
@@ -13120,7 +13110,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "Tarifler yüklenemedi.",
           "copyError": "İstem kopyalanamadı.",
           "skillDescription": "Repository'e ait ortam tariflerini kurar, oluşturur, doğrular ve kimlik doğrulaması yapar.",
           "whatTitle": "Becerinin sizinle birlikte yaptıkları",
@@ -13133,7 +13122,6 @@
           "recipes": "Tarifler",
           "recipesHelp": "knotport.yaml ve etkin eklentilerden gelen tarifler burada görünür, üzerlerinde bir çalışma alanı başlatmaya hazırdır.",
           "checking": "Tarifler kontrol ediliyor...",
-          "none": "Henüz tarif bulunamadı.",
           "cloudVmSkillTitle": "Cloud VM kurulum becerisi",
           "cloudVmRefresh": "Cloud VM tariflerini yenile",
           "setUpWithAgent": "Ajanla kur",
@@ -21347,7 +21335,8 @@
         },
         "empty": {
           "title": "{{value0}} ile bir sohbet başlatın",
-          "subtitle": "{{value0}} ajanından kodu incelemesini, çıktıyı açıklamasını veya bir değişiklik yapmasını isteyin."
+          "subtitle": "{{value0}} ajanından kodu incelemesini, çıktıyı açıklamasını veya bir değişiklik yapmasını isteyin.",
+          "defaultAgent": "aracıyla"
         }
       },
       "stop": "Ajanı durdur",
@@ -23998,7 +23987,6 @@
         "lastSeen": "Son görülme {{date}}",
         "notConnectedYet": "Henüz bağlanmadı",
         "noDevices": "Bu bilgisayarla henüz eşleştirilmiş telefon yok.",
-        "loadingDevices": "Eşleştirilmiş telefonlar yükleniyor…",
         "gatewayConnected": "{{gateway}} · Bağlandı",
         "gatewayConnecting": "{{gateway}} · Bağlanıyor…",
         "getApp": "Uygulamayı edinin",
@@ -24006,7 +23994,8 @@
         "close": "Kapat",
         "pairTab": "Cihaz eşleştir",
         "pairedTab": "Eşleştirilenler ({{count}})",
-        "unpairedDeviceHint": "Bu sizin telefonunuz veya başka bir Knotport istemcisiyse yeniden eşleştirin."
+        "unpairedDeviceHint": "Bu sizin telefonunuz veya başka bir Knotport istemcisiyse yeniden eşleştirin.",
+        "pairedTabNoCount": "Eşleştirilmiş"
       }
     }
   },
@@ -24019,7 +24008,6 @@
       "attention": "Sizi Bekliyor",
       "working": "Çalışıyor",
       "idle": "Boşta",
-      "empty": "Yok",
       "done": "Tamamlandı"
     },
     "title": "Ajanlar",
@@ -29181,7 +29169,6 @@
       "recentCalls": "Son çağrılar",
       "showFewer": "Daha az göster",
       "showAll": "Tümünü göster",
-      "noCalls": "Henüz çağrı yok.",
       "cancel": "İptal",
       "secret": {
         "saved": "İmzalama sırrı kaydedildi",
@@ -29919,8 +29906,6 @@
         "close": "Kapat",
         "checking": "Linear denetleniyor…",
         "retry": "Yeniden deneyin",
-        "install": "Knotport henüz {{workspace}} çalışma alanında kurulu değil. Bir Linear yöneticisinin Knotport’yı herkes için bir kez kurması yeterlidir.",
-        "installing": "Kurulum bekleniyor…",
         "noInstallYet": "Knotport o çalışma alanında henüz kurulu değil.",
         "finish": "Tamam",
         "title": "{{name}} botunu Linear’a ekle",
@@ -29930,7 +29915,9 @@
         "tryIt": "Herhangi bir Linear sorununda deneyin",
         "orLabel": "veya etiketi ekleyin",
         "actsOnHost": "Knotport, {{host}} üzerinden bu Linear kullanıcısı adına işlem yapar.",
-        "actsAsYou": "Knotport bu bilgisayardan Linear’da sizin adınıza işlem yapar."
+        "actsAsYou": "Knotport bu bilgisayardan Linear’da sizin adınıza işlem yapar.",
+        "install": "Knotport henüz {{workspace}} çalışma alanında kurulu değil. Bir Linear yöneticisinin Knotport’yı herkes için bir kez kurması yeterlidir.",
+        "installing": "Kurulum bekleniyor…"
       },
       "whoCanAsk": {
         "outsiders": "{{workspace}} çalışma alanındaki diğer kişilere, size başvurmalarını isteyen herkese açık bir yanıt gönderilir.",
@@ -30005,7 +29992,6 @@
         "close": "Kapat",
         "checking": "GitHub denetleniyor…",
         "retry": "Yeniden deneyin",
-        "installing": "Kurulumun tamamlanması veya kuruluş sahiplerinden birinin onay vermesi bekleniyor…",
         "finish": "Tamam",
         "pushesAsYou": "{{name}} bu bilgisayardan sizin Git oturumunuzu kullanarak kod gönderir.",
         "addMore": "Repository veya kuruluş ekle",
@@ -30037,7 +30023,9 @@
         "repoCount_one": "{{count}} repo",
         "repoCount_other": "{{count}} repo",
         "finishInYourBrowser": "Tarayıcınızda tamamlayın…",
-        "whoCanAsk": "Kimler sorabilir"
+        "whoCanAsk": "Kimler sorabilir",
+        "installing": "Kurulumun tamamlanması veya kuruluş sahiplerinden birinin onay vermesi bekleniyor…",
+        "checkAgain": "Tekrar kontrol et"
       },
       "account": {
         "defaultBot": "İsteklerim için varsayılan bot",
@@ -31715,9 +31703,6 @@
     "composer": {
       "hint": "Kısa bir soru sorun veya bir sohbet başlatın."
     },
-    "noBot": {
-      "text": "Sohbet başlatmak için bir bot oluşturun."
-    },
     "recipient": {
       "bots": "Bots",
       "change": "Alıcı: {{name}}. Alıcıyı değiştir",
@@ -32234,7 +32219,6 @@
       "shareExternalAction": "OpenAI veya Claude bağlantısı paylaş",
       "searchMyPlaceholder": "Yapıtlarımı filtrele…",
       "clearSearch": "Aramayı temizle",
-      "noMatches": "Geçerli filtreyle eşleşen yapıt yok.",
       "clearFilters": "Filtreleri temizle",
       "lanNodeBadge": "LAN düğümü",
       "publishedBadge": "Knotport Network",
@@ -32505,6 +32489,191 @@
       "phoneDescription": "Hareket halindeyken onaylayın ve botlara mesaj gönderin",
       "networkTitle": "Knotport Network",
       "networkDescription": "Yapay zekâyla oluşturulmuş araçları yayınlayın ve bulun"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "Aracı yok",
+      "noAgents": "Henüz aracı yok",
+      "noAgentsDescription": "Herhangi bir çalışma alanında başlattığınız aracılar durumlarına göre burada görünür.",
+      "noMatchDescription": "Tüm aracıları görmek için aramayı veya filtreleri temizleyin.",
+      "noMatchFilters": "Bu filtrelerle eşleşen aracı yok",
+      "noMatchQuery": "“{{query}}” ile eşleşen aracı yok",
+      "allIdle": "Tüm aracılar boşta",
+      "allIdleDescription": "Onları görmek için pano ayarları menüsünden “Boştaki ajanları göster” seçeneğini açın.",
+      "noMatchSearchDescription": "Tüm aracıları görmek için aramayı temizleyin."
+    },
+    "automations": {
+      "runsLoadFailed": "Çalıştırmalar yüklenemedi",
+      "runsLoadFailedDescription": "Hiçbir veri kaybolmadı; birazdan tekrar deneyin.",
+      "runsNoMatchDescription": "Tüm çalıştırmaları görmek için filtreleri temizleyin.",
+      "runsNoMatchFilters": "Bu filtrelerle eşleşen çalıştırma yok",
+      "runsNoMatchQuery": "“{{query}}” ile eşleşen çalıştırma yok",
+      "runsNoMatchSearchDescription": "Tüm çalıştırmaları görmek için aramayı temizleyin.",
+      "runsNoMatchBothDescription": "Tüm çalıştırmaları görmek için aramayı ve filtreleri temizleyin."
+    },
+    "bots": {
+      "goalsLoadFailed": "Hedefler yüklenemedi",
+      "noApps": "Henüz uygulama yok",
+      "noAppsDescription": "{{bot}} için eklediğiniz uygulamalar burada görünür.",
+      "webhooksLoadFailed": "Webhook’lar yüklenemedi",
+      "goalsRefreshFailed": "Hedefler yenilenemedi. Son okunan durum gösteriliyor.",
+      "loadingGoals": "Hedefler yükleniyor"
+    },
+    "chat": {
+      "conversationNoun": "konuşmayı",
+      "loadFailed": "Konuşma yüklenemedi",
+      "loadFailedDescription": "Konuşma dökümü okunamadı; hiçbir veri kaybolmadı.",
+      "openTerminal": "Terminali aç"
+    },
+    "clearFilters": "Filtreleri temizle",
+    "clearSearch": "Aramayı temizle",
+    "cloudVm": {
+      "noRecipes": "Henüz Bulut VM tarifi yok",
+      "recipesLoadFailed": "Bulut VM tarifleri yüklenemedi",
+      "loadingRecipes": "Cloud VM tarifleri yükleniyor"
+    },
+    "details": "Ayrıntılar",
+    "documents": {
+      "commentsLoadFailed": "Yorumlar yüklenemedi",
+      "loadingComments": "Yorumlar yükleniyor",
+      "noComments": "Henüz yorum yok",
+      "noVersions": "Henüz sürüm yok",
+      "versionsLoadFailed": "Sürümler yüklenemedi",
+      "commentPostFailed": "Yorum gönderilemedi. Tekrar deneyin.",
+      "loadingVersions": "Sürümler yükleniyor"
+    },
+    "failed": {
+      "forbidden": "Hesap izinlerinizi kontrol edip tekrar deneyin.",
+      "generic": "Hiçbir veri kaybolmadı; birazdan tekrar deneyin.",
+      "notFound": "Taşınmış veya kaldırılmış olabilir. Hiçbir veri kaybolmadı.",
+      "timeout": "İsteğin yanıtlanması çok uzun sürdü. Hiçbir veri kaybolmadı; birazdan tekrar deneyin.",
+      "title": "{{thing}} yüklenemedi",
+      "tooLarge": "Knotport’un burada gösterebileceği boyut sınırını aşıyor.",
+      "unauthenticated": "Devam etmek için tekrar oturum açın. Hiçbir veri kaybolmadı.",
+      "unreachable": "Bağlantınızı kontrol edip tekrar deneyin. Hiçbir veri kaybolmadı.",
+      "rateLimited": "Şu anda çok fazla istek var. Hiçbir şey kaybolmadı; birazdan tekrar deneyin."
+    },
+    "github": {
+      "itemLoadFailed": "Bu öğe yüklenemedi",
+      "itemNoun": "bu öğeyi",
+      "prLoadFailed": "Bu pull request yüklenemedi",
+      "prNoun": "bu pull request’i",
+      "repoIssuesLoadFailed": "{{owner}}/{{repo}} sorunları yüklenemedi",
+      "sourceNotFound": "{{label}} için GitHub kaynağı bulunamadı",
+      "unreachable": "GitHub’a ulaşılamadı",
+      "workEmpty": "Henüz GitHub işi yok",
+      "workEmptyDescription": "Seçtiğiniz projelerdeki sorunlar ve pull request’ler burada görünür.",
+      "workLoadFailed": "GitHub işleri yüklenemedi",
+      "workNoMatch": "“{{query}}” ile eşleşen GitHub işi yok",
+      "workNoMatchDescription": "Sorguyu değiştirin veya temizleyin.",
+      "workNoun": "GitHub işlerini",
+      "itemUnidentified": "Bu GitHub öğesi tanımlanamadı. Görevler bölümünden tekrar açın.",
+      "loadingWork": "GitHub öğeleri yükleniyor",
+      "workNoMatchFilters": "Bu filtrelerle eşleşen GitHub öğesi yok",
+      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin."
+    },
+    "goals": {
+      "loadGoalFailed": "Bu hedef yüklenemedi",
+      "loadSignalsFailed": "Sinyaller yüklenemedi",
+      "loadingGoal": "Hedef yükleniyor",
+      "loadingSignals": "Sinyaller yükleniyor",
+      "noProposals": "Henüz öneri yok",
+      "noSignalsDescription": "Burada yalnızca bu hedef başladığından beri gelen yenilikler görünür.",
+      "noSignalsTitle": "Henüz sinyal yok",
+      "noneTitle": "Henüz hedef yok"
+    },
+    "kpUi": {
+      "noChartData": "Bu grafik için veri yok",
+      "noDiagramData": "Bu diyagram için veri yok",
+      "noOptions": "Seçenek yok",
+      "noRows": "Satır yok",
+      "selectPlaceholder": "Seçin…"
+    },
+    "mcpServers": {
+      "noneAddedDescription": "Katalogdan eklediğiniz sunucular burada görünür.",
+      "noneAddedTitle": "Henüz sunucu eklenmedi"
+    },
+    "menu": {
+      "noMatchesQuery": "“{{query}}” için eşleşme yok",
+      "noResults": "Sonuç yok"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "Eşleştirilmiş telefonlar yüklenemedi",
+      "loadingPairedPhones": "Eşleştirilmiş telefonlar yükleniyor"
+    },
+    "network": {
+      "noMatchDescription": "Yayınladığınız her şeyi görmek için filtreleri temizleyin.",
+      "noMatchFilters": "Bu filtrelerle eşleşen yayınlanmış öğe yok",
+      "noMatchQuery": "“{{query}}” ile eşleşen yayınlanmış öğe yok",
+      "publishedLoadFailed": "Yayınladığınız öğeler yüklenemedi",
+      "publishedLoadFailedDescription": "Hiçbir veri kaybolmadı; bağlantınızı kontrol edip tekrar deneyin.",
+      "loadingPublished": "Yayınlanan öğeler yükleniyor",
+      "noMatchSearchDescription": "Yayınladığınız her şeyi görmek için aramayı temizleyin.",
+      "noMatchBothDescription": "Yayınladığınız her şeyi görmek için aramayı ve filtreleri temizleyin."
+    },
+    "noAccess": {
+      "forbidden": "{{thing}} için erişiminiz yok",
+      "signIn": "{{thing}} içeriğini görmek için oturum açın",
+      "tooLarge": "{{thing}} gösterilemeyecek kadar büyük"
+    },
+    "nothingLost": "Hiçbir veri kaybolmadı.",
+    "people": {
+      "unreachable": "Knotport’a ulaşılamadı",
+      "loading": "Kişiler yükleniyor"
+    },
+    "prPicker": {
+      "loadFailed": "Seçenekler yüklenemedi"
+    },
+    "retry": "Tekrar dene",
+    "servers": {
+      "empty": "Henüz sunucu yok",
+      "loadFailed": "Sunucular yüklenemedi",
+      "loading": "Sunucular yükleniyor"
+    },
+    "sessions": {
+      "empty": "Henüz oturum yok",
+      "loadFailed": "Oturumlar yüklenemedi",
+      "loading": "Oturumlar yükleniyor"
+    },
+    "ssh": {
+      "loadFailed": "SSH ana bilgisayarları yüklenemedi",
+      "noMatch": "“{{query}}” ile eşleşen SSH ana bilgisayarı yok",
+      "loading": "SSH ana bilgisayarları yükleniyor"
+    },
+    "startPage": {
+      "noBots": "Henüz Bot yok",
+      "noBotsDescription": "Konuşma başlatmak için bir Bot oluşturun.",
+      "loadFailed": "Botlar yüklenemedi",
+      "loadFailedDescription": "Knotport botlarınızı okuyamadı. Hiçbir şey kaybolmadı.",
+      "loadingBots": "Botlar yükleniyor"
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "Knotport başlatılamadı"
+    },
+    "web": {
+      "connectFailed": "Bu Knotport sunucusuna bağlanılamadı",
+      "serverNoun": "bu Knotport sunucusunu"
+    },
+    "webhooks": {
+      "callsLoadFailed": "Son çağrılar yüklenemedi",
+      "loadingCalls": "Son çağrılar yükleniyor",
+      "noCalls": "Henüz çağrı yok"
+    },
+    "privateChat": {
+      "messageNoun": "mesajı",
+      "sendFailed": "Mesaj gönderilemedi",
+      "sendFailedDescription": "Mesaj gönderilemedi. Tekrar deneyin.",
+      "tooLarge": "Bu mesaj gönderilemeyecek kadar büyük."
+    },
+    "loadingPage": "Sayfa yükleniyor",
+    "clearSearchAndFilters": "Aramayı ve filtreleri temizle"
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "Geçerli bir Knotport eşleştirme URL’si veya eşleştirme kodu girin.",
+      "mixedContentWebSocket": "Bu HTTPS sayfası düz bir ws:// Knotport sunucusuna bağlanamaz. Web istemcisini HTTP üzerinden açın veya bir wss:// uç noktasıyla eşleştirin."
     }
   }
 }

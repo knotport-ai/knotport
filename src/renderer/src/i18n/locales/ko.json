@@ -426,7 +426,9 @@
         "profile": "브라우저 프로필",
         "ask": "다시 확인",
         "empty": "아직 허용되거나 차단된 사이트가 없습니다.",
-        "description": "사이트에서는 카메라, 마이크, 위치를 사용하거나 다른 앱을 여는 등의 작업을 하기 전에 묻습니다. 각 사이트에 대해 허용하거나 차단한 항목을 변경하세요."
+        "description": "사이트에서는 카메라, 마이크, 위치를 사용하거나 다른 앱을 여는 등의 작업을 하기 전에 묻습니다. 각 사이트에 대해 허용하거나 차단한 항목을 변경하세요.",
+        "loadFailed": "사이트 권한을 불러오지 못했습니다",
+        "tryAgain": "다시 시도"
       },
       "profileScope": {
         "optionShared": "공유됨",
@@ -3915,8 +3917,6 @@
         "c1d1600362": "브라우저에서 열기",
         "b6329379ca": "새 워크스페이스 시작",
         "054bf695cc": "초안",
-        "5b6b2af943": "다시 시도 중…",
-        "0c0de0fc0e": "다음에서 이슈를 로드할 수 없습니다.",
         "443f7dd928": "병합",
         "a7396b05c6": "체크",
         "f6fa3c97d0": "리뷰어",
@@ -4025,7 +4025,6 @@
         "e4b29c5bcf": "PR에서 워크스페이스 시작",
         "67d881244c": "PR에 연결된 워크스페이스 재개",
         "6430594b18": "알 수 없는 작성자",
-        "0bfbf62f75": "다시 시도",
         "31f81cc334": "GitHub 작업을 새로고침 중…",
         "bc46d8204e": "GitHub에서 열 프로젝트 하나를 선택하세요.",
         "d1132848f8": "GitHub에서 열 GitHub 프로젝트 하나를 선택하세요.",
@@ -4059,9 +4058,6 @@
         "linearEmptyHasWorktree": "아직 Knotport 워크스페이스에 연결된 Linear 티켓이 없습니다. Linear 이슈에서 작업을 시작하면 여기에 표시됩니다.",
         "linearOpenAttachedWorkspace": "{{value0}}에 연결된 워크스페이스 열기",
         "linearWorktreesColumn": "워크스페이스",
-        "75a38d7df8": "GitHub 데이터를 일시적으로 사용할 수 없습니다. 해당 API가 다운되었거나, 속도가 제한되었거나, 연결할 수 없을 수 있습니다. 잠시 후 다시 시도해 주세요.",
-        "noGithubSourceDetected": "다음 대상의 GitHub 소스를 찾지 못했습니다:",
-        "noGithubSourceDetectedHint": "GitHub 원격이 없거나 소스를 확인할 수 없습니다.",
         "loadPageUnreachable": "{{value0}} 페이지는 GitHub 검색이 반환할 수 있는 범위를 벗어났습니다.",
         "loadPageFailed": "GitHub에서 {{value0}} 페이지를 불러오지 못했습니다.",
         "loadPageNoMoreResults": "{{value0}} 페이지에 더 이상 결과가 없습니다.",
@@ -8965,8 +8961,6 @@
         "ManageSessionsSection": {
           "33c2a1e1b4": "세션 {{value0}} 종료",
           "2896a50f50": "터미널 {{value0}}(으)로 이동",
-          "e26a60d9eb": "세션이 없습니다.",
-          "39c53d6d74": "로드 중…",
           "5ed15e778c": "데몬 다시 시작",
           "3282db098c": "모든 세션 종료",
           "b3b1cc5708": "새로고침",
@@ -8975,7 +8969,6 @@
           "8dbd96b463": "세션을 종료할 수 없습니다.",
           "0735b7a586": "세션을 종료할 수 없습니다. 이미 사라졌을 수 있습니다.",
           "bfba05dccd": "세션이 종료되었습니다.",
-          "c535cbdd09": "세션을 로드할 수 없습니다.",
           "0e07cc838b": "세션 관리"
         },
         "McpConfigFileRow": {
@@ -9448,7 +9441,6 @@
           "6cb6eae14f": "런타임 환경을 저장하지 못했습니다.",
           "serverAlreadyPaired": "이 서버는 이미 {{value0}}(으)로 페어링되어 있습니다. 연결 정보를 업데이트했습니다.",
           "0c55a47480": "이름과 페어링 코드가 필요합니다.",
-          "e6410d72c3": "런타임 환경을 로드하지 못했습니다.",
           "6ef71985da": "엔드포인트 없음",
           "ed3e3f069d": "저장된 서버를 Knotport에서 제거합니다. 새 프로젝트의 기본 호스트는 바뀌지 않습니다.",
           "d25f0688b1": "제거",
@@ -9717,11 +9709,9 @@
           "b4ba0ce33d": "대상이 업데이트되었습니다.",
           "4db9afce1c": "포트는 1에서 65535 사이여야 합니다.",
           "0e5aa04161": "호스트 또는 SSH 구성 별칭이 필요합니다.",
-          "f1fc50dad2": "SSH 대상을 로드하지 못했습니다.",
           "0cda732f43": "연결 테스트 실패",
           "syncedServerSingular": "서버 {{count}}개를 동기화했습니다.",
           "syncedServerPlural": "서버 {{count}}개를 동기화했습니다.",
-          "noFilterMatch": "일치하는 호스트가 없습니다.",
           "addHost": "호스트 추가",
           "alreadyInSync": "~/.ssh/config가 이미 동기화되어 있습니다."
         },
@@ -12312,7 +12302,6 @@
           }
         },
         "EphemeralVmsPane": {
-          "loadError": "레시피를 로드할 수 없습니다.",
           "copyError": "프롬프트를 복사할 수 없습니다.",
           "skillDescription": "저장소에 포함된 환경 레시피를 설정, 빌드, 인증 및 검증합니다.",
           "whatTitle": "이 스킬로 함께 하는 작업",
@@ -12325,7 +12314,6 @@
           "recipes": "레시피",
           "recipesHelp": "knotport.yaml과 활성화된 플러그인의 레시피가 여기에 표시되어 워크스페이스를 시작할 수 있습니다.",
           "checking": "레시피 확인 중...",
-          "none": "아직 레시피를 찾을 수 없습니다.",
           "cloudVmSkillTitle": "클라우드 VM 설정 스킬",
           "cloudVmRefresh": "클라우드 VM 레시피 새로고침",
           "setUpWithAgent": "에이전트로 설정",
@@ -20368,7 +20356,8 @@
         },
         "empty": {
           "title": "{{value0}}님과 채팅을 시작하세요",
-          "subtitle": "{{value0}}에게 코드 검사, 출력 설명 또는 변경을 요청하세요."
+          "subtitle": "{{value0}}에게 코드 검사, 출력 설명 또는 변경을 요청하세요.",
+          "defaultAgent": "에이전트"
         }
       },
       "stop": "에이전트 중지",
@@ -23178,7 +23167,6 @@
         "lastSeen": "마지막 접속 {{date}}",
         "notConnectedYet": "아직 연결되지 않음",
         "noDevices": "이 컴퓨터와 페어링된 휴대폰이 아직 없습니다.",
-        "loadingDevices": "페어링된 휴대폰을 불러오는 중…",
         "gatewayConnected": "{{gateway}} · 연결됨",
         "gatewayConnecting": "{{gateway}} · 연결 중…",
         "getApp": "앱 받기",
@@ -23186,7 +23174,8 @@
         "close": "닫기",
         "pairTab": "기기 페어링",
         "pairedTab": "페어링됨 ({{count}})",
-        "unpairedDeviceHint": "내 휴대폰이나 다른 Knotport 클라이언트라면 다시 페어링하세요."
+        "unpairedDeviceHint": "내 휴대폰이나 다른 Knotport 클라이언트라면 다시 페어링하세요.",
+        "pairedTabNoCount": "페어링됨"
       }
     }
   },
@@ -23199,7 +23188,6 @@
       "attention": "확인 필요",
       "working": "작업 중",
       "idle": "유휴",
-      "empty": "없음",
       "done": "완료"
     },
     "title": "에이전트",
@@ -27433,8 +27421,6 @@
         "close": "닫기",
         "checking": "Linear 확인 중…",
         "retry": "다시 시도",
-        "install": "{{workspace}}에 아직 Knotport가 설치되지 않았습니다. Linear 관리자가 모두를 위해 한 번 설치하면 됩니다.",
-        "installing": "설치를 기다리는 중…",
         "noInstallYet": "아직 그곳에 Knotport가 설치되지 않았습니다.",
         "finish": "완료",
         "title": "{{name}}을(를) Linear에 추가",
@@ -27444,7 +27430,9 @@
         "tryIt": "아무 Linear 이슈에서 사용해 보세요",
         "orLabel": "또는 라벨 추가",
         "actsOnHost": "Knotport는 {{host}}에서 해당 Linear 사용자로 작업합니다.",
-        "actsAsYou": "Knotport는 이 컴퓨터에서 내 Linear 계정으로 작업합니다."
+        "actsAsYou": "Knotport는 이 컴퓨터에서 내 Linear 계정으로 작업합니다.",
+        "install": "{{workspace}}에 아직 Knotport가 설치되지 않았습니다. Linear 관리자가 모두를 위해 한 번 설치하면 됩니다.",
+        "installing": "설치를 기다리는 중…"
       },
       "whoCanAsk": {
         "outsiders": "{{workspace}}의 그 밖의 사람에게는 나에게 요청하라는 공개 답글이 달립니다.",
@@ -27519,7 +27507,6 @@
         "close": "닫기",
         "checking": "GitHub 확인 중…",
         "retry": "다시 시도",
-        "installing": "설치 또는 조직 소유자의 승인을 기다리는 중…",
         "finish": "완료",
         "pushesAsYou": "{{name}}의 코드는 이 컴퓨터에서 내 git 로그인으로 푸시됩니다.",
         "addMore": "저장소 또는 조직 추가",
@@ -27551,7 +27538,9 @@
         "repoCount_one": "저장소 {{count}}개",
         "repoCount_other": "저장소 {{count}}개",
         "finishInYourBrowser": "브라우저에서 마무리하세요…",
-        "whoCanAsk": "요청할 수 있는 사람"
+        "whoCanAsk": "요청할 수 있는 사람",
+        "installing": "설치 또는 조직 소유자의 승인을 기다리는 중…",
+        "checkAgain": "다시 확인"
       },
       "account": {
         "defaultBot": "내 요청을 맡을 기본 봇",
@@ -29566,7 +29555,6 @@
       "recentCalls": "최근 호출",
       "showFewer": "간략히 표시",
       "showAll": "모두 보기",
-      "noCalls": "아직 호출이 없습니다.",
       "cancel": "취소",
       "secret": {
         "saved": "서명 시크릿 저장됨",
@@ -31640,9 +31628,6 @@
     "composer": {
       "hint": "간단한 질문을 하거나 대화를 시작하세요."
     },
-    "noBot": {
-      "text": "대화를 시작하려면 봇을 만드세요."
-    },
     "recipient": {
       "bots": "Bots",
       "change": "받는 대상은 {{name}}입니다. 대상 변경",
@@ -32152,7 +32137,6 @@
       "shareExternalAction": "OpenAI 또는 Claude 링크 공유",
       "searchMyPlaceholder": "내 아티팩트 필터링…",
       "clearSearch": "검색 지우기",
-      "noMatches": "현재 필터와 일치하는 아티팩트가 없습니다.",
       "clearFilters": "필터 초기화",
       "lanNodeBadge": "LAN 노드",
       "publishedBadge": "Knotport Network",
@@ -32420,6 +32404,191 @@
       "phoneDescription": "이동 중에도 승인하고 봇에 메시지 보내기",
       "networkTitle": "Knotport Network",
       "networkDescription": "AI로 만든 도구 게시 및 찾기"
+    }
+  },
+  "emptyState": {
+    "agentBoard": {
+      "laneEmpty": "에이전트 없음",
+      "noAgents": "아직 에이전트가 없습니다",
+      "noAgentsDescription": "작업 공간에서 시작한 에이전트가 상태별로 여기에 표시됩니다.",
+      "noMatchDescription": "모든 에이전트를 보려면 검색어나 필터를 지우세요.",
+      "noMatchFilters": "이 필터와 일치하는 에이전트가 없습니다",
+      "noMatchQuery": "“{{query}}”와 일치하는 에이전트가 없습니다",
+      "allIdle": "모든 에이전트가 유휴 상태입니다",
+      "allIdleDescription": "보드 설정 메뉴에서 “유휴 에이전트 표시”를 켜면 볼 수 있습니다.",
+      "noMatchSearchDescription": "검색을 지우면 모든 에이전트를 볼 수 있습니다."
+    },
+    "automations": {
+      "runsLoadFailed": "실행 기록을 불러올 수 없습니다",
+      "runsLoadFailedDescription": "손실된 데이터는 없습니다. 잠시 후 다시 시도해 주세요.",
+      "runsNoMatchDescription": "모든 실행을 보려면 필터를 초기화하세요.",
+      "runsNoMatchFilters": "이 필터와 일치하는 실행이 없습니다",
+      "runsNoMatchQuery": "“{{query}}”와 일치하는 실행이 없습니다",
+      "runsNoMatchSearchDescription": "검색을 지우면 모든 실행을 볼 수 있습니다.",
+      "runsNoMatchBothDescription": "검색과 필터를 지우면 모든 실행을 볼 수 있습니다."
+    },
+    "bots": {
+      "goalsLoadFailed": "목표를 불러올 수 없습니다",
+      "noApps": "아직 앱이 없습니다",
+      "noAppsDescription": "{{bot}}에 추가한 앱이 여기에 표시됩니다.",
+      "webhooksLoadFailed": "웹훅을 불러올 수 없습니다",
+      "goalsRefreshFailed": "목표를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "loadingGoals": "목표 불러오는 중"
+    },
+    "chat": {
+      "conversationNoun": "대화",
+      "loadFailed": "대화를 불러올 수 없습니다",
+      "loadFailedDescription": "대화 기록을 읽을 수 없습니다. 손실된 내용은 없습니다.",
+      "openTerminal": "터미널 열기"
+    },
+    "clearFilters": "필터 초기화",
+    "clearSearch": "검색 지우기",
+    "cloudVm": {
+      "noRecipes": "아직 클라우드 VM 레시피가 없습니다",
+      "recipesLoadFailed": "클라우드 VM 레시피를 불러올 수 없습니다",
+      "loadingRecipes": "Cloud VM 레시피 불러오는 중"
+    },
+    "details": "세부 정보",
+    "documents": {
+      "commentsLoadFailed": "댓글을 불러올 수 없습니다",
+      "loadingComments": "댓글 불러오는 중",
+      "noComments": "아직 댓글이 없습니다",
+      "noVersions": "아직 버전이 없습니다",
+      "versionsLoadFailed": "버전을 불러올 수 없습니다",
+      "commentPostFailed": "댓글을 게시하지 못했습니다. 다시 시도해 주세요.",
+      "loadingVersions": "버전 불러오는 중"
+    },
+    "failed": {
+      "forbidden": "계정 권한을 확인한 뒤 다시 시도해 주세요.",
+      "generic": "손실된 데이터는 없습니다. 잠시 후 다시 시도해 주세요.",
+      "notFound": "이동되었거나 삭제되었을 수 있습니다. 손실된 데이터는 없습니다.",
+      "timeout": "요청 응답 시간이 초과되었습니다. 손실된 데이터는 없습니다. 잠시 후 다시 시도해 주세요.",
+      "title": "{{thing}}을(를) 불러올 수 없습니다",
+      "tooLarge": "Knotport가 여기에 표시할 수 있는 크기 제한을 초과했습니다.",
+      "unauthenticated": "계속하려면 다시 로그인하세요. 손실된 데이터는 없습니다.",
+      "unreachable": "연결을 확인한 뒤 다시 시도해 주세요. 손실된 데이터는 없습니다.",
+      "rateLimited": "현재 요청이 너무 많습니다. 손실된 내용은 없으니 잠시 후 다시 시도해 주세요."
+    },
+    "github": {
+      "itemLoadFailed": "이 항목을 불러올 수 없습니다",
+      "itemNoun": "이 항목",
+      "prLoadFailed": "이 Pull Request를 불러올 수 없습니다",
+      "prNoun": "이 Pull Request",
+      "repoIssuesLoadFailed": "{{owner}}/{{repo}}의 이슈를 불러올 수 없습니다",
+      "sourceNotFound": "{{label}}에 대한 GitHub 소스를 찾을 수 없습니다",
+      "unreachable": "GitHub에 연결할 수 없습니다",
+      "workEmpty": "아직 GitHub 작업이 없습니다",
+      "workEmptyDescription": "선택한 프로젝트의 이슈와 Pull Request가 여기에 표시됩니다.",
+      "workLoadFailed": "GitHub 작업을 불러올 수 없습니다",
+      "workNoMatch": "“{{query}}”와 일치하는 GitHub 작업이 없습니다",
+      "workNoMatchDescription": "검색어를 변경하거나 지워 주세요.",
+      "workNoun": "GitHub 작업",
+      "itemUnidentified": "이 GitHub 항목을 식별할 수 없습니다. 작업에서 다시 열어 주세요.",
+      "loadingWork": "GitHub 작업 불러오는 중",
+      "workNoMatchFilters": "이 필터와 일치하는 GitHub 작업이 없습니다",
+      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다."
+    },
+    "goals": {
+      "loadGoalFailed": "이 목표를 불러올 수 없습니다",
+      "loadSignalsFailed": "신호를 불러올 수 없습니다",
+      "loadingGoal": "목표 불러오는 중",
+      "loadingSignals": "신호 불러오는 중",
+      "noProposals": "아직 제안이 없습니다",
+      "noSignalsDescription": "이 목표가 시작된 이후의 소식만 여기에 표시됩니다.",
+      "noSignalsTitle": "아직 신호가 없습니다",
+      "noneTitle": "아직 목표가 없습니다"
+    },
+    "kpUi": {
+      "noChartData": "이 차트에 표시할 데이터가 없습니다",
+      "noDiagramData": "이 다이어그램에 표시할 데이터가 없습니다",
+      "noOptions": "옵션 없음",
+      "noRows": "행 없음",
+      "selectPlaceholder": "선택…"
+    },
+    "mcpServers": {
+      "noneAddedDescription": "카탈로그에서 추가한 서버가 여기에 표시됩니다.",
+      "noneAddedTitle": "아직 추가된 서버가 없습니다"
+    },
+    "menu": {
+      "noMatchesQuery": "“{{query}}”에 대한 일치 항목 없음",
+      "noResults": "결과 없음"
+    },
+    "mobile": {
+      "pairedPhonesFailed": "페어링된 휴대폰을 불러올 수 없습니다",
+      "loadingPairedPhones": "페어링된 휴대전화 불러오는 중"
+    },
+    "network": {
+      "noMatchDescription": "게시한 모든 항목을 보려면 필터를 초기화하세요.",
+      "noMatchFilters": "이 필터와 일치하는 게시 항목이 없습니다",
+      "noMatchQuery": "“{{query}}”와 일치하는 게시 항목이 없습니다",
+      "publishedLoadFailed": "게시한 항목을 불러올 수 없습니다",
+      "publishedLoadFailedDescription": "손실된 데이터는 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.",
+      "loadingPublished": "게시된 항목 불러오는 중",
+      "noMatchSearchDescription": "검색을 지우면 게시한 모든 항목을 볼 수 있습니다.",
+      "noMatchBothDescription": "검색과 필터를 지우면 게시한 모든 항목을 볼 수 있습니다."
+    },
+    "noAccess": {
+      "forbidden": "{{thing}}에 대한 접근 권한이 없습니다",
+      "signIn": "{{thing}}을(를) 보려면 로그인하세요",
+      "tooLarge": "{{thing}}이(가) 너무 커서 표시할 수 없습니다"
+    },
+    "nothingLost": "손실된 데이터는 없습니다.",
+    "people": {
+      "unreachable": "Knotport에 연결할 수 없습니다",
+      "loading": "사람 불러오는 중"
+    },
+    "prPicker": {
+      "loadFailed": "옵션을 불러올 수 없습니다"
+    },
+    "retry": "다시 시도",
+    "servers": {
+      "empty": "아직 서버가 없습니다",
+      "loadFailed": "서버를 불러올 수 없습니다",
+      "loading": "서버 불러오는 중"
+    },
+    "sessions": {
+      "empty": "아직 세션이 없습니다",
+      "loadFailed": "세션을 불러올 수 없습니다",
+      "loading": "세션 불러오는 중"
+    },
+    "ssh": {
+      "loadFailed": "SSH 호스트를 불러올 수 없습니다",
+      "noMatch": "“{{query}}”와 일치하는 SSH 호스트가 없습니다",
+      "loading": "SSH 호스트 불러오는 중"
+    },
+    "startPage": {
+      "noBots": "아직 Bot이 없습니다",
+      "noBotsDescription": "대화를 시작하려면 Bot을 만드세요.",
+      "loadFailed": "봇을 불러오지 못했습니다",
+      "loadFailedDescription": "Knotport가 봇 목록을 읽지 못했습니다. 손실된 내용은 없습니다.",
+      "loadingBots": "봇 불러오는 중"
+    },
+    "tauri": {
+      "backendNoun": "Knotport",
+      "failedTitle": "Knotport를 시작할 수 없습니다"
+    },
+    "web": {
+      "connectFailed": "이 Knotport 서버에 연결할 수 없습니다",
+      "serverNoun": "이 Knotport 서버"
+    },
+    "webhooks": {
+      "callsLoadFailed": "최근 호출을 불러올 수 없습니다",
+      "loadingCalls": "최근 호출 불러오는 중",
+      "noCalls": "아직 호출이 없습니다"
+    },
+    "privateChat": {
+      "messageNoun": "메시지",
+      "sendFailed": "메시지를 보낼 수 없습니다",
+      "sendFailedDescription": "메시지를 보낼 수 없습니다. 다시 시도해 주세요.",
+      "tooLarge": "이 메시지는 너무 커서 보낼 수 없습니다."
+    },
+    "loadingPage": "페이지 불러오는 중",
+    "clearSearchAndFilters": "검색 및 필터 지우기"
+  },
+  "web": {
+    "connect": {
+      "invalidPairingInput": "올바른 Knotport 페어링 URL 또는 페어링 코드를 입력하세요.",
+      "mixedContentWebSocket": "이 HTTPS 페이지에서는 일반 ws:// Knotport 서버에 연결할 수 없습니다. HTTP로 웹 클라이언트를 열거나 wss:// 엔드포인트와 페어링하세요."
     }
   }
 }

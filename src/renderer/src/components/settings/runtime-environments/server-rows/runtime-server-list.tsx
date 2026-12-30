@@ -9,6 +9,9 @@ import type { UpdateCheckOptions } from '../../../../../../shared/updater/update
 import { useTranslate } from '@/i18n/use-translate'
 import { duplicatePairedServerNames } from '@/lib/workspace/ownership/duplicate-paired-servers'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '../../../ui/EmptyState'
+import { Skeleton } from '../../../ui/skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { migrationPhaseLabel } from '../managed-servers/managed-server-copy'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
 import { RuntimeServerRow } from './runtime-server-row'
@@ -32,6 +35,9 @@ function ManagedRuntimeServerRow({
 
 type RuntimeServerListProps = {
   environments: PublicKnownRuntimeEnvironment[]
+  loading?: boolean
+  loadFailed?: boolean
+  onRetryLoad?: () => void
   detailsByEnvironmentId: Record<string, RuntimeHostDetails>
   activeRuntimeEnvironmentId: string | null | undefined
   remoteServerUpdates: Map<string, RemoteServerUpdateEntry>
@@ -58,6 +64,9 @@ type RuntimeServerListProps = {
 
 export function RuntimeServerList({
   environments,
+  loading = false,
+  loadFailed = false,
+  onRetryLoad,
   detailsByEnvironmentId,
   activeRuntimeEnvironmentId,
   remoteServerUpdates,
@@ -81,12 +90,49 @@ export function RuntimeServerList({
   const t = useTranslate()
   const { api, pending, targets, resumingId, resume, reload } = managedCatalog
 
+  if (loadFailed && environments.length === 0 && pending.length === 0) {
+    return (
+      <EmptyState
+        size="card"
+        kind="failed"
+        picture={<DuotoneAlertTriangle size={22} />}
+        title={t('emptyState.servers.loadFailed', 'Couldn’t load servers')}
+        primaryAction={
+          onRetryLoad
+            ? {
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: loading,
+                onClick: onRetryLoad
+              }
+            : undefined
+        }
+      />
+    )
+  }
+
+  if (loading && environments.length === 0 && pending.length === 0) {
+    return (
+      <div
+        className="space-y-2 py-1"
+        role="status"
+        aria-busy="true"
+        aria-label={t('emptyState.servers.loading', 'Loading servers')}
+      >
+        <Skeleton shape="panel" className="h-11 w-full" />
+        <Skeleton shape="panel" className="h-11 w-full" />
+      </div>
+    )
+  }
+
   if (environments.length === 0 && pending.length === 0) {
     // The Servers caption above already holds Add server, so the empty list is one quiet line.
     return (
-      <p className="text-xs text-muted-foreground">
-        {t('auto.components.settings.serverList.noServers', 'No servers')}
-      </p>
+      <EmptyState
+        size="row"
+        kind="first-use"
+        title={t('emptyState.servers.empty', 'No servers yet')}
+      />
     )
   }
 

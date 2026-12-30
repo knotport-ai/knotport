@@ -112,7 +112,9 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
             {t('components.mobile.popover.pairTab', 'Pair device')}
           </TabsTrigger>
           <TabsTrigger value="paired" className={TAB_TRIGGER_CLASS}>
-            {t('components.mobile.popover.pairedTab', 'Paired ({{count}})', { count })}
+            {paired.loadError && count === 0
+              ? t('components.mobile.popover.pairedTabNoCount', 'Paired')
+              : t('components.mobile.popover.pairedTab', 'Paired ({{count}})', { count })}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="pair" className={TAB_CONTENT_CLASS}>
@@ -130,6 +132,9 @@ function PhonePairingPopoverBody({ titleId }: { titleId: string }): React.JSX.El
           <PhonePairedDevicesTab
             devices={paired.devices}
             loaded={paired.loaded}
+            loadError={paired.loadError}
+            retrying={paired.retrying}
+            onRetry={paired.retryLoad}
             revokingDeviceIds={paired.revokingDeviceIds}
             hasOwnGateway={hasOwnGateway}
             ownGatewayHost={ownGatewayHost}

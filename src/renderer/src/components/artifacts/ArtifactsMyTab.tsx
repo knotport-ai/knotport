@@ -1,14 +1,18 @@
 // My published: everything this account shares, in one list. Network resources and saved links
 // are managed here; shared artifacts and Skills are listed read-only beside them.
 import { useMemo, useState } from 'react'
-import { AlertCircle, Link2, Search, Upload, X } from 'lucide-react'
+import { AlertCircle, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { KnotportNetworkIcon } from '@/components/icons/KnotportNetworkIcon'
-import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import {
+  ArtifactsMyTabEmpty,
+  ArtifactsMyTabNoMatch,
+  ArtifactsMyTabSkeleton
+} from './ArtifactsMyTabStates'
 import type { ArtifactListItem } from '../../../../shared/artifacts/artifacts'
 import type { SkillCloudOwnedShare } from '../../../../shared/skills/sharing/skill-cloud-contract'
 import {
@@ -171,9 +175,7 @@ export function ArtifactsMyTab({
       <AlertCircle className="size-3.5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{notice}</span>
       {onRetry ? (
-        <Button type="button" variant="ghost" size="xs" onClick={onRetry}>
-          {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}
-        </Button>
+        <EmptyStateRetryButton variant="ghost" size="xs" busy={loading} onClick={onRetry} />
       ) : null}
     </div>
   ) : null
@@ -192,37 +194,18 @@ export function ArtifactsMyTab({
   const subtypePills: readonly PublishSubtype[] =
     filter === 'content' ? CONTENT_SUBTYPES : filter === 'service' ? SERVICE_SUBTYPES : []
 
+  if (loading && allRows.length === 0) {
+    return <ArtifactsMyTabSkeleton />
+  }
+
   if (!loading && allRows.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-        {error ? (
-          <div className="mb-4 w-full max-w-sm" data-artifacts-my-offline="">
-            {noticeBanner}
-          </div>
-        ) : null}
-        <div className="flex size-10 items-center justify-center rounded-lg bg-surface-inner text-badge-neutral">
-          <KnotportNetworkIcon className="size-5" />
-        </div>
-        <h2 className="mt-3 text-sm font-semibold text-foreground">
-          {t('artifacts.network.emptyTitle', 'Nothing published yet')}
-        </h2>
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {t(
-            'artifacts.network.emptyDescription',
-            'Publish read-only content or a live service to Knotport Network, or save an OpenAI or Claude share link.'
-          )}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" size="sm" onClick={onOpenPublish}>
-            <Upload className="size-3.5" aria-hidden />
-            {t('artifacts.network.publishAction', 'Publish to Knotport Network')}
-          </Button>
-          <Button type="button" variant="secondary-pill" size="sm" onClick={onOpenShareLink}>
-            <Link2 className="size-3.5" aria-hidden />
-            {t('artifacts.network.shareExternalAction', 'Share an OpenAI or Claude link')}
-          </Button>
-        </div>
-      </div>
+      <ArtifactsMyTabEmpty
+        error={error}
+        onRetry={onRetry}
+        onOpenPublish={onOpenPublish}
+        onOpenShareLink={onOpenShareLink}
+      />
     )
   }
 
@@ -321,27 +304,19 @@ export function ArtifactsMyTab({
       </div>
 
       {noticeBanner}
-      <RailPageScroll className="flex-1 overflow-y-auto scrollbar-sleek">
+      <RailPageScroll className="flex flex-1 flex-col overflow-y-auto scrollbar-sleek">
         {leadingPane}
         {filteredRows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="text-xs text-muted-foreground">
-              {t('artifacts.network.noMatches', 'No published items match the current filter.')}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="mt-2"
-              onClick={() => {
-                setQuery('')
-                setFilter('all')
-                setSubtypeFilter(null)
-              }}
-            >
-              {t('artifacts.network.clearFilters', 'Clear filters')}
-            </Button>
-          </div>
+          <ArtifactsMyTabNoMatch
+            query={query}
+            hasFilters={filter !== 'all' || subtypeFilter !== null}
+            onClearSearch={() => setQuery('')}
+            onClearAll={() => {
+              setQuery('')
+              setFilter('all')
+              setSubtypeFilter(null)
+            }}
+          />
         ) : (
           <div className="divide-y divide-border" data-artifacts-my-list="">
             {filteredRows.map(renderRow)}

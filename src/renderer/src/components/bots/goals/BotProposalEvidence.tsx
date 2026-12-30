@@ -1,6 +1,8 @@
 // What a proposal rests on, folded under it: each linked signal with where it came from.
 import { useId, useState } from 'react'
 import { ChevronRight, GitCommitHorizontal, ListChecks, Users } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -89,7 +91,8 @@ export function BotProposalEvidence({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const listId = useId()
-  const { findings, failed } = useBotFindings(bot, { proposalId }, open)
+  const { findings, failed, retry } = useBotFindings(bot, { proposalId }, open)
+  const loading = open && findings === null && !failed
   // A look's own suggestion cites its link in the reason, and no signals.
   if (count === 0) {
     return null
@@ -114,16 +117,37 @@ export function BotProposalEvidence({
         />
       </button>
       <ul id={listId} hidden={!open} className="-mx-[4px] mt-0.5">
-        {open && failed ? (
-          <li className="px-[4px] text-xs text-muted-foreground">
-            {t('bots.goals.evidenceFailed', 'Could not read these signals.')}
+        {loading ? (
+          <li
+            className="flex flex-col gap-1.5 px-[4px] py-1"
+            role="status"
+            aria-busy="true"
+            aria-label={t('emptyState.goals.loadingSignals', 'Loading signals')}
+          >
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
           </li>
+        ) : open && failed ? (
+          // On the signals' edges, with the list's 4px as its only side padding, and as tall as the
+          // loading rows it replaces.
+          <li className="px-[4px] py-0.25">
+            <EmptyState
+              size="row"
+              kind="failed"
+              flush
+              title={t('emptyState.goals.loadSignalsFailed', 'Couldn’t load signals')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                onClick: retry
+              }}
+            />
+          </li>
+        ) : open ? (
+          findings?.map((finding) => (
+            <BotFindingRow key={finding.id} bot={bot} finding={finding} now={now} />
+          ))
         ) : null}
-        {open
-          ? findings?.map((finding) => (
-              <BotFindingRow key={finding.id} bot={bot} finding={finding} now={now} />
-            ))
-          : null}
       </ul>
     </div>
   )

@@ -1,0 +1,118 @@
+/* Token-driven empty-state picture colours and motion.
+   Every tone derives from existing CSS variables so Quiet stays monochrome and coloured accents
+   follow data-app-icon in light and dark. */
+
+:root {
+  --empty-state-surface: var(--background);
+  --empty-state-mark: color-mix(in srgb, var(--app-icon-accent) 25%, var(--muted-foreground));
+  --empty-state-body: color-mix(in srgb, var(--empty-state-mark) 38%, var(--empty-state-surface));
+  --empty-state-mark-neutral: var(--muted-foreground);
+  --empty-state-body-neutral: color-mix(
+    in srgb,
+    var(--empty-state-mark-neutral) 38%,
+    var(--empty-state-surface)
+  );
+  --empty-state-mark-failed: color-mix(in srgb, var(--destructive) 25%, var(--muted-foreground));
+  --empty-state-body-failed: color-mix(
+    in srgb,
+    var(--empty-state-mark-failed) 38%,
+    var(--empty-state-surface)
+  );
+
+  --empty-state-wire-slot: color-mix(in srgb, var(--muted-foreground) 14%, var(--surface-raised));
+  --empty-state-wire-bar: color-mix(in srgb, var(--muted-foreground) 28%, var(--surface-raised));
+  --empty-state-wire-title: color-mix(in srgb, var(--muted-foreground) 52%, var(--surface-raised));
+  --empty-state-wire-shadow: drop-shadow(0 3px 9px rgb(25 33 50 / 0.05))
+    drop-shadow(0 10px 26px rgb(25 33 50 / 0.06));
+}
+
+.dark {
+  --empty-state-wire-shadow: none;
+}
+
+[data-empty-state-picture='accent'] {
+  color: var(--empty-state-mark);
+  --kd-b: var(--empty-state-body);
+}
+
+[data-empty-state-picture='neutral'] {
+  color: var(--empty-state-mark-neutral);
+  --kd-b: var(--empty-state-body-neutral);
+}
+
+[data-empty-state-picture='failed'] {
+  color: var(--empty-state-mark-failed);
+  --kd-b: var(--empty-state-body-failed);
+}
+
+[data-empty-state-tile] {
+  --empty-state-surface: var(--surface-inner);
+}
+
+@keyframes empty-state-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes empty-state-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes empty-state-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes empty-state-retry-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.empty-state-enter {
+  animation: empty-state-enter 300ms var(--ease-out-strong) both;
+}
+
+.empty-state-exit {
+  animation: empty-state-exit 180ms ease-out both;
+}
+
+.empty-state-retry-spinning {
+  animation: empty-state-retry-spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state-enter {
+    animation: empty-state-fade-in 240ms ease-out both;
+  }
+
+  .empty-state-retry-spinning {
+    animation: none;
+  }
+}
+
+:root[data-reduce-effects] .empty-state-enter {
+  animation: empty-state-fade-in 240ms ease-out both;
+}
+
+:root[data-reduce-effects] .empty-state-retry-spinning {
+  animation: none;
+}

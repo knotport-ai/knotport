@@ -1,6 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import { Smartphone, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
+import { SkeletonText } from '@/components/ui/skeleton'
+import { cn } from '@/lib/class-names'
 import { Switch } from '@/components/ui/switch'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PhoneRoutePolicy } from '../../../../../shared/remote-runtime/pairing/phone-route-policy'
@@ -9,6 +12,7 @@ import { useManagedRoute, type ManagedRoute } from '../use-managed-route'
 import { PhoneLiveTransportPill, PhoneRoutePolicyMenu } from './PhoneRoutePolicyMenu'
 import { isPhoneActive } from './use-phone-paired-devices'
 import { confirmPairedDeviceRevocation } from '../pairing/confirm-paired-device-revocation'
+import { usePairedPhonesFailureToast } from '../pairing/use-paired-phones-failure-toast'
 
 const SEEN_CLOCK_MS = 30_000
 
@@ -144,10 +148,17 @@ function PairedPhoneCard({
   )
 }
 
+// The tab's one-line note: no phone yet, the list on its way, or why it could not be read.
+const TONAL_LINE =
+  'mt-3 rounded-[9px] bg-modal-tonal-surface px-2.5 py-3 text-xs text-muted-foreground'
+
 /** The popover's Paired tab: each phone with its live pill, Connection route, Task access switch and revoke. */
 export function PhonePairedDevicesTab({
   devices,
   loaded,
+  loadError = false,
+  retrying = false,
+  onRetry,
   revokingDeviceIds,
   hasOwnGateway = false,
   ownGatewayHost = null,
@@ -159,6 +170,9 @@ export function PhonePairedDevicesTab({
 }: {
   devices: readonly PairedMobileDevice[]
   loaded: boolean
+  loadError?: boolean
+  retrying?: boolean
+  onRetry?: () => void
   revokingDeviceIds: readonly string[]
   hasOwnGateway?: boolean
   ownGatewayHost?: string | null
@@ -171,6 +185,12 @@ export function PhonePairedDevicesTab({
   const t = useTranslate()
   const { managedRoute } = useManagedRoute()
   const now = useNow()
+  // With phones on screen they stay, and a toast says the list could not be read again.
+  usePairedPhonesFailureToast(loadError, devices)
+  const noDevices = t(
+    'components.mobile.popover.noDevices',
+    'No phones are paired with this computer yet.'
+  )
   return (
     <div className="flex flex-col">
       {devices.length > 0 ? (
@@ -199,15 +219,39 @@ export function PhonePairedDevicesTab({
             />
           ))}
         </ul>
-      ) : (
-        <p className="mt-3 rounded-[9px] bg-modal-tonal-surface px-2.5 py-3 text-xs text-muted-foreground">
-          {loaded
-            ? t(
-                'components.mobile.popover.noDevices',
-                'No phones are paired with this computer yet.'
-              )
-            : t('components.mobile.popover.loadingDevices', 'Loading paired phones…')}
+      ) : !loaded ? (
+        // The empty sentence's own box, so whatever the answer brings lands in its place.
+        <p
+          className={TONAL_LINE}
+          role="status"
+          aria-busy="true"
+          aria-label={t('emptyState.mobile.loadingPairedPhones', 'Loading paired phones')}
+        >
+          <SkeletonText>{noDevices}</SkeletonText>
         </p>
+      ) : loadError ? (
+        // In the same box: an unseen copy of the placeholder holds its height.
+        <div className="grid">
+          <p aria-hidden className={cn(TONAL_LINE, 'invisible col-start-1 row-start-1')}>
+            <SkeletonText>{noDevices}</SkeletonText>
+          </p>
+          {/* A flex line, so the inline Try again sits within the note's own line height. */}
+          <p className={cn(TONAL_LINE, 'col-start-1 row-start-1 flex items-center gap-2')}>
+            <span role="status">
+              {t('emptyState.mobile.pairedPhonesFailed', 'Couldn’t load paired phones')}
+            </span>
+            {onRetry ? (
+              <EmptyStateRetryButton
+                variant="link-quiet"
+                size="inlineText"
+                busy={retrying}
+                onClick={onRetry}
+              />
+            ) : null}
+          </p>
+        </div>
+      ) : (
+        <p className={TONAL_LINE}>{noDevices}</p>
       )}
       {footer}
     </div>

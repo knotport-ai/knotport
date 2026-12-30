@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   Select,
   SelectContent,
@@ -17,6 +18,7 @@ import { keepKpUiCellKind } from './KpUiChoiceGroup'
 
 /** One pick from a list too long to lay out, folded into a menu. */
 export function KpUiSelect({ node }: { node: KpUiElementNode }): React.JSX.Element {
+  const t = useTranslate()
   const { scope, words, decision } = useKpUiBlockScope()
   const [value, setValue] = useKpUiCell(node)
   const labelId = useId()
@@ -42,18 +44,29 @@ export function KpUiSelect({ node }: { node: KpUiElementNode }): React.JSX.Eleme
           aria-labelledby={label ? labelId : undefined}
           className="w-full min-w-0"
         >
-          <SelectValue placeholder={readKpUiText(node, 'placeholder', scope, words) ?? '\u2014'} />
+          <SelectValue
+            placeholder={
+              readKpUiText(node, 'placeholder', scope, words) ??
+              t('emptyState.kpUi.selectPlaceholder', 'Select…')
+            }
+          />
         </SelectTrigger>
         <SelectContent position="popper" className="max-h-72">
-          {choices.map((choice) => (
-            <SelectItem
-              key={choice.value}
-              value={choice.value}
-              description={choice.hint ?? undefined}
-            >
-              {choice.label}
-            </SelectItem>
-          ))}
+          {choices.length === 0 ? (
+            <div className="px-3 py-2 text-xs text-muted-foreground">
+              {t('emptyState.kpUi.noOptions', 'No options')}
+            </div>
+          ) : (
+            choices.map((choice) => (
+              <SelectItem
+                key={choice.value}
+                value={choice.value}
+                description={choice.hint ?? undefined}
+              >
+                {choice.label}
+              </SelectItem>
+            ))
+          )}
         </SelectContent>
       </Select>
     </div>

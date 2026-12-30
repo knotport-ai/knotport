@@ -1,4 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/class-names'
 import {
   isKpUiHighlighted,
@@ -14,7 +15,7 @@ const ALIGNS = { left: 'text-left', center: 'text-center', right: 'text-right ta
 
 export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Element | null {
   const t = useTranslate()
-  const { scope, words } = useKpUiBlockScope()
+  const { scope, words, arriving } = useKpUiBlockScope()
   const { columns, titled, rows } = readKpUiRows(node, scope, words)
   if (columns.length === 0) {
     return null
@@ -52,6 +53,18 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
           </thead>
         ) : null}
         <tbody>
+          {!arriving && rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="p-0">
+                <EmptyState
+                  size="row"
+                  kind="first-use"
+                  title={t('emptyState.kpUi.noRows', 'No rows')}
+                  animate={false}
+                />
+              </td>
+            </tr>
+          ) : null}
           {shown.map(({ index, cells, texts }, position) => {
             const highlighted = texts.some((text) => isKpUiHighlighted(text, highlight))
             return (
@@ -81,7 +94,7 @@ export function KpUiTable({ node }: { node: KpUiElementNode }): React.JSX.Elemen
           })}
         </tbody>
       </table>
-      {shown.length === 0 && filter ? (
+      {!arriving && rows.length > 0 && shown.length === 0 && filter ? (
         <p className="px-3 py-1.5 text-xs text-chat-foreground-faint">
           {t('components.native-chat.visualBlock.noMatchingRows', 'No matching rows')}
         </p>

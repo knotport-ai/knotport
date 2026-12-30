@@ -58,13 +58,15 @@ function pickerFallbackText(
     loading,
     queryTooLarge,
     error,
-    emptyText
+    emptyText,
+    trimmedQuery
   }: {
     customValue: string | null
     loading: boolean
     queryTooLarge: boolean
     error: string | null
     emptyText?: string
+    trimmedQuery: string
   },
   t: Translate = translate
 ): string {
@@ -83,7 +85,15 @@ function pickerFallbackText(
       'Search text is too large.'
     )
   }
-  return error ?? emptyText ?? t('auto.components.github.PRFilterPickers.noMatches', 'No matches')
+  if (error) {
+    return t('emptyState.prPicker.loadFailed', 'Couldn’t load options')
+  }
+  if (trimmedQuery) {
+    return t('emptyState.menu.noMatchesQuery', 'No matches for “{{query}}”', {
+      query: trimmedQuery
+    })
+  }
+  return emptyText ?? t('auto.components.github.PRFilterPickers.noMatches', 'No matches')
 }
 
 // Allow external authors/reviewers missing from the collaborator-only assignable-user list.
@@ -154,7 +164,17 @@ export function SingleSelectList({
   const queryState = getPullRequestPickerQueryState(query)
   const { queryTooLarge } = queryState
   const customValue = customPickerValue(filtered, queryState, allowCustomValue)
-  const fallback = pickerFallbackText({ customValue, loading, queryTooLarge, error, emptyText }, t)
+  const fallback = pickerFallbackText(
+    {
+      customValue,
+      loading,
+      queryTooLarge,
+      error,
+      emptyText,
+      trimmedQuery: queryState.trimmedQuery
+    },
+    t
+  )
 
   return (
     <Command shouldFilter={false}>
@@ -230,7 +250,17 @@ export function MultiSelectList({
   const queryState = getPullRequestPickerQueryState(query)
   const { queryTooLarge } = queryState
   const customValue = customPickerValue(filtered, queryState, allowCustomValue)
-  const fallback = pickerFallbackText({ customValue, loading, queryTooLarge, error, emptyText }, t)
+  const fallback = pickerFallbackText(
+    {
+      customValue,
+      loading,
+      queryTooLarge,
+      error,
+      emptyText,
+      trimmedQuery: queryState.trimmedQuery
+    },
+    t
+  )
 
   const toggle = (value: string): void => {
     const next = new Set(selectedSet)

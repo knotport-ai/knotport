@@ -312,18 +312,7 @@ function CommandList({
   )
 }
 
-function CommandEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return (
-    <CommandPrimitive.Empty
-      data-slot="command-empty"
-      className={cn('py-6 text-center text-xs text-muted-foreground', className)}
-      {...props}
-    />
-  )
-}
+import { CommandEmpty } from './command-empty'
 
 function CommandGroup({
   className,

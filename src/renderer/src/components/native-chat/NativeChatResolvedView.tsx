@@ -69,13 +69,15 @@ export function NativeChatResolvedView({
   const selectOwner = useMemo(() => createNativeChatRuntimeSelector(terminalTabId), [terminalTabId])
   const runtimeEnvironmentId = useAppStore(selectOwner)
   const imageRuntimeContext = useNativeChatImageRuntimeContext(terminalTabId)
+  const [retryGeneration, setRetryGeneration] = useState(0)
   const session = useNativeChatRetainedSession({
     paneKey,
     agent,
     sessionId,
     transcriptPath,
     runtimeEnvironmentId,
-    enabled: isVisible
+    enabled: isVisible,
+    retryGeneration
   })
   const launchPrompt = useAppStore((s) => s.nativeChatLaunchPromptByTabId[terminalTabId] ?? null)
   const clearNativeChatLaunchPrompt = useAppStore((s) => s.clearNativeChatLaunchPrompt)
@@ -298,7 +300,12 @@ export function NativeChatResolvedView({
             {viewState.kind === 'loading' ? (
               <NativeChatEmptyState kind="loading" />
             ) : viewState.kind === 'error' ? (
-              <NativeChatEmptyState kind="error" message={viewState.message} />
+              <NativeChatEmptyState
+                kind="error"
+                message={viewState.message}
+                onRetry={() => setRetryGeneration((n) => n + 1)}
+                onOpenTerminal={onSwitchToTerminal}
+              />
             ) : viewState.kind === 'empty' ? (
               <NativeChatEmptyState kind="empty" agent={agent} />
             ) : (

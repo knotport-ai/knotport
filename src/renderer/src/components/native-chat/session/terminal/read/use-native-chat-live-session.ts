@@ -10,7 +10,6 @@ import {
   createNativeChatMerger,
   replaceList
 } from '../../../../../../../shared/native-chat/transcript/streaming/native-chat-merge'
-import { mergeNativeChatLiveSession } from '../../../../../../../shared/native-chat/transcript/streaming/native-chat-live-status'
 import {
   hasMoreNativeChatHistory,
   NATIVE_CHAT_INITIAL_LIMIT
@@ -28,13 +27,13 @@ import { createNativeChatReadRetryTimer } from './native-chat-read-retry-timer'
 import { openNativeChatTranscriptStream } from './native-chat-stream-teardown'
 import { takeNativeChatOpenWake } from '../../../pane/routing/native-chat-open-wake'
 import {
+  buildNativeChatLiveSession,
   EMPTY_NATIVE_CHAT_MESSAGES as EMPTY_MESSAGES,
   formatNativeChatSourceKey,
   mergeBoundedRowUpdates,
   nextNativeChatSubscriptionId as nextSubscriptionId,
   NO_NATIVE_CHAT_ROW_UPDATES as NO_UPDATES,
-  pruneRowUpdates,
-  trimReadWindow
+  trimNativeChatWindowState
 } from './native-chat-row-updates'
 
 // New transcripts may take minutes to flush (#8401); explicit host-pending frames override this guessed retry window.
@@ -44,7 +43,15 @@ export const NOTFOUND_RETRY_WINDOW_MS = 60_000
 export function useNativeChatLiveSession(
   args: UseNativeChatLiveSessionArgs
 ): NativeChatLiveSession {
-  const { paneKey, agent, sessionId, transcriptPath, runtimeEnvironmentId, enabled = true } = args
+  const {
+    paneKey,
+    agent,
+    sessionId,
+    transcriptPath,
+    runtimeEnvironmentId,
+    enabled = true,
+    retryGeneration = 0
+  } = args
   const transport = useMemo(
     () => getNativeChatSessionTransport(runtimeEnvironmentId ?? null),
     [runtimeEnvironmentId]
@@ -218,7 +225,16 @@ export function useNativeChatLiveSession(
       retryTimer.cancel()
       closeStream()
     }
-  }, [agent, enabled, sessionId, sourceKey, transcriptPath, transport, transcriptLifecycleControl])
+  }, [
+    agent,
+    enabled,
+    retryGeneration,
+    sessionId,
+    sourceKey,
+    transcriptPath,
+    transport,
+    transcriptLifecycleControl
+  ])
 
   const loadEarlier = useNativeChatOlderHistory({
     agent,
@@ -253,23 +269,15 @@ export function useNativeChatLiveSession(
     transcriptEpochRef.current += 1
     setOlderHistoryGeneration(transcriptEpochRef.current)
     setLoadingEarlier(false)
-    const merger = appendMergerRef.current
-    const bounded = boundNativeChatWindow(merger.list, NATIVE_CHAT_INITIAL_LIMIT)
-    const trimmedAppend = bounded !== merger.list
-    setRead((current) => trimReadWindow(current, trimmedAppend, NATIVE_CHAT_INITIAL_LIMIT))
-    if (trimmedAppend) {
-      replaceList(merger, bounded)
-      setAppended(merger.list)
-    }
-    setUpdates((current) =>
-      pruneRowUpdates(current, read, trimmedAppend, bounded, NATIVE_CHAT_INITIAL_LIMIT)
-    )
-    if (
-      trimmedAppend ||
-      (read.phase === 'ready' && read.messages.length > NATIVE_CHAT_INITIAL_LIMIT)
-    ) {
-      setHasMore(true)
-    }
+    trimNativeChatWindowState({
+      merger: appendMergerRef.current,
+      read,
+      limit: NATIVE_CHAT_INITIAL_LIMIT,
+      setRead,
+      setAppended,
+      setUpdates,
+      setHasMore
+    })
   }, [read, sessionId, transport])
 
   // Keep status-only hook updates from rerunning the assembler.
@@ -282,47 +290,45 @@ export function useNativeChatLiveSession(
     updates
   })
 
-  return useMemo<NativeChatLiveSession>(() => {
-    const session = mergeNativeChatLiveSession({
-      messages: normalizedMessages,
+  return useMemo<NativeChatLiveSession>(
+    () =>
+      buildNativeChatLiveSession({
+        normalizedMessages,
+        assembledMessages,
+        read,
+        sessionId,
+        agent,
+        hookState,
+        hookStateStartedAt,
+        transcriptLifecycle,
+        hookHasWorkingSubagents,
+        appendedCount: appended.length,
+        hasMore,
+        loadingEarlier,
+        olderHistoryGeneration,
+        sourceKey,
+        transcriptSnapshot,
+        loadEarlier,
+        trimHistory
+      }),
+    [
+      normalizedMessages,
+      assembledMessages,
+      read,
       sessionId,
       agent,
       hookState,
-      stateStartedAt: hookStateStartedAt,
+      hookStateStartedAt,
       transcriptLifecycle,
-      statusTailMessage: assembledMessages.at(-1),
       hookHasWorkingSubagents,
-      // Live content outranks stale errors/spinners; apply overrides only before any append (#8401).
-      loading: read.phase === 'loading' && appended.length === 0,
-      ...(read.phase === 'error' && appended.length === 0 ? { error: read.error } : {})
-    })
-    return {
-      ...session,
       hasMore,
       loadingEarlier,
       olderHistoryGeneration,
-      transcriptIdentity: `${sourceKey}:${transcriptSnapshot}`,
+      sourceKey,
+      transcriptSnapshot,
       loadEarlier,
       trimHistory,
-      readPhase: read.phase
-    }
-  }, [
-    normalizedMessages,
-    assembledMessages,
-    read,
-    sessionId,
-    agent,
-    hookState,
-    hookStateStartedAt,
-    transcriptLifecycle,
-    hookHasWorkingSubagents,
-    hasMore,
-    loadingEarlier,
-    olderHistoryGeneration,
-    sourceKey,
-    transcriptSnapshot,
-    loadEarlier,
-    trimHistory,
-    appended
-  ])
+      appended.length
+    ]
+  )
 }

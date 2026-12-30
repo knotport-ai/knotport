@@ -41,11 +41,8 @@ import { GitHubTryItPreview } from './GitHubTryItPreview'
 
 import { GitHubSetupCorner, GitHubSignedInLine } from './github-setup-header'
 import { botGitHubSetupStep } from './github-setup-step'
-import {
-  GitHubFinishInBrowser,
-  GitHubInstalledRepositories,
-  useGitHubInstallTrip
-} from './github-install-trip'
+import { GitHubInstalledRepositories, useGitHubInstallTrip } from './github-install-trip'
+import { GitHubInstallStepBody } from './github-install-step'
 import { LinkedPeople } from './BotGitHubLinkedPeople'
 
 const GITHUB = { id: 'github', Icon: GitHubIcon } as const
@@ -275,40 +272,14 @@ function BotGitHubSetupFlow({
         )
       case 'install':
         return (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {step.requested
-                ? t(
-                    'bots.github.connect.requested',
-                    'An owner of the organization has been asked to approve the Knotport app.'
-                  )
-                : t(
-                    'bots.github.connect.notInstalled',
-                    'The Knotport app is not on any of your repositories yet.'
-                  )}
-            </p>
-            {trip.inSystemBrowser ? (
-              <GitHubFinishInBrowser trip={trip} url={step.installUrl} />
-            ) : awaiting ? (
-              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                {t(
-                  'bots.github.setup.installing',
-                  'Waiting for the install, or for an owner of the organization to approve…'
-                )}
-              </p>
-            ) : null}
-            <DialogFooter>
-              {cancelButton}
-              <Button
-                variant={step.requested ? 'outline' : 'default'}
-                onClick={() => trip.open(step.installUrl, [])}
-              >
-                {t('bots.github.setup.installApp', 'Install app')}
-                <ExternalLink />
-              </Button>
-            </DialogFooter>
-          </div>
+          <GitHubInstallStepBody
+            hostId={bot.hostId}
+            installUrl={step.installUrl}
+            requested={step.requested}
+            awaiting={awaiting}
+            trip={trip}
+            cancelButton={cancelButton}
+          />
         )
       case 'turn-on':
         return (

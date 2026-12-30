@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { autoUpdate, computePosition, offset, size } from '@floating-ui/dom'
 import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import {
   OVERLAY_TIER,
@@ -27,23 +28,38 @@ const FADE_HEIGHT = 26
 
 export function PickerStatus({
   busy = false,
+  onRetry,
   className,
   children
 }: {
   busy?: boolean
+  /** Optional inline Try again action for failed pickers. */
+  onRetry?: () => void
   className?: string
-  children: React.ReactNode
+  children?: React.ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
+  const content =
+    children !== undefined && children !== null && children !== ''
+      ? children
+      : !busy
+        ? t('emptyState.menu.noResults', 'No results')
+        : null
   return (
     <div
       data-picker-row=""
       className={cn(
-        'flex min-h-7.5 items-center gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
+        'flex min-h-7.5 items-center justify-between gap-2 px-2.25 py-1.5 text-xs text-muted-foreground',
         className
       )}
     >
-      {busy ? <LoadingSpinner className="size-3.5" /> : null}
-      {children}
+      <span className="flex min-w-0 items-center gap-2">
+        {busy ? <LoadingSpinner className="size-3.5" /> : null}
+        {content}
+      </span>
+      {onRetry ? (
+        <EmptyStateRetryButton variant="link-quiet" size="inlineText" onClick={onRetry} />
+      ) : null}
     </div>
   )
 }

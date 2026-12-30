@@ -21,6 +21,7 @@ export function AutomationRunsDashboardSurface({
   loading,
   hasMore,
   onLoadMore,
+  onRetry,
   now,
   worktreeForRun,
   setPageView,
@@ -37,6 +38,7 @@ export function AutomationRunsDashboardSurface({
   loading: boolean
   hasMore: boolean
   onLoadMore: () => void
+  onRetry?: () => void
   now: number
   worktreeForRun: (entry: AutomationRunsDashboardEntry) => Worktree | null
   setPageView: (view: AutomationsPageView) => void
@@ -55,6 +57,7 @@ export function AutomationRunsDashboardSurface({
       loading={loading}
       hasMore={hasMore}
       onLoadMore={onLoadMore}
+      onRetry={onRetry}
       now={now}
       worktreeForRun={worktreeForRun}
       onOpenRun={(entry) => {

@@ -1,5 +1,7 @@
 // Everything a goal's sources brought in, for an owner who wants to check its judgment. Read-only:
 // signals archive themselves.
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   Sheet,
@@ -27,7 +29,8 @@ export function BotRawFindingsSheet({
   onOpenChange: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { findings, failed } = useBotFindings(bot, { goalId: goal.id, raw: true }, open)
+  const { findings, failed, retry } = useBotFindings(bot, { goalId: goal.id, raw: true }, open)
+  const loading = open && findings === null && !failed
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent edge="none" className="sm:max-w-[440px]">
@@ -43,24 +46,46 @@ export function BotRawFindingsSheet({
           </SheetDescription>
         </SheetHeader>
         <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-3 pb-4">
-          {failed ? (
-            <p className="px-1 text-xs text-muted-foreground">
-              {t('bots.goals.evidenceFailed', 'Could not read these signals.')}
-            </p>
-          ) : null}
-          {findings?.length === 0 ? (
-            <p className="px-1 text-xs text-muted-foreground">
-              {t(
-                'bots.goals.rawEmpty',
-                'Nothing yet. Only news since this goal began shows up here.'
+          {loading ? (
+            <div
+              className="flex flex-col gap-2.5 px-1 py-2"
+              role="status"
+              aria-busy="true"
+              aria-label={t('emptyState.goals.loadingSignals', 'Loading signals')}
+            >
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="h-3 w-3/5" />
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          ) : failed ? (
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t('emptyState.goals.loadSignalsFailed', 'Couldn’t load signals')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                onClick: retry
+              }}
+            />
+          ) : findings?.length === 0 ? (
+            <EmptyState
+              size="card"
+              kind="first-use"
+              title={t('emptyState.goals.noSignalsTitle', 'No signals yet')}
+              description={t(
+                'emptyState.goals.noSignalsDescription',
+                'Only news since this goal began shows up here.'
               )}
-            </p>
-          ) : null}
-          <ul>
-            {findings?.map((finding) => (
-              <BotFindingRow key={finding.id} bot={bot} finding={finding} now={now} />
-            ))}
-          </ul>
+            />
+          ) : (
+            <ul>
+              {findings?.map((finding) => (
+                <BotFindingRow key={finding.id} bot={bot} finding={finding} now={now} />
+              ))}
+            </ul>
+          )}
         </div>
       </SheetContent>
     </Sheet>

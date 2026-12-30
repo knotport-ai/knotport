@@ -217,13 +217,18 @@ function AccountArtifactsPage({
                 </TabsTrigger>
               ) : null}
               <TabsTrigger value="mine">
-                <span>{t('artifacts.network.tabMine', 'My published')}</span>{' '}
-                <span
-                  data-artifacts-mine-count=""
-                  className="text-2xs font-normal tabular-nums text-muted-foreground"
-                >
-                  {myCount}
-                </span>
+                <span>{t('artifacts.network.tabMine', 'My published')}</span>
+                {!(mine.error && myCount === 0) ? (
+                  <>
+                    {' '}
+                    <span
+                      data-artifacts-mine-count=""
+                      className="text-2xs font-normal tabular-nums text-muted-foreground"
+                    >
+                      {myCount}
+                    </span>
+                  </>
+                ) : null}
               </TabsTrigger>
             </TabsList>
           </Tabs>

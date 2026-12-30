@@ -2,11 +2,14 @@ import React from 'react'
 import { StartSetupContext } from '@/app-shell/startup/automatic-guidance'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
+import { refreshBots, useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { useBotGroups } from '@/lib/bot-group-list'
-import { useKnownNoBot } from '@/lib/bot-known-no-bot'
-import { Button } from '@/components/ui/button'
+import { useBotCatalogLoadFailed, useKnownNoBot } from '@/lib/bot-known-no-bot'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { StartPageWireframe } from '@/components/ui/EmptyStateWireframes'
+import { Skeleton } from '@/components/ui/skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
 import { LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
 import { NativeChatPaneFileDropSurface } from '@/components/native-chat/attachments/intake/NativeChatPaneFileDropSurface'
@@ -43,6 +46,8 @@ export function StartPageChat({
     [bots, groups, homes]
   )
   const knownNoBot = useKnownNoBot(true)
+  const botCatalogFailed = useBotCatalogLoadFailed(true)
+  const [retryingBots, setRetryingBots] = React.useState(false)
   const composerRef = React.useRef<NativeChatComposerHandle>(null)
   const [pickedId, setPickedId] = React.useState<string | null>(null)
   const to: StartConversation | null =
@@ -65,21 +70,65 @@ export function StartPageChat({
         <NativeChatDockTranscript>
           <div className="scrollbar-sleek min-h-0 flex-1 overflow-x-clip overflow-y-auto px-3 sm:px-4">
             <div className="mx-auto flex min-h-full w-full max-w-(--chat-content-max-width) flex-col gap-7 pt-6 pb-2">
-              {!to && startSetup ? (
-                <div className="m-auto">
-                  <Button type="button" variant="secondary" size="sm" onClick={startSetup}>
-                    {t('quickTips.startSetup', 'Set up Knotport')}
-                  </Button>
+              {!to && botCatalogFailed ? (
+                <div className="m-auto flex flex-1 flex-col">
+                  <EmptyState
+                    size="page"
+                    kind="failed"
+                    picture={<DuotoneAlertTriangle size={48} />}
+                    title={t('emptyState.startPage.loadFailed', 'Couldn’t load bots')}
+                    description={t(
+                      'emptyState.startPage.loadFailedDescription',
+                      'Knotport couldn’t read your bots. Nothing was lost.'
+                    )}
+                    secondaryAction={{
+                      label: t('emptyState.retry', 'Try again'),
+                      retry: true,
+                      busy: retryingBots,
+                      onClick: () => {
+                        setRetryingBots(true)
+                        void refreshBots().finally(() => setRetryingBots(false))
+                      }
+                    }}
+                    surfaceVar="var(--chat-canvas)"
+                  />
+                </div>
+              ) : !to && knownNoBot && startSetup ? (
+                <div className="m-auto flex flex-1 flex-col">
+                  <EmptyState
+                    size="page"
+                    kind="first-use"
+                    picture={<StartPageWireframe />}
+                    title={t('emptyState.startPage.noBots', 'No bots yet')}
+                    description={t(
+                      'emptyState.startPage.noBotsDescription',
+                      'Create a bot to start a conversation.'
+                    )}
+                    primaryAction={{
+                      label: t('quickTips.startSetup', 'Set up Knotport'),
+                      onClick: startSetup
+                    }}
+                    surfaceVar="var(--chat-canvas)"
+                  />
                 </div>
               ) : !to && knownNoBot ? (
-                <div className="flex flex-col items-start gap-3 px-2">
-                  <p className="text-xs text-muted-foreground">
-                    {t('start.noBot.text', 'Create a bot to start a conversation.')}
-                  </p>
-                  <Button type="button" size="sm" onClick={() => setNewBotOpen(true)}>
-                    <Plus />
-                    {t('bots.section.newBot', 'New bot')}
-                  </Button>
+                <div className="m-auto flex flex-1 flex-col">
+                  <EmptyState
+                    size="page"
+                    kind="first-use"
+                    picture={<StartPageWireframe />}
+                    title={t('emptyState.startPage.noBots', 'No bots yet')}
+                    description={t(
+                      'emptyState.startPage.noBotsDescription',
+                      'Create a bot to start a conversation.'
+                    )}
+                    primaryAction={{
+                      label: t('bots.section.newBot', 'New bot'),
+                      icon: <Plus className="size-3.5" aria-hidden />,
+                      onClick: () => setNewBotOpen(true)
+                    }}
+                    surfaceVar="var(--chat-canvas)"
+                  />
                 </div>
               ) : null}
               {preflight ? <div className="mt-auto">{preflight}</div> : null}
@@ -105,6 +154,36 @@ export function StartPageChat({
               </div>
             </div>
             <StartPageComposer to={to} bots={bots} composerRef={composerRef} />
+          </NativeChatDock>
+        ) : !botCatalogFailed && !knownNoBot ? (
+          <NativeChatDock keepFloatingTerminalTriggerClear>
+            <div
+              className="px-3 pb-4 sm:px-4"
+              role="status"
+              aria-busy="true"
+              aria-label={t('emptyState.startPage.loadingBots', 'Loading bots')}
+            >
+              <div className="mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-2.5">
+                <div className="flex items-center gap-2.5 px-1">
+                  <div className="flex items-center gap-2 rounded-full bg-surface-raised px-2.5 py-1.5 shadow-surface-raised">
+                    <Skeleton shape="pill" className="size-5" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                  <Skeleton className="h-3 w-48" />
+                </div>
+                <div className="flex flex-col gap-3 rounded-2xl bg-surface-raised p-4 shadow-surface-raised">
+                  <Skeleton className="h-3.5 w-64" />
+                  <Skeleton className="h-3 w-40" />
+                  <div className="mt-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Skeleton shape="control" className="size-7" />
+                      <Skeleton shape="control" className="h-7 w-24" />
+                    </div>
+                    <Skeleton shape="pill" className="size-7" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </NativeChatDock>
         ) : null}
         {newBotOpen ? <LazyNewBotDialog open={newBotOpen} onOpenChange={setNewBotOpen} /> : null}

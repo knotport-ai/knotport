@@ -1,7 +1,13 @@
 import { RailPageScroll } from '@/components/rail-page/RailPage'
 import React, { useEffect, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Loader2 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  DuotoneAlertTriangle,
+  DuotoneHistory,
+  DuotoneSearch
+} from '@/components/icons/duotone-icons'
 import { cn } from '@/lib/class-names'
 import {
   LIST_TABLE_ROW_HIGHLIGHT_CLASS,
@@ -33,6 +39,13 @@ export function AutomationRunsTable({
   entries,
   loading,
   hasMore,
+  filtered = false,
+  hasFilters = false,
+  query = '',
+  allFailed = false,
+  onRetry,
+  onClearSearch,
+  onClearFilters,
   onLoadMore,
   onOpenRun,
   worktreeForRun
@@ -40,6 +53,13 @@ export function AutomationRunsTable({
   entries: readonly AutomationRunsDashboardEntry[]
   loading: boolean
   hasMore: boolean
+  filtered?: boolean
+  hasFilters?: boolean
+  query?: string
+  allFailed?: boolean
+  onRetry?: () => void
+  onClearSearch?: () => void
+  onClearFilters?: () => void
   onLoadMore: () => void
   onOpenRun: (entry: AutomationRunsDashboardEntry) => void
   /** The live workspace a run launched, if it still exists. */
@@ -97,23 +117,120 @@ export function AutomationRunsTable({
         >
           <AutomationRunTableHeaderCells withAutomation />
         </div>
-        {loading && entries.length === 0 ? (
-          <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
-            {t('auto.components.automations.AutomationRunsDashboard.loading', 'Loading runs…')}
+        {entries.length === 0 && allFailed ? (
+          <EmptyState
+            size="page"
+            kind="failed"
+            picture={<DuotoneAlertTriangle size={48} />}
+            title={t('emptyState.automations.runsLoadFailed', 'Couldn’t load runs')}
+            description={t(
+              'emptyState.automations.runsLoadFailedDescription',
+              'Nothing was lost; try again in a moment.'
+            )}
+            secondaryAction={
+              onRetry
+                ? {
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: loading,
+                    onClick: onRetry
+                  }
+                : undefined
+            }
+          />
+        ) : loading && entries.length === 0 ? (
+          <div
+            className="flex flex-1 flex-col divide-y divide-border/40 px-(--rail-page-gutter)"
+            role="status"
+            aria-busy="true"
+            aria-label={t(
+              'auto.components.automations.AutomationRunsDashboard.loading',
+              'Loading runs…'
+            )}
+          >
+            {[
+              { id: 'r1', width: 62 },
+              { id: 'r2', width: 74 },
+              { id: 'r3', width: 52 },
+              { id: 'r4', width: 68 },
+              { id: 'r5', width: 58 },
+              { id: 'r6', width: 70 }
+            ].map((row) => (
+              <div
+                key={row.id}
+                className={cn(AUTOMATION_RUNS_DASHBOARD_GRID_CLASS, 'items-center py-3.5')}
+              >
+                <Skeleton className="h-3.5 w-20" />
+                <Skeleton className="h-3.5" style={{ width: `${row.width}%` }} />
+                <Skeleton shape="pill" className="h-5 w-16" />
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-3.5 w-12" />
+              </div>
+            ))}
           </div>
+        ) : entries.length === 0 && filtered ? (
+          (() => {
+            const hasQuery = Boolean(query)
+            const searchOnly = hasQuery && !hasFilters
+            const bothActive = hasQuery && hasFilters
+            const clearAction = searchOnly
+              ? (onClearSearch ?? onClearFilters)
+                ? {
+                    label: t('emptyState.clearSearch', 'Clear search'),
+                    onClick: onClearSearch ?? onClearFilters!
+                  }
+                : undefined
+              : onClearFilters
+                ? {
+                    label: bothActive
+                      ? t('emptyState.clearSearchAndFilters', 'Clear search and filters')
+                      : t('emptyState.clearFilters', 'Clear filters'),
+                    onClick: onClearFilters
+                  }
+                : undefined
+            return (
+              <EmptyState
+                size="page"
+                kind="no-results"
+                picture={<DuotoneSearch size={48} />}
+                title={
+                  query
+                    ? t('emptyState.automations.runsNoMatchQuery', 'No runs match “{{query}}”', {
+                        query
+                      })
+                    : t('emptyState.automations.runsNoMatchFilters', 'No runs match these filters')
+                }
+                description={
+                  searchOnly
+                    ? t(
+                        'emptyState.automations.runsNoMatchSearchDescription',
+                        'Clear the search to see every run.'
+                      )
+                    : bothActive
+                      ? t(
+                          'emptyState.automations.runsNoMatchBothDescription',
+                          'Clear the search and filters to see every run.'
+                        )
+                      : t(
+                          'emptyState.automations.runsNoMatchDescription',
+                          'Clear the filters to see every run.'
+                        )
+                }
+                secondaryAction={clearAction}
+              />
+            )
+          })()
         ) : entries.length === 0 ? (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 text-center">
-            <div className="text-[13px] leading-[18px] font-medium text-foreground">
-              {t('auto.components.automations.AutomationRunsDashboard.noRuns', 'No runs yet')}
-            </div>
-            <div className="text-xs leading-4 text-muted-foreground">
-              {t(
-                'auto.components.automations.AutomationRunsDashboard.emptyDescription',
-                'Runs appear here after an automation is triggered.'
-              )}
-            </div>
-          </div>
+          <EmptyState
+            size="page"
+            kind="first-use"
+            picture={<DuotoneHistory size={48} />}
+            title={t('auto.components.automations.AutomationRunsDashboard.noRuns', 'No runs yet')}
+            description={t(
+              'auto.components.automations.AutomationRunsDashboard.emptyDescription',
+              'Runs appear here after an automation is triggered.'
+            )}
+          />
         ) : (
           <div className="relative w-full shrink-0" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((virtualRow) => {

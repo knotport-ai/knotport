@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { AlertCircle, Loader2, RotateCcw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Loader2 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   bootstrapTauriLocalDesktopEnvironment,
@@ -92,38 +94,62 @@ export function TauriLocalDesktopRoot({
     )
   }
 
+  const trimmedMessage = state.message.trim()
+  const knownStartMessage =
+    trimmedMessage.length > 0 &&
+    (trimmedMessage === t('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.') ||
+      trimmedMessage ===
+        t(
+          'desktop.bridgeTimeout',
+          'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
+        ) ||
+      trimmedMessage ===
+        t(
+          'desktop.invalidLoopback',
+          'Local Knotport runtime reported ready without valid loopback credentials.'
+        ) ||
+      /^Node\.js\s+\d+[^\n]*$/i.test(trimmedMessage))
+
+  const failure = describeLoadFailure(
+    state.message,
+    t('emptyState.tauri.backendNoun', 'Knotport'),
+    t,
+    {
+      title: t('emptyState.tauri.failedTitle', 'Couldn’t start Knotport'),
+      preserveTitle: true,
+      genericDescription: knownStartMessage
+        ? trimmedMessage
+        : t(
+            'tauri.localRuntime.failedDescription',
+            'Knotport could not start its local desktop backend.'
+          )
+    }
+  )
+
   return (
     <div
-      className="flex min-h-dvh items-center justify-center bg-background/90 px-4 py-6 text-foreground"
+      className="flex min-h-dvh flex-col bg-background px-4 py-6 text-foreground"
       data-tauri-local-runtime="error"
     >
-      <div className="flex w-full max-w-[460px] flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-destructive/30 bg-destructive/10 text-destructive">
-            <AlertCircle size={18} aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-base font-semibold leading-6">
-              {t('tauri.localRuntime.failedTitle', 'Local Knotport runtime unavailable')}
-            </h1>
-            <p className="mt-1 text-sm leading-5 text-muted-foreground">
-              {t(
-                'tauri.localRuntime.failedDescription',
-                'Knotport could not start its local desktop backend.'
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs leading-5 text-muted-foreground break-words">
-          {state.message}
-        </div>
-        <div className="flex justify-end">
-          <Button type="button" onClick={() => void boot(true)}>
-            <RotateCcw size={15} aria-hidden />
-            {t('tauri.localRuntime.retry', 'Retry')}
-          </Button>
-        </div>
-      </div>
+      <EmptyState
+        size="page"
+        kind={failure.kind}
+        picture={
+          failure.kind === 'no-access' ? (
+            <DuotoneLockKeyhole size={48} />
+          ) : (
+            <DuotoneAlertTriangle size={48} />
+          )
+        }
+        title={failure.title}
+        description={failure.description}
+        secondaryAction={{
+          label: t('emptyState.retry', 'Try again'),
+          retry: true,
+          onClick: () => void boot(true)
+        }}
+        details={knownStartMessage ? undefined : failure.details}
+      />
     </div>
   )
 }

@@ -3920,9 +3920,6 @@
   "dashboardPopout.bucket.idle": {
     "ko": "유휴"
   },
-  "dashboardPopout.bucket.empty": {
-    "ko": "없음"
-  },
   "dashboardPopout.card.you": {
     "ko": "나"
   },

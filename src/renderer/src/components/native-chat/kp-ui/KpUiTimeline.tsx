@@ -1,6 +1,8 @@
-import { useTranslate } from '@/i18n/use-translate'
 import { Collapse } from '@/components/ui/collapse'
 import { cn } from '@/lib/class-names'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { KpUiArrivingPlaceholder } from './KpUiArrivingPlaceholder'
+import { useTranslate } from '@/i18n/use-translate'
 import type { KpUiElementNode } from '../../../../../shared/kp-ui/document/kp-ui-document'
 import { readKpUiText } from '../../../../../shared/kp-ui/document/kp-ui-props'
 import {
@@ -188,9 +190,31 @@ function Milestones({
 }
 
 export function KpUiTimeline({ node }: { node: KpUiElementNode }): React.JSX.Element {
-  const { scope, words, decision } = useKpUiBlockScope()
+  const t = useTranslate()
+  const { scope, words, decision, arriving } = useKpUiBlockScope()
   const [picked, pick] = useKpUiPick(node)
   const { span, ticks, today, tracks, milestones } = readKpUiTimeline(node, scope)
+  if (tracks.length === 0 && milestones.length === 0) {
+    const label = readKpUiText(node, 'label', scope, words)
+    if (arriving) {
+      return <KpUiArrivingPlaceholder kind="Timeline" title={label} />
+    }
+    return (
+      <div
+        data-kp-ui="Timeline"
+        className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-foreground/4 p-3.5"
+      >
+        {label ? <div className="font-medium text-chat-foreground">{label}</div> : null}
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.kpUi.noDiagramData', 'No data for this diagram')}
+          animate={false}
+          className="-mx-3 min-h-8"
+        />
+      </div>
+    )
+  }
   const place: Place = (at) => ((at - span[0]) / (span[1] - span[0])) * 100
   return (
     <div

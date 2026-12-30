@@ -9,12 +9,18 @@ import {
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
 import { cn } from '@/lib/class-names'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneBot } from '@/components/icons/duotone-icons'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { AgentKanbanLaneCardList } from './AgentKanbanLaneCardList'
 import { AgentDashboardToolbar } from './AgentDashboardToolbar'
 import { AgentTerminalDialog } from '../terminal-preview/AgentTerminalDialog'
-import { EMPTY_DASHBOARD_FILTERS, type DashboardFilters } from './agent-board-filtering'
+import {
+  activeDashboardFilterCount,
+  EMPTY_DASHBOARD_FILTERS,
+  type DashboardFilters
+} from './agent-board-filtering'
 import './agent-board-transitions.css'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -84,9 +90,12 @@ function KanbanColumn({
         className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto scroll-stable px-2 pb-2"
       >
         {lane.indexes.length === 0 ? (
-          <p className="px-1 py-2 text-[11px] text-muted-foreground">
-            {t('dashboardPopout.bucket.empty', 'None')}
-          </p>
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.agentBoard.laneEmpty', 'No agents')}
+            animate={false}
+          />
         ) : (
           <AgentKanbanLaneCardList
             cards={cards}
@@ -264,21 +273,96 @@ export function AgentKanbanBoard({
           searchInputRef={searchInputRef}
         />
         <div className="scrollbar-sleek flex min-h-0 flex-1 overflow-x-auto p-3">
-          {/* Auto margins center the capped board and collapse during horizontal overflow. */}
-          <div className="mx-auto flex w-full max-w-[1280px] gap-3">
-            {visibleBuckets.map((bucket) => (
-              <KanbanColumn
-                key={bucket}
-                bucket={bucket}
-                cards={snapshot.cards}
-                lane={lanes[bucket]}
-                repoIconsByRepoId={snapshot.repoIconsByRepoId}
-                now={now}
-                dialogPaneKey={openedCard?.paneKey ?? null}
-                onOpenTerminal={handleOpenTerminal}
+          {visibleCards.length === 0 ? (
+            snapshot.cards.length > 0 ? (
+              <EmptyState
+                size="page"
+                kind="all-done"
+                picture={<DuotoneBot size={48} />}
+                title={t('emptyState.agentBoard.allIdle', 'All agents are idle')}
+                description={t(
+                  'emptyState.agentBoard.allIdleDescription',
+                  'Turn on “Show idle agents” in the board settings menu to see them.'
+                )}
               />
-            ))}
-          </div>
+            ) : (
+              <EmptyState
+                size="page"
+                kind="first-use"
+                picture={<DuotoneBot size={48} />}
+                title={t('emptyState.agentBoard.noAgents', 'No agents yet')}
+                description={t(
+                  'emptyState.agentBoard.noAgentsDescription',
+                  'Agents you start in any workspace appear here by status.'
+                )}
+              />
+            )
+          ) : visibleBuckets.reduce((count, bucket) => count + lanes[bucket].indexes.length, 0) ===
+            0 ? (
+            (() => {
+              const trimmedQuery = query.trim()
+              const hasQuery = Boolean(trimmedQuery)
+              const hasFilters = activeDashboardFilterCount(filters) > 0
+              const searchOnly = hasQuery && !hasFilters
+              const bothActive = hasQuery && hasFilters
+              return (
+                <EmptyState
+                  size="page"
+                  kind="no-results"
+                  title={
+                    trimmedQuery
+                      ? t('emptyState.agentBoard.noMatchQuery', 'No agents match “{{query}}”', {
+                          query: trimmedQuery
+                        })
+                      : t('emptyState.agentBoard.noMatchFilters', 'No agents match these filters')
+                  }
+                  description={
+                    searchOnly
+                      ? t(
+                          'emptyState.agentBoard.noMatchSearchDescription',
+                          'Clear the search to see every agent.'
+                        )
+                      : t(
+                          'emptyState.agentBoard.noMatchDescription',
+                          'Clear the search or filters to see every agent.'
+                        )
+                  }
+                  secondaryAction={
+                    searchOnly
+                      ? {
+                          label: t('emptyState.clearSearch', 'Clear search'),
+                          onClick: () => setQuery('')
+                        }
+                      : {
+                          label: bothActive
+                            ? t('emptyState.clearSearchAndFilters', 'Clear search and filters')
+                            : t('emptyState.clearFilters', 'Clear filters'),
+                          onClick: () => {
+                            setQuery('')
+                            setFilters(EMPTY_DASHBOARD_FILTERS)
+                          }
+                        }
+                  }
+                />
+              )
+            })()
+          ) : (
+            /* Auto margins center the capped board and collapse during horizontal overflow. */
+            <div className="mx-auto flex w-full max-w-[1280px] gap-3">
+              {visibleBuckets.map((bucket) => (
+                <KanbanColumn
+                  key={bucket}
+                  bucket={bucket}
+                  cards={snapshot.cards}
+                  lane={lanes[bucket]}
+                  repoIconsByRepoId={snapshot.repoIconsByRepoId}
+                  now={now}
+                  dialogPaneKey={openedCard?.paneKey ?? null}
+                  onOpenTerminal={handleOpenTerminal}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <AgentTerminalDialog
           card={dialogCard}

@@ -1,5 +1,9 @@
 // @protected-copy: saved site permission choices.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import type { BrowserSessionProfile } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import {
   BROWSER_SITE_PERMISSIONS,
@@ -107,6 +111,14 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
     profileId: string
     entries: BrowserSitePermissionEntry[]
   } | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [retrying, setRetrying] = useState(false)
+  const mountedRef = useMountedRef()
+  const requestSeqRef = useRef(0)
+  const activeProfileIdRef = useRef(profileId)
+  useEffect(() => {
+    activeProfileIdRef.current = profileId
+  }, [profileId])
   const entries = loaded?.profileId === profileId ? loaded.entries : null
   const searchEntry = getBrowserSitePermissionsSearchEntry()
 
@@ -115,20 +127,66 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
     void fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
   }, [fetchBrowserSessionProfiles])
 
+  const retryLoad = useCallback(async (): Promise<void> => {
+    const requestedProfileId = profileId
+    const requestSeq = ++requestSeqRef.current
+    setRetrying(true)
+    try {
+      const nextEntries = await window.api.browser.sitePermissionsList({
+        profileId: requestedProfileId
+      })
+      if (
+        mountedRef.current &&
+        requestSeq === requestSeqRef.current &&
+        activeProfileIdRef.current === requestedProfileId
+      ) {
+        setLoaded({ profileId: requestedProfileId, entries: nextEntries })
+        setLoadError(null)
+      }
+    } catch (err) {
+      console.error('[browser-site-permissions] sitePermissionsList failed', err)
+      if (
+        mountedRef.current &&
+        requestSeq === requestSeqRef.current &&
+        activeProfileIdRef.current === requestedProfileId
+      ) {
+        setLoadError(err)
+      }
+    } finally {
+      if (mountedRef.current && requestSeq === requestSeqRef.current) {
+        setRetrying(false)
+      }
+    }
+  }, [mountedRef, profileId])
+
   useEffect(() => {
-    let disposed = false
+    const requestedProfileId = profileId
+    const requestSeq = ++requestSeqRef.current
+    setLoadError(null)
+    setRetrying(false)
     void window.api.browser
-      .sitePermissionsList({ profileId })
+      .sitePermissionsList({ profileId: requestedProfileId })
       .then((nextEntries) => {
-        if (!disposed) {
-          setLoaded({ profileId, entries: nextEntries })
+        if (
+          mountedRef.current &&
+          requestSeq === requestSeqRef.current &&
+          activeProfileIdRef.current === requestedProfileId
+        ) {
+          setLoaded({ profileId: requestedProfileId, entries: nextEntries })
+          setLoadError(null)
         }
       })
-      .catch(() => {})
-    return () => {
-      disposed = true
-    }
-  }, [profileId])
+      .catch((err) => {
+        console.error('[browser-site-permissions] sitePermissionsList failed', err)
+        if (
+          mountedRef.current &&
+          requestSeq === requestSeqRef.current &&
+          activeProfileIdRef.current === requestedProfileId
+        ) {
+          setLoadError(err)
+        }
+      })
+  }, [mountedRef, profileId])
 
   const changeDecision = (origin: string, permission: BrowserSitePermissionKey, value: string) => {
     const writtenProfileId = profileId
@@ -177,7 +235,30 @@ export function BrowserSitePermissionsSetting(): React.JSX.Element {
         ) : null}
       </div>
 
-      {entries?.length === 0 ? (
+      {entries === null && loadError === null ? (
+        <div
+          className="space-y-2 py-1"
+          role="status"
+          aria-busy="true"
+          aria-label={searchEntry.title}
+        >
+          <Skeleton shape="control" className="h-9 w-full" />
+          <Skeleton shape="control" className="h-9 w-4/5" />
+        </div>
+      ) : loadError !== null && entries === null ? (
+        <EmptyState
+          size="card"
+          kind="failed"
+          picture={<DuotoneAlertTriangle size={22} />}
+          title={t('settings.browser.sitePermissions.loadFailed', 'Couldn’t load site permissions')}
+          primaryAction={{
+            label: t('settings.browser.sitePermissions.tryAgain', 'Try again'),
+            retry: true,
+            busy: retrying,
+            onClick: () => void retryLoad()
+          }}
+        />
+      ) : entries?.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.browser.sitePermissions.empty',

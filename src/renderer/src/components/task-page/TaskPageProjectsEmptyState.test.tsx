@@ -242,4 +242,176 @@ describe('TaskPageGitHubList onboarding and synced row RepoMark badges', () => {
     expect(within(secondRow).getByText('#89')).toBeTruthy()
     expect(within(secondRow).getByText('kordi')).toBeTruthy()
   })
+
+  it('shows "No GitHub work yet" for issues, PR, and review presets even when activeTaskPreset is null', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const cases: {
+      activeTaskPreset: TaskPageComposerActionsModel['activeTaskPreset']
+      appliedTaskSearch: string
+    }[] = [
+      { activeTaskPreset: 'issues', appliedTaskSearch: 'is:issue is:open' },
+      { activeTaskPreset: 'prs', appliedTaskSearch: 'is:pr is:open' },
+      { activeTaskPreset: 'review', appliedTaskSearch: 'review-requested:@me is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'review-requested:@me is:pr is:open' },
+      { activeTaskPreset: null, appliedTaskSearch: 'assignee:@me is:issue is:open' }
+    ]
+
+    for (const testCase of cases) {
+      const model = createGitHubListModel({
+        repos: [repoA],
+        selectedRepos: [repoA],
+        taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+        activeTaskPreset: testCase.activeTaskPreset,
+        appliedTaskSearch: testCase.appliedTaskSearch,
+        filteredWorkItems: []
+      })
+
+      render(
+        <TooltipProvider>
+          <TaskPageGitHubList model={model} />
+        </TooltipProvider>
+      )
+
+      expect(screen.getByText('No GitHub work yet')).toBeTruthy()
+      expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('distinguishes picker filters, free-text search, and combined search+filters with matching clear labels', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const handleResetGithubTaskSearch = vi.fn()
+
+    // 1. Picker filter only -> "No GitHub work matches these filters" + "Clear filters"
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:pr is:open label:bug',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.getByText('No GitHub work matches these filters')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    // 2. Free text only -> "No GitHub work matches “...”" + "Clear search"
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:issue is:open regression',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
+      </TooltipProvider>
+    )
+    expect(screen.getByText('No GitHub work matches “is:issue is:open regression”')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(2)
+    cleanup()
+
+    // 3. Both picker filter and free text -> "Clear search and filters"
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList
+          model={createGitHubListModel({
+            repos: [repoA],
+            selectedRepos: [repoA],
+            taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+            activeTaskPreset: null,
+            appliedTaskSearch: 'is:pr is:open label:bug regression',
+            handleResetGithubTaskSearch,
+            filteredWorkItems: []
+          })}
+        />
+      </TooltipProvider>
+    )
+    expect(
+      screen.getByText('No GitHub work matches “is:pr is:open label:bug regression”')
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
+    expect(handleResetGithubTaskSearch).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows the zero-sources copy when projects exist but none are selected', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      githubEmptyState: {
+        title: 'No project sources selected',
+        description:
+          'Select at least one project source in the selector to show issues and pull requests.'
+      },
+      activeTaskPreset: 'issues',
+      appliedTaskSearch: 'is:issue is:open',
+      filteredWorkItems: []
+    })
+
+    render(
+      <TooltipProvider>
+        <TaskPageGitHubList model={model} />
+      </TooltipProvider>
+    )
+
+    expect(screen.getByText('No project sources selected')).toBeTruthy()
+    expect(screen.queryByText(/No GitHub work matches/)).toBeNull()
+  })
+
+  it('keeps a failed repository’s Try again in place, busy, while it retries', () => {
+    const repoA = makeRepo({ id: 'repo-a', displayName: 'knotport' })
+    const handleRetryIssuesFetch = vi.fn()
+    const model = createGitHubListModel({
+      repos: [repoA],
+      selectedRepos: [repoA],
+      taskPickerGroups: [{ projectKey: 'a', repo: repoA, sources: [repoA] }],
+      perRepoSourceState: [
+        {
+          repoId: 'repo-a',
+          repoPath: '/workspace/knotport',
+          hostId: 'local',
+          sourceKey: 'source-a',
+          sources: null,
+          error: {
+            type: 'network_error',
+            message: 'HTTP 502',
+            source: { owner: 'acme', repo: 'knotport' }
+          }
+        }
+      ],
+      handleRetryIssuesFetch
+    })
+    const list = (retrying: ReadonlySet<string>): React.JSX.Element => (
+      <TooltipProvider>
+        <TaskPageGitHubList model={{ ...model, retryingSourceKeys: new Set(retrying) }} />
+      </TooltipProvider>
+    )
+
+    const { rerender } = render(list(new Set()))
+    expect(screen.getByText('Couldn’t load issues from acme/knotport')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(handleRetryIssuesFetch).toHaveBeenCalledWith('source-a')
+
+    rerender(list(new Set(['source-a'])))
+    // The label stays while it retries, so the button keeps its width.
+    const busy = screen.getByRole('button', { name: 'Try again' })
+    expect(busy.getAttribute('aria-busy')).toBe('true')
+    expect(busy.hasAttribute('disabled')).toBe(true)
+  })
 })

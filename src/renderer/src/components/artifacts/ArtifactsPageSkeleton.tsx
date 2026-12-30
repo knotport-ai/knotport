@@ -1,12 +1,13 @@
 import { RAIL_PAGE_GUTTER_X } from '@/components/rail-page/RailPage'
 import { cn } from '@/lib/class-names'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import { ARTIFACTS_TABLE_GRID_CLASS } from './artifacts-table-layout'
 import { LIST_TABLE_HEADER_CLASS } from '@/lib/list-interaction/list-table-layout'
 
 function SkeletonBar({ className }: { className?: string }): React.JSX.Element {
-  return <div className={cn('animate-pulse rounded bg-muted/60', className)} />
+  return <Skeleton className={className} />
 }
 
 const TABLE_ROW_SKELETONS = [

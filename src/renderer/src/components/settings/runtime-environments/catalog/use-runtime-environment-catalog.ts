@@ -2,14 +2,15 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type MutableRefObject,
   type SetStateAction
 } from 'react'
 import { toast } from 'sonner'
-import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { extractRuntimeTransportDiagnostics } from '@/runtime/hosts/connections/runtime-status-probe-diagnostics'
 import { useAppStore } from '@/store/index'
@@ -23,6 +24,7 @@ import { evaluateHostDetails, type RuntimeHostDetails } from './runtime-environm
 type RuntimeEnvironmentCatalog = {
   environments: PublicKnownRuntimeEnvironment[]
   isLoading: boolean
+  loadFailed: boolean
   detailsByEnvironmentId: Record<string, RuntimeHostDetails>
   setDetailsByEnvironmentId: Dispatch<SetStateAction<Record<string, RuntimeHostDetails>>>
   mountedRef: MutableRefObject<boolean>
@@ -51,6 +53,7 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
     [savedEnvironments]
   )
   const [isLoading, setIsLoading] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [detailsByEnvironmentId, setDetailsByEnvironmentId] = useState<
     Record<string, RuntimeHostDetails>
   >(() => Object.fromEntries(lastSettledDetails))
@@ -69,6 +72,10 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
     }
   }, [detailsByEnvironmentId])
   const mountedRef = useMountedRef()
+  const environmentsCountRef = useRef(0)
+  useEffect(() => {
+    environmentsCountRef.current = environments.length
+  }, [environments.length])
 
   const load = useCallback(
     async (
@@ -80,6 +87,9 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
       }
       try {
         const nextEnvironments = await window.api.runtimeEnvironments.list()
+        if (mountedRef.current) {
+          setLoadFailed(false)
+        }
         const visibleEnvironments = nextEnvironments.filter(isListedRemoteServer)
         // Prune removed servers from store status so they cannot linger in sidebar pickers.
         useAppStore.getState().setRuntimeEnvironments(nextEnvironments)
@@ -157,15 +167,12 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
             })
         )
       } catch (error) {
+        console.error('[runtime-environments] list failed', error)
         if (mountedRef.current) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : translate(
-                  'auto.components.settings.RuntimeEnvironmentsPane.e6410d72c3',
-                  'Failed to load runtime environments.'
-                )
-          )
+          setLoadFailed(true)
+          if (environmentsCountRef.current > 0) {
+            toast.error(translate('emptyState.servers.loadFailed', 'Couldn’t load servers'))
+          }
         }
       } finally {
         if (mountedRef.current) {
@@ -189,6 +196,7 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
   return {
     environments,
     isLoading,
+    loadFailed,
     detailsByEnvironmentId,
     setDetailsByEnvironmentId,
     mountedRef,

@@ -847,9 +847,6 @@ src/lib/editor/appearance/code-editor-theme.ts border 4f1a55de40bc
 src/lib/text-input/ime/composing-keyboard-proxy.tsx border f62355bc9729
 src/runtime/sync-runtime-graph/terminal-group-grid-sizes.ts border 4f1a55de40bc
 src/store/slices/worktrees/create/local-base-ref-not-updated-card.tsx border 389bbca45be0
-src/web/pairing/TauriLocalDesktopRoot.tsx border 857e29e93299
-src/web/pairing/TauriLocalDesktopRoot.tsx border be67c53f1a25
-src/web/pairing/TauriLocalDesktopRoot.tsx border eabbbeaadca4
 src/web/pairing/WebConnect.tsx border 1f56da1a9a34
 src/web/pairing/WebConnect.tsx border 4bb3861e15be
 src/web/pairing/WebConnect.tsx border 610fbbd4f331

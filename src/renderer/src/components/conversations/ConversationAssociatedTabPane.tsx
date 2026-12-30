@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowLeft, Columns2, FileText, Globe, Loader2, TerminalSquare } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer/editor/native-chat-composer-editor-owner'
@@ -181,7 +182,21 @@ export function ConversationAssociatedTabPane({
         cardRef={paneCardRef}
         data-conversation-pane-key={paneKey}
       >
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div
+              className="flex flex-1 flex-col gap-3 p-6"
+              role="status"
+              aria-busy="true"
+              aria-label={t('emptyState.loadingPage', 'Loading page')}
+            >
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-5/6" />
+              <Skeleton className="h-3 w-3/4" />
+            </div>
+          }
+        >
           <EditorPanel activeFileId={tab.tabId} />
         </Suspense>
       </PaneCard>
@@ -266,18 +281,30 @@ export function ConversationAssociatedTabPane({
               </NativeChatPaneLifetime>
             </NativeChatViewTabContext>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              <span>
-                {t('conversations.associatedTab.startingSession', 'Starting {{title}}…', {
-                  title: tab.title
-                })}
-              </span>
-            </div>
+            <AssociatedTabStartingState title={tab.title} />
           )}
         </div>
       </div>
     </PaneCard>
+  )
+}
+
+function AssociatedTabStartingState({ title }: { title: string }): React.JSX.Element {
+  const t = useTranslate()
+
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex items-center gap-2 text-xs text-muted-foreground"
+      >
+        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+        <span>
+          {t('conversations.associatedTab.startingSession', 'Starting {{title}}…', { title })}
+        </span>
+      </div>
+    </div>
   )
 }
 

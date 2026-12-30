@@ -62,4 +62,6 @@ export type UseNativeChatLiveSessionArgs = {
   runtimeEnvironmentId?: string | null
   /** False suspends transcript IO while retaining the last committed session. */
   enabled?: boolean
+  /** Incremented by an explicit Try again click to re-run the transcript read. */
+  retryGeneration?: number
 }

@@ -5,12 +5,13 @@ import { cn } from '@/lib/class-names'
 import {
   GITHUB_TASK_HEADER_SURFACE_CLASS,
   GITHUB_TASK_STICKY_ID_HEADER_CLASS,
-  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS,
-  GITHUB_TASK_STICKY_ID_CELL_CLASS,
-  GITHUB_TASK_STICKY_TITLE_CELL_CLASS
+  GITHUB_TASK_STICKY_TITLE_HEADER_CLASS
 } from '../../task-page-source-context'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { TaskPageGitHubEmptyState, TaskPageGitHubSkeleton } from './TaskPageGitHubEmptyState'
 import { TaskPageGitHubRows } from './Rows'
 import { PaginationBar } from '../../PaginationBar'
 import { TaskPageProjectsEmptyState } from '../../TaskPageProjectsEmptyState'
@@ -25,6 +26,9 @@ export function TaskPageGitHubList({
     selectedRepos,
     taskPickerGroups,
     githubEmptyState,
+    appliedTaskSearch,
+    handleResetGithubTaskSearch,
+    handleRefreshGithubTasks,
     handleLaunchAddProjectAction,
     githubListPending,
     tasksError,
@@ -133,22 +137,56 @@ export function TaskPageGitHubList({
           <span />
         </div>
 
-        {tasksError ? (
-          <div className="border-b border-border px-4 py-3 text-xs text-destructive">
-            {tasksError}
-          </div>
-        ) : null}
+        {tasksError
+          ? (() => {
+              const failure = describeLoadFailure(
+                tasksError,
+                t('emptyState.github.workNoun', 'GitHub work'),
+                t,
+                {
+                  title: t('emptyState.github.workLoadFailed', 'Couldn’t load GitHub work'),
+                  genericDescription: t('emptyState.nothingLost', 'Nothing was lost.')
+                }
+              )
+              return (
+                <EmptyState
+                  size="page"
+                  kind={failure.kind}
+                  picture={
+                    failure.kind === 'no-access' ? (
+                      <DuotoneLockKeyhole size={48} />
+                    ) : (
+                      <DuotoneAlertTriangle size={48} />
+                    )
+                  }
+                  title={failure.title}
+                  description={failure.description}
+                  secondaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: githubListPending,
+                    onClick: handleRefreshGithubTasks
+                  }}
+                  details={failure.details}
+                />
+              )
+            })()
+          : null}
 
         {!tasksError && githubUnavailable ? (
           // Why: name the GitHub outage explicitly so an empty list isn't misread as a Knotport bug; takes priority over the count banner.
-          <div
-            role="alert"
-            className="border-b border-border/50 bg-destructive/10 px-4 py-2.5 text-xs text-destructive"
-          >
-            {t(
-              'auto.components.TaskPage.75a38d7df8',
-              'GitHub data is temporarily unavailable. Its API may be down, rate-limited, or unreachable. Please try again shortly.'
-            )}
+          <div className="border-b border-border/50">
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t('emptyState.github.unreachable', 'Couldn’t reach GitHub')}
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: githubListPending,
+                onClick: handleRefreshGithubTasks
+              }}
+            />
           </div>
         ) : null}
 
@@ -173,30 +211,23 @@ export function TaskPageGitHubList({
             const err = s.error!
             // Why: Retry re-fetches force=true via the shared refresh nonce, invalidating any still-failing in-flight request first.
             return (
-              <div
-                key={`source-err-${s.repoId}`}
-                role="alert"
-                // Why: aria-atomic re-announces the whole banner on a new same-repo error SRs would otherwise miss (stable key → text-only diff).
-                aria-atomic="true"
-                className="flex items-center justify-between gap-3 border-b border-border/50 bg-destructive/10 px-4 py-2.5 text-xs text-destructive"
-              >
-                <span>
-                  {t('auto.components.TaskPage.0c0de0fc0e', "Couldn't load issues from")}{' '}
-                  <span className="font-mono">
-                    {err.source.owner}/{err.source.repo}
-                  </span>{' '}
-                  — {err.message}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRetryIssuesFetch(s.sourceKey)}
-                  disabled={githubListPending}
-                  busy={retryingSourceKeys.has(s.sourceKey)}
-                  busyLabel={t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
-                >
-                  {t('auto.components.TaskPage.0bfbf62f75', 'Retry')}
-                </Button>
+              <div key={`source-err-${s.repoId}`} className="border-b border-border/50">
+                <EmptyState
+                  size="row"
+                  kind="failed"
+                  title={t(
+                    'emptyState.github.repoIssuesLoadFailed',
+                    'Couldn’t load issues from {{owner}}/{{repo}}',
+                    { owner: err.source.owner, repo: err.source.repo }
+                  )}
+                  details={err.message}
+                  primaryAction={{
+                    label: t('emptyState.retry', 'Try again'),
+                    retry: true,
+                    busy: githubListPending || retryingSourceKeys.has(s.sourceKey),
+                    onClick: () => handleRetryIssuesFetch(s.sourceKey)
+                  }}
+                />
               </div>
             )
           })}
@@ -205,98 +236,33 @@ export function TaskPageGitHubList({
           // Why: null-source repos (#9660) render empty like genuine zero — name the repo and offer Retry so a transient resolve blip is recoverable.
           <div
             key={`source-unresolved-${r.repoId}`}
-            role="status"
-            aria-atomic="true"
-            className="flex items-center justify-between gap-3 border-b border-border/50 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground"
+            className="border-b border-border/50 bg-muted/40"
           >
-            <span>
-              {t(
-                'auto.components.TaskPage.noGithubSourceDetected',
-                'No GitHub source detected for'
-              )}{' '}
-              <span className="font-mono">{r.label}</span> —{' '}
-              {t(
-                'auto.components.TaskPage.noGithubSourceDetectedHint',
-                'it may have no GitHub remote, or the source could not be resolved.'
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={t(
+                'emptyState.github.sourceNotFound',
+                'Couldn’t find a GitHub source for {{label}}',
+                { label: r.label }
               )}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleRetryIssuesFetch(r.sourceKey)}
-              disabled={githubListPending}
-              busy={retryingSourceKeys.has(r.sourceKey)}
-              busyLabel={t('auto.components.TaskPage.5b6b2af943', 'Retrying…')}
-            >
-              {t('auto.components.TaskPage.0bfbf62f75', 'Retry')}
-            </Button>
+              primaryAction={{
+                label: t('emptyState.retry', 'Try again'),
+                retry: true,
+                busy: githubListPending || retryingSourceKeys.has(r.sourceKey),
+                onClick: () => handleRetryIssuesFetch(r.sourceKey)
+              }}
+            />
           </div>
         ))}
 
         {showGitHubTaskSkeletons ? (
-          // Fill a typical viewport with shimmer rows to avoid a height jump when results arrive.
-          <div className="divide-y divide-border/40">
-            {Array.from({
-              length: 12
-            }).map((_, i) => (
-              <div
-                key={i}
-                className={cn(
-                  'grid min-h-12 gap-3 rail-page-row-gutter py-2.5',
-                  githubTaskGridClass
-                )}
-              >
-                <div className={cn(GITHUB_TASK_STICKY_ID_CELL_CLASS, 'gap-1.5')}>
-                  <div className="size-4 animate-pulse rounded-[4px] bg-muted/70" />
-                  <div className="h-6 w-14 animate-pulse rounded-md bg-muted/70" />
-                </div>
-                <div className={GITHUB_TASK_STICKY_TITLE_CELL_CLASS}>
-                  <div className="h-3.5 w-3/5 animate-pulse rounded bg-muted/70" />
-                  <div className="mt-1.5 h-3 w-2/5 animate-pulse rounded bg-muted/60" />
-                </div>
-                {!showPRManagementColumns ? (
-                  <div className="flex items-center">
-                    <div className="h-3 w-24 animate-pulse rounded bg-muted/60" />
-                  </div>
-                ) : null}
-                {showPRManagementColumns ? (
-                  <>
-                    <div className="flex items-center">
-                      <div className="h-5 w-20 animate-pulse rounded-full bg-muted/70" />
-                    </div>
-                    <div className="flex items-center">
-                      <div className="h-5 w-20 animate-pulse rounded-full bg-muted/70" />
-                    </div>
-                    <div className="flex items-center">
-                      <div className="h-5 w-20 animate-pulse rounded-full bg-muted/70" />
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex items-center">
-                    <div className="h-5 w-14 animate-pulse rounded-full bg-muted/70" />
-                  </div>
-                )}
-                <div className="flex items-center">
-                  <div className="h-3 w-20 animate-pulse rounded bg-muted/60" />
-                </div>
-                <div className="flex items-center justify-start lg:justify-end">
-                  <div className="h-7 w-16 animate-pulse rounded-md bg-muted/70" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <TaskPageGitHubSkeleton
+            githubTaskGridClass={githubTaskGridClass}
+            showPRManagementColumns={showPRManagementColumns}
+          />
         ) : null}
 
-        {/* Why: suppress the generic empty state when any error banner is
-                    visible (IPC reject via tasksError, cross-repo partial failure
-                    via failedCount, or per-repo issue-side error). Showing
-                    "No matching GitHub work" next to "Couldn't load issues from X/Y"
-                    is contradictory and misleads the user into thinking they
-                    typed the wrong query. */}
-        {/* Why: soft-hidden membership exits must not look like an empty
-                    query when pager/count still implies items remain — but on a
-                    single page (totalPages <= 1) there's nothing else to show, so
-                    surface the empty state instead of a blank panel. */}
         {!showGitHubTaskSkeletons &&
         filteredWorkItems.length === 0 &&
         (softHiddenVisibleCount === 0 || totalPages <= 1) &&
@@ -305,10 +271,12 @@ export function TaskPageGitHubList({
         failedCount === 0 &&
         unresolvedSourceRepos.length === 0 &&
         perRepoSourceState.every((s) => !s.error) ? (
-          <div className="px-4 py-10 text-center">
-            <p className="text-sm font-medium text-foreground">{githubEmptyState.title}</p>
-            <p className="mt-1.5 text-xs text-muted-foreground">{githubEmptyState.description}</p>
-          </div>
+          <TaskPageGitHubEmptyState
+            selectedRepoCount={selectedRepos.length}
+            githubEmptyState={githubEmptyState}
+            appliedTaskSearch={appliedTaskSearch}
+            onResetSearch={handleResetGithubTaskSearch}
+          />
         ) : null}
 
         <TaskPageGitHubRows model={model} />

@@ -14,6 +14,7 @@
 @import './connected-tabs.css';
 @import './text-shimmer.css';
 @import '../components/ui/overlay-motion.css';
+@import '../components/ui/empty-state.css';
 @import '../components/forward-message/message-batch.css';
 @import '../components/collaboration/documents/shared-document.css';
 @import '../../../shared/styles/scrollbar-sleek.css';

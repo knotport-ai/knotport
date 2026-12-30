@@ -2,6 +2,12 @@ import { NoticeSlot } from '@/components/ui/notice-slot'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
+import type { DescribedLoadFailure } from '@/lib/errors/describe-load-failure'
+import {
+  describePrivateModeSendFailure,
+  PrivateModeSendErrorBanner,
+  useReplacingErrorBanner
+} from './PrivateModeSendErrorBanner'
 import type { ChatVoiceAttachment } from '../../../../../shared/conversations/chat-attachments'
 import type { DirectConversationView } from '../../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../../shared/conversations/people'
@@ -82,6 +88,9 @@ export function PrivateModeChatPane({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [sendFailure, setSendFailure] = useState<DescribedLoadFailure | null>(null)
+  // One failure shows at a time, the newest: a send of either kind clears both.
+  const showErrorBanner = useReplacingErrorBanner(setSendFailure, setErrorBanner)
   const { fingerprint, loadingFingerprint, verifyingKey, fingerprintError, handleVerifyKey } =
     usePrivateSafetyFingerprint({
       client,
@@ -151,7 +160,7 @@ export function PrivateModeChatPane({
     textareaRef,
     keyChanged,
     onStatusChange,
-    onError: setErrorBanner
+    onError: showErrorBanner
   })
 
   useEffect(() => {
@@ -183,6 +192,7 @@ export function PrivateModeChatPane({
     followLatestRef.current?.()
     setSending(true)
     setErrorBanner(null)
+    setSendFailure(null)
     try {
       if (trimmed) {
         const mentionsToSend = await botMentions.consumeAndEnsureMentionsForSend(trimmed)
@@ -214,7 +224,8 @@ export function PrivateModeChatPane({
       if (err instanceof PrivateModeRpcError && err.code === 'KEY_CHANGED') {
         onStatusChange?.({ ...status, trustState: 'KEY_CHANGED' })
       } else {
-        setErrorBanner(err instanceof Error ? err.message : String(err))
+        console.error('[private-mode] sendPrivateMessage failed', err)
+        setSendFailure(describePrivateModeSendFailure(err))
       }
     } finally {
       setSending(false)
@@ -241,6 +252,7 @@ export function PrivateModeChatPane({
       followLatestRef.current?.()
       setSending(true)
       setErrorBanner(null)
+      setSendFailure(null)
       try {
         await dispatchPrivateModeVoiceMessage({
           voice,
@@ -252,7 +264,7 @@ export function PrivateModeChatPane({
           clearQuote: interactions.clearQuote,
           setMessages,
           onStatusChange,
-          onError: setErrorBanner
+          onError: showErrorBanner
         })
       } finally {
         setSending(false)
@@ -266,6 +278,7 @@ export function PrivateModeChatPane({
       onStatusChange,
       peerEndpointId,
       sending,
+      showErrorBanner,
       status
     ]
   )
@@ -293,14 +306,9 @@ export function PrivateModeChatPane({
           />
         </NoticeSlot>
 
-        <NoticeSlot open={Boolean(errorBanner)} className="shrink-0">
-          <div
-            role="alert"
-            data-private-mode-error=""
-            className="border-b border-border bg-destructive/10 px-4 py-1.5 text-xs text-destructive"
-          >
-            {errorBanner}
-          </div>
+        {/* The notice slot slides the failure open and shut; its slide is the only motion. */}
+        <NoticeSlot open={Boolean(sendFailure) || Boolean(errorBanner)} className="shrink-0">
+          <PrivateModeSendErrorBanner sendFailure={sendFailure} errorBanner={errorBanner} />
         </NoticeSlot>
 
         {floatingHeader}

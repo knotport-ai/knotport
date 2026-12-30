@@ -8,6 +8,9 @@ import { useLoadFailureToast } from '@/hooks/use-load-failure-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '../../../ui/EmptyState'
+import { SkeletonText } from '../../../ui/skeleton'
+import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { AgentSkillSetupPanel } from '../../../skills/setup/AgentSkillSetupPanel'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 import { EphemeralVmRecipeRow, EphemeralVmRecipeRowSkeleton } from './EphemeralVmRecipeRow'
@@ -32,6 +35,8 @@ const AGENT_PROMPT =
   'Use the knotport-per-workspace-env skill to set up a per-workspace environment for this repo.'
 
 export const recipeCatalog = createAsyncCache<RecipeCatalogEntry[]>()
+// The failed card is about as tall as two recipe rows; standing in for fewer, the failed row does.
+const FAILED_CARD_MIN_RECIPES = 2
 /** Names only, never what they hold. */
 const credentialNames = createAsyncCache<string[]>()
 
@@ -46,10 +51,16 @@ export function EphemeralVmsPane(): React.JSX.Element {
   const catalog = useCachedAsync(recipeCatalog, { host: 'local' }, () =>
     window.api.ephemeralVm.listRecipeCatalog()
   )
-  useLoadFailureToast(catalog.error, (error) =>
-    error instanceof Error
-      ? error.message
-      : t('auto.components.settings.EphemeralVmsPane.loadError', 'Could not load recipes.')
+  // Nothing read yet and the read failed: the failed state below says so and offers Try again.
+  const failedFirst = !catalog.loaded && catalog.error !== null
+  useEffect(() => {
+    if (catalog.error) {
+      console.error('[ephemeral-vms] listRecipeCatalog failed', catalog.error)
+    }
+  }, [catalog.error])
+  // With recipes on screen they stay, and a toast says the read failed in the person's words.
+  useLoadFailureToast(catalog.loaded ? catalog.error : null, () =>
+    t('emptyState.cloudVm.recipesLoadFailed', 'Couldn’t load Cloud VM recipes')
   )
   const { refresh } = catalog
   const isLoading = catalog.loading || catalog.refreshing
@@ -151,6 +162,13 @@ export function EphemeralVmsPane(): React.JSX.Element {
     entry.recipes.map((recipe) => ({ entry, recipe }))
   )
   const recipePlaces = useRememberedRowCount('vm-recipes', catalog.loaded, recipes.length) ?? 0
+  const failedTitle = t('emptyState.cloudVm.recipesLoadFailed', 'Couldn’t load Cloud VM recipes')
+  const tryAgain = {
+    label: t('emptyState.retry', 'Try again'),
+    retry: true,
+    busy: isLoading,
+    onClick: () => void refresh()
+  }
 
   return (
     <div className="space-y-3" data-settings-section="ephemeral-vms">
@@ -268,52 +286,124 @@ export function EphemeralVmsPane(): React.JSX.Element {
               )}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            aria-label={t(
-              'auto.components.settings.EphemeralVmsPane.cloudVmRefresh',
-              'Refresh Cloud VM recipes'
-            )}
-            onClick={() => void refresh()}
-            busy={isLoading}
-          >
-            <RefreshCw />
-          </Button>
+          {/* The failed state below offers Try again, so this keeps its place unseen meanwhile. */}
+          <span className={failedFirst ? 'invisible contents' : 'contents'}>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t(
+                'auto.components.settings.EphemeralVmsPane.cloudVmRefresh',
+                'Refresh Cloud VM recipes'
+              )}
+              onClick={() => void refresh()}
+              busy={isLoading}
+            >
+              <RefreshCw />
+            </Button>
+          </span>
         </div>
 
-        <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
-          {catalog.loading && recipePlaces > 0 ? (
-            <div className="divide-y divide-settings-divider">
-              {Array.from({ length: recipePlaces }, (_, index) => (
-                <EphemeralVmRecipeRowSkeleton key={index} />
-              ))}
-              <span role="status" className="sr-only">
-                {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
-              </span>
+        {failedFirst ? (
+          // The failure takes the placeholder's place and height, held by an unseen copy of it, so
+          // nothing below moves whether the first answer brings recipes or a failure.
+          <div className="grid">
+            <div aria-hidden className="invisible col-start-1 row-start-1">
+              <RecipesPlaceholder places={recipePlaces} announce={false} />
             </div>
-          ) : recipes.length === 0 ? (
-            <div className="px-3 py-4 text-sm text-muted-foreground">
-              {isLoading
-                ? t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')
-                : t('auto.components.settings.EphemeralVmsPane.none', 'No recipes found yet.')}
-            </div>
-          ) : (
-            <div className="divide-y divide-settings-divider">
-              {recipes.map(({ entry, recipe }) => (
-                <EphemeralVmRecipeRow
-                  key={`${entry.repoId}:${recipe.id}`}
-                  entry={entry}
-                  recipe={recipe}
-                  credentialEnvNames={credentialEnvNames}
-                  onUse={() => openWorkspaceComposerForRecipe(entry.repoId, recipe.id)}
+            <div className="col-start-1 row-start-1 self-center">
+              {recipePlaces >= FAILED_CARD_MIN_RECIPES ? (
+                <EmptyState
+                  size="card"
+                  kind="failed"
+                  picture={<DuotoneAlertTriangle size={22} />}
+                  title={failedTitle}
+                  primaryAction={tryAgain}
                 />
-              ))}
+              ) : (
+                <EmptyState size="row" kind="failed" title={failedTitle} primaryAction={tryAgain} />
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        ) : catalog.loading ? (
+          <RecipesPlaceholder places={recipePlaces} />
+        ) : recipes.length === 0 ? (
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.cloudVm.noRecipes', 'No Cloud VM recipes yet')}
+          />
+        ) : (
+          <RecipeList>
+            {recipes.map(({ entry, recipe }) => (
+              <EphemeralVmRecipeRow
+                key={`${entry.repoId}:${recipe.id}`}
+                entry={entry}
+                recipe={recipe}
+                credentialEnvNames={credentialEnvNames}
+                onUse={() => openWorkspaceComposerForRecipe(entry.repoId, recipe.id)}
+              />
+            ))}
+          </RecipeList>
+        )}
       </div>
+    </div>
+  )
+}
+
+/**
+ * Recipes on their way: the rows remembered from the last visit in the list they come back to, or, with
+ * none remembered, the box of the one-row empty state, so either answer lands in place.
+ */
+function RecipesPlaceholder({
+  places,
+  announce = true
+}: {
+  places: number
+  /** Off where the placeholder only holds the space of something else. */
+  announce?: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  if (places === 0) {
+    return (
+      <div
+        className="flex min-h-9 flex-col justify-center px-3 py-2 text-xs"
+        role={announce ? 'status' : undefined}
+        aria-label={
+          announce ? t('emptyState.cloudVm.loadingRecipes', 'Loading Cloud VM recipes') : undefined
+        }
+      >
+        <span className="leading-4">
+          <SkeletonText>
+            {t('emptyState.cloudVm.noRecipes', 'No Cloud VM recipes yet')}
+          </SkeletonText>
+        </span>
+      </div>
+    )
+  }
+  // One box, with the status outside the list: the last row has no divider below it, as the last
+  // recipe has none, and the box is as tall as the list with or without the status.
+  return (
+    <div>
+      <RecipeList>
+        {Array.from({ length: places }, (_, index) => (
+          <EphemeralVmRecipeRowSkeleton key={index} />
+        ))}
+      </RecipeList>
+      {announce ? (
+        <span role="status" className="sr-only">
+          {t('auto.components.settings.EphemeralVmsPane.checking', 'Checking recipes...')}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+/** One list for the recipes and the rows standing in for them, so they share one frame. */
+function RecipeList({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="overflow-hidden rounded-settings-group border border-border bg-settings-surface">
+      <div className="divide-y divide-settings-divider">{children}</div>
     </div>
   )
 }

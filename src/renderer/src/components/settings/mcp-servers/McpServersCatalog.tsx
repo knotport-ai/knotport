@@ -1,7 +1,9 @@
 // Add an MCP server's list: the catalog in one grid (the chips filter it), the host's own servers
 // under "N added", and Custom server for anything else.
 import React from 'react'
-import { Link2 } from 'lucide-react'
+import { Link2, Plus } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotonePlug } from '@/components/icons/duotone-icons'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
 import {
@@ -136,6 +138,26 @@ export function McpServersCatalog({
     )
 
   if (view === 'mine') {
+    if (servers.length === 0 && query.trim() === '') {
+      return (
+        <EmptyState
+          size="page"
+          kind="first-use"
+          picture={<DuotonePlug size={44} />}
+          title={t('emptyState.mcpServers.noneAddedTitle', 'No servers added yet')}
+          description={t(
+            'emptyState.mcpServers.noneAddedDescription',
+            'Servers you add from the catalog appear here.'
+          )}
+          primaryAction={{
+            label: customName,
+            icon: <Plus className="size-3.5" aria-hidden />,
+            onClick: onCustom
+          }}
+          surfaceVar="var(--dialog-surface)"
+        />
+      )
+    }
     const mine = servers.filter((server) =>
       matchesAppQuery(query, mcpServerTitle(server.name), mcpServerLine(server))
     )

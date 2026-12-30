@@ -46,10 +46,11 @@ function useGoalRead<T>(
   bot: BotRef | null,
   method: string | null,
   params: string
-): { value: T | null; failed: boolean } {
+): { value: T | null; failed: boolean; retry: () => void } {
   const hostId = bot?.hostId ?? null
   const id = bot?.id ?? null
   const asked = `${hostId}\n${id}\n${method}\n${params}`
+  const [attempt, setAttempt] = useState(0)
   const [read, setRead] = useState<{ asked: string; value: T | null; failed: boolean } | null>(null)
   useEffect(() => {
     if (!method || !id || !hostId) {
@@ -82,8 +83,13 @@ function useGoalRead<T>(
       live = false
       stop()
     }
-  }, [asked, hostId, id, method, params])
-  return read?.asked === asked ? read : { value: null, failed: false }
+  }, [asked, attempt, hostId, id, method, params])
+  const retry = useCallback(() => {
+    setRead((before) => (before?.asked === asked && before.value !== null ? before : null))
+    setAttempt((n) => n + 1)
+  }, [asked])
+  const current = read?.asked === asked ? read : { value: null, failed: false }
+  return { ...current, retry }
 }
 
 /** What an open goal card lists: its sources, and its proposals however they ended. */
@@ -91,7 +97,7 @@ export function useBotGoalDetail(
   bot: Bot,
   goalId: string,
   open: boolean
-): { value: BotGoalDetail | null; failed: boolean } {
+): { value: BotGoalDetail | null; failed: boolean; retry: () => void } {
   return useGoalRead(bot, open ? 'bots.goals.show' : null, JSON.stringify({ goalId }))
 }
 
@@ -129,13 +135,13 @@ export function useBotFindings(
   bot: Bot,
   about: { proposalId: string } | { goalId: string; raw: true },
   open: boolean
-): { findings: GoalFinding[] | null; failed: boolean } {
-  const { value, failed } = useGoalRead<{ findings: GoalFinding[] }>(
+): { findings: GoalFinding[] | null; failed: boolean; retry: () => void } {
+  const { value, failed, retry } = useGoalRead<{ findings: GoalFinding[] }>(
     bot,
     open ? 'bots.findings.list' : null,
     JSON.stringify({ ...about, limit: 'raw' in about ? 200 : 20 })
   )
-  return { findings: value?.findings ?? null, failed }
+  return { findings: value?.findings ?? null, failed, retry }
 }
 
 const proposalsSeen = createBotStoredRecord<number>(

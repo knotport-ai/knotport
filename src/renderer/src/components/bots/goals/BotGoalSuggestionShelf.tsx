@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { DuotoneListChecks } from '@/components/icons/duotone-icons'
 import { useTranslate } from '@/i18n/use-translate'
 import { useStableBotRef } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -109,16 +111,21 @@ export function BotGoalSuggestionShelf({
   }, [ref, empty, hasGoals, offline])
   if (empty) {
     return hasGoals ? null : (
-      <p className="px-2 text-xs leading-[18px] text-muted-foreground" aria-live="polite">
-        {t(
+      <EmptyState
+        size="card"
+        kind="first-use"
+        picture={<DuotoneListChecks size={32} />}
+        title={t('emptyState.goals.noneTitle', 'No goals yet')}
+        description={`${t(
           'bots.goals.empty',
           'Tell {{bot}} in Home Chat, in one line, what to keep an eye on, and it will ask you to confirm a goal.',
           { bot: bot.name }
-        )}
-        {asked
-          ? ` ${t('bots.goals.suggesting', 'It is also looking for something it could take on.')}`
-          : null}
-      </p>
+        )}${
+          asked
+            ? ` ${t('bots.goals.suggesting', 'It is also looking for something it could take on.')}`
+            : ''
+        }`}
+      />
     )
   }
   const shown = [

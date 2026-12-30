@@ -1,12 +1,14 @@
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AutomationBotResultsTo } from '../../../../../shared/automations/automation-definition'
 import type { WebhookCallRow } from '../../../../../shared/rpc-contract/webhooks-params'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { BotConnectorCaption } from '../bot-connector-people'
-import { useWebhookCalls } from './use-webhook-data'
+import { notifyWebhooksChanged, useWebhookCalls } from './use-webhook-data'
 import { webhookCallLine } from './webhook-call-copy'
 import { webhookErrorMessage } from './webhook-copy'
 import { visibleWithOverflow } from '../../../../../shared/list-overflow'
@@ -55,14 +57,39 @@ export function WebhookRecentCalls({
           ) : null
         }
       />
-      {read.status === 'failed' ? (
-        <p className="text-xs text-muted-foreground">
-          {webhookErrorMessage(read.error, botName, target)}
-        </p>
+      {read.status === 'loading' ? (
+        <div
+          className="flex flex-col gap-1.5 py-1"
+          role="status"
+          aria-busy="true"
+          aria-label={t('emptyState.webhooks.loadingCalls', 'Loading recent calls')}
+        >
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      ) : read.status === 'failed' ? (
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={t('emptyState.webhooks.callsLoadFailed', 'Couldn’t load recent calls')}
+          description={webhookErrorMessage(read.error, botName, target)}
+          primaryAction={
+            read.error === 'failed' || read.error === 'host_offline'
+              ? {
+                  label: t('emptyState.retry', 'Try again'),
+                  retry: true,
+                  onClick: () => notifyWebhooksChanged()
+                }
+              : undefined
+          }
+        />
       ) : read.status === 'ready' && calls.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t('bots.webhooks.noCalls', 'No calls yet.')}
-        </p>
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.webhooks.noCalls', 'No calls yet')}
+        />
       ) : (
         // One shared time column, as wide as the longest time ("Yesterday 2:56 PM"); in a narrow
         // pane the time column gives way and wraps, so labels keep whole words.

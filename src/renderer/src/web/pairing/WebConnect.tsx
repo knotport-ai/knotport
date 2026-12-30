@@ -2,6 +2,7 @@ import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runt
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Cable, Loader2, Server, ShieldAlert, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -15,6 +16,7 @@ import { parseWebPairingInput } from './web-pairing'
 import { WebRuntimeClient } from '../runtime/client/web-runtime-client'
 import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure, type DescribedLoadFailure } from '@/lib/errors/describe-load-failure'
 import { readWebDeviceKeySupport } from '../runtime/security/web-device-key-support'
 import { webSessionPairingGuidance } from './web-pairing-security-guidance'
 
@@ -37,6 +39,7 @@ export default function WebConnect({
   )
   const [pairingCode, setPairingCode] = useState(initialPairingInput ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [connectFailure, setConnectFailure] = useState<DescribedLoadFailure | null>(null)
   const [connecting, setConnecting] = useState(false)
   const parsedOffer = useMemo(() => parseWebPairingInput(pairingCode), [pairingCode])
   const autoConnectAttempted = useRef(false)
@@ -45,8 +48,11 @@ export default function WebConnect({
 
   const connect = async (): Promise<void> => {
     setError(null)
+    setConnectFailure(null)
     if (!parsedOffer) {
-      setError('Enter a valid Knotport pairing URL or pairing code.')
+      setError(
+        t('web.connect.invalidPairingInput', 'Enter a valid Knotport pairing URL or pairing code.')
+      )
       return
     }
     if (parsedOffer.scope === 'mobile') {
@@ -60,7 +66,10 @@ export default function WebConnect({
     }
     if (isMixedContentWebSocket(parsedOffer.endpoint)) {
       setError(
-        'This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint.'
+        t(
+          'web.connect.mixedContentWebSocket',
+          'This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint.'
+        )
       )
       return
     }
@@ -94,7 +103,13 @@ export default function WebConnect({
       })
       onConnected()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      console.error('[web-connect] pairing failed', err)
+      setConnectFailure(
+        describeLoadFailure(err, t('emptyState.web.serverNoun', 'this Knotport server'), t, {
+          title: t('emptyState.web.connectFailed', 'Couldn’t connect to this Knotport server'),
+          preserveTitle: true
+        })
+      )
     } finally {
       client.close()
       setConnecting(false)
@@ -121,6 +136,7 @@ export default function WebConnect({
     clearStoredWebRuntimeEnvironment()
     setPairingCode('')
     setError(null)
+    setConnectFailure(null)
   }
 
   return (
@@ -202,6 +218,16 @@ export default function WebConnect({
           <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </div>
+        )}
+
+        {connectFailure && (
+          <EmptyState
+            size="card"
+            kind={connectFailure.kind}
+            title={connectFailure.title}
+            description={connectFailure.description}
+            details={connectFailure.details}
+          />
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
