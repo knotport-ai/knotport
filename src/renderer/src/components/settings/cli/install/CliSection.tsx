@@ -199,19 +199,20 @@ export function CliSection({
     <div data-settings-section="cli">
       <SettingsGroup title={t('settings.general.cli.title', 'Command line')}>
         <div data-settings-row="" className="space-y-3 py-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <Label>{shellCommandLabel}</Label>
+          {/* The text beside its controls. A failed first check runs under the controls too, which keep
+              their places unseen, so its words have the row's whole width. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5">
+            <Label className="col-start-1 row-start-1">{shellCommandLabel}</Label>
+            <div className="col-start-1 row-start-2">
               <p
                 className={`text-xs ${pathStatusUnknown ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
               >
                 {statusFailed ? (
-                  // The first check failed: it says so where the line's bars stood.
-                  <EmptyStateFailedLine
-                    title={t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')}
-                    busy={checking}
-                    onRetry={() => void refreshStatus()}
-                  />
+                  // The first check failed. An unseen copy of the sentence the bars stood for keeps the
+                  // lines the row had at every width; the failed line is drawn over it.
+                  <span aria-hidden className="invisible">
+                    {usualDescription}
+                  </span>
                 ) : loading ? (
                   <>
                     <SkeletonText>{usualDescription}</SkeletonText>
@@ -230,7 +231,22 @@ export function CliSection({
                 )}
               </p>
             </div>
-            <div className={cn('flex items-center gap-2', statusFailed && 'invisible')}>
+            {statusFailed ? (
+              // Where its words don't fit even so, the title is cut short and Try again stays inside the page.
+              <span className="col-span-2 col-start-1 row-start-2 min-w-0 self-start text-xs text-muted-foreground">
+                <EmptyStateFailedLine
+                  title={t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')}
+                  busy={checking}
+                  onRetry={() => void refreshStatus()}
+                />
+              </span>
+            ) : null}
+            <div
+              className={cn(
+                'col-start-2 row-span-2 row-start-1 flex items-center gap-2',
+                statusFailed && 'invisible'
+              )}
+            >
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
