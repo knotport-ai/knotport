@@ -37,9 +37,10 @@ export function PlainRow(props: {
       </span>
       {props.description === undefined ? (
         <div className="grid min-w-0 flex-1">
-          {/* Two empty lines keep the row as tall as its neighbours. */}
-          <span aria-hidden className="col-start-1 row-start-1 flex flex-col">
-            <span className="text-sm">{'\u00a0'}</span>
+          {/* An unseen copy of the name over a count line keeps the row as tall as while it was read,
+              also where the name takes two lines. */}
+          <span aria-hidden className="invisible col-start-1 row-start-1 flex flex-col">
+            <span className="text-sm font-medium">{props.name}</span>
             <span className="text-xs">{'\u00a0'}</span>
           </span>
           <p className="col-start-1 row-start-1 self-center text-sm font-medium">{props.name}</p>
