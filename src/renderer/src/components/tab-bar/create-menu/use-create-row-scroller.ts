@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
-import { bindTabStripContentResizeObservers } from '../strip/tab-strip-content-resize-observers'
+import { bindScrollContentResizeObservers } from '@/lib/scroll-content-resize-observers'
+import { updateScrollFade } from '@/components/ui/scroll-fade'
 import {
   EMPTY_TAB_STRIP_OVERFLOW_STATE,
   computeTabStripOverflowState,
@@ -22,6 +23,7 @@ export function useCreateRowScroller() {
     const sync = (): void => {
       const next = computeTabStripOverflowState(scroller)
       setOverflow((current) => (sameTabStripOverflowState(current, next) ? current : next))
+      updateScrollFade(scroller)
     }
     const onWheel = (event: WheelEvent): void => {
       // Only while overflowing, so a short row never swallows the menu's own scrolling.
@@ -30,7 +32,7 @@ export function useCreateRowScroller() {
       }
     }
     sync()
-    const unbindResize = bindTabStripContentResizeObservers(scroller, sync)
+    const unbindResize = bindScrollContentResizeObservers(scroller, sync)
     scroller.addEventListener('scroll', sync, { passive: true })
     scroller.addEventListener('wheel', onWheel, { passive: false })
     return () => {

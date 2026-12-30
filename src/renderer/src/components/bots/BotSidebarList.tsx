@@ -2,6 +2,7 @@ import React, { useMemo } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
@@ -128,11 +129,11 @@ export function BotSidebarList({
         onClick={onFoldBot}
       >
         <GitBranch className="size-2.5 shrink-0" />
-        <span className="truncate">
+        <SidebarRowName>
           {t('bots.workspaces.heading', 'Workspaces · {{total}}', {
             total: workspaces.length
           })}
-        </span>
+        </SidebarRowName>
         <ChevronDown className="size-2.5 shrink-0" />
       </button>
       <AttachedWorktreeCards

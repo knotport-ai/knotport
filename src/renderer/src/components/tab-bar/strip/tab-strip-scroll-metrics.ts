@@ -65,21 +65,6 @@ export function computeTabStripThumbLayout(
   }
 }
 
-export function getTabStripScrollMaskClassName(metrics: TabStripOverflowState): string {
-  if (!metrics.hasOverflow) {
-    return ''
-  }
-
-  const classes: string[] = []
-  if (metrics.canScrollStart) {
-    classes.push('terminal-tab-strip--fade-start')
-  }
-  if (metrics.canScrollEnd) {
-    classes.push('terminal-tab-strip--fade-end')
-  }
-  return classes.join(' ')
-}
-
 export function sameTabStripOverflowState(
   left: TabStripOverflowState,
   right: TabStripOverflowState

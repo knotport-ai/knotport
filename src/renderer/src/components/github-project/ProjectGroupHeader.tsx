@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react'
+import React, { useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { isSidebarLabelTruncated } from '@/components/ui/truncated-sidebar-label'
+import { FadeText } from '@/components/ui/fade-text'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import {
   EMPTY_PROJECT_GROUP_KEY,
   isIterationCurrent,
@@ -39,7 +39,6 @@ export default function ProjectGroupHeader({
     : null
   const inTable = bandWidth == null
   const labelRef = useRef<HTMLSpanElement>(null)
-  const [labelTooltipOpen, setLabelTooltipOpen] = useState(false)
   const label =
     group.key === EMPTY_PROJECT_GROUP_KEY
       ? t('projectBoard.noField', 'No {{field}}', { field: groupFieldName })
@@ -59,9 +58,9 @@ export default function ProjectGroupHeader({
       <span
         className={cn('items-center gap-2', inTable ? TABLE_BAND_ROW_CLASS : 'flex sticky left-3')}
       >
-        <span ref={labelRef} className={cn('min-w-0 font-medium', inTable && 'truncate')}>
+        <FadeText ref={labelRef} className="font-medium">
           {label}
-        </span>
+        </FadeText>
         <span className="shrink-0 rounded-full border border-border/50 bg-background px-1.5 text-[10px] text-muted-foreground">
           {group.rows.length}
         </span>
@@ -82,23 +81,10 @@ export default function ProjectGroupHeader({
   if (!inTable) {
     return band
   }
-  // Show the full label on hover or keyboard focus, only when the table truncated it.
   return (
-    <Tooltip
-      open={labelTooltipOpen}
-      onOpenChange={(open) =>
-        setLabelTooltipOpen(open && !!labelRef.current && isSidebarLabelTruncated(labelRef.current))
-      }
-    >
-      <TooltipTrigger asChild>{band}</TooltipTrigger>
-      <TooltipContent
-        side="bottom"
-        align="start"
-        className="max-w-80 whitespace-normal break-all text-left"
-      >
-        {label}
-      </TooltipContent>
-    </Tooltip>
+    <OverflowTooltip label={labelRef} content={label} side="bottom" align="start">
+      {band}
+    </OverflowTooltip>
   )
 }
 

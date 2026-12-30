@@ -1,6 +1,8 @@
-import { Fragment, memo, useContext, useState } from 'react'
+import { Fragment, memo, useContext, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { FadeText } from '@/components/ui/fade-text'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { cn } from '@/lib/class-names'
 import { openAgentMessageSender } from '@/lib/agent-session/open/open-agent-message-sender'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -141,11 +143,7 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
       spokenNames={spokenNames}
       wideNames={!folded.singleSender}
       names={(spoken) => (
-        <span
-          aria-hidden={!spoken || undefined}
-          className="min-w-0 truncate"
-          data-testid="folded-mail-names"
-        >
+        <FadeText aria-hidden={!spoken || undefined} data-testid="folded-mail-names">
           {folded.shownSenders.map((shown, index) => (
             <Fragment key={shown.party.address}>
               {index > 0 ? ', ' : null}
@@ -162,7 +160,7 @@ const FoldedMailCardContent = memo(function FoldedMailCardContent({
               {` +${folded.overflowSenderCount}`}
             </span>
           ) : null}
-        </span>
+        </FadeText>
       )}
       preview={singleSenderPreview}
       countLabel={countLabel}
@@ -242,6 +240,7 @@ function FoldedMailMessageRow({
   const t = useTranslate()
   const { findActive } = useContext(NativeChatToolRunWindowContext)
   const [open, setOpen] = useState(false)
+  const subjectRef = useRef<HTMLSpanElement>(null)
   const resolvedName = useAgentMessageSenderName(item.sender, worktreeId, target)
   const label = foldedMailSenderLabel(item.sender, resolvedName, fallback)
   const opens = useAgentMessageSenderOpens(item.sender, worktreeId, target)
@@ -256,16 +255,19 @@ function FoldedMailMessageRow({
         )}
       >
         {hasBody ? (
-          <button
-            type="button"
-            aria-expanded={bodyShown}
-            className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => setOpen((current) => !current)}
-          >
-            <span className="sr-only">
-              {[label, item.typeLabel, item.subject].filter(Boolean).join(', ')}
-            </span>
-          </button>
+          // The subject takes no pointer under this button, so the button shows it whole.
+          <OverflowTooltip label={subjectRef} content={item.subject} align="start">
+            <button
+              type="button"
+              aria-expanded={bodyShown}
+              className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => setOpen((current) => !current)}
+            >
+              <span className="sr-only">
+                {[label, item.typeLabel, item.subject].filter(Boolean).join(', ')}
+              </span>
+            </button>
+          </OverflowTooltip>
         ) : null}
         <span
           className={cn(
@@ -323,15 +325,17 @@ function FoldedMailMessageRow({
           </span>
         ) : null}
         {item.subject ? (
-          <span
-            title={item.subject}
+          <FadeText
+            ref={subjectRef}
+            withTooltip={!hasBody}
+            tooltipAlign="start"
             className={cn(
-              'relative min-w-0 flex-1 truncate text-chat-foreground-faint',
+              'relative flex-1 text-chat-foreground-faint',
               hasBody && 'pointer-events-none'
             )}
           >
             {item.subject}
-          </span>
+          </FadeText>
         ) : null}
         {hasBody ? (
           <ChevronRight

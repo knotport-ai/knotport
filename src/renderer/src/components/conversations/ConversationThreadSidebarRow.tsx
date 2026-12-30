@@ -81,9 +81,8 @@ export function ThreadSidebarChildRow({
         <WorktreeTitleInlineRename
           displayName={displayTitle}
           showUnreadEmphasis={active}
-          className={cn('text-xs leading-5', active && 'text-sidebar-foreground')}
+          className={cn('flex-1 text-xs leading-5', active && 'text-sidebar-foreground')}
           editingClassName="flex-1"
-          titleWrapper={(titleEl) => <span className="min-w-0 flex-1 truncate">{titleEl}</span>}
           titleTabIndex={null}
           onEditingChange={setRenaming}
           onRename={(nextName) => {
@@ -95,7 +94,7 @@ export function ThreadSidebarChildRow({
       ) : (
         <SidebarRowName
           className={cn(
-            'min-w-0 flex-1 truncate',
+            'flex-1',
             active ? 'font-semibold text-sidebar-foreground' : 'text-muted-foreground'
           )}
         >

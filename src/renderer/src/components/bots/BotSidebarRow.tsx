@@ -264,7 +264,7 @@ export function BotSidebarRow({
                       onRename={onRename}
                       disabled={actionsDisabled}
                       // The hover card already shows the full name.
-                      titleWrapper={(title) => title}
+                      titleTooltip={false}
                       beginEditing={renameRequested || beginRename}
                       onBeginEditingConsumed={() => {
                         setRenameRequested(false)

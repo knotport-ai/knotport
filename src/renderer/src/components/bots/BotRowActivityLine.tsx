@@ -13,6 +13,7 @@ import {
 } from '@/lib/bot-catalog'
 import { usePublishedBotNeedsYou } from './bot-needs-you-published'
 import { useStructuredAgentSessionsStarting } from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { cn } from '@/lib/class-names'
@@ -219,9 +220,13 @@ export function BotRowLineView({
   return (
     <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
       {leading}
-      <span title={title} className={cn('min-w-0 flex-1 truncate', unread && 'text-foreground')}>
+      <SidebarRowName
+        withTooltip={false}
+        title={title}
+        className={cn('flex-1', unread && 'text-foreground')}
+      >
         <BotRowLineText line={line} limit={limit} fallback={fallback} now={now} down={down} />
-      </span>
+      </SidebarRowName>
       {trailing}
     </div>
   )

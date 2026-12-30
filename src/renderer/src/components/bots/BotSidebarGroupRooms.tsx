@@ -2,6 +2,7 @@
 import { Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { openBotGroup } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
@@ -67,9 +68,9 @@ function GroupRoomRow({
         className="flex h-6 min-w-0 items-center gap-1.5 rounded-md pr-2 pl-1 text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <Users className="size-3 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left text-foreground">
+        <SidebarRowName className="flex-1 text-left text-foreground">
           {t('bots.activity.inGroup', 'In {{name}}', { name: group.name })}
-        </span>
+        </SidebarRowName>
         {group.lastActiveAt > 0 ? (
           <span className="shrink-0 text-2xs tabular-nums">
             {formatUiShortTimeAgo(group.lastActiveAt, intlLocale)}

@@ -192,8 +192,10 @@ export function PersonSidebarRow({
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <SidebarRowName
+            // The row's own hover text opens with the name.
+            withTooltip={false}
             className={cn(
-              'min-w-0 truncate text-[13px] leading-5',
+              'text-[13px] leading-5',
               hasUnread
                 ? 'font-bold text-foreground'
                 : titleActive

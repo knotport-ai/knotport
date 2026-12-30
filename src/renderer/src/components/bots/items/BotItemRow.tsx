@@ -12,6 +12,7 @@ import {
 import { useMenuPointerExitClose } from '@/components/ui/menu-pointer-exit-close'
 import { RowAgeColumn } from '@/components/ui/row-age-column'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { FadeText } from '@/components/ui/fade-text'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
@@ -192,7 +193,6 @@ function BotItemRowView({
             type="button"
             data-bot-item-open=""
             tabIndex={tabbable ? undefined : -1}
-            title={question || progress || wait ? undefined : item.title}
             aria-describedby={question || wait ? questionId : undefined}
             className="block w-full min-w-0 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             onClick={() => onAction(item, { kind: 'open' })}
@@ -209,9 +209,13 @@ function BotItemRowView({
                 )}
               >
                 <span className={compact ? 'contents' : 'flex min-w-0 items-center gap-2'}>
-                  <span
+                  <FadeText
+                    // Every other row opens a card or a tip of its own.
+                    withTooltip={!question && !progress && !wait}
+                    tooltipContent={item.title}
+                    tooltipAlign="start"
                     className={cn(
-                      'min-w-0 flex-1 truncate text-[13px] leading-5',
+                      'flex-1 text-[13px] leading-5',
                       compact && 'font-medium',
                       closed ? 'text-muted-foreground' : 'text-foreground'
                     )}
@@ -222,7 +226,7 @@ function BotItemRowView({
                       </span>
                     ) : null}
                     {item.title}
-                  </span>
+                  </FadeText>
                   {/* Only rows with hover actions give the age up to them.
                       The person leads, so every dot sits on one axis against the age column. */}
                   <span

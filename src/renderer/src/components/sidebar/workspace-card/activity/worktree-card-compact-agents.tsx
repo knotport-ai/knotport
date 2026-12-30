@@ -6,6 +6,7 @@ import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { IconStack } from '@/components/IconStack'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import {
   buildSummaryAgentGroups,
@@ -189,9 +190,9 @@ export function CompactAgentSummaryButton({
       onDragStart={stopPointerPropagation}
     >
       {expanded ? (
-        <span className="min-w-0 flex-1 truncate px-1 font-medium text-muted-foreground">
+        <SidebarRowName className="mx-1 flex-1 font-medium text-muted-foreground">
           {subjectLabel}
-        </span>
+        </SidebarRowName>
       ) : (
         <>
           <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden" aria-hidden>

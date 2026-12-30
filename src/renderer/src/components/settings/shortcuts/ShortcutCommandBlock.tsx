@@ -13,7 +13,7 @@ import { Button } from '../../ui/button'
 import { NoticeSlot } from '../../ui/notice-slot'
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
-import { TruncatedSidebarLabel } from '../../ui/truncated-sidebar-label'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { ShortcutBindingSubRow } from './ShortcutBindingSubRow'
 import { ShortcutRecorderButton } from './ShortcutRecorderButton'
@@ -193,13 +193,11 @@ export function ShortcutCommandBlock({
                 isDisabled ? 'text-muted-foreground' : 'text-foreground'
               )}
             >
-              <TruncatedSidebarLabel
-                variant="shortcutTitle"
-                text={item.title}
-                checkVerticalTruncation
-                tooltipSide="top"
-                tooltipSideOffset={4}
-              />
+              <OverflowTooltip content={item.title}>
+                <span className="block min-w-0 truncate text-[13px] font-medium @max-[416px]/shortcut-row:line-clamp-2 @max-[416px]/shortcut-row:whitespace-normal">
+                  {item.title}
+                </span>
+              </OverflowTooltip>
             </span>
             {modified && !clearOnly ? (
               <StatusBadge variant="tag">

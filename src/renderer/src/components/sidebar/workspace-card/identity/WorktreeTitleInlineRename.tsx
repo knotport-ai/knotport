@@ -1,8 +1,8 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { SidebarRowName } from '../../SidebarRowName'
 
 const WorktreeTitleInlineRenameEditor = lazy(() =>
   import('./WorktreeTitleInlineRenameEditor').then((module) => ({
@@ -23,12 +23,6 @@ export function getWorktreeTitleRenameCommit(
   return { kind: 'save', displayName: trimmed }
 }
 
-export function isWorktreeTitleTruncated(
-  element: Pick<HTMLElement, 'clientWidth' | 'scrollWidth'>
-): boolean {
-  return element.scrollWidth > element.clientWidth
-}
-
 type WorktreeTitleInlineRenameProps = {
   displayName: string
   disabled?: boolean
@@ -38,7 +32,10 @@ type WorktreeTitleInlineRenameProps = {
   className?: string
   editingClassName?: string
   inputClassName?: string
-  titleWrapper?: (title: React.ReactElement) => React.ReactElement
+  /** Shows a title too long for its row on hover; off where something else in the row does. */
+  titleTooltip?: boolean
+  /** The title while it is not being edited. */
+  titleRef?: React.Ref<HTMLSpanElement>
   wrapTitle?: boolean
   onEditingChange?: (editing: boolean) => void
   onRename: (displayName: string) => Promise<void> | void
@@ -58,7 +55,8 @@ export function WorktreeTitleInlineRename({
   className,
   editingClassName,
   inputClassName,
-  titleWrapper,
+  titleTooltip = true,
+  titleRef,
   wrapTitle = false,
   onEditingChange,
   onRename,
@@ -68,48 +66,7 @@ export function WorktreeTitleInlineRename({
 }: WorktreeTitleInlineRenameProps): React.JSX.Element {
   const t = useTranslate()
   const editingRef = useRef(false)
-  const titleResizeObserverRef = useRef<ResizeObserver | null>(null)
-  const removeTitleResizeListenerRef = useRef<(() => void) | null>(null)
   const [editing, setEditing] = useState(false)
-  const [titleTruncated, setTitleTruncated] = useState(false)
-
-  const measureTitleTruncated = useCallback((element: HTMLSpanElement | null) => {
-    const nextTruncated = element ? isWorktreeTitleTruncated(element) : false
-    setTitleTruncated((current) => (current === nextTruncated ? current : nextTruncated))
-  }, [])
-
-  const handleRootRef = useCallback(
-    (node: HTMLSpanElement | null): void => {
-      titleResizeObserverRef.current?.disconnect()
-      titleResizeObserverRef.current = null
-      removeTitleResizeListenerRef.current?.()
-      removeTitleResizeListenerRef.current = null
-
-      // Wrapped titles cannot truncate; skip measurements and observers that would only churn unused state.
-      if (!node || editingRef.current || wrapTitle) {
-        measureTitleTruncated(null)
-        return
-      }
-
-      measureTitleTruncated(node)
-      const updateTitleTruncated = () => measureTitleTruncated(node)
-      if (typeof ResizeObserver === 'undefined') {
-        window.addEventListener('resize', updateTitleTruncated)
-        removeTitleResizeListenerRef.current = () =>
-          window.removeEventListener('resize', updateTitleTruncated)
-        return
-      }
-
-      // Width changes can clip unchanged text; track rendered geometry for the tooltip.
-      const observer = new ResizeObserver(updateTitleTruncated)
-      observer.observe(node)
-      titleResizeObserverRef.current = observer
-    },
-    [measureTitleTruncated, wrapTitle]
-  )
-
-  // Re-key only the display title for measurement; sharing the key would remount/reselect an active editor on unread changes.
-  const titleElementKey = `${displayName}:${showUnreadEmphasis ? 'unread' : 'read'}`
 
   const setEditingMode = useCallback(
     (nextEditing: boolean) => {
@@ -117,14 +74,11 @@ export function WorktreeTitleInlineRename({
         return
       }
       editingRef.current = nextEditing
-      if (nextEditing) {
-        measureTitleTruncated(null)
-      }
       setEditing(nextEditing)
       // Notify synchronously so parents disable drag before the next editing commit.
       onEditingChange?.(nextEditing)
     },
-    [measureTitleTruncated, onEditingChange]
+    [onEditingChange]
   )
 
   const openRenameEditor = useCallback(() => {
@@ -198,21 +152,14 @@ export function WorktreeTitleInlineRename({
       ? 'font-normal text-foreground/80'
       : 'font-normal text-foreground'
 
+  const titleClassName = cn('leading-tight', titleEmphasisClassName, className)
+  const titleProps = {
+    'data-worktree-title-inline-rename': '',
+    onDoubleClick: startRename,
+    tabIndex: disabled || titleTabIndex === null ? undefined : (titleTabIndex ?? 0)
+  }
   const title = (
-    <span
-      key={`title:${titleElementKey}`}
-      ref={handleRootRef}
-      className={cn(
-        'block min-w-0 leading-tight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring',
-        wrapTitle ? 'break-words whitespace-normal' : 'sidebar-name-fade truncate',
-        titleEmphasisClassName,
-        className
-      )}
-      data-worktree-title-inline-rename=""
-      data-overflow={titleTruncated ? '' : undefined}
-      onDoubleClick={startRename}
-      tabIndex={disabled || titleTabIndex === null ? undefined : (titleTabIndex ?? 0)}
-    >
+    <>
       {/* Why: visible text alone misses the unread state for assistive tech. */}
       {showUnreadEmphasis && (
         <span className="sr-only">
@@ -220,23 +167,29 @@ export function WorktreeTitleInlineRename({
         </span>
       )}
       {displayName}
-    </span>
+    </>
   )
 
-  if (titleWrapper) {
-    return titleWrapper(title)
-  }
-
-  if (wrapTitle || !titleTruncated) {
-    return title
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{title}</TooltipTrigger>
-      <TooltipContent side="right" sideOffset={8}>
-        {displayName}
-      </TooltipContent>
-    </Tooltip>
+  return wrapTitle ? (
+    <span
+      {...titleProps}
+      ref={titleRef}
+      className={cn(
+        'block min-w-0 break-words whitespace-normal focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring focus-visible:outline-none',
+        titleClassName
+      )}
+    >
+      {title}
+    </span>
+  ) : (
+    <SidebarRowName
+      {...titleProps}
+      ref={titleRef}
+      className={titleClassName}
+      withTooltip={titleTooltip}
+      tooltipContent={displayName}
+    >
+      {title}
+    </SidebarRowName>
   )
 }

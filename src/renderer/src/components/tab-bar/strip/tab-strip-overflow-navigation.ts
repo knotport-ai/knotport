@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { bindTabStripContentResizeObservers } from './tab-strip-content-resize-observers'
+import { bindScrollContentResizeObservers } from '@/lib/scroll-content-resize-observers'
+import { updateScrollFade } from '@/components/ui/scroll-fade'
 import {
   EMPTY_TAB_STRIP_OVERFLOW_STATE,
   computeTabStripOverflowState,
@@ -18,6 +19,7 @@ import {
   findOffscreenOpenedTabStripSlot,
   readTabStripSlotIds,
   revealTabStripSlot,
+  selectedTabSpan,
   updateTabStripDockAttributes
 } from './tab-strip-slot-geometry'
 import { useTabDragActive } from '../../tab-group/drag/tab-drag-context'
@@ -85,6 +87,7 @@ export function useTabStripOverflowNavigation({
       sameTabStripOverflowState(previous, next) ? previous : next
     )
     updateTabStripDockAttributes(el)
+    updateScrollFade(el, { keepClear: selectedTabSpan(el) })
   }, [])
   const scrollTabStrip = useCallback(
     (direction: 'start' | 'end', behavior: ScrollBehavior = 'smooth'): void => {
@@ -143,7 +146,7 @@ export function useTabStripOverflowNavigation({
       notifyTabStripListeners(stripResizeListenersRef)
     }
 
-    const disconnectResizeObservers = bindTabStripContentResizeObservers(el, handleStripResize)
+    const disconnectResizeObservers = bindScrollContentResizeObservers(el, handleStripResize)
 
     return () => {
       el.removeEventListener('scroll', onScroll)

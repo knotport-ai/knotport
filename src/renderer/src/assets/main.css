@@ -2453,27 +2453,28 @@ body[data-modal-overlay-open]
   height: 0;
 }
 
-/* Why: mask fades avoid painting colored overlays over the glass. Not where a selected tab docks: it would fade too. */
-.terminal-tab-strip:is(.terminal-tab-strip--fade-start, .terminal-tab-strip--fade-end):not(
-    :has(> [data-active-tab-dock])
-  ) {
-  --tab-strip-mask: linear-gradient(
+/* A sideways scroller fades at each edge with more past it (components/ui/scroll-fade.ts sets how much). A mask rather
+   than a painted overlay, which would show over glass. Not inherited: scrolling must not restyle what is inside. */
+@property --scroll-fade-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-fade-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-scroll-fade] {
+  mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--tab-strip-fade-start, 0px),
-    #000 calc(100% - var(--tab-strip-fade-end, 0px)),
+    #000 var(--scroll-fade-left),
+    #000 calc(100% - var(--scroll-fade-right)),
     transparent
   );
-  -webkit-mask-image: var(--tab-strip-mask);
-  mask-image: var(--tab-strip-mask);
-}
-
-.terminal-tab-strip--fade-start {
-  --tab-strip-fade-start: 1.5rem;
-}
-
-.terminal-tab-strip--fade-end {
-  --tab-strip-fade-end: 1.5rem;
 }
 
 /* The selected tab docks at the strip's edge instead of scrolling away, stopping at the padding that holds its

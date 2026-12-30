@@ -1,13 +1,14 @@
-export function bindTabStripContentResizeObservers(
-  strip: HTMLElement,
+/** Told when a scroller or anything directly inside it changes size, children added later included. */
+export function bindScrollContentResizeObservers(
+  scroller: HTMLElement,
   onResize: () => void
 ): () => void {
   const resizeObserver = new ResizeObserver(onResize)
 
   const observeTargets = (): void => {
     resizeObserver.disconnect()
-    resizeObserver.observe(strip)
-    for (const child of strip.children) {
+    resizeObserver.observe(scroller)
+    for (const child of scroller.children) {
       if (child instanceof HTMLElement) {
         resizeObserver.observe(child)
       }
@@ -20,7 +21,7 @@ export function bindTabStripContentResizeObservers(
     observeTargets()
     onResize()
   })
-  mutationObserver.observe(strip, { childList: true })
+  mutationObserver.observe(scroller, { childList: true })
 
   return () => {
     resizeObserver.disconnect()

@@ -68,7 +68,6 @@ export function SkillsFilterToolbar({
   return (
     <>
       <RailPageToolbar
-        fadeOverflow
         start={
           <RailPageViews<SkillView>
             label={t('auto.components.skills.SkillsPage.viewSwitch', 'Show')}

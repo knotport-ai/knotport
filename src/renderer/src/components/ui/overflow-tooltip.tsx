@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { LazyTooltip } from './lazy-tooltip'
-import { isTextCutOff } from './text-overflow'
+import { hasPieceCutOff, isTextCutOff } from './text-overflow'
 import { TooltipContent } from './tooltip'
 
 /**
@@ -14,6 +14,7 @@ export function OverflowTooltip({
   align,
   sideOffset = 4,
   onEscapeKeyDown,
+  label,
   children
 }: {
   content: React.ReactNode
@@ -22,12 +23,23 @@ export function OverflowTooltip({
   sideOffset?: number
   /** While it shows, it is the topmost layer and takes the Escape from the overlay it sits in. */
   onEscapeKeyDown?: React.ComponentProps<typeof TooltipContent>['onEscapeKeyDown']
-  /** The element that cuts the text off. */
+  /**
+   * The element that cuts the text off, where the pointer and the keyboard only reach a control around
+   * or over it. It may be a line of several pieces, and one of them cut short is enough.
+   */
+  label?: React.RefObject<HTMLElement | null>
+  /** What opens it: the element that cuts the text off, or the control for `label`. */
   children: React.ReactElement
 }): React.JSX.Element {
   return (
     <LazyTooltip
-      when={isTextCutOff}
+      when={(trigger) => {
+        if (!label) {
+          return isTextCutOff(trigger)
+        }
+        const line = label.current
+        return line !== null && (isTextCutOff(line) || hasPieceCutOff(line))
+      }}
       content={
         <TooltipContent
           variant="list-label"

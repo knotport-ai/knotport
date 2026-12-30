@@ -8,6 +8,7 @@ import { CompactAgentExpansion } from './worktree-card-compact-agents'
 import { SUMMARY_STATE_ORDER } from './worktree-card-agent-summary'
 import { agentRowDisplayDotState as getAgentDotState } from '../../../../../../shared/agent-row-dot-state'
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 
 // A lone idle child costs the same row as its group, so only fold two or more.
 const MIN_IDLE_CHILDREN_TO_GROUP = 2
@@ -134,7 +135,7 @@ export function IdleChildAgentGroupRow({
       <span className="inline-flex shrink-0 opacity-60">
         <AgentStateDot state="idle" size="sm" title={null} />
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <SidebarRowName className="flex-1">{label}</SidebarRowName>
       <ChevronDown
         className={cn(
           'size-3 shrink-0 text-muted-foreground/60 transition-transform duration-150',

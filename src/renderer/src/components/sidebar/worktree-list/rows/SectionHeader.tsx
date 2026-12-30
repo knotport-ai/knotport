@@ -2,7 +2,7 @@ import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
-import { TruncatedSidebarLabel } from '@/components/ui/truncated-sidebar-label'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
@@ -341,7 +341,10 @@ export function renderWorktreeSectionHeaderRow(
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5 text-[13px] leading-4">
-                <TruncatedSidebarLabel text={label} className={headerTitleTone} />
+                {/* A header that names its host does so in a tooltip that opens with this label. */}
+                <SidebarRowName withTooltip={!hostContext} className={headerTitleTone}>
+                  {label}
+                </SidebarRowName>
                 {isPinnedHeader ? collapseAffordance : null}
                 {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                 <RepoForkIndicator upstream={row.repo?.upstream} />

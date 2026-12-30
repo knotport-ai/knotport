@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OverflowTooltip } from './overflow-tooltip'
 import {
@@ -147,5 +148,85 @@ describe('OverflowTooltip', () => {
     act(() => label(LONGER)().focus())
     expect(document.activeElement).toBe(label(LONGER)())
     expect(openTooltips()).toEqual([{ text: LONGER, state: 'instant-open' }])
+  })
+
+  describe('for a label inside or under a control', () => {
+    function Row({ text }: { text: string }): React.JSX.Element {
+      const label = useRef<HTMLSpanElement>(null)
+      return (
+        <div>
+          <OverflowTooltip label={label} content={text}>
+            <button type="button" aria-label={`Open ${text}`} />
+          </OverflowTooltip>
+          <span ref={label}>{text}</span>
+        </div>
+      )
+    }
+    const control = (text: string) => (): HTMLElement =>
+      screen.getByRole('button', { name: `Open ${text}` })
+
+    it('opens over the control while the label is cut off, by pointer and by keyboard', () => {
+      render(
+        <TooltipProvider>
+          <Row text={LONG} />
+          <Row text={LONGER} />
+        </TooltipProvider>
+      )
+      restPointerOn(control(LONG))
+      wait(400)
+      expect(openTooltips()).toEqual([{ text: LONG, state: 'delayed-open' }])
+      takePointerOff(control(LONG)())
+      fireEvent.keyDown(document.body, { key: 'Tab' })
+      act(() => control(LONGER)().focus())
+      expect(document.activeElement).toBe(control(LONGER)())
+      expect(openTooltips()).toEqual([{ text: LONGER, state: 'instant-open' }])
+    })
+
+    it('stays shut for a label that fits, and leaves the next one its wait', () => {
+      render(
+        <TooltipProvider>
+          <Row text={SHORT} />
+          <Row text={LONG} />
+        </TooltipProvider>
+      )
+      restPointerOn(control(SHORT))
+      wait(1000)
+      expect(openTooltips()).toEqual([])
+      takePointerOff(control(SHORT)())
+      restPointerOn(control(LONG))
+      wait(399)
+      expect(openTooltips()).toEqual([])
+      wait(1)
+      expect(openTooltips()).toEqual([{ text: LONG, state: 'delayed-open' }])
+    })
+
+    it.each([
+      ['opens for one piece of the line cut short', undefined, 1],
+      ['skips words only a screen reader gets', 'absolute' as const, 0]
+    ])('%s', (_name, position, count) => {
+      function Line(): React.JSX.Element {
+        const line = useRef<HTMLSpanElement>(null)
+        return (
+          <div>
+            <OverflowTooltip label={line} content={SHORT}>
+              <button type="button" aria-label={`Open ${SHORT}`} />
+            </OverflowTooltip>
+            <span ref={line}>
+              Pick <b style={{ position }}>the</b> channel
+            </span>
+          </div>
+        )
+      }
+      render(<Line />, { wrapper: TooltipProvider })
+      const piece = screen.getByText('the')
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return this === piece ? 400 : 200
+      })
+      restPointerOn(control(SHORT))
+      wait(400)
+      expect(openTooltips()).toHaveLength(count)
+    })
   })
 })

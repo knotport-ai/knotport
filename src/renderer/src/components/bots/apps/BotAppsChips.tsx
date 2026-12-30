@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { updateScrollFade } from '@/components/ui/scroll-fade'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotAppCategory } from './bot-app-catalog'
 
@@ -59,10 +60,8 @@ function fitCategoryChips(row: HTMLElement, mirror: HTMLElement): number {
   return 0
 }
 
-function updateScrollFade(row: HTMLElement): void {
-  row.toggleAttribute('data-fade-start', row.scrollLeft > 1)
-  row.toggleAttribute('data-fade-end', row.scrollLeft + row.clientWidth + 1 < row.scrollWidth)
-}
+// Narrower than elsewhere: the first chip starts at the row's very edge.
+const updateFade = (row: HTMLElement): void => updateScrollFade(row, { width: 12 })
 
 export function BotAppsChips<C extends string = BotAppCategory>({
   view,
@@ -137,7 +136,7 @@ export function BotAppsChips<C extends string = BotAppCategory>({
         setMenuOpen(false)
       }
       setShown(next)
-      updateScrollFade(row)
+      updateFade(row)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') {
@@ -150,7 +149,7 @@ export function BotAppsChips<C extends string = BotAppCategory>({
   }, [labels, moreLabel, categoryCount])
   useLayoutEffect(() => {
     if (rowRef.current) {
-      updateScrollFade(rowRef.current)
+      updateFade(rowRef.current)
     }
   }, [labels, moreLabel, selected, shown])
 
@@ -257,8 +256,8 @@ export function BotAppsChips<C extends string = BotAppCategory>({
             setFocusedChip(null)
           }
         }}
-        onScroll={(event) => updateScrollFade(event.currentTarget)}
-        className="flex min-w-0 gap-1.5 overflow-x-auto scrollbar-none mask-[linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%_-_var(--fade-end,0px)),transparent)] data-fade-start:[--fade-start:12px] data-fade-end:[--fade-end:12px]"
+        onScroll={(event) => updateFade(event.currentTarget)}
+        className="flex min-w-0 gap-1.5 overflow-x-auto scrollbar-none"
       >
         {chip(all)}
         {visible.map(chip)}

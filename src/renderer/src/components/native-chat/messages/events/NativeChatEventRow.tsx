@@ -4,6 +4,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { FadeText } from '@/components/ui/fade-text'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import type { WorkerActivityBadge } from '../../../../../../shared/orchestration/workers/worker-activity-badge'
 import {
   NativeChatMessageTimestamp,
@@ -157,9 +159,10 @@ export function NativeChatEventDetails({
   )
 }
 
-/** The row's words as pieces of its one line: a bare text run becomes its own piece, which cuts
- *  short with an ellipsis and shows whole on hover (a flex row can't shrink bare text). */
-function rowParts(children: React.ReactNode): React.ReactNode[] {
+/** The row's words as pieces of its one line: a bare text run becomes its own piece, which fades out
+ *  where it is cut short (a flex row can't shrink bare text) and shows whole on hover, unless the row's
+ *  button takes the pointer and shows it instead. */
+function rowParts(children: React.ReactNode, toggles: boolean): React.ReactNode[] {
   const seen = new Map<string, number>()
   return Children.toArray(children).flatMap((child): React.ReactNode[] => {
     if (typeof child !== 'string' && typeof child !== 'number') {
@@ -173,9 +176,9 @@ function rowParts(children: React.ReactNode): React.ReactNode[] {
     const repeat = seen.get(text) ?? 0
     seen.set(text, repeat + 1)
     return [
-      <span key={`text:${text}:${repeat}`} className="min-w-0 truncate" title={text}>
+      <FadeText key={`text:${text}:${repeat}`} withTooltip={!toggles} tooltipAlign="start">
         {text}
-      </span>
+      </FadeText>
     ]
   })
 }
@@ -244,6 +247,7 @@ export function NativeChatEventRow({
         ? t('components.native-chat.eventRow.failed', 'Failed')
         : null
   const detailsId = useId()
+  const wordsRef = useRef<HTMLSpanElement | null>(null)
   const open = openProp ?? disclosure.open
   const hasTime = timestamp !== undefined && timestamp !== null
   // Find searches drawn text: while it has a query, folded details are drawn so it can reach them.
@@ -252,22 +256,23 @@ export function NativeChatEventRow({
     <div className={className}>
       <div className="group/event-row @container/event-row relative flex min-h-6 items-center gap-1.5 font-sans text-xs leading-[1.42] text-chat-foreground-faint">
         {toggles ? (
-          <button
-            type="button"
-            ref={buttonRef}
-            aria-expanded={shown}
-            aria-controls={shown ? detailsId : undefined}
-            aria-label={[label, state, time].filter(Boolean).join(', ') || undefined}
-            // The words take no pointer, so a name cut short shows whole here.
-            title={label}
-            className="absolute -inset-x-1 -inset-y-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => {
-              if (openProp === undefined) {
-                disclosure.setOpen(!open)
-              }
-              onOpenChange?.(!open)
-            }}
-          />
+          // The words take no pointer under this button, so it shows them whole once any is cut short.
+          <OverflowTooltip label={wordsRef} content={label} align="start">
+            <button
+              type="button"
+              ref={buttonRef}
+              aria-expanded={shown}
+              aria-controls={shown ? detailsId : undefined}
+              aria-label={[label, state, time].filter(Boolean).join(', ') || undefined}
+              className="absolute -inset-x-1 -inset-y-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                if (openProp === undefined) {
+                  disclosure.setOpen(!open)
+                }
+                onOpenChange?.(!open)
+              }}
+            />
+          </OverflowTooltip>
         ) : null}
         <span
           className={cn(
@@ -278,18 +283,20 @@ export function NativeChatEventRow({
         >
           <NativeChatEventIcon badge={badge}>{icon}</NativeChatEventIcon>
         </span>
-        {/* Always one line: its parts sit side by side and the ones that can shrink (chips, names)
-            cut short with an ellipsis; clipping only sideways keeps chip focus rings whole. */}
+        {/* Always one line: its parts sit side by side and the ones that can shrink cut short, words with
+            a fade and chips and names with an ellipsis; clipping only sideways keeps chip focus rings
+            whole. */}
         <span
+          ref={wordsRef}
           className={cn(
-            'relative flex min-w-0 items-center gap-x-1 overflow-x-clip whitespace-nowrap [&>*]:min-w-0 [&>*]:overflow-x-clip [&>*]:text-ellipsis',
+            'relative flex min-w-0 items-center gap-x-1 overflow-x-clip whitespace-nowrap [&>*]:min-w-0 [&>*]:overflow-x-clip [&>*:not([data-slot=fade-text])]:text-ellipsis',
             toggles &&
               'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto'
           )}
         >
           {/* A row with no button says its state in its own text. */}
           {state && !toggles ? <span className="sr-only">{state}, </span> : null}
-          {rowParts(children)}
+          {rowParts(children, toggles)}
         </span>
         {toggles && chevronInline ? (
           <ChevronRight

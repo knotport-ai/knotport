@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
+import { FadeText } from '@/components/ui/fade-text'
 
 export type ActivityRowButtonProps = Omit<ComponentPropsWithRef<'button'>, 'title'> & {
   icon: ReactNode
@@ -28,6 +29,11 @@ export function ActivityRowButton({
   className,
   ...button
 }: ActivityRowButtonProps): React.JSX.Element {
+  const titleClassName = cn(
+    'flex-1 text-[13px] font-medium text-foreground',
+    nested && 'text-xs font-normal',
+    nested?.settled && 'text-foreground/70'
+  )
   return (
     <button
       type="button"
@@ -43,16 +49,13 @@ export function ActivityRowButton({
         <span
           className={cn('flex min-w-0 gap-2', titleLines === 2 ? 'items-start' : 'items-baseline')}
         >
-          <span
-            className={cn(
-              'min-w-0 flex-1 text-[13px] font-medium text-foreground',
-              titleLines === 2 ? 'line-clamp-2 break-words leading-[18px]' : 'truncate',
-              nested && 'text-xs font-normal',
-              nested?.settled && 'text-foreground/70'
-            )}
-          >
-            {title}
-          </span>
+          {titleLines === 2 ? (
+            <span className={cn('line-clamp-2 min-w-0 break-words leading-[18px]', titleClassName)}>
+              {title}
+            </span>
+          ) : (
+            <FadeText className={titleClassName}>{title}</FadeText>
+          )}
           {meta !== undefined && meta !== null ? (
             <span
               className={cn(

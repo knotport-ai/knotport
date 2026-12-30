@@ -1,5 +1,6 @@
 import { useContext, useMemo } from 'react'
 import { cn } from '@/lib/class-names'
+import { FadeText } from '@/components/ui/fade-text'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useTranslate } from '@/i18n/use-translate'
 import { NATIVE_CHAT_TOOL_ACTIVITY_COPY } from '../../../../../../shared/native-chat/tools/native-chat-tool-activity'
@@ -68,9 +69,13 @@ export function NativeChatToolRunHeadRow({
         iconName={work.length > 0 ? (header.iconName ?? 'wrench') : 'brain'}
         className="size-4"
       />
-      <span className={cn('truncate', latestText ? 'max-w-[72%] shrink-0' : 'min-w-0')}>
+      <FadeText
+        withTooltip
+        tooltipAlign="start"
+        className={cn(latestText && 'max-w-[72%] shrink-0')}
+      >
         {callCount > 0 ? (sentence ?? uncounted) : uncounted}
-      </span>
+      </FadeText>
       {live ? null : (
         <NativeChatToolRunCallCounts
           failed={header.failedCallCount}
@@ -78,9 +83,9 @@ export function NativeChatToolRunHeadRow({
         />
       )}
       {latestText ? (
-        <span className="ml-0.5 min-w-0 truncate text-chat-process-faint" title={latestText}>
+        <FadeText withTooltip tooltipAlign="start" className="ml-0.5 text-chat-process-faint">
           {latestText}
-        </span>
+        </FadeText>
       ) : null}
       <span className="ml-auto flex shrink-0 items-center">
         <NativeChatStepChevron open={open} restsHidden />

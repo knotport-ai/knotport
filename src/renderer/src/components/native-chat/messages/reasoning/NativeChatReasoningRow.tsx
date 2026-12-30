@@ -1,4 +1,5 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { FadeText } from '@/components/ui/fade-text'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -61,7 +62,11 @@ export function NativeChatReasoningRow({
           )}
         >
           <NativeChatToolRunIcon iconName="brain" className={asStep ? undefined : 'size-4'} />
-          <span className="min-w-0 truncate">
+          <FadeText
+            withTooltip
+            tooltipContent={thinking ? undefined : summary}
+            tooltipAlign="start"
+          >
             {thinking ? (
               t('components.native-chat.status.thinking', 'Thinking')
             ) : (
@@ -72,7 +77,7 @@ export function NativeChatReasoningRow({
                 {summary}
               </>
             )}
-          </span>
+          </FadeText>
           <span className="ml-auto flex shrink-0 items-center">
             <NativeChatStepChevron open={disclosure.open} restsHidden={!asStep} />
           </span>

@@ -30,12 +30,6 @@
   scale: 0.985;
 }
 
-/* Only a name that does not fit fades. The focus ring sits outside the text, where a mask would cut it. */
-.sidebar-name-fade[data-overflow]:not(:focus-visible) {
-  text-overflow: clip;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-sidebar-interactive-row][data-sidebar-pressed],
   [data-worktree-card-surface][data-sidebar-pressed] {

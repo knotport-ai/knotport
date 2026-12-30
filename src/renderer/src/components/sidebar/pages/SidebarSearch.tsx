@@ -4,6 +4,7 @@ import { Search } from '@/components/icons/motion-line-icons'
 import { getBotPurpose } from '@/components/bots/bot-purpose-cache'
 import { refreshBotPurposes, useKnownBotPurposes } from '@/components/bots/use-bot-purposes'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -307,9 +308,9 @@ function SidebarSearchResults({
       <div className="mt-1 border-t border-foreground/8 pt-1">
         <ResultRow id={flat.length} marked={index === flat.length} onMark={mark} onRun={run}>
           <Search size={14} strokeWidth={1.75} className="mx-1 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[12.5px]">
+          <SidebarRowName withTooltip={false} className="flex-1 text-[12.5px]">
             {t('sidebar.search.everything', 'Search repositories, tabs and more')}
-          </span>
+          </SidebarRowName>
         </ResultRow>
       </div>
       <div aria-hidden className="sidebar-search-keys">
@@ -375,7 +376,7 @@ function Marked({
   className: string
 }): React.JSX.Element {
   return (
-    <span className={cn('truncate', className)}>
+    <SidebarRowName withTooltip={false} className={className}>
       {splitBotSearchText(text, ranges).map((part, index) =>
         part.marked ? (
           <b key={index} className="font-semibold text-foreground">
@@ -385,6 +386,6 @@ function Marked({
           <React.Fragment key={index}>{part.text}</React.Fragment>
         )
       )}
-    </span>
+    </SidebarRowName>
   )
 }

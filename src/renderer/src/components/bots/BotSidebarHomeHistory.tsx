@@ -3,6 +3,7 @@ import { History } from '@/components/icons/motion-line-icons'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { BotFolderRowEnd } from './BotFolderRowEnd'
 import { BOT_TREE_STEP_CLASS } from './BotChatRowControls'
 import { useChatGroupActivityLabel, type summarizeChatGroupActivity } from './BotChatGroupActivity'
@@ -53,7 +54,7 @@ export function BotSidebarHomeHistory({
         className="group/bot-topic flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-left text-xs font-semibold text-muted-foreground outline-none hover:text-sidebar-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <History aria-hidden="true" className="size-3 shrink-0" />
-        <span className="min-w-0 flex-1 truncate leading-6">{label}</span>
+        <SidebarRowName className="flex-1 leading-6">{label}</SidebarRowName>
         <BotFolderRowEnd
           title={label}
           expanded={open}

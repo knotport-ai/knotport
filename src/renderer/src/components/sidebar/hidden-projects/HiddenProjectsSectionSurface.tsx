@@ -8,6 +8,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Collapse } from '@/components/ui/collapse'
 import { Button } from '@/components/ui/button'
 import { RepoMark } from '@/components/repo/RepoMark'
+import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { cn } from '@/lib/class-names'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import {
@@ -74,11 +75,11 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
         onClick={() => setExpanded((value) => !value)}
         className="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[11px] leading-none text-muted-foreground transition-colors hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
       >
-        <span className="min-w-0 truncate">
+        <SidebarRowName>
           {t('sidebar.hiddenProjects.sectionTitle', 'Hidden projects ({{count}})', {
             count: hiddenRepos.length
           })}
-        </span>
+        </SidebarRowName>
         <ChevronRight
           className={cn(
             'size-3 shrink-0 transition-transform motion-reduce:transition-none',
@@ -103,13 +104,13 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
                 className="group/hidden-project flex h-7 min-w-0 items-center gap-1.5 rounded-md pl-1.5 pr-0.5 transition-colors hover:bg-worktree-sidebar-accent focus-within:bg-worktree-sidebar-accent"
               >
                 <RepoMark repo={repo} size="md" />
-                <span className="min-w-0 flex-1 truncate text-[13px] leading-4">
+                <SidebarRowName className="flex-1 text-[13px] leading-4">
                   {repo.displayName}
-                </span>
+                </SidebarRowName>
                 {hostLabel ? (
-                  <span className="min-w-0 max-w-[40%] shrink truncate text-[10px] leading-none text-muted-foreground">
+                  <SidebarRowName className="max-w-[40%] shrink text-[10px] leading-none text-muted-foreground">
                     {hostLabel}
-                  </span>
+                  </SidebarRowName>
                 ) : null}
                 {/* Revealed on row hover; focus-within keeps it visible for keyboard users. */}
                 <span className="flex shrink-0 can-hover:opacity-0 can-hover:group-hover/hidden-project:opacity-100 focus-within:opacity-100">

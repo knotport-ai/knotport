@@ -1,5 +1,5 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { WorktreeTitleInlineRename } from '@/components/sidebar/workspace-card/identity/WorktreeTitleInlineRename'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -8,6 +8,7 @@ import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { isBotChatPinned } from '@/components/sidebar/sidebar-pin-sorting'
+import { OverflowTooltip } from '@/components/ui/overflow-tooltip'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useBotUsageLimitStopIndex } from './use-bot-usage-limit-stops'
 import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview'
@@ -66,6 +67,7 @@ export function BotChatTreeGroup({
   const pinned = useAppStore((s) => isBotChatPinned(s.pinnedBotChatIds, chat))
   const stopIndex = useBotUsageLimitStopIndex()
   const [limit, setLimit] = useState(CHATS_TAB_FIRST_WORKERS)
+  const titleRef = useRef<HTMLSpanElement>(null)
   const foldable = unfolded !== null && chat.runningTotal + chat.finishedTotal > 0
   const open = foldable && unfolded === true
   const { workers, more, read } = chatsTabWorkers(chat, limit)
@@ -136,18 +138,21 @@ export function BotChatTreeGroup({
     <div className="flex flex-col">
       <BotChatContextMenu {...menuProps}>
         <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
-          <button
-            type="button"
-            aria-label={[label, attentionLabel].filter(Boolean).join(' · ')}
-            className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={pressRow}
-            // A held key repeats its click; it must not open the chat again and again.
-            onKeyDown={(event) => {
-              if (event.repeat) {
-                event.preventDefault()
-              }
-            }}
-          />
+          {/* The title takes no pointer under this button, so the button shows it whole. */}
+          <OverflowTooltip label={titleRef} content={title} align="start">
+            <button
+              type="button"
+              aria-label={[label, attentionLabel].filter(Boolean).join(' · ')}
+              className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              onClick={pressRow}
+              // A held key repeats its click; it must not open the chat again and again.
+              onKeyDown={(event) => {
+                if (event.repeat) {
+                  event.preventDefault()
+                }
+              }}
+            />
+          </OverflowTooltip>
           {/* A chat with workers: its source icon turns into the fold chevron on hover, and stays one while unfolded. */}
           <span className="relative flex h-5 w-4 shrink-0 items-center justify-center">
             <BotChatStatusSlot
@@ -192,7 +197,8 @@ export function BotChatTreeGroup({
                 showUnreadEmphasis={mark.count > 0}
                 className={cn('text-[13px] leading-5', mark.count === 0 && 'font-medium')}
                 editingClassName="relative z-10 flex-1"
-                titleWrapper={(titleEl) => <span className="min-w-0 truncate">{titleEl}</span>}
+                titleRef={titleRef}
+                titleTooltip={false}
                 titleTabIndex={null}
                 onEditingChange={setRenaming}
                 onRename={handleRename}

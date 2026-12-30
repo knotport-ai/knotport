@@ -43,6 +43,21 @@ export function updateTabStripDockAttributes(strip: HTMLElement): void {
   strip.toggleAttribute(DOCK_DISABLED_ATTRIBUTE, disabled)
 }
 
+/**
+ * What the selected tab covers, its shoulders included, for the strip's edge fade to stop short of: the
+ * tab is part of the card below it, and it docks right at the edge that fades.
+ */
+export function selectedTabSpan(strip: HTMLElement): { left: number; right: number } | null {
+  const tab = strip.querySelector<HTMLElement>(':scope > [data-active-tab-slot]')
+  if (!tab) {
+    return null
+  }
+  const shoulder =
+    Number.parseFloat(getComputedStyle(strip).getPropertyValue('--tab-surface-shoulder')) || 0
+  const { left, right } = tab.getBoundingClientRect()
+  return { left: left - shoulder, right: right + shoulder }
+}
+
 export function findTabStripSlot(strip: HTMLElement, tabId: string): HTMLElement | undefined {
   return getSlots(strip).find((slot) => getSlotId(slot) === tabId)
 }
