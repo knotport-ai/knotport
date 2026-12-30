@@ -162,16 +162,6 @@ export function RuntimeEnvironmentsPane({
     void loadEnvironments()
     void managedCatalog.reload().catch(() => {})
   }
-  // Try again on the SSH hosts reads everything again, and stays busy until both reads answer.
-  const [rereadingHosts, setRereadingHosts] = useState(false)
-  const rereadHosts = (): void => {
-    setRereadingHosts(true)
-    void Promise.allSettled([loadEnvironments(), managedCatalog.reload()]).then(() => {
-      if (mountedRef.current) {
-        setRereadingHosts(false)
-      }
-    })
-  }
 
   const confirmSwitch = (): void => {
     const value = pendingSwitchValue
@@ -217,6 +207,7 @@ export function RuntimeEnvironmentsPane({
           environments={environments}
           loading={isLoading}
           loadFailed={loadFailed}
+          listKnown={environmentsKnown}
           onRetryLoad={() => void loadEnvironments()}
           detailsByEnvironmentId={detailsByEnvironmentId}
           activeRuntimeEnvironmentId={settings.activeRuntimeEnvironmentId}
@@ -257,16 +248,24 @@ export function RuntimeEnvironmentsPane({
         />
       </div>
 
-      {/* The notice slot slides the failure open and shut; its slide is the only motion. */}
+      {/* The notice slot slides the failure open and shut; its slide is the only motion. Try again reads
+          only the two lists that failed, so the server list above keeps what it shows. */}
       <NoticeSlot open={managedCatalog.loadFailed} className="mb-0">
         <div className="pb-3">
           <EmptyState
             size="row"
             kind="failed"
             animate={false}
-            title={t('emptyState.settings.sshHostsLoadFailed', 'Couldn’t load SSH hosts')}
+            title={t(
+              'emptyState.settings.sshHostsAndMovesLoadFailed',
+              'Couldn’t load SSH hosts and unfinished moves'
+            )}
             description={t('emptyState.nothingLost', 'Nothing was lost.')}
-            primaryAction={{ retry: true, busy: rereadingHosts, onClick: rereadHosts }}
+            primaryAction={{
+              retry: true,
+              busy: managedCatalog.reread.busy,
+              onClick: () => void managedCatalog.reread.run()
+            }}
           />
         </div>
       </NoticeSlot>

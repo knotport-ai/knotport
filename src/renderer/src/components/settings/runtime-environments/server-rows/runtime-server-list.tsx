@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { duplicatePairedServerNames } from '@/lib/workspace/ownership/duplicate-paired-servers'
 import { Button } from '../../../ui/button'
 import { EmptyState } from '../../../ui/EmptyState'
+import { NoticeSlot } from '../../../ui/notice-slot'
 import { Skeleton } from '../../../ui/skeleton'
 import { DuotoneAlertTriangle } from '@/components/icons/duotone-icons'
 import { migrationPhaseLabel } from '../managed-servers/managed-server-copy'
@@ -37,6 +38,8 @@ type RuntimeServerListProps = {
   environments: PublicKnownRuntimeEnvironment[]
   loading?: boolean
   loadFailed?: boolean
+  /** False when the list on screen is older than the newest answer, so none listed isn't none added. */
+  listKnown?: boolean
   onRetryLoad?: () => void
   detailsByEnvironmentId: Record<string, RuntimeHostDetails>
   activeRuntimeEnvironmentId: string | null | undefined
@@ -66,6 +69,7 @@ export function RuntimeServerList({
   environments,
   loading = false,
   loadFailed = false,
+  listKnown = true,
   onRetryLoad,
   detailsByEnvironmentId,
   activeRuntimeEnvironmentId,
@@ -126,13 +130,25 @@ export function RuntimeServerList({
   }
 
   if (environments.length === 0 && pending.length === 0) {
-    // The Servers caption above already holds Add server, so the empty list is one quiet line.
+    // The Servers caption above already holds Add server, so the empty list is one quiet line. While the
+    // unfinished moves are unknown (still being read, or refused) the list can't be called empty: the line
+    // keeps its place unseen and unsaid. It is said once a read shows it true. Nor while the list is older
+    // than the newest answer.
+    const held = !managedCatalog.known || !listKnown
     return (
-      <EmptyState
-        size="row"
-        kind="first-use"
-        title={t('emptyState.servers.empty', 'No servers yet')}
-      />
+      <div
+        aria-hidden={held || undefined}
+        inert={held || undefined}
+        className={held ? 'invisible' : undefined}
+      >
+        <EmptyState
+          key={held ? 'held' : 'said'}
+          size="row"
+          kind="first-use"
+          announce={!held}
+          title={t('emptyState.servers.empty', 'No servers yet')}
+        />
+      </div>
     )
   }
 
@@ -140,74 +156,95 @@ export function RuntimeServerList({
     getKnotportdSshDeployment(environment)
   )?.id
   return (
-    <div
-      data-settings-section={firstManagedId ? undefined : 'managed-servers'}
-      className="divide-y divide-settings-divider overflow-hidden rounded-settings-group border border-border bg-settings-surface"
-    >
-      {environments.map((environment) => {
-        const rowProps = {
-          environment,
-          duplicateOfNames: duplicatePairedServerNames(environments, environment.id),
-          details: detailsByEnvironmentId[environment.id],
-          isActive: activeRuntimeEnvironmentId === environment.id,
-          remoteUpdate: remoteServerUpdates.get(environment.id),
-          remoteServerUpdatesRunning,
-          connecting: connectingId === environment.id,
-          switching: switchingValue === environment.id,
-          disconnecting: disconnectingId === environment.id,
-          removing: removingId === environment.id,
-          isBusy,
-          sshAccessApi: api ?? null,
-          sshTargets: targets,
-          onConnect,
-          onDisconnect,
-          onRemove,
-          onMakeDefault,
-          onMakeLocalDefault,
-          onCheckForUpdates,
-          onRefreshSshTargets: () => void reload().catch(() => {}),
-          onRecheck,
-          rechecking
-        }
-        const row =
-          api && getKnotportdSshDeployment(environment) ? (
-            <ManagedRuntimeServerRow {...rowProps} api={api} onChanged={onChanged} />
-          ) : (
-            <RuntimeServerRow {...rowProps} onChanged={onChanged} />
-          )
-        // Preserve the managed-servers deep link on the first managed row.
-        return environment.id === firstManagedId ? (
-          <div key={environment.id} data-settings-section="managed-servers" className="scroll-mt-8">
-            {row}
-          </div>
-        ) : (
-          <div key={environment.id}>{row}</div>
-        )
-      })}
-      {pending.map((row) => (
-        <ServerListRow
-          key={row.migrationId}
-          layout="inline-status"
-          name={targets.find((target) => target.id === row.sshTargetId)?.label ?? row.name}
-          meta={<span className="truncate">{migrationPhaseLabel(row.phase, t)}</span>}
-          status={{
-            label: t('auto.components.settings.serverList.movePaused', 'Move paused'),
-            tone: 'muted'
-          }}
-          primaryAction={
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              busy={resumingId === row.migrationId}
-              disabled={resumingId !== null}
-              onClick={() => void resume(row)}
-            >
-              {t('auto.components.settings.managedServers.pending.resume', 'Resume')}
-            </Button>
+    <div>
+      <div
+        data-settings-section={firstManagedId ? undefined : 'managed-servers'}
+        className="divide-y divide-settings-divider overflow-hidden rounded-settings-group border border-border bg-settings-surface"
+      >
+        {environments.map((environment) => {
+          const rowProps = {
+            environment,
+            duplicateOfNames: duplicatePairedServerNames(environments, environment.id),
+            details: detailsByEnvironmentId[environment.id],
+            isActive: activeRuntimeEnvironmentId === environment.id,
+            remoteUpdate: remoteServerUpdates.get(environment.id),
+            remoteServerUpdatesRunning,
+            connecting: connectingId === environment.id,
+            switching: switchingValue === environment.id,
+            disconnecting: disconnectingId === environment.id,
+            removing: removingId === environment.id,
+            isBusy,
+            sshAccessApi: api ?? null,
+            sshTargets: targets,
+            onConnect,
+            onDisconnect,
+            onRemove,
+            onMakeDefault,
+            onMakeLocalDefault,
+            onCheckForUpdates,
+            onRefreshSshTargets: () => void reload().catch(() => {}),
+            onRecheck,
+            rechecking
           }
-        />
-      ))}
+          const row =
+            api && getKnotportdSshDeployment(environment) ? (
+              <ManagedRuntimeServerRow {...rowProps} api={api} onChanged={onChanged} />
+            ) : (
+              <RuntimeServerRow {...rowProps} onChanged={onChanged} />
+            )
+          // Preserve the managed-servers deep link on the first managed row.
+          return environment.id === firstManagedId ? (
+            <div
+              key={environment.id}
+              data-settings-section="managed-servers"
+              className="scroll-mt-8"
+            >
+              {row}
+            </div>
+          ) : (
+            <div key={environment.id}>{row}</div>
+          )
+        })}
+        {pending.map((row) => (
+          <ServerListRow
+            key={row.migrationId}
+            layout="inline-status"
+            name={targets.find((target) => target.id === row.sshTargetId)?.label ?? row.name}
+            meta={<span className="truncate">{migrationPhaseLabel(row.phase, t)}</span>}
+            status={{
+              label: t('auto.components.settings.serverList.movePaused', 'Move paused'),
+              tone: 'muted'
+            }}
+            primaryAction={
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                busy={resumingId === row.migrationId}
+                disabled={resumingId !== null}
+                onClick={() => void resume(row)}
+              >
+                {t('auto.components.settings.managedServers.pending.resume', 'Resume')}
+              </Button>
+            }
+          />
+        ))}
+      </div>
+      {/* Only paused moves are listed, so a refused server list has no rows to keep and no toast: it is
+          said here, under the moves, with Try again. With servers listed, the toast says it. */}
+      <NoticeSlot open={loadFailed && environments.length === 0}>
+        <div className="pt-2">
+          <EmptyState
+            size="row"
+            kind="failed"
+            animate={false}
+            title={t('emptyState.servers.loadFailed', 'Couldn’t load servers')}
+            primaryAction={
+              onRetryLoad ? { retry: true, busy: loading, onClick: onRetryLoad } : undefined
+            }
+          />
+        </div>
+      </NoticeSlot>
     </div>
   )
 }
