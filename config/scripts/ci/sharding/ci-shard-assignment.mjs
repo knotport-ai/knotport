@@ -4,10 +4,11 @@ import { dirname } from 'node:path'
 
 export const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
-export function rankFilesByDuration(files, timings, overheadMs = 0) {
+/** A table that lists only slow files gives the mean of the rest as `unlistedMs`; the median of slow files is far off. */
+export function rankFilesByDuration(files, timings, overheadMs = 0, unlistedMs = undefined) {
   const known = Object.values(timings).filter((value) => Number.isFinite(value) && value > 0)
   known.sort((a, b) => a - b)
-  const fallbackMs = known[Math.floor(known.length / 2)] ?? 1000
+  const fallbackMs = unlistedMs ?? known[Math.floor(known.length / 2)] ?? 1000
   const weighted = files.map((file) => ({
     file,
     durationMs:
@@ -18,14 +19,14 @@ export function rankFilesByDuration(files, timings, overheadMs = 0) {
   return { weighted, fallbackMs }
 }
 
-export function balanceFiles(files, count, timings, overheadMs = 0) {
+export function balanceFiles(files, count, timings, overheadMs = 0, unlistedMs = undefined) {
   if (!Number.isInteger(count) || count < 1) {
     throw new Error('Invalid shard count')
   }
   if (new Set(files).size !== files.length) {
     throw new Error('Duplicate discovered file')
   }
-  const { weighted, fallbackMs } = rankFilesByDuration(files, timings, overheadMs)
+  const { weighted, fallbackMs } = rankFilesByDuration(files, timings, overheadMs, unlistedMs)
   const shards = Array.from({ length: count }, () => ({ files: [], durationMs: 0 }))
   for (const entry of weighted) {
     const target = shards.reduce((best, shard) =>

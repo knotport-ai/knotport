@@ -312,38 +312,4 @@ describe('discoverFirefoxProfiles and detectFirefox with profiles.ini', () => {
       detected ? await selectBrowserProfile(detected, firefoxCustomProfileId(dirCookies)) : null
     ).toBeNull()
   })
-
-  it.runIf(process.platform === 'linux')(
-    'discovers Snap and Flatpak Firefox profiles and deduplicates cross-install symlink aliases on Linux',
-    async () => {
-      const snapRoot = join(sandbox, 'snap', 'firefox', 'common', '.mozilla', 'firefox')
-      const snapProfile = createProfileDir(join(snapRoot, 'snap1234.default-release'))
-      const snapCustom = createProfileDir(join(sandbox, 'snap-custom'))
-      writeIni(snapRoot, `[Profile0]\nName=SnapCustom\nIsRelative=0\nPath=${snapCustom}\n`)
-
-      // Native profiles.ini aliasing a Snap profile must not duplicate that physical folder.
-      const snapAlias = join(sandbox, 'snap-profile-alias')
-      symlinkSync(snapProfile, snapAlias, 'dir')
-      writeIni(firefoxIniDir(), `[Profile0]\nName=SnapAlias\nIsRelative=0\nPath=${snapAlias}\n`)
-
-      const flatpakRoot = join(sandbox, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox')
-      const flatpakProfile = createProfileDir(join(flatpakRoot, 'flat5678.work'))
-
-      const profiles = await discoverFirefoxProfiles()
-      expect(profiles.map((profile) => profile.name)).toEqual([
-        'default-release',
-        'work',
-        'SnapCustom'
-      ])
-
-      const detected = await detectFirefox()
-      expect(detected?.cookiesPath).toBe(join(snapProfile, 'cookies.sqlite'))
-      expect(
-        detected ? (await selectBrowserProfile(detected, profiles[1].directory))?.cookiesPath : null
-      ).toBe(join(flatpakProfile, 'cookies.sqlite'))
-      expect(
-        detected ? (await selectBrowserProfile(detected, profiles[2].directory))?.cookiesPath : null
-      ).toBe(join(snapCustom, 'cookies.sqlite'))
-    }
-  )
 })

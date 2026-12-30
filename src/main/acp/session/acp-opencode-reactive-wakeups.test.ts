@@ -12,14 +12,15 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { AcpScriptedAgent } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from './acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from './testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 
 const SESSION = 'ses_opencode_wakeup'
-let cleanup = async () => {}
+const disposals: (() => Promise<void>)[] = []
 
 afterEach(async () => {
   vi.useRealTimers()
-  await cleanup()
-  cleanup = async () => {}
+  await runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed')
 })
 
 describe('OpenCode reactive wakeups', () => {
@@ -54,7 +55,7 @@ describe('OpenCode reactive wakeups', () => {
       spec,
       resolveLaunch: ({ identity }) => launch(identity.providerHandle),
       readLaunch: (identity) => launch(identity.providerHandle),
-      dataDirectory: tmpdir(),
+      dataDirectory: await ownAcpDataDirectory(disposals),
       readProcessStartTime: async () => 1,
       stopGraceMs: 1,
       logger: { warn, error: warn },
@@ -92,12 +93,9 @@ describe('OpenCode reactive wakeups', () => {
       id: 'test-completions',
       emit: (e) => e.type === 'completion' && completions.push(e.completion.outcome)
     })
-    cleanup = async () => {
-      unsubscribe()
-      await router.closeAll()
-      await rig.dispose()
-      agents.forEach((a) => a.close())
-    }
+    // Disposals run last to first, so the subscription ends before the chat closes.
+    disposals.push(() => closeAcpChat(router, rig, agents))
+    disposals.push(async () => unsubscribe())
 
     const agent = () => agents.at(-1)!
     const send = (body: Record<string, unknown>) =>

@@ -19,7 +19,8 @@ export default class RuntimeSequencer extends BaseSequencer {
     const { weighted } = rankFilesByDuration(
       [...new Set(inherited.map(key))],
       baseline.timings,
-      baseline.overheadMs
+      baseline.overheadMs,
+      baseline.unlistedMs
     )
     const ranks = new Map(weighted.map(({ file }, index) => [file, index]))
     return inherited.sort((a, b) => {

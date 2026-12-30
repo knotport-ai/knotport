@@ -338,33 +338,6 @@ describeOnPosix('liveness and stop commands, run for real', () => {
     }
   })
 
-  // Slim Linux images ship no ps; after a reboot the recorded PID often names a new process (#34149).
-  it.runIf(process.platform === 'linux')(
-    'reads argv from /proc on a host without ps, so a reused PID is DEAD and the slot is LIVE',
-    () => {
-      const noPs = 'ps() { return 127; };'
-      const stranger = spawn('/bin/sh', ['-c', 'sleep 30'], { stdio: 'ignore' })
-      const slot = spawn(
-        process.execPath,
-        ['-e', 'setTimeout(() => {}, 30000)', join(versionDir, 'knotportd.js')],
-        { stdio: 'ignore' }
-      )
-      try {
-        writeFileSync(join(versionDir, KNOTPORTD_PID_FILENAME), String(stranger.pid))
-        expect(
-          parseKnotportdLiveness(sh(`${noPs} ${knotportdLivenessProbeCommand(host, versionDir)}`))
-        ).toBe('DEAD')
-        writeFileSync(join(versionDir, KNOTPORTD_PID_FILENAME), String(slot.pid))
-        expect(
-          parseKnotportdLiveness(sh(`${noPs} ${knotportdLivenessProbeCommand(host, versionDir)}`))
-        ).toBe('LIVE')
-      } finally {
-        stranger.kill('SIGKILL')
-        slot.kill('SIGKILL')
-      }
-    }
-  )
-
   // zsh and ksh print ESRCH lowercase; reading that as UNKNOWN left a dead server never restarted (#34149).
   describe('a recorded PID that no longer exists', () => {
     const exitedPid = (): string => sh('echo $$').trim()

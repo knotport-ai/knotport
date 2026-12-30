@@ -13,6 +13,8 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { AcpScriptedAgent } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from './acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from './testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 
 const SESSION = 'native-antigravity-session'
 const PROMPT = 'session/prompt'
@@ -22,11 +24,7 @@ const RETIRED = 'gemini-4-retired'
 
 const disposals: (() => Promise<void>)[] = []
 
-afterEach(async () => {
-  for (const dispose of disposals.splice(0)) {
-    await dispose()
-  }
-})
+afterEach(() => runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed'))
 
 function configFor(currentValue: string, models: readonly string[]) {
   return [
@@ -74,7 +72,7 @@ async function openAntigravityChat(configure: (agent: AcpScriptedAgent, index: n
     spec,
     resolveLaunch: launch,
     readLaunch: () => launch(),
-    dataDirectory: tmpdir(),
+    dataDirectory: await ownAcpDataDirectory(disposals),
     readProcessStartTime: async () => 1,
     stopGraceMs: 1_000,
     connect: (input, options) => {
@@ -109,11 +107,7 @@ async function openAntigravityChat(configure: (agent: AcpScriptedAgent, index: n
     hostDeps: { agents: registry, adapter: router }
   })
   host = rig.host
-  disposals.push(async () => {
-    await router.closeAll()
-    await rig.dispose()
-    agents.forEach((scripted) => scripted.close())
-  })
+  disposals.push(() => closeAcpChat(router, rig, agents))
   const request = async (target: AcpScriptedAgent, method: string, index = 0) => {
     const frames = () => target.frames.filter((frame) => frame.method === method)
     await vi.waitFor(() => expect(frames(), JSON.stringify(target.frames)).toHaveLength(index + 1))

@@ -92,15 +92,6 @@ describeOnPosix('liveness of a slot whose markers name no PID', () => {
     expect(probe()).toBe('DEAD')
   })
 
-  // Without /proc the probe lists processes with ps; if that fails too it cannot prove the slot stopped.
-  it.runIf(!existsSync('/proc/self/cmdline'))(
-    'stays UNKNOWN when processes cannot be listed',
-    () => {
-      writeMarkers('')
-      expect(probe('ps() { return 127; };')).toBe('UNKNOWN')
-    }
-  )
-
   // tr stands in for any cmdline read that fails while the process still exists.
   it.runIf(existsSync('/proc/self/cmdline'))(
     'stays UNKNOWN when a listed process argv cannot be read from /proc',

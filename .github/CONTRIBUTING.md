@@ -23,7 +23,9 @@ Each pull request shows these results:
 | Check commit attribution | none                                                      |
 | Static Checks            | `pnpm lint:pr`                                            |
 | Typecheck                | `pnpm typecheck --checkers=2`                             |
-| Tests                    | `KNOTPORT_BALANCE_UNIT_SHARDS=1 pnpm test --maxWorkers=1` |
+| Tests                    | `KNOTPORT_BALANCE_UNIT_SHARDS=1 pnpm test --maxWorkers=3` |
+
+Tests covers twelve Linux shards and one macOS job. A test file goes to the macOS job when it compares `process.platform` with `'darwin'`, or when `UNDECLARED_MACOS_FILES` in `config/scripts/ci/unit-selection/ci-unit-platforms.mjs` lists it. Every other file runs on Linux. A file runs on one side only, so put a case that needs Linux in its own file. Set `KNOTPORT_UNIT_PLATFORM` to `macos` or `cross-platform` to run one side locally. Each night the macOS Full Tests workflow runs both sides on macOS. A pull request that changes only the README, the changelog, this guide or `docs/` skips the test jobs.
 
 Static Checks skips the lint steps listed in `FAILING_ON_MAIN` in `config/scripts/preflight/changed-checks/run-lint.mjs`, and Tests skips the files in `config/unit-failing-baseline.txt`. Both lists hold failures that `main` already has. Remove an entry when you fix it, and do not add one to get a pull request through.
 

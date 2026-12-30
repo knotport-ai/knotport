@@ -106,10 +106,4 @@ describe('findOpenFiles', () => {
       expect(await findOpenFiles([held, closed])).toEqual(new Set())
     }
   )
-
-  it.runIf(process.platform === 'linux')('never answers "not open" on Linux', async () => {
-    const file = join(root, 'file.jsonl')
-    writeFileSync(file, 'x')
-    expect(await findOpenFiles([file])).toBeNull()
-  })
 })

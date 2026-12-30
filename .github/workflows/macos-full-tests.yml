@@ -1,0 +1,33 @@
+name: macOS Full Tests
+
+# Pull requests run only the tests that need macOS there. This runs every unit test on it once a night.
+on:
+  schedule:
+    - cron: '23 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-full-tests
+
+jobs:
+  test-shards:
+    name: Full Tests (${{ matrix.shard }}/4)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # Leaves macOS runners free for pull requests while this runs.
+      max-parallel: 2
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+      - run: pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/4
+        env:
+          KNOTPORT_BALANCE_UNIT_SHARDS: '1'

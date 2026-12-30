@@ -41,7 +41,8 @@ export default class TimingSequencer extends RuntimeSequencer {
       execution.map(key),
       count,
       baseline.timings,
-      baseline.overheadMs
+      baseline.overheadMs,
+      baseline.unlistedMs
     )
     writeAssignment(process.env.KNOTPORT_SHARD_MANIFEST ?? 'ci-shards/unit-assignment.json', {
       ...assignment,

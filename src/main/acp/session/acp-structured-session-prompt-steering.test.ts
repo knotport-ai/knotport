@@ -14,6 +14,8 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { AcpScriptedAgent } from '../process/testing/acp-scripted-agent.test-support'
 import { acpStructuredAgentDefinition } from './acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from './acp-structured-session-adapter'
+import { closeAcpChat, ownAcpDataDirectory } from './testing/acp-chat-cleanup.test-support'
+import { runAllCleanups } from '../../../shared/testing/run-all-cleanups.test-support'
 
 const MAIL: AgentMessageSource = {
   kind: 'agent',
@@ -26,11 +28,7 @@ const SESSION = 'native-session'
 const MAIL_TEXT = 'Follow the coordinator instructions.'
 const disposals: (() => Promise<void>)[] = []
 
-afterEach(async () => {
-  for (const dispose of disposals.splice(0)) {
-    await dispose()
-  }
-})
+afterEach(() => runAllCleanups(disposals.splice(0).toReversed(), 'Fixture disposal failed'))
 
 async function openAntigravityChat(options: { stopGraceMs?: number } = {}) {
   const base = acpLaunchSpecFor('antigravity')!
@@ -92,7 +90,7 @@ async function openAntigravityChat(options: { stopGraceMs?: number } = {}) {
     spec,
     resolveLaunch: launch,
     readLaunch: () => launch(),
-    dataDirectory: tmpdir(),
+    dataDirectory: await ownAcpDataDirectory(disposals),
     readProcessStartTime: async () => 1,
     stopGraceMs: options.stopGraceMs ?? 4_000,
     connect: (input, connectOptions) => new FakeAcpChild(input, connectOptions, agent),
@@ -113,11 +111,7 @@ async function openAntigravityChat(options: { stopGraceMs?: number } = {}) {
     hostDeps: { agents, adapter: router }
   })
   host = rig.host
-  disposals.push(async () => {
-    await router.closeAll()
-    await rig.dispose()
-    agent.close()
-  })
+  disposals.push(() => closeAcpChat(router, rig, [agent]))
   const request = async (method: string, index = 0) => {
     const frames = () => agent.frames.filter((frame) => frame.method === method)
     await vi.waitFor(() => expect(frames(), JSON.stringify(agent.frames)).toHaveLength(index + 1))
