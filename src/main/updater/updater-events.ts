@@ -57,6 +57,7 @@ export function registerAutoUpdaterHandlers({
   watchMacStaging,
   shouldDeferMacQuitForInstall,
   holdQuitForPublicInstall,
+  dropInstallForExit,
   recordCompletedUpdateCheck,
   restoreReleaseUpdateSource,
   sendCheckFailureStatus,
@@ -81,8 +82,10 @@ export function registerAutoUpdaterHandlers({
     finishMacStaging,
     failMacStaging,
     isAwaitingMacStaging,
+    isMacStagingDeferredToInstall,
     shouldDeferMacQuitForInstall,
     holdQuitForPublicInstall,
+    dropInstallForExit,
     sendStatus
   })
 

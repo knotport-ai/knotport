@@ -5,19 +5,29 @@ import { runWithLaunchPath } from '../../startup/shell-environment/hydrate-shell
 import {
   markMacQuitAndInstallInFlight,
   isMacInstallerReady,
-  macStagingTimeout,
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
+import { macStagingTimeout } from '../mac-install/mac-staging-timeout'
 import { getMacUpdateRunningInstances } from '../mac-install/macos-update-running-instances'
 import { commitServeSupervisorPark } from './serve-supervisor-install-park'
 import { armUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
 import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
-import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { requestServeUpdateHandoff, failServeUpdateHandoff } from '../serve-update-handoff'
 import { UpdaterMacInstallPreflight } from '../mac-install/updater-mac-install-preflight'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS, type UpdateInstallTrigger } from './updater-state'
 import { requiresTeamRelease } from '../releases/updater-release-policy'
+
+function recordPostCommitCleanupFailure(error: unknown): void {
+  recordUpdaterLifecycle(
+    'post_commit_cleanup_failed',
+    { errorType: error instanceof Error ? error.name : typeof error },
+    {
+      level: 'warn',
+      message: 'Update install cleanup failed after commit; install already applied'
+    }
+  )
+}
 
 export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight {
   protected isRequiredTeamUpdate(version: string): boolean {
@@ -53,29 +63,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     if (this.deferHeadlessServeInstall('install', pendingVersion)) {
       return
     }
-    const linuxPackageType = getLinuxPackageType()
-    if (linuxPackageType === 'deb' || linuxPackageType === 'rpm') {
-      recordUpdaterLifecycle('linux_package_manual_install_required', {
-        packageType: linuxPackageType,
-        version: pendingVersion || null
-      })
-      // The preload prepares renderer state before invoking; explicitly release it when main refuses.
-      this.sendToMainWindow('updater:quitAndInstallAborted')
-      return
-    }
-    if (linuxPackageType === 'unusable') {
-      recordUpdaterLifecycle(
-        'linux_package_marker_unusable',
-        { version: pendingVersion || null },
-        { level: 'warn', message: 'Linux package marker is unusable; native install blocked' }
-      )
-      // The preload prepares renderer state before invoking; release it when the marker is unknown.
-      this.sendToMainWindow('updater:quitAndInstallAborted')
-      this.sendInstallFailureStatus({
-        state: 'error',
-        ...updaterCodedMessage('linuxPackageMarkerUnusable'),
-        ...(pendingVersion ? { version: pendingVersion } : {})
-      })
+    if (this.refuseLinuxPackageInstall(getLinuxPackageType(), pendingVersion)) {
       return
     }
     if (!canProceed()) {
@@ -88,6 +76,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     // Block activate before any work so the old bundle cannot reopen during ShipIt replacement.
     this.quittingForUpdate = true
     let preparingProfile = false
+    const ended = this.installEnd.signal
 
     try {
       this.sendStatus(
@@ -95,6 +84,9 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         { force: true }
       )
       if (!(await this.preflightMacInstall(pendingVersion))) {
+        return
+      }
+      if (ended.aborted) {
         return
       }
       markMacQuitAndInstallInFlight()
@@ -113,23 +105,29 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
         await this.runBeforeUpdateQuitCleanup()
         preparingProfile = false
         span.addEvent('pre_quit_cleanup_done')
-        if (trigger !== 'manual' && !(await this.prepareRendererForInstall(pendingVersion))) {
+        if (ended.aborted) {
           return
         }
-        if (!canProceed()) {
+        if (trigger !== 'manual' && !(await this.prepareWindowsForInstall(pendingVersion))) {
+          return
+        }
+        if (!canProceed() || !(await this.pinInstallArchive(pendingVersion))) {
           return
         }
         await commitServeSupervisorPark(() => getMacUpdateRunningInstances())
+        // Recovery may have cleared the handoff; never invoke installation afterward.
+        if (ended.aborted || !canProceed()) {
+          return
+        }
+        const dropInstallHandoff = await this.recordInstallHandoff(pendingVersion)
+        // Anything may have changed while that was written, and the native call follows at once.
+        if (ended.aborted || !canProceed()) {
+          await dropInstallHandoff()
+          return
+        }
         recordUpdaterLifecycle('quit_and_install_invoking_native', {
           version: pendingVersion || null
         })
-        // Recovery may have cleared the handoff; never invoke installation afterward.
-        if (!this.quitAndInstallInProgress) {
-          return
-        }
-        if (!canProceed()) {
-          return
-        }
         if (
           this.updateInstallMode === 'supervised-headless-serve' &&
           !requestServeUpdateHandoff(pendingVersion)
@@ -212,15 +210,14 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     } catch (error) {
       // Past commit the installer is waiting for this process to exit; keep the handoff and watchdog intact.
       if (this.updateInstallCommitted) {
-        recordUpdaterLifecycle(
-          'post_commit_cleanup_failed',
-          { errorType: error instanceof Error ? error.name : typeof error },
-          {
-            level: 'warn',
-            message: 'Update install cleanup failed after commit; install already applied'
-          }
-        )
+        recordPostCommitCleanupFailure(error)
         return
+      }
+      if (ended.aborted) {
+        return
+      }
+      if (preparingProfile) {
+        this.keepHeldExitOpen('save-failed')
       }
       const quitAndInstallNativeInvokedBeforeReset = this.quitAndInstallNativeInvoked
       failServeUpdateHandoff('Could not invoke the native updater.')
@@ -250,6 +247,11 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
           ? this.withInstallFailureCause(this.getPreCommitInstallFailureMessage(), error)
           : 'Could not restart to install the update. Quit and reopen Knotport, then try again.'
       })
+    } finally {
+      // However it stopped, an install that never reached the installer holds nothing afterwards.
+      if (!ended.aborted && !this.quitAndInstallNativeInvoked) {
+        this.resetQuitForUpdateState()
+      }
     }
   }
 
@@ -276,14 +278,7 @@ export abstract class UpdaterInstallExecution extends UpdaterMacInstallPreflight
     try {
       releaseSessionsForInstaller()
     } catch (error) {
-      recordUpdaterLifecycle(
-        'post_commit_cleanup_failed',
-        { errorType: error instanceof Error ? error.name : typeof error },
-        {
-          level: 'warn',
-          message: 'Update install cleanup failed after commit; install already applied'
-        }
-      )
+      recordPostCommitCleanupFailure(error)
     }
   }
 

@@ -9,12 +9,13 @@ import type { UpdateStatusLine } from './update-status-row-model'
 const PERCENT_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 }
 
 /** Full and narrow copy for one line; the narrow form shows when the card is under 20rem and never drops a version. */
-type LineCopy = { full: React.ReactNode; narrow?: string; tone?: 'destructive' }
+type LineCopy = { full: React.ReactNode; narrow?: string; tone?: 'destructive'; wraps?: boolean }
 
 export function lineCopy(
   line: UpdateStatusLine,
   t: Translate,
-  intlLocale: string
+  intlLocale: string,
+  installsWhenLeaving: boolean
 ): LineCopy | null {
   const percent = (value: number): string =>
     uiNumberFormat(PERCENT_FORMAT, intlLocale).format(Math.round(value) / 100)
@@ -63,10 +64,20 @@ export function lineCopy(
           />
         )
       }
-    case 'ready':
-      return {
-        full: t('settings.about.status.ready', '{{version}} ready', { version: line.version })
-      }
+    case 'ready': {
+      const ready = t('settings.about.status.ready', '{{version}} ready', { version: line.version })
+      return installsWhenLeaving
+        ? {
+            full: t(
+              'settings.about.status.readyInstallsWhenLeaving',
+              '{{version}} ready. Installs automatically when you quit or restart',
+              { version: line.version }
+            ),
+            narrow: ready,
+            wraps: true
+          }
+        : { full: ready }
+    }
     case 'installing':
       return {
         full: t('settings.about.status.installing', 'Installing {{version}}…', {

@@ -2,6 +2,7 @@ import { app, type Event } from 'electron'
 import { disposeDesktopBrowserBridgeControl } from '../../ipc/browser/desktop-browser-bridge-reconcile'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 import {
+  REOPEN_DEADLINE_MS,
   finishQuitTeardown,
   quitDiagnosticsDeadlineMs,
   quitTeardownDeadlineMs,
@@ -10,6 +11,8 @@ import {
   type NamedQuitTeardown
 } from './quit-teardown-deadline'
 import { quitTeardownStartGate } from './quit-teardown-start-gate'
+import { commitProcessQuit, noteQuitAsked, quitProcess } from './process-quit-request'
+import { registerQuitSignalHandlers } from './quit-signal-handlers'
 import { setUnreadDockBadgeCount } from '../../dock/unread-badge'
 import { destroySystemTray } from '../../tray/system-tray'
 import { waitForMacMenuBarRetirement } from '../../tray/mac-menu-bar-tray'
@@ -26,6 +29,10 @@ let daemonDisconnectDone = false
 
 function installBeforeQuitHandler(): void {
   app.on('before-quit', (event: Event) => {
+    // On serve the user's Quit only closes windows, and whatever ends the process says so itself.
+    if (!state.isServeMode) {
+      noteQuitAsked()
+    }
     if (event.defaultPrevented) {
       return
     }
@@ -102,6 +109,7 @@ function installWillQuitHandler(): void {
     if (!quitTeardownStartGate.tryStart(event)) {
       return
     }
+    const reopening = commitProcessQuit()
     // Not awaited: signals catalog git to stop without delaying quit; the startup sweep catches leftovers.
     void import('../../plugins/installation/plugin-git-repository')
       .then(({ abortPluginGitForShutdown }) => abortPluginGitForShutdown())
@@ -115,6 +123,11 @@ function installWillQuitHandler(): void {
     const updateQuitInProgress = isQuittingForUpdate()
     void (async () => {
       try {
+        // CLI callers look for the restart as soon as the runtime below stops answering them.
+        const reopened = await settleWithinMs(reopening, REOPEN_DEADLINE_MS)
+        if (reopened.outcome !== 'settled') {
+          console.warn('[quit] Could not announce the restart:', reopened)
+        }
         const { beginDesktopCoreShutdown } =
           await import('../../core-desktop/desktop-core-shutdown')
         const coreTeardowns = beginDesktopCoreShutdown(
@@ -235,4 +248,9 @@ export function installMainProcessQuitHandlers(): void {
   installBeforeQuitHandler()
   installWillQuitHandler()
   installWindowAllClosedHandler()
+  // Serve installs its own, and a dev launch ends with its parent.
+  if (!state.isServeMode && app.isPackaged) {
+    // Electron takes the signals before ready, and then treats one like Cmd+Q, which an install can hold.
+    void app.whenReady().then(() => registerQuitSignalHandlers(process, quitProcess))
+  }
 }

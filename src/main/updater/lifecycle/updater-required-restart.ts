@@ -93,6 +93,7 @@ export abstract class UpdaterRequiredRestart extends UpdaterRemoteStatus {
     isCurrentTeamRestart?: () => boolean
   ): Promise<void> {
     const version = this.getPendingInstallVersion()
+    const ended = this.installEnd.signal
     if (isCurrentTeamRestart && !isCurrentTeamRestart()) {
       this.pendingQuitAndInstallTimer = null
       this.resetQuitForUpdateState()
@@ -105,6 +106,9 @@ export abstract class UpdaterRequiredRestart extends UpdaterRemoteStatus {
           console.warn('[updater] Could not record team install attempt:', error)
           return trigger !== 'team-policy'
         })
+      if (ended.aborted) {
+        return
+      }
       if (!recordSaved) {
         this.pendingQuitAndInstallTimer = null
         this.resetQuitForUpdateState()

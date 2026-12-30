@@ -12,6 +12,8 @@ import { installPrivilegedWindowNavigationPolicy } from './security/privileged-w
 import type { UIZoomDirection } from '../../shared/app-lifecycle/windows/ui-zoom-level'
 import type { KeybindingOverrides } from '../../shared/keybindings/types'
 import { installCompanionWindowZoom, zoomCompanionWindow } from './companion-window-zoom'
+import { trackEditableWindow } from './renderer-relays/editable-window-saves'
+import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { sharedPreloadWindowArguments } from './shared-preload-window-arguments'
 import { isMacAppPasteInput } from './editing/mac-app-paste-input'
 
@@ -137,6 +139,8 @@ export function createOrFocusDashboardPopout(
     }
   })
   installPrivilegedWindowNavigationPolicy(window.webContents)
+  installNativeUnloadCoordinator(window)
+  trackEditableWindow(window, { holdsDocuments: false })
   // Isolated sessions do not inherit the main session's deny-by-default permission policy.
   window.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) =>
     callback(false)

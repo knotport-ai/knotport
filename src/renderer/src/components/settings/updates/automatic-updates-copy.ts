@@ -44,7 +44,7 @@ export function getAutomaticUpdateModeDescription(
     case 'auto':
       return t(
         'settings.automaticUpdates.modeAutoDescription',
-        'Downloads eligible updates and restarts to install them automatically.'
+        'Downloads updates in the background and installs them when you quit or restart.'
       )
   }
 }

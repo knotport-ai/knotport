@@ -8,6 +8,7 @@ import type { MainWindowFocusLifecycle } from './main-window-focus-lifecycle'
 import type { MainWindowStateLifecycle } from './main-window-state-lifecycle'
 import { syncTrafficLightPosition } from './main-window-visual-lifecycle'
 import { consumeUserQuitWindowClose } from './user-quit-window-close'
+import { setEditableWindowCloseConfirmed } from '../renderer-relays/editable-window-saves'
 import {
   getWindowCloseInFlight,
   settleRendererPreparationBeforeClose,
@@ -152,6 +153,7 @@ export function installMainWindowCloseLifecycle(args: {
       // Confirmed close reenters here; truly gone renderers cannot answer and must remain closable.
       if (closeAction === 'allow-confirmed') {
         windowCloseConfirmed = false
+        setEditableWindowCloseConfirmed(rendererWebContents, true)
       }
       // Freeze remembered bounds before teardown resize/move/unmaximize events can overwrite them.
       state.freezeBoundsOnQuit()
@@ -196,6 +198,7 @@ export function installMainWindowCloseLifecycle(args: {
     opts?.onQuitAborted?.()
   }
   mainWindow.webContents.on('will-prevent-unload', () => {
+    setEditableWindowCloseConfirmed(rendererWebContents, false)
     abortQuit()
     mainWindow.webContents.send('window:unload-prevented')
   })

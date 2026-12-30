@@ -164,10 +164,10 @@ export function installNativeUnloadCoordinator(
   })
 }
 
-/** A background update requires the current document's durable checkpoint. */
-export async function prepareRendererForUpdate(
+/** An update requires the current document's durable checkpoint, and holds its input until released. */
+export async function saveRendererForUpdate(
   contents: WebContents
-): Promise<(() => void) | null> {
+): Promise<{ outcome: 'saved'; release: () => void } | { outcome: 'failed' | 'unknown' }> {
   const coordinator = coordinators.get(contents)
   if (
     !coordinator ||
@@ -175,7 +175,7 @@ export async function prepareRendererForUpdate(
     closesInFlight.has(contents) ||
     updatesInFlight.has(contents)
   ) {
-    return null
+    return { outcome: 'unknown' }
   }
   const preparation = Promise.withResolvers<void>()
   updatesInFlight.set(contents, preparation.promise)
@@ -186,11 +186,14 @@ export async function prepareRendererForUpdate(
   contents.removeListener('destroyed', preparation.resolve)
   if (outcome !== 'saved') {
     updatesInFlight.delete(contents)
-    return null
+    return { outcome: outcome === 'failed' ? 'failed' : 'unknown' }
   }
-  return () => {
-    coordinator.cancelPrepared()
-    updatesInFlight.delete(contents)
+  return {
+    outcome: 'saved',
+    release: () => {
+      coordinator.cancelPrepared()
+      updatesInFlight.delete(contents)
+    }
   }
 }
 

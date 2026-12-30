@@ -19,4 +19,14 @@ describe('appUpdateNotice', () => {
     expect(notice?.status).toBe('Update failed')
     expect(notice?.attention).toBe(true)
   })
+
+  it('leaves out a background download until someone checks for updates', () => {
+    const status = { state: 'downloading', version: '0.1.13', percent: 40 } as const
+    const background = { ...status, automaticDownload: true }
+    expect(appUpdateNotice(background, t)).toBeNull()
+    expect(appUpdateNotice(background, t, true)?.status).toBe('40%')
+    expect(appUpdateNotice(status, t)?.status).toBe('40%')
+    const ready = { state: 'downloaded', version: '0.1.13', automaticDownload: true } as const
+    expect(appUpdateNotice(ready, t)).toMatchObject({ status: 'Update ready', attention: false })
+  })
 })

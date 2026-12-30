@@ -8,6 +8,7 @@ import { Progress } from '../../ui/progress'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useUpdateRestartWarning } from '@/app-shell/updates/public-update-restart'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { RestartNowButton } from './RestartNowButton'
 import {
   updateDownloadProgressParts,
   type UpdateDownloadProgress
@@ -214,25 +215,21 @@ export function UpdateReadyToInstallContent({
         </p>
       )}
       {warning ? <p className="text-xs text-status-warning-foreground">{warning}</p> : null}
-      {onRestartNow || restartWhenIdle ? (
+      {restartWhenIdle ? (
         <div className="flex gap-2">
           {onRestartNow ? (
-            <Button size="sm" className="flex-1" onClick={onRestartNow}>
-              {t('updates.teamRequired.restartNow', 'Restart now')}
-            </Button>
+            <RestartNowButton size="sm" className="flex-1" onRestartNow={onRestartNow} />
           ) : null}
-          {restartWhenIdle ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="flex-1"
-              onClick={() =>
-                void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)
-              }
-            >
-              {t('updates.publicMac.cancelRestart', 'Cancel restart')}
-            </Button>
-          ) : null}
+          <Button
+            variant="secondary"
+            size="sm"
+            className="flex-1"
+            onClick={() =>
+              void window.api.updater.cancelPublicUpdateRestart?.().catch(console.error)
+            }
+          >
+            {t('updates.publicMac.cancelRestart', 'Cancel restart')}
+          </Button>
         </div>
       ) : (
         <Button variant="default" size="sm" onClick={onRestart} className="w-full">

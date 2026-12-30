@@ -4,6 +4,7 @@ import { loadElectronAutoUpdater, type ElectronAutoUpdater } from '../electron-u
 import { statusesEqual } from '../releases/updater-fallback'
 import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+import { supportsPublicMacRelease } from '../releases/public-mac-release'
 import { isTeamUpdatesDisabled, requiredMinimumVersion } from '../releases/updater-release-policy'
 import { UpdaterState as BaseUpdaterState } from './updater-state'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
@@ -39,7 +40,22 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
     ) {
       return 'notify'
     }
-    return !UPSTREAM_SERVICES_ENABLED && localMode === 'auto' ? 'notify' : localMode
+    return localMode === 'auto' && !UPSTREAM_SERVICES_ENABLED && !this.supportsBackgroundInstall()
+      ? 'notify'
+      : localMode
+  }
+
+  /** Only the signed stable Apple silicon app, running its own release, may update by itself. */
+  supportsBackgroundInstall(): boolean {
+    return (
+      app.isPackaged &&
+      supportsPublicMacRelease(process.platform, process.arch) &&
+      this.updateInstallMode === 'interactive' &&
+      this.activeUpdateSource === 'release' &&
+      !this.isPinnedBuildActive &&
+      !this.updatesDisabledForAcceptance() &&
+      this.signedStableBuild
+    )
   }
 
   protected areBackgroundUpdateChecksEnabled(): boolean {

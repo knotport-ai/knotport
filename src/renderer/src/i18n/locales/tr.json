@@ -2217,8 +2217,16 @@
     },
     "automaticUpdates": {
       "title": "Otomatik güncellemeler",
-      "description": "Desteklenen masaüstü kurulumlarında Knotport, düzenli denetimler sırasında uygun güncellemeleri indirir ve bunları yüklemek için otomatik olarak yeniden başlatılır.",
-      "saveFailed": "Otomatik güncelleme ayarı kaydedilemedi."
+      "description": "Knotport’un güncellemeleri denetlemeyeceğini, arka planda denetleyeceğini veya uygun güncellemeleri otomatik olarak yükleyeceğini seçin.",
+      "saveFailed": "Otomatik güncelleme ayarı kaydedilemedi.",
+      "modeOff": "Kapalı",
+      "modeOffDescription": "Arka planda denetlenmez. İstediğiniz zaman elle denetleyebilirsiniz.",
+      "modeNotify": "Denetle",
+      "modeNotifyDescription": "Arka planda denetler ve bir güncelleme hazır olduğunda size bildirir.",
+      "modeAuto": "Yükle",
+      "modeAutoDescription": "Güncellemeleri arka planda indirir ve çıktığınızda ya da yeniden başlattığınızda yükler.",
+      "teamDisabled": "Ekibiniz devre dışı bıraktı",
+      "teamRequired": "Ekibiniz zorunlu kıldı"
     },
     "accounts": {
       "codexRemoveHome": "Knotport, bu hesaba ait Codex klasörünü {{host}} üzerinden siler. Kayıtlı oturum açma bilgileri ve MCP oturumları da silinir. Bu işlem geri alınamaz. Bu hesap seçiliyse bir sonraki Codex oturumu sistem varsayılanıyla açılır.",
@@ -2487,7 +2495,8 @@
         "copyDetails": "Ayrıntıları kopyala",
         "copied": "Kopyalandı",
         "copyFailed": "Ayrıntılar kopyalanamadı.",
-        "downloadingPercent": "İndiriliyor {{percent}}"
+        "downloadingPercent": "İndiriliyor {{percent}}",
+        "readyInstallsWhenLeaving": "{{version}} hazır. Çıktığınızda veya yeniden başlattığınızda otomatik olarak yüklenir"
       },
       "action": {
         "checkHeldNow": "{{version}} sürümünü şimdi denetle. Gecikme ayarınız aynı kalır.",
@@ -25753,7 +25762,6 @@
       "macStagingTimeout": "macOS hâlâ güncellemeyi hazırlıyor. Bu durum sürerse Knotport’dan çıkıp uygulamayı yeniden açın."
     },
     "automatic": {
-      "downloading": "Knotport {{version}} indiriliyor…",
       "installing": "Knotport {{version}} kuruluyor…",
       "restarting": "Knotport otomatik olarak yeniden başlayacak."
     },
@@ -25775,15 +25783,19 @@
     "remoteUpdateBusy": "Bu sunucu zaten güncelleniyor. Güncelleme tamamlandığında yeniden kontrol edin.",
     "publicMac": {
       "cancelRestart": "Yeniden başlatmayı iptal et",
-      "restartWhenIdle": "Süren işler bitince Knotport yeniden başlayacak."
+      "restartWhenIdle": "Süren işler bitince Knotport yeniden başlayacak.",
+      "restartToUpdate": "Güncellemek için yeniden başlat"
     },
     "rail": {
+      "installsWhenLeaving": "Çıktığınızda veya yeniden başlattığınızda otomatik olarak yüklenir.",
       "ready": "Knotport {{version}} hazır.",
       "title": "Güncellemeyi tamamlamak için yeniden başlat"
     },
     "restartImpact": {
       "chats_one": "{{count}} sohbet duracak.",
-      "chats_other": "{{count}} sohbet duracak."
+      "chats_other": "{{count}} sohbet duracak.",
+      "terminals_one": "{{count}} terminal kapanacak.",
+      "terminals_other": "{{count}} terminal kapanacak."
     }
   },
   "workspaceSpace": {

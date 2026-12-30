@@ -13,6 +13,35 @@ export function registerRecoveryTests({
   zip,
   dmg
 }) {
+  test('a rejected draft checkpoint or native signature keeps the app open', async (t) => {
+    for (const rejectDraft of [true, false]) {
+      await t.test(rejectDraft ? 'draft save rejected' : 'signature rejected', async (sub) => {
+        const updater = setup(sub)
+        browser.rejectDraft = rejectDraft
+        document.body.inert = false
+        await offer(updater, true)
+        updater.downloadUpdate()
+        await tick(sub, 0)
+        await tick(sub, 100)
+        if (rejectDraft) {
+          assert.equal(browser.events.includes('native-install'), false)
+        } else {
+          assert.equal(
+            browser.events.includes('stage'),
+            true,
+            JSON.stringify(updater.getUpdateStatus())
+          )
+          nativeUpdater.emit('error', new Error('signature does not match'))
+        }
+        assert.equal(browser.events.includes('native-install'), false)
+        assert.equal(browser.events.includes('release-sessions'), false)
+        assert.equal(updater.isQuittingForUpdate(), false)
+        assert.equal(updater.getUpdateStatus().failurePhase, 'install')
+        assert.equal(document.body.inert, false)
+      })
+    }
+  })
+
   for (const [from, target] of [
     ['0.1.1', '0.1.5'],
     ['0.1.2', '0.1.5'],

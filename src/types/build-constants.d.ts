@@ -2,6 +2,10 @@
 declare const KNOTPORT_BUILD_IDENTITY: 'stable' | 'rc' | 'nightly' | null
 declare const KNOTPORT_NIGHTLY_OWNER_HARDENING: boolean
 
+// Apple Developer team that signs the stable Mac release, from APPLE_TEAM_ID; null in other builds,
+// which then never install updates by themselves.
+declare const KNOTPORT_MAC_TEAM_ID: string | null
+
 // CI supplies the diagnostics token endpoint; null disables upload in contributor builds.
 // KNOTPORT_DIAGNOSTICS_TOKEN_URL overrides it for developers testing packaged builds against staging.
 declare const KNOTPORT_DIAGNOSTICS_TOKEN_URL: string | null

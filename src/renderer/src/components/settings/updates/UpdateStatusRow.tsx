@@ -10,6 +10,10 @@ import {
   getUpdateCheckClickOptions,
   getUpdateCheckHint
 } from '@/app-shell/updates/update-check-click-options'
+import {
+  isUpdateWaitingForRestart,
+  useUpdateRestartWarning
+} from '@/app-shell/updates/public-update-restart'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { cn } from '@/lib/class-names'
 
@@ -28,6 +32,8 @@ type UpdateStatusRowProps = {
   status: UpdateStatus
   appVersion: string | null
   iconUrl: string
+  /** A downloaded update also installs on the next quit or restart, not only from this row. */
+  installsWhenLeaving?: boolean
   onDownload: () => void
   onRestart: () => void
   /** Restarts without waiting for running work; absent where the app cannot. */
@@ -39,6 +45,7 @@ export function UpdateStatusRow({
   status,
   appVersion,
   iconUrl,
+  installsWhenLeaving = false,
   onDownload,
   onRestart,
   onRestartNow
@@ -46,7 +53,16 @@ export function UpdateStatusRow({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const copy = lineCopy(model.line, t, intlLocale)
+  const copy = lineCopy(
+    model.line,
+    t,
+    intlLocale,
+    // A restart already asked for says what it waits for instead.
+    installsWhenLeaving && model.action.kind !== 'cancel-restart'
+  )
+  const restartWarning = useUpdateRestartWarning(
+    onRestartNow !== undefined && isUpdateWaitingForRestart(status)
+  )
   const details = detailsText(model, status, t)
   const showDetails = detailsOpen && details !== null
   const version = splitVersion(appVersion)
@@ -91,7 +107,9 @@ export function UpdateStatusRow({
           {/* The live region stays mounted, empty when idle, so state changes are announced. */}
           <div
             className={cn(
-              'flex min-w-0 items-center whitespace-nowrap text-settings-detail text-muted-foreground',
+              'min-w-0 text-settings-detail text-muted-foreground',
+              // Copy long enough to wrap flows as one paragraph, so Notes follows its last word.
+              !copy?.wraps && 'flex items-center whitespace-nowrap',
               // Pressing the action fills this line, so it keeps its height before that.
               model.action.kind !== 'none' && 'min-h-[1lh]'
             )}
@@ -100,7 +118,9 @@ export function UpdateStatusRow({
               role="status"
               className={cn(
                 'min-w-0',
-                copy?.tone === 'destructive' ? 'whitespace-normal text-destructive' : 'truncate'
+                copy?.tone === 'destructive'
+                  ? 'whitespace-normal text-destructive'
+                  : !copy?.wraps && 'truncate'
               )}
             >
               {copy ? (
@@ -130,7 +150,7 @@ export function UpdateStatusRow({
                     {t('updates.publicMac.download', 'Download disk image')}
                   </button>
                 ) : model.notesVersion ? (
-                  <span className="shrink-0">
+                  <span className="shrink-0 whitespace-nowrap">
                     <span aria-hidden className="px-1.5">
                       ·
                     </span>
@@ -175,6 +195,9 @@ export function UpdateStatusRow({
               </>
             ) : null}
           </div>
+          {restartWarning ? (
+            <p className="text-xs text-status-warning-foreground">{restartWarning}</p>
+          ) : null}
         </div>
         {hasAction ? (
           <div
@@ -214,6 +237,8 @@ export function UpdateStatusRow({
               onDownload={onDownload}
               onRestart={onRestart}
               onRestartNow={onRestartNow}
+              restartWarning={restartWarning}
+              installsWhenLeaving={installsWhenLeaving}
               publicRelease={Boolean(publicRelease)}
             />
           </div>
@@ -246,12 +271,16 @@ function UpdateStatusAction({
   onDownload,
   onRestart,
   onRestartNow,
+  restartWarning,
+  installsWhenLeaving,
   publicRelease
 }: {
   model: UpdateStatusRowModel
   onDownload: () => void
   onRestart: () => void
   onRestartNow?: () => void
+  restartWarning: string | null
+  installsWhenLeaving: boolean
   publicRelease: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -323,11 +352,22 @@ function UpdateStatusAction({
         </Button>
       )
     case 'cancel-restart':
-      return <PendingRestartActions onRestartNow={onRestartNow} />
+      return <PendingRestartActions onRestartNow={onRestartNow} warning={restartWarning} />
     case 'restart':
       return (
         <Button type="button" size="sm" busy={busy} disabled={disabled} onClick={onRestart}>
-          {t('settings.about.action.restart', 'Restart')}
+          {installsWhenLeaving ? (
+            <span className="@max-xs/about-status:sr-only">
+              {t('updates.publicMac.restartToUpdate', 'Restart to update')}
+            </span>
+          ) : null}
+          {/* The long label covers the version on the 256px card. */}
+          <span
+            aria-hidden={installsWhenLeaving || undefined}
+            className={cn(installsWhenLeaving && 'hidden @max-xs/about-status:inline')}
+          >
+            {t('settings.about.action.restart', 'Restart')}
+          </span>
         </Button>
       )
     case 'retry-install':

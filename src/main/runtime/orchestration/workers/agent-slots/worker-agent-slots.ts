@@ -16,6 +16,8 @@ type Deps = {
   hostCap: () => number
   cap: () => number
   setTimer: (run: () => void, delay: number) => Timer
+  /** True while an update is about to exit: starts stay queued, and the poll admits them afterwards. */
+  held?: () => boolean
 }
 type Waiter = {
   agent: string
@@ -222,6 +224,7 @@ export class WorkerAgentSlots {
       this.deps.hostCap(),
       this.deps.cap()
     )
+    const held = this.deps.held?.() === true
     for (const waiter of batch) {
       if (this.queue.get(waiter.id) !== waiter) {
         continue
@@ -231,10 +234,10 @@ export class WorkerAgentSlots {
         waiter.finish(failedRead())
         continue
       }
-      if (this.available(row)) {
+      if (!held && this.available(row)) {
         this.active.set(row.id, row)
         waiter.finish()
-      } else if (dependencies.wouldDeadlock(row)) {
+      } else if (!held && dependencies.wouldDeadlock(row)) {
         waiter.finish(
           new OrchestrationError(
             'worker_capacity_dependency',

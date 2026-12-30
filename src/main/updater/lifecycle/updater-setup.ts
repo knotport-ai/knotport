@@ -30,6 +30,7 @@ import { sameTeamUpdateRestartScope } from './team-update-restart-record'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
+import { settlePublicInstallHandoff } from './public-install-record'
 import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
@@ -50,15 +51,13 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     super.downloadUpdate(automatic)
   }
 
-  applyAutomaticUpdatesSetting(): void {
-    if (!this.areBackgroundUpdateChecksEnabled()) {
-      this.clearAutomaticUpdateTimers()
-      return
-    }
-    if (this.autoUpdaterInitialized) {
-      this.armAutomaticUpdateSchedules()
-    }
-    if (!UPSTREAM_SERVICES_ENABLED || !this.isAutomaticDownloadAndInstallEnabled()) {
+  override applyAutomaticUpdatesSetting(): void {
+    super.applyAutomaticUpdatesSetting()
+    if (
+      !UPSTREAM_SERVICES_ENABLED ||
+      !this.areBackgroundUpdateChecksEnabled() ||
+      !this.isAutomaticDownloadAndInstallEnabled()
+    ) {
       return
     }
     if (this.currentStatus.state === 'downloaded' && !this.currentStatus.installing) {
@@ -73,11 +72,6 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     isCurrentTeamRestart?: () => boolean
   ): void {
     super.quitAndInstall(trigger, isCurrentTeamRestart)
-  }
-
-  /** Restarts for a verified public update without waiting for running work. */
-  restartNow(): void {
-    super.quitAndInstall('public-update-now')
   }
 
   isQuittingForUpdate(): boolean {
@@ -162,6 +156,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     this.getAutomaticUpdateMode = opts?.getAutomaticUpdateMode ?? null
     this.getAutomaticUpdates = opts?.getAutomaticUpdates ?? null
     this.updateInstallMode = opts?.installMode ?? 'interactive'
+    this.signedStableBuild = opts?.signedStableBuild === true
+    this.onExitInstallAborted = opts?.onExitInstallAborted ?? null
     this.lastInstallDeferralVersion = { download: null, install: null }
 
     const serveHandoffFailure = getServeUpdateHandoffFailure()
@@ -202,8 +198,11 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       autoUpdater.disableDifferentialDownload = false
     }
     // Implicit quit install requires interactive mode and an explicit non-root/AppImage marker; serve requires handoff.
+    // Public Macs install on quit only through the checks that save every window first.
     this.implicitInstallOnQuit =
-      this.updateInstallMode === 'interactive' && getLinuxPackageType() === 'non-root'
+      UPSTREAM_SERVICES_ENABLED &&
+      this.updateInstallMode === 'interactive' &&
+      getLinuxPackageType() === 'non-root'
     autoUpdater.autoInstallOnAppQuit = false
     this.applyTeamPolicyBeforeQuit()
     // MacUpdater ignores quitAndInstall arguments; only the surviving CLI supervisor may relaunch serve.
@@ -231,7 +230,12 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       return
     }
     this.autoUpdaterInitialized = true
+    if (publicDesktop) {
+      void settlePublicInstallHandoff()
+    }
     autoUpdater.on('login', handleElectronUpdaterProxyLogin)
+    // Registered before the handlers below, which decide whether to accept the archive.
+    autoUpdater.on('update-downloaded', (info) => this.noteDownloadedArchive(info))
 
     let previousPolicy = this.getTeamUpdatePolicy?.()
     let previousScope = this.teamRestartOptions?.scope()
@@ -295,6 +299,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
         this.shouldAcceptDownloadedUpdate(version, obsolete),
       watchMacStaging: (version) => this.watchMacStaging(version),
       holdQuitForPublicInstall: () => this.holdQuitForPublicInstall(),
+      dropInstallForExit: () => this.dropInstallForExit(),
       shouldDeferMacQuitForInstall: () => this.updateInstallMode === 'interactive',
       recordCompletedUpdateCheck: () => this.recordCompletedUpdateCheck(),
       restoreReleaseUpdateSource: () => this.restoreReleaseUpdateSource(),

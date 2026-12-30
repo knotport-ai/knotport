@@ -5,7 +5,10 @@ import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { logStartupMilestone } from '../../startup/diagnostics/startup-diagnostics'
 import { normalizeUpdateDelayDays } from '../../../shared/updater/update-delay'
-import { resolveAutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
+import {
+  resolveAutomaticUpdateMode,
+  type AutomaticUpdateMode
+} from '../../../shared/updater/automatic-update-mode'
 import { isReleaseChannel } from '../../../shared/updater/release-channel'
 import {
   getActiveTeamCapabilities,
@@ -42,6 +45,7 @@ type UpdaterSetupHooks = {
   updateInstallMode?: UpdateInstallMode
   isServeMode?: boolean
   getAgentStatuses?: () => readonly AgentStatusIpcPayload[]
+  onExitInstallAborted?: () => void
 }
 
 type UpdaterPolicyModule = {
@@ -53,8 +57,11 @@ type UpdaterPolicyModule = {
 function buildUpdaterSetupOptions(
   nativeSettings: NativeSettingsProjection,
   policy: UpdaterPolicyModule,
+  signedStableBuild: boolean,
   options?: UpdaterSetupHooks
 ): UpdaterSetupOptions {
+  const automaticUpdateMode = (): AutomaticUpdateMode =>
+    resolveAutomaticUpdateMode(nativeSettings.getSettings(), signedStableBuild)
   return {
     getMainWindow: getTrustedUIRendererWindow,
     getLastUpdateCheckAt: () => nativeSettings.getUI().lastUpdateCheckAt,
@@ -131,8 +138,10 @@ function buildUpdaterSetupOptions(
     getAgentStatuses: options?.getAgentStatuses,
     getUpdateDelayDays: () =>
       normalizeUpdateDelayDays(nativeSettings.getSettings().updateDelayDays),
-    getAutomaticUpdateMode: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()),
-    getAutomaticUpdates: () => resolveAutomaticUpdateMode(nativeSettings.getSettings()) === 'auto',
+    getAutomaticUpdateMode: automaticUpdateMode,
+    getAutomaticUpdates: () => automaticUpdateMode() === 'auto',
+    signedStableBuild,
+    onExitInstallAborted: options?.onExitInstallAborted,
     onBeforeQuitFailure: options?.onBeforeUpdateQuitFailure,
     installMode: options?.updateInstallMode
   }
@@ -147,12 +156,15 @@ async function setupAutoUpdaterWithAppProxy(
     updaterService,
     { applyProxyToElectronUpdaterSession },
     { getEmergencyUpdateFloor, watchEmergencyUpdateFloor },
-    { applyEmergencyUpdateFloor }
+    { applyEmergencyUpdateFloor },
+    signedStableBuild
   ] = await Promise.all([
     loadUpdaterService(),
     import('./electron-updater-proxy-session'),
     import('../releases/updater-emergency-policy'),
-    import('../releases/updater-release-policy')
+    import('../releases/updater-release-policy'),
+    // Known before setup, so the first check already follows the right default.
+    import('./signed-stable-build').then((build) => build.isSignedStableBuild())
   ])
   // Starts synchronously before setupAutoUpdater, so the session request guard holds the first update check until it settles.
   void applyProxyToElectronUpdaterSession(nativeSettings.getSettings())
@@ -162,6 +174,7 @@ async function setupAutoUpdaterWithAppProxy(
     buildUpdaterSetupOptions(
       nativeSettings,
       { applyEmergencyUpdateFloor, getEmergencyUpdateFloor, watchEmergencyUpdateFloor },
+      signedStableBuild,
       {
         ...options,
         updateInstallMode:

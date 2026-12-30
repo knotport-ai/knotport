@@ -44,6 +44,11 @@ export function registerWorkerStartWait(
   }
 }
 
+/** Starts between admission and a ready agent. Nothing resumes them after this process exits. */
+export function workerStartsInFlight(): number {
+  return waits.size
+}
+
 export function cancelWorkerStartWait(dispatchId: string): void {
   waits.get(dispatchId)?.controller.abort()
 }

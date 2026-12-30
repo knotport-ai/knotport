@@ -25,6 +25,8 @@ export type ServeInstallParkResult =
   | { kind: 'parked' }
   /** Unregistered blockers retain the existing refusal; other reasons identify uncooperative supervisors. */
   | { kind: 'refused'; reason: 'unregistered' | 'unresponsive' | 'busy'; pids: number[] }
+  /** The install ended first, so nothing stays paused for it. */
+  | { kind: 'released' }
 
 type ParkDeps = {
   macUserDataRoot: string
@@ -36,8 +38,24 @@ type ParkDeps = {
 
 const ACK_POLL_MS = 500
 
-/** The attempt this process parked, so commit and release find it without a second lookup. */
+/** The attempt that may hold supervisors, from before it writes anything. Releasing it ends it. */
+let currentAttempt: string | null = null
+/** What that attempt last asked to write, so commit and release find it without a second lookup. */
 let activePark: { dir: string; record: ServeParkRecord } | null = null
+
+/** Writes land in the order they were asked for: a release always follows the park it undoes. */
+let recordWrites: Promise<void> = Promise.resolve()
+
+function writeRecord(dir: string, record: ServeParkRecord): Promise<void> {
+  const write = recordWrites.then(async () => {
+    // A hold whose install ended while it waited here must not pause anything, even briefly.
+    if (record.phase === 'unpark' || record.attemptId === currentAttempt) {
+      await writeRecordDurably(dir, record)
+    }
+  })
+  recordWrites = write.catch(() => {})
+  return write
+}
 
 async function writeRecordDurably(dir: string, record: ServeParkRecord): Promise<void> {
   const target = parkRecordPath(dir)
@@ -98,6 +116,10 @@ export async function parkServeSupervisorsForInstall(
 ): Promise<ServeInstallParkResult> {
   const now = deps.now ?? Date.now
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)))
+  // Named before the first wait, so a release at any point from here on is noticed.
+  const attemptId = randomUUID()
+  currentAttempt = attemptId
+  const isReleased = (): boolean => currentAttempt !== attemptId
   const appBundle = macAppBundleOf(executable)
   if (!appBundle) {
     // Supervisors never register outside an .app, so there is nothing to park.
@@ -136,7 +158,7 @@ export async function parkServeSupervisorsForInstall(
   const createdAt = now()
   const record: ServeParkRecord = {
     schemaVersion: 1,
-    attemptId: randomUUID(),
+    attemptId,
     installerPid: process.pid,
     phase: 'park',
     createdAt,
@@ -145,12 +167,15 @@ export async function parkServeSupervisorsForInstall(
     bundleBefore: await readBundleIdentity(bundle),
     supervisorPids
   }
-  await writeRecordDurably(dir, record)
+  if (isReleased()) {
+    return { kind: 'released' }
+  }
   activePark = { dir, record }
+  await writeRecord(dir, record)
 
   const deadline = createdAt + (deps.ackWaitMs ?? SERVE_PARK_ACK_WAIT_MS)
   let missing = supervisorPids
-  while (now() < deadline) {
+  while (now() < deadline && !isReleased()) {
     let acked: string[]
     try {
       acked = await readdir(acksDir(dir))
@@ -166,11 +191,15 @@ export async function parkServeSupervisorsForInstall(
     if (missing.length === 0) {
       const remaining = await deps.listBlockers().catch(() => blockers)
       if (remaining.length === 0) {
-        return { kind: 'parked' }
+        return { kind: isReleased() ? 'released' : 'parked' }
       }
       missing = remaining
     }
     await sleep(ACK_POLL_MS)
+  }
+  // A newer attempt may have parked the same supervisors meanwhile.
+  if (isReleased()) {
+    return { kind: 'released' }
   }
   await releaseServeSupervisorPark()
   return { kind: 'refused', reason: 'unresponsive', pids: missing }
@@ -184,27 +213,32 @@ export async function commitServeSupervisorPark(
   listBlockers: () => Promise<number[]>,
   now: () => number = Date.now
 ): Promise<void> {
-  if (!activePark) {
+  const park = activePark
+  if (!park) {
     return
   }
   // Re-list: a server started after acknowledgements would block ShipIt.
   const blockers = await listBlockers().catch(() => null)
+  if (activePark !== park) {
+    // The install ended and let the supervisors go.
+    return
+  }
   if (blockers === null || blockers.length > 0) {
     await releaseServeSupervisorPark()
     throw new Error('A Knotport server started again before the install began.')
   }
-  if (now() + COMMIT_DEADLINE_MARGIN_MS >= activePark.record.parkDeadlineAt) {
+  if (now() + COMMIT_DEADLINE_MARGIN_MS >= park.record.parkDeadlineAt) {
     // Expired holds may have restarted servers that block ShipIt; abort installation.
     await releaseServeSupervisorPark()
     throw new Error('Paused Knotport serve services resumed before the install began.')
   }
   const record: ServeParkRecord = {
-    ...activePark.record,
+    ...park.record,
     phase: 'commit',
     commitDeadlineAt: now() + SERVE_COMMIT_DEADLINE_MS
   }
-  await writeRecordDurably(activePark.dir, record)
-  activePark = { ...activePark, record }
+  activePark = { ...park, record }
+  await writeRecord(park.dir, record)
 }
 
 /** One install-on-quit commit per process; repeated will-quit passes share it. */
@@ -220,9 +254,10 @@ export function commitServeSupervisorParkOnQuit(
   return quitCommit
 }
 
-/** Quit teardown waits on this so the process cannot exit before the record lands. */
-export function pendingServeSupervisorQuitCommit(): Promise<void> {
-  return quitCommit ?? Promise.resolve()
+/** Quit teardown waits on this so the process cannot exit before the last record lands. */
+export async function pendingServeSupervisorQuitCommit(): Promise<void> {
+  await quitCommit
+  await recordWrites
 }
 
 async function writeQuitCommit(
@@ -249,8 +284,9 @@ async function writeQuitCommit(
       supervisorPids: []
     }
     const dir = bundleCoordinationDir(bundle, macUserDataRoot)
-    await writeRecordDurably(dir, record)
+    currentAttempt = record.attemptId
     activePark = { dir, record }
+    await writeRecord(dir, record)
   } catch {
     // Without a record ShipIt only fails if a helper runs, as before.
   }
@@ -259,13 +295,14 @@ async function writeQuitCommit(
 /** Any aborted install: parked supervisors resume the old bundle right away. */
 export async function releaseServeSupervisorPark(): Promise<void> {
   const park = activePark
+  currentAttempt = null
   activePark = null
   quitCommit = null
   if (!park) {
     return
   }
   try {
-    await writeRecordDurably(park.dir, { ...park.record, phase: 'unpark' })
+    await writeRecord(park.dir, { ...park.record, phase: 'unpark' })
   } catch {
     // The park and commit deadlines still end the hold on their own.
   }

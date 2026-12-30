@@ -74,6 +74,7 @@ export async function attachMainWindowServices(
     onPtyExit?: (id: string, exitSequence: number) => void
     onBeforeUpdateQuit?: () => void | Promise<void>
     onBeforeUpdateQuitFailure?: PreQuitCleanupFailureMode
+    onExitInstallAborted?: () => void
     updateInstallMode?: UpdateInstallMode
     isServeMode?: boolean
     onWorktreeLifecycle?: (event: RuntimeWorktreeLifecycleEvent) => void

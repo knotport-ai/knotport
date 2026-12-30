@@ -1,5 +1,6 @@
 import { getSystemAwakeClock, WAKE_SETTLE_MS, type AwakeClock } from '../../power/awake-clock'
 import type { Store } from '../../persistence/loading-store/store'
+import { isWorkIntakeHeld } from '../../startup/quit/work-intake-hold'
 
 /** How long the machine must stay awake after a wake before scheduled runs start. A dark wake
  *  (macOS maintenance or Power Nap) lasts seconds, so a run never starts inside one only to have
@@ -8,9 +9,9 @@ import type { Store } from '../../persistence/loading-store/store'
  *  process has no wake history and starts settled; an App Nap-sized stall counts as a wake. */
 export const AUTOMATION_WAKE_SETTLE_MS = WAKE_SETTLE_MS
 
-/** Whether scheduled automation runs may start now. */
+/** Whether scheduled automation runs may start now. An update about to exit holds them like a wake does. */
 export function automationSystemSettled(clock: AwakeClock = getSystemAwakeClock()): boolean {
-  return clock.settled(AUTOMATION_WAKE_SETTLE_MS)
+  return clock.settled(AUTOMATION_WAKE_SETTLE_MS) && !isWorkIntakeHeld()
 }
 
 /** Holds scheduled runs while unsettled; the next admitted pass credits its capped wait against grace. */

@@ -124,6 +124,8 @@ export async function buildPublicMac(file, identity) {
   const env = {
     ...environmentForBuild(process.env),
     KNOTPORT_BUILD_IDENTITY: 'stable',
+    // The app compares its own signature with this team before it may update itself.
+    APPLE_TEAM_ID: identity.team,
     ...(updateFeed ? { KNOTPORT_UPDATE_CDN_URL: updateFeed } : {})
   }
   // Only the packaging process receives the signing and notarization environment.

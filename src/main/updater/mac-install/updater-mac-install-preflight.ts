@@ -4,11 +4,8 @@ import { runWithLaunchPath } from '../../startup/shell-environment/hydrate-shell
 import { MacStagingReservations } from './mac-staging-reservations'
 import { MAC_DEFERRED_STAGING_TIMEOUT_MS } from '../lifecycle/updater-state'
 import { getMacUpdateRunningInstances } from './macos-update-running-instances'
-import {
-  isMacInstallerReady,
-  setMacInstallPreflightInProgress,
-  macStagingTimeout
-} from './updater-mac-install'
+import { isMacInstallerReady, setMacInstallPreflightInProgress } from './updater-mac-install'
+import { macStagingTimeout } from './mac-staging-timeout'
 import { macCoordinationRoot } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import {
@@ -27,11 +24,15 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
       return true
     }
     setMacInstallPreflightInProgress(true)
+    const ended = this.installEnd.signal
     let blockers: number[]
     try {
       blockers = await getMacUpdateRunningInstances()
       blockers = await recoverMacBrowserSidecars(process.execPath, blockers)
     } catch {
+      if (ended.aborted) {
+        return false
+      }
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
       this.sendInstallFailureStatus({
@@ -44,6 +45,9 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
       recordUpdaterLifecycle('macos_running_instances_check_failed')
       return false
     }
+    if (ended.aborted) {
+      return false
+    }
     // The desktop parks even with no blockers so its commit also holds helpers started later.
     // A supervised serve is itself its supervisor's child, which a blocker-free park would stop.
     const park =
@@ -53,10 +57,16 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
             listBlockers: () => getMacUpdateRunningInstances()
           })
         : null
+    if (ended.aborted || park?.kind === 'released') {
+      return false
+    }
     // Registered serve supervisors can park their servers; other blockers remain refused.
     // Only a bundle that cannot be resolved refuses with no pids, and then nothing can block it.
     if (park?.kind === 'refused' && park.pids.length > 0) {
       const instances = await describeMacUpdateBlockers(process.execPath, park.pids)
+      if (ended.aborted) {
+        return false
+      }
       this.resetQuitForUpdateState()
       this.sendToMainWindow('updater:quitAndInstallAborted')
       this.sendInstallFailureStatus({
@@ -125,7 +135,7 @@ export abstract class UpdaterMacInstallPreflight extends UpdaterPackageRecovery 
     this.clearMacDeferredStagingTimer()
     this.macInstallerStagingVersion = null
     this.interruptedMacStaging = null
-    this.publicMacDownloadVerifiedVersion = null
+    this.verifiedPublicDownload = null
     this.sendInstallFailureStatus({
       state: 'error',
       version,

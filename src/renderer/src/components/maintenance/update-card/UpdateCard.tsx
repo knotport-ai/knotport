@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
+import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import type { RetainedUpdateTarget } from '../../../store/slices/ui/retained-update-target'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useAppStore } from '../../../store/index'
@@ -12,6 +12,7 @@ import {
   restartForUpdateNow
 } from '@/app-shell/updates/public-update-restart'
 import { updaterMessageText } from '@/app-shell/updates/updater-message-copy'
+import { UPSTREAM_SERVICES_ENABLED } from '../../../../../shared/upstream-services/upstream-services'
 import { UpdateCardStateContent } from './UpdateCardStateContent'
 import { buildUpdateCardErrorModel } from './update-card-error-model'
 import { getUpdateCardAriaLabel, isUpdateCardVisible } from './update-card-visibility'
@@ -81,13 +82,13 @@ export function UpdateCard(): React.JSX.Element | null {
     return () => window.clearTimeout(timer)
   }, [shouldAutoDismissLatest])
   const installRequestPending = useRef(false)
-  const requestInstall = useCallback((target: RetainedUpdateTarget | null, now = false): void => {
+  const requestInstall = useCallback((target: RetainedUpdateTarget | null, now?: UpdateStatus) => {
     if (installRequestPending.current) {
       return
     }
     installRequestPending.current = true
     setInstallFailure(null)
-    void (now ? restartForUpdateNow() : window.api.updater.quitAndInstall())
+    void (now ? restartForUpdateNow(now) : window.api.updater.quitAndInstall())
       .catch((error: unknown) => {
         if (target) {
           setInstallFailure({
@@ -149,8 +150,8 @@ export function UpdateCard(): React.JSX.Element | null {
   }
 
   const handleUpdate = (): void => {
-    // Public macOS updates own restart coordination in main, including Settings-initiated downloads.
-    hasStartedDownload.current = !(status.state === 'available' && status.publicRelease)
+    // In public builds main alone restarts after a download: only it knows whether that was cancelled.
+    hasStartedDownload.current = UPSTREAM_SERVICES_ENABLED
     if (!reassuranceSeen) {
       markReassuranceSeen()
     }
@@ -265,7 +266,7 @@ export function UpdateCard(): React.JSX.Element | null {
       onUpdate={handleUpdate}
       onInstallRetry={handleInstallRetry}
       onRestartNow={
-        canRestartForUpdateNow() ? () => requestInstall(installTarget, true) : undefined
+        canRestartForUpdateNow() ? () => requestInstall(installTarget, status) : undefined
       }
       onDismiss={handleDismissWithAnimation}
       onCollapse={handleCollapseWithAnimation}

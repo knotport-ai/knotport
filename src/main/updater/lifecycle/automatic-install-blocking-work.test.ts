@@ -42,9 +42,10 @@ vi.mock('../../native-chat/agent-session-wire/host/structured-agent-session-regi
 }))
 
 import { readPublicRestartBlockers } from './automatic-install-blocking-work'
+import { registerWorkerStartWait } from '../../runtime/rpc/methods/orchestration/worker/start/readiness/worker-start-waits'
 
 const NOW = 1_800_000_000_000
-const NOTHING = { inProcessTerminals: 0, sshTerminals: 0, workingChats: 0 }
+const NOTHING = { inProcessTerminals: 0, sshTerminals: 0, workingChats: 0, startingWorkers: 0 }
 
 function chatStatus(
   sessionId: string,
@@ -87,11 +88,20 @@ describe('readPublicRestartBlockers', () => {
     expect(readPublicRestartBlockers([], NOW)).toEqual({
       inProcessTerminals: 2,
       sshTerminals: 1,
-      workingChats: 0
+      workingChats: 0,
+      startingWorkers: 0
     })
     live.sshTargets = []
     live.closingSsh = true
     expect(readPublicRestartBlockers([], NOW).sshTerminals).toBe(1)
+  })
+
+  it('counts a worker until it is ready', () => {
+    const lifetime = new AbortController()
+    registerWorkerStartWait('dispatch-1', () => new Promise(() => {}), lifetime.signal)
+    expect(readPublicRestartBlockers([], NOW)).toEqual({ ...NOTHING, startingWorkers: 1 })
+    lifetime.abort()
+    expect(readPublicRestartBlockers([], NOW)).toEqual(NOTHING)
   })
 
   it('counts only terminals running a command, not shells idle at their prompt', () => {

@@ -20,6 +20,8 @@ export type PublicMacRelease = {
   missingAsset?: 'zip' | 'manifest'
   /** `sha512` is known when the release came from a manifest rather than the GitHub API. */
   zip: { name: string; size: number; sha512?: string } | null
+  /** Terminal service protocol the verified manifest declares, rechecked before installing. */
+  daemonProtocolVersion?: number
 }
 
 export type PublicReleaseResult =

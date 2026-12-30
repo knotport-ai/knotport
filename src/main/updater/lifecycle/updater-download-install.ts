@@ -3,25 +3,21 @@ import {
   beginMacUpdateDownload,
   deferMacQuitUntilInstallerReady,
   isMacInstallRequested,
-  macStagingTimeout,
   setMacInstallPreflightInProgress
 } from '../mac-install/updater-mac-install'
+import { macStagingTimeout } from '../mac-install/mac-staging-timeout'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { isExternallyManagedLinuxInstall } from '../linux-package/linux-update-package-type'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
-import {
-  AUTO_UPDATE_RETRY_INTERVAL_MS,
-  MAC_DEFERRED_STAGING_TIMEOUT_MS,
-  QUIT_AND_INSTALL_DELAY_MS
-} from './updater-state'
-import { PublicDownloadOrigin } from './public-download-origin'
+import { MAC_DEFERRED_STAGING_TIMEOUT_MS, QUIT_AND_INSTALL_DELAY_MS } from './updater-state'
+import { PublicBackgroundDownload } from './public-background-download'
 import { prepareThisProcessShipItStaging } from '../mac-install/shipit-leftover-recovery'
 import type { UpdateInstallTrigger } from './updater-state'
 
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 
-export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
+export abstract class UpdaterDownloadInstall extends PublicBackgroundDownload {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
 
   protected quitAndInstall(
@@ -33,7 +29,7 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
       this.updatesDisabledForAcceptance() ||
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||
-      (restartNow && (UPSTREAM_SERVICES_ENABLED || !this.acceptRestartNow())) ||
+      (restartNow && UPSTREAM_SERVICES_ENABLED) ||
       this.pendingQuitAndInstallTimer ||
       this.quitAndInstallInProgress ||
       isMacInstallRequested()
@@ -90,6 +86,9 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
     this.pendingQuitAndInstallTimer = setTimeout(() => {
       void this.performRecordedInstall(trigger, isCurrentTeamRestart)
     }, QUIT_AND_INSTALL_DELAY_MS)
+    if (!UPSTREAM_SERVICES_ENABLED) {
+      this.limitInstallPreparation(version)
+    }
   }
 
   protected publishUpdateOffer(
@@ -168,7 +167,7 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
       if (this.holdUpdateForTeamPolicy(status.version)) {
         return
       }
-      if (this.startPublicDownloadRestart(status.version)) {
+      if (this.acceptPublicDownload(status.version)) {
         return
       }
       if (this.isRequiredTeamUpdate(status.version)) {
@@ -212,6 +211,9 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
   }
 
   protected downloadUpdate(automatic = false): void {
+    if (!automatic && this.takeOverDownload()) {
+      return
+    }
     if (
       this.updatesDisabledForAcceptance() ||
       this.localBuildSelectionInProgress ||
@@ -233,10 +235,11 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
     }
     if (
       !UPSTREAM_SERVICES_ENABLED &&
-      (automatic ||
-        !this.publicMacRelease ||
+      (!this.publicMacRelease ||
         !this.availableVersion ||
-        this.queueDownloadBehindOfferRefresh())
+        (automatic &&
+          !(this.isOfferVerified() && this.allowsBackgroundDownload(this.publicMacRelease))) ||
+        this.queueDownloadBehindCheck())
     ) {
       return
     }
@@ -264,12 +267,17 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
     if (this.deferHeadlessServeInstall('download', version)) {
       return
     }
+    const source = this.activeUpdateSource
     this.finishMacStaging()
     this.interruptedMacStaging = null
-    this.publicMacDownloadVerifiedVersion = null
+    this.verifiedPublicDownload = null
+    this.pendingPublicDownload = {
+      version,
+      downloadIntent: automatic ? 'background' : 'explicit-restart',
+      digest: this.publicMacRelease?.zip?.sha512 ?? null
+    }
     this.automaticDownloadVersion = automatic ? version : null
     this.downloadInFlight = true
-    const localBuildDownload = this.activeUpdateSource === 'local'
     beginMacUpdateDownload()
     // Acknowledge acceptance before setup delays progress events so the card responds immediately.
     const required = this.isRequiredTeamUpdate(version)
@@ -284,18 +292,7 @@ export abstract class UpdaterDownloadInstall extends PublicDownloadOrigin {
         this.downloadInFlight = false
         return
       }
-      this.runUpdateDownload(version, (err) => {
-        this.downloadInFlight = false
-        const message = err instanceof Error ? err.message : String(err)
-        if (localBuildDownload) {
-          this.sendLocalBuildErrorAndRestore(message)
-        } else {
-          this.sendErrorStatus(message)
-          if (this.isRequiredTeamUpdate(version)) {
-            this.scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
-          }
-        }
-      })
+      this.runUpdateDownload(version, (error) => this.failDownload(version, error, source))
     }
     // MacUpdater can start serving Squirrel as soon as the ZIP download completes.
     const preparingStaging = prepareThisProcessShipItStaging()

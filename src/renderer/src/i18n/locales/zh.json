@@ -1626,8 +1626,16 @@
     },
     "automaticUpdates": {
       "title": "自动更新",
-      "description": "在支持此功能的桌面安装中，Knotport 会在定期检查时下载符合条件的更新，并自动重启以完成安装",
-      "saveFailed": "无法保存自动更新设置"
+      "description": "选择 Knotport 不检查更新、在后台检查更新，或自动安装符合条件的更新",
+      "saveFailed": "无法保存自动更新设置",
+      "modeOff": "关闭",
+      "modeOffDescription": "不在后台检查，你可以随时手动检查",
+      "modeNotify": "检查",
+      "modeNotifyDescription": "在后台检查，更新就绪时通知你",
+      "modeAuto": "安装",
+      "modeAutoDescription": "在后台下载更新，并在你退出或重启时安装",
+      "teamDisabled": "已被你的团队停用",
+      "teamRequired": "你的团队要求启用"
     },
     "cloudConsole": {
       "manageInBrowser": "在浏览器中管理",
@@ -1872,7 +1880,8 @@
         "copyDetails": "复制详情",
         "copied": "已复制",
         "copyFailed": "无法复制详情。",
-        "downloadingPercent": "正在下载 {{percent}}"
+        "downloadingPercent": "正在下载 {{percent}}",
+        "readyInstallsWhenLeaving": "{{version}} 已就绪，退出或重启时会自动安装"
       },
       "action": {
         "checkHeldNow": "立即检查 {{version}}。你的延迟设置保持不变。",
@@ -26287,7 +26296,6 @@
       "macStagingTimeout": "macOS 仍在准备更新。如果长时间停留在此状态，请退出并重新打开 Knotport"
     },
     "automatic": {
-      "downloading": "正在下载 Knotport {{version}}…",
       "installing": "正在安装 Knotport {{version}}…",
       "restarting": "Knotport 将自动重启"
     },
@@ -26309,14 +26317,17 @@
     "remoteUpdateBusy": "此服务器已在更新中。请在更新完成后重新检查",
     "publicMac": {
       "cancelRestart": "取消重启",
-      "restartWhenIdle": "当前工作完成后，Knotport 将重启。"
+      "restartWhenIdle": "当前工作完成后，Knotport 将重启。",
+      "restartToUpdate": "重启以更新"
     },
     "rail": {
+      "installsWhenLeaving": "退出或重启时会自动安装。",
       "ready": "Knotport {{version}} 已就绪。",
       "title": "重启以完成更新"
     },
     "restartImpact": {
-      "chats_other": "{{count}} 个聊天将停止。"
+      "chats_other": "{{count}} 个聊天将停止。",
+      "terminals_other": "{{count}} 个终端将关闭。"
     }
   },
   "onboarding": {

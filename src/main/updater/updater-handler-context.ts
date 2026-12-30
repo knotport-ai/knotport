@@ -34,9 +34,11 @@ export type UpdaterHandlerContext = {
   isAwaitingMacStaging: () => boolean
   isMacStagingDeferredToInstall: () => boolean
   shouldAcceptDownloadedUpdate: (version: string, obsolete: boolean) => boolean
+  /** Keeps the SHA-512 the finished archive was verified against. */
   watchMacStaging: (version: string) => void
   shouldDeferMacQuitForInstall: () => boolean
   holdQuitForPublicInstall: () => boolean
+  dropInstallForExit: () => void
   recordCompletedUpdateCheck: () => void
   restoreReleaseUpdateSource: () => void
   sendCheckFailureStatus: (

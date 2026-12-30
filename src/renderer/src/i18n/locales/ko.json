@@ -1300,8 +1300,16 @@
     },
     "automaticUpdates": {
       "title": "자동 업데이트",
-      "description": "지원되는 데스크톱 설치 환경에서는 Knotport가 정기 업데이트 확인 시 적용 가능한 업데이트를 다운로드한 후 자동으로 다시 시작하여 설치합니다.",
-      "saveFailed": "자동 업데이트 설정을 저장하지 못했습니다."
+      "description": "Knotport가 업데이트를 확인하지 않을지, 백그라운드에서 확인할지, 적용 가능한 업데이트를 자동으로 설치할지 선택합니다.",
+      "saveFailed": "자동 업데이트 설정을 저장하지 못했습니다.",
+      "modeOff": "끔",
+      "modeOffDescription": "백그라운드에서 확인하지 않습니다. 언제든지 직접 확인할 수 있습니다.",
+      "modeNotify": "확인",
+      "modeNotifyDescription": "백그라운드에서 확인하고 업데이트가 준비되면 알려 줍니다.",
+      "modeAuto": "설치",
+      "modeAutoDescription": "업데이트를 백그라운드에서 다운로드하고 종료하거나 다시 시작할 때 설치합니다.",
+      "teamDisabled": "팀에서 사용 중지함",
+      "teamRequired": "팀에서 필수로 설정함"
     },
     "cloudConsole": {
       "manageInBrowser": "브라우저에서 관리",
@@ -1686,7 +1694,8 @@
         "copyDetails": "세부 정보 복사",
         "copied": "복사됨",
         "copyFailed": "세부 정보를 복사할 수 없습니다.",
-        "downloadingPercent": "다운로드 중 {{percent}}"
+        "downloadingPercent": "다운로드 중 {{percent}}",
+        "readyInstallsWhenLeaving": "{{version}} 준비됨. 종료하거나 다시 시작하면 자동으로 설치됩니다"
       },
       "action": {
         "checkHeldNow": "지금 {{version}}을(를) 확인합니다. 지연 설정은 그대로 유지됩니다.",
@@ -25715,7 +25724,6 @@
       "macStagingTimeout": "macOS에서 아직 업데이트를 준비하고 있습니다. 이 상태가 계속되면 Knotport를 종료한 뒤 다시 여세요."
     },
     "automatic": {
-      "downloading": "Knotport {{version}} 다운로드 중…",
       "installing": "Knotport {{version}} 설치 중…",
       "restarting": "Knotport가 자동으로 다시 시작됩니다."
     },
@@ -25737,14 +25745,17 @@
     "remoteUpdateBusy": "이 서버는 이미 업데이트 중입니다. 끝난 뒤 다시 확인하세요.",
     "publicMac": {
       "cancelRestart": "다시 시작 취소",
-      "restartWhenIdle": "진행 중인 작업이 끝나면 Knotport가 다시 시작됩니다."
+      "restartWhenIdle": "진행 중인 작업이 끝나면 Knotport가 다시 시작됩니다.",
+      "restartToUpdate": "다시 시작하여 업데이트"
     },
     "rail": {
+      "installsWhenLeaving": "종료하거나 다시 시작하면 자동으로 설치됩니다.",
       "ready": "Knotport {{version}} 준비가 완료되었습니다.",
       "title": "다시 시작하여 업데이트 완료"
     },
     "restartImpact": {
-      "chats_other": "채팅 {{count}}개가 중지됩니다."
+      "chats_other": "채팅 {{count}}개가 중지됩니다.",
+      "terminals_other": "터미널 {{count}}개가 닫힙니다."
     }
   },
   "onboarding": {

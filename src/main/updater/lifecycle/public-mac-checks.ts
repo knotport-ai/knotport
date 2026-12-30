@@ -1,5 +1,5 @@
 import { app, net } from 'electron'
-import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
+import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import {
   releaseSelectionPolicy,
@@ -11,31 +11,31 @@ import { PublicMacCheckCadence } from './public-mac-check-cadence'
 import { isMacInstallRequested } from '../mac-install/updater-mac-install'
 import { UPSTREAM_SERVICES_ENABLED } from '../../../shared/upstream-services/upstream-services'
 import { compareAppVersions } from '../../../shared/app-lifecycle/identity/app-version'
-import { updateDelayDaysToMs } from '../../../shared/updater/update-delay'
-import { supportsPublicMacRelease } from '../releases/public-mac-release'
+import { supportsPublicMacRelease, type PublicMacRelease } from '../releases/public-mac-release'
 import {
   manifestFailure,
+  type OfferRefresh,
   PUBLIC_LOOKUP_FAILURE_COPY,
   publicMacInstallProblem,
-  publicMacOffer
+  publicMacOffer,
+  publicReleaseDelay,
+  recordUnavailableRelease,
+  withVerifiedManifest
 } from '../releases/public-mac-offer'
 import { getUnsupportedSystemUpdate } from '../releases/updater-system-requirement'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-
-/** A background look behind an offer that stays on screen. */
-type OfferRefresh = {
-  offer: Extract<UpdateStatus, { state: 'available' }>
-  /** The feed now points at a newer release, so the offered one can no longer be downloaded. */
-  feedMoved: boolean
-  downloadRequested: boolean
-}
 
 export abstract class PublicMacChecks extends UpdaterScheduling {
   private readonly publicCadence = new PublicMacCheckCadence()
   private offerRefresh: OfferRefresh | null = null
   protected publicManualCheck = false
+  /** SHA-512 in the manifest electron-updater would download from; null while that is unverified. */
+  protected verifiedFeedDigest: string | null = null
+  protected downloadAfterCheck = false
 
   protected abstract downloadUpdate(automatic?: boolean): void
+  protected abstract allowsBackgroundDownload(release: PublicMacRelease): boolean
+  protected abstract startBackgroundDownload(): void
 
   protected override getRoutineCheckDelay(): number {
     return UPSTREAM_SERVICES_ENABLED
@@ -61,14 +61,8 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     }
   }
 
-  /** Takes over a download clicked in the moment a newer release replaces the offered one. */
-  protected queueDownloadBehindOfferRefresh(): boolean {
-    if (!this.offerRefresh?.feedMoved) {
-      return false
-    }
-    this.offerRefresh.downloadRequested = true
-    void this.checkPublicRelease(this.getTeamUpdatePolicy?.())
-    return true
+  protected isRefreshingOffer(): boolean {
+    return this.offerRefresh !== null
   }
 
   protected override runBackgroundUpdateCheck(nudgeId?: string | null): boolean {
@@ -117,6 +111,7 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       options?.includePerfPrerelease ||
       (team?.updateChannel ?? options?.channel ?? 'stable') !== 'stable'
     ) {
+      this.downloadAfterCheck = false
       this.failPublicCheck(
         'This update check is available for public stable desktop releases only.'
       )
@@ -131,7 +126,7 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     }
     const refresh: OfferRefresh | null =
       !manual && this.currentStatus.state === 'available'
-        ? { offer: this.currentStatus, feedMoved: false, downloadRequested: false }
+        ? { offer: this.currentStatus, feedMoved: false }
         : null
     this.offerRefresh = refresh
     this.publicCadence.recordAttempt()
@@ -147,8 +142,12 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
         this.offerRefresh = null
       }
     }
-    if (refresh?.downloadRequested) {
+    const download = this.downloadAfterCheck
+    this.downloadAfterCheck = false
+    if (download) {
       this.downloadUpdate()
+    } else {
+      this.startBackgroundDownload()
     }
   }
 
@@ -199,9 +198,15 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       return
     }
 
-    const { release } = result
+    let { release } = result
     const offerInstallable = refresh?.offer.publicRelease?.canInstall === true
-    if (isSilent() && offerInstallable && release.version === refresh?.offer.version) {
+    if (
+      isSilent() &&
+      offerInstallable &&
+      release.version === refresh?.offer.version &&
+      // A background download re-reads the manifest before each attempt.
+      !this.allowsBackgroundDownload(release)
+    ) {
       return
     }
     const { delayDays, minimumVersion } = releaseSelectionPolicy({
@@ -216,25 +221,17 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       fail('The latest public Knotport release does not meet your team’s minimum version.')
       return
     }
-    if (delayDays > 0) {
-      const availableAt = release.releasedAt + updateDelayDaysToMs(delayDays)
-      if (!Number.isFinite(availableAt)) {
-        fail('Could not verify the release date required by your update delay.')
-        return
-      }
-      if (availableAt > Date.now()) {
-        if (isSilent()) {
-          return
-        }
-        this.delayedUpdate = {
-          version: release.version,
-          delayDays,
-          releasedAt: new Date(release.releasedAt).toISOString(),
-          availableAt: new Date(availableAt).toISOString()
-        }
+    const delayed = publicReleaseDelay(release, delayDays)
+    if (delayed === 'unverifiable') {
+      fail('Could not verify the release date required by your update delay.')
+      return
+    }
+    if (delayed) {
+      if (!isSilent()) {
+        this.delayedUpdate = delayed
         this.sendStatus({ state: 'not-available', userInitiated: this.publicManualCheck })
-        return
       }
+      return
     }
 
     let reason: string | null = release.zip
@@ -244,6 +241,7 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
       if (refresh) {
         refresh.feedMoved = true
       }
+      this.verifiedFeedDigest = null
       try {
         // Pin to the exact release before asking Electron to parse its manifest. No download on check.
         // Differential downloads reuse the cached previous ZIP and the published blockmaps; the
@@ -271,6 +269,10 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
           return
         }
         reason = publicMacInstallProblem(release, info, checked?.isUpdateAvailable === true)
+        if (!reason) {
+          release = withVerifiedManifest(release, info)
+          this.verifiedFeedDigest = release.zip?.sha512 ?? null
+        }
       } catch (error) {
         reason = manifestFailure(error)
       }
@@ -298,16 +300,10 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     const retryIncompleteRelease =
       !canInstall && reason !== 'protocol-downgrade' && reason !== 'updater-uninitialized'
     if (reason) {
-      recordUpdaterLifecycle(
-        'public_update_unavailable',
-        {
-          version: release.version,
-          reason,
-          retry: retryIncompleteRelease,
-          manual: this.publicManualCheck
-        },
-        { level: 'warn' }
-      )
+      recordUnavailableRelease(release.version, reason, {
+        retry: retryIncompleteRelease,
+        manual: this.publicManualCheck
+      })
     }
     if (retryIncompleteRelease) {
       this.scheduleAutomaticUpdateCheck(this.publicCadence.nextIncompleteReleaseDelayMs())
@@ -321,6 +317,8 @@ export abstract class PublicMacChecks extends UpdaterScheduling {
     this.availableVersion = canInstall ? release.version : null
     this.availableReleaseUrl = release.releaseUrl
     this.publicMacRelease = release
-    this.sendStatus(publicMacOffer(release, canInstall))
+    // An older terminal service needs a manual install, so that offer still shows itself.
+    const quiet = this.isAutomaticDownloadAndInstallEnabled() && reason !== 'protocol-downgrade'
+    this.sendStatus(publicMacOffer(release, canInstall, quiet))
   }
 }

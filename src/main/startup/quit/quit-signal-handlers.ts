@@ -1,14 +1,14 @@
-type ServeSignal = 'SIGINT' | 'SIGTERM' | 'SIGHUP'
+type QuitSignal = 'SIGINT' | 'SIGTERM' | 'SIGHUP'
 type SignalListener = (signal: NodeJS.Signals) => void
 
-export type ServeSignalSource = {
-  on(event: ServeSignal, listener: SignalListener): unknown
-  removeListener(event: ServeSignal, listener: SignalListener): unknown
-  listeners(event: ServeSignal): SignalListener[]
+export type QuitSignalSource = {
+  on(event: QuitSignal, listener: SignalListener): unknown
+  removeListener(event: QuitSignal, listener: SignalListener): unknown
+  listeners(event: QuitSignal): SignalListener[]
 }
 
-export function registerServeSignalHandlers(
-  signalSource: ServeSignalSource,
+export function registerQuitSignalHandlers(
+  signalSource: QuitSignalSource,
   quitApplication: () => void
 ): void {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {

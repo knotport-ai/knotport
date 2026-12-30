@@ -78,6 +78,22 @@ describe('the installing notice', () => {
     expect(mocks.dismiss).not.toHaveBeenCalled()
   })
 
+  it('says nothing about background checks, downloads and their retries', () => {
+    const push = bridge()
+    const version = '0.1.12'
+    const background = { version, automaticDownload: true } as const
+    push({ state: 'checking' })
+    push({ state: 'available', changelog: null, ...background })
+    push({ state: 'downloading', percent: 0, ...background })
+    push({ state: 'downloading', percent: 60, ...background })
+    push({ state: 'available', changelog: null, ...background })
+    push({ state: 'downloading', percent: 0, ...background })
+    push({ state: 'downloaded', ...background })
+    expect(mocks.info).not.toHaveBeenCalled()
+    expect(mocks.loading).not.toHaveBeenCalled()
+    expect(mocks.dismiss).not.toHaveBeenCalled()
+  })
+
   it('still announces an automatic install, which reopens Knotport', () => {
     const push = bridge()
     push({ state: 'downloaded', version: '0.1.12', installing: true, automaticDownload: true })

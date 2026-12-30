@@ -1,5 +1,6 @@
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { isDelayedUpdatePending } from '../../../../../shared/updater/update-delay'
+import { isRestartWaitingForWork } from '@/app-shell/updates/public-update-restart'
 
 export type UpdateStatusLine =
   | { kind: 'none' }
@@ -198,7 +199,7 @@ function getPrimaryModel(
       }
       return {
         line: { kind: 'ready', version: status.version },
-        action: act(status.restartWhenIdle ? 'cancel-restart' : 'restart'),
+        action: act(isRestartWaitingForWork(status) ? 'cancel-restart' : 'restart'),
         details: null,
         notesVersion: notesFor(status, status.version)
       }

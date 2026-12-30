@@ -60,6 +60,7 @@ import { ATTACHED_DESKTOP_WINDOW_ARG } from '../../shared/app-lifecycle/launch/a
 import { rectHasVisibleAreaOnAnyDisplay } from './presentation/window-bounds-validation'
 import { installWindowsPathRegistryChangeListener } from '../pty/environment/windows-path-registry-change'
 import { recordAgentSessionRuntimeEnd } from '../runtime/agent-session/records/agent-session-runtime-end-record'
+import { trackEditableWindow } from './renderer-relays/editable-window-saves'
 import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { WEB_CONTENTS_MAX_LISTENERS_PER_EVENT } from './web-contents-listener-budget'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
@@ -256,6 +257,7 @@ export function createMainWindow(
   })
   installMainWindowWebviewSecurity(mainWindow)
   installNativeUnloadCoordinator(mainWindow, opts?.onBeforeReload)
+  trackEditableWindow(mainWindow, { holdsDocuments: true })
   const activity = installMainWindowActivityRelay(mainWindow)
   const disposeHistorySwipe = installMainWindowHistorySwipe(mainWindow)
   if (pumpHiddenFrames) {

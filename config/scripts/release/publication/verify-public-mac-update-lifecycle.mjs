@@ -1,3 +1,4 @@
+import { registerBackgroundTests } from './public-mac-background-fixtures.mjs'
 import { registerCheckTests } from './public-mac-check-fixtures.mjs'
 import { registerExitInstallTests } from './public-mac-exit-fixtures.mjs'
 import { registerRecoveryTests } from './public-mac-recovery-fixtures.mjs'
@@ -84,11 +85,27 @@ const fakes = {
       workingChats: browser.busy ? 1 : 0
     })
   },
+  [`${life}public-install-record.ts`]: {
+    recordPublicInstallHandoff: async (version) => {
+      browser.handoffs.push(version)
+      browser.recorded += 1
+      await browser.recording?.()
+      return async () => void browser.handoffs.pop()
+    },
+    settlePublicInstallHandoff: async () => void (browser.settled += 1)
+  },
+  // Its hashing and serving have their own tests, with real files.
+  [`${life}public-update-archive.ts`]: {
+    pinUpdateArchive: async () => ({ url: 'http://127.0.0.1:40001', headers: {} })
+  },
+  'main/daemon/providers/routing/daemon-newer-protocol-hold.ts': {
+    heldNewerDaemonGenerations: () => ({ protocols: browser.heldProtocols })
+  },
   [`${life}updater-installer-session-release.ts`]: {
     releaseSessionsForInstaller: () => browser.events.push('release-sessions')
   },
   [`${life}serve-supervisor-install-park.ts`]: {
-    commitServeSupervisorPark: noOp,
+    commitServeSupervisorPark: async () => browser.parkCommitted?.(),
     commitServeSupervisorParkOnQuit: noOp,
     parkServeSupervisorsForInstall: async () => null,
     releaseServeSupervisorPark: noOp,
@@ -176,8 +193,15 @@ const { UpdaterSetup } = await import(new URL(`${life}updater-setup.ts`, src))
 const { installNativeUnloadCoordinator } = await import(
   new URL('main/window/renderer-relays/native-unload-coordinator.ts', src)
 )
+const { setEditableWindowCloseConfirmed, trackEditableWindow } = await import(
+  new URL('main/window/renderer-relays/editable-window-saves.ts', src)
+)
+const { isWorkIntakeHeld } = await import(new URL('main/startup/quit/work-intake-hold.ts', src))
 const { preserveStateBeforeUpdateRestart } = await import(
   new URL('main/core-desktop/update-restart-preservation.ts', src)
+)
+const { cancelProcessQuit, quitProcess } = await import(
+  new URL('main/startup/quit/process-quit-request.ts', src)
 )
 const { quitTeardownStartGate } = await import(
   new URL('main/startup/quit/quit-teardown-start-gate.ts', src)
@@ -207,13 +231,17 @@ function setup(
     manifest = { ...info, version: target, files: [{ ...info.files[0], url: archive }] },
     bytes = payload,
     mode = () => 'off',
-    last = null
+    last = null,
+    signed = false,
+    platform = 'darwin',
+    arch = 'arm64',
+    packaged = true
   } = {}
 ) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
   for (const [key, value] of [
-    ['platform', 'darwin'],
-    ['arch', 'arm64']
+    ['platform', platform],
+    ['arch', arch]
   ]) {
     const descriptor = Object.getOwnPropertyDescriptor(process, key)
     Object.defineProperty(process, key, { value, configurable: true })
@@ -238,6 +266,8 @@ function setup(
   ]) {
     emitter.removeAllListeners()
   }
+  app.isPackaged = packaged
+  cancelProcessQuit()
   const selectedFeed = `${releases}/download/v${target}`
   Object.assign(browser, {
     version: startVersion,
@@ -246,6 +276,15 @@ function setup(
     diagnostics: [],
     draft: 'unsent draft',
     restored: null,
+    handoffs: [],
+    recorded: 0,
+    recording: null,
+    parkCommitted: null,
+    pinned: false,
+    policy: undefined,
+    settled: 0,
+    heldProtocols: [],
+    keptOpen: 0,
     fetch: async (url) => {
       assert.equal(url, 'https://api.github.com/repos/knotport-ai/knotport/releases/latest')
       browser.events.push('lookup')
@@ -264,7 +303,11 @@ function setup(
       })
     }
   })
-  nativeUpdater.checkForUpdates = () => browser.events.push('stage')
+  nativeUpdater.setFeedURL = () => (browser.pinned = true)
+  nativeUpdater.checkForUpdates = () => {
+    assert.equal(browser.pinned, true, 'Squirrel would read an archive nobody checked')
+    browser.events.push('stage')
+  }
   Object.assign(electronUpdater, {
     setFeedURL: (options) => assert.equal(options.url, selectedFeed),
     checkForUpdates: async () => {
@@ -317,9 +360,25 @@ function setup(
   })
   const win = Object.assign(new EventEmitter(), { isDestroyed: () => false, webContents })
   installNativeUnloadCoordinator(win)
+  trackEditableWindow(win, { holdsDocuments: true })
+  browser.closeWindow = (confirmed) => {
+    setEditableWindowCloseConfirmed(webContents, confirmed)
+    win.emit('closed')
+  }
   const updater = new UpdaterSetup()
+  t.after(() => {
+    // A test may end mid-install; the next one starts with nothing held.
+    updater.resetQuitForUpdateState()
+    win.emit('closed')
+    assert.equal(isWorkIntakeHeld(), false)
+  })
   updater.setupAutoUpdater(win, {
     getAutomaticUpdateMode: mode,
+    signedStableBuild: signed,
+    getTeamUpdatePolicy: () => browser.policy,
+    onExitInstallAborted: () => {
+      browser.keptOpen += 1
+    },
     getLastUpdateCheckAt: () => last,
     setLastUpdateCheckAt: (stamp) => {
       last = stamp
@@ -329,6 +388,9 @@ function setup(
         codexRuntimeHome: null,
         store: {
           flushPendingOrThrowAsync: async ({ fullCheckpoint }) => {
+            if (browser.rejectStore) {
+              throw new Error('The profile could not be written')
+            }
             if (fullCheckpoint) {
               browser.events.push('store-checkpoint')
             }
@@ -339,6 +401,7 @@ function setup(
   })
   document.body.inert = false
   browser.rejectDraft = false
+  browser.rejectStore = false
   return updater
 }
 
@@ -500,83 +563,17 @@ test('a failed native stage allows one fresh download and one install on retry',
   assert.equal(updater.getUpdateStatus().installing, true)
 })
 
-test('a rejected draft checkpoint or native signature keeps the app open', async (t) => {
-  for (const rejectDraft of [true, false]) {
-    await t.test(rejectDraft ? 'draft save rejected' : 'signature rejected', async (sub) => {
-      const updater = setup(sub)
-      browser.rejectDraft = rejectDraft
-      document.body.inert = false
-      await offer(updater, true)
-      updater.downloadUpdate()
-      await tick(sub, 0)
-      await tick(sub, 100)
-      if (rejectDraft) {
-        assert.equal(browser.events.includes('native-install'), false)
-      } else {
-        assert.equal(
-          browser.events.includes('stage'),
-          true,
-          JSON.stringify(updater.getUpdateStatus())
-        )
-        nativeUpdater.emit('error', new Error('signature does not match'))
-      }
-      assert.equal(browser.events.includes('native-install'), false)
-      assert.equal(browser.events.includes('release-sessions'), false)
-      assert.equal(updater.isQuittingForUpdate(), false)
-      assert.equal(updater.getUpdateStatus().failurePhase, 'install')
-      assert.equal(document.body.inert, false)
-    })
-  }
-})
-
-test('coalesces wake and focus with the startup check and waits for consent to download', async (t) => {
-  const updater = setup(t, { mode: () => 'notify' })
-  browser.version = targetVersion
-  app.emit('browser-window-focus')
-  fakes.electron.powerMonitor.emit('resume')
-  await flush()
-  assert.equal(browser.events.filter((e) => e === 'lookup').length, 1)
-  assert.equal(updater.getUpdateStatus().state, 'available')
-  assert.equal(browser.events.includes('download'), false)
-})
-
-test('turning checks off cancels them and turning them back on checks again', async (t) => {
-  let mode = 'notify'
-  const updater = setup(t, { mode: () => mode })
-  await flush()
-  assert.equal(Boolean(updater.getUpdateStatus().userInitiated), false)
-  mode = 'off'
-  updater.applyAutomaticUpdatesSetting()
-  await tick(t, 86400000)
-  fakes.electron.powerMonitor.emit('resume')
-  assert.equal(browser.events.filter((e) => e === 'lookup').length, 1)
-  mode = 'notify'
-  updater.applyAutomaticUpdatesSetting()
-  await flush()
-  assert.equal(browser.events.filter((e) => e === 'lookup').length, 2)
-})
-
-test('a failed automatic lookup is silent and retries, while manual checks still report errors', async (t) => {
-  let mode = 'off'
-  const updater = setup(t, { mode: () => mode })
-  let attempts = 0
-  browser.fetch = async () => {
-    attempts++
-    throw new Error('offline')
-  }
-  mode = 'notify'
-  updater.applyAutomaticUpdatesSetting()
-  await flush()
-  assert.equal(updater.getUpdateStatus().state, 'idle')
-  await tick(t, 300000)
-  assert.equal(attempts, 2)
-  updater.checkForUpdatesFromMenu()
-  await flush()
-  assert.equal(updater.getUpdateStatus().state, 'error')
-  assert.equal(updater.getUpdateStatus().userInitiated, true)
-})
-
 registerCheckTests({ setup, tick, browser, electronUpdater, fakes, info, zip })
+registerBackgroundTests({
+  setup,
+  tick,
+  browser,
+  electron: fakes.electron,
+  electronUpdater,
+  nativeUpdater,
+  info,
+  isWorkIntakeHeld
+})
 registerExitInstallTests({
   setup,
   offer,
@@ -585,7 +582,13 @@ registerExitInstallTests({
   electron: fakes.electron,
   electronUpdater,
   nativeUpdater,
-  quitTeardownStartGate
+  quitTeardownStartGate,
+  quitProcess,
+  cancelProcessQuit,
+  isWorkIntakeHeld,
+  ipcMain,
+  installNativeUnloadCoordinator,
+  trackEditableWindow
 })
 registerRecoveryTests({
   setup,

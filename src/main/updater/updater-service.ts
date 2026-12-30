@@ -2,6 +2,7 @@ import type { BrowserWindow } from 'electron'
 import type {
   LinuxPackageInstallInstructions,
   UpdateCheckOptions,
+  UpdateRestartWait,
   UpdateStatus
 } from '../../shared/updater/update-status-types'
 import type {
@@ -82,8 +83,8 @@ export function quitAndInstall(): void {
   updater.quitAndInstall('manual')
 }
 
-export function restartNow(): void {
-  updater.restartNow()
+export function restartNow(wait: UpdateRestartWait | undefined): void {
+  updater.restartNow(wait)
 }
 
 export function cancelPublicUpdateRestart(): void {
@@ -92,6 +93,10 @@ export function cancelPublicUpdateRestart(): void {
 
 export function snoozeRequiredUpdate(): Promise<void> {
   return updater.snoozeRequiredUpdate()
+}
+
+export function supportsBackgroundInstall(): boolean {
+  return updater.supportsBackgroundInstall()
 }
 
 export function isQuittingForUpdate(): boolean {

@@ -40,19 +40,10 @@ import {
 } from './config/build-plugins/rollup-warning-filter'
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
 import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
+import { releaseIdentityDefines } from './config/build-plugins/release-identity-defines'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
 
-// Official CI alone injects KNOTPORT_BUILD_IDENTITY (stable|rc|nightly); other builds substitute literal null.
-// Declarations live in src/types/build-constants.d.ts.
 const knotportBuildIdentity = process.env.KNOTPORT_BUILD_IDENTITY
-const KNOTPORT_BUILD_IDENTITY_LITERAL = ['stable', 'rc', 'nightly'].includes(
-  knotportBuildIdentity ?? ''
-)
-  ? JSON.stringify(knotportBuildIdentity)
-  : 'null'
-const KNOTPORT_NIGHTLY_OWNER_HARDENING_LITERAL = String(
-  knotportBuildIdentity === 'nightly' && process.env.KNOTPORT_NIGHTLY_OWNER_HARDENING === '1'
-)
 const knotportDiagnosticsTokenUrl = process.env.KNOTPORT_DIAGNOSTICS_TOKEN_URL
 const KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL =
   typeof knotportDiagnosticsTokenUrl === 'string' && knotportDiagnosticsTokenUrl.length > 0
@@ -231,8 +222,7 @@ export const electronViteConfig: UserConfig = {
       }
     },
     define: {
-      KNOTPORT_BUILD_IDENTITY: KNOTPORT_BUILD_IDENTITY_LITERAL,
-      KNOTPORT_NIGHTLY_OWNER_HARDENING: KNOTPORT_NIGHTLY_OWNER_HARDENING_LITERAL,
+      ...releaseIdentityDefines(process.env),
       KNOTPORT_DIAGNOSTICS_TOKEN_URL: KNOTPORT_DIAGNOSTICS_TOKEN_URL_LITERAL,
       // Public update CDN feed; release builds check it first (release:mac), the app falls back to its default.
       KNOTPORT_UPDATE_CDN_URL: JSON.stringify(process.env.KNOTPORT_UPDATE_CDN_URL?.trim() || null),

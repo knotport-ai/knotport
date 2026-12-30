@@ -52,8 +52,11 @@ vi.mock('../releases/updater-prerelease-feed', async (original) => ({
 }))
 vi.mock('./automatic-install-blocking-work', () => ({ hasAutomaticInstallBlockingWork }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
-vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
-  prepareRendererForUpdate: async () => () => {}
+vi.mock('../../window/renderer-relays/editable-window-saves', () => ({
+  saveEditableWindowsForUpdate: async () => ({
+    outcome: 'saved',
+    windows: { covered: () => true, release: () => {} }
+  })
 }))
 vi.mock('./serve-supervisor-install-park', () => ({
   commitServeSupervisorPark: async () => {},
