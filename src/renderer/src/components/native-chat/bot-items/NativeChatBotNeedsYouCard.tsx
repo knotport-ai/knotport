@@ -11,7 +11,7 @@ import {
   BotDecisionSummary,
   useLiveDecision
 } from '@/components/bots/items/BotDecision'
-import { decisionText } from '@/components/bots/items/bot-decision-text'
+import { decisionText } from '../../../../../shared/bots/bot-decision-text'
 import { useRevealedBotItemUid } from '@/lib/agent-session/open/bot-link-item-target'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'

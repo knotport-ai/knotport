@@ -260,7 +260,7 @@ export function botItemHostWaitingAsk(item: BotItemWaitingView): string | null {
 }
 
 /** An item as a client reads it: the host's own waiting ask and question, where it sent them. */
-type BotItemWaitingView = Pick<BotItem, 'status'> &
+export type BotItemWaitingView = Pick<BotItem, 'status'> &
   Partial<Pick<BotItem, 'question' | 'waitingAsk'>>
 
 /** The ask the agent waits on, by its event id, with its lines' answers so far. When the host's read

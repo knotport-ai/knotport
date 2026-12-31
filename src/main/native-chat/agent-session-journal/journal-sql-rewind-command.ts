@@ -19,6 +19,7 @@ import { journalDomainEventItem } from './journal-domain-item-removal'
 import { restoreRetainedFailures } from './journal-domain-retained-failures'
 import { removeJournalDomainRewindSuffix } from './journal-domain-rewind-removal'
 import { invalidateJournalDomainQueue } from './journal-domain-queue-revision'
+import { markJournalDomainRewound } from './journal-domain-history-revision'
 import { queueClearRestatement, writeJournalDomainQueueClear } from './journal-domain-queue-clear'
 import { appendJournalSqlEvent } from './journal-sql-event-tail'
 import { finishJournalSqlCommand } from './journal-sql-command-result'
@@ -142,6 +143,7 @@ export function applyJournalSqlRewindCommand(
     const restatement = head.cleared ? queueClearRestatement(db, target) : null
     let sequence = head.lastSequence + 1
     invalidateJournalDomainQueue(db, target, sequence)
+    markJournalDomainRewound(db, target, sequence)
     const removed = removeJournalDomainRewindSuffix(
       new JournalSqlScope(db, target.sessionId, target.epoch),
       plan.membership,

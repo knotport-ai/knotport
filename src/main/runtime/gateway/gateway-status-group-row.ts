@@ -109,7 +109,8 @@ function agentUpdate(
   }
 }
 
-function updateOf(
+/** What one message says as an update; null when it is none a group tells. */
+export function gatewayStatusUpdateOf(
   message: NativeChatMessage,
   facts: BotStatusFacts,
   item: BotItemNoteItem | null
@@ -128,7 +129,7 @@ export function gatewayStatusGroupRow(
   item: BotItemNoteItem | null,
   facts: BotStatusFacts
 ): GatewayThreadMessage[] {
-  const updates = messages.flatMap((message) => updateOf(message, facts, item) ?? [])
+  const updates = messages.flatMap((message) => gatewayStatusUpdateOf(message, facts, item) ?? [])
   const [first] = updates
   if (!first) {
     return []

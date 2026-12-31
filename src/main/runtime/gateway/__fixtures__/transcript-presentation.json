@@ -1,0 +1,2377 @@
+{
+  "about": "Made up from start to end. `response` is the newest page of a bot’s chat as a phone gets it that asked for `presentationVersion` 1 and goal cards, `olderResponse` the page above it, and `legacyResponse` what a phone gets that asked for neither. `drawn` is what the phone draws of `response`: updates and answered asks that follow one another are one fold from two on, and every other row stands alone; `joined` is the same of both pages together. A phone that meets one of `unusable` with the messages of `response` draws those messages as it did before.",
+  "probe": {
+    "schemaVersion": 1,
+    "gatewayId": "gateway-fixture",
+    "authorityEpoch": 1,
+    "grantId": "00000000-0000-4000-8000-000000000001",
+    "displayName": "Fixture Mac",
+    "gatewayKind": "mac",
+    "routeConfig": {
+      "routePolicy": "auto",
+      "hasOwnGateway": false,
+      "ownGatewayHost": null,
+      "relayAvailable": false
+    },
+    "goalCardsVersion": 1,
+    "supportsTranscriptPresentation": 1,
+    "leaseExpiresAt": 1800000645000,
+    "encryptionKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+    "alertSigningKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+  },
+  "request": {
+    "schemaVersion": 1,
+    "conversationId": "home-harbor",
+    "limit": 30,
+    "goalCardsVersion": 1,
+    "presentationVersion": 1
+  },
+  "response": {
+    "conversationId": "home-harbor",
+    "running": false,
+    "activityVersion": 1,
+    "goalCardsVersion": 1,
+    "messages": [
+      {
+        "id": "updates:mail-atlas-1",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000008000,
+        "text": "2 updates",
+        "workerSummary": "Six piers drawn",
+        "updates": [
+          {
+            "id": "mail-atlas-1",
+            "at": 1800000008000,
+            "action": "reported",
+            "text": "The west side is drawn",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          },
+          {
+            "id": "mail-birch-1",
+            "at": 1800000012000,
+            "action": "reported",
+            "text": "Morning ferries are listed",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        ]
+      },
+      {
+        "id": "note-fares:item-fares",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000016000,
+        "text": "Needs you #13",
+        "detail": "1. Which fares?\n2. From which day?",
+        "itemUID": "item-fares",
+        "itemNumber": 13,
+        "itemStatus": "needs_you"
+      },
+      {
+        "id": "updates:mail-atlas-2",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000017000,
+        "text": "The map is done",
+        "workerSummary": "Six piers drawn",
+        "updates": [
+          {
+            "id": "mail-atlas-2",
+            "at": 1800000017000,
+            "action": "reported",
+            "text": "The map is done",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        ]
+      },
+      {
+        "id": "note-map:item-map",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000020000,
+        "text": "Needs you #11",
+        "detail": "1. Name the new pier?\n2. Show the old one?",
+        "itemUID": "item-map",
+        "itemNumber": 11,
+        "itemStatus": "needs_you"
+      },
+      {
+        "id": "knotport:goal-rollup%3Ar1",
+        "at": 1800000021000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 1 from 1 bot. Proposal p1 (Docs)",
+        "goalRollup": {
+          "botId": "bot-harbor",
+          "rollupId": "r1",
+          "briefing": "morning",
+          "rows": [{ "botId": "bot-docs", "botName": "Docs", "id": "p1", "title": "Proposal p1" }],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      },
+      {
+        "id": "updates:note-times:item-times",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000022000,
+        "text": "Ferry timetable · Done",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "itemTitle": "Ferry timetable",
+        "updates": [
+          {
+            "id": "note-times:item-times",
+            "at": 1800000022000,
+            "action": "status",
+            "status": "done",
+            "text": "Checked against the notice board"
+          }
+        ]
+      },
+      {
+        "id": "note-times:item-times",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000022000,
+        "text": "Done #12",
+        "detail": "Ferry timetable",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "note-comment:item-times",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000023000,
+        "text": "Done #12",
+        "detail": "Winter times start later.",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "run-tide",
+        "at": 1800000024000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "Look at tide tables."
+      },
+      {
+        "id": "updates:mail-birch-2",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000029000,
+        "text": "Rename the pier too",
+        "updates": [
+          {
+            "id": "mail-birch-2",
+            "at": 1800000029000,
+            "action": "reported",
+            "text": "Rename the pier too",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        ]
+      },
+      {
+        "id": "knotport:goal-plan%3Ap1",
+        "at": 1800000032000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Proposal p1 (Docs)",
+        "goalPlan": {
+          "botId": "bot-harbor",
+          "planId": "p1",
+          "actions": [
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "p1",
+              "title": "Proposal p1",
+              "action": "accept"
+            }
+          ]
+        }
+      },
+      {
+        "id": "updates:mail-atlas-3",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000033000,
+        "text": "Can I print it?",
+        "workerSummary": "Six piers drawn",
+        "outcome": "success",
+        "durationMs": 30000,
+        "durationText": "Worked for 30s",
+        "updates": [
+          {
+            "id": "mail-atlas-3",
+            "at": 1800000033000,
+            "action": "reported",
+            "text": "Can I print it?",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas",
+            "outcome": "success",
+            "durationMs": 30000,
+            "durationText": "Worked for 30s"
+          }
+        ]
+      },
+      {
+        "id": "turn-last",
+        "at": 1800000034000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 4s",
+        "detail": "1 tool call\n\nLooking at the printer."
+      },
+      {
+        "id": "reply-last",
+        "at": 1800000037000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "It prints on Monday."
+      }
+    ],
+    "presentation": {
+      "version": 1,
+      "rows": [
+        {
+          "id": "mail-atlas-1",
+          "sourceIds": ["mail-atlas-1"],
+          "type": "update",
+          "update": {
+            "id": "mail-atlas-1",
+            "at": 1800000008000,
+            "action": "reported",
+            "text": "The west side is drawn",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        },
+        {
+          "id": "mail-birch-1",
+          "sourceIds": ["mail-birch-1"],
+          "type": "update",
+          "update": {
+            "id": "mail-birch-1",
+            "at": 1800000012000,
+            "action": "reported",
+            "text": "Morning ferries are listed",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        },
+        {
+          "id": "note-fares:item-fares",
+          "type": "answered",
+          "sourceIds": ["note-fares:item-fares"],
+          "at": 1800000016000,
+          "asks": [
+            {
+              "ownerBotId": "bot-harbor",
+              "uid": "item-fares",
+              "questionId": "e2",
+              "question": "1. Which fares? 2. From which day?",
+              "number": 13
+            }
+          ]
+        },
+        {
+          "id": "mail-atlas-2",
+          "sourceIds": ["mail-atlas-2"],
+          "type": "update",
+          "update": {
+            "id": "mail-atlas-2",
+            "at": 1800000017000,
+            "action": "reported",
+            "text": "The map is done",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        },
+        {
+          "id": "note-map:item-map",
+          "type": "row",
+          "sourceIds": ["note-map:item-map"],
+          "ref": "note-map:item-map"
+        },
+        {
+          "id": "knotport:goal-rollup%3Ar1",
+          "type": "row",
+          "sourceIds": ["knotport:goal-rollup%3Ar1"],
+          "ref": "knotport:goal-rollup%3Ar1"
+        },
+        {
+          "id": "note-times:item-times",
+          "sourceIds": ["note-times:item-times"],
+          "type": "update",
+          "itemUID": "item-times",
+          "itemNumber": 12,
+          "itemTitle": "Ferry timetable",
+          "itemStatus": "done",
+          "update": {
+            "id": "note-times:item-times",
+            "at": 1800000022000,
+            "action": "status",
+            "status": "done",
+            "text": "Checked against the notice board"
+          }
+        },
+        {
+          "id": "run-tide",
+          "sourceIds": ["run-tide"],
+          "type": "update",
+          "update": {
+            "id": "run-tide",
+            "at": 1800000024000,
+            "action": "started",
+            "event": "automation_ran",
+            "text": "Ran",
+            "name": "Tide check"
+          }
+        },
+        {
+          "id": "run-tide-failed",
+          "sourceIds": ["run-tide-failed"],
+          "type": "row",
+          "inline": {
+            "id": "updates:run-tide-failed",
+            "role": "assistant",
+            "kind": "update_group",
+            "fold": "item",
+            "at": 1800000028000,
+            "text": "Couldn't start",
+            "updates": [
+              {
+                "id": "run-tide-failed",
+                "at": 1800000028000,
+                "action": "not_sent",
+                "event": "automation_not_started",
+                "text": "Couldn't start",
+                "name": "Tide check",
+                "outcome": "failure"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mail-birch-2",
+          "sourceIds": ["mail-birch-2"],
+          "type": "update",
+          "update": {
+            "id": "mail-birch-2",
+            "at": 1800000029000,
+            "action": "reported",
+            "text": "Rename the pier too",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        },
+        {
+          "id": "turn-edit",
+          "type": "row",
+          "sourceIds": ["turn-edit"],
+          "inline": {
+            "id": "turn-edit",
+            "at": 1800000030000,
+            "role": "assistant",
+            "kind": "work",
+            "fold": "work",
+            "text": "Worked for 4s",
+            "detail": "1 tool call"
+          }
+        },
+        {
+          "id": "knotport:goal-plan%3Ap1",
+          "type": "row",
+          "sourceIds": ["knotport:goal-plan%3Ap1"],
+          "ref": "knotport:goal-plan%3Ap1"
+        },
+        {
+          "id": "mail-atlas-3",
+          "sourceIds": ["mail-atlas-3"],
+          "type": "update",
+          "update": {
+            "id": "mail-atlas-3",
+            "at": 1800000033000,
+            "action": "reported",
+            "text": "Can I print it?",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas",
+            "outcome": "success",
+            "durationMs": 30000,
+            "durationText": "Worked for 30s",
+            "workerSummary": "Six piers drawn"
+          }
+        },
+        {
+          "id": "turn-last",
+          "type": "row",
+          "sourceIds": ["turn-last", "progress-last"],
+          "ref": "turn-last"
+        },
+        { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+      ],
+      "omitted": ["note-comment:item-times"]
+    },
+    "hasOlderHistory": true,
+    "oldestHistoryCursor": { "epoch": "epoch-1", "sequence": 8, "revision": 0 }
+  },
+  "drawn": [
+    { "fold": ["mail-atlas-1", "mail-birch-1", "note-fares:item-fares", "mail-atlas-2"] },
+    { "row": "note-map:item-map" },
+    { "row": "knotport:goal-rollup%3Ar1" },
+    { "fold": ["note-times:item-times", "run-tide"] },
+    { "row": "run-tide-failed" },
+    { "row": "mail-birch-2" },
+    { "row": "turn-edit" },
+    { "row": "knotport:goal-plan%3Ap1" },
+    { "row": "mail-atlas-3" },
+    { "row": "turn-last" },
+    { "row": "reply-last" }
+  ],
+  "olderRequest": {
+    "schemaVersion": 1,
+    "conversationId": "home-harbor",
+    "limit": 30,
+    "goalCardsVersion": 1,
+    "presentationVersion": 1,
+    "before": { "epoch": "epoch-1", "sequence": 8, "revision": 0 }
+  },
+  "olderResponse": {
+    "conversationId": "home-harbor",
+    "before": { "epoch": "epoch-1", "sequence": 8, "revision": 0 },
+    "running": false,
+    "activityVersion": 1,
+    "goalCardsVersion": 1,
+    "messages": [
+      {
+        "id": "ask-plan",
+        "at": 1800000001000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "Get the map and the timetable ready for Monday."
+      },
+      {
+        "id": "turn-plan",
+        "at": 1800000002000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 4s"
+      },
+      {
+        "id": "reply-plan",
+        "at": 1800000003000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "Two workers are on it."
+      },
+      {
+        "id": "updates:start-atlas",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000004000,
+        "text": "Harbor map · In progress",
+        "itemUID": "item-map",
+        "itemNumber": 11,
+        "itemStatus": "working",
+        "itemTitle": "Harbor map",
+        "updates": [
+          {
+            "id": "start-atlas",
+            "at": 1800000004000,
+            "action": "started",
+            "text": "Draw the map",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        ]
+      },
+      {
+        "id": "link-atlas:item-map",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000005000,
+        "text": "In progress #11",
+        "detail": "Harbor map",
+        "itemUID": "item-map",
+        "itemNumber": 11,
+        "itemStatus": "working",
+        "grouped": true
+      },
+      {
+        "id": "updates:start-birch",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000006000,
+        "text": "Ferry timetable · In progress",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "working",
+        "itemTitle": "Ferry timetable",
+        "updates": [
+          {
+            "id": "start-birch",
+            "at": 1800000006000,
+            "action": "started",
+            "text": "List the ferries",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        ]
+      },
+      {
+        "id": "link-birch:item-times",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000007000,
+        "text": "In progress #12",
+        "detail": "Ferry timetable",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "working",
+        "grouped": true
+      }
+    ],
+    "presentation": {
+      "version": 1,
+      "rows": [
+        { "id": "ask-plan", "type": "row", "sourceIds": ["ask-plan"], "ref": "ask-plan" },
+        { "id": "turn-plan", "type": "row", "sourceIds": ["turn-plan"], "ref": "turn-plan" },
+        { "id": "reply-plan", "type": "row", "sourceIds": ["reply-plan"], "ref": "reply-plan" },
+        {
+          "id": "start-atlas",
+          "sourceIds": ["start-atlas"],
+          "type": "update",
+          "itemUID": "item-map",
+          "itemNumber": 11,
+          "itemTitle": "Harbor map",
+          "itemStatus": "working",
+          "update": {
+            "id": "start-atlas",
+            "at": 1800000004000,
+            "action": "started",
+            "text": "Draw the map",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        },
+        {
+          "id": "start-birch",
+          "sourceIds": ["start-birch"],
+          "type": "update",
+          "itemUID": "item-times",
+          "itemNumber": 12,
+          "itemTitle": "Ferry timetable",
+          "itemStatus": "working",
+          "update": {
+            "id": "start-birch",
+            "at": 1800000006000,
+            "action": "started",
+            "text": "List the ferries",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        }
+      ],
+      "omitted": ["link-atlas:item-map", "link-birch:item-times"]
+    },
+    "hasOlderHistory": false,
+    "oldestHistoryCursor": { "epoch": "epoch-1", "sequence": 1, "revision": 0 }
+  },
+  "joined": [
+    { "row": "ask-plan" },
+    { "row": "turn-plan" },
+    { "row": "reply-plan" },
+    {
+      "fold": [
+        "start-atlas",
+        "start-birch",
+        "mail-atlas-1",
+        "mail-birch-1",
+        "note-fares:item-fares",
+        "mail-atlas-2"
+      ]
+    },
+    { "row": "note-map:item-map" },
+    { "row": "knotport:goal-rollup%3Ar1" },
+    { "fold": ["note-times:item-times", "run-tide"] },
+    { "row": "run-tide-failed" },
+    { "row": "mail-birch-2" },
+    { "row": "turn-edit" },
+    { "row": "knotport:goal-plan%3Ap1" },
+    { "row": "mail-atlas-3" },
+    { "row": "turn-last" },
+    { "row": "reply-last" }
+  ],
+  "legacyRequest": { "schemaVersion": 1, "conversationId": "home-harbor", "limit": 30 },
+  "legacyResponse": {
+    "conversationId": "home-harbor",
+    "running": false,
+    "activityVersion": 1,
+    "messages": [
+      {
+        "id": "updates:mail-atlas-1",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000008000,
+        "text": "2 updates",
+        "workerSummary": "Six piers drawn",
+        "updates": [
+          {
+            "id": "mail-atlas-1",
+            "at": 1800000008000,
+            "action": "reported",
+            "text": "The west side is drawn",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          },
+          {
+            "id": "mail-birch-1",
+            "at": 1800000012000,
+            "action": "reported",
+            "text": "Morning ferries are listed",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          }
+        ]
+      },
+      {
+        "id": "note-fares:item-fares",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000016000,
+        "text": "Needs you #13",
+        "detail": "1. Which fares?\n2. From which day?",
+        "itemUID": "item-fares",
+        "itemNumber": 13,
+        "itemStatus": "needs_you"
+      },
+      {
+        "id": "updates:mail-atlas-2",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000017000,
+        "text": "The map is done",
+        "workerSummary": "Six piers drawn",
+        "updates": [
+          {
+            "id": "mail-atlas-2",
+            "at": 1800000017000,
+            "action": "reported",
+            "text": "The map is done",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas"
+          }
+        ]
+      },
+      {
+        "id": "note-map:item-map",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000020000,
+        "text": "Needs you #11",
+        "detail": "1. Name the new pier?\n2. Show the old one?",
+        "itemUID": "item-map",
+        "itemNumber": 11,
+        "itemStatus": "needs_you"
+      },
+      {
+        "id": "updates:note-times:item-times",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000022000,
+        "text": "Ferry timetable · Done",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "itemTitle": "Ferry timetable",
+        "updates": [
+          {
+            "id": "note-times:item-times",
+            "at": 1800000022000,
+            "action": "status",
+            "status": "done",
+            "text": "Checked against the notice board"
+          }
+        ]
+      },
+      {
+        "id": "note-times:item-times",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000022000,
+        "text": "Done #12",
+        "detail": "Ferry timetable",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "note-comment:item-times",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000023000,
+        "text": "Done #12",
+        "detail": "Winter times start later.",
+        "itemUID": "item-times",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "run-tide",
+        "at": 1800000024000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "Look at tide tables."
+      },
+      {
+        "id": "updates:mail-birch-2",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000029000,
+        "text": "2 updates",
+        "workerSummary": "Six piers drawn",
+        "outcome": "success",
+        "durationMs": 30000,
+        "durationText": "Worked for 30s",
+        "updates": [
+          {
+            "id": "mail-birch-2",
+            "at": 1800000029000,
+            "action": "reported",
+            "text": "Rename the pier too",
+            "agent": "codex",
+            "name": "Birch",
+            "conversationId": "session_Birch"
+          },
+          {
+            "id": "mail-atlas-3",
+            "at": 1800000033000,
+            "action": "reported",
+            "text": "Can I print it?",
+            "agent": "codex",
+            "name": "Atlas",
+            "conversationId": "session_Atlas",
+            "outcome": "success",
+            "durationMs": 30000,
+            "durationText": "Worked for 30s"
+          }
+        ]
+      },
+      {
+        "id": "turn-last",
+        "at": 1800000034000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 4s",
+        "detail": "1 tool call\n\nLooking at the printer."
+      },
+      {
+        "id": "reply-last",
+        "at": 1800000037000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "It prints on Monday."
+      }
+    ],
+    "hasOlderHistory": true,
+    "oldestHistoryCursor": { "epoch": "epoch-1", "sequence": 8 }
+  },
+  "unusable": [
+    {
+      "why": "a version this phone does not know",
+      "presentation": {
+        "version": 2,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "note-map:item-map"
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "a row that names a message the page does not hold",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "message-elsewhere"
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "a row that is both a message of the page and one of its own",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "note-map:item-map",
+            "inline": {
+              "id": "updates:mail-atlas-1",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000008000,
+              "text": "2 updates",
+              "workerSummary": "Six piers drawn",
+              "updates": [
+                {
+                  "id": "mail-atlas-1",
+                  "at": 1800000008000,
+                  "action": "reported",
+                  "text": "The west side is drawn",
+                  "agent": "codex",
+                  "name": "Atlas",
+                  "conversationId": "session_Atlas"
+                },
+                {
+                  "id": "mail-birch-1",
+                  "at": 1800000012000,
+                  "action": "reported",
+                  "text": "Morning ferries are listed",
+                  "agent": "codex",
+                  "name": "Birch",
+                  "conversationId": "session_Birch"
+                }
+              ]
+            }
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "a row that is neither",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          { "id": "note-map:item-map", "type": "row", "sourceIds": ["note-map:item-map"] },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "a row of a kind this phone does not know",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          { "id": "note-map:item-map", "type": "digest", "sourceIds": ["note-map:item-map"] },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "an entry told by two rows",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "note-map:item-map"
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "note-map:item-map"
+          }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    },
+    {
+      "why": "an entry both told and left out",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "note-map:item-map",
+            "type": "row",
+            "sourceIds": ["note-map:item-map"],
+            "ref": "note-map:item-map"
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times", "note-map:item-map"]
+      }
+    },
+    {
+      "why": "a message told by no row",
+      "presentation": {
+        "version": 1,
+        "rows": [
+          {
+            "id": "mail-atlas-1",
+            "sourceIds": ["mail-atlas-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-1",
+              "at": 1800000008000,
+              "action": "reported",
+              "text": "The west side is drawn",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "mail-birch-1",
+            "sourceIds": ["mail-birch-1"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-1",
+              "at": 1800000012000,
+              "action": "reported",
+              "text": "Morning ferries are listed",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "note-fares:item-fares",
+            "type": "answered",
+            "sourceIds": ["note-fares:item-fares"],
+            "at": 1800000016000,
+            "asks": [
+              {
+                "ownerBotId": "bot-harbor",
+                "uid": "item-fares",
+                "questionId": "e2",
+                "question": "1. Which fares? 2. From which day?",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": "mail-atlas-2",
+            "sourceIds": ["mail-atlas-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-2",
+              "at": 1800000017000,
+              "action": "reported",
+              "text": "The map is done",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas"
+            }
+          },
+          {
+            "id": "knotport:goal-rollup%3Ar1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-rollup%3Ar1"],
+            "ref": "knotport:goal-rollup%3Ar1"
+          },
+          {
+            "id": "note-times:item-times",
+            "sourceIds": ["note-times:item-times"],
+            "type": "update",
+            "itemUID": "item-times",
+            "itemNumber": 12,
+            "itemTitle": "Ferry timetable",
+            "itemStatus": "done",
+            "update": {
+              "id": "note-times:item-times",
+              "at": 1800000022000,
+              "action": "status",
+              "status": "done",
+              "text": "Checked against the notice board"
+            }
+          },
+          {
+            "id": "run-tide",
+            "sourceIds": ["run-tide"],
+            "type": "update",
+            "update": {
+              "id": "run-tide",
+              "at": 1800000024000,
+              "action": "started",
+              "event": "automation_ran",
+              "text": "Ran",
+              "name": "Tide check"
+            }
+          },
+          {
+            "id": "run-tide-failed",
+            "sourceIds": ["run-tide-failed"],
+            "type": "row",
+            "inline": {
+              "id": "updates:run-tide-failed",
+              "role": "assistant",
+              "kind": "update_group",
+              "fold": "item",
+              "at": 1800000028000,
+              "text": "Couldn't start",
+              "updates": [
+                {
+                  "id": "run-tide-failed",
+                  "at": 1800000028000,
+                  "action": "not_sent",
+                  "event": "automation_not_started",
+                  "text": "Couldn't start",
+                  "name": "Tide check",
+                  "outcome": "failure"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mail-birch-2",
+            "sourceIds": ["mail-birch-2"],
+            "type": "update",
+            "update": {
+              "id": "mail-birch-2",
+              "at": 1800000029000,
+              "action": "reported",
+              "text": "Rename the pier too",
+              "agent": "codex",
+              "name": "Birch",
+              "conversationId": "session_Birch"
+            }
+          },
+          {
+            "id": "turn-edit",
+            "type": "row",
+            "sourceIds": ["turn-edit"],
+            "inline": {
+              "id": "turn-edit",
+              "at": 1800000030000,
+              "role": "assistant",
+              "kind": "work",
+              "fold": "work",
+              "text": "Worked for 4s",
+              "detail": "1 tool call"
+            }
+          },
+          {
+            "id": "knotport:goal-plan%3Ap1",
+            "type": "row",
+            "sourceIds": ["knotport:goal-plan%3Ap1"],
+            "ref": "knotport:goal-plan%3Ap1"
+          },
+          {
+            "id": "mail-atlas-3",
+            "sourceIds": ["mail-atlas-3"],
+            "type": "update",
+            "update": {
+              "id": "mail-atlas-3",
+              "at": 1800000033000,
+              "action": "reported",
+              "text": "Can I print it?",
+              "agent": "codex",
+              "name": "Atlas",
+              "conversationId": "session_Atlas",
+              "outcome": "success",
+              "durationMs": 30000,
+              "durationText": "Worked for 30s",
+              "workerSummary": "Six piers drawn"
+            }
+          },
+          {
+            "id": "turn-last",
+            "type": "row",
+            "sourceIds": ["turn-last", "progress-last"],
+            "ref": "turn-last"
+          },
+          { "id": "reply-last", "type": "row", "sourceIds": ["reply-last"], "ref": "reply-last" }
+        ],
+        "omitted": ["note-comment:item-times"]
+      }
+    }
+  ]
+}

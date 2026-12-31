@@ -9,7 +9,10 @@ import { nativeChatEventPlan } from '../../../../../../shared/native-chat/transc
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 import { settleNativeChatAnsweredAsks } from './native-chat-answered-asks'
-import { nativeChatSilentTurns, type NativeChatHiddenTurns } from './native-chat-silent-turns'
+import {
+  nativeChatSilentTurns,
+  type NativeChatHiddenTurns
+} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-silent-turns'
 import { nativeChatBotChatShownRows, nativeChatBotTimedAnchors } from './native-chat-bot-chat-folds'
 import { nativeChatRowShowsItem } from './native-chat-item-target'
 import { projectBotChatDecisions } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'

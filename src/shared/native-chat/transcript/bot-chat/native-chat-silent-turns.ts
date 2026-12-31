@@ -5,20 +5,31 @@
 // a pull request, a failed or stopped step, a failed hook, a prompt, an item question still open, a
 // plan or notice, a background task, or a start that isn't loaded. A turn that failed, was stopped or
 // isn't settled keeps its bar too.
-import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
-import { isNativeChatKnotportCard } from '../../../../../../shared/native-chat/native-chat-knotport-card'
-import { buildEditSummaries } from '../../../../../../shared/native-chat/tools/native-chat-edit-cards'
-import { nativeChatToolRunOutcome } from '../../../../../../shared/native-chat/tools/native-chat-tool-run-outcome'
-import { nativeChatBotChatRowKind } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
-import { nativeChatTurnFoldRow } from '../../../../../../shared/native-chat/transcript/folding/native-chat-turn-fold'
-import { nativeChatNoticeBlock } from '../../../../../../shared/native-chat/transcript/notices/native-chat-notice'
+import type { NativeChatResolvedPrompt } from '../../input/questions/native-chat-resolution-receipt'
+import type { NativeChatMessage } from '../../native-chat-types'
+import { isNativeChatKnotportCard } from '../../native-chat-knotport-card'
+import { buildEditSummaries } from '../../tools/native-chat-edit-cards'
+import { nativeChatToolRunOutcome } from '../../tools/native-chat-tool-run-outcome'
+import { nativeChatBotChatRowKind } from './native-chat-bot-chat-rows'
+import { nativeChatTurnFoldRow } from '../folding/native-chat-turn-fold'
+import { nativeChatNoticeBlock } from '../notices/native-chat-notice'
 import {
   nativeChatRowStaysInQuietTurn,
   nativeChatTurnSettledQuietly,
   readNativeChatQuietTurnRow
-} from '../../../../../../shared/native-chat/transcript/turns/native-chat-quiet-turns'
+} from '../turns/native-chat-quiet-turns'
+import type { NativeChatTurnStatus } from '../turns/native-chat-turn-status'
 import { isNativeChatPersonsMail } from './native-chat-persons-mail'
-import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
+
+/** What tells how a chat's turns went, by the key of each. */
+export type NativeChatSilentTurnsInput = {
+  /** Each row's turn. */
+  turnKeys: readonly (string | undefined)[]
+  turnDiffs: ReadonlyMap<string, unknown>
+  openedPullRequests?: ReadonlyMap<string, unknown>
+  receipts: ReadonlyMap<string, NativeChatResolvedPrompt>
+  turnStatuses: { completedByTurn: Readonly<Record<string, NativeChatTurnStatus>> }
+}
 
 export type NativeChatHiddenTurns = {
   /** Rows that don't draw, by index. */
@@ -91,10 +102,7 @@ export function nativeChatSilentTurns(
     openedPullRequests,
     receipts,
     turnStatuses: { completedByTurn }
-  }: Pick<
-    NativeChatTranscriptSlotsInput,
-    'turnKeys' | 'turnDiffs' | 'openedPullRequests' | 'receipts' | 'turnStatuses'
-  >,
+  }: NativeChatSilentTurnsInput,
   rows: readonly NativeChatMessage[],
   pending: (rowId: string) => boolean
 ): NativeChatHiddenTurns {

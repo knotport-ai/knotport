@@ -8,6 +8,7 @@ import type { AgentSessionConversationOutline } from '../../../shared/agent-sess
 import type { JournalStopSettleFact } from './journal-writer-host-facts'
 import type { JournalGenerationRead, JournalGenerationResult } from './journal-generation-read'
 import type { JournalRewindTarget } from './journal-domain-rewind-target'
+import type { JournalHistoryRevision } from './journal-domain-history-revision'
 import type { JournalObserverRead, JournalObserverResult } from './journal-observer-read'
 import type { JournalSqlWorkRead, JournalSqlWorkResult } from './journal-work-read'
 import type { AgentSessionJournalReads } from './journal-reads'
@@ -40,6 +41,8 @@ export type JournalSqlReads = AgentSessionJournalReads & {
     inheritedAnchor: string | undefined,
     compareSubmissions: boolean
   ): Promise<JournalForkBoundary>
+  /** What a saved cursor stays good under: unchanged while the chat is only added to. */
+  historyRevision(): Promise<JournalHistoryRevision>
   savedContent(): Promise<JournalSavedContent>
   conversationOutline(budgetBytes: number): Promise<AgentSessionConversationOutline>
   requestFailure(kind: JournalRequestMark['kind'], id: string): Promise<AgentJournalSnapshot>

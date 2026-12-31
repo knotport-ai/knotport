@@ -29,6 +29,7 @@ import {
   QUEUED_RIG_CALLER,
   type QueuedMessageTestRig
 } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
+import type { GatewayThreadRequest } from '../../../shared/gateway/gateway-network-v1'
 import { RpcDispatcher } from '../rpc/dispatcher'
 import { BOT_GOAL_METHODS } from '../rpc/methods/bots-goals'
 import { toAuthenticatedDevice } from '../rpc/server/pairing/device-principal'
@@ -123,6 +124,7 @@ export async function openPhoneJourney(bots: Bot[]) {
     location: location(SUPERAGENT),
     // What a fork needs: a folder to run in, and an agent that opens the conversation it copied.
     hostDeps: { resolveWorkspacePath: async () => root },
+    rewind: async () => ({ ok: true }),
     restartable: true
   })
   setStructuredAgentSessionHost(chat.host)
@@ -180,7 +182,9 @@ export async function openPhoneJourney(bots: Bot[]) {
   let written = 0
   /** The Superagent's chat as its phone reads it, with every card written so far. */
   const thread = async (
-    asks: { goalCardsVersion?: 1; limit?: number } = { goalCardsVersion: 1 },
+    asks: Omit<Partial<GatewayThreadRequest>, 'schemaVersion' | 'conversationId'> = {
+      goalCardsVersion: 1
+    },
     conversationId = HOME
   ): Promise<GatewayThread> => {
     const cards = journey.cards()
@@ -228,6 +232,10 @@ export async function openPhoneJourney(bots: Bot[]) {
     /** All of it for a phone's own tests: the cards it was sent, what it asked, and the answers. */
     recorded: async (): Promise<PhoneRecord> => stable({ cards: await cards(), calls }),
     writes,
+    /** The host that holds the chats, to send, clear or rewind as the owner does. */
+    chat,
+    /** What a chat's host writes its entries with. */
+    journal: chat.journal,
     belongsToOwner,
     /** Opens a chat in this bot's workspace. */
     opens: async (sessionId: string, botId: string): Promise<void> => {

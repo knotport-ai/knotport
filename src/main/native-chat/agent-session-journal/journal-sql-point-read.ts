@@ -8,6 +8,7 @@ import {
 import { readJournalSqlRequestFailure } from './journal-sql-request-failure-read'
 import { readJournalDomainConsumer } from './journal-domain-consumer-reads'
 import { readJournalDomainRewindTarget } from './journal-domain-rewind-target'
+import { readJournalDomainHistoryRevision } from './journal-domain-history-revision'
 import { readJournalGeneration } from './journal-generation-read'
 import { readJournalDomainAcceptedSendUnopened } from './journal-domain-accepted-unopened'
 import { readJournalDomainSourceItems } from './journal-domain-source-items'
@@ -78,6 +79,8 @@ function read(
           operation.compareSubmissions
         )
       }
+    case 'history-revision':
+      return { kind: operation.kind, revision: readJournalDomainHistoryRevision(scope) }
     case 'saved-content':
       return { kind: operation.kind, content: readJournalDomainSavedContent(scope) }
     case 'conversation-outline':

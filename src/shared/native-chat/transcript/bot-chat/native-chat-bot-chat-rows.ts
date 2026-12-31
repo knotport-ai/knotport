@@ -157,14 +157,27 @@ export function nativeChatBotChatRowKind(message: NativeChatMessage): NativeChat
 export type BotDecisionScope = {
   hostId: string
   botId: string
-  views: readonly SharedTaskView[]
+  views: readonly BotDecisionHandoff[]
 }
 
-export function projectBotChatDecisions(
-  messages: readonly NativeChatMessage[],
-  scope?: BotDecisionScope
-): Map<string, NativeChatBotAskedItem[]> {
-  const mirrors = new Map<string, SharedTaskView['origin']>()
+type BotDecisionOrigin = Pick<SharedTaskView['origin'], 'botId' | 'uid' | 'number' | 'title'>
+
+/** What a handoff tells of an ask: the item it was handed over to, and the one that really asks. */
+export type BotDecisionHandoff = {
+  kind: SharedTaskView['kind']
+  mirror: Pick<SharedTaskView['mirror'], 'botId' | 'uid'>
+  origin: BotDecisionOrigin
+  question?: Pick<NonNullable<SharedTaskView['question']>, 'eventId'>
+}
+
+/** The item that really asks what `asked` says, by the bot and item its note names. */
+export function botDecisionOrigins(
+  scope: BotDecisionScope | undefined
+): (
+  owner: string | undefined,
+  asked: Pick<NativeChatBotAskedItem, 'uid' | 'questionId'>
+) => BotDecisionOrigin | undefined {
+  const mirrors = new Map<string, BotDecisionOrigin>()
   if (scope?.hostId === 'local') {
     for (const view of scope.views) {
       if (view.kind === 'handoff' && view.mirror.uid && view.origin.uid && view.question) {
@@ -175,6 +188,14 @@ export function projectBotChatDecisions(
       }
     }
   }
+  return (owner, { uid, questionId }) => mirrors.get(JSON.stringify([owner, uid, questionId]))
+}
+
+export function projectBotChatDecisions(
+  messages: readonly NativeChatMessage[],
+  scope?: BotDecisionScope
+): Map<string, NativeChatBotAskedItem[]> {
+  const originOf = botDecisionOrigins(scope)
   const anchors = new Map<string, { row: string; item: NativeChatBotAskedItem }>()
   for (const message of messages) {
     const note = message.botItemNote
@@ -183,7 +204,7 @@ export function projectBotChatDecisions(
     }
     const owner = note.owner?.botId ?? scope?.botId
     for (const asked of nativeChatBotNoteAskedItems(note)) {
-      const origin = mirrors.get(JSON.stringify([owner, asked.uid, asked.questionId]))
+      const origin = originOf(owner, asked)
       const ownerId = origin?.botId ?? owner
       const uid = origin?.uid ?? asked.uid
       const key = JSON.stringify([scope?.hostId, ownerId, uid])

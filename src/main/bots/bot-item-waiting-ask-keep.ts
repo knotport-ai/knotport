@@ -256,6 +256,36 @@ function keptRow(db: SyncDatabase, uid: string): SqliteRow | undefined {
   }
 }
 
+/** What a reader may still fetch of items' events, for one that must stop somewhere. */
+export type EventRowsLeft = { atMost: (rows: number) => number; fetched: (rows: number) => void }
+
+/** The kept ask while no event since it can change it, from its row and at most `CHECKED_EVENTS` events;
+ *  undefined when only all the item's events can tell, or when too few rows are left to check. */
+export function keptWaitingAskOf(
+  db: SyncDatabase,
+  uid: string,
+  left?: EventRowsLeft
+): number | null | undefined {
+  const kept = keptRow(db, uid)
+  // One more than is checked tells that there are more.
+  const limit = left ? left.atMost(CHECKED_EVENTS + 1) : CHECKED_EVENTS + 1
+  if (!kept || limit === 0) {
+    return undefined
+  }
+  const ask = optionalInteger(kept, 'ask') ?? 0
+  const since = db
+    .prepare('SELECT * FROM item_events WHERE item_uid = ? AND id > ? ORDER BY id LIMIT ?')
+    .all(uid, optionalInteger(kept, 'at') ?? 0, limit)
+    .map(eventRecordOf)
+  left?.fetched(since.length)
+  const changes = new Set(
+    since.map((event) => waitingAskChange(event.kind, event.actor, event.data))
+  )
+  return since.length < limit && !changes.has('asks') && (ask === 0 || !changes.has('answers'))
+    ? ask || null
+    : undefined
+}
+
 /** The kept ask while no event since it can change it, else paired from all the item's events and kept for
  *  the next open when `store` (outside any write). */
 export function waitingAskOf(
@@ -264,23 +294,9 @@ export function waitingAskOf(
   keeps: boolean,
   store: boolean
 ): number | null {
-  const kept = keeps ? keptRow(db, uid) : undefined
-  if (kept) {
-    const ask = optionalInteger(kept, 'ask') ?? 0
-    const since = db
-      .prepare('SELECT * FROM item_events WHERE item_uid = ? AND id > ? ORDER BY id LIMIT ?')
-      .all(uid, optionalInteger(kept, 'at') ?? 0, CHECKED_EVENTS + 1)
-      .map(eventRecordOf)
-    const changes = new Set(
-      since.map((event) => waitingAskChange(event.kind, event.actor, event.data))
-    )
-    if (
-      since.length <= CHECKED_EVENTS &&
-      !changes.has('asks') &&
-      (ask === 0 || !changes.has('answers'))
-    ) {
-      return ask === 0 ? null : ask
-    }
+  const kept = keeps ? keptWaitingAskOf(db, uid) : undefined
+  if (kept !== undefined) {
+    return kept
   }
   const paired = pairWaitingAsk(db, uid)
   if (keeps && store) {

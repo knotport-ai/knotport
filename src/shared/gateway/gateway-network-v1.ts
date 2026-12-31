@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { JournalCursor } from '../rpc-contract/structured-agent-session/structured-agent-session-identifiers'
 import { PhoneRouteConfigSchema } from '../remote-runtime/pairing/phone-route-policy'
 import {
   GATEWAY_SCHEMA_VERSION,
@@ -138,6 +139,9 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
     /** The newest goal cards this gateway puts in a `gateway.thread` answer. A phone asks for them only
      *  when it reads this from a live connection, as an older gateway refuses the field. */
     goalCardsVersion: z.number().int().positive().safe().optional(),
+    /** The newest `presentation` this gateway puts in a `gateway.thread` answer; asked for as goal
+     *  cards are. A gateway that says so also takes `before`, for the pages above. */
+    supportsTranscriptPresentation: z.number().int().positive().safe().optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),
@@ -184,15 +188,30 @@ export const GATEWAY_GOAL_CARDS_VERSION = 1
 /** A goal card's fields go to a phone whole or not at all: a plan is confirmed as it stands, so past
  *  this many characters of JSON only its text is sent. The longest a host writes is far below it. */
 export const GATEWAY_GOAL_CARD_LIMIT = 128_000
+/** `presentation`: the chat's rows in the order they are drawn, only for a phone that asks for it. */
+export const GATEWAY_PRESENTATION_VERSION = 1
+/** A presentation past either is not sent, and the phone draws `messages` as it did before. */
+export const GATEWAY_PRESENTATION_MAX_ROWS = 400
+export const GATEWAY_PRESENTATION_LIMIT = 256_000
+/** Where the page above continues. `revision` tells whether any of the chat was taken back since, which
+ *  its epoch and sequence can't: the chat then reads anew from its newest page. */
+export const GatewayHistoryCursorSchema = lazyZodSchema(() =>
+  JournalCursor.extend({ revision: z.number().int().nonnegative() })
+)
+export type GatewayHistoryCursor = z.infer<typeof GatewayHistoryCursorSchema>
 export const GatewayThreadRequestSchema = lazyZodSchema(() =>
   z
     .object({
       schemaVersion: version(),
       conversationId: z.string().min(1).max(512),
       limit: z.number().int().positive().max(GATEWAY_THREAD_MAX_ITEMS).optional(),
-      goalCardsVersion: z.literal(GATEWAY_GOAL_CARDS_VERSION).optional()
+      goalCardsVersion: z.literal(GATEWAY_GOAL_CARDS_VERSION).optional(),
+      presentationVersion: z.literal(GATEWAY_PRESENTATION_VERSION).optional(),
+      /** The page above this one, from its `oldestHistoryCursor`. */
+      before: GatewayHistoryCursorSchema.optional()
     })
     .strict()
+    .refine(({ before, presentationVersion }) => !before || presentationVersion !== undefined)
 )
 export type GatewayThreadRequest = z.infer<typeof GatewayThreadRequestSchema>
 export const GATEWAY_THREADS_MAX_PAGE = 30

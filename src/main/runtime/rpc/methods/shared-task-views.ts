@@ -75,7 +75,8 @@ function isStrictLocalOwnerAskers(askers: unknown): boolean {
   )
 }
 
-function readLocalOwnerHandoffs(
+/** The newest items one of the owner's bots here handed over to another. */
+export function readLocalOwnerHandoffs(
   runtime: KnotportRuntimeService,
   localBotIds: ReadonlySet<string>
 ): SharedTaskHandoffSeed[] {
