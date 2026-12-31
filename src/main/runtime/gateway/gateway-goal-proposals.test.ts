@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncDatabase from '../../sqlite/sync-database'
 import type { Goal } from '../../../shared/bots/bot-goals'
+import { GATEWAY_ALERT_FRESHNESS_MS } from '../../../shared/gateway/gateway-network-v1'
 import { GatewayCommandSchema, GatewayRecordSchema } from '../../../shared/gateway/gateway-v1'
 import { BotItemsStore } from '../../bots/bot-items-store'
 import { goalProposalAsk } from '../../bots/goals/goal-proposal-item'
@@ -281,6 +282,104 @@ it('tells a phone of a briefing once, and no longer than something on it waits',
   goals.respond('docs', id, 'not_now', phone, false, AT)
   await decisions()
   expect(records()).toEqual([])
+})
+
+describe('the alert of a briefing', () => {
+  /** A briefing of one proposal, its card in the Superagent's chat. */
+  function briefed(title: string, alertsOwner = true, at = AT) {
+    const goal = madeGoal(goals, { botId: 'docs', title: `Goal of ${title}` })
+    const evidence = [foundIn(goals, goal, { key: title })]
+    const drafted = goals.draftProposal('docs', proposalInput(goal.id, evidence, { title }), {}, at)
+    if (!drafted.ok) {
+      throw new Error(drafted.refusal)
+    }
+    const { id } = drafted.proposal
+    const rollup = goals.openRollup(
+      {
+        botId: 'chief',
+        slot: `2026-06-10:${title}`,
+        sessionId: 'home-chief',
+        alerts: alertsOwner,
+        draft: {
+          botId: 'chief',
+          briefing: 'morning',
+          rows: [{ botId: 'docs', botName: 'Docs', id, title }],
+          more: [],
+          filtered: [],
+          waiting: 0,
+          handled: [],
+          handledCount: 0
+        },
+        standsFor: []
+      },
+      at
+    )!
+    goals.rollupDelivered(rollup.id, at)
+    return { id, goal }
+  }
+  const listed = () =>
+    shadow
+      .snapshot()
+      .records.flatMap((record) => (record.kind === 'task' ? [record.task.title] : []))
+  const ring = () => shadow.alerts.pending(AT, 'owner')
+
+  it('rings once for each, however often it is read or comes back', async () => {
+    const { id } = briefed('Update the setup guide')
+    await decisions()
+    const [first, ...more] = ring()
+    expect(more).toEqual([])
+    shadow.alerts.acknowledge(first!.intent.eventId, 'owner')
+    goals.snoozeProposal('docs', id, AT + 1000, phone, AT)
+    await decisions()
+    goals.snoozeProposal('docs', id, null, phone, AT)
+    await decisions()
+    expect(listed()).toEqual(['Morning briefing'])
+    expect(ring()).toEqual([])
+    briefed('Fix a typo')
+    await decisions()
+    await decisions()
+    expect(ring()).toHaveLength(1)
+    expect(ring()[0]!.intent.eventId).not.toBe(first!.intent.eventId)
+  })
+
+  it('does not ring for a muted one, which is listed all the same', async () => {
+    briefed('Update the setup guide', false)
+    await decisions()
+    await decisions()
+    expect(listed()).toEqual(['Morning briefing'])
+    expect(ring()).toEqual([])
+  })
+
+  it('goes with the briefing once its last proposal is answered, unrung or not', async () => {
+    const { id } = briefed('Update the setup guide')
+    await decisions()
+    expect(ring()).toHaveLength(1)
+    goals.respond('docs', id, 'accept', phone, false, AT)
+    await decisions()
+    expect(listed()).toEqual([])
+    expect(ring()).toEqual([])
+  })
+
+  it('goes with the briefing once the goal it is from has ended', async () => {
+    const { goal } = briefed('Update the setup guide')
+    await decisions()
+    goals.updateGoal('docs', goal.id, { status: 'archived' }, AT)
+    await decisions()
+    expect(listed()).toEqual([])
+    expect(ring()).toEqual([])
+  })
+
+  it('rings while it is news, and not for one first read after that', async () => {
+    briefed('Update the setup guide')
+    await decisions()
+    const fresh = AT + GATEWAY_ALERT_FRESHNESS_MS
+    expect(shadow.alerts.pending(fresh - 1, 'owner')).toHaveLength(1)
+    expect(shadow.alerts.pending(fresh, 'owner')).toEqual([])
+    briefed('Fix a typo', true, AT - GATEWAY_ALERT_FRESHNESS_MS)
+    await decisions()
+    expect(listed()).toHaveLength(2)
+    expect(ring()).toEqual([])
+  })
 })
 
 describe('a plan the owner has not confirmed', () => {

@@ -143,6 +143,11 @@ export const GOAL_ROLLUP_PRESENTATIONS = {
   goalPlan: 'goal-plan'
 } as const
 
+/** The id a chat keeps each card's line under. Only the host gives a status line one of these, which
+ *  tells its own card from anything else that looks like one. */
+export const goalRollupMessageId = (rollupId: string): string => `goal-rollup:${rollupId}`
+export const goalPlanMessageId = (planId: string): string => `goal-plan:${planId}`
+
 const PLAN_WORDS: Record<GoalPlanAction, string> = {
   accept: 'Go ahead',
   not_now: 'Not now',

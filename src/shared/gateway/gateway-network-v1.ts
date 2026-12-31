@@ -135,6 +135,9 @@ export const GatewayProbeSchema = lazyZodSchema(() =>
       .optional(),
     /** Per-phone route policy and available remote routes enforced by this computer. */
     routeConfig: PhoneRouteConfigSchema.optional(),
+    /** The newest goal cards this gateway puts in a `gateway.thread` answer. A phone asks for them only
+     *  when it reads this from a live connection, as an older gateway refuses the field. */
+    goalCardsVersion: z.number().int().positive().safe().optional(),
     authorityEpoch: z.number().int().positive().safe(),
     leaseExpiresAt: time(),
     grantId: z.uuid(),
@@ -176,15 +179,22 @@ export const GatewaySettleRequestSchema = lazyZodSchema(() =>
 /** One message of a thread carries at most this much text; the rest stays on the computer. */
 export const GATEWAY_THREAD_TEXT_LIMIT = 12_000
 export const GATEWAY_THREAD_MAX_ITEMS = 80
+/** `goal_rollup` and `goal_plan` rows, in a thread only for a phone that asks for this version. */
+export const GATEWAY_GOAL_CARDS_VERSION = 1
+/** A goal card's fields go to a phone whole or not at all: a plan is confirmed as it stands, so past
+ *  this many characters of JSON only its text is sent. The longest a host writes is far below it. */
+export const GATEWAY_GOAL_CARD_LIMIT = 128_000
 export const GatewayThreadRequestSchema = lazyZodSchema(() =>
   z
     .object({
       schemaVersion: version(),
       conversationId: z.string().min(1).max(512),
-      limit: z.number().int().positive().max(GATEWAY_THREAD_MAX_ITEMS).optional()
+      limit: z.number().int().positive().max(GATEWAY_THREAD_MAX_ITEMS).optional(),
+      goalCardsVersion: z.literal(GATEWAY_GOAL_CARDS_VERSION).optional()
     })
     .strict()
 )
+export type GatewayThreadRequest = z.infer<typeof GatewayThreadRequestSchema>
 export const GATEWAY_THREADS_MAX_PAGE = 30
 export const GatewayThreadsRequestSchema = lazyZodSchema(() =>
   z

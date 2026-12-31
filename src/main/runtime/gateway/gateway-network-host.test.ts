@@ -26,6 +26,7 @@ import { GatewayShadowStore } from './gateway-shadow-store'
 import { GatewayShadow } from './gateway-shadow'
 import { GatewayCloudDelivery } from './gateway-cloud-delivery'
 import { fakeGatewayAccount, testGateway } from './gateway-cloud-delivery.test-fixture'
+import { goalCardsThread } from './gateway-goal-cards.test-fixture'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -180,6 +181,56 @@ it('advertises a cloud route without exposing task access on the relay', async (
     cloudGateway
   })
   await expect(request('gateway.cloudPairing')).rejects.toThrow()
+})
+
+it('says it sends goal cards where it answers with chats, in its probe and in each lease', async () => {
+  const rig = await fixture()
+  expect(rig.probe).not.toHaveProperty('goalCardsVersion')
+  const host = rig.build(rig.registry, { gatewayKind: () => 'mac', thread: async () => ({}) })
+  const { connection } = rig.phone
+  const probe = GatewayProbeSchema.parse(
+    await host.phone('gateway.probe', { schemaVersion: 1 }, connection, () => {})
+  )
+  expect(probe).toEqual({ ...rig.probe, gatewayKind: 'mac', goalCardsVersion: 1 })
+  // The one a phone's own tests read has what a real one has.
+  expect(GatewayProbeSchema.parse(goalCardsThread.probe)).toEqual(goalCardsThread.probe)
+  expect(Object.keys(goalCardsThread.probe).toSorted()).toEqual(
+    Object.keys(JSON.parse(JSON.stringify(probe))).toSorted()
+  )
+  const stop = new AbortController()
+  const frames: unknown[] = []
+  await host.phone(
+    'gateway.events',
+    { schemaVersion: 1, after: (await rig.shadow.snapshot()).cursor },
+    { ...connection, signal: stop.signal },
+    (frame) => {
+      frames.push(frame)
+      stop.abort()
+    }
+  )
+  expect(frames).toMatchObject([{ type: 'lease', probe: { goalCardsVersion: 1 } }])
+})
+
+it('hands on what a phone asks of a chat, and refuses what this version has not', async () => {
+  const rig = await fixture()
+  const thread = vi.fn(async () => ({}))
+  const host = rig.build(rig.registry, { thread })
+  const ask = (params: Record<string, unknown>) =>
+    host.phone('gateway.thread', params, rig.phone.connection, () => {})
+  const { request, legacyRequest } = goalCardsThread
+  await ask(request)
+  await ask(legacyRequest)
+  expect(thread.mock.calls).toMatchObject([
+    [{ conversationId: 'home-chief', limit: 40, goalCardsVersion: 1 }, expect.any(Function)],
+    [{ conversationId: 'home-chief', limit: 40 }, expect.any(Function)]
+  ])
+  expect(thread.mock.calls[1]).not.toHaveProperty('0.goalCardsVersion')
+  for (const asked of [{ goalCardsVersion: 2 }, { goalCardsVersion: true }, { goalCards: 1 }]) {
+    await expect(ask({ ...legacyRequest, ...asked })).rejects.toMatchObject({
+      code: 'gateway_invalid_request'
+    })
+  }
+  expect(thread).toHaveBeenCalledTimes(2)
 })
 
 it('enforces the phone method scope, with explicit version refusal and a named lease', async () => {

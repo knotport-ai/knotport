@@ -5,6 +5,7 @@ import type { AgentMessageSender } from '../../../shared/agent-session/journal/a
 import type { BotItemNoteBy, BotItemNoteEntry } from '../../../shared/bots/bot-item-note'
 import { botRequestCardBody } from '../../../shared/bots/bot-request-card'
 import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
+import { CHIEF_CARDS, planEntry, rollupEntry } from './gateway-goal-cards.test-fixture'
 import { withGatewayStatusGroups } from './gateway-status-groups'
 import { visibleThreadRows, type GatewayThreadMessage } from './gateway-visible-thread'
 
@@ -268,4 +269,33 @@ it('keeps a request to another bot on its own row, and item groups going past it
     { action: 'handoff', name: 'Pip', botId: 'bot-pip', text: 'Check the copy' },
     { action: 'not_sent', name: 'Pip', outcome: 'failure' }
   ])
+})
+
+it('ends the updates before a goal card, and starts them again after it', () => {
+  const items = [
+    note('made', 1, [{ ...EXPORT, status: 'planned', event: 'made' }]),
+    note('begun', 2, [move(EXPORT, 'working')]),
+    rollupEntry({}, 3),
+    note('noted', 4, [move(EXPORT, 'working', 'CSV works')]),
+    planEntry({}, 5),
+    note('done', 6, [move(EXPORT, 'done')])
+  ]
+  const [rollup, plan] = [items[2]!.itemId, items[4]!.itemId]
+  const rows = withGatewayStatusGroups(visibleThreadRows(items, null, CHIEF_CARDS), items, [])
+  expect(drawn(rows)).toEqual([
+    `${EXPORT.title}: made,begun`,
+    rollup,
+    `${EXPORT.title}: noted`,
+    plan,
+    `${EXPORT.title}: done`
+  ])
+  // Each card is one row of its own: in no group, and not marked as told by one.
+  const cards = rows.filter(({ id }) => id === rollup || id === plan)
+  expect(cards.map(({ kind, grouped: inGroup }) => [kind, inGroup])).toEqual([
+    ['goal_rollup', undefined],
+    ['goal_plan', undefined]
+  ])
+  expect(rows.flatMap(({ updates = [] }) => updates.map(({ id }) => id))).not.toContain(rollup)
+  // A phone that is not sent them has its updates together, as before.
+  expect(drawn(grouped(items))).toEqual([`${EXPORT.title}: made,begun,noted,done`])
 })

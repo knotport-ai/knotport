@@ -3,13 +3,26 @@ import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent
 import { visibleBotReplyText, visibleBotText } from '../../../shared/bots/bot-visible-text'
 import { GATEWAY_THREAD_TEXT_LIMIT as limit } from '../../../shared/gateway/gateway-network-v1'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import {
+  gatewayGoalCard,
+  type GatewayGoalCard,
+  type GatewayGoalCardScope
+} from './gateway-goal-cards'
 import type { GatewayStatusGroup } from './gateway-status-group-types'
 import { settledTurnLabel } from './gateway-settled-turn-label'
 
-export type GatewayThreadMessage = Partial<GatewayStatusGroup> & {
+export type GatewayThreadMessage = Partial<
+  GatewayStatusGroup & Pick<GatewayGoalCard, 'goalRollup' | 'goalPlan'>
+> & {
   id: string
   role: 'user' | 'assistant'
-  kind: 'human_comment' | 'bot_reply' | 'item_status' | 'work' | 'update_group'
+  kind:
+    | 'human_comment'
+    | 'bot_reply'
+    | 'item_status'
+    | 'work'
+    | 'update_group'
+    | GatewayGoalCard['kind']
   text: string
   at: number
   mobileAttachments?: MobileAttachment[]
@@ -27,6 +40,8 @@ type JournalItem = {
   itemId?: string
   observedAt?: number
   turnScope?: unknown
+  agentId?: string
+  shortened?: boolean
   body?: {
     kind?: string
     state?: string
@@ -86,10 +101,12 @@ function turnItemId(item: JournalItem): string | undefined {
     : undefined
 }
 
-/** A provider's user role includes agent mail. Only a source-free human prompt may take the owner's face. */
+/** A provider's user role includes agent mail. Only a source-free human prompt may take the owner's
+ *  face. Goal cards are shown only to a phone that asked for them, so only with `goalCards`. */
 export function visibleThreadRows(
   items: readonly JournalItem[],
-  latest?: AgentSessionLatestTurn | null
+  latest?: AgentSessionLatestTurn | null,
+  goalCards?: GatewayGoalCardScope
 ): GatewayThreadMessage[] {
   if (
     latest &&
@@ -209,6 +226,13 @@ export function visibleThreadRows(
     }
     if (body.kind === 'turn') {
       pendingInternalPrompt = false
+      continue
+    }
+    if (body.kind === 'status') {
+      const card = goalCards && gatewayGoalCard(item, goalCards)
+      if (card) {
+        rows.push({ id, at, role: 'assistant', ...card })
+      }
       continue
     }
     if (body.kind !== 'message') {
