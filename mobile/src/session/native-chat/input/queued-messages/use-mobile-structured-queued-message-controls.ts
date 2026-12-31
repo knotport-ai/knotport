@@ -15,7 +15,6 @@ import type {
   AgentSessionQueuedMessagesResumeResult,
   AgentSessionQueuePause
 } from '../../../../../../src/shared/agent-session/requests/agent-session-queued-message-wire'
-import type { AgentSessionSendResult } from '../../../../../../src/shared/agent-session/agent-session-wire'
 import { queuedMessagesQueuePause } from '../../../../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
 import { createWaitingAgentMailRows } from '../../../../../../src/shared/agent-session/view/structured-agent-session-waiting-agent-mail'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
@@ -28,6 +27,7 @@ import {
   type MobileStructuredAgentMutate
 } from '../../agent-session/use-mobile-structured-agent-mutation'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
+import { useMobileQueuedMessageSend } from './use-mobile-queued-message-send'
 import { useMobileStructuredQueuedEdit } from './use-mobile-structured-queued-edit'
 import { useMobileWaitingAgentMailArrivalAnnouncement } from '../../transcript/agent-messages/use-mobile-waiting-agent-mail-arrival-announcement'
 import type { MobileQueuedMessageInlineEditor } from './mobile-queued-message-edit-draft'
@@ -101,6 +101,7 @@ export function useMobileStructuredQueuedMessageControls(args: {
     appendComposerText,
     mutate,
     onActionResolved,
+    onQueuedEditNotice,
     onSendError,
     queuePause,
     sessionKey,
@@ -171,19 +172,12 @@ export function useMobileStructuredQueuedMessageControls(args: {
     },
     [onActionResolved]
   )
-  const send = useCallback(
-    async (messageId: string): Promise<boolean> =>
-      resolved(
-        (
-          await mutate<AgentSessionSendResult>(
-            'agentSession.queuedMessageSend',
-            'agentSession.queuedMessageSend',
-            { messageId }
-          )
-        ).status === 'accepted'
-      ),
-    [mutate, resolved]
-  )
+  const send = useMobileQueuedMessageSend({
+    cards: allCards,
+    mutate,
+    onNotice: onQueuedEditNotice,
+    resolved
+  })
   const sendAll = useMobileQueuedBatch(args, {
     cards: allCards,
     current: args.queueCurrent && args.enabled && orderedMessages === queuedMessages,

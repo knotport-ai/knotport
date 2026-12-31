@@ -31,6 +31,8 @@ import type { UsageLimitContinueIdentity } from '../../../shared/agent-session/l
 import type Database from '../../sqlite/sync-database'
 import type { JournalStopEvent } from './durable-rows/journal-row-schema'
 import type { structuredAgentSessionCommandTurn } from '../../../shared/agent-session/view/structured-agent-session-command-turn-identity'
+import type { JournalBotSteer } from './journal-bot-manual-steer'
+import type { JournalCurrentWorkAuthority } from './journal-observer-read'
 import type { QueuedMessageOwed } from './queued-messages/queued-message-consume-error'
 import type { StaleStructuredAgentSessionStateInput } from '../agent-session-wire/termination/structured-agent-session-stale-state-settlement'
 import type { StructuredAgentSessionExitSettlement } from '../agent-session-wire/termination/structured-agent-session-leftover-settlement'
@@ -206,6 +208,9 @@ export type JournalSubmissionConsume = {
   expect: 'waiting' | 'returned'
   /** Re-asked in the handover transaction: an agent's message can stop being owed while it waits. */
   owed?: () => QueuedMessageOwed
+  /** Set when the send joins a bot owner's running turn. `live` answers the host's side in the
+   *  handover's own turn on the lane, null once the sender or the agent no longer qualifies. */
+  joins?: { turn: JournalBotSteer; live: () => JournalCurrentWorkAuthority | null }
 }
 
 export type JournalItemAppendInput = {

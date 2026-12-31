@@ -73,6 +73,24 @@ export type AgentSessionQueuedMessageMoveResult = {
   status: 'moved' | 'unchanged' | 'gone' | 'stale'
 }
 
+/** Why a queued message cannot go into the live conversation right now. The first three pass on their
+ *  own; the rest hold until the named thing is settled, and a manual send never goes around them. */
+export type AgentSessionQueuedMessageWaitReason =
+  /** The agent has not started taking input. */
+  | 'starting'
+  /** The running turn uses other settings than the message. */
+  | 'options'
+  /** The message is for another agent, which takes over after this turn. */
+  | 'agent'
+  | 'prompt'
+  | 'editing'
+  | 'stopping'
+  | 'command'
+  | 'permission'
+  | 'switching'
+  /** The running turn cannot take this message in. */
+  | 'turn'
+
 /** Publish whole card lists on history/subscribe; image cards require the reader's agent-session.queued-image-cards.v1 capability. */
 export type AgentSessionQueuedMessage = {
   messageId: string
@@ -95,6 +113,10 @@ export type AgentSessionQueuedMessage = {
   botSteer?: true
   /** Host checked the live turn and cannot accept a manual send yet. */
   waitsForAgent?: true
+  /** Beside `waitsForAgent`: what holds the send. Absent on older hosts; read unknown values as absent. */
+  waitReason?: AgentSessionQueuedMessageWaitReason
+  /** Beside `waitsForAgent`: a manual send is accepted now and goes in once the agent can take it. */
+  sendWhenReady?: true
   /** Owning bot preserved on an edited item-mail card; lifted beside `body` so older clients hash `body` identically. */
   itemOwner?: BotItemOwner
 }

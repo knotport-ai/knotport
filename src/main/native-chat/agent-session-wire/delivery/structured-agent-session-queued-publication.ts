@@ -23,6 +23,7 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import type { AgentSessionJournalPosition } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
 import type { QueueSendGate } from './structured-agent-session-queue-send-gate'
+import type { QueuedMessageWait } from './structured-agent-session-queued-send-decision'
 export { structuredQueueSendGate } from './structured-agent-session-queue-send-gate'
 
 export type QueuePublication = {
@@ -197,7 +198,7 @@ const steerLists = new WeakMap<
 function withLiveSteers(
   memo: ListMemo,
   ids?: ReadonlySet<string>,
-  blocked?: ReadonlySet<string>
+  blocked?: ReadonlyMap<string, QueuedMessageWait>
 ): ListMemo {
   if (!ids?.size && !blocked?.size) {
     return memo
@@ -207,13 +208,13 @@ function withLiveSteers(
   if (cached?.key === key) {
     return { ...memo, list: cached.list }
   }
-  const list = memo.list.map((card) =>
-    ids?.has(card.messageId)
-      ? { ...card, steers: true as const, botSteer: true as const }
-      : blocked?.has(card.messageId)
-        ? { ...card, waitsForAgent: true as const }
-        : card
-  )
+  const list = memo.list.map((card) => {
+    if (ids?.has(card.messageId)) {
+      return { ...card, steers: true as const, botSteer: true as const }
+    }
+    const wait = blocked?.get(card.messageId)
+    return wait ? { ...card, waitsForAgent: true as const, ...wait } : card
+  })
   steerLists.set(memo.list, { key, list })
   return { ...memo, list }
 }

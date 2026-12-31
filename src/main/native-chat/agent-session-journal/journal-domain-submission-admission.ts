@@ -12,6 +12,7 @@ import type {
 import { claimAgentSessionAttachmentsInTransaction } from '../agent-session-attachments/agent-session-attachment-claims'
 import type { JournalWriterOperation } from './journal-writer-command'
 import { writeJournalDomainCurrentItem } from './journal-domain-current-item'
+import { journalManualSendCard } from './journal-bot-manual-steer'
 import { selectJournalDomainSubmissionCard } from './journal-domain-submission-consume'
 import type {
   JournalDomainSubmissionCommit,
@@ -64,6 +65,9 @@ export function applyJournalDomainSubmission(
       : input.queuedMessageId === undefined
         ? null
         : journalDomainQueueRow(db, target, input.queuedMessageId))
+  if (selected && operation.consume) {
+    selected.card = journalManualSendCard(db, target, facts.send, selected.card, operation.consume)
+  }
   // A follow-up can outlive its target while queued. Retire only a proven terminal
   // binding, in this epoch and transaction. Never bind it to a different live turn.
   if (

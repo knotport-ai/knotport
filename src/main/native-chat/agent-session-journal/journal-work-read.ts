@@ -1,3 +1,4 @@
+import type { JournalBotTurn } from './journal-bot-turn-binding'
 import type { JournalSqlQueueFacts } from './journal-sql-queue-read'
 import type { QueuedMessageRow } from './queued-messages/queued-message-table'
 import type { JournalSqlFailure } from './journal-sql-failure'
@@ -28,6 +29,8 @@ export type JournalWorkReadResult =
       kind: 'input'
       state: JournalObserverResult['work']
       queue: { card: QueuedMessageRow | null } | { failure: JournalSqlFailure }
+      /** The running turn an owner opened in a bot chat; absent while none can be joined. */
+      botTurn?: JournalBotTurn
     }
   | {
       kind: 'child-work'

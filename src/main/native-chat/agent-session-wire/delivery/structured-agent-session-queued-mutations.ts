@@ -21,6 +21,10 @@ import { structuredQueueHold } from './structured-agent-session-queued-gate'
 import * as queuedPick from './structured-agent-session-queued-send-pick'
 import { refuse } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { admitQueuedMessage } from './structured-agent-session-queued-mail'
+import {
+  decideQueuedSend,
+  type QueuedSendOwner
+} from './structured-agent-session-queued-send-decision'
 import { resumeStructuredQueue } from './structured-agent-session-queued-pause'
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
 import type { StructuredAgentSessionCaller } from '../host/structured-agent-session-host-types'
@@ -35,6 +39,8 @@ import {
 } from './queued-message-receipts'
 export { mutateQueued } from './queued-message-receipts'
 
+const CHANGED_UNDERNEATH = 'The queued message changed underneath this Send; try again.'
+
 /** Override FIFO/hold/working policy only, never send/prompt safety gates; link via queuedMessageId. */
 export function sendQueuedStructuredAgentMessage(
   context: StructuredAgentSessionMutationContext,
@@ -42,6 +48,8 @@ export function sendQueuedStructuredAgentMessage(
   params: {
     envelope: AgentSessionMutationEnvelope
     messageId: string
+    /** Set only for the verified owner of this bot chat. */
+    owner?: QueuedSendOwner
   }
 ): Promise<AgentSessionMutationResult<AgentSessionSendResult>> {
   const { messageId } = params
@@ -87,6 +95,10 @@ export function sendQueuedStructuredAgentMessage(
       if (row.body.command && work.working()) {
         return invalid("A command can't be sent while the agent is working.")
       }
+      // An open editor, on any device, holds the queue while the agent works and while it is idle.
+      if (ctx.journal.queuedMessages.editLeases.hasActiveLease()) {
+        return invalid('Finish editing the queued message before sending this one.')
+      }
       const picksOtherAgent = queuedPick.queuedCardPicksOtherAgent(context, record, row)
       const pickRefusal = picksOtherAgent
         ? queuedPick.queuedSendPickRefusal(caller, record, row, work)
@@ -94,12 +106,24 @@ export function sendQueuedStructuredAgentMessage(
       if (pickRefusal) {
         return invalid(pickRefusal)
       }
-      if (
-        await queuedPick.queuedSendWaits(context, ctx.sessionId, record, work, row, picksOtherAgent)
-      ) {
-        const card =
-          (await ctx.journal.queuedMessages.steerWhenReady(messageId, picksOtherAgent)) ?? row
-        return { ok: true, value: { clientMessageId: operationId, queued: queuedReceipt(card) } }
+      const decision = await decideQueuedSend(context, ctx, {
+        record,
+        work,
+        card: row,
+        picksOtherAgent,
+        owner: params.owner
+      })
+      if (decision.kind === 'refused') {
+        return invalid(decision.reason)
+      }
+      if (decision.kind !== 'now') {
+        const waiting =
+          decision.kind === 'when-ready'
+            ? await ctx.journal.queuedMessages.steerWhenReady(messageId, picksOtherAgent)
+            : row
+        return waiting
+          ? { ok: true, value: { clientMessageId: operationId, queued: queuedReceipt(waiting) } }
+          : invalid(CHANGED_UNDERNEATH)
       }
       const submissionId = operationId
       const unstaged = picksOtherAgent
@@ -121,7 +145,12 @@ export function sendQueuedStructuredAgentMessage(
             fence: ctx.fence,
             handoverRecorded: true
           },
-          { messageId, expect: row.state, ...(owed && { owed }) },
+          {
+            messageId,
+            expect: row.state,
+            ...(owed && { owed }),
+            ...(decision.joins ? { joins: decision.joins } : {})
+          },
           ctx.operationReceipt
         )
       } catch (error) {
@@ -129,7 +158,7 @@ export function sendQueuedStructuredAgentMessage(
           await queuedPick.unstageQueuedSendPick(context, ctx.sessionId, submissionId)
         }
         if (error instanceof QueuedMessageNotConsumableError) {
-          return invalid('The queued message changed underneath this Send; try again.')
+          return invalid(CHANGED_UNDERNEATH)
         }
         // Typed reasons, so desktop and phone say what happened: one notice, never this prose.
         if (error instanceof QueuedMessageNotOwedError) {

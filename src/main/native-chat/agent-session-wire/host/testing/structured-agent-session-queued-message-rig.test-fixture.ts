@@ -33,6 +33,7 @@ import {
   type RigSendOptions
 } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 import { claudeAndCodexDeclared } from '../../providers/testing/structured-agent-session-adapter-router.test-fixture'
+import type { QueuedSendOwner } from '../../delivery/structured-agent-session-queued-send-decision'
 import type { QueuedMessageRigOptions } from './queued-message-rig-options.test-fixture'
 
 export const QUEUED_RIG_CALLER = { callerKey: 'client-1' }
@@ -139,9 +140,12 @@ export async function createQueuedMessageTestRig(options: QueuedMessageRigOption
   function sendNow(
     messageId: string,
     clientOperationId = hostTestOperationId(),
-    sessionId = SESSION
+    sessionId = SESSION,
+    /** The bot owner the RPC layer verified, as only it can. */
+    owner?: QueuedSendOwner
   ) {
     return host.queuedMessageSend(QUEUED_RIG_CALLER, {
+      ...(owner ? { owner } : {}),
       envelope: envelope(
         { messageId },
         'agentSession.queuedMessageSend',

@@ -1,3 +1,4 @@
+import type { JournalBotSteer } from './journal-bot-manual-steer'
 import type { JournalForkInstall } from './journal-fork-stages'
 import type { JournalSendAdmission } from './journal-send-admission'
 import type { AgentJournalMessageItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
@@ -104,7 +105,11 @@ export type JournalWriterInputOperation =
       kind: 'submission'
       input: JournalSubmissionInput
       /** `owed` asks the host, after validation, whether mail is still owed at handover. */
-      consume?: Omit<JournalSubmissionConsume, 'owed'> & { owed?: true }
+      consume?: Omit<JournalSubmissionConsume, 'owed' | 'joins'> & {
+        owed?: true
+        /** The bot owner's running turn this send joins, or it is refused. */
+        joins?: JournalBotSteer
+      }
     }
   | { kind: 'accept-late'; input: Extract<ResolveDispatchInput, { state: 'accepted' }> }
   | { kind: 'late-dispatch'; input: JournalLateDispatchInput }

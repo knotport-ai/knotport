@@ -5,7 +5,6 @@ import type { StructuredAgentSessionMutationContext } from '../operations/struct
 import { stageQueuedStructuredAgentSessionTarget } from '../operations/structured-agent-session-queued-target-commit'
 import type { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { queuedCardTurnOptions } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
-import { canSteerStructuredQueuedMessage } from './structured-agent-session-queued-gate'
 import { filterSupportedSwitchOptions } from '../operations/structured-agent-session-provider-handoff'
 import type { StructuredAgentSessionCaller } from '../host/structured-agent-session-host-types'
 
@@ -20,36 +19,6 @@ export function queuedCardPicksOtherAgent(
     record &&
     row.targetSelection.agent !== record.provider &&
     (context.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased())
-  )
-}
-
-/** A manual Send that can't hand over now stays a card. Work that can't take input yet (starting,
- *  stopping, a different Codex choice) gets it as a steer; a card picked for another agent never
- *  steers, and switches once the turn ends. */
-export async function queuedSendWaits(
-  context: StructuredAgentSessionMutationContext,
-  sessionId: string,
-  record: AgentSessionRecord | null,
-  work: Awaited<ReturnType<typeof contextStructuredAgentSessionCurrentWork>>,
-  row: QueuedMessageRow,
-  picksOtherAgent: boolean
-): Promise<boolean> {
-  const busy = work.activeTurnId() !== null || work.queueState().owedEnteredSubmissions.length > 0
-  if (picksOtherAgent) {
-    return busy || record?.pendingProviderSwitch !== undefined
-  }
-  return (
-    busy &&
-    !canSteerStructuredQueuedMessage(
-      {
-        record,
-        work,
-        child: context.sessions.get(sessionId)?.child,
-        stopping: await context.readStopping(sessionId),
-        adapter: context.deps.adapter
-      },
-      row
-    )
   )
 }
 

@@ -8,13 +8,13 @@ import {
   type TextInputInstance
 } from 'react-native'
 import { useKeyboardOcclusion } from '../../../../platform/keyboard/keyboard-occlusion'
-import { primaryModifierKey } from '../../../../platform/keyboard/primary-modifier-key'
 import { useTextInputContentHeight } from '../../../../platform/text-input/text-input-content-height'
 import { useTextInputSelectionReveal } from '../../../../platform/text-input/text-input-selection-reveal.web'
 import {
   composerInputStylesSheet,
   MESSAGE_MIN_HEIGHT
 } from '../../../../components/composer-input/composer-input-styles'
+import { mobileNativeChatComposerChord } from './mobile-native-chat-composer-chord'
 import type { MobileNativeChatComposerFieldProps } from './mobile-native-chat-composer-field-skill'
 import { MobileNativeChatComposerFieldCopy } from './MobileNativeChatComposerFieldCopy'
 import { useThemedStyles } from '../../../../theme/themed-styles'
@@ -49,6 +49,7 @@ export function MobileNativeChatComposerField({
   placeholder,
   ref,
   onKeyboardSubmit,
+  onKeyboardSteerHead,
   onKeyPress,
   onWebPaste,
   maxHeight,
@@ -120,22 +121,20 @@ export function MobileNativeChatComposerField({
           const key = event.nativeEvent
           if (
             event.defaultPrevented ||
-            !onKeyboardSubmit ||
             !(key instanceof KeyboardEvent) ||
-            key.key !== 'Enter' ||
             key.isComposing ||
-            key.keyCode === 229 ||
-            key.shiftKey ||
-            key.altKey ||
-            !(primaryModifierKey() === 'Meta'
-              ? key.metaKey && !key.ctrlKey
-              : key.ctrlKey && !key.metaKey)
+            key.keyCode === 229
           ) {
+            return
+          }
+          const chord = mobileNativeChatComposerChord(key)
+          const run = chord === 'steer-head' ? onKeyboardSteerHead : chord && onKeyboardSubmit
+          if (!run) {
             return
           }
           event.preventDefault()
           if (!key.repeat) {
-            onKeyboardSubmit()
+            run()
           }
         }}
       />

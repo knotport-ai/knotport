@@ -25549,6 +25549,9 @@
       },
       "queuedMessages": {
         "stillQueued": "The chat changed. Your message is still queued.",
+        "sendWhenReady": "Send when ready",
+        "sendWhenReadyHint": "Sends as soon as the agent can take it",
+        "sendingWhenReady": "Not sent yet. It sends as soon as the agent can take it.",
         "alreadySent": "This message was already sent.",
         "clearAll": "Clear all",
         "commandsUnsupported": "Commands can't be saved in a queued message.",
@@ -30451,6 +30454,20 @@
     "stopping": "Wait for the agent to stop before sending the queue.",
     "unavailable": "Wait for the conversation to be ready before sending the queue.",
     "working": "Wait for the agent to finish before sending the queue."
+  },
+  "queuedMessageWait": {
+    "agent": "This message is for another agent",
+    "command": "Wait for the running command to finish",
+    "editing": "Finish editing the queued message first",
+    "idleOnly": "A command can only be sent once the agent is done",
+    "options": "The current turn uses different settings",
+    "permission": "The current turn uses a different permission mode",
+    "prompt": "Answer the pending request first",
+    "starting": "The agent isn't ready yet",
+    "stopping": "Wait for the agent to stop",
+    "switching": "Wait for the agent switch to finish",
+    "turn": "The current turn can't take this message",
+    "unknown": "The agent can't take this message yet"
   },
   "quickOpen": {
     "installRipgrepOnRemote": "Install <code>ripgrep</code> on the remote to enable fast, gitignore-aware listing:",

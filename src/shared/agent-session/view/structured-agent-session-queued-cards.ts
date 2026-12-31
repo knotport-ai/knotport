@@ -25,6 +25,7 @@ import type { NativeChatImageRefBlock } from '../../native-chat/native-chat-type
 import {
   QUEUED_MESSAGE_PAUSED_SEND_FAILED,
   type AgentSessionQueuedMessage,
+  type AgentSessionQueuedMessageWaitReason,
   type AgentSessionQueuePause
 } from '../requests/agent-session-queued-message-wire'
 import {
@@ -68,6 +69,10 @@ export type QueuedMessageCard = {
   notEditable?: true
   /** This card cannot join the live turn. Offer Send again when the agent is idle. */
   waitsForAgent?: true
+  /** Beside `waitsForAgent`, what it waits for; absent from older hosts. */
+  waitReason?: AgentSessionQueuedMessageWaitReason
+  /** Beside `waitsForAgent`: Send is still accepted, and goes in once the agent can take it. */
+  sendWhenReady?: true
   pausedReason?: string
   returnedReason?: string | null
   /** The typed fact the returned card's submission settled with; read like its `rejection`. */
@@ -99,13 +104,15 @@ type QueuedMessageCardSession = {
   steersInTranscript?: true
 }
 
-/** A person's steer the running turn will take in: never a card where the transcript draws it. */
+/** A person's steer the running turn will take in: never a card where the transcript draws it. One
+ *  the turn can't take yet stays a card, which says what it waits for. */
 export function queuedMessageSteersIn(
   message: AgentSessionQueuedMessage,
   session: Pick<QueuedMessageCardSession, 'queuePaused' | 'agentWorking'>
 ): boolean {
   return (
     message.steers === true &&
+    !message.waitsForAgent &&
     !queuedMessageIsWaitingAgentMail(message) &&
     message.state === 'waiting' &&
     !message.paused &&
@@ -171,7 +178,13 @@ export function projectQueuedMessageCards(
             ...(session.agentWorking ? { waitsForAgent: true as const } : {})
           }
         : {}),
-      ...(message.waitsForAgent ? { waitsForAgent: true as const } : {}),
+      ...(message.waitsForAgent
+        ? {
+            waitsForAgent: true as const,
+            ...(message.waitReason ? { waitReason: message.waitReason } : {}),
+            ...(message.sendWhenReady ? { sendWhenReady: true as const } : {})
+          }
+        : {}),
       ...(message.pausedReason !== undefined ? { pausedReason: message.pausedReason } : {}),
       ...(message.returnedReason !== undefined ? { returnedReason: message.returnedReason } : {}),
       ...(message.returnedRejection !== undefined

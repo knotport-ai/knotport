@@ -8,6 +8,7 @@ import {
   journalDomainInputEligibility,
   selectJournalEligibleQueueCard
 } from './journal-domain-input-eligibility'
+import { joinableBotTurn } from './journal-bot-turn-binding'
 import { journalSqlFailure } from './journal-sql-failure'
 import { isQueuedAgentJournalSubmission } from '../../../shared/agent-session/requests/agent-session-queued-submission'
 import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
@@ -184,15 +185,22 @@ export function readJournalSqlWorkInput(
   eligibility: () => Omit<ReturnType<typeof journalDomainInputEligibility>, 'work'>
 ): Extract<JournalWorkReadResult, { kind: 'input' }> {
   try {
+    const eligible = eligibility()
+    const botTurn = joinableBotTurn(eligible)
     const pick = selectJournalEligibleQueueCard(
       context.scope,
       authority,
       operation.now,
       operation.facts,
       operation.allowSteer,
-      eligibility()
+      eligible
     )
-    return { kind: 'input', state, queue: { card: pick.kind === 'selected' ? pick.card : null } }
+    return {
+      kind: 'input',
+      state,
+      queue: { card: pick.kind === 'selected' ? pick.card : null },
+      ...(botTurn ? { botTurn } : {})
+    }
   } catch (error) {
     return { kind: 'input', state, queue: { failure: journalSqlFailure(error) } }
   }

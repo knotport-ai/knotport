@@ -17,7 +17,7 @@ import {
   type MobileQueuedCardActions
 } from './mobile-queued-card-actions'
 import { headSteerableQueuedMessageCard } from '../../../../../../src/shared/agent-session/view/structured-agent-session-queued-cards'
-import { queuedMessageCardSendNowAction } from '../../../../../../src/shared/agent-session/view/queued-message-send-now-action'
+import { mobileQueuedMessageSendControl } from './mobile-queued-message-send-control'
 import {
   queueBatchBlockText,
   type AgentSessionQueuePause
@@ -288,13 +288,9 @@ export function MobileNativeChatQueuedMessages({
     onEdit !== undefined &&
     editor === undefined &&
     !busyIds.has(menuCard.messageId)
-  const menuInterrupts =
-    menuCard !== undefined &&
-    queuedMessageCardSendNowAction(
-      menuCard,
-      agentWorking && (steerInterrupts || !menuCard.needsAttention),
-      steerInterrupts
-    ) === 'interrupt'
+  const menuSend =
+    menuCard &&
+    mobileQueuedMessageSendControl(menuCard, { agentWorking, steerInterrupts, steerHeld }, t)
   return (
     <MobileNativeChatQueueFrame editing={editor !== undefined}>
       <MobileNativeChatQueueFrame box editing={editor !== undefined}>
@@ -346,23 +342,14 @@ export function MobileNativeChatQueuedMessages({
         visible={menuCard !== undefined}
         title={menuCard?.line}
         actions={[
-          ...(menuCard && !menuCard.waitsForAgent
+          ...(menuCard && menuSend
             ? [
                 {
                   id: 'sendNow',
-                  label: menuInterrupts
-                    ? t('session.queuedMessageCardRow.interrupt', 'Interrupt & send')
-                    : t('session.queuedMessageCardRow.sendNow', 'Send now'),
-                  ...(menuInterrupts
-                    ? {
-                        hint: t(
-                          'session.queuedMessageCardRow.interruptHint',
-                          "Stop the agent's current turn and send this message now"
-                        )
-                      }
-                    : {}),
-                  icon: menuInterrupts ? CircleStop : Send,
-                  disabled: busyIds.has(menuCard.messageId) || steerHeld,
+                  label: menuSend.label,
+                  ...(menuSend.notice ? { hint: menuSend.notice } : {}),
+                  icon: menuSend.action === 'interrupt' ? CircleStop : Send,
+                  disabled: busyIds.has(menuCard.messageId) || menuSend.off,
                   onPress: () => void run(menuCard.messageId, onSend)
                 }
               ]

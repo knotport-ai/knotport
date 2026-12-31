@@ -18,6 +18,7 @@ import type { UnreadAgentSessionFailureFact } from '../../../shared/agent-sessio
 import type { QueuedMessageOwed } from './queued-messages/queued-message-consume-error'
 import type { QueuedMessageRow } from './queued-messages/queued-message-table'
 import type { JournalSqlAcceptedInputs } from './journal-sql-accepted-inputs'
+import type { JournalCurrentWorkAuthority } from './journal-observer-read'
 import type { JournalMailCustody } from './journal-writer-host-facts'
 
 export type JournalDomainSubmissionTarget = { sessionId: string; epoch: string }
@@ -27,6 +28,8 @@ export type JournalDomainSubmissionFacts = {
   reopenFloor?: AgentJournalCursor | null
   owed?: QueuedMessageOwed
   mail?: JournalMailCustody
+  /** The live authority a send into a bot's running turn is checked against. */
+  send?: JournalCurrentWorkAuthority
 }
 
 export type JournalDomainSubmissionAdmission = {

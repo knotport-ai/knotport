@@ -35,6 +35,7 @@ import {
   MobileNativeChatContextLimitLine,
   mobileNativeChatContextNearLimit
 } from './commands/MobileNativeChatContextUsage'
+import { mobileNativeChatComposerKeyboard } from './delivery/mobile-native-chat-composer-keyboard'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
 import type { MobileNativeChatSendIntent } from './delivery/mobile-native-chat-send'
 import { MobileNativeChatComposerMic } from './dictation/MobileNativeChatComposerMic'
@@ -272,6 +273,14 @@ export function MobileNativeChatComposer({
     goal.placeholder ?? placeholder ?? t('chat.composer.askAnything', 'Ask anything')
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
+  const keyboard = mobileNativeChatComposerKeyboard({
+    pickFirst: menu.rows[0] ? () => menu.pick(menu.rows[0]) : null,
+    editing: editSession !== undefined,
+    hasDraft: value.trim() !== '' || attachmentCount > 0,
+    followUp,
+    steerHead: headChord,
+    send: (intent) => void handleSend(intent, true)
+  })
   const content = (
     <View ref={groupRef} testID="native-chat-composer-group">
       <MobileNativeChatComposerSuggestions
@@ -304,17 +313,7 @@ export function MobileNativeChatComposer({
                 value={menu.display.text}
                 skillToken={menu.skillToken}
                 onChangeText={menu.onFieldChange}
-                onKeyboardSubmit={() => {
-                  const first = menu.rows[0]
-                  if (first) {
-                    menu.pick(first)
-                  } else if (editSession || value.trim() !== '' || attachmentCount > 0) {
-                    void handleSend(editSession ? undefined : { alternate: true }, true)
-                  } else {
-                    // Nothing of its own to send, so the head card goes; the queue decides whether it may.
-                    headChord?.run(followUp?.action === 'queue' && followUp.offersChoice)
-                  }
-                }}
+                {...keyboard}
                 {...fieldFocusProps}
                 onWebPaste={onWebPaste}
                 // Controlled only transiently right after an autocomplete insert.

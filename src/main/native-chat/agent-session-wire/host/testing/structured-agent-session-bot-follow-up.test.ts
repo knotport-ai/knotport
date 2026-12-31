@@ -1,6 +1,10 @@
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
 import { botTurnIntent } from '../../../../../shared/bots/bot-turn-intent'
+import {
+  projectQueuedMessageCards,
+  queuedMessageSteersIn
+} from '../../../../../shared/agent-session/view/structured-agent-session-queued-cards'
 import { withBotFailoverReservation } from '../../../../providers/failover/bot-failover-reservation'
 import { continueSession } from '../../../../providers/failover/session-failover-actions'
 import { admittedStructuredSubmission } from '../../observations/structured-agent-session-submission-presentation'
@@ -168,10 +172,7 @@ it('keeps a pre-switch card separate without blocking a fresh correction of the 
   })
   expect(await old.result).toMatchObject({ ok: true, value: { queued: { messageId: old.id } } })
   for (let i = 0; i < 2; i++) {
-    expect(await rig.sendNow(old.id)).toMatchObject({
-      ok: true,
-      value: { queued: { messageId: old.id, state: 'waiting' } }
-    })
+    expect(await rig.sendNow(old.id)).toMatchObject({ ok: false })
   }
   const fresh = rig.send('Current correction', undefined, binding)
   expect(await fresh.result).toMatchObject({ ok: true })
@@ -301,7 +302,18 @@ it('holds a bound correction when the terminal failure report beats turn complet
   )
   const correction = rig.send('Wait for the next agent', undefined, binding)
   await correction.result
-  await history()
+  const { queuedMessages } = await history()
   expect((await rig.journal().queuedMessages.get(correction.id))?.state).toBe('waiting')
+  // It stays a card with its reason, and nothing draws it as already on its way.
+  expect(queuedMessages).toMatchObject([
+    { messageId: correction.id, waitsForAgent: true, waitReason: 'turn' }
+  ])
+  expect(queuedMessages![0]).not.toHaveProperty('paused')
+  expect(queuedMessages![0]).not.toHaveProperty('botSteer')
+  const session = { agentWorking: true, queuePaused: false }
+  expect(queuedMessages!.filter((card) => queuedMessageSteersIn(card, session))).toEqual([])
+  expect(
+    projectQueuedMessageCards(queuedMessages, [], { ...session, steersInTranscript: true })
+  ).toMatchObject([{ messageId: correction.id, waitsForAgent: true, waitReason: 'turn' }])
   expect(rig.dispatch).toHaveBeenCalledTimes(1)
 })

@@ -25,13 +25,31 @@ export type QueueBatchControl = {
   send: () => Promise<boolean>
 }
 
-/** A blocker update has the same card revision and does not invalidate card projections. */
+/** What the live turn changes on a card without a new queue revision. */
+const LIVE_CARD_FIELDS = [
+  'steers',
+  'botSteer',
+  'waitsForAgent',
+  'waitReason',
+  'sendWhenReady'
+] as const satisfies readonly (keyof AgentSessionQueuedMessage)[]
+
+/** A batch blocker update has the same card revision and does not invalidate card projections; a
+ *  card the live turn now takes, or no longer does, is shown at once. */
 export function createQueueBatchCardSource() {
   let source: readonly AgentSessionQueuedMessage[] | null = null
   return (cards: readonly AgentSessionQueuedMessage[] | null) => {
     const revision = cards?.[0]?.batchRevision
-    if (revision && source?.[0]?.batchRevision === revision && source.length === cards?.length) {
-      return source
+    const held = source
+    if (
+      revision &&
+      held?.[0]?.batchRevision === revision &&
+      held.length === cards?.length &&
+      cards.every((card, index) =>
+        LIVE_CARD_FIELDS.every((field) => card[field] === held[index]?.[field])
+      )
+    ) {
+      return held
     }
     source = revision ? cards : null
     return cards

@@ -1,4 +1,8 @@
-import { botOpeningInFlight } from './journal-bot-turn-binding'
+import {
+  botOpeningInFlight,
+  botTurnFailureReported,
+  botTurnOptionsDiffer
+} from './journal-bot-turn-binding'
 import { JournalSqlScope } from './journal-sql-scope'
 import { botTurnCommand } from '../../../shared/bots/bot-turn-intent'
 import { QUEUE_CARD_SENDER_KIND_SQL } from './database/journal-submission-window-indexes'
@@ -23,7 +27,11 @@ import { readJournalDomainQueuePauseContext } from './journal-domain-queue-pause
 import { queuePauseHoldingInContext } from './queued-messages/queued-message-pause'
 import { assertQueuedCardConsumable } from './queued-messages/journal-queue-mail-eligibility'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
-import { QueuedMessageNotOwedError } from './queued-messages/queued-message-consume-error'
+import {
+  QueuedMessageNotConsumableError,
+  QueuedMessageNotOwedError
+} from './queued-messages/queued-message-consume-error'
+import { journalDomainHeldMessageIds } from './journal-domain-edit-leases'
 import type { QueuedMessageRow } from './queued-messages/queued-message-table'
 
 type Submission = Extract<JournalWriterOperation, { kind: 'submission' }>
@@ -37,7 +45,8 @@ type JournalDomainQueueSelection = {
   liveFence?: number
   ownerBotId?: string
   openingOptions?: Readonly<Record<string, string>>
-  /** Manual sends pass edit holds; automatic delivery waits behind them. */
+  /** Automatic delivery waits behind a card open for editing; a manual send checks every editor
+   *  as it consumes its card. */
   automatic: boolean
   mail?: JournalMailCustody
   /** Only other agents' mail may join a turn that has not taken in earlier mail yet. */
@@ -150,18 +159,12 @@ export function nextJournalDomainQueueCard(
       ) {
         return { kind: 'selected', card: null }
       }
-      // A provider may publish the terminal error before the lifecycle update. Do not
-      // consume an owner's correction into that dying turn, or start it again on the
+      // Do not consume an owner's correction into a dying turn, or start it again on the
       // exhausted agent in the gap before the normal failed-turn pause takes over.
       if (
         card.ownerBotId &&
         card.steerIntoTurnItemId &&
-        db
-          .prepare(`SELECT 1 FROM journal_items turn WHERE turn.session_id=? AND turn.epoch=?
-          AND turn.item_id=? AND turn.lifecycle_state='running' AND EXISTS(
-            SELECT 1 FROM journal_items report WHERE report.session_id=turn.session_id
-            AND report.epoch=turn.epoch AND report.hidden=0 AND report.queue_failure_report_turn_item_id=turn.item_id)`)
-          .get(target.sessionId, target.epoch, card.steerIntoTurnItemId)
+        botTurnFailureReported(db, target, card.steerIntoTurnItemId)
       ) {
         return { kind: 'selected', card: null }
       }
@@ -185,10 +188,7 @@ export function nextJournalDomainQueueCard(
           card.ownerBotId !== selection.ownerBotId ||
           botTurnCommand(card.body) ||
           card.targetSelection ||
-          (selection.openingOptions &&
-            Object.entries(card.options ?? {}).some(
-              ([key, value]) => selection.openingOptions?.[key] !== value
-            )))
+          botTurnOptionsDiffer(card, selection.openingOptions))
       ) {
         continue
       }
@@ -236,7 +236,7 @@ export function selectJournalDomainSubmissionCard(
   target: JournalDomainSubmissionTarget,
   operation: Submission,
   facts: JournalDomainSubmissionFacts,
-  _savedAt: number
+  savedAt: number
 ): JournalDomainQueueRow | null {
   const { consume, input } = operation
   if (!consume) {
@@ -248,13 +248,17 @@ export function selectJournalDomainSubmissionCard(
   const current = journalDomainQueueRow(db, target, consume.messageId)
   assertQueuedCardConsumable(
     {
-      ...consume,
-      owed: undefined,
+      messageId: consume.messageId,
+      expect: consume.expect,
       consumedAs: input.clientMessageId,
       fingerprint: input.payloadFingerprint
     },
     current?.card ?? null
   )
+  // An open editor holds the whole queue, whether or not the agent works.
+  if (journalDomainHeldMessageIds(db, target, savedAt).length > 0) {
+    throw new QueuedMessageNotConsumableError(consume.messageId, consume.expect)
+  }
   const owed = consume.owed ? (facts.owed ?? 'unavailable') : 'owed'
   if (owed !== 'owed') {
     throw new QueuedMessageNotOwedError(consume.messageId, owed)

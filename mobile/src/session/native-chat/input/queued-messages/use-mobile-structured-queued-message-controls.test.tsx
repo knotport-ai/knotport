@@ -104,3 +104,59 @@ it('sends the paused online queue using host capability, membership and one retr
   expect(sent[1]).toEqual(sent[0])
   expect(controls?.cards.map(({ messageId }) => messageId)).toEqual(['first', 'second'])
 })
+
+it('sends through the host once per tap and says when the message is still waiting', async () => {
+  const notices: string[] = []
+  const sent: unknown[] = []
+  const message: AgentSessionQueuedMessage = {
+    messageId: 'first',
+    position: 0,
+    state: 'waiting',
+    body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: 'first' }] }
+  }
+  const args: Args = {
+    sessionKey: 'paired-chat',
+    sessionId: 'chat',
+    client: null,
+    chatActive: true,
+    enabled: true,
+    editCapable: false,
+    transcriptShown: false,
+    queueCurrent: true,
+    queuedMessages: [message],
+    queuePause: null,
+    submissions: [],
+    agentWorking: true,
+    appendComposerText: undefined,
+    onQueuedEditNotice: (text) => notices.push(text),
+    onSendError: () => {},
+    mutate: async (method, _fingerprintMethod, fields) => {
+      sent.push([method, fields])
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this test sends one method, and this is that method's reply.
+      return {
+        status: 'accepted',
+        value: {
+          clientMessageId: 'operation',
+          queued: { messageId: 'first', position: 0, state: 'waiting' }
+        }
+      } as never
+    }
+  }
+  expect(await (await show(args)).send('first')).toBe(true)
+  const waiting = await show({
+    ...args,
+    queuedMessages: [
+      { ...message, waitsForAgent: true, waitReason: 'starting', sendWhenReady: true }
+    ]
+  })
+  expect(waiting.cards[0]).toMatchObject({ waitReason: 'starting', sendWhenReady: true })
+  expect(await waiting.send('first')).toBe(true)
+  expect(sent).toEqual([
+    ['agentSession.queuedMessageSend', { messageId: 'first' }],
+    ['agentSession.queuedMessageSend', { messageId: 'first' }]
+  ])
+  expect(notices).toEqual([
+    'The chat changed. Your message is still queued.',
+    'Not sent yet. It sends as soon as the agent can take it.'
+  ])
+})

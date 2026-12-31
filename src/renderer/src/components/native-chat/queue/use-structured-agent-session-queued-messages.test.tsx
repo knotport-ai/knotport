@@ -162,3 +162,66 @@ it('explains a retained card after Steer and releases the action for the next cl
     info.mockRestore()
   }
 })
+
+it('answers the shortcut only for a head the turn takes now, and never calls a waiting press sent', async () => {
+  const info = vi.spyOn(toast, 'info').mockReturnValue('notice')
+  const sent = vi.fn()
+  const queued: Args['mutate'] = async (_method, _fingerprint, fields) => {
+    sent(fields)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this test sends one method, and this is that method's reply.
+    return {
+      clientMessageId: 'operation',
+      queued: { messageId: 'queued-0', position: 1, state: 'waiting' }
+    } as never
+  }
+  const head = messages[0]!
+  const args: Args = {
+    enabled: true,
+    queuedMessages: [head],
+    queuePause: null,
+    submissions: [],
+    hasPendingPrompt: false,
+    isWorking: true,
+    steerInterrupts: false,
+    stopping: false,
+    transcriptShown: true,
+    composerScopeKey: undefined,
+    editTransport: {
+      target: { kind: 'local' },
+      sessionId: 'session',
+      capable: false,
+      write: dropped
+    },
+    admit: () => ({ target: { kind: 'local' }, write: dropped, mutate: queued }),
+    capturePresentation: () => () => true,
+    mutate: queued
+  }
+  const view = renderHook(useStructuredAgentSessionQueuedMessages, { initialProps: args })
+  try {
+    await act(async () => {
+      expect(view.result.current.steerHead?.()).toBe(true)
+      // The same frame's second press is the first one's.
+      await view.result.current.steer('queued-0')
+    })
+    expect(sent).toHaveBeenCalledExactlyOnceWith({ messageId: 'queued-0' })
+    expect(info).toHaveBeenLastCalledWith(
+      expect.stringContaining('still queued'),
+      expect.anything()
+    )
+
+    for (const wait of [
+      { waitReason: 'prompt' },
+      { waitReason: 'starting', sendWhenReady: true }
+    ] as const) {
+      view.rerender({ ...args, queuedMessages: [{ ...head, waitsForAgent: true, ...wait }] })
+      expect(view.result.current.steerHead).toBeUndefined()
+    }
+    await act(async () => view.result.current.steer('queued-0'))
+    expect(info).toHaveBeenLastCalledWith(
+      'Not sent yet. It sends as soon as the agent can take it.',
+      expect.anything()
+    )
+  } finally {
+    info.mockRestore()
+  }
+})

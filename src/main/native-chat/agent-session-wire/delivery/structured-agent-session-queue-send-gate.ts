@@ -1,3 +1,17 @@
+import type { AgentSessionQueuedMessageWaitReason } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
+import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import {
+  botTurnOptionsDiffer,
+  type JournalBotTurn
+} from '../../agent-session-journal/journal-bot-turn-binding'
+import type { StructuredQueueSteeringInput } from './structured-agent-session-queue-steering'
+import {
+  queuedMessageWait,
+  queuedMessageWaitPasses,
+  queuedSendBlock,
+  type QueuedMessageWait
+} from './structured-agent-session-queued-send-decision'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
 import {
@@ -27,10 +41,30 @@ export type QueueSendGate = (
       state: ReturnType<StructuredAgentSessionObservedWork['queueState']>
       selected: QueuedMessageRow | null
       steering?: ReadonlySet<string>
-      blockedActions?: ReadonlySet<string>
+      blockedActions?: ReadonlyMap<string, QueuedMessageWait>
     })
   | null
 >
+
+/** A bot's queued message is asked about as the owner's Send would bind it to their running turn. */
+function manualSendBlock(
+  input: StructuredQueueSteeringInput,
+  card: QueuedMessageRow,
+  botTurn: JournalBotTurn | undefined
+): AgentSessionQueuedMessageWaitReason | null {
+  const { record } = input
+  const picksOtherAgent = Boolean(
+    record &&
+    card.targetSelection &&
+    card.targetSelection.agent !== record.provider &&
+    isAgentSessionProviderSwitchReleased()
+  )
+  const joins = botTurn?.ownerBotId === card.ownerBotId ? botTurn : undefined
+  return (
+    queuedSendBlock(input, card, picksOtherAgent, joins?.turnItemId) ??
+    (joins && botTurnOptionsDiffer(card, joins.openingOptions) ? 'options' : null)
+  )
+}
 
 export function structuredQueueSendGate(
   host: StructuredAgentSessionCurrentWorkHost & {
@@ -65,26 +99,28 @@ export function structuredQueueSendGate(
     const record = host.store.getRecord(sessionId)
     const child = host.sessions.get(sessionId)?.child
     const steering = new Set<string>()
-    const blockedActions = new Set<string>()
+    const blockedActions = new Map<string, QueuedMessageWait>()
+    const botTurn = isBotGroupMemberSession(sessionId) ? undefined : answer.botTurn
     const state = work.queueState()
     const moving = botFailoverReservation(sessionId)
     const opening = [...state.owedSendingSubmissions, ...state.owedEnteredSubmissions]
-    const blocked = work.hasActionablePrompt() || journal.queuedMessages.editLeases.hasActiveLease()
+    const steer = { record, work, child, stopping: !!child?.close, adapter: host.adapter }
+    const blocked = work.hasActionablePrompt()
+      ? 'prompt'
+      : journal.queuedMessages.editLeases.hasActiveLease()
+        ? 'editing'
+        : null
     for (const card of cards) {
-      const ready =
-        !blocked &&
-        canSteerStructuredQueuedMessage(
-          { record, work, child, stopping: child?.close !== undefined, adapter: host.adapter },
-          card
-        )
+      const block = blocked ?? manualSendBlock(steer, card, botTurn)
       if (
-        !ready &&
-        (work.working() ||
+        block &&
+        (block === 'editing' ||
+          work.working() ||
           work.hasActionablePrompt() ||
           child?.close ||
           record?.pendingProviderSwitch)
       ) {
-        blockedActions.add(card.messageId)
+        blockedActions.set(card.messageId, queuedMessageWait(card, block))
       }
       if (
         !card.ownerBotId ||
@@ -94,7 +130,9 @@ export function structuredQueueSendGate(
         card.deliveryMode !== 'steer' ||
         card.targetSelection ||
         botTurnCommand(card.body) ||
-        blocked
+        blocked ||
+        // Held for more than a moment, it stays a card that says why, never one on its way.
+        (block && !queuedMessageWaitPasses(card, block))
       ) {
         continue
       }
@@ -111,7 +149,7 @@ export function structuredQueueSendGate(
       const switching =
         moving?.ownerBotId === card.ownerBotId && moving.failedTurn === card.steerIntoTurnItemId
       if (
-        ready ||
+        canSteerStructuredQueuedMessage(steer, card) ||
         starting ||
         switching ||
         botFailurePending(sessionId, card.steerIntoTurnItemId)

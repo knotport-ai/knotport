@@ -3,13 +3,21 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { QueuedMessageCard } from '../../../../../shared/agent-session/view/structured-agent-session-queued-cards'
 import {
+  queuedMessageSendAvailability,
+  queuedMessageWaitText
+} from '../../../../../shared/agent-session/view/queued-message-send-availability'
+import {
   queuedMessageCardSendNowAction,
   type QueuedMessageSendNowAction
 } from '../../../../../shared/agent-session/view/queued-message-send-now-action'
 
-/** Steer's, Interrupt's or Send's label and tooltip (`queuedMessageCardSendNowAction`). */
+/** Steer's, Interrupt's or Send's label and tooltip (`queuedMessageCardSendNowAction`); while Send is
+ *  off, the tooltip says what it waits for. */
 export function queuedMessageCardSendNow(
-  card: Pick<QueuedMessageCard, 'hold' | 'command'>,
+  card: Pick<
+    QueuedMessageCard,
+    'hold' | 'command' | 'waitsForAgent' | 'waitReason' | 'sendWhenReady'
+  >,
   agentWorking: boolean,
   steerInterrupts: boolean,
   t: Translate = translate
@@ -20,6 +28,24 @@ export function queuedMessageCardSendNow(
   hint: string
 } {
   const action = queuedMessageCardSendNowAction(card, agentWorking, steerInterrupts)
+  const availability = queuedMessageSendAvailability(card)
+  if (availability === 'when-ready') {
+    return {
+      action,
+      label: t('components.native-chat.queuedMessages.sendWhenReady', 'Send when ready'),
+      hint: t(
+        'components.native-chat.queuedMessages.sendWhenReadyHint',
+        'Sends as soon as the agent can take it'
+      )
+    }
+  }
+  if (availability === 'blocked') {
+    return {
+      action,
+      label: t('components.native-chat.queuedMessages.send', 'Send'),
+      hint: queuedMessageWaitText(card, t)
+    }
+  }
   if (action === 'send') {
     return {
       action,

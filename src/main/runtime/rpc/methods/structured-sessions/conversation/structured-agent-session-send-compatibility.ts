@@ -2,8 +2,7 @@ import { join } from 'node:path'
 import { parseAgentSessionAttachmentStorePath } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { getAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { RecordedChatUploadSchema } from '../../../../../../shared/rpc-contract/bot-attachment-download'
-import { botOfSession } from '../../../../../bots/bot-session-tabs'
-import { gatewayMayMessageBotChat } from '../../../../gateway/gateway-bot-chat-access'
+import { botChatOwner } from './structured-agent-session-bot-chat-owner'
 import {
   AGENT_SESSION_ACCEPTED_SEND_RUNTIME_CAPABILITY,
   AGENT_SESSION_PENDING_SEND_RESULT_RUNTIME_CAPABILITY
@@ -16,8 +15,7 @@ import type { RpcContext } from '../../../core'
 import {
   requireStructuredAgentAudience,
   requireStructuredSessionHost,
-  structuredCallerFor,
-  verifiedOwnerChatAuthority
+  structuredCallerFor
 } from '../creation/structured-agent-session-gate'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
@@ -54,13 +52,7 @@ export async function sendStructuredAgentSessionForClient(
       ? { ...params.envelope, expectedRuntimeFence: preflight.runtimeFence }
       : params.envelope
   // Person provenance lets undelivered text recover as an ordinary queued card.
-  const currentOwner = verifiedOwnerChatAuthority(context)
-  const runtime = context.runtime
-  const bot = runtime.bots?.enabled?.()
-    ? botOfSession(runtime.bots, envelope.sessionId, host)
-    : null
-  const ownsChat = () =>
-    !!bot && !!currentOwner?.() && gatewayMayMessageBotChat(runtime, bot, envelope.sessionId)
+  const { bot, currentOwner, ownsChat } = botChatOwner(context, host, envelope.sessionId)
   const owner =
     bot &&
     !params.body.from &&
