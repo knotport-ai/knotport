@@ -20848,6 +20848,7 @@
         "autoCloseTakenBack": "took back letting the bot close this",
         "selfClosingDeclared": "declared this self-closing: nothing to hand over",
         "selfClosingWithdrawn": "withdrew self-closing",
+        "checkedBack": "checked back with the bot",
         "commentLabel": "{{name}}, {{time}}",
         "discard": "Discard",
         "linked": "linked {{links}}",

@@ -29011,6 +29011,7 @@
         "autoCloseTakenBack": "收回了让 bot 自行关闭此事项的许可",
         "selfClosingDeclared": "将此事项声明为可自行关闭：没有需要交付的内容",
         "selfClosingWithdrawn": "撤回了可自行关闭的声明",
+        "checkedBack": "已提醒机器人跟进",
         "commentLabel": "{{name}}，{{time}}",
         "replyingTo": "回复：{{question}}。转到该问题",
         "linked": "关联了 {{links}}",

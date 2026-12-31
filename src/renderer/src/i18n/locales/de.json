@@ -28046,6 +28046,7 @@
         "autoCloseTakenBack": "· Erlaubnis zum Schließen durch den Bot zurückgenommen",
         "selfClosingDeclared": "· Als selbstschließend erklärt: nichts zu übergeben",
         "selfClosingWithdrawn": "· Selbstschließend zurückgenommen",
+        "checkedBack": "· Beim Bot nachgefragt",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Antwort auf: {{question}}. Zur Frage gehen",
         "linked": "hat {{links}} verknüpft",

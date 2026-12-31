@@ -8,6 +8,7 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItemActor } from '../../../../../shared/bots/bot-items'
 import { botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
+import { KnotportKnotMark } from '@/components/icons/KnotportKnotMark'
 import { resolveAccountAvatarSrc } from '@/components/knotport-profiles/AccountAvatar'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { BotAvatar, BotAvatarTile } from '../BotAvatar'
@@ -113,6 +114,13 @@ export function BotItemActorAvatar({
 }): React.JSX.Element {
   const faces = useContext(OwnFacesContext)
   const directory = useContext(BotItemDirectory)
+  if (actor.kind === 'knotport') {
+    return (
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        <KnotportKnotMark />
+      </span>
+    )
+  }
   if (actor.kind === 'bot' && actor.botId === bot.id) {
     return <>{faces?.botFace ?? <BotAvatar bot={bot} className={AVATAR} />}</>
   }

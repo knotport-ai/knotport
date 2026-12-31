@@ -3,10 +3,7 @@
 // schedule, whatever the bot's agent. Pure: the store finds the candidates and the runtime sends.
 import type { BotItem } from '../../shared/bots/bot-items'
 import { botItemMovesOnItsOwn } from '../../shared/bots/bot-item-wake'
-export { botItemMovesOnItsOwn } from '../../shared/bots/bot-item-wake'
-
-/** The `why` of Knotport's check-back lines, which never count as the item moving. */
-export const BOT_ITEM_CHECK_BACK = 'check_back'
+export { BOT_ITEM_CHECK_BACK, botItemMovesOnItsOwn } from '../../shared/bots/bot-item-wake'
 
 /** The `why` of Knotport's lines on a watched pull request that moved. */
 export const BOT_ITEM_PR_WATCH = 'pr_watch'

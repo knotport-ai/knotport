@@ -54,3 +54,49 @@ export const betweenComments = defineFixture({
     </div>
   )
 })
+
+const systemComment = (id: string, why: string, text: string, at: number): BotItemEvent => ({
+  id,
+  kind: 'commented',
+  actor: { kind: 'knotport', why },
+  data: { text },
+  at: minutes(at)
+})
+
+// Everything Knotport itself writes as a comment: check-backs fold to one line, the rest stay whole.
+const comments: BotItemEvent[] = [
+  events[0]!,
+  systemComment(
+    's1',
+    'check_back',
+    'Checking back: item 941 has been In progress 33 minutes with nothing running for it. Reversible local work needs no leave: start it now, deliver it if it is finished, set Waiting with a wake, or ask on the item as Needs you only at a real gate.',
+    33
+  ),
+  systemComment('s2', 'pr_watch', 'Pull request #128 was merged.', 40),
+  systemComment(
+    's3',
+    'worker-start',
+    'This worker started in a terminal because chat could not open.',
+    45
+  ),
+  systemComment('s4', 'goal-conflict', 'Another goal is already running in this chat.', 50),
+  events[2]!,
+  systemComment(
+    's5',
+    'check_back',
+    'Checking back: item 941 has been Waiting 4h with nothing set to wake you for it. Check what it waits on now. If that came, move it on or deliver it; if it waits on your owner, ask on the item as Needs you; otherwise set a wake (`automations watch-pr --item 941` or `automations create --item 941 --once --by <time>`).',
+    300
+  )
+]
+
+function SystemComments(): React.JSX.Element {
+  return (
+    <div className="bg-sidebar px-3.5 py-3">
+      <BotItemActivityList bot={bot} item={item} events={comments} />
+    </div>
+  )
+}
+
+export const systemComments = defineFixture({ width: 520, render: () => <SystemComments /> })
+export const systemCommentsNarrow = defineFixture({ width: 280, render: () => <SystemComments /> })
+export const systemCommentsPanel = defineFixture({ width: 380, render: () => <SystemComments /> })

@@ -28021,6 +28021,7 @@
         "autoCloseTakenBack": "botun bunu kapatma iznini geri aldı",
         "selfClosingDeclared": "bunu kendiliğinden kapanır olarak bildirdi: teslim edilecek bir şey yok",
         "selfClosingWithdrawn": "kendiliğinden kapanır bildirimini geri aldı",
+        "checkedBack": "botla durumu yeniden kontrol etti",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Yanıtlanan soru: {{question}}. Soruya git",
         "made": "bu öğeyi ekledi",
