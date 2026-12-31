@@ -118,8 +118,13 @@ export const suggestsIn = (journey: Journey, botId: string, said: Said): Promise
 export async function looksThrough(journey: Journey, botId: string, said: Said): Promise<string> {
   const { runtime, call } = journey
   const suggested: Promise<{ suggestion: { id: string } }>[] = []
+  let suggesting = false
+  let late = false
+  const over = Promise.withResolvers<void>()
   journey.answerWith(async ({ sessionId, title }) => {
-    if (title === 'Look around') {
+    // A look that starts only after its time suggests nothing: the stores may be closed by then.
+    if (title === 'Look around' && !late) {
+      suggesting = true
       suggested.push(
         call(
           'bots.suggest',
@@ -127,7 +132,8 @@ export async function looksThrough(journey: Journey, botId: string, said: Said):
           { kind: 'local-cli' }
         )
       )
-      await Promise.allSettled(suggested)
+      const settled = Promise.allSettled(suggested).then(() => void (suggesting = false))
+      await Promise.race([settled, over.promise])
     }
     return 'NO_REPLY'
   })
@@ -136,13 +142,19 @@ export async function looksThrough(journey: Journey, botId: string, said: Said):
     throw new Error(`The look was refused: ${outcome.refused}`)
   }
   const look = () => runtime.lookAround.get(botId).runs.at(-1)
-  for (let round = 0; round < 100 && look()?.endedAt === undefined; round += 1) {
-    await journey.settle()
+  try {
+    await journey.waitUntil(() => look()?.endedAt !== undefined)
+    if (look()?.endedAt === undefined || look()?.error !== undefined) {
+      throw new Error(look()?.error ?? 'The look did not end')
+    }
+    return (await suggested[0]!).suggestion.id
+  } finally {
+    late = true
+    // A look held up by its suggestion is ended here, once that is through or had its time.
+    await journey.waitUntil(() => !suggesting)
+    over.resolve()
+    await journey.quiet()
   }
-  if (look()?.endedAt === undefined || look()?.error !== undefined) {
-    throw new Error(look()?.error ?? 'The look did not end')
-  }
-  return (await suggested[0]!).suggestion.id
 }
 
 /** What the bot's Up next shows. */
