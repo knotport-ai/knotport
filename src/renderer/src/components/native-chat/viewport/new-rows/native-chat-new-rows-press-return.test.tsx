@@ -35,6 +35,8 @@ const NO_TURNS: ReadonlySet<string> = new Set()
 const TOOL_RUN = {
   canAdjustToolRunScroll: () => false,
   adjustToolRunScroll: () => {},
+  isFollowingEnd: () => false,
+  scrollMessageToTop: () => {},
   readerLeavesEnd: () => {}
 }
 const VISUAL = {

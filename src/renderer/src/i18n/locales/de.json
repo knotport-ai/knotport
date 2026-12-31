@@ -21203,6 +21203,7 @@
         "queueAfterStop": "Nachricht zur Bearbeitung nach dem Stopp in die Warteschlange stellen",
         "sendAfterStop": "Nachricht zur Bearbeitung nach dem Stopp senden",
         "thinking": "Denkt nach",
+        "thinkingFor": "Denkt seit {{duration}} nach",
         "workingFor": "Arbeitet seit {{value0}}",
         "workedFor": "{{value0}} lang gearbeitet",
         "interruptedAfter": "Nach {{value0}} unterbrochen",
@@ -21700,6 +21701,7 @@
         "sendAll": "Alle senden"
       },
       "thought": "Gedanke",
+      "thoughtForDuration": "{{duration}} lang nachgedacht",
       "explicitChatWsl": "Chat ist in WSL nicht verfügbar. Den Agenten stattdessen in einem Terminal öffnen.",
       "explicitChatWslAddHost": "Chat ist in einem unter Windows geöffneten WSL-Ordner nicht verfügbar. Die Distribution als WSL-Host hinzufügen (Projekt hinzufügen → Remote-Host hinzufügen → WSL-Distribution hinzufügen), um dort zu chatten, oder den Agenten in einem Terminal öffnen.",
       "explicitChatWslMoveToHost": "Chat ist in einem unter Windows geöffneten WSL-Ordner nicht verfügbar. Das Projekt auf einem WSL-Host ausführen, um dort zu chatten, oder den Agenten in einem Terminal öffnen.",
@@ -22055,7 +22057,8 @@
       },
       "botFold": {
         "answered": "Beantwortet: {{question}}",
-        "count": "{{count}} Aktualisierungen"
+        "count": "{{count}} Aktualisierungen",
+        "importDone": "Import abgeschlossen"
       },
       "usage": {
         "description": "Nutzung für das Codex-Konto dieses Chats anzeigen",

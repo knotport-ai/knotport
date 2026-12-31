@@ -28,7 +28,8 @@ export function useNativeChatToolRunWindow({
   rows: readonly Pick<NativeChatToolRunRow, 'key'>[]
   getScrollElement: () => HTMLDivElement | null
   /** For windows that read member-relative offsets from the transcript, which owns scroll writes. */
-  transcript?: Pick<NativeChatToolRunScroll, 'canAdjustToolRunScroll' | 'adjustToolRunScroll'> & {
+  transcript?: Pick<NativeChatToolRunScroll, 'adjustToolRunScroll'> & {
+    canAdjustToolRunScroll: () => boolean
     observeOffset: VirtualizerOptions<HTMLDivElement, HTMLDivElement>['observeElementOffset']
   }
   initialMeasurementsCache?: VirtualizerOptions<

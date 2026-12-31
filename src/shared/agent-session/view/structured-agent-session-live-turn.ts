@@ -214,38 +214,49 @@ export function isActionableStructuredAgentSessionPrompt(
 }
 
 /** Thinking means current reasoning, not merely waiting for first output; tool arrival can precede further reasoning. */
-export function isStructuredAgentSessionThinking({ items, latestTurn }: HostTurnSource): boolean {
+export function isStructuredAgentSessionThinking(state: HostTurnSource): boolean {
+  return structuredAgentSessionThinkingSince(state) !== null
+}
+
+/** The host's time for the start of the thought the agent is on now; null while it is on none. */
+export function structuredAgentSessionThinkingSince({
+  items,
+  latestTurn
+}: HostTurnSource): number | null {
   // Host state outranks a loaded turn whose ending revision may be outside the window.
   const hostRunning = latestTurn === undefined ? null : latestTurn?.turn.state === 'running'
-  let newestContentIsReasoning: boolean | null = null
+  // `null`: the newest content is no open reasoning; unset until it is found.
+  let since: number | null | undefined
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index]
     const body = item?.body
     if (isAgentSessionContextClear(body)) {
-      return false
+      return null
     }
     const turn = readAgentJournalTurn(body)
     if (turn) {
-      return (hostRunning ?? turn.state === 'running') && newestContentIsReasoning === true
+      return (hostRunning ?? turn.state === 'running') ? (since ?? null) : null
     }
-    if (newestContentIsReasoning !== null || !isRootAgentJournalItem(item)) {
+    if (since !== undefined || !item || !isRootAgentJournalItem(item)) {
       continue
     }
     if (body?.kind === 'message') {
       // Ended reasoning is not current; old hosts may omit message state.
-      newestContentIsReasoning =
+      since =
         body.role === 'reasoning' && (body.state === undefined || body.state === 'running')
+          ? item.observedAt
+          : null
     } else if (
       body?.kind === 'tool-call' ||
       body?.kind === 'diff' ||
       body?.kind === 'approval' ||
       body?.kind === 'question'
     ) {
-      newestContentIsReasoning = false
+      since = null
     }
   }
   // Turn record predates the loaded window, so all loaded root content is newer.
-  return hostRunning === true && newestContentIsReasoning === true
+  return hostRunning === true ? (since ?? null) : null
 }
 
 /** Root agent’s newest running tool, else newest settled tool, only inside a running turn.

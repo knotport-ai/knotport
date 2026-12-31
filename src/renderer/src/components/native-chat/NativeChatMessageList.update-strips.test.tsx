@@ -7,7 +7,10 @@ import type * as VirtualizerApi from '@tanstack/react-virtual'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
-import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
+import type {
+  NativeChatMessage,
+  NativeChatSubagentGroupBlock
+} from '../../../../shared/native-chat/native-chat-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { OrchestrationSessionWorker } from '../../../../shared/orchestration-session-workers'
 import type { NativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
@@ -120,7 +123,11 @@ function chat(
   query: string,
   ref?: React.Ref<NativeChatMessageListHandle>,
   rows: NativeChatMessage[] = messages,
-  sessionId = 's1'
+  sessionId = 's1',
+  settled?: {
+    turns: ReadonlyMap<string, { startedAt: number; workedSeconds: number }>
+    openSubagent: (agentId: string | null) => void
+  }
 ): React.JSX.Element {
   const session: NativeChatLiveSession = {
     messages: rows,
@@ -143,6 +150,8 @@ function chat(
               runtimeContext={null}
               session={session}
               isWorking={false}
+              settledTurns={settled?.turns}
+              subagentView={settled && { agentId: null, open: settled.openSubagent }}
               expandSignal={false}
               turnActivity={null}
             />
@@ -208,6 +217,45 @@ it('draws every update on its own row while Find has a query, and folds them aga
   await act(async () => view.rerender(chat('')))
   expect(strip()).not.toBeNull()
   expect(toggle().getAttribute('aria-expanded')).toBe('false')
+})
+
+it("gathers a settled turn's updates under its time, and opens its subagent from there", () => {
+  const first = row('s1', 'assistant', 'Reading the lint rules.', { agentId: 'lint' })
+  const roster: NativeChatSubagentGroupBlock = {
+    type: 'subagent-group',
+    groupId: 'g',
+    agents: [{ id: 'docs', label: 'Docs check', state: 'completed' }]
+  }
+  const rows = [
+    messages[0]!,
+    row('n1', 'assistant', 'Looking at the docs.'),
+    row('group', 'system', '', { blocks: [roster] }),
+    first,
+    row('step', 'assistant', '', {
+      blocks: [{ type: 'tool-call', name: 'Read', callId: 'c', input: {}, state: 'completed' }]
+    }),
+    row('reply', 'assistant', 'All three are in.')
+  ].map((message, index) => ({ ...message, timestamp: index + 1 }))
+  const turns = new Map([['you', { startedAt: 0, workedSeconds: 48 }]])
+  const openSubagent = vi.fn()
+  render(chat('', undefined, rows, 's1', { turns, openSubagent }))
+  const bar = document.querySelector('[data-native-chat-turn-status]')!
+  const reply = screen.getByText('All three are in.')
+  const follows = Node.DOCUMENT_POSITION_FOLLOWING
+  expect(document.querySelectorAll('[data-native-chat-bot-fold]')).toHaveLength(1)
+  expect(bar.compareDocumentPosition(strip()!) & follows).toBe(follows)
+  expect(strip()!.compareDocumentPosition(reply) & follows).toBe(follows)
+  fireEvent.click(screen.getByRole('button', { name: /^2 updates/ }))
+  expect(
+    [...document.querySelectorAll('[data-native-chat-bot-fold-member]')].map((member) =>
+      member.getAttribute('data-native-chat-bot-fold-member')
+    )
+  ).toEqual(['group', 'subagent-head:lint'])
+  fireEvent.click(screen.getByRole('button', { name: 'Open Subagent' }))
+  expect(openSubagent).toHaveBeenCalledWith('lint')
+  // Opening the turn puts each back where it came.
+  fireEvent.click(bar)
+  expect(strip()).toBeNull()
 })
 
 const toggles = () => screen.getAllByRole('button', { name: /^\d updates/ })

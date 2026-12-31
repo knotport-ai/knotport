@@ -44,6 +44,16 @@ function tellsFailedRun(message: NativeChatMessage): boolean {
   return result !== undefined && result.outcome !== 'finished'
 }
 
+/** Whether a phone has words for this update. A card or note it has none for opens no group, so the
+ *  group stands where the first update it does tell came. */
+function phoneTellsUpdate(message: NativeChatMessage): boolean {
+  return (
+    message.botItemNote !== undefined ||
+    message.from !== undefined ||
+    nativeChatNoticeBlock(message.blocks)?.automationResult !== undefined
+  )
+}
+
 function placeOf(row: StatusRow, facts: BotStatusFacts): BotStatusPlace {
   const { message, kind } = row
   if (message && standsAlone(row, facts)) {
@@ -93,7 +103,9 @@ export function withGatewayStatusGroups(
       const kind = nativeChatBotChatRowKind(message)
       // Tool work, folded progress and notices no phone draws end nothing.
       const tells =
-        kind === 'update' || nativeChatBotRequestOf(message) !== null || tellsFailedRun(message)
+        (kind === 'update' && phoneTellsUpdate(message)) ||
+        nativeChatBotRequestOf(message) !== null ||
+        tellsFailedRun(message)
       return own.length > 0 || tells ? [{ message, kind, rows: own }] : []
     })
   ]

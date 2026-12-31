@@ -11,9 +11,9 @@ export type NativeChatHeldTurns = {
   /** The turns the reader opened, with those that ran while this view watched and have not folded. */
   expandedTurnIds: ReadonlySet<string>
   toggleTurn: (turnKey: string) => void
-  /** Told as the reader opens or closes a run of a turn's steps. */
+  /** Told as the reader opens or closes a run of a turn's steps, or one of its thoughts. */
   noteRunToggled: (turnKey: string, runId: string, open: boolean) => void
-  /** Folds each turn held open here that has ended. One with a run the reader opened becomes theirs
+  /** Folds each turn held open here that has ended. One with a run or thought the reader opened becomes theirs
    *  instead: open until they close it, as one opened from its time bar is. */
   foldEndedTurns: () => void
 }

@@ -84,7 +84,7 @@ afterEach(() => {
 
 const noop = (): void => {}
 
-function mountChat() {
+function mountChat(loaded: readonly NativeChatMessageSlot[] = LOADED) {
   const page = Promise.withResolvers<NativeChatOlderPageResult>()
   const loadEarlier = vi.fn(() => page.promise)
   const scrollMessageToTop =
@@ -130,8 +130,15 @@ function mountChat() {
       <>
         <div ref={scrollRef}>
           <div data-native-chat-window="">
-            {slots.map(({ message }, index) => (
-              <div key={message.id} data-index={index} data-testid={message.id} />
+            {slots.map(({ message, updates }, index) => (
+              <div key={message.id} data-index={index} data-testid={message.id}>
+                {/* As the updates do: they open for a jump to one of them that names no place. */}
+                {updates?.map(({ id }) =>
+                  request.railJump?.messageId === id && request.railJump.offset === undefined ? (
+                    <div key={id} data-native-chat-bot-fold-member={id} data-testid={`in:${id}`} />
+                  ) : null
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -166,7 +173,7 @@ function mountChat() {
     )
   }
 
-  const view = render(<Root slots={LOADED} />)
+  const view = render(<Root slots={loaded} />)
   return {
     link,
     loadEarlier,
@@ -210,4 +217,35 @@ it.each([
     -PANE / 4
   )
   expect(reading()).toContain(pick.said)
+})
+
+it.each([
+  { place: 'at the end of the chat', height: PANE },
+  { place: 'further up', height: PANE * 20 }
+])('opens the updates a picked answered question sits in, $place', async ({ height }) => {
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(height)
+  const strip = slot('update', 'ask-2', 'Moved to done.')
+  const answered: NativeChatMessage = {
+    ...slot('answered', 'ask-2', '').message,
+    answeredAsks: [{ uid: 'beds', question: 'Beans or peas?' }]
+  }
+  const chat = mountChat([
+    LOADED[0]!,
+    { ...strip, updates: [strip.message, answered] },
+    ...LOADED.slice(1)
+  ])
+  frames.settle()
+  act(() => chat.link.update({ search: { filter: 'decisions', query: '' } }))
+  frames.settle()
+  const { drum } = chat.link.read()
+  const hit = drum!.items.findIndex(({ text }) => text === 'Beans or peas?')
+  expect(drum!.items[hit]).toMatchObject({ rowId: 'answered', slotIndex: 1 })
+
+  act(() => drum!.jumpTo(hit))
+  frames.settle()
+  await waitFor(() => expect(chat.scrollMessageToTop).toHaveBeenCalled())
+  expect(chat.scrollMessageToTop.mock.calls[0]![0].dataset.testid).toBe('in:answered')
+  expect(chat.loadEarlier).not.toHaveBeenCalled()
+  frames.settle()
+  expect(reading()).toContain('Beans or peas?')
 })

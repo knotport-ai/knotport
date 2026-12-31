@@ -3,6 +3,7 @@ import { testKnotportSessionId } from '../../../shared/agent-session/identity/kn
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentMessageSender } from '../../../shared/agent-session/journal/agent-session-message-source'
 import type { BotItemNoteBy, BotItemNoteEntry } from '../../../shared/bots/bot-item-note'
+import { botContextNoteBody } from '../../../shared/bots/bot-context-note'
 import { botRequestCardBody } from '../../../shared/bots/bot-request-card'
 import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
 import { CHIEF_CARDS, planEntry, rollupEntry } from './gateway-goal-cards.test-fixture'
@@ -298,4 +299,14 @@ it('ends the updates before a goal card, and starts them again after it', () => 
   expect(rows.flatMap(({ updates = [] }) => updates.map(({ id }) => id))).not.toContain(rollup)
   // A phone that is not sent them has its updates together, as before.
   expect(drawn(grouped(items))).toEqual([`${EXPORT.title}: made,begun,noted,done`])
+})
+
+it('puts a group where its first told update came, not at a note a phone has no words for', () => {
+  const rows = grouped([
+    says('ask', 1, 'user', 'Watch the build.'),
+    entry('soul', 2, botContextNoteBody({ botId: 'bot-moss', changed: ['soul'] })),
+    note('moved', 3, [move(EXPORT, 'working')]),
+    says('mail', 4, 'user', 'The build is green.', 'Atlas')
+  ])
+  expect(drawn(rows)).toEqual(['ask', `${EXPORT.title}: moved`, '-: mail'])
 })

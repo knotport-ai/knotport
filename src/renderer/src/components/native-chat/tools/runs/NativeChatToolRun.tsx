@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
-import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { cn } from '@/lib/class-names'
 import {
   isToolCallBlock,
@@ -18,6 +17,7 @@ import { NativeChatAwaitingInputRow } from '../../prompts/NativeChatAwaitingInpu
 import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRun'
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
 import { StreamingStepsLiveContext } from '../../streaming-text/use-streaming-step-text'
+import { useNativeChatRunDisclosure } from './use-native-chat-run-disclosure'
 import { NativeChatToolRunHeadRow } from './NativeChatToolRunHeadRow'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
@@ -29,6 +29,8 @@ export type NativeChatToolRunAsides = {
   after: readonly React.JSX.Element[]
   /** The run ends on a thought that is still coming. */
   thinking: boolean
+  /** Every thought among them, by its message id. */
+  thoughtIds: readonly string[]
 }
 
 /** Work rows of one kind sit the transcript's small gap apart. */
@@ -87,7 +89,11 @@ export function NativeChatToolRun({
     disclosureId === undefined
       ? undefined
       : `run:${disclosureId}:${expandSignal}:${revealedDiff?.requestId ?? '-'}`
-  const { open, setOpen } = useNativeChatDisclosure(runKey, revealedDiff ? true : expandSignal)
+  const { open, setOpen } = useNativeChatRunDisclosure(
+    runKey,
+    revealedDiff ? true : expandSignal,
+    asides?.thoughtIds
+  )
 
   // Share the renderability predicate with slot selection so childless groups cannot create empty margin wrappers.
   const subagentRows = subagentGroups

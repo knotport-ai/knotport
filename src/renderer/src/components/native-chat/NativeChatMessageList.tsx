@@ -19,7 +19,7 @@ import { useNativeChatTranscriptProjection } from './conversation/projection/use
 import { useNativeChatQuestionReceipts } from './conversation/projection/use-native-chat-question-receipts'
 import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-list-predecessors'
 import { useNativeChatTurnStatus } from './conversation/turns/use-native-chat-turn-status'
-import { useNativeChatTranscriptThinking } from './conversation/turns/use-native-chat-transcript-thinking'
+import { useNativeChatThinking } from './conversation/turns/use-native-chat-thinking'
 import { NativeChatTurnFoot } from './conversation/turns/NativeChatTurnFoot'
 import { useNativeChatHeldTurns } from './conversation/turns/use-native-chat-held-turns'
 import { useNativeChatEndedTurnFold } from './conversation/turns/use-native-chat-ended-turn-fold'
@@ -135,6 +135,8 @@ export function NativeChatMessageList({
   const turns = scope.conversationTurns
   const turnDiffs = useNativeChatTurnDiffs(showTurnDiffs && !turnBot ? turns : null, rowsInOrder)
   const openedPullRequests = useNativeChatTurnOpenedPullRequests(turns, rowsInOrder)
+  const inSubagent = subagentId !== null
+  const thinking = useNativeChatThinking(journalItems, latestTurn, workingStartedAt, inSubagent)
   const turnStatuses = useNativeChatTurnStatus({
     turnKeys,
     liveTurnKey,
@@ -142,14 +144,14 @@ export function NativeChatMessageList({
     opening,
     workingStartedAt,
     settledTurns,
-    thinking: useNativeChatTranscriptThinking(journalItems, latestTurn, subagentId !== null)
+    thinking: thinking.isThinking
   })
   // Only unshown prompts need a waiting tail row; prompt cards explain their own wait.
-  const { tailRow, waitingFor, awaited } = useNativeChatTranscriptTail(working, awaitingInput, {
+  const tail = useNativeChatTranscriptTail(working, awaitingInput, {
     shown,
     liveTurnKey,
     deliveryNotices,
-    inSubagent: subagentId !== null,
+    inSubagent,
     agent: session.agent,
     awaitedPrompt
   })
@@ -184,12 +186,10 @@ export function NativeChatMessageList({
     subagentHeads: scope.heads,
     forkOffer: useNativeChatSideChatForkOffer(latestTurnKey),
     line: {
-      tailRow,
+      ...tail,
       thinking: turnStatuses.active?.thinking === true,
       stopping,
-      activityText: turnActivity?.text,
-      retry: turnActivity?.retry ?? null,
-      waitingFor
+      turnActivity
     }
   })
   useNativeChatSideChatForkPointReport(forkPoint)
@@ -230,7 +230,7 @@ export function NativeChatMessageList({
     itemCount: slots.length,
     layoutRevision: deliveryNotices,
     isWorking: working,
-    showsTailRow: liveLine !== null || awaited !== null,
+    showsTailRow: liveLine !== null || tail.awaited !== null,
     isVisible,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
     isAlignPending: transcriptWindow.isAlignPending,
@@ -389,7 +389,8 @@ export function NativeChatMessageList({
                   />
                   <NativeChatTurnFoot
                     line={liveLine}
-                    awaiting={awaited}
+                    awaiting={tail.awaited}
+                    thinkingStartedAt={thinking.startedAt}
                     joinsAbove={nativeChatFootJoinsAbove(slots.at(-1), typography)}
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                   />

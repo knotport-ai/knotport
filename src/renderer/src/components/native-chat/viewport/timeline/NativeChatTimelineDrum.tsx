@@ -21,7 +21,7 @@ export function NativeChatTimelineDrum({
   /** Told before every move, as a wheel over the transcript would be. */
   onReaderScroll: (delta: number) => void
   navigation: {
-    selectRailItem: (item: NativeChatJumpItem, offset: number) => void
+    selectRailItem: (picked: NativeChatJumpItem, offset?: number) => void
     /** A message whose older history is still paging in. */
     pendingRailId: string | null
   }
@@ -39,7 +39,9 @@ export function NativeChatTimelineDrum({
         }
       },
       // An offset counts pixels into the row; the row rests below the pane's top.
-      land: ({ rowId, slotIndex }, rowTop) => selectRailItem({ id: rowId, slotIndex }, -rowTop),
+      // Without one the jump opens the updates it sits in, and lands on it there.
+      land: ({ rowId, slotIndex, inUpdates }, rowTop) =>
+        selectRailItem({ id: rowId, slotIndex }, inUpdates ? undefined : -rowTop),
       flash: ({ slotIndex }) => {
         if (slotIndex !== null) {
           flashTimelineRow(nativeChatTranscriptSlotRow(scrollRef.current, slotIndex))

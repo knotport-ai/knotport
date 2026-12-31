@@ -197,6 +197,7 @@ export function buildNativeChatTranscript(
       receipt !== undefined ||
       (!folded &&
         message.mergedInto === undefined &&
+        message.id !== input.footThoughtId &&
         (isNativeChatKnotportCard(message) || nativeChatRowRendersContent(message.blocks)) &&
         nativeChatThoughtDraws(message) &&
         drawsNonSuppressedUsageLimitRow(message, usageLimitNoticeDraws))
@@ -235,7 +236,7 @@ export function buildNativeChatTranscript(
   const drawn = foldAdjacentProviderFailoverNotices(
     nativeChatGroupedSlots(
       nativeChatTranscriptWorkRuns(foldNativeChatRestartResumeSlots(slots, typography), typography),
-      input,
+      { ...input, settledTurnKeys },
       decisions
     )
   )

@@ -22068,6 +22068,7 @@
         "responding": "O agente está respondendo",
         "working": "Trabalhando…",
         "thinking": "Pensando",
+        "thinkingFor": "Pensando há {{duration}}",
         "workingFor": "Trabalhando há {{value0}}",
         "workedFor": "Trabalhou por {{value0}}",
         "toggleDetails": "Alternar detalhes do turno",
@@ -22817,6 +22818,7 @@
         "sendAll": "Enviar tudo"
       },
       "thought": "Raciocínio",
+      "thoughtForDuration": "Pensou por {{duration}}",
       "explicitChatWsl": "O chat não está disponível no WSL. Abra o agente em um terminal.",
       "explicitChatSsh": "O chat não está disponível via SSH. Abra o agente em um terminal.",
       "explicitChatWorkspaceAccess": "O Knotport não tem permissão para abrir esta pasta do espaço de trabalho. Verifique as permissões da pasta e tente novamente.",
@@ -23139,7 +23141,8 @@
       },
       "botFold": {
         "answered": "Respondida: {{question}}",
-        "count": "{{count}} atualizações"
+        "count": "{{count}} atualizações",
+        "importDone": "Importação concluída"
       },
       "cardKindHidden": {
         "description": "Você pode alterar isso a qualquer momento em",

@@ -18,6 +18,8 @@ export type TimelineItem = {
   readSearchText?: () => string
   hasFile?: boolean
   decision?: TimelineDecision | null
+  /** It is drawn inside "N updates", which opens as a jump lands on it. */
+  inUpdates?: true
   /** A person asked this. Only these get a tick until a search reaches for every message; one whose
    *  writer is not known for certain gets none. */
   humanRequest?: boolean

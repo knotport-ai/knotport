@@ -24626,6 +24626,7 @@
         "automationCreated": "Automation created",
         "automationUpdated": "Automation updated",
         "count": "{{count}} updates",
+        "importDone": "Import finished",
         "memoryUpdated": "Memory updated",
         "ran": "Ran",
         "toolAdded": "Tool added",
@@ -25898,6 +25899,7 @@
         "serverBusyRetryingInAttempts": "Server busy · retrying in {{duration}} ({{attempt}}/{{maxAttempts}})",
         "stopping": "Stopping…",
         "thinking": "Thinking",
+        "thinkingFor": "Thinking for {{duration}}",
         "toggleDetails": "Toggle turn details",
         "waitingFor": "Waiting for {{agent}}…",
         "workedFor": "Worked for {{value0}}",
@@ -26003,6 +26005,7 @@
         "unreadableReply": "Unreadable attachment reply. Try again."
       },
       "thought": "Thought",
+      "thoughtForDuration": "Thought for {{duration}}",
       "tidyUp": {
         "changes_one": "{{count}} change",
         "changes_other": "{{count}} changes",

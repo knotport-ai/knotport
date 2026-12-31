@@ -1,4 +1,5 @@
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
+import { nativeChatSlotKey } from './native-chat-transcript-slot-selection'
 
 /** Keep the already-drawn key when an older page joins a fold or an update joins two. A fold that took
  *  in others names them too (`mergedFoldKeys`), so one the reader had opened stays open. */
@@ -12,7 +13,12 @@ export function retainBotUpdateKeys(
     Extract<NativeChatTranscriptSlot, { kind: 'message' }> & { botUpdateKey: string }
   >()
   for (const slot of previous) {
-    if (slot.kind !== 'message' || !slot.botUpdateKey) {
+    if (slot.kind === 'subagent') {
+      // A strip lists a subagent under the key its own row had.
+      previousByMember.set(nativeChatSlotKey(slot), nativeChatSlotKey(slot))
+      continue
+    }
+    if (!slot.botUpdateKey) {
       continue
     }
     if (slot.updates) {
@@ -22,9 +28,8 @@ export function retainBotUpdateKeys(
       previousByMember.set(member.id, slot.botUpdateKey)
     }
   }
-  const canonical = new Set(
-    slots.flatMap((slot) => (slot.kind === 'message' ? [slot.botUpdateKey ?? slot.message.id] : []))
-  )
+  // Every row's own key, a subagent's too: none is given to another row while its own is drawn.
+  const canonical = new Set(slots.map(nativeChatSlotKey))
   const used = new Set<string>()
   const merged = new Map<number, string[]>()
   for (const [index, slot] of slots.entries()) {

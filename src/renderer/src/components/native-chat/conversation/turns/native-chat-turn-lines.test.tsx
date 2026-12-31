@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 const working: NativeChatLiveLine = {
-  thinking: true,
+  thinking: false,
   stopping: false,
   activityText: 'Reading the planting list',
   waitingFor: null,

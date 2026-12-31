@@ -1,6 +1,9 @@
 import type { ReactNode, Ref } from 'react'
 import { NativeChatTranscriptTaskLinks } from './messages/events/native-chat-inline-chip'
-import { NativeChatRunToggleContext } from './tools/runs/native-chat-run-toggle-context'
+import {
+  NativeChatRunToggleContext,
+  type NativeChatRunToggled
+} from './tools/runs/native-chat-run-toggle-context'
 import { cn } from '@/lib/class-names'
 import { NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS } from './appearance/native-chat-appearance-style'
 
@@ -15,8 +18,8 @@ export function NativeChatTranscriptColumn({
   ref?: Ref<HTMLDivElement>
   className?: string
   botFindUnfolded?: boolean
-  /** Told as the reader opens or closes a run of steps. */
-  onRunToggled?: React.ContextType<typeof NativeChatRunToggleContext>
+  /** Told as the reader opens or closes a run of steps, or a thought. */
+  onRunToggled?: NativeChatRunToggled | null
   children: ReactNode
 }): React.JSX.Element {
   return (

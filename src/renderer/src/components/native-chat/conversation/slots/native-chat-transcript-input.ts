@@ -42,6 +42,8 @@ export type NativeChatTranscriptSlotsInput = {
   usageLimitNoticeDraws?: (message: NativeChatMessage) => boolean
   /** Subagents no roster row in this transcript names, each drawn as a head at its first row. */
   subagentHeads?: readonly NativeChatSubagentHead[]
+  /** The open thought the live line at the transcript's foot stands for: it takes no row meanwhile. */
+  footThoughtId?: string
   /** The chat's own workers, which tell back-to-back worker rows about one Dispatch. */
   workers?: readonly OrchestrationSessionWorker[]
   /** Quiet turns that just settled here: still drawn, marked to fade out, until they go. */

@@ -100,25 +100,27 @@ export function readClientAskOutcome(
   const mailIds = replies.map((reply) => reply.id)
   const named = replies.findLast((reply) => isBotAnswer(reply, messageId))
   const botName = named ? answerSenderName(named.payload) : null
-  const reading = (outcome: BotRequestCardReading['outcome'], answer?: string) => ({
+  const reading = (
+    outcome: BotRequestCardReading['outcome'],
+    answer?: { id: string; body: string }
+  ) => ({
     outcome,
-    answer: answer ?? null,
+    answer: answer?.body ?? null,
+    ...(answer ? { answerId: answer.id } : {}),
     mailIds,
     chatId: null,
     ...(botName ? { botName } : {})
   })
   const declined = replies.find((reply) => reply.id === `${messageId}_declined`)
   if (declined) {
-    return reading('dropped', declined.body)
+    return reading('dropped', declined)
   }
   // The newest answer: a result can follow the acceptance.
   const answer = question
     ? replies.findLast((reply) => isBotAnswer(reply, messageId))
     : replies.at(-1)
   if (answer) {
-    return reading('answered', answer.body)
+    return reading('answered', answer)
   }
-  return question && question.awaiting !== 1
-    ? reading('dropped', replies.at(-1)?.body)
-    : reading(null)
+  return question && question.awaiting !== 1 ? reading('dropped', replies.at(-1)) : reading(null)
 }

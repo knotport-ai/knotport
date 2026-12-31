@@ -1,6 +1,8 @@
 import { createContext } from 'react'
 
-/** Told each time the reader opens or closes a run, by its row's message id; null where nothing asks. */
-export const NativeChatRunToggleContext = createContext<
-  ((messageId: string, open: boolean) => void) | null
->(null)
+/** Told each time the reader opens or closes a run or a thought, by its message id, so its turn stays open
+ *  as it ends. A thought can be its run's first row, so it is remembered by a key of its own. */
+export type NativeChatRunToggled = (messageId: string, open: boolean, key?: string) => void
+
+/** Null where nothing asks. */
+export const NativeChatRunToggleContext = createContext<NativeChatRunToggled | null>(null)

@@ -100,6 +100,11 @@ export function nativeChatWorkRunSpans(
   return spans
 }
 
+/** A run of thoughts and no call: one pause of the agent, drawn as one thought. */
+export function nativeChatRunIsPause(members: readonly NativeChatMessage[]): boolean {
+  return members.every((message) => message.role === 'reasoning')
+}
+
 export type NativeChatWorkRunEntries = {
   /** Every member's tool blocks, in order: the run's one block list. */
   blocks: NativeChatBlock[]

@@ -175,6 +175,16 @@ export function nativeChatWorkRunContentMetrics(
   }
 }
 
+/** A strip of updates is one row, in the room a lone update's line takes, so becoming one moves nothing.
+ *  `underBar`: it draws its turn's bar above itself. */
+export function nativeChatUpdateStripHeight(
+  underBar: boolean,
+  typography = DEFAULT_ROW_TYPOGRAPHY
+): number {
+  const strip = COMPACT_AGENT_MESSAGE_PX * typography.spacingScale
+  return underBar ? strip + TURN_BAR_PX * typography.spacingScale + NATIVE_CHAT_ROW_GAP_PX : strip
+}
+
 /** A row estimate with its response's action row under it. */
 export function nativeChatRowHeightWithControls(
   estimatedHeight: number,
@@ -282,4 +292,9 @@ export function estimatedNativeChatVirtualRowHeight(
     return 1
   }
   return slot?.estimatedHeight ?? 48
+}
+
+/** Whether a slot is a line of folded updates, which grows by all of them when an answer opens it. */
+export function nativeChatSlotHoldsUpdates(slot: NativeChatTranscriptSlot | undefined): boolean {
+  return slot?.kind === 'message' && slot.updates !== undefined
 }

@@ -91,29 +91,38 @@ export type NativeChatReasoningHeadline =
   | { kind: 'thought' }
   | { kind: 'thoughtFor'; duration: string }
 
+/** What a thought's row reads of its lifecycle. */
+export type NativeChatThoughtTimes = Pick<NativeChatMessage, 'state' | 'completedAt' | 'timestamp'>
+
 /** `live`: the row is drawn inside its working turn or working subagent. */
 export function nativeChatReasoningHeadline(
-  message: Pick<NativeChatMessage, 'state' | 'completedAt' | 'timestamp'>,
+  message: NativeChatThoughtTimes,
+  options: { live: boolean }
+): NativeChatReasoningHeadline {
+  return nativeChatPauseHeadline([message], options)
+}
+
+/** The headline of thoughts that follow each other, oldest first, drawn as one: the newest says whether
+ *  they ended, and the time is each thought's own added up, so no wait between them counts. */
+export function nativeChatPauseHeadline(
+  thoughts: readonly NativeChatThoughtTimes[],
   { live }: { live: boolean }
 ): NativeChatReasoningHeadline {
+  const newest = thoughts.at(-1)
   // Not ended yet, so it claims no past tense.
-  if (message.state === undefined || (live && message.state !== 'completed')) {
+  if (newest?.state === undefined || (live && newest.state !== 'completed')) {
     return { kind: 'reasoning' }
   }
-  // An open row in a turn that is no longer live ended unseen, so it claims no duration.
-  if (
-    message.state !== 'completed' ||
-    message.completedAt === undefined ||
-    message.timestamp === null
-  ) {
-    return { kind: 'thought' }
+  let thoughtMs: number | null = null
+  for (const { state, completedAt, timestamp } of thoughts) {
+    // An open row in a turn that is no longer live ended unseen, so it claims no duration.
+    if (state === 'completed' && completedAt !== undefined && timestamp !== null) {
+      thoughtMs = (thoughtMs ?? 0) + Math.max(0, completedAt - timestamp)
+    }
   }
-  return {
-    kind: 'thoughtFor',
-    duration: formatNativeChatDuration(
-      Math.max(1, (message.completedAt - message.timestamp) / 1000)
-    )
-  }
+  return thoughtMs === null
+    ? { kind: 'thought' }
+    : { kind: 'thoughtFor', duration: formatNativeChatDuration(Math.max(1, thoughtMs / 1000)) }
 }
 
 /** English copy for clients without a translation catalog; desktop translates the same three. */

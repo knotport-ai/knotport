@@ -5,7 +5,12 @@ import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import { BOT_REQUEST_OUTCOME_METHOD } from './bots-request-outcome'
 
 // A handoff the receiving bot has answered, as the host's orchestration record holds it.
-const dbFor = (fromBotId: string | null) => ({
+const answerMail = (id: string, body: string) => ({
+  id,
+  body,
+  payload: JSON.stringify({ botAnswer: true, requestId: 'msg_1' })
+})
+const dbFor = (fromBotId: string | null, replies = [answerMail('msg_2', 'Done.')]) => ({
   getBotRequest: () => ({ from_bot_id: fromBotId }),
   getMessageById: () => ({
     id: 'msg_1',
@@ -13,20 +18,19 @@ const dbFor = (fromBotId: string | null) => ({
     from_handle: 'knotport://session/sender',
     to_handle: 'knotport://session/receiver'
   }),
-  getThreadMessagesFor: () => [
-    { id: 'msg_2', body: 'Done.', payload: JSON.stringify({ botAnswer: true, requestId: 'msg_1' }) }
-  ],
+  getThreadMessagesFor: () => replies,
   getBotRequestOutcome: () => 'answered'
 })
 
 function readAs(
   caller: RpcCallerIdentity,
   callerScope?: RpcCallerScope,
-  fromBotId: string | null = 'bot-asks'
+  fromBotId: string | null = 'bot-asks',
+  replies?: ReturnType<typeof answerMail>[]
 ) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these context fields.
   const context = {
-    runtime: { getOrchestrationDb: () => dbFor(fromBotId) },
+    runtime: { getOrchestrationDb: () => dbFor(fromBotId, replies) },
     caller,
     callerScope,
     pairedDeviceId: caller.kind === 'paired-device' ? caller.deviceId : undefined
@@ -55,6 +59,18 @@ describe('bots.request.outcome', () => {
     expect(readAs({ kind: 'desktop' }, undefined, null)).toMatchObject({
       answer: 'Done.',
       mailIds: []
+    })
+  })
+
+  it('names the mail its answer came by: the acceptance, then the result', () => {
+    const accepted = answerMail('msg_2', 'On it.')
+    const read = (replies: ReturnType<typeof answerMail>[]) =>
+      readAs({ kind: 'desktop' }, undefined, 'bot-asks', replies)
+    expect(read([])).not.toHaveProperty('answerId')
+    expect(read([accepted])).toMatchObject({ answer: 'On it.', answerId: 'msg_2' })
+    expect(read([accepted, answerMail('msg_3', 'Done.')])).toMatchObject({
+      answer: 'Done.',
+      answerId: 'msg_3'
     })
   })
 

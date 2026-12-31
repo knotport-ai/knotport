@@ -5,6 +5,7 @@ import type {
 } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { nativeChatMessagesWaitingBehindLiveTurn } from '../../../../../../shared/native-chat/transcript/turns/native-chat-messages-waiting-behind-live-turn'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
+import { nativeChatSubagentHeadKey } from '../../subagents/native-chat-subagent-update'
 import { positionsRevisedFrom } from '../../../../../../shared/agent-session/view/revised-in-place-lists'
 import {
   noteStreamedTextStage,
@@ -22,7 +23,7 @@ export function nativeChatSlotKey(slot: NativeChatTranscriptSlot): string {
           : slot.message.id)
       )
     case 'subagent':
-      return `subagent-head:${slot.agentId}`
+      return nativeChatSubagentHeadKey(slot.agentId)
   }
 }
 

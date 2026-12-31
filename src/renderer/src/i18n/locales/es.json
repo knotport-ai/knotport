@@ -20552,6 +20552,7 @@
         "failedAfter": "Falló tras {{value0}}",
         "working": "Trabajando…",
         "thinking": "Pensando",
+        "thinkingFor": "Pensando desde hace {{duration}}",
         "workingFor": "Trabajando durante {{value0}}",
         "workedFor": "Trabajó durante {{value0}}",
         "toggleDetails": "Alternar detalles del turno",
@@ -20834,6 +20835,7 @@
         "sendAll": "Enviar todo"
       },
       "thought": "Pensó",
+      "thoughtForDuration": "Pensó durante {{duration}}",
       "receipt": {
         "cancelled": "Cancelado",
         "unavailable": "Respuesta seleccionada no disponible",
@@ -21576,7 +21578,8 @@
       },
       "botFold": {
         "answered": "Respondida: {{question}}",
-        "count": "{{count}} actualizaciones"
+        "count": "{{count}} actualizaciones",
+        "importDone": "Importación terminada"
       },
       "usage": {
         "description": "Mostrar el uso de la cuenta de Codex de este chat",

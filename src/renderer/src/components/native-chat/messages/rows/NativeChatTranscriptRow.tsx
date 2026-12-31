@@ -11,6 +11,7 @@ import { NativeChatQuietTurnLeave } from '../../conversation/turns/NativeChatQui
 import { NativeChatTurnDiffRollup } from '../../tools/diffs/NativeChatTurnDiffRollup'
 import { NativeChatOpenedPullRequestCard } from '../../tools/pull-requests/NativeChatOpenedPullRequestCard'
 import { NativeChatSubagentHead } from '../../subagents/NativeChatSubagentHead'
+import { nativeChatSubagentHeadOf } from '../../subagents/native-chat-subagent-update'
 import type { NativeChatTaskListPredecessors } from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list-history'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
@@ -104,17 +105,23 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
   const fork = useContext(NativeChatForkContext)
-  const { expandSignal, onScrollMessageToTop, runtimeContext } = context
+  const { expandSignal, onOpenSubagent, onScrollMessageToTop, runtimeContext } = context
   const renderUpdate = useCallback(
-    (update: NativeChatMessage) => (
-      <MessageRow
-        message={update}
-        expandSignal={expandSignal}
-        onScrollMessageToTop={onScrollMessageToTop}
-        runtimeContext={runtimeContext}
-      />
-    ),
-    [expandSignal, onScrollMessageToTop, runtimeContext]
+    (update: NativeChatMessage) => {
+      const head = nativeChatSubagentHeadOf(update)
+      return head ? (
+        <NativeChatSubagentHead agentId={head.agentId} entry={head.entry} onOpen={onOpenSubagent} />
+      ) : (
+        <MessageRow
+          message={update}
+          expandSignal={expandSignal}
+          onOpenSubagent={onOpenSubagent}
+          onScrollMessageToTop={onScrollMessageToTop}
+          runtimeContext={runtimeContext}
+        />
+      )
+    },
+    [expandSignal, onOpenSubagent, onScrollMessageToTop, runtimeContext]
   )
   if (slot.kind === 'subagent') {
     return (

@@ -1,5 +1,5 @@
 // One timeline item per prompt, reply and decision an agent or bot chat draws, oldest first. Tool
-// steps, folded work and grouped updates get none.
+// steps, folded work and grouped updates get none, save a question answered among those updates.
 import {
   assistantReplyProse,
   isHumanRequestMessage,
@@ -56,7 +56,19 @@ export function nativeChatTimelineItems(
 ): TimelineItem[] {
   const items: TimelineItem[] = []
   slots.forEach((slot, slotIndex) => {
-    const item = slot.kind === 'message' ? slotItem(slot, slotIndex, senders, botChat) : null
+    if (slot.kind !== 'message') {
+      return
+    }
+    if (slot.drawsMessage && slot.updates) {
+      for (const update of slot.updates) {
+        const answered = answeredItem(update, slotIndex, senders)
+        if (answered) {
+          items.push({ ...answered, inUpdates: true })
+        }
+      }
+      return
+    }
+    const item = slotItem(slot, slotIndex, senders, botChat)
     if (item) {
       items.push(item)
     }
@@ -68,6 +80,31 @@ export function nativeChatTimelineItems(
   return items
 }
 
+const placeOf = (message: NativeChatMessage, slotIndex: number) => ({
+  id: message.id,
+  rowId: message.id,
+  slotIndex,
+  timestamp: message.timestamp
+})
+
+/** A question the reader answered: a settled decision, on its own row or among other updates. */
+function answeredItem(
+  message: NativeChatMessage,
+  slotIndex: number,
+  senders: NativeChatTimelineSenders
+): TimelineItem | null {
+  if (!message.answeredAsks) {
+    return null
+  }
+  return {
+    ...placeOf(message, slotIndex),
+    senderKey: AGENT_SENDER_KEY,
+    senderName: senders.agent,
+    text: message.answeredAsks.map(({ question }) => question).join(' ') || senders.empty,
+    decision: 'settled'
+  }
+}
+
 function slotItem(
   slot: NativeChatMessageSlot,
   slotIndex: number,
@@ -75,18 +112,18 @@ function slotItem(
   botChat: boolean
 ): TimelineItem | null {
   const { message, receipt, needsYou } = slot
-  const place = { id: message.id, rowId: message.id, slotIndex, timestamp: message.timestamp }
+  const place = placeOf(message, slotIndex)
   const agent = { ...place, senderKey: AGENT_SENDER_KEY, senderName: senders.agent }
-  if (!slot.drawsMessage || slot.updates) {
+  if (!slot.drawsMessage) {
     return null
   }
   if (needsYou) {
     const text = oneLine(needsYou.map(({ question }) => question).join(' '))
     return { ...agent, text: text || senders.empty, decision: 'open' }
   }
-  if (message.answeredAsks) {
-    const text = message.answeredAsks.map(({ question }) => question).join(' ')
-    return { ...agent, text: text || senders.empty, decision: 'settled' }
+  const answered = answeredItem(message, slotIndex, senders)
+  if (answered) {
+    return answered
   }
   if (receipt) {
     return {

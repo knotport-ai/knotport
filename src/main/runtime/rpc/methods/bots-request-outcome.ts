@@ -32,6 +32,7 @@ export const BOT_REQUEST_OUTCOME_METHOD = defineMethod({
     return {
       outcome: db.getBotRequestOutcome(messageId),
       answer: answer?.body ?? null,
+      ...(answer ? { answerId: answer.id } : {}),
       // Only a bot's chat (from_bot_id set, see botRequestSender) folds the reply mail into the card; a
       // project chat keeps it as the rows its agent was woken by, so a late answer lands at the bottom.
       mailIds: botRequest.from_bot_id ? replies.map((reply) => reply.id) : [],
