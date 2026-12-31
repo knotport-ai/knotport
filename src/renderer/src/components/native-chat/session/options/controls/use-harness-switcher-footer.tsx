@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import type { AgentPickerApplyFooterProps } from '../../../../agent/AgentPickerApplyFooter'
 import type { AgentSessionPendingProviderSwitchSummary } from '../../../../../../../shared/agent-session/agent-session-wire'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 
@@ -17,39 +18,46 @@ function stagedSwitchOptions(
   return Object.keys(options).length > 0 ? options : undefined
 }
 
-export function NativeChatHarnessPendingSwitchBar({
+/**
+ * What the picker's bottom row says beside Apply: a problem first, then a queued switch (with its
+ * Cancel), else what Apply will do.
+ */
+export function useHarnessSwitcherFooter({
   harnessSwitch,
+  problem,
+  otherwise,
   onNotePick,
   onClose
 }: {
   harnessSwitch: NativeChatHarnessSwitchControl
+  problem: string | null | undefined
+  otherwise: string | null
   onNotePick: () => void
   onClose: () => void
-}): React.JSX.Element | null {
+}): Pick<AgentPickerApplyFooterProps, 'helperText' | 'live' | 'actions'> {
   const t = useTranslate()
-  const pendingSwitch = harnessSwitch.pendingSwitch
+  const { pendingSwitch } = harnessSwitch
   if (!pendingSwitch) {
-    return null
+    return { helperText: problem ?? otherwise }
   }
-  return (
-    <div
-      role="status"
-      className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-1.5 text-xs text-muted-foreground"
-    >
-      <span>
-        {harnessSwitch.stagesWhenBusy
-          ? t(
-              'components.native-chat.harnessSwitch.pendingAfterTurn',
-              'Switches to {{agent}} after this reply',
-              { agent: structuredAgentLabel(pendingSwitch.agent) }
-            )
-          : t(
-              'components.native-chat.harnessSwitch.pendingNextTurn',
-              'Switches to {{agent}} for your next message',
-              { agent: structuredAgentLabel(pendingSwitch.agent) }
-            )}
-      </span>
-      <div className="flex shrink-0 items-center gap-1">
+  const agent = structuredAgentLabel(pendingSwitch.agent)
+  return {
+    live: true,
+    helperText:
+      problem ??
+      (harnessSwitch.stagesWhenBusy
+        ? t(
+            'components.native-chat.harnessSwitch.pendingAfterTurn',
+            'Switches to {{agent}} after this reply',
+            { agent }
+          )
+        : t(
+            'components.native-chat.harnessSwitch.pendingNextTurn',
+            'Switches to {{agent}} for your next message',
+            { agent }
+          )),
+    actions: (
+      <>
         {harnessSwitch.stopAndSwitch && harnessSwitch.turnActive ? (
           <Button
             type="button"
@@ -57,9 +65,9 @@ export function NativeChatHarnessPendingSwitchBar({
             size="xs"
             disabled={harnessSwitch.switching}
             onClick={() => {
-              const { agent, ...picked } = pendingSwitch
+              const { agent: next, ...picked } = pendingSwitch
               onNotePick()
-              void harnessSwitch.stopAndSwitch?.(agent, stagedSwitchOptions(picked))
+              void harnessSwitch.stopAndSwitch?.(next, stagedSwitchOptions(picked))
               onClose()
             }}
           >
@@ -78,7 +86,7 @@ export function NativeChatHarnessPendingSwitchBar({
         >
           {t('common.cancel', 'Cancel')}
         </Button>
-      </div>
-    </div>
-  )
+      </>
+    )
+  }
 }

@@ -71,6 +71,9 @@ afterEach(async () => {
   vi.clearAllMocks()
 })
 
+const effort = () => screen.getByRole('slider', { name: 'Effort' })
+const level = () => effort().getAttribute('aria-valuetext')
+
 function fixtureAccount(id: string) {
   useAppStore.setState({
     settings: {
@@ -172,7 +175,7 @@ it('recovers failed composer refreshes and rejects late catalogs from the previo
   })
   expect(screen.getByText('Fixture Account A')).toBeDefined()
   expect(selected()).toBe('Fixture Selected')
-  expect(screen.getByRole('radio', { name: 'Low', checked: true })).toBeDefined()
+  expect(level()).toBe('Low')
 
   await close()
   open()
@@ -273,19 +276,19 @@ it('drops unsupported Fast and effort from the mounted composer after verified r
   const trigger = () => screen.getByRole('button', { name: /Fixture Selected/ })
   fireEvent.click(trigger())
   expect(screen.getByRole('button', { name: 'Fast', pressed: true })).toBeDefined()
-  expect(screen.getByRole('radio', { name: 'High', checked: true })).toBeDefined()
+  expect(level()).toBe('High')
 
   rerender(picker(true))
   expect(screen.queryByRole('button', { name: 'Fast' })).toBeNull()
-  expect(screen.queryByRole('radio', { name: 'High' })).toBeNull()
+  expect(level()).toBe('Not set')
   expect(trigger().getAttribute('aria-label')).not.toMatch(/High|Fast/)
   expect(saved.record.values.effort?.value).toBe('high')
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Low' }))
+  fireEvent.keyDown(effort(), { key: 'Home' })
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
   expect(setOption).toHaveBeenCalledWith('effort', 'low')
   await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
   rerender(picker(true, 'low'))
   fireEvent.click(trigger())
-  expect(screen.getByRole('radio', { name: 'Low', checked: true })).toBeDefined()
+  expect(level()).toBe('Low')
 })

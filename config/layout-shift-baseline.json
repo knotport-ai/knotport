@@ -1,6 +1,5 @@
 {
   "busy-label-swap": {
-    "components/agent": 1,
     "components/feature-tips": 1,
     "components/gitlab-item-dialog": 1,
     "components/native-chat/kp-ui": 1,

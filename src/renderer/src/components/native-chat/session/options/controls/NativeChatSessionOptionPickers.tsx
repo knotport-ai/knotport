@@ -251,13 +251,8 @@ function SessionOptionPopover(props: {
         align="end"
         side="top"
         collisionPadding={8}
-        className={
-          harnessSwitch?.idleOnly
-            ? 'flex w-[min(34rem,var(--radix-popover-content-available-width))] flex-col'
-            : harnessSwitch
-              ? 'flex w-[min(27rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
-              : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
-        }
+        // One width for every agent and model, so nothing shifts while browsing.
+        className="flex w-[min(31rem,var(--radix-popover-content-available-width))] flex-col"
         onOpenAutoFocus={(event) => {
           const content = event.currentTarget
           const optionId = requestedOptionId

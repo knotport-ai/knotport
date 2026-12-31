@@ -140,6 +140,9 @@ function makeSurface(
   }
 }
 
+const effort = () => screen.getByRole('slider', { name: 'Effort' })
+const level = () => effort().getAttribute('aria-valuetext')
+
 it('stages model and effort picks until Apply, disables Apply when unchanged, and discards unapplied edits on Escape', async () => {
   const setOption = vi.fn()
   const switchTo = vi.fn(async () => true)
@@ -173,23 +176,23 @@ it('stages model and effort picks until Apply, disables Apply when unchanged, an
   expect(applyButton()).toHaveProperty('disabled', false)
   expect(setOption).not.toHaveBeenCalled()
 
-  fireEvent.click(screen.getByRole('radio', { name: 'High' }))
+  fireEvent.keyDown(effort(), { key: 'End' })
   expect(setOption).not.toHaveBeenCalled()
-  expect(screen.getByRole('radio', { name: 'High' }).getAttribute('aria-checked')).toBe('true')
+  expect(level()).toBe('High')
 
   // Escape closes and discards unapplied draft changes.
-  fireEvent.keyDown(screen.getByRole('radio', { name: 'High' }), { key: 'Escape' })
+  fireEvent.keyDown(effort(), { key: 'Escape' })
   expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull()
   expect(setOption).not.toHaveBeenCalled()
 
   // Reopening starts back at the committed selection with Apply disabled.
   fireEvent.click(screen.getByRole('button', { name: /Sonnet 4\.6/ }))
   expect(applyButton()).toHaveProperty('disabled', true)
-  expect(screen.getByRole('radio', { name: 'Medium' }).getAttribute('aria-checked')).toBe('true')
+  expect(level()).toBe('Medium')
 
   // Stage and commit via Apply.
   fireEvent.click(screen.getByText('Opus 4.6'))
-  fireEvent.click(screen.getByRole('radio', { name: 'High' }))
+  fireEvent.keyDown(effort(), { key: 'End' })
   fireEvent.click(applyButton())
   await waitFor(() => {
     expect(setOption.mock.calls).toEqual([
@@ -200,7 +203,7 @@ it('stages model and effort picks until Apply, disables Apply when unchanged, an
   expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull()
 })
 
-it('hides effort completely for single-effort Orchestrator (Carbon), shows segmented pills for multi-effort models, and commits cross-provider switch on Apply', async () => {
+it('keeps the effort row in place for a one-level model, fills it for a model with more, and commits cross-provider switch on Apply', async () => {
   const setOption = vi.fn()
   const switchTo = vi.fn(async () => true)
   const harnessSwitch: NativeChatHarnessSwitchControl = {
@@ -229,17 +232,17 @@ it('hides effort completely for single-effort Orchestrator (Carbon), shows segme
   fireEvent.click(screen.getByRole('tab', { name: /Antigravity/ }))
   expect(switchTo).not.toHaveBeenCalled()
 
-  // Orchestrator (Carbon) is selected by default and has only 1 effort level -> effort control is completely absent.
-  expect(screen.queryByRole('radiogroup')).toBeNull()
+  // The default model has a single level: the row stays, with nothing to set.
+  expect(effort().getAttribute('aria-disabled')).toBe('true')
   expect(screen.getByRole('button', { name: 'Apply' })).toHaveProperty('disabled', false)
 
-  // Switching to multi-effort Gemini 4 Carbon reveals the segmented effort pills without committing.
+  // Switching to multi-effort Gemini 4 Carbon gives the slider its levels without committing.
   fireEvent.click(screen.getByText('Gemini 4 Carbon'))
   expect(switchTo).not.toHaveBeenCalled()
-  const radios = screen.getAllByRole('radio')
-  expect(radios.map((r) => r.textContent)).toEqual(['Default', 'Low', 'Med', 'High'])
+  expect(effort().hasAttribute('aria-disabled')).toBe(false)
+  expect(effort().getAttribute('aria-valuemax')).toBe('3')
 
-  fireEvent.click(screen.getByRole('radio', { name: 'High' }))
+  fireEvent.keyDown(effort(), { key: 'End' })
   expect(switchTo).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
@@ -288,7 +291,7 @@ it('prewarms model catalog on hover or focus of the closed pill without opening 
   expect(demandModelCatalog).toHaveBeenCalledTimes(1)
 })
 
-it('renders all 6 effort stops alongside Fast without truncation inside the widened idle switcher popover', () => {
+it('keeps one popover width for six effort stops and Fast', () => {
   const sixStopSnapshot: SessionOptionDescriptor[] = [
     LIVE_SNAPSHOT[0],
     {
@@ -341,23 +344,11 @@ it('renders all 6 effort stops alongside Fast without truncation inside the wide
     </TooltipProvider>
   )
 
-  const radios = screen.getAllByRole('radio')
-  expect(radios.map((radio) => radio.textContent)).toEqual([
-    'Low',
-    'Med',
-    'High',
-    'XHigh',
-    'Max',
-    'Ultra'
-  ])
-  for (const radio of radios) {
-    expect(radio.className).toContain('shrink-0')
-    expect(radio.className).toContain('whitespace-nowrap')
-    expect(radio.querySelector('.truncate')).toBeNull()
-  }
+  expect(effort().getAttribute('aria-valuemax')).toBe('5')
+  expect(level()).toBe('Extra high')
   expect(screen.getByRole('button', { name: /Fast/ })).not.toBeNull()
   const popover = document.querySelector('[data-slot="popover-content"]')
-  expect(popover?.className).toContain('34rem')
+  expect(popover?.className).toContain('31rem')
 })
 
 it('keeps the composer active descendant aligned without applying the highlight', async () => {

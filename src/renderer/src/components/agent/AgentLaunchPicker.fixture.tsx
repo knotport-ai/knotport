@@ -373,7 +373,7 @@ export const newTabSubmenuShortWindow = defineFixture({
     click('[aria-label="Configure Antigravity"]')
     await composerLoaded()
     const card = document.querySelector<HTMLElement>('[data-slot="dropdown-menu-sub-content"]')
-    card?.style.setProperty('max-height', '320px')
+    card?.style.setProperty('max-height', '510px')
     await settle()
   }
 })

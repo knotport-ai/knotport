@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { SessionOptionDescriptor } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { NativeChatEffortControl } from './NativeChatEffortControl'
+import { NativeChatEffortDock, NativeChatUltracodeToggle } from './NativeChatEffortControl'
 
 afterEach(cleanup)
 
@@ -19,72 +19,88 @@ const unreported = (over: Partial<SessionOptionDescriptor> = {}): SessionOptionD
   ...over
 })
 
-function renderControl(descriptor: SessionOptionDescriptor, gone = false) {
+const reported = (currentValue: string, choices = LEVELS): SessionOptionDescriptor =>
+  unreported({ valueSource: 'reported', kind: { type: 'select', choices, currentValue } })
+
+function renderDock(
+  descriptor: SessionOptionDescriptor | undefined,
+  props: Partial<Parameters<typeof NativeChatEffortDock>[0]> = {}
+) {
   const onSet = vi.fn()
   const { container } = render(
-    <NativeChatEffortControl
-      descriptor={descriptor}
-      gone={gone}
-      busy={false}
-      reason={null}
-      part="slider"
-      onSet={onSet}
-    />
+    <NativeChatEffortDock descriptor={descriptor} busy={false} onSet={onSet} {...props} />
   )
-  return {
-    onSet,
-    container,
-    group: screen.queryByRole('radiogroup'),
-    radios: screen.queryAllByRole('radio')
-  }
+  return { onSet, container, slider: screen.getByRole('slider', { name: 'Effort' }) }
 }
 
-it('renders segmented pills with no level claimed when effort is unreported', () => {
-  const { group, radios, onSet } = renderControl(unreported())
-  expect(group).not.toBeNull()
-  expect(radios.map((r) => r.textContent)).toEqual(['Low', 'Med', 'High'])
-  expect(radios.every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
-  fireEvent.keyDown(radios[0], { key: 'ArrowRight' })
+it('claims no level when effort is unreported, and the first step picks the weakest', () => {
+  const { slider, onSet } = renderDock(unreported())
+  expect(slider.getAttribute('aria-valuetext')).toBe('Not set')
+  expect(slider.hasAttribute('aria-disabled')).toBe(false)
+  fireEvent.keyDown(slider, { key: 'ArrowRight' })
   expect(onSet).toHaveBeenLastCalledWith('low')
 })
 
-it('marks the active effort segment when reported', () => {
-  const descriptor = unreported({
-    valueSource: 'reported',
-    kind: { type: 'select', choices: LEVELS, currentValue: 'medium' }
-  })
-  const { radios, onSet } = renderControl(descriptor)
-  expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
-  fireEvent.click(radios[2])
-  expect(onSet).toHaveBeenCalledWith('high')
+it('shows the reported level', () => {
+  const { slider, container } = renderDock(reported('medium'))
+  expect(slider.getAttribute('aria-valuetext')).toBe('Medium')
+  expect(container.querySelector('[data-effort-readout]')?.textContent).toBe('Med')
 })
 
-it('renders null when <= 1 effort level exists, disabled, or gone', () => {
-  for (const [desc, isGone] of [
-    [unreported({ kind: { type: 'select', choices: [] } }), false],
+it('stays in place, disabled, and says why there is nothing to set', () => {
+  const cases: [SessionOptionDescriptor | undefined, string, boolean?][] = [
+    [undefined, 'Not configurable for this model'],
+    [unreported({ kind: { type: 'select', choices: [] } }), 'Not configurable for this model'],
+    [reported('low', [LEVELS[0]]), 'Not configurable for this model'],
+    [unreported({ settable: false, disabledReason: 'models-loading' }), 'Loading models…'],
     [
-      unreported({
-        kind: { type: 'select', choices: [{ value: 'low', label: 'low' }], currentValue: 'low' }
-      }),
-      false
+      {
+        ...reported('arguments', [{ value: 'arguments', label: 'Set by your Arguments' }]),
+        settable: false
+      },
+      'Set by your Arguments'
     ],
-    [unreported({ settable: false, disabledReason: 'models-loading' }), false],
-    [
-      unreported({
-        settable: false,
-        kind: {
-          type: 'select',
-          choices: [{ value: 'arguments', label: 'Set by Arguments' }],
-          currentValue: 'arguments'
-        }
-      }),
-      false
-    ],
-    [unreported(), true]
-  ] as const) {
-    const { container, group } = renderControl(desc, isGone)
-    expect(group).toBeNull()
-    expect(container.firstChild).toBeNull()
+    [undefined, '', true]
+  ]
+  for (const [descriptor, note, loading] of cases) {
+    const { slider, container } = renderDock(descriptor, { loading })
+    expect(slider.getAttribute('aria-disabled')).toBe('true')
+    expect(container.textContent).toContain(note)
+    if (loading) {
+      expect(container.textContent).not.toContain('Not configurable')
+    }
     cleanup()
   }
+})
+
+const WITH_ULTRACODE = [...LEVELS, { value: 'ultracode', label: 'Ultracode' }]
+
+it('dims the slider under Ultracode but keeps the level it returns to', () => {
+  const onSet = vi.fn()
+  const parts = (value: string) => (
+    <>
+      <NativeChatUltracodeToggle
+        descriptor={reported(value, WITH_ULTRACODE)}
+        busy={false}
+        onSet={onSet}
+      />
+      <NativeChatEffortDock
+        descriptor={reported(value, WITH_ULTRACODE)}
+        busy={false}
+        onSet={onSet}
+      />
+    </>
+  )
+  const { rerender } = render(parts('medium'))
+  const toggle = screen.getByRole('button', { name: 'Ultracode' })
+  fireEvent.click(toggle)
+  expect(onSet).toHaveBeenLastCalledWith('ultracode')
+
+  rerender(parts('ultracode'))
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  const slider = screen.getByRole('slider')
+  expect(slider.getAttribute('aria-valuetext')).toBe('Medium')
+  expect(slider.className).toContain('opacity-45')
+  fireEvent.click(toggle)
+  expect(onSet).toHaveBeenLastCalledWith('medium')
 })

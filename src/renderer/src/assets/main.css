@@ -3737,23 +3737,39 @@ html.native-shell .app-layout {
   color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 
-/* Why: the split-pane landing card and the agent picker's pane are flat surfaces, so their highlight
-   is a plain fill on --popover with no ring; these out-rank the palette rules above in both themes. */
-.split-pane-landing [data-slot='command-item'].jump-palette-item[data-selected='true'],
-[data-agent-launch-setup]
-  [data-slot='command-item'].jump-palette-item:is([data-selected='true'], [role='tab']:hover) {
+/* Why: the split-pane landing card is a flat surface, so its highlight is a plain fill on --popover with
+   no ring; these out-rank the palette rules above in both themes. */
+.split-pane-landing [data-slot='command-item'].jump-palette-item[data-selected='true'] {
   --jump-palette-selection-surface: color-mix(in srgb, var(--foreground) 12%, var(--popover));
   background: var(--jump-palette-selection-surface);
   box-shadow: none;
 }
 
-.dark .split-pane-landing [data-slot='command-item'].jump-palette-item[data-selected='true'],
-.dark
-  [data-agent-launch-setup]
-  [data-slot='command-item'].jump-palette-item:is([data-selected='true'], [role='tab']:hover) {
+.dark .split-pane-landing [data-slot='command-item'].jump-palette-item[data-selected='true'] {
   --jump-palette-selection-surface: color-mix(in srgb, var(--foreground) 8%, var(--popover));
   background: var(--jump-palette-selection-surface);
   box-shadow: none;
+}
+
+/* The agent picker's rows sit in a tinted card over glass, so their highlight tints whatever is under
+   it, as strongly as the browsed agent beside them. */
+[data-agent-launch-setup] [data-slot='command-item'].jump-palette-item[data-selected='true'],
+.dark [data-agent-launch-setup] [data-slot='command-item'].jump-palette-item[data-selected='true'] {
+  --jump-palette-selection-surface: color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: var(--jump-palette-selection-surface);
+  box-shadow: none;
+  color: var(--foreground);
+}
+
+/* The effort slider's thumb floats over a recessed track. */
+.effort-slider-thumb {
+  box-shadow:
+    0 0 1px color-mix(in srgb, black 40%, transparent),
+    0 1px 3px color-mix(in srgb, black 24%, transparent);
+}
+
+.effort-slider-track {
+  box-shadow: inset 0 0.5px 1px color-mix(in srgb, black 10%, transparent);
 }
 
 /* Keep shimmer on the compositor: animate transform on a clipped pseudo-element instead of background-position. */

@@ -19805,6 +19805,9 @@
       }
     },
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "최근 컨텍스트를 이어서 진행"
+      },
       "install": {
         "checking": "이 호스트에서 {{agent}}이(가) 준비되었는지 확인하는 중…",
         "cliInstall": "설치",
@@ -26433,6 +26436,11 @@
     "waitForImageUploads": "이미지 업로드가 끝날 때까지 기다린 뒤 PR 만들기를 다시 시도하세요."
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · 사용 중",
+    "allAgents": "모든 에이전트",
+    "appliesNextTurn": "다음 턴부터 적용",
+    "effortNotConfigurable": "이 모델에서는 설정할 수 없음",
+    "modelCount_other": "모델 {{count}}개",
     "refreshModels": "모델 새로고침",
     "catalogUnsupportedLaunch": "이 호스트에서는 {{agent}} 모델을 사용할 수 없습니다. 현재 선택은 그대로 적용됩니다.",
     "catalogLoadFailed": "{{agent}} 모델을 불러올 수 없습니다.",

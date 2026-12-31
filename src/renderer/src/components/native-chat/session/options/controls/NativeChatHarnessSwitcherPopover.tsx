@@ -1,12 +1,11 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import { useAgentMenuObservation } from '../../../../agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useAgentLaunchPickerInventory } from '../../../../agent/use-agent-launch-picker-inventory'
-import { AgentPickerAgentTabs } from '../../../../agent/AgentPickerAgentTabs'
-import { AgentPickerAgentList, returnToAgentRail } from '../../../../agent/AgentPickerAgentRail'
+import { AgentPickerColumns, returnToAgentRail } from '../../../../agent/AgentPickerAgentRail'
+import { AgentPickerShell } from '../../../../agent/AgentPickerModelCard'
 import { AgentPickerApplyFooter } from '../../../../agent/AgentPickerApplyFooter'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
 import {
@@ -22,19 +21,11 @@ import type {
   SessionOptionsSurface,
   SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { nativeChatSessionOptionActionLabel } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
-import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
-import { NativeChatModelCombobox } from './NativeChatModelCombobox'
-import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
-import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
-import {
-  buildHarnessSwitcherChatEntries,
-  isInlineHarnessOptionRow
-} from './native-chat-harness-switcher-options'
-import { hasVisibleSessionOptionRows } from './native-chat-effort-levels'
+import { buildHarnessSwitcherChatEntries } from './native-chat-harness-switcher-options'
 import { NativeChatHarnessOtherAgentSetupPane } from './NativeChatHarnessOtherAgentSetupPane'
-import { NativeChatHarnessPendingSwitchBar } from './NativeChatHarnessPendingSwitchBar'
+import { NativeChatLiveModelPane } from './NativeChatLiveModelPane'
+import { useHarnessSwitcherFooter } from './use-harness-switcher-footer'
 import { useStagedLiveSessionOptions } from './staged-live-session-options'
 
 type NativeChatHarnessSwitcherPopoverProps = {
@@ -93,16 +84,7 @@ function HarnessSwitcherBody({
     ? (chatEntries.find((entry) => entry.agent === currentPaneAgent) ?? null)
     : null
   const showingLiveActive = currentPaneAgent === harnessSwitch.activeAgent || !paneEntry
-  const showRail = harnessSwitch.idleOnly && chatEntries.length > 0
-
   const liveStaged = useStagedLiveSessionOptions({ model, options, previewSnapshot })
-  const inlineOptions = liveStaged.stagedOptions.filter(isInlineHarnessOptionRow)
-  const extraOptions = liveStaged.stagedOptions.filter((row) => !isInlineHarnessOptionRow(row))
-  const orderedInlineOptions = [
-    ...inlineOptions.filter((row) => row.category === 'thought_level'),
-    ...inlineOptions.filter((row) => row.category !== 'thought_level')
-  ]
-  const showInlineOptionBox = hasVisibleSessionOptionRows(orderedInlineOptions)
   const activeAgentLabel = structuredAgentLabel(harnessSwitch.activeAgent)
 
   const hasPendingOtherAgent =
@@ -124,159 +106,85 @@ function HarnessSwitcherBody({
     onClose()
   }
 
+  const footer = useHarnessSwitcherFooter({
+    harnessSwitch,
+    problem: showingLiveActive
+      ? (harnessSwitch.refusal ?? (model.settable ? null : modelReason))
+      : (harnessSwitch.blockedReason ?? harnessSwitch.refusal),
+    otherwise: showingLiveActive
+      ? t('agentPicker.appliesNextTurn', 'Applies to next turn')
+      : t('components.native-chat.harnessSwitch.freshSession', 'Continues with recent context'),
+    onNotePick,
+    onClose
+  })
+
+  const live = (
+    <NativeChatLiveModelPane
+      title={t('agentPicker.activeAgent', '{{agent}} · Active', { agent: activeAgentLabel })}
+      placeholder={t('agentPicker.searchAgentModels', 'Search {{agent}} models…', {
+        agent: activeAgentLabel
+      })}
+      model={model}
+      modelReason={modelReason}
+      staged={liveStaged}
+      pendingIds={pendingIds}
+      busy={liveBusy}
+      cliUpdate={cliUpdate}
+      onCommit={(value) => void applyLiveSelection(value)}
+      onAction={onAction}
+    />
+  )
+
   return (
-    <div
-      className="flex max-h-(--radix-popover-content-available-height) min-h-0 flex-col"
-      data-agent-launch-picker="true"
+    <AgentPickerShell
       onKeyDownCapture={returnToAgentRail}
+      footer={
+        showingLiveActive ? (
+          <AgentPickerApplyFooter
+            {...footer}
+            canApply={canApplyLive}
+            disabled={liveBusy}
+            onApply={() => void applyLiveSelection()}
+          />
+        ) : (
+          <div ref={setFooterSlot} className="h-11 shrink-0" />
+        )
+      }
     >
-      <div
-        className={
-          showRail
-            ? 'grid min-h-0 flex-1 grid-cols-[min(9rem,38%)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]'
-            : 'scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto scroll-stable'
-        }
+      <AgentPickerColumns
+        entries={chatEntries}
+        pane={currentPaneAgent}
+        currentAgent={harnessSwitch.activeAgent}
+        panelId={panelId}
+        panelLabel={paneEntry?.label ?? activeAgentLabel}
+        onSelect={onSelectPane}
       >
-        {showRail ? (
-          <AgentPickerAgentList
-            entries={chatEntries}
-            pane={currentPaneAgent}
-            named={{ currentAgent: harnessSwitch.activeAgent, panelId }}
-            onSelect={onSelectPane}
+        {showingLiveActive ? (
+          live
+        ) : (
+          <NativeChatHarnessOtherAgentSetupPane
+            key={paneEntry.agent}
+            entry={paneEntry}
+            draftScope={draftScope}
+            pendingSwitch={
+              harnessSwitch.pendingSwitch?.agent === paneEntry.agent
+                ? harnessSwitch.pendingSwitch
+                : undefined
+            }
+            disabled={harnessSwitch.switching || Boolean(harnessSwitch.blockedReason)}
+            idleOnly={harnessSwitch.idleOnly}
+            footerSlot={footerSlot}
+            footer={footer}
+            onProviderPicked={harnessSwitch.onProviderPicked}
+            onCommit={(agent, nextOptions, modelLabel) => {
+              onNotePick()
+              return harnessSwitch.switchTo(agent, nextOptions, modelLabel)
+            }}
+            onClose={onClose}
           />
-        ) : chatEntries.length > 0 ? (
-          <AgentPickerAgentTabs
-            entries={chatEntries}
-            pane={currentPaneAgent}
-            onSelect={onSelectPane}
-          />
-        ) : null}
-        <div
-          id={showRail ? panelId : undefined}
-          role={showRail ? 'tabpanel' : undefined}
-          aria-label={showRail ? (paneEntry?.label ?? activeAgentLabel) : undefined}
-          className={
-            showRail
-              ? 'scrollbar-sleek flex min-h-0 min-w-0 flex-col overflow-y-auto'
-              : 'flex min-h-0 flex-col'
-          }
-        >
-          {showingLiveActive ? (
-            <>
-              {liveStaged.stagedModel.kind.type === 'select' && !liveStaged.stagedModel.action ? (
-                <NativeChatModelCombobox
-                  choices={liveStaged.stagedModel.kind.choices}
-                  currentValue={
-                    liveStaged.stagedModel.fallbackModel ?? liveStaged.stagedModel.kind.currentValue
-                  }
-                  readOnly={!liveStaged.stagedModel.settable}
-                  readOnlyReason={modelReason}
-                  busy={liveBusy}
-                  onSelect={(value) => liveStaged.stageOption(model, value)}
-                  onCommitSelect={(value) => void applyLiveSelection(value)}
-                  cliUpdate={cliUpdate}
-                  placeholder={t('agentPicker.searchAgentModels', 'Search {{agent}} models…', {
-                    agent: activeAgentLabel
-                  })}
-                />
-              ) : (
-                <NativeChatSessionOptionWriteGroup
-                  busy={pendingIds.has(model.id)}
-                  className="flex flex-col p-1"
-                >
-                  {modelReason && !model.settable ? (
-                    <div className="px-2 py-1 text-xs text-muted-foreground">{modelReason}</div>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    disabled={!model.settable}
-                    className="w-full justify-start"
-                    onClick={() => onAction(model)}
-                  >
-                    {nativeChatSessionOptionActionLabel(model, say)}
-                  </Button>
-                </NativeChatSessionOptionWriteGroup>
-              )}
-              {showInlineOptionBox ? (
-                <div
-                  className={
-                    showRail
-                      ? 'shrink-0 px-2.5 pt-1 pb-2'
-                      : 'flex min-h-9 min-w-0 shrink-0 items-center border-t border-border px-2.5 py-1.5'
-                  }
-                >
-                  <div className="min-w-0 flex-1">
-                    <NativeChatSessionOptionRows
-                      options={orderedInlineOptions}
-                      shownReason={model.settable ? null : modelReason}
-                      pendingIds={pendingIds}
-                      divided={false}
-                      layout="inline"
-                      onSet={liveStaged.stageOption}
-                      onAction={onAction}
-                    />
-                  </div>
-                </div>
-              ) : null}
-              {extraOptions.length > 0 ? (
-                <NativeChatSessionOptionRows
-                  options={extraOptions}
-                  shownReason={model.settable ? null : modelReason}
-                  pendingIds={pendingIds}
-                  onSet={liveStaged.stageOption}
-                  onAction={onAction}
-                />
-              ) : null}
-            </>
-          ) : (
-            <NativeChatHarnessOtherAgentSetupPane
-              key={paneEntry.agent}
-              entry={paneEntry}
-              draftScope={draftScope}
-              pendingSwitch={
-                harnessSwitch.pendingSwitch?.agent === paneEntry.agent
-                  ? harnessSwitch.pendingSwitch
-                  : undefined
-              }
-              disabled={harnessSwitch.switching || Boolean(harnessSwitch.blockedReason)}
-              idleOnly={harnessSwitch.idleOnly}
-              footerSlot={footerSlot}
-              helperText={
-                harnessSwitch.blockedReason ??
-                harnessSwitch.refusal ??
-                t(
-                  'components.native-chat.harnessSwitch.freshSession',
-                  'Continues this chat with recent context'
-                )
-              }
-              onProviderPicked={harnessSwitch.onProviderPicked}
-              onCommit={(agent, nextOptions, modelLabel) => {
-                onNotePick()
-                return harnessSwitch.switchTo(agent, nextOptions, modelLabel)
-              }}
-              onClose={onClose}
-            />
-          )}
-        </div>
-      </div>
-      <NativeChatHarnessPendingSwitchBar
-        harnessSwitch={harnessSwitch}
-        onNotePick={onNotePick}
-        onClose={onClose}
-      />
-      {showingLiveActive ? (
-        <AgentPickerApplyFooter
-          helperText={harnessSwitch.refusal ?? (model.settable ? null : modelReason)}
-          canApply={canApplyLive}
-          disabled={liveBusy}
-          onApply={() => void applyLiveSelection()}
-        />
-      ) : (
-        <div ref={setFooterSlot} className="shrink-0" />
-      )}
-    </div>
+        )}
+      </AgentPickerColumns>
+    </AgentPickerShell>
   )
 }
 

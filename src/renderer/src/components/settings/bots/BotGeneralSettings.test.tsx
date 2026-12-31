@@ -140,7 +140,11 @@ it('stages provider, model, and effort locally in Bot Settings and applies direc
   expect(screen.getByRole('button', { name: 'Apply' })).toHaveProperty('disabled', false)
 
   // Stage High effort on Codex, then click Apply to commit directly with no modal.
-  fireEvent.click(screen.getByRole('radio', { name: 'High' }))
+  const effort = screen.getByRole('slider', { name: 'Effort' })
+  for (let stop = 0; stop < 3; stop++) {
+    fireEvent.keyDown(effort, { key: 'ArrowRight' })
+  }
+  expect(effort.getAttribute('aria-valuetext')).toBe('High')
   expect(update).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }))

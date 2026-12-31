@@ -20071,6 +20071,9 @@
   },
   "components": {
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "将带着最近的上下文继续"
+      },
       "install": {
         "checking": "正在检查 {{agent}} 是否已在此主机上就绪…",
         "cliInstall": "安装",
@@ -26977,6 +26980,11 @@
     "waitForImageUploads": "请等待图片上传完成，然后重试创建 PR"
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · 使用中",
+    "allAgents": "所有智能体",
+    "appliesNextTurn": "下一轮生效",
+    "effortNotConfigurable": "此模型不支持调节",
+    "modelCount_other": "{{count}} 个模型",
     "refreshModels": "刷新模型",
     "catalogUnsupportedLaunch": "此主机上无法使用 {{agent}} 模型。当前选择仍会生效",
     "catalogLoadFailed": "无法加载 {{agent}} 模型",

@@ -20017,6 +20017,9 @@
   },
   "components": {
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "Continúa con el contexto reciente"
+      },
       "imagePreview": {
         "fileActions": "Acciones de archivo",
         "linkActions": "Acciones de enlace"
@@ -26918,6 +26921,13 @@
     "waitForImageUploads": "Espera a que terminen de subirse las imágenes y vuelve a intentar Crear PR."
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · Activo",
+    "allAgents": "Todos los agentes",
+    "appliesNextTurn": "Se aplica al próximo turno",
+    "effortNotConfigurable": "No configurable para este modelo",
+    "modelCount_many": "{{count}} modelos",
+    "modelCount_one": "{{count}} modelo",
+    "modelCount_other": "{{count}} modelos",
     "refreshModels": "Actualizar modelos",
     "catalogUnsupportedLaunch": "Los modelos de {{agent}} no están disponibles en este equipo. Tus opciones actuales se siguen aplicando.",
     "catalogEmpty": "{{agent}} no tiene modelos disponibles.",

@@ -20605,6 +20605,9 @@
       }
     },
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "Wird mit dem letzten Kontext fortgesetzt"
+      },
       "install": {
         "checking": "Es wird geprüft, ob {{agent}} auf diesem Host bereit ist…",
         "cliInstall": "Installieren",
@@ -30448,6 +30451,12 @@
     }
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · Aktiv",
+    "allAgents": "Alle Agenten",
+    "appliesNextTurn": "Gilt ab der nächsten Nachricht",
+    "effortNotConfigurable": "Für dieses Modell nicht einstellbar",
+    "modelCount_one": "{{count}} Modell",
+    "modelCount_other": "{{count}} Modelle",
     "refreshModels": "Modelle aktualisieren",
     "catalogUnsupportedLaunch": "Modelle für {{agent}} sind auf diesem Host nicht verfügbar. Deine aktuelle Auswahl gilt weiterhin.",
     "catalogEmpty": "Für {{agent}} sind keine Modelle verfügbar.",

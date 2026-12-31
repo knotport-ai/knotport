@@ -1,13 +1,14 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { AgentLaunchSetupPanel } from './AgentLaunchSetupPanel'
 import { AgentLaunchOpenAs } from './AgentLaunchOpenAs'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
-  AgentPickerAgentRail,
   agentPickerBodyHeight,
   AgentPickerBlankTerminalPane,
+  AgentPickerColumns,
   returnToAgentRail,
   useAgentPickerRailPane,
   type AgentPickerAgentRailProps
@@ -71,7 +72,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     () => Boolean(blankTerminal) && agent === null && !props.initialQuery
   )
   const [switched, setSwitched] = useState(false)
-  const [searching, setSearching] = useState(() => Boolean(props.initialQuery?.trim()))
+  // Picking an agent during a search shows it afresh, so the search ends even on the same agent.
+  const [visit, setVisit] = useState(0)
   const [stagedSeeds, setStagedSeeds] = useState<Partial<Record<Agent, AgentPickerDraft>>>({})
   const pane =
     entries.find((entry) => entry.agent === paneAgent) ??
@@ -84,9 +86,6 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const showPane = (next: Agent) => {
     setPaneAgent(next)
     setSwitched(true)
-    if (next !== pane.agent) {
-      setSearching(false)
-    }
     onPaneChange(next)
   }
   if (!pane) {
@@ -117,8 +116,10 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     blankTerminal,
     defaultAgent: props.defaultAgent,
     onSetDefault: props.onSetDefault,
+    currentAgent: props.uncommittedAgent ? null : agent,
     onSelect: (next) => {
       setTerminalPane(false)
+      setVisit(visit + 1)
       showPane(next)
     },
     onLeaveUp: leadingChoices?.length
@@ -128,15 +129,17 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
             ?.focus()
       : undefined
   }
+  const permissions = entries.some((entry) => entry.keptSetup?.permissions)
   return (
     <div
       className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto"
       style={{
-        height: agentPickerBodyHeight(
-          entries.length,
-          Boolean(blankTerminal),
-          AGENT_PICKER_FOOTER_ROW_HEIGHT * (3.1 + (props.choices?.length ?? 0))
-        )
+        height: agentPickerBodyHeight({
+          agents: entries.length,
+          blankTerminal: Boolean(blankTerminal),
+          permissions,
+          footerPx: AGENT_PICKER_FOOTER_ROW_HEIGHT * (1 + (props.choices?.length ?? 0))
+        })
       }}
       data-agent-launch-picker="true"
       onKeyDownCapture={returnToAgentRail}
@@ -154,12 +157,15 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      <AgentPickerAgentRail
-        {...rail}
-        paneRef={railPane.paneRef}
-        searchRef={terminalPane && blankTerminal ? undefined : railPane.searchRef}
-        searching={searching}
-      />
+      <AgentPickerColumns {...rail}>
+        <div ref={railPane.paneRef} className="flex min-h-0 flex-1 flex-col" />
+        {terminalPane && blankTerminal ? null : (
+          <div
+            ref={railPane.dockRef}
+            className={cn('flex shrink-0 flex-col', permissions ? 'min-h-29' : 'min-h-20')}
+          />
+        )}
+      </AgentPickerColumns>
       {terminalPane && blankTerminal ? (
         railPane.frame(
           <AgentPickerBlankTerminalPane
@@ -170,7 +176,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
         )
       ) : (
         <AgentLaunchPickerPane
-          key={pane.agent}
+          key={`${pane.agent}:${visit}`}
           {...props}
           choices={underChoices}
           leadingChoices={leadingChoices}
@@ -179,9 +185,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           stagedSeed={stagedSeed}
           onShowAgent={showPane}
           onStageModel={stageModel}
-          onSearchQueryChange={(query) => setSearching(query.trim().length > 0)}
           frame={railPane.frame}
-          searchSlot={railPane.searchSlot}
+          dockSlot={railPane.dockSlot}
         />
       )}
     </div>
@@ -208,18 +213,16 @@ function AgentLaunchPickerPane({
   onClose,
   onShowAgent,
   onStageModel,
-  onSearchQueryChange,
   frame,
-  searchSlot
+  dockSlot
 }: AgentLaunchPickerDropdownProps & {
   leadingChoices?: readonly AgentPickerChoice[]
   entry: AgentPickerEntry
   stagedSeed?: AgentPickerDraft
   onStageModel: (draft: AgentPickerDraft) => void
   onShowAgent: (agent: Agent) => void
-  onSearchQueryChange: (query: string) => void
-  frame: (search: ReactNode) => ReactNode
-  searchSlot: HTMLElement | null
+  frame: (pane: ReactNode) => ReactNode
+  dockSlot: HTMLElement | null
 }) {
   const committedAgent = uncommittedAgent ? null : agent
   const selected = value?.agent === entry.agent ? value : undefined
@@ -338,9 +341,8 @@ function AgentLaunchPickerPane({
       autoFocus={false}
       initialQuery={initialQuery}
       searchInputRef={searchInputRef}
-      onSearchQueryChange={onSearchQueryChange}
       frame={frame}
-      searchSlot={searchSlot}
+      dockSlot={dockSlot}
       search={{
         entries,
         current: currentAgent ? { agent: currentAgent, model: currentModel } : undefined,

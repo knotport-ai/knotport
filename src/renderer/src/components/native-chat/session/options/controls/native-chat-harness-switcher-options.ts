@@ -8,7 +8,6 @@ import type {
   AgentPickerEntry
 } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { AgentSessionPendingProviderSwitchSummary } from '../../../../../../../shared/agent-session/agent-session-wire'
-import type { SessionOptionDescriptor } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
 import {
   nativeChatSessionChoiceShortLabel,
   type NativeChatSessionOptionSay
@@ -56,14 +55,6 @@ export function pendingDraftForEntry(
       ...(Object.keys(options).length > 0 ? { options } : {})
     }
   }
-}
-
-export function isInlineHarnessOptionRow(descriptor: SessionOptionDescriptor): boolean {
-  return (
-    (descriptor.category === 'thought_level' && descriptor.kind.type === 'select') ||
-    descriptor.id === 'fastMode' ||
-    descriptor.id === 'serviceTier'
-  )
 }
 
 export function buildHarnessSwitcherChatEntries(

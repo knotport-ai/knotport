@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { nativeChatSessionOptionDescriptors } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-snapshot'
 import { CLAUDE_SESSION_OPTION_CATALOG } from '../../../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-claude-codex'
@@ -37,7 +37,8 @@ it("lists every model of a chat's host at once, newest first, with no fold", () 
       choices={descriptor.kind.choices}
       currentValue={descriptor.kind.currentValue}
       readOnly={false}
-      readOnlyReason={null}
+      emptyReason={null}
+      title="Models"
       busy={false}
       onSelect={() => {}}
     />
@@ -54,4 +55,31 @@ it("lists every model of a chat's host at once, newest first, with no fold", () 
     'claude-haiku-4-5'
   ])
   expect(screen.queryByText(/More models/)).toBe(null)
+})
+
+it('leaves Enter to the control it is pressed on, and picks a model only from the search or list', () => {
+  const onSelect = vi.fn()
+  render(
+    <NativeChatModelCombobox
+      choices={['one', 'two'].map((value) => ({ value, label: value }))}
+      currentValue="one"
+      readOnly={false}
+      emptyReason={null}
+      title="Models"
+      busy={false}
+      onSelect={onSelect}
+      actions={<button type="button">Header</button>}
+      rows={<button type="button">Row</button>}
+    />
+  )
+  for (const name of ['Header', 'Row']) {
+    // An unprevented Enter is what lets the browser press the button.
+    expect(fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' }), name).toBe(
+      true
+    )
+  }
+  expect(onSelect).not.toHaveBeenCalled()
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+  fireEvent.keyDown(document.querySelector('[cmdk-list]')!, { key: 'Enter' })
+  expect(onSelect.mock.calls).toEqual([['one'], ['one']])
 })

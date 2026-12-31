@@ -354,7 +354,7 @@ export const AgentLaunchPicker = memo(
             }}
             className={
               tabbed
-                ? // Why 26rem: Codex's widest effort row plus Fast measures 404px; narrow windows cap it.
+                ? // Why 26rem: every agent's card, and its eight effort stops, at one width; narrow windows cap it.
                   `w-(--radix-dropdown-menu-trigger-width) max-w-(--radix-dropdown-menu-content-available-width) min-w-[min(26rem,var(--radix-dropdown-menu-content-available-width))] flex flex-col ${inline ? '' : 'overflow-hidden'}`
                 : 'min-w-64'
             }

@@ -1,11 +1,11 @@
-import { Fragment, useId, useLayoutEffect, useRef } from 'react'
+import { useId } from 'react'
 import { Zap } from 'lucide-react'
-import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Toggle } from '@/components/ui/toggle'
+import { Toggle, toggleVariants } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/class-names'
 import {
   isReadOnlySessionOptionValue,
   type SessionOptionDescriptor,
@@ -23,7 +23,7 @@ import { sayNativeChatSessionOptionTranslated as say } from './native-chat-sessi
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { NativeChatSessionSpeedButton } from './NativeChatSessionSpeedButton'
 import { speedButtonTiers } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-speed-tiers'
-import { NativeChatEffortControl } from './NativeChatEffortControl'
+import { NativeChatEffortDock, NativeChatUltracodeToggle } from './NativeChatEffortControl'
 import {
   hasSwitchableUltracodeDescriptor,
   isEffortLevelsDescriptor,
@@ -31,30 +31,37 @@ import {
   isVisibleSessionOptionRow
 } from './native-chat-effort-levels'
 
-type NativeChatSessionOptionRowsProps = {
+type SessionOptionPartProps = {
   /** The current model's options, in display order. */
   options: readonly SessionOptionDescriptor[]
-  /** A reason already shown above the list, so a row does not repeat it. */
-  shownReason: string | null
   /** Each pending descriptor holds only its own controls. */
   pendingIds: ReadonlySet<string>
   onSet: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
+}
+type SessionOptionActionProps = {
   /** A value-less action; it has nothing to show in place, so it closes the picker. */
   onAction: (descriptor: SessionOptionDescriptor) => void
-  /** False when the caller already separates these rows from what sits above them. */
-  divided?: boolean
-  /** Settings grids provide their own inset and spacing; inline puts levels, unlabeled, left of the rest on one line. */
-  layout?: 'menu' | 'settings' | 'inline'
-  /** In a picker, keep levels above permissions and place the chips beside Apply. */
-  inlinePart?: 'levels' | 'chips'
 }
 
-/** Speed renders as one chip (Fast on/off, or a tier list), so it shares the effort row. */
+const isBooleanFast = (descriptor: SessionOptionDescriptor): boolean =>
+  descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode'
+
+/** Fast on an agent that never reports whether it is on: a command that flips it. */
+const isFastCommand = (descriptor: SessionOptionDescriptor): boolean =>
+  descriptor.id === 'fastMode' && descriptor.action?.type === 'toggle-command'
+
+/** Speed is one chip in the card's header: Fast on/off, the command that flips it, or a tier list. */
 const isSpeedChip = (descriptor: SessionOptionDescriptor): boolean =>
-  !descriptor.action &&
   descriptor.settable &&
-  ((descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode') ||
-    speedButtonTiers(descriptor) !== null)
+  (isFastCommand(descriptor) ||
+    (!descriptor.action && (isBooleanFast(descriptor) || speedButtonTiers(descriptor) !== null)))
+
+/** The option the effort slider sets; a second level-like option stays a row of its own. */
+const effortDockDescriptor = (
+  options: readonly SessionOptionDescriptor[]
+): SessionOptionDescriptor | undefined =>
+  options.find((option) => isSwitchableEffortDescriptor(option)) ??
+  options.find(isEffortLevelsDescriptor)
 
 function LevelSegment(props: {
   optionId: string
@@ -93,18 +100,132 @@ function LevelSegment(props: {
   )
 }
 
-function OptionRow(props: {
+function SpeedChip({
+  descriptor,
+  onSet,
+  onAction
+}: {
   descriptor: SessionOptionDescriptor
-  layout: 'menu' | 'settings' | 'inline'
-  /** Kept from an earlier model in this visit; the current one does not offer it. */
-  gone: boolean
+  onSet: (value: SessionOptionValue) => void
+  onAction: () => void
+}): React.JSX.Element | null {
+  const speed = speedButtonTiers(descriptor)
+  if (isFastCommand(descriptor)) {
+    return (
+      // A plain button: nothing says whether Fast is on, so it claims no pressed state.
+      <button
+        type="button"
+        aria-label={nativeChatSessionOptionActionLabel(descriptor, say)}
+        className={cn(toggleVariants({ variant: 'chip-ink', size: 'pill' }))}
+        onClick={onAction}
+      >
+        <Zap className="size-3" />
+        {say('fast')}
+      </button>
+    )
+  }
+  if (descriptor.kind.type === 'boolean') {
+    return (
+      <Toggle
+        variant="chip-ink"
+        size="pill"
+        pressed={descriptor.kind.currentValue}
+        onPressedChange={onSet}
+      >
+        <Zap className="size-3" />
+        {say('fast')}
+      </Toggle>
+    )
+  }
+  return speed ? (
+    <NativeChatSessionSpeedButton
+      label={say('speed')}
+      standard={speed.standard}
+      tiers={speed.tiers}
+      current={descriptor.kind.currentValue}
+      disabled={!descriptor.settable}
+      onSet={onSet}
+    />
+  ) : null
+}
+
+/** Ultracode and speed, for the right end of the model card's header. */
+export function NativeChatSessionOptionChips({
+  options,
+  pendingIds,
+  onSet,
+  onAction
+}: SessionOptionPartProps & SessionOptionActionProps): React.JSX.Element | null {
+  const effort = effortDockDescriptor(options)
+  const ultracode = effort && hasSwitchableUltracodeDescriptor(effort) ? effort : undefined
+  const speeds = options.filter(isSpeedChip)
+  if (!ultracode && speeds.length === 0) {
+    return null
+  }
+  return (
+    <>
+      {ultracode ? (
+        <NativeChatUltracodeToggle
+          descriptor={ultracode}
+          busy={pendingIds.has(ultracode.id)}
+          onSet={(value) => onSet(ultracode, value)}
+        />
+      ) : null}
+      {speeds.map((descriptor) => (
+        <NativeChatSessionOptionWriteGroup
+          key={descriptor.id}
+          busy={pendingIds.has(descriptor.id)}
+          className="shrink-0"
+        >
+          <div data-option-id={descriptor.id} className="flex">
+            <SpeedChip
+              descriptor={descriptor}
+              onSet={(value) => onSet(descriptor, value)}
+              onAction={() => onAction(descriptor)}
+            />
+          </div>
+        </NativeChatSessionOptionWriteGroup>
+      ))}
+    </>
+  )
+}
+
+/** The effort slider for whichever model is shown, in place even when that model has no levels. */
+export function NativeChatSessionEffortDock({
+  options,
+  pendingIds,
+  inactive,
+  loading,
+  onSet
+}: SessionOptionPartProps & { inactive?: boolean; loading?: boolean }): React.JSX.Element {
+  const descriptor = effortDockDescriptor(options)
+  return (
+    <NativeChatEffortDock
+      descriptor={descriptor}
+      busy={descriptor !== undefined && pendingIds.has(descriptor.id)}
+      inactive={inactive}
+      loading={loading}
+      onSet={(value) => {
+        if (descriptor) {
+          onSet(descriptor, value)
+        }
+      }}
+    />
+  )
+}
+
+function OptionRow({
+  descriptor,
+  onSet,
+  onAction
+}: {
+  descriptor: SessionOptionDescriptor
   onSet: (value: SessionOptionValue) => void
   onAction: () => void
 }): React.JSX.Element {
-  const { descriptor, layout, gone, onSet, onAction } = props
   const labelId = useId()
   const label = nativeChatSessionOptionLabel(descriptor, say)
-  const off = gone || !descriptor.settable
+  const off = !descriptor.settable
   if (descriptor.action?.type === 'toggle-command') {
     return (
       <Button
@@ -121,12 +242,7 @@ function OptionRow(props: {
   }
   if (descriptor.action) {
     return (
-      <div
-        className={cn(
-          'flex min-h-7 items-center justify-between gap-3',
-          layout === 'menu' && 'pl-2'
-        )}
-      >
+      <div className="flex min-h-7 items-center justify-between gap-3 pl-2">
         <span className="text-xs text-muted-foreground">{label}</span>
         <Button type="button" variant="ghost" size="xs" disabled={off} onClick={onAction}>
           {nativeChatSessionOptionActionLabel(descriptor, say)}
@@ -134,78 +250,28 @@ function OptionRow(props: {
       </div>
     )
   }
-  // Every agent's speed is one button: Fast on/off for two modes, a list for more.
-  const speed = speedButtonTiers(descriptor)
-  const speedButton =
-    descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode' ? (
-      <Toggle
-        variant="chip"
-        size="xs"
-        pressed={!gone && descriptor.kind.currentValue}
-        disabled={off}
-        onPressedChange={onSet}
-      >
-        <Zap className="size-3" />
-        {say('fast')}
-      </Toggle>
-    ) : speed && descriptor.kind.type === 'select' ? (
-      <NativeChatSessionSpeedButton
-        label={say('speed')}
-        standard={speed.standard}
-        tiers={speed.tiers}
-        current={gone ? undefined : descriptor.kind.currentValue}
-        disabled={off}
-        onSet={onSet}
-      />
-    ) : null
-  // Speed always renders as a chip in the effort row's slot.
-  if (speedButton) {
-    return speedButton
-  }
   if (descriptor.kind.type === 'boolean') {
     return (
-      <label
-        className={cn(
-          'flex min-h-7 items-center justify-between gap-3 text-xs text-muted-foreground',
-          layout === 'menu' && 'px-2'
-        )}
-      >
+      <label className="flex min-h-7 items-center justify-between gap-3 px-2 text-xs text-muted-foreground">
         {label}
-        <Switch
-          checked={!gone && descriptor.kind.currentValue}
-          disabled={off}
-          onCheckedChange={onSet}
-        />
+        <Switch checked={descriptor.kind.currentValue} disabled={off} onCheckedChange={onSet} />
       </label>
     )
   }
   const current = descriptor.kind.currentValue
   const only = descriptor.kind.choices[0]
   if (only && isReadOnlySessionOptionValue(descriptor)) {
-    // A row kept from the previous model names no value under this one, as a switched-off row.
     return (
-      <div
-        className={cn(
-          'flex min-h-7 items-center justify-between gap-3 text-xs',
-          layout === 'menu' && 'px-2'
-        )}
-      >
+      <div className="flex min-h-7 items-center justify-between gap-3 px-2 text-xs">
         <span className="text-muted-foreground">{label}</span>
-        {gone ? null : (
-          <span className="text-foreground">
-            {nativeChatSessionChoiceLabel(only, say, descriptor.id)}
-          </span>
-        )}
+        <span className="text-foreground">
+          {nativeChatSessionChoiceLabel(only, say, descriptor.id)}
+        </span>
       </div>
     )
   }
   return (
-    <div
-      className={cn(
-        'flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1',
-        layout === 'menu' && 'pl-2'
-      )}
-    >
+    <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-2">
       <span id={labelId} className="text-xs text-muted-foreground">
         {label}
       </span>
@@ -213,11 +279,10 @@ function OptionRow(props: {
         type="single"
         variant="segmented"
         size="xs"
-        density={layout === 'inline' ? 'compact' : 'default'}
         spacing={0.5}
         role="radiogroup"
         aria-labelledby={labelId}
-        value={gone ? '' : (current ?? '')}
+        value={current ?? ''}
         disabled={off}
         onValueChange={(value) => {
           // Radix reports a press on the level in use as an empty value; it is still a press.
@@ -227,7 +292,7 @@ function OptionRow(props: {
           }
         }}
         // Why -ml-2: a wrapped group lines its first label up under the row's.
-        className={cn('flex-wrap', layout !== 'inline' && '-ml-2')}
+        className="-ml-2 flex-wrap"
       >
         {descriptor.kind.choices.map((choice) => (
           <LevelSegment key={choice.value} optionId={descriptor.id} choice={choice} />
@@ -237,172 +302,49 @@ function OptionRow(props: {
   )
 }
 
+/** Options with no place in the header or the effort slider, as rows under the model list. */
 export function NativeChatSessionOptionRows({
   options,
   shownReason,
   pendingIds,
   onSet,
-  onAction,
-  divided = true,
-  inlinePart,
-  layout = 'menu'
-}: NativeChatSessionOptionRowsProps): React.JSX.Element | null {
-  const rows = options.filter(isVisibleSessionOptionRow)
-  const switchableEffortRows =
-    inlinePart === 'chips' ? [] : rows.filter((row) => isSwitchableEffortDescriptor(row))
-  const ultracodeEffortRows = rows.filter((row) => hasSwitchableUltracodeDescriptor(row))
-  const footerRows =
-    layout === 'inline'
-      ? rows.filter((row) => !isEffortLevelsDescriptor(row))
-      : rows.filter(isSpeedChip)
-  const restRows =
-    layout === 'inline'
-      ? []
-      : rows.filter((row) => !isEffortLevelsDescriptor(row) && !isSpeedChip(row))
-  const hasChips =
-    inlinePart !== 'levels' && (ultracodeEffortRows.length > 0 || footerRows.length > 0)
-  const hasFooter = switchableEffortRows.length > 0 || hasChips
-  const isEmpty = !hasFooter && restRows.length === 0
-
-  const frame = useRef<HTMLDivElement>(null)
-  const content = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (isEmpty) {
-      return
-    }
-    const frameElement = frame.current
-    const contentElement = content.current
-    if (!frameElement || !contentElement) {
-      return
-    }
-    const publish = (): void => {
-      frameElement.style.setProperty('--option-rows-height', `${contentElement.offsetHeight}px`)
-    }
-    publish()
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
-    const observer = new ResizeObserver(publish)
-    observer.observe(contentElement)
-    return () => observer.disconnect()
-  }, [isEmpty])
-
-  if (isEmpty) {
+  onAction
+}: SessionOptionPartProps &
+  SessionOptionActionProps & {
+    /** A reason the picker already shows, so a row does not repeat it. */
+    shownReason: string | null
+  }): React.JSX.Element | null {
+  const effort = effortDockDescriptor(options)
+  const rows = options.filter(
+    (option) => option !== effort && !isSpeedChip(option) && isVisibleSessionOptionRow(option)
+  )
+  if (rows.length === 0) {
     return null
   }
-
-  const unshownReason = (descriptor: SessionOptionDescriptor): string | null => {
-    const reason = nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
-    return reason && !descriptor.settable && reason !== shownReason ? reason : null
-  }
-  const reasonLine = (reason: string | null, key?: string): React.ReactNode =>
-    reason ? (
-      <div key={key} className="px-2 pb-1 text-2xs text-muted-foreground">
-        {reason}
-      </div>
-    ) : null
-  const reasonRow = (descriptor: SessionOptionDescriptor): React.ReactNode =>
-    reasonLine(unshownReason(descriptor))
-  const renderEffort = (
-    descriptor: SessionOptionDescriptor,
-    part: 'slider' | 'ultracode'
-  ): React.ReactNode => (
-    <NativeChatEffortControl
-      descriptor={descriptor}
-      gone={false}
-      busy={pendingIds.has(descriptor.id)}
-      reason={nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)}
-      part={part}
-      onSet={(value) => onSet(descriptor, value)}
-    />
-  )
-  const renderRow = (descriptor: SessionOptionDescriptor, chip = false): React.ReactNode => (
-    <NativeChatSessionOptionWriteGroup
-      key={descriptor.id}
-      busy={pendingIds.has(descriptor.id)}
-      className={cn(chip && 'shrink-0')}
-    >
-      <div data-option-id={descriptor.id}>
-        <OptionRow
-          descriptor={descriptor}
-          layout={chip ? 'inline' : layout}
-          gone={false}
-          onSet={(value) => onSet(descriptor, value)}
-          onAction={() => onAction(descriptor)}
-        />
-        {chip ? null : reasonRow(descriptor)}
-      </div>
-    </NativeChatSessionOptionWriteGroup>
-  )
-
-  // Wraps instead of overlapping: when levels and chips don't fit one line, the chips move under the levels.
-  const footer = (
-    <div
-      className={cn(
-        'flex flex-wrap items-center gap-x-2 gap-y-1.5',
-        layout === 'inline' && divided && 'border-t border-border',
-        layout === 'menu' && 'min-h-7 px-1'
-      )}
-    >
-      {switchableEffortRows.map((descriptor) => (
-        <div key={descriptor.id} data-option-id={descriptor.id} className="contents">
-          {renderEffort(descriptor, 'slider')}
-        </div>
-      ))}
-      {hasChips ? (
-        <div
-          className={cn(
-            'flex items-center gap-1.5',
-            inlinePart === 'chips' ? 'flex-wrap' : 'ml-auto shrink-0'
-          )}
-        >
-          {ultracodeEffortRows.map((descriptor) => (
-            <Fragment key={`${descriptor.id}:ultracode`}>
-              {renderEffort(descriptor, 'ultracode')}
-            </Fragment>
-          ))}
-          {footerRows.map((descriptor) => renderRow(descriptor, true))}
-        </div>
-      ) : null}
-    </div>
-  )
-  if (inlinePart) {
-    return footer
-  }
   return (
-    <div
-      ref={frame}
-      className="h-(--option-rows-height) shrink-0 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-150 ease-out motion-reduce:transition-none"
-    >
-      <div ref={content}>
-        {layout === 'inline' ? (
-          footer
-        ) : (
-          <div className={cn(divided && 'border-t border-border', layout === 'menu' && 'p-1')}>
-            <div
-              className={cn(
-                'flex flex-col',
-                layout === 'menu' && 'gap-0.5',
-                layout === 'settings' && 'gap-2.5'
-              )}
-            >
-              {hasFooter ? (
-                <div>
-                  {footer}
-                  {[
-                    ...new Set(
-                      [...switchableEffortRows, ...ultracodeEffortRows, ...footerRows].map(
-                        unshownReason
-                      )
-                    )
-                  ].map((reason) => reasonLine(reason, reason ?? ''))}
-                </div>
+    <div className="scrollbar-sleek flex max-h-28 shrink-0 flex-col gap-0.5 overflow-y-auto scroll-stable p-1">
+      {rows.map((descriptor) => {
+        const reason = descriptor.settable
+          ? null
+          : nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
+        return (
+          <NativeChatSessionOptionWriteGroup
+            key={descriptor.id}
+            busy={pendingIds.has(descriptor.id)}
+          >
+            <div data-option-id={descriptor.id}>
+              <OptionRow
+                descriptor={descriptor}
+                onSet={(value) => onSet(descriptor, value)}
+                onAction={() => onAction(descriptor)}
+              />
+              {reason && reason !== shownReason ? (
+                <div className="px-2 pb-1 text-2xs text-muted-foreground">{reason}</div>
               ) : null}
-              {restRows.map((descriptor) => renderRow(descriptor))}
             </div>
-          </div>
-        )}
-      </div>
+          </NativeChatSessionOptionWriteGroup>
+        )
+      })}
     </div>
   )
 }

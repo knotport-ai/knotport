@@ -91,10 +91,6 @@ export function isVisibleSessionOptionRow(row: SessionOptionDescriptor): boolean
   return true
 }
 
-export function hasVisibleSessionOptionRows(options: readonly SessionOptionDescriptor[]): boolean {
-  return options.some(isVisibleSessionOptionRow)
-}
-
 /** The level Ultracode returns to when turned off: the last one picked, else the one it runs at. */
 export function effortLevelUnderUltracode(
   stops: readonly SessionOptionSelectChoice[],

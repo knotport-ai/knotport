@@ -1,8 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { SessionOptionDescriptor } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
+import {
+  NativeChatSessionEffortDock,
+  NativeChatSessionOptionChips,
+  NativeChatSessionOptionRows
+} from './NativeChatSessionOptionRows'
 
 afterEach(cleanup)
 
@@ -39,69 +43,93 @@ const TIERS: SessionOptionDescriptor = {
   }
 }
 
-it('hides completely (renders null) when options are empty or effort has <= 1 level', () => {
-  for (const layout of ['inline', 'menu'] as const) {
-    for (const options of [[], [effort(['low'])]]) {
-      const { container } = render(
-        <NativeChatSessionOptionRows
-          options={options}
-          shownReason={null}
-          pendingIds={new Set()}
-          divided
-          layout={layout}
-          onSet={() => {}}
-          onAction={() => {}}
-        />
-      )
-      expect(container.firstChild).toBeNull()
-      cleanup()
-    }
-  }
-})
+const PENDING: ReadonlySet<string> = new Set()
 
-it('renders segmented effort pills alongside Ultracode and speed chips when >= 2 levels exist', () => {
-  for (const layout of ['inline', 'menu'] as const) {
-    render(
-      <NativeChatSessionOptionRows
-        options={[effort(['low', 'medium', 'high', 'xhigh', 'max', 'ultracode']), FAST]}
-        shownReason={null}
-        pendingIds={new Set()}
-        divided={false}
-        layout={layout}
-        onSet={() => {}}
-        onAction={() => {}}
-      />
-    )
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      'Low',
-      'Med',
-      'High',
-      'XHigh',
-      'Max'
-    ])
-    expect(screen.getByRole('button', { name: 'Ultracode' })).not.toBeNull()
-    expect(screen.getByRole('button', { name: /Fast/ })).not.toBeNull()
-    cleanup()
+function renderParts(options: SessionOptionDescriptor[]) {
+  const onSet = vi.fn()
+  const onAction = vi.fn()
+  const parts = { options, pendingIds: PENDING, onSet }
+  const { container } = render(
+    <>
+      <div data-part="chips">
+        <NativeChatSessionOptionChips {...parts} onAction={onAction} />
+      </div>
+      <div data-part="rows">
+        <NativeChatSessionOptionRows {...parts} shownReason={null} onAction={onAction} />
+      </div>
+      <NativeChatSessionEffortDock {...parts} />
+    </>
+  )
+  const part = (name: string) => container.querySelector(`[data-part="${name}"]`)!
+  return { onSet, onAction, chips: part('chips'), rows: part('rows') }
+}
 
-    render(
-      <NativeChatSessionOptionRows
-        options={[effort(['low', 'medium', 'high']), TIERS]}
-        shownReason={null}
-        pendingIds={new Set()}
-        divided={false}
-        layout={layout}
-        onSet={() => {}}
-        onAction={() => {}}
-      />
-    )
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Low', 'Med', 'High'])
-    expect(document.querySelector('[data-option-id="serviceTier"]')).not.toBeNull()
+it('leaves no chips or rows for a model with nothing to set, and keeps the effort row', () => {
+  for (const options of [[], [effort(['low'])]]) {
+    const { chips, rows } = renderParts(options)
+    expect(chips.childElementCount).toBe(0)
+    expect(rows.childElementCount).toBe(0)
+    expect(screen.getByRole('slider').getAttribute('aria-disabled')).toBe('true')
     cleanup()
   }
 })
 
-it("selects Default on a launch draft's sentinel stop and leaves unreported live effort unchecked", () => {
-  const levels = (choices: string[]): SessionOptionDescriptor => {
+it('puts Ultracode and Fast in the header and the levels on the slider', () => {
+  const { chips, rows, onSet } = renderParts([
+    effort(['low', 'medium', 'high', 'xhigh', 'max', 'ultracode']),
+    FAST
+  ])
+  expect([...chips.querySelectorAll('button')].map((chip) => chip.textContent)).toEqual([
+    'Ultracode',
+    'Fast'
+  ])
+  expect(chips.querySelector('svg.lucide-zap')).not.toBeNull()
+  expect(rows.childElementCount).toBe(0)
+  expect(screen.getByRole('slider').getAttribute('aria-valuemax')).toBe('4')
+  fireEvent.click(screen.getByRole('button', { name: 'Fast' }))
+  expect(onSet).toHaveBeenLastCalledWith(FAST, true)
+})
+
+it('keeps a Fast of unknown state in the header, as a command and not a switch', () => {
+  const command: SessionOptionDescriptor = {
+    ...FAST,
+    valueSource: 'unknown',
+    action: { type: 'toggle-command' }
+  }
+  const { chips, rows, onSet, onAction } = renderParts([command])
+  const chip = chips.querySelector('button')
+  expect(chip?.textContent).toBe('Fast')
+  expect(chip?.getAttribute('aria-label')).toBe('Toggle fast mode')
+  expect(chip?.hasAttribute('aria-pressed')).toBe(false)
+  expect(rows.childElementCount).toBe(0)
+  fireEvent.click(chip!)
+  expect(onAction).toHaveBeenCalledWith(command)
+  expect(onSet).not.toHaveBeenCalled()
+})
+
+it('opens a list from the header for a model with more speeds than Fast', () => {
+  const { chips } = renderParts([effort(['low', 'medium', 'high']), TIERS])
+  expect(
+    chips.querySelector('[data-option-id="serviceTier"] [aria-haspopup="menu"]')
+  ).not.toBeNull()
+})
+
+it('gives every other option a row under the list', () => {
+  const thinking: SessionOptionDescriptor = {
+    ...base,
+    id: 'thinking',
+    label: 'Thinking',
+    kind: { type: 'boolean', currentValue: true }
+  }
+  const { chips, rows, onSet } = renderParts([effort(['low', 'high']), thinking])
+  expect(chips.childElementCount).toBe(0)
+  expect(rows.textContent).toBe('Thinking')
+  fireEvent.click(screen.getByRole('switch'))
+  expect(onSet).toHaveBeenLastCalledWith(thinking, false)
+})
+
+it("shows Default for a launch draft's sentinel stop and no level for an unreported live one", () => {
+  const unset = (choices: string[]): SessionOptionDescriptor => {
     const descriptor = effort(choices)
     return descriptor.kind.type === 'select'
       ? {
@@ -111,37 +139,9 @@ it("selects Default on a launch draft's sentinel stop and leaves unreported live
         }
       : descriptor
   }
-
-  render(
-    <NativeChatSessionOptionRows
-      options={[levels(['__text_action_default__', 'low', 'high'])]}
-      shownReason={null}
-      pendingIds={new Set()}
-      divided={false}
-      layout="inline"
-      onSet={() => {}}
-      onAction={() => {}}
-    />
-  )
-  expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual([
-    'true',
-    'false',
-    'false'
-  ])
+  renderParts([unset(['__text_action_default__', 'low', 'high'])])
+  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('__text_action_default__')
   cleanup()
-
-  render(
-    <NativeChatSessionOptionRows
-      options={[levels(['default', 'low', 'high'])]}
-      shownReason={null}
-      pendingIds={new Set()}
-      divided={false}
-      layout="inline"
-      onSet={() => {}}
-      onAction={() => {}}
-    />
-  )
-  expect(
-    screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')
-  ).toBe(true)
+  renderParts([unset(['default', 'low', 'high'])])
+  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('Not set')
 })
