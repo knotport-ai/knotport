@@ -182,10 +182,7 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
           data-item-activity-card=""
           data-item-activity-tone={tone}
           className={cn(
-            'rounded-xl border-0 px-3 py-2.5 outline-none transition-colors',
-            tone === 'owner-action'
-              ? 'focus-visible:ring-2 focus-visible:ring-ring/50'
-              : 'focus:ring-2 focus:ring-ring/50',
+            'rounded-xl border-0 px-3 py-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
             CARD_TONE_CLASSES[tone],
             className
           )}

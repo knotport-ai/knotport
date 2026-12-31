@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
@@ -331,6 +332,40 @@ it('a replaced ask with answers held on it still reads replaced, and leads to th
   fireEvent.click(replacedLabel()[0]!)
   expect(document.activeElement?.getAttribute('data-bot-item-comment-id')).toBe('q2')
 })
+
+it.each(['mouse', 'keyboard'] as const)(
+  'moves focus to an answered question opened or jumped to by %s, and Tab goes on from it',
+  async (by) => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    const user = userEvent.setup()
+    const press = async (control: HTMLElement): Promise<void> => {
+      if (by === 'mouse') {
+        await user.click(control)
+        return
+      }
+      await user.tab()
+      expect(document.activeElement).toBe(control)
+      await user.keyboard('{Enter}')
+    }
+    render(
+      <Activity item={asking(null)} events={[askOf('q1', ['Build B?'], 1), reply('r1', 'q1', 2)]} />
+    )
+    const card = document.querySelector<HTMLElement>('[data-bot-item-comment-id="q1"]')!
+    // Reached by a click or a jump, never a Tab stop of its own.
+    expect(card.tabIndex).toBe(-1)
+
+    await press(screen.getByRole('button', { name: /^Answered/ }))
+    expect(screen.queryByRole('button', { name: /^Answered/ })).toBeNull()
+    expect(document.activeElement).toBe(card)
+
+    await press(screen.getByRole('button', { name: /^Replying to: / }))
+    expect(scrolled.mock.contexts).toEqual([card])
+    expect(document.activeElement).toBe(card)
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Replying to: / }))
+    scrolled.mockRestore()
+  }
+)
 
 it('a replaced ask leads nowhere once no ask waits, even with a Needs you move in the Activity', () => {
   const old = askOf('q1', ['Which region?', 'Keep the old index?'], 1)
