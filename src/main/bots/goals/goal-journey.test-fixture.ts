@@ -48,6 +48,7 @@ vi.mock('../../persistence/loading-store/user-data-path', async (original) => ({
 }))
 
 const MINUTE = 60_000
+const WAIT_LIMIT_MS = 10_000
 const METHODS = [
   ...BOT_GOAL_METHODS,
   ...BOT_LOOK_AROUND_METHODS,
@@ -145,8 +146,43 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
       await new Promise((resolve) => setImmediate(resolve))
     }
   }
-  /** The scheduler's minute, and everything it began. */
-  const minute = async (): Promise<void> => {
+  /** Waits for what goes on by itself, as long as it takes: bots' files are read from disk, which no
+   *  number of turns is sure to cover. Past the limit the test's own assertion says what is missing. */
+  const waitUntil = async (so: () => boolean): Promise<void> => {
+    const from = performance.now()
+    while (!so() && performance.now() - from < WAIT_LIMIT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, 1))
+    }
+  }
+  /** Fails a step that waits for what the test does only after it, rather than wait with it. */
+  const inTime = async (step: Promise<void>): Promise<void> => {
+    let over = false
+    const ends = (): void => void (over = true)
+    step.then(ends, ends)
+    await waitUntil(() => over)
+    if (!over) {
+      throw new Error('The step still waits for something')
+    }
+    await step
+  }
+  const minutes = new Set<Promise<void>>()
+  const running = (): boolean =>
+    bots.some(({ id }) => {
+      const { runs, goalRuns } = lookAround.get(id)
+      return [...runs, ...(goalRuns?.runs ?? [])].some(({ endedAt }) => endedAt === undefined)
+    })
+  /** Waits for every minute and run begun here to end. A test that held one up lets it go first, and
+   *  waits for this however it ends: they use the stores it closes, and a run keeps a timer. Fails
+   *  when one is still going past the limit. */
+  const quiet = async (): Promise<void> => {
+    const over = (): boolean => minutes.size === 0 && !running()
+    await waitUntil(over)
+    if (!over()) {
+      throw new Error('A minute or run begun here is still going')
+    }
+    await settle()
+  }
+  const wholeMinute = async (): Promise<void> => {
     await engine.tick()
     await working.finished()
     await settle()
@@ -155,6 +191,15 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
       seenNeedsYou = world.needsYou()
       await world.phone()
     }
+  }
+  /** The scheduler's minute, and everything it began. */
+  const minute = (): Promise<void> => {
+    const run = wholeMinute()
+    minutes.add(run)
+    // Also when it fails before the test comes to wait for it.
+    const ends = (): void => void minutes.delete(run)
+    run.then(ends, ends)
+    return run
   }
 
   const botId = bots[0]!.id
@@ -171,6 +216,9 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     notices,
     call,
     settle,
+    waitUntil,
+    inTime,
+    quiet,
     minute,
     botId,
     runs: (): JourneyRun[] =>
@@ -182,9 +230,9 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
       journeyEdges.reply = reply as (run: unknown) => unknown
     },
     /** Moves the clock and runs the minute there. */
-    at: async (time: number): Promise<void> => {
+    at: (time: number): Promise<void> => {
       vi.setSystemTime(time)
-      await minute()
+      return minute()
     },
     /** Every fifth minute from now to `time`, as the scheduler would. */
     until: async (time: number, every = 5): Promise<void> => {

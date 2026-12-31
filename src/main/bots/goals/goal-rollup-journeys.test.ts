@@ -1,7 +1,7 @@
 // Proposals from several bots on their way to one owner: one briefing in the Superagent's chat, each
 // answer carried out by the bot that proposed it, and every bot back in its own chat when there is no
 // Superagent to brief from.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_CHIEF_OF_STAFF_CONFIG } from '../../../shared/bots/chief-of-staff-policy'
 import type { GoalUrgency } from '../../../shared/bots/bot-goals'
 import { on, openJourney, type Journey } from './goal-journey.test-fixture'
@@ -234,36 +234,31 @@ describe('a longer briefing', () => {
 
   it('never waits at its time: a run still going is not waited for', async () => {
     const ids = five()
-    let finish = (_reply: string): void => {}
-    journey.answerWith(
-      () =>
-        new Promise<string>((resolve) => {
-          finish = resolve
-        })
-    )
-    const minute = async (time: number) => {
-      vi.setSystemTime(time)
-      void journey.engine.tick()
-      await journey.settle()
-      await journey.settle()
+    const answer = Promise.withResolvers<string>()
+    journey.answerWith(() => answer.promise)
+    try {
+      await journey.inTime(journey.at(on(1, 7, 58)))
+      await journey.waitUntil(() => journey.runs().length > 0)
+      expect(journey.runs()).toMatchObject([{ title: 'Briefing' }])
+      expect(briefings()).toEqual([])
+      await journey.inTime(journey.at(on(1, 8)))
+      expect(briefings()).toHaveLength(1)
+      // Its first of each bot in turn, as without any run.
+      expect(briefings()[0]!.rows.map(({ id }) => id)).toEqual([
+        ids.guide,
+        ids.guide2,
+        ids.typo,
+        ids.query,
+        ids.cache
+      ])
+      answer.resolve('{"rank":["R3"],"merge":[],"filter":[]}')
+      await journey.quiet()
+      await journey.at(on(1, 8, 1))
+      expect(briefings()).toHaveLength(1)
+    } finally {
+      answer.resolve('NO_REPLY')
+      await journey.quiet()
     }
-    await minute(on(1, 7, 58))
-    expect(journey.runs()).toMatchObject([{ title: 'Briefing' }])
-    expect(briefings()).toEqual([])
-    await minute(on(1, 8))
-    expect(briefings()).toHaveLength(1)
-    // Its first of each bot in turn, as without any run.
-    expect(briefings()[0]!.rows.map(({ id }) => id)).toEqual([
-      ids.guide,
-      ids.guide2,
-      ids.typo,
-      ids.query,
-      ids.cache
-    ])
-    finish('{"rank":["R3"],"merge":[],"filter":[]}')
-    await journey.settle()
-    await minute(on(1, 8, 1))
-    expect(briefings()).toHaveLength(1)
   })
 
   it('goes out at once on a computer that slept through its time, with no run then', async () => {
@@ -278,20 +273,20 @@ describe('a longer briefing', () => {
     five()
     const docs = journey.goals.goals('docs')[0]!
     foundIn(journey.goals, docs, { key: 'docs:late', summary: 'Something new' }, Date.now())
-    let finish = (_reply: string): void => {}
-    journey.answerWith(
-      () =>
-        new Promise<string>((resolve) => {
-          finish = resolve
-        })
-    )
-    vi.setSystemTime(on(1, 8))
-    void journey.engine.tick()
-    await journey.settle()
-    expect(journey.engine.triage.isRunning('docs')).toBe(true)
-    expect(briefings()).toHaveLength(1)
-    finish('NO_REPLY')
-    await journey.settle()
+    const answer = Promise.withResolvers<string>()
+    journey.answerWith(() => answer.promise)
+    try {
+      // The bot's own work, and so this minute, ends only with its run.
+      const minute = journey.at(on(1, 8))
+      await journey.waitUntil(() => journey.runs().length > 0 && briefings().length > 0)
+      expect(journey.engine.triage.isRunning('docs')).toBe(true)
+      expect(briefings()).toHaveLength(1)
+      answer.resolve('NO_REPLY')
+      await minute
+    } finally {
+      answer.resolve('NO_REPLY')
+      await journey.quiet()
+    }
   })
 
   it('needs no run for three or fewer', async () => {
