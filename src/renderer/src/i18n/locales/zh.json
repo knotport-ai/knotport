@@ -21034,6 +21034,10 @@
         "interrupt": "中断并发送",
         "interruptHint": "停止智能体当前这一轮，并立即发送这条消息",
         "sendHint": "立即发送此消息",
+        "stillQueued": "聊天已发生变化，你的消息仍在排队",
+        "sendWhenReady": "就绪后发送",
+        "sendWhenReadyHint": "智能体能接收时立即发送",
+        "sendingWhenReady": "尚未发送，智能体能接收时会立即发送",
         "delete": "删除",
         "moveChanged": "队列在此移动前发生了变化。请重新拖动该消息",
         "reorderHint": "拖动可重新排序，或使用上、下方向键",
@@ -24841,6 +24845,20 @@
       "itemSafari": "修复 Safari 登录问题",
       "cta": "创建 bot"
     }
+  },
+  "queuedMessageWait": {
+    "agent": "这条消息是发给另一个智能体的",
+    "command": "请等待正在运行的命令完成",
+    "editing": "请先编辑完排队的消息",
+    "idleOnly": "智能体完成后才能发送命令",
+    "options": "当前这一轮使用不同的设置",
+    "permission": "当前这一轮使用不同的权限模式",
+    "prompt": "请先回复待处理的请求",
+    "starting": "智能体尚未就绪",
+    "stopping": "请等待智能体停止",
+    "switching": "请等待智能体切换完成",
+    "turn": "当前这一轮无法接收这条消息",
+    "unknown": "智能体暂时无法接收这条消息"
   },
   "quickOpen": {
     "moreMatchesAvailable": "可能还有更多匹配项，请优化搜索条件以缩小结果范围",

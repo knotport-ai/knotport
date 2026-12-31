@@ -1,3 +1,5 @@
+import type { AgentSessionQueuedMessageWaitReason } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import { structuredAgentSessionCommandRunning } from '../operations/structured-agent-session-command-turn'
 import { botTurnCommand } from '../../../../shared/bots/bot-turn-intent'
 import type { StructuredAgentSessionProviderChild } from '../host/structured-agent-session-host-types'
 import type { StructuredAgentSessionAdapter } from '../providers/structured-agent-session-adapter'
@@ -12,51 +14,87 @@ import {
   queuedPermissionCeiling
 } from '../options/structured-agent-session-queued-permission'
 
+export type StructuredQueueSteeringInput = {
+  record: AgentSessionRecord | null
+  work: Pick<StructuredAgentSessionObservedWork, 'activeTurnId' | 'activeTurn'> | null
+  child: StructuredAgentSessionProviderChild | null | undefined
+  stopping: boolean
+  adapter: StructuredAgentSessionAdapter
+}
+
 export function canSteerStructuredQueuedMessage(
-  input: {
-    record: AgentSessionRecord | null
-    work: Pick<StructuredAgentSessionObservedWork, 'activeTurnId' | 'activeTurn'> | null
-    child: StructuredAgentSessionProviderChild | null | undefined
-    stopping: boolean
-    adapter: StructuredAgentSessionAdapter
-  },
+  input: StructuredQueueSteeringInput,
   card: QueuedMessageRow
 ): boolean {
-  const running =
-    input.record &&
-    (input.adapter.runningPermissionMode?.(input.record.sessionId) ?? input.child?.permissionMode)
-  if (
-    (card.botIdleOnly || card.ownerBotId || card.steerIntoTurnItemId) &&
-    (!card.ownerBotId ||
+  return structuredQueuedMessageSteerBlock(input, card) === null
+}
+
+/** What already holds every message of the chat, whether or not its agent is running yet. */
+export function structuredQueueKnownHold({
+  record,
+  work,
+  child,
+  stopping
+}: Omit<StructuredQueueSteeringInput, 'adapter'>): 'switching' | 'stopping' | 'command' | null {
+  if (record?.pendingProviderSwitch) {
+    return 'switching'
+  }
+  if (child?.close || stopping) {
+    return 'stopping'
+  }
+  return work && structuredAgentSessionCommandRunning(work) ? 'command' : null
+}
+
+/** What keeps the live child from taking this card in now; null when it can. */
+export function structuredQueuedMessageSteerBlock(
+  input: StructuredQueueSteeringInput,
+  card: QueuedMessageRow
+): AgentSessionQueuedMessageWaitReason | null {
+  const { record, work, child, adapter } = input
+  // First, so an agent that has yet to start is never what a held message seems to wait for.
+  const hold = structuredQueueKnownHold(input)
+  if (hold) {
+    return hold
+  }
+  if (!record || !work || !child) {
+    return 'starting'
+  }
+  const running = adapter.runningPermissionMode?.(record.sessionId) ?? child.permissionMode
+  if (card.botIdleOnly || card.ownerBotId || card.steerIntoTurnItemId) {
+    if (
+      !card.ownerBotId ||
       !card.steerIntoTurnItemId ||
       card.deliveryMode !== 'steer' ||
       botTurnCommand(card.body) ||
       card.targetSelection ||
-      !input.record ||
-      input.work?.activeTurn()?.item.itemId !== card.steerIntoTurnItemId ||
-      input.adapter.steeringMode?.(input.record.sessionId) !== 'inject' ||
-      (input.record.permissionMode && input.record.permissionMode !== running))
-  ) {
-    return false
+      work.activeTurn()?.item.itemId !== card.steerIntoTurnItemId ||
+      adapter.steeringMode?.(record.sessionId) !== 'inject'
+    ) {
+      return 'turn'
+    }
+    if (record.permissionMode && record.permissionMode !== running) {
+      return 'permission'
+    }
   }
-  const effectiveOptions = queuedCardTurnOptions(card, undefined, input.record ?? undefined)
   const limit = queuedPermissionCeiling(
     card.body.queuedPermissionCeiling,
     card.targetSelection?.permissionMode
   )
   if (
     limit &&
-    input.record &&
-    (!running || permissionWithinQueuedCeiling(input.record.provider, running, limit) !== running)
+    (!running || permissionWithinQueuedCeiling(record.provider, running, limit) !== running)
   ) {
-    return false
+    return 'permission'
   }
-  return Boolean(
-    input.record &&
-    !input.record.pendingProviderSwitch &&
-    input.work &&
-    input.child &&
-    structuredAgentSessionChildAcceptsInput({ ...input, current: true }) &&
-    !codexTurnOptionsDiffer(input.record, effectiveOptions, input.child, input.adapter)
+  if (!structuredAgentSessionChildAcceptsInput({ ...input, current: true })) {
+    return 'starting'
+  }
+  return codexTurnOptionsDiffer(
+    record,
+    queuedCardTurnOptions(card, undefined, record),
+    child,
+    adapter
   )
+    ? 'options'
+    : null
 }

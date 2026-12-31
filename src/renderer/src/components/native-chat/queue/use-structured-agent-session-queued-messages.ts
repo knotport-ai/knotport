@@ -17,6 +17,7 @@ import {
   headSteerableQueuedMessageCard,
   projectQueuedMessageCards
 } from '../../../../../shared/agent-session/view/structured-agent-session-queued-cards'
+import { queuedMessageSendAvailability } from '../../../../../shared/agent-session/view/queued-message-send-availability'
 import { useStructuredAgentSessionWaitingAgentMail } from './use-structured-agent-session-waiting-agent-mail'
 import {
   pendingQueueSendsOnTheirWay,
@@ -129,6 +130,7 @@ export function useStructuredAgentSessionQueuedMessages(args: StructuredQueueArg
   const steer = useCallback(
     async (messageId: string): Promise<void> => {
       const isCurrent = capturePresentation()
+      const pressed = heldRef.current.find((card) => card.messageId === messageId)
       const result = await run([messageId], 'send', () =>
         mutate<AgentSessionSendResult>(
           'agentSession.queuedMessageSend',
@@ -139,10 +141,15 @@ export function useStructuredAgentSessionQueuedMessages(args: StructuredQueueArg
       // A queued receipt acknowledges the click, not delivery into the active turn.
       if (isCurrent() && result && 'queued' in result && result.queued.state === 'waiting') {
         toast.info(
-          translate(
-            'components.native-chat.queuedMessages.stillQueued',
-            'The chat changed. Your message is still queued.'
-          ),
+          pressed && queuedMessageSendAvailability(pressed) === 'when-ready'
+            ? translate(
+                'components.native-chat.queuedMessages.sendingWhenReady',
+                'Not sent yet. It sends as soon as the agent can take it.'
+              )
+            : translate(
+                'components.native-chat.queuedMessages.stillQueued',
+                'The chat changed. Your message is still queued.'
+              ),
           { position: 'top-center', id: `queued-steer-${messageId}` }
         )
       }

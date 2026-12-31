@@ -1,3 +1,4 @@
+import { queuedMessageSendAvailability } from '../../../../../../src/shared/agent-session/view/queued-message-send-availability'
 import { stripSentImagePromptMarkers } from '../../../../../../src/shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import type { AgentSessionFailureFact } from '../../../../../../src/shared/agent-session/failures/agent-session-failure'
 import { mobileAgentSessionWriteNoticeText } from '../../agent-session/agent-session-write-notice-copy'
@@ -46,7 +47,7 @@ function queuedMessageCardCaption(
       if (card.pausedReason !== QUEUED_MESSAGE_PAUSED_SEND_FAILED) {
         return 'Paused'
       }
-      return card.waitsForAgent
+      return queuedMessageSendAvailability(card) === 'blocked'
         ? "Couldn't send — tap Send to retry once the agent finishes"
         : "Couldn't send — tap Send to retry"
     // The phone draws no card for a send still on its way.

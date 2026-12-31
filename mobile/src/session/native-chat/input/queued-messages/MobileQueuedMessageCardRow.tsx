@@ -10,7 +10,7 @@ import {
   Send,
   SquareTerminal
 } from 'lucide-react-native'
-import { queuedMessageCardSendNowAction } from '../../../../../../src/shared/agent-session/view/queued-message-send-now-action'
+import { mobileQueuedMessageSendControl } from './mobile-queued-message-send-control'
 import { resolveBotItemOwnerName } from '../../../../../../src/shared/bots/bot-item-owner'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import type { MobileQueuedMessageCard } from './mobile-structured-queued-message-cards'
@@ -112,14 +112,8 @@ function QueuedMessageCardContents({
   const t = useMobileTranslation()
   const returned = card.state === 'returned'
   const typist = usePhoneOtherPersonTypist(card.typist)
-  // A card that needs attention offers its retry unless sending now would cancel the running turn.
   const busy = busyControl !== undefined
-  const sendNow = queuedMessageCardSendNowAction(
-    card,
-    agentWorking && (steerInterrupts || !card.needsAttention),
-    steerInterrupts
-  )
-  const interrupts = sendNow === 'interrupt'
+  const send = mobileQueuedMessageSendControl(card, { agentWorking, steerInterrupts, steerHeld }, t)
   const count = card.images?.length ?? 0
   const lit = useSyncExternalStore(
     headLight?.subscribe ?? subscribeNever,
@@ -189,54 +183,44 @@ function QueuedMessageCardContents({
           ) : null}
         </View>
         <View style={styles.iconColumns}>
-          {card.waitsForAgent ? null : (
-            <MobilePendingButton
-              label={
-                interrupts
-                  ? t('session.queuedMessageCardRow.interrupt', 'Interrupt & send')
-                  : t('session.queuedMessageCardRow.sendNow', 'Send now')
-              }
-              iconOnly
-              accessibilityHint={
-                interrupts
+          <MobilePendingButton
+            label={send.label}
+            iconOnly
+            accessibilityHint={
+              send.notice ??
+              (returned
+                ? t('session.queuedMessageCardRow.sendAgainHint', 'Send this message again')
+                : send.action === 'steer'
                   ? t(
-                      'session.queuedMessageCardRow.interruptHint',
-                      "Stop the agent's current turn and send this message now"
+                      'session.queuedMessageCardRow.steerHint',
+                      'Submit without interrupting the model'
                     )
-                  : returned
-                    ? t('session.queuedMessageCardRow.sendAgainHint', 'Send this message again')
-                    : sendNow === 'steer'
-                      ? t(
-                          'session.queuedMessageCardRow.steerHint',
-                          'Submit without interrupting the model'
-                        )
-                      : undefined
-              }
-              // A 32pt circle in its 44pt column; the slop stays inside the row, where Android takes it.
-              hitSlop={QUEUE_SEND_HIT_SLOP}
-              // Filled like the composer's primary while Steer queued would press it.
-              style={[styles.sendButton, lit && styles.litAction]}
-              icon={
-                interrupts ? (
-                  <CircleStop
-                    size={QUEUE_ICON_SIZE}
-                    color={lit ? colors.bgBase : colors.textPrimary}
-                    strokeWidth={2}
-                  />
-                ) : (
-                  <Send
-                    size={QUEUE_ICON_SIZE}
-                    color={lit ? colors.bgBase : colors.textPrimary}
-                    strokeWidth={2}
-                  />
-                )
-              }
-              spinnerColor={lit ? colors.bgBase : colors.textPrimary}
-              pending={busyControl === 'send'}
-              disabled={busy || steerHeld}
-              onPress={onSend}
-            />
-          )}
+                  : undefined)
+            }
+            // A 32pt circle in its 44pt column; the slop stays inside the row, where Android takes it.
+            hitSlop={QUEUE_SEND_HIT_SLOP}
+            // Filled like the composer's primary while Steer queued would press it.
+            style={[styles.sendButton, lit && styles.litAction]}
+            icon={
+              send.action === 'interrupt' ? (
+                <CircleStop
+                  size={QUEUE_ICON_SIZE}
+                  color={lit ? colors.bgBase : colors.textPrimary}
+                  strokeWidth={2}
+                />
+              ) : (
+                <Send
+                  size={QUEUE_ICON_SIZE}
+                  color={lit ? colors.bgBase : colors.textPrimary}
+                  strokeWidth={2}
+                />
+              )
+            }
+            spinnerColor={lit ? colors.bgBase : colors.textPrimary}
+            pending={busyControl === 'send'}
+            disabled={busy || send.off}
+            onPress={onSend}
+          />
           <MobilePendingButton
             label={t('session.queuedMessageCardRow.moreActions', 'More actions')}
             iconOnly

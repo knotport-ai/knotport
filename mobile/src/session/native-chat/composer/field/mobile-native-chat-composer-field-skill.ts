@@ -9,6 +9,8 @@ export type MobileNativeChatComposerFieldProps = Omit<
   value: string
   skillToken: string | null
   onKeyboardSubmit?: () => void
+  /** Cmd/Ctrl+Shift+Enter: sends the queue's first message, never the draft. */
+  onKeyboardSteerHead?: () => void
   /** The page's DOM paste event; native fields have none. */
   onWebPaste?: (event: ClipboardEvent) => void
   // Dictation heard so far, shown between the draft's halves without becoming part of its value.

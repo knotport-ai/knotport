@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { StyleSheet, Text, TextInput, View, type KeyDownEvent, type KeyUpEvent } from 'react-native'
+import { mobileNativeChatComposerChord } from './mobile-native-chat-composer-chord'
 import {
   mobileNativeChatComposerSkillStylesSheet,
   type MobileNativeChatComposerFieldProps
@@ -17,9 +18,12 @@ export function MobileNativeChatComposerField({
   dictationPreview,
   placeholder,
   ref,
-  onKeyboardSubmit: _onKeyboardSubmit,
+  onKeyboardSubmit,
+  onKeyboardSteerHead,
   onWebPaste: _onWebPaste,
   maxHeight,
+  onKeyDown,
+  onKeyUp,
   ...props
 }: MobileNativeChatComposerFieldProps) {
   const styles = useThemedStyles(mobileNativeChatComposerSkillStylesSheet)
@@ -28,6 +32,33 @@ export function MobileNativeChatComposerField({
   const cap =
     maxHeight === undefined ? null : { maxHeight: Math.min(maxHeight, MESSAGE_MAX_HEIGHT) }
   const [fieldHeight, setFieldHeight] = useState(0)
+  // Heard only where the platform reports hardware keys. It never marks a repeat, so a held chord
+  // counts once until its Enter comes up.
+  const chordHeld = useRef(false)
+  const hardwareKeys = {
+    onKeyDown: (event: KeyDownEvent) => {
+      onKeyDown?.(event)
+      if (event.nativeEvent.key !== 'Enter') {
+        chordHeld.current = false
+      }
+      const chord = mobileNativeChatComposerChord(event.nativeEvent)
+      const run = chord === 'steer-head' ? onKeyboardSteerHead : chord && onKeyboardSubmit
+      if (!run) {
+        return
+      }
+      event.preventDefault()
+      if (!chordHeld.current) {
+        chordHeld.current = true
+        run()
+      }
+    },
+    onKeyUp: (event: KeyUpEvent) => {
+      onKeyUp?.(event)
+      if (event.nativeEvent.key === 'Enter') {
+        chordHeld.current = false
+      }
+    }
+  }
   // Keep one tree so a skill or dictation coming and going cannot remount the field and drop focus.
   return (
     <View
@@ -40,6 +71,7 @@ export function MobileNativeChatComposerField({
           style={[composerInputStyles.messageText, cap]}
           placeholder={placeholder}
           {...props}
+          {...hardwareKeys}
         >
           <Text style={styles.token}>{skillToken}</Text>
           {value.slice(skillToken.length)}
@@ -52,6 +84,7 @@ export function MobileNativeChatComposerField({
           style={[composerInputStyles.messageText, cap, dictationPreview && frameStyles.hiddenText]}
           placeholder={dictationPreview ? undefined : placeholder}
           {...props}
+          {...hardwareKeys}
         />
       )}
       {dictationPreview ? (

@@ -10,6 +10,7 @@ import type {
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { claimAgentSessionAttachmentsInTransaction } from '../agent-session-attachments/agent-session-attachment-claims'
 import {
+  journalDomainHeldMessageIds,
   journalDomainEditLeaseDeadline,
   retireJournalDomainEditHolds
 } from './journal-domain-edit-leases'
@@ -210,6 +211,10 @@ export function applyJournalDomainQueueCommand(
     }
     case 'queue-steer': {
       const prior = current(operation.messageId)
+      if (journalDomainHeldMessageIds(db, target, savedAt).length > 0) {
+        result = { kind: 'queue-steer', card: null }
+        break
+      }
       const deliveryMode =
         operation.keepQueued || prior?.card.ownerBotId || prior?.card.botIdleOnly
           ? prior?.card.deliveryMode

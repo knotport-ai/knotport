@@ -164,8 +164,9 @@ export function NativeChatQueuedMessageList({
     const list = listRef.current
     const row = list?.querySelector('li')
     const firstRow =
-      row?.querySelector<HTMLElement>('[data-queued-message-send]:not(:disabled)') ??
-      row?.querySelector<HTMLElement>('button:not(:disabled)')
+      row?.querySelector<HTMLElement>(
+        '[data-queued-message-send]:not(:disabled,[aria-disabled=true])'
+      ) ?? row?.querySelector<HTMLElement>('button:not(:disabled)')
     // The first row if the list is showing, else the toggle that opens it.
     ;(listShown && firstRow ? firstRow : foldRef.current)?.focus()
   })

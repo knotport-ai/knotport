@@ -22,7 +22,7 @@ const NO_PREVIEW: { preview: NativeChatSteerChordPreview | null; runPreview: () 
   runPreview: () => undefined
 }
 
-// Only the web field submits on Cmd/Ctrl+Enter, so a native build has no chord to preview.
+// Native fields report hardware keys on few devices, and never a modifier alone, so nothing previews.
 export function useMobileNativeChatSteerChordPreview(
   _input: MobileNativeChatSteerChordPreviewInput
 ) {

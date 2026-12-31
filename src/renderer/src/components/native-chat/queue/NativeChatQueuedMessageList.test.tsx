@@ -238,15 +238,67 @@ function hiddenAtRest(element: HTMLElement): boolean {
   return false
 }
 
-it('omits Steer on a blocked draft without removing edit, delete or a live neighbor’s action', () => {
-  const queue = controller([card(1, { waitsForAgent: true }), card(2)], { isWorking: true })
+it('keeps Send in place on a blocked draft, off with its reason, beside a live neighbor', async () => {
+  const queue = controller(
+    [card(1, { waitsForAgent: true, waitReason: 'permission' }), card(2), card(3)],
+    { isWorking: true }
+  )
   renderQueue(queue)
   const [blocked, ready] = screen.getAllByRole('listitem')
-  expect(within(blocked).queryByRole('button', { name: /^(Steer|Interrupt|Send)$/ })).toBeNull()
+  const send = within(blocked).getByRole('button', { name: 'Send' })
+  expect(send.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(send)
+  expect(queue.steer).not.toHaveBeenCalled()
+  fireEvent.pointerMove(send, { pointerType: 'mouse' })
+  expect((await screen.findByRole('tooltip')).textContent).toBe(
+    'The current turn uses a different permission mode'
+  )
   expect(within(blocked).getByRole('button', { name: 'Edit message' })).toBeTruthy()
   expect(within(blocked).getByRole('button', { name: 'Delete' })).toBeTruthy()
   fireEvent.click(within(ready).getByRole('button', { name: 'Steer' }))
   expect(queue.steer).toHaveBeenCalledExactlyOnceWith('m2')
+})
+
+it.each([
+  ['an older host names no reason', {}, "The agent can't take this message yet"],
+  ['a request is open', { waitReason: 'prompt' }, 'Answer the pending request first'],
+  ['it is a command', { command: true }, 'A command can only be sent once the agent is done']
+] as const)('says why Send is off when %s', async (_case, extra, reason) => {
+  renderQueue(controller([card(1, { waitsForAgent: true, ...extra })], { isWorking: true }))
+  const send = screen.getByRole('button', { name: 'Send' })
+  expect(send.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.pointerMove(send, { pointerType: 'mouse' })
+  expect((await screen.findByRole('tooltip')).textContent).toBe(reason)
+})
+
+it('offers Send when ready while the agent cannot take the draft yet, without the shortcut', async () => {
+  const queue = controller(
+    [card(1, { waitsForAgent: true, waitReason: 'starting', sendWhenReady: true })],
+    { isWorking: true }
+  )
+  renderQueue(queue)
+  const send = screen.getByRole('button', { name: 'Send when ready' })
+  expect(send.getAttribute('aria-disabled')).toBeNull()
+  fireEvent.pointerMove(send, { pointerType: 'mouse' })
+  expect((await screen.findByRole('tooltip')).textContent).toBe(
+    'Sends as soon as the agent can take it'
+  )
+  fireEvent.click(send)
+  expect(queue.steer).toHaveBeenCalledExactlyOnceWith('m1')
+})
+
+it('turns every Send off with its reason while the turn is stopping', async () => {
+  const queue = controller([card(1)], { isWorking: true })
+  render(
+    <TooltipProvider>
+      <NativeChatQueuedMessageList controller={queue} chatWorktreeId={null} steerHeld />
+    </TooltipProvider>
+  )
+  const send = screen.getByRole('button', { name: 'Steer' })
+  fireEvent.click(send)
+  expect(queue.steer).not.toHaveBeenCalled()
+  fireEvent.pointerMove(send, { pointerType: 'mouse' })
+  expect((await screen.findByRole('tooltip')).textContent).toContain('Wait for the agent to stop')
 })
 
 it('gives every queued row its own Steer at rest, with Edit and Delete hidden until hover or focus', () => {

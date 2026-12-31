@@ -11,6 +11,7 @@ import {
   requireStructuredCleanupHost,
   structuredCallerFor as callerFor
 } from '../creation/structured-agent-session-gate'
+import { botChatOwner } from './structured-agent-session-bot-chat-owner'
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
 import {
   QueuedMessageActionParams,
@@ -71,10 +72,16 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     handler: async (params, ctx) => {
       const sessionId = params.envelope.sessionId
       const host = requireSessionHost(ctx, sessionId)
+      const { bot, ownsChat } = botChatOwner(ctx, host, sessionId)
       return host.queuedMessageSend(
         // A card picked for another agent switches the chat to it, so this client must use it too.
         { ...callerFor(ctx), readsAgent: (agent) => clientReadsStructuredSessionAgent(ctx, agent) },
-        params
+        // The owner's own press may put their bot's queued message into the running turn.
+        {
+          envelope: params.envelope,
+          messageId: params.messageId,
+          ...(bot && ownsChat() ? { owner: { botId: bot.id, verify: ownsChat } } : {})
+        }
       )
     }
   }),

@@ -123,7 +123,64 @@ export function bindOpeningBotCards(
   return changes
 }
 
+/** A provider may publish the terminal error before the lifecycle update. Such a turn is dying, so
+ *  nothing more may join it. */
+export function botTurnFailureReported(
+  db: Database.Database,
+  target: { sessionId: string; epoch: string },
+  turnItemId: string
+): boolean {
+  return (
+    db
+      .prepare(`SELECT 1 FROM journal_items turn WHERE turn.session_id=? AND turn.epoch=?
+          AND turn.item_id=? AND turn.lifecycle_state='running' AND EXISTS(
+            SELECT 1 FROM journal_items report WHERE report.session_id=turn.session_id
+            AND report.epoch=turn.epoch AND report.hidden=0 AND report.queue_failure_report_turn_item_id=turn.item_id)`)
+      .get(target.sessionId, target.epoch, turnItemId) !== undefined
+  )
+}
+
+/** Only Codex can change a running turn's options, and the host checks those against its child. */
+export function botTurnOptionsDiffer(
+  card: Pick<QueuedMessageRow, 'options'>,
+  openingOptions: Readonly<Record<string, string>> | undefined
+): boolean {
+  return (
+    openingOptions !== undefined &&
+    Object.entries(card.options ?? {}).some(([key, value]) => openingOptions[key] !== value)
+  )
+}
+
 type Eligibility = ReturnType<typeof journalDomainInputEligibility>
+
+/** The owner's running turn a queued message of theirs may join, with the options it opened with. */
+export type JournalBotTurn = {
+  ownerBotId: string
+  turnItemId: string
+  openingOptions?: Readonly<Record<string, string>>
+}
+
+export function joinableBotTurn(
+  state: Pick<
+    Eligibility,
+    'context' | 'record' | 'activeTurnItemId' | 'ownerBotId' | 'openingOptions'
+  >
+): JournalBotTurn | undefined {
+  const { activeTurnItemId, ownerBotId } = state
+  if (!activeTurnItemId || !ownerBotId) {
+    return
+  }
+  const { scope } = state.context
+  return botTurnFailureReported(scope.db, scope, activeTurnItemId)
+    ? undefined
+    : {
+        ownerBotId,
+        turnItemId: activeTurnItemId,
+        ...(state.record?.provider === 'codex'
+          ? {}
+          : { openingOptions: state.openingOptions ?? {} })
+      }
+}
 
 export function verifiedBotFailover(state: Eligibility, operation: JournalSendAdmission) {
   const move = operation.failover

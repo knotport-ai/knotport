@@ -13,6 +13,20 @@
     "limits": "The queued messages exceed the limits for one message.",
     "incomplete": "The full queue must be loaded to send all messages."
   },
+  "queuedMessageWait": {
+    "agent": "This message is for another agent",
+    "command": "Wait for the running command to finish",
+    "editing": "Finish editing the queued message first",
+    "idleOnly": "A command can only be sent once the agent is done",
+    "options": "The current turn uses different settings",
+    "permission": "The current turn uses a different permission mode",
+    "prompt": "Answer the pending request first",
+    "starting": "The agent isn't ready yet",
+    "stopping": "Wait for the agent to stop",
+    "switching": "Wait for the agent switch to finish",
+    "turn": "The current turn can't take this message",
+    "unknown": "The agent can't take this message yet"
+  },
   "settings": {
     "appearance": {
       "theme": {
@@ -2609,6 +2623,10 @@
       "showMoreHint": "Shows the whole message"
     },
     "queuedMessageCardRow": {
+      "sendWhenReady": "Send when ready",
+      "sendWhenReadyHint": "Sends as soon as the agent can take it",
+      "sendingWhenReady": "Not sent yet. It sends as soon as the agent can take it.",
+      "stillQueued": "The chat changed. Your message is still queued.",
       "images_one": "{{count}} image",
       "images_other": "{{count}} images",
       "sendAgainHint": "Send this message again",
