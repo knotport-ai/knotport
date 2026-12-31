@@ -28768,6 +28768,7 @@
         "autoCloseTakenBack": "· Retiró el permiso para que el bot cierre esto",
         "selfClosingDeclared": "· Declarado de cierre propio: nada que entregar",
         "selfClosingWithdrawn": "· Retiró el cierre propio",
+        "checkedBack": "· Volvió a consultar al bot",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "En respuesta a: {{question}}. Ir a la pregunta",
         "linked": "enlazó {{links}}",

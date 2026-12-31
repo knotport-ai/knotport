@@ -28908,6 +28908,7 @@
         "autoCloseTakenBack": "retirou a permissão para o bot fechar isto",
         "selfClosingDeclared": "declarou isto como autoconclusivo: nada a entregar",
         "selfClosingWithdrawn": "retirou o autoconclusivo",
+        "checkedBack": "voltou a consultar o bot",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Respondendo a: {{question}}. Ir para a pergunta",
         "made": "adicionou este item",

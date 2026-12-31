@@ -28600,6 +28600,7 @@
         "autoCloseTakenBack": "收回了讓機器人自行關閉這個項目的許可",
         "selfClosingDeclared": "將這個項目宣告為可自行關閉：沒有需要交付的內容",
         "selfClosingWithdrawn": "撤回了可自行關閉的宣告",
+        "checkedBack": "已提醒機器人跟進",
         "commentLabel": "{{name}}，{{time}}",
         "replyingTo": "回覆：{{question}}。前往該問題",
         "linked": "連結了 {{links}}",

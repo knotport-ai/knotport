@@ -27948,6 +27948,7 @@
         "autoCloseTakenBack": "がボットによるクローズの許可を取り消しました",
         "selfClosingDeclared": "がこれを自己完結（引き渡すものなし）として宣言しました",
         "selfClosingWithdrawn": "が自己完結の宣言を取り消しました",
+        "checkedBack": "がボットに進み具合を確認しました",
         "commentLabel": "{{name}}、{{time}}",
         "replyingTo": "返信先: {{question}}。質問へ移動",
         "linked": "が {{links}} をリンクしました",

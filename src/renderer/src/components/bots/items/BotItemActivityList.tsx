@@ -14,6 +14,8 @@ import {
   botItemWorkerStopReason,
   type BotItemActivityEntry
 } from '../../../../../shared/bots/bot-item-activity'
+import { isBotItemCheckBack } from '../../../../../shared/bots/bot-item-wake'
+import { BotItemCheckBackRow } from './BotItemCheckBackRow'
 import { BotItemCommentCard } from './BotItemCommentCard'
 import { MirroredTaskCard } from './MirroredTaskCard'
 import type { MirroredQuestion } from './BotItemSharedActivity'
@@ -265,11 +267,12 @@ export function BotItemActivityList({
   const rows = shown.map((entry) => ({
     key: activityKey(entry),
     estimate:
-      entry.kind === 'comment' || entry.kind === 'mirrored'
-        ? COMMENT_HEIGHT
-        : (entry.kind === 'event' && !isBotItemTextEdit(entry.event)) ||
-            (entry.kind === 'worker' && entry.phase === 'started')
-          ? LINE_HEIGHT
+      (entry.kind === 'event' && !isBotItemTextEdit(entry.event)) ||
+      (entry.kind === 'worker' && entry.phase === 'started') ||
+      (entry.kind === 'comment' && isBotItemCheckBack(entry.event))
+        ? LINE_HEIGHT
+        : entry.kind === 'comment' || entry.kind === 'mirrored'
+          ? COMMENT_HEIGHT
           : EVENT_HEIGHT,
     // The ask the item opens on and the one being answered hold what the owner picked.
     keep:
@@ -313,6 +316,9 @@ export function BotItemActivityList({
       return <MirroredTaskCard view={entry.view} reciprocal={entry.reciprocal} />
     }
     if (entry.kind === 'comment') {
+      if (isBotItemCheckBack(entry.event)) {
+        return <BotItemCheckBackRow bot={bot} item={item} event={entry.event} />
+      }
       const sending = pendingRows.get(entry.event.id)
       return (
         <BotItemCommentCard

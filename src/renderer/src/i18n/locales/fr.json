@@ -28515,6 +28515,7 @@
         "autoCloseTakenBack": "· autorisation de fermeture par le bot retirée",
         "selfClosingDeclared": "· déclaré à fermeture autonome : rien à livrer",
         "selfClosingWithdrawn": "· fermeture autonome retirée",
+        "checkedBack": "· relance du bot",
         "commentLabel": "{{name}}, {{time}}",
         "replyingTo": "Réponse à : {{question}}. Aller à la question",
         "linked": "a lié {{links}}",
