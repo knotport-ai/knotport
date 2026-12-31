@@ -5,6 +5,7 @@ import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
 import type { AgentJournalGoalCardItem } from '../../../shared/bots/bot-goal-cards'
 import {
   goalRollupBody,
+  goalRollupMessageId,
   goalRollupRefs,
   type GoalRollupCard
 } from '../../../shared/bots/bot-goal-rollup-cards'
@@ -40,7 +41,7 @@ export class GoalRollupDelivery {
     const taken = await this.deps.note(
       superagent,
       goalRollupBody(rollup.card),
-      `goal-rollup:${rollup.id}`
+      goalRollupMessageId(rollup.id)
     )
     if (!taken) {
       if (this.deps.now() - rollup.createdAt < DELIVERY_LIMIT_MS) {

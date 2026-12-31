@@ -4,6 +4,7 @@ import { openGatewayHeldCommand } from '../../../shared/gateway/gateway-held-sea
 import { GatewayForwardRequestSchema } from '../../../shared/gateway/gateway-cloud-v1'
 import { GATEWAY_SCHEMA_VERSION } from '../../../shared/gateway/gateway-v1'
 import {
+  GATEWAY_GOAL_CARDS_VERSION,
   GATEWAY_LEASE_MS,
   GATEWAY_MAX_HELD_AGE_MS,
   GATEWAY_UNKNOWN_OUTCOME_COPY,
@@ -347,6 +348,7 @@ export class GatewayNetworkHost {
         ownGatewayHost,
         relayAvailable: this.options.relayAvailable?.() ?? false
       },
+      ...(this.options.thread ? { goalCardsVersion: GATEWAY_GOAL_CARDS_VERSION } : {}),
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

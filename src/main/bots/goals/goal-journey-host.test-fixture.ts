@@ -41,7 +41,12 @@ const { edges } = vi.hoisted(() => ({
     limits: new Map<string, unknown>(),
     reply: (_run: unknown): unknown => '',
     /** Cards Knotport wrote in chats, and whether a chat takes one now. */
-    cards: new Array<{ sessionId: string | undefined; body: Record<string, unknown> }>(),
+    cards: new Array<{
+      sessionId: string | undefined
+      body: Record<string, unknown>
+      /** The id one kept once was given. */
+      messageId?: string
+    }>(),
     chatsTake: true,
     /** The Home Chat of a bot that has another than its first, or none. */
     homes: new Map<string, string | null>(),
@@ -266,9 +271,13 @@ vi.mock('../bot-chat-status-line', async (original) => ({
   writeInChat: (sessionId: string | undefined, body: Record<string, unknown>) => {
     edges.cards.push({ sessionId, body })
   },
-  writeOnceInChat: async (sessionId: string | undefined, body: Record<string, unknown>) => {
+  writeOnceInChat: async (
+    sessionId: string | undefined,
+    body: Record<string, unknown>,
+    messageId: string
+  ) => {
     if (edges.chatsTake) {
-      edges.cards.push({ sessionId, body })
+      edges.cards.push({ sessionId, body, messageId })
     }
     return edges.chatsTake
   }

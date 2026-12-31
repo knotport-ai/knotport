@@ -1,0 +1,1540 @@
+{
+  "about": "Made up from start to end. In each journey, `cards` are the goal cards a phone was sent of a Superagent’s chat, and `calls` what it asked its computer about them, with the answers in order.",
+  "planBesideOpenWork": {
+    "cards": [
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000001",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 2 from 2 bots. Fix a typo (Docs) · Look at the lease (Api)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "briefing": "morning",
+          "rows": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Fix a typo"
+            },
+            {
+              "botId": "api",
+              "botName": "Api",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Look at the lease"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      },
+      {
+        "id": "knotport:goal-plan%3Apl_00000000-0000-4000-8000-000000000004",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Look at the lease (Api) · Not now: Fix a typo (Docs)",
+        "goalPlan": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004",
+          "actions": [
+            {
+              "botId": "api",
+              "botName": "Api",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Look at the lease",
+              "action": "accept"
+            },
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Fix a typo",
+              "action": "not_now"
+            }
+          ]
+        }
+      }
+    ],
+    "calls": [
+      {
+        "method": "bots.proposals.plan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000004",
+              "botId": "chief",
+              "standing": "waiting",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "botId": "api",
+                  "action": "accept",
+                  "standing": "waiting",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000003",
+                    "goalId": "g_00000000-0000-4000-8000-000000000005",
+                    "clusterId": null,
+                    "proposalKey": "key-8",
+                    "title": "Look at the lease",
+                    "why": "It waits for someone. https://example.com/lease",
+                    "ask": "Do: Look at the lease",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "local"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 0,
+                    "state": "presented",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800000,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 0,
+                    "resolvedAt": null,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": null,
+                    "links": ["https://example.com/lease"],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                },
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000002",
+                  "botId": "docs",
+                  "action": "not_now",
+                  "standing": "waiting",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000002",
+                    "goalId": "g_00000000-0000-4000-8000-000000000006",
+                    "clusterId": null,
+                    "proposalKey": "key-9",
+                    "title": "Fix a typo",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix a typo",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "presented",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800001,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": null,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": false,
+          "error": {
+            "code": "runtime_error",
+            "message": "“See to the lease” is open on the same thing and may already be this work. To start this one too, answer again.",
+            "data": {
+              "botFailure": {
+                "code": "proposalBeside",
+                "params": {
+                  "title": "See to the lease",
+                  "confirm": "00000000000000000000000000000010"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004",
+          "confirmBeside": ["00000000000000000000000000000010"]
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "outcome": "confirmed",
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000004",
+              "botId": "chief",
+              "standing": "confirmed",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "botId": "api",
+                  "action": "accept",
+                  "standing": "applied",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000003",
+                    "goalId": "g_00000000-0000-4000-8000-000000000005",
+                    "clusterId": null,
+                    "proposalKey": "key-8",
+                    "title": "Look at the lease",
+                    "why": "It waits for someone. https://example.com/lease",
+                    "ask": "Do: Look at the lease",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "local"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 0,
+                    "state": "accepted",
+                    "itemUid": "00000000-0000-4000-8000-000000000007",
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800000,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 0,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": null,
+                    "links": ["https://example.com/lease"],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                },
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000002",
+                  "botId": "docs",
+                  "action": "not_now",
+                  "standing": "applied",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000002",
+                    "goalId": "g_00000000-0000-4000-8000-000000000006",
+                    "clusterId": null,
+                    "proposalKey": "key-9",
+                    "title": "Fix a typo",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix a typo",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "declined",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800001,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "outcome": "already",
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000004",
+              "botId": "chief",
+              "standing": "confirmed",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "botId": "api",
+                  "action": "accept",
+                  "standing": "applied",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000003",
+                    "goalId": "g_00000000-0000-4000-8000-000000000005",
+                    "clusterId": null,
+                    "proposalKey": "key-8",
+                    "title": "Look at the lease",
+                    "why": "It waits for someone. https://example.com/lease",
+                    "ask": "Do: Look at the lease",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "local"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 0,
+                    "state": "accepted",
+                    "itemUid": "00000000-0000-4000-8000-000000000007",
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800000,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 0,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": null,
+                    "links": ["https://example.com/lease"],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                },
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000002",
+                  "botId": "docs",
+                  "action": "not_now",
+                  "standing": "applied",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000002",
+                    "goalId": "g_00000000-0000-4000-8000-000000000006",
+                    "clusterId": null,
+                    "proposalKey": "key-9",
+                    "title": "Fix a typo",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix a typo",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "declined",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800001,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004",
+          "accept": ["p_00000000-0000-4000-8000-000000000002"]
+        },
+        "answer": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "Unrecognized key: \"accept\""
+          }
+        }
+      }
+    ]
+  },
+  "planPartUnstarted": {
+    "cards": [
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000001",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 2 from 2 bots. Fix the slow query (Api) · Fix a typo (Docs)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "briefing": "morning",
+          "rows": [
+            {
+              "botId": "api",
+              "botName": "Api",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Fix the slow query"
+            },
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Fix a typo"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      },
+      {
+        "id": "knotport:goal-plan%3Apl_00000000-0000-4000-8000-000000000004",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Fix the slow query (Api) · Go ahead: Fix a typo (Docs)",
+        "goalPlan": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004",
+          "actions": [
+            {
+              "botId": "api",
+              "botName": "Api",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Fix the slow query",
+              "action": "accept"
+            },
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Fix a typo",
+              "action": "accept"
+            }
+          ]
+        }
+      }
+    ],
+    "calls": [
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": false,
+          "error": {
+            "code": "runtime_error",
+            "message": "Docs is paused, so it can’t start on this. Resume it first.",
+            "data": {
+              "botFailure": {
+                "code": "proposalBotPaused",
+                "params": {
+                  "bot": "Docs"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.plan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000004",
+              "botId": "chief",
+              "standing": "confirmed",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000002",
+                  "botId": "api",
+                  "action": "accept",
+                  "standing": "applied",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000002",
+                    "goalId": "g_00000000-0000-4000-8000-000000000005",
+                    "clusterId": null,
+                    "proposalKey": "key-8",
+                    "title": "Fix the slow query",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix the slow query",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "accepted",
+                    "itemUid": "00000000-0000-4000-8000-000000000006",
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800001,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                },
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "botId": "docs",
+                  "action": "accept",
+                  "standing": "unstarted",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000003",
+                    "goalId": "g_00000000-0000-4000-8000-000000000007",
+                    "clusterId": null,
+                    "proposalKey": "key-9",
+                    "title": "Fix a typo",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix a typo",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "presented",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800002,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": null,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "planOver": {
+    "cards": [
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000001",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 2 from 1 bot. Update the setup guide (Docs) · Fix a typo (Docs)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "briefing": "morning",
+          "rows": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Update the setup guide"
+            },
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Fix a typo"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      },
+      {
+        "id": "knotport:goal-plan%3Apl_00000000-0000-4000-8000-000000000004",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Update the setup guide (Docs)",
+        "goalPlan": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004",
+          "actions": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Update the setup guide",
+              "action": "accept"
+            }
+          ]
+        }
+      },
+      {
+        "id": "knotport:goal-plan%3Apl_00000000-0000-4000-8000-000000000005",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Fix a typo (Docs)",
+        "goalPlan": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000005",
+          "actions": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000003",
+              "title": "Fix a typo",
+              "action": "accept"
+            }
+          ]
+        }
+      }
+    ],
+    "calls": [
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "docs",
+          "proposalId": "p_00000000-0000-4000-8000-000000000002",
+          "response": "not_now"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "handled": false,
+            "proposal": {
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "goalId": "g_00000000-0000-4000-8000-000000000006",
+              "clusterId": null,
+              "proposalKey": "key-7",
+              "title": "Update the setup guide",
+              "why": "CI failed on the release branch.",
+              "ask": "Do: Update the setup guide",
+              "actionKind": "suggest",
+              "blastRadius": {
+                "where": {
+                  "kind": "repo",
+                  "repo": "acme/api"
+                },
+                "reach": "external_on_approval",
+                "onAccept": "bot_works_on_it",
+                "neverAutoMergesOrSends": true
+              },
+              "urgency": "digest",
+              "rank": 1,
+              "state": "declined",
+              "itemUid": null,
+              "dispatchId": null,
+              "digestId": "r_00000000-0000-4000-8000-000000000001",
+              "prepState": null,
+              "prepAttempts": 0,
+              "prepFailure": null,
+              "preparedText": null,
+              "prUrl": null,
+              "expiresAt": null,
+              "createdAt": 1799920800001,
+              "presentedAt": 1800000060000,
+              "evidenceCount": 1,
+              "resolvedAt": 1800000060000,
+              "snoozedUntil": null,
+              "rollupId": "r_00000000-0000-4000-8000-000000000001",
+              "assigneeBotId": null,
+              "workKind": null,
+              "links": [],
+              "mergedInto": null,
+              "handledAlone": false
+            },
+            "goal": {
+              "id": "g_00000000-0000-4000-8000-000000000006",
+              "botId": "docs",
+              "kind": "custom",
+              "title": "docs watches",
+              "intent": "Say when a release is blocked.",
+              "autonomy": "observe",
+              "status": "active",
+              "cadence": {
+                "digest": ["morning", "afternoon"],
+                "quiet": {
+                  "from": "22:00",
+                  "to": "08:00"
+                },
+                "weekdaysOnly": true,
+                "urgentDuringQuiet": false,
+                "digestAlert": true
+              },
+              "scope": {
+                "repos": ["acme/api"],
+                "places": [],
+                "worktree": "isolated"
+              },
+              "allowedActions": [],
+              "groupConversationId": null,
+              "origin": {
+                "path": "chat"
+              },
+              "observeUntil": null,
+              "createdAt": 1799920800001,
+              "updatedAt": 1799920800001,
+              "version": 0,
+              "now": {
+                "effective": "observe",
+                "calibrating": false,
+                "chosenFrom": null
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000004"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "outcome": "changed",
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000004",
+              "botId": "chief",
+              "standing": "changed",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000002",
+                  "botId": "docs",
+                  "action": "accept",
+                  "standing": "settled",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000002",
+                    "goalId": "g_00000000-0000-4000-8000-000000000006",
+                    "clusterId": null,
+                    "proposalKey": "key-7",
+                    "title": "Update the setup guide",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Update the setup guide",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "declined",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800001,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": 1800000060000,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": null,
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.confirmPlan",
+        "params": {
+          "botId": "chief",
+          "planId": "pl_00000000-0000-4000-8000-000000000005"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "outcome": "expired",
+            "plan": {
+              "planId": "pl_00000000-0000-4000-8000-000000000005",
+              "botId": "chief",
+              "standing": "expired",
+              "expiresAt": 1800086460000,
+              "snoozeUntil": null,
+              "lines": [
+                {
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "botId": "docs",
+                  "action": "accept",
+                  "standing": "waiting",
+                  "proposal": {
+                    "id": "p_00000000-0000-4000-8000-000000000003",
+                    "goalId": "g_00000000-0000-4000-8000-000000000006",
+                    "clusterId": null,
+                    "proposalKey": "key-8",
+                    "title": "Fix a typo",
+                    "why": "CI failed on the release branch.",
+                    "ask": "Do: Fix a typo",
+                    "actionKind": "suggest",
+                    "blastRadius": {
+                      "where": {
+                        "kind": "repo",
+                        "repo": "acme/api"
+                      },
+                      "reach": "external_on_approval",
+                      "onAccept": "bot_works_on_it",
+                      "neverAutoMergesOrSends": true
+                    },
+                    "urgency": "digest",
+                    "rank": 1,
+                    "state": "presented",
+                    "itemUid": null,
+                    "dispatchId": null,
+                    "digestId": "r_00000000-0000-4000-8000-000000000001",
+                    "prepState": null,
+                    "prepAttempts": 0,
+                    "prepFailure": null,
+                    "preparedText": null,
+                    "prUrl": null,
+                    "expiresAt": null,
+                    "createdAt": 1799920800002,
+                    "presentedAt": 1800000060000,
+                    "evidenceCount": 1,
+                    "resolvedAt": null,
+                    "snoozedUntil": null,
+                    "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                    "assigneeBotId": null,
+                    "workKind": "change",
+                    "links": [],
+                    "mergedInto": null,
+                    "handledAlone": false
+                  },
+                  "also": []
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "briefingLineByLine": {
+    "cards": [
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000001",
+        "at": 1800000000000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 3 from 3 bots. Update the setup guide (Docs) + Update the Setup Guide (Api) · Look at the lease (Chief, for Docs)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "briefing": "morning",
+          "rows": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Update the setup guide",
+              "also": [
+                {
+                  "botId": "api",
+                  "botName": "Api",
+                  "id": "p_00000000-0000-4000-8000-000000000003",
+                  "title": "Update the Setup Guide"
+                }
+              ]
+            },
+            {
+              "botId": "chief",
+              "botName": "Chief",
+              "id": "p_00000000-0000-4000-8000-000000000004",
+              "title": "Look at the lease",
+              "assignee": {
+                "botId": "docs",
+                "botName": "Docs"
+              }
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      }
+    ],
+    "calls": [
+      {
+        "method": "bots.proposals.list",
+        "params": {
+          "botId": "docs",
+          "ids": ["p_00000000-0000-4000-8000-000000000002"]
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "proposals": [
+              {
+                "id": "p_00000000-0000-4000-8000-000000000002",
+                "goalId": "g_00000000-0000-4000-8000-000000000005",
+                "clusterId": null,
+                "proposalKey": "key-9",
+                "title": "Update the setup guide",
+                "why": "CI failed on the release branch.",
+                "ask": "Do: Update the setup guide",
+                "actionKind": "suggest",
+                "blastRadius": {
+                  "where": {
+                    "kind": "repo",
+                    "repo": "acme/api"
+                  },
+                  "reach": "external_on_approval",
+                  "onAccept": "bot_works_on_it",
+                  "neverAutoMergesOrSends": true
+                },
+                "urgency": "digest",
+                "rank": 1,
+                "state": "presented",
+                "itemUid": null,
+                "dispatchId": null,
+                "digestId": "r_00000000-0000-4000-8000-000000000001",
+                "prepState": null,
+                "prepAttempts": 0,
+                "prepFailure": null,
+                "preparedText": null,
+                "prUrl": null,
+                "expiresAt": null,
+                "createdAt": 1799920800001,
+                "presentedAt": 1800000000000,
+                "evidenceCount": 1,
+                "resolvedAt": null,
+                "snoozedUntil": null,
+                "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                "assigneeBotId": null,
+                "workKind": null,
+                "links": [],
+                "mergedInto": null,
+                "handledAlone": false
+              }
+            ],
+            "missing": []
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.list",
+        "params": {
+          "botId": "chief",
+          "ids": ["p_00000000-0000-4000-8000-000000000004"]
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "proposals": [
+              {
+                "id": "p_00000000-0000-4000-8000-000000000004",
+                "goalId": "g_00000000-0000-4000-8000-000000000006",
+                "clusterId": null,
+                "proposalKey": "key-10",
+                "title": "Look at the lease",
+                "why": "It waits for someone. https://example.com/lease",
+                "ask": "Do: Look at the lease",
+                "actionKind": "suggest",
+                "blastRadius": {
+                  "where": {
+                    "kind": "local"
+                  },
+                  "reach": "external_on_approval",
+                  "onAccept": "bot_works_on_it",
+                  "neverAutoMergesOrSends": true
+                },
+                "urgency": "digest",
+                "rank": 0,
+                "state": "presented",
+                "itemUid": null,
+                "dispatchId": null,
+                "digestId": "r_00000000-0000-4000-8000-000000000001",
+                "prepState": null,
+                "prepAttempts": 0,
+                "prepFailure": null,
+                "preparedText": null,
+                "prUrl": null,
+                "expiresAt": null,
+                "createdAt": 1799920800000,
+                "presentedAt": 1800000000000,
+                "evidenceCount": 0,
+                "resolvedAt": null,
+                "snoozedUntil": null,
+                "rollupId": "r_00000000-0000-4000-8000-000000000001",
+                "assigneeBotId": "docs",
+                "workKind": null,
+                "links": ["https://example.com/lease"],
+                "mergedInto": null,
+                "handledAlone": false
+              }
+            ],
+            "missing": []
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "docs",
+          "proposalId": "p_00000000-0000-4000-8000-000000000002",
+          "response": "accept",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "covers": ["p_00000000-0000-4000-8000-000000000003"]
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "handled": false,
+            "proposal": {
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "goalId": "g_00000000-0000-4000-8000-000000000005",
+              "clusterId": null,
+              "proposalKey": "key-9",
+              "title": "Update the setup guide",
+              "why": "CI failed on the release branch.",
+              "ask": "Do: Update the setup guide",
+              "actionKind": "suggest",
+              "blastRadius": {
+                "where": {
+                  "kind": "repo",
+                  "repo": "acme/api"
+                },
+                "reach": "external_on_approval",
+                "onAccept": "bot_works_on_it",
+                "neverAutoMergesOrSends": true
+              },
+              "urgency": "digest",
+              "rank": 1,
+              "state": "accepted",
+              "itemUid": "00000000-0000-4000-8000-000000000007",
+              "dispatchId": null,
+              "digestId": "r_00000000-0000-4000-8000-000000000001",
+              "prepState": null,
+              "prepAttempts": 0,
+              "prepFailure": null,
+              "preparedText": null,
+              "prUrl": null,
+              "expiresAt": null,
+              "createdAt": 1799920800001,
+              "presentedAt": 1800000000000,
+              "evidenceCount": 1,
+              "resolvedAt": 1800000000000,
+              "snoozedUntil": null,
+              "rollupId": "r_00000000-0000-4000-8000-000000000001",
+              "assigneeBotId": null,
+              "workKind": null,
+              "links": [],
+              "mergedInto": null,
+              "handledAlone": false
+            },
+            "goal": {
+              "id": "g_00000000-0000-4000-8000-000000000005",
+              "botId": "docs",
+              "kind": "custom",
+              "title": "docs watches",
+              "intent": "Say when a release is blocked.",
+              "autonomy": "observe",
+              "status": "active",
+              "cadence": {
+                "digest": ["morning", "afternoon"],
+                "quiet": {
+                  "from": "22:00",
+                  "to": "08:00"
+                },
+                "weekdaysOnly": true,
+                "urgentDuringQuiet": false,
+                "digestAlert": true
+              },
+              "scope": {
+                "repos": ["acme/api"],
+                "places": [],
+                "worktree": "isolated"
+              },
+              "allowedActions": [],
+              "groupConversationId": null,
+              "origin": {
+                "path": "chat"
+              },
+              "observeUntil": null,
+              "createdAt": 1799920800001,
+              "updatedAt": 1799920800001,
+              "version": 0,
+              "now": {
+                "effective": "observe",
+                "calibrating": false,
+                "chosenFrom": null
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "chief",
+          "proposalId": "p_00000000-0000-4000-8000-000000000004",
+          "response": "accept",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001"
+        },
+        "answer": {
+          "ok": false,
+          "error": {
+            "code": "runtime_error",
+            "message": "“See to the lease” is open on the same thing and may already be this work. To start this one too, answer again.",
+            "data": {
+              "botFailure": {
+                "code": "proposalBeside",
+                "params": {
+                  "title": "See to the lease",
+                  "confirm": "00000000000000000000000000000011"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "chief",
+          "proposalId": "p_00000000-0000-4000-8000-000000000004",
+          "response": "accept",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "confirmBeside": ["00000000000000000000000000000011"]
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "handled": false,
+            "proposal": {
+              "id": "p_00000000-0000-4000-8000-000000000004",
+              "goalId": "g_00000000-0000-4000-8000-000000000006",
+              "clusterId": null,
+              "proposalKey": "key-10",
+              "title": "Look at the lease",
+              "why": "It waits for someone. https://example.com/lease",
+              "ask": "Do: Look at the lease",
+              "actionKind": "suggest",
+              "blastRadius": {
+                "where": {
+                  "kind": "local"
+                },
+                "reach": "external_on_approval",
+                "onAccept": "bot_works_on_it",
+                "neverAutoMergesOrSends": true
+              },
+              "urgency": "digest",
+              "rank": 0,
+              "state": "accepted",
+              "itemUid": "00000000-0000-4000-8000-000000000008",
+              "dispatchId": null,
+              "digestId": "r_00000000-0000-4000-8000-000000000001",
+              "prepState": null,
+              "prepAttempts": 0,
+              "prepFailure": null,
+              "preparedText": null,
+              "prUrl": null,
+              "expiresAt": null,
+              "createdAt": 1799920800000,
+              "presentedAt": 1800000000000,
+              "evidenceCount": 0,
+              "resolvedAt": 1800000000000,
+              "snoozedUntil": null,
+              "rollupId": "r_00000000-0000-4000-8000-000000000001",
+              "assigneeBotId": "docs",
+              "workKind": null,
+              "links": ["https://example.com/lease"],
+              "mergedInto": null,
+              "handledAlone": false
+            },
+            "goal": {
+              "id": "g_00000000-0000-4000-8000-000000000006",
+              "botId": "chief",
+              "kind": "default",
+              "title": "Look around",
+              "intent": "Bring up anything that is waiting on you, across your bots.",
+              "autonomy": "observe",
+              "status": "active",
+              "cadence": {
+                "digest": ["morning", "afternoon"],
+                "quiet": {
+                  "from": "22:00",
+                  "to": "08:00"
+                },
+                "weekdaysOnly": true,
+                "urgentDuringQuiet": false,
+                "digestAlert": true
+              },
+              "scope": {
+                "repos": [],
+                "places": [],
+                "worktree": "isolated"
+              },
+              "allowedActions": [],
+              "groupConversationId": null,
+              "origin": {
+                "path": "migration"
+              },
+              "observeUntil": null,
+              "createdAt": 1799920800000,
+              "updatedAt": 1799920800000,
+              "version": 0,
+              "now": {
+                "effective": "observe",
+                "calibrating": false,
+                "chosenFrom": null
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "briefingTakenOver": {
+    "cards": [
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000001",
+        "at": 1800000060000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 1 from 1 bot. Update the setup guide (Docs)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "briefing": "morning",
+          "rows": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Update the setup guide"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      },
+      {
+        "id": "knotport:goal-rollup%3Ar_00000000-0000-4000-8000-000000000003",
+        "at": 1800018060000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Afternoon briefing: 1 from 1 bot. Update the setup guide (Docs)",
+        "goalRollup": {
+          "botId": "chief",
+          "rollupId": "r_00000000-0000-4000-8000-000000000003",
+          "briefing": "afternoon",
+          "rows": [
+            {
+              "botId": "docs",
+              "botName": "Docs",
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "title": "Update the setup guide"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 0,
+          "handled": [],
+          "handledCount": 0
+        }
+      }
+    ],
+    "calls": [
+      {
+        "method": "bots.proposals.snooze",
+        "params": {
+          "botId": "docs",
+          "proposalId": "p_00000000-0000-4000-8000-000000000002",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "until": 1800014400000
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "snoozed": true
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "docs",
+          "proposalId": "p_00000000-0000-4000-8000-000000000002",
+          "rollupId": "r_00000000-0000-4000-8000-000000000001",
+          "response": "accept"
+        },
+        "answer": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "It is not in this briefing any more, so nothing was changed."
+          }
+        }
+      },
+      {
+        "method": "bots.proposals.respond",
+        "params": {
+          "botId": "docs",
+          "proposalId": "p_00000000-0000-4000-8000-000000000002",
+          "rollupId": "r_00000000-0000-4000-8000-000000000003",
+          "response": "accept"
+        },
+        "answer": {
+          "ok": true,
+          "result": {
+            "handled": false,
+            "proposal": {
+              "id": "p_00000000-0000-4000-8000-000000000002",
+              "goalId": "g_00000000-0000-4000-8000-000000000004",
+              "clusterId": null,
+              "proposalKey": "key-6",
+              "title": "Update the setup guide",
+              "why": "CI failed on the release branch.",
+              "ask": "Do: Update the setup guide",
+              "actionKind": "suggest",
+              "blastRadius": {
+                "where": {
+                  "kind": "repo",
+                  "repo": "acme/api"
+                },
+                "reach": "external_on_approval",
+                "onAccept": "bot_works_on_it",
+                "neverAutoMergesOrSends": true
+              },
+              "urgency": "digest",
+              "rank": 1,
+              "state": "accepted",
+              "itemUid": "00000000-0000-4000-8000-000000000005",
+              "dispatchId": null,
+              "digestId": "r_00000000-0000-4000-8000-000000000003",
+              "prepState": null,
+              "prepAttempts": 0,
+              "prepFailure": null,
+              "preparedText": null,
+              "prUrl": null,
+              "expiresAt": null,
+              "createdAt": 1799920800001,
+              "presentedAt": 1800018060000,
+              "evidenceCount": 1,
+              "resolvedAt": 1800018060000,
+              "snoozedUntil": null,
+              "rollupId": "r_00000000-0000-4000-8000-000000000003",
+              "assigneeBotId": null,
+              "workKind": null,
+              "links": [],
+              "mergedInto": null,
+              "handledAlone": false
+            },
+            "goal": {
+              "id": "g_00000000-0000-4000-8000-000000000004",
+              "botId": "docs",
+              "kind": "custom",
+              "title": "docs watches",
+              "intent": "Say when a release is blocked.",
+              "autonomy": "observe",
+              "status": "active",
+              "cadence": {
+                "digest": ["morning", "afternoon"],
+                "quiet": {
+                  "from": "22:00",
+                  "to": "08:00"
+                },
+                "weekdaysOnly": true,
+                "urgentDuringQuiet": false,
+                "digestAlert": true
+              },
+              "scope": {
+                "repos": ["acme/api"],
+                "places": [],
+                "worktree": "isolated"
+              },
+              "allowedActions": [],
+              "groupConversationId": null,
+              "origin": {
+                "path": "chat"
+              },
+              "observeUntil": null,
+              "createdAt": 1799920800001,
+              "updatedAt": 1799920800001,
+              "version": 0,
+              "now": {
+                "effective": "observe",
+                "calibrating": false,
+                "chosenFrom": null
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -4,7 +4,11 @@ import type {
   AgentSessionHistoryResult
 } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
-import { GATEWAY_THREAD_TEXT_LIMIT } from '../../../shared/gateway/gateway-network-v1'
+import {
+  GATEWAY_GOAL_CARDS_VERSION,
+  GATEWAY_THREAD_TEXT_LIMIT,
+  type GatewayThreadRequest
+} from '../../../shared/gateway/gateway-network-v1'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { sanitizeStepLabel } from '../../bots/shared-groups/step-label-sanitizer'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -17,6 +21,7 @@ import { DESKTOP_RPC_CALLER } from '../rpc/callers/rpc-caller-identity'
 import { RpcDispatcher } from '../rpc/dispatcher'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
 import { gatewayGrantRefusal } from './gateway-network-error'
+import { inheritedRowIds } from './gateway-inherited-rows'
 
 import { tellsOfWorkers, withGatewayStatusGroups } from './gateway-status-groups'
 import {
@@ -41,6 +46,8 @@ export type GatewayThread = {
   running: boolean
   activeTurn?: { itemId: string; startedAt: number; stepLabel?: string }
   activityVersion: 1
+  /** Only for a phone that asked: `messages` holds the chat's goal cards too, if it has any. */
+  goalCardsVersion?: typeof GATEWAY_GOAL_CARDS_VERSION
   messages: GatewayThreadMessage[]
   /** Whether the journal holds entries before this page. Messages cannot tell: most entries are
    *  tool calls, which are not listed. */
@@ -123,7 +130,8 @@ export async function readGatewayThread(
   runtime: KnotportRuntimeService,
   conversationId: string,
   limit: number,
-  isCurrentOwner: () => boolean
+  isCurrentOwner: () => boolean,
+  asks: Pick<GatewayThreadRequest, 'goalCardsVersion'> = {}
 ): Promise<GatewayThread> {
   const record = readAgentSessionRecordStore()?.getRecord(conversationId)
   const bot =
@@ -190,9 +198,14 @@ export async function readGatewayThread(
         ? activeThreadTurn(page.items, latest.itemId, latest.turn.startedAt ?? latest.observedAt)
         : undefined
   const workers = await threadWorkers(runtime, conversationId, page.items)
+  const goalCards =
+    asks.goalCardsVersion === GATEWAY_GOAL_CARDS_VERSION
+      ? { botId: bot.id, inherited: await inheritedRowIds(conversationId, page.items) }
+      : undefined
   if (!isCurrentOwner()) {
     throw gatewayGrantRefusal()
   }
+  const rows = visibleThreadRows(page.items, latest, goalCards)
   return {
     conversationId,
     ...(observed && work
@@ -201,7 +214,8 @@ export async function readGatewayThread(
     running: activeTurn !== undefined || record.lastTurn?.state === 'open',
     ...(activeTurn ? { activeTurn } : {}),
     activityVersion: 1,
-    messages: withGatewayStatusGroups(visibleThreadRows(page.items, latest), page.items, workers),
+    ...(goalCards ? { goalCardsVersion: GATEWAY_GOAL_CARDS_VERSION } : {}),
+    messages: withGatewayStatusGroups(rows, page.items, workers),
     hasOlderHistory: page.hasOlder,
     ...(page.window.oldest ? { oldestHistoryCursor: page.window.oldest } : {}),
     ...threadQueue(page),

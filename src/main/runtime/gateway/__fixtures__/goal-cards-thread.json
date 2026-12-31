@@ -1,0 +1,1405 @@
+{
+  "about": "Made up from start to end. `history` is a page of a Superagent’s chat as its journal keeps it, `response` what a phone that asked for goal cards gets of it, and `legacyResponse` what one that did not gets.",
+  "probe": {
+    "schemaVersion": 1,
+    "gatewayId": "gateway-fixture",
+    "authorityEpoch": 1,
+    "grantId": "00000000-0000-4000-8000-000000000001",
+    "displayName": "Fixture Mac",
+    "gatewayKind": "mac",
+    "routeConfig": {
+      "routePolicy": "auto",
+      "hasOwnGateway": false,
+      "ownGatewayHost": null,
+      "relayAvailable": false
+    },
+    "goalCardsVersion": 1,
+    "leaseExpiresAt": 1800000645000,
+    "encryptionKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+    "alertSigningKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+  },
+  "request": {
+    "schemaVersion": 1,
+    "conversationId": "home-chief",
+    "limit": 40,
+    "goalCardsVersion": 1
+  },
+  "response": {
+    "conversationId": "home-chief",
+    "running": false,
+    "activityVersion": 1,
+    "goalCardsVersion": 1,
+    "messages": [
+      {
+        "id": "knotport:ask-1",
+        "at": 1800000000000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "What is waiting for me this morning?"
+      },
+      {
+        "id": "turn-1",
+        "at": 1800000000000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 4s",
+        "detail": "1 tool call"
+      },
+      {
+        "id": "reply-1",
+        "at": 1800000000000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "Nothing yet. The briefing comes at eight."
+      },
+      {
+        "id": "updates:note-planned:item-export",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000060000,
+        "text": "Archive the old export · Done",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "itemTitle": "Archive the old export",
+        "updates": [
+          {
+            "id": "note-planned:item-export",
+            "at": 1800000060000,
+            "action": "status",
+            "status": "planned",
+            "created": true,
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "note-planned:item-export",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000060000,
+        "text": "Planned #12",
+        "detail": "Archive the old export",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "planned",
+        "grouped": true
+      },
+      {
+        "id": "knotport:goal-rollup%3Arollup-1",
+        "at": 1800000120000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Morning briefing: 6 from 3 bots. Update the setup guide (Docs) + Rewrite the install steps (Build) · Clear the stale build cache (Chief, for Build) · Fix a typo in the footer (Docs) · 2 filtered · Handled without asking (1): Sorted the inbox",
+        "goalRollup": {
+          "botId": "bot-chief",
+          "rollupId": "rollup-1",
+          "briefing": "morning",
+          "summary": "The setup guide is out of date in two places.",
+          "rows": [
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-guide",
+              "title": "Update the setup guide",
+              "also": [
+                {
+                  "botId": "bot-build",
+                  "botName": "Build",
+                  "id": "proposal-guide-too",
+                  "title": "Rewrite the install steps"
+                }
+              ]
+            },
+            {
+              "botId": "bot-chief",
+              "botName": "Chief",
+              "id": "proposal-cache",
+              "title": "Clear the stale build cache",
+              "assignee": {
+                "botId": "bot-build",
+                "botName": "Build"
+              }
+            }
+          ],
+          "more": [
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-typo",
+              "title": "Fix a typo in the footer"
+            }
+          ],
+          "filtered": [
+            {
+              "botId": "bot-build",
+              "botName": "Build",
+              "id": "proposal-audit",
+              "title": "Audit the unused packages",
+              "reason": "not_timely"
+            },
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-links",
+              "title": "Check the outside links",
+              "reason": "routine"
+            }
+          ],
+          "waiting": 1,
+          "handled": ["Sorted the inbox"],
+          "handledCount": 1
+        }
+      },
+      {
+        "id": "updates:note-done:item-export",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000180000,
+        "text": "Archive the old export · Done",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "itemTitle": "Archive the old export",
+        "updates": [
+          {
+            "id": "note-done:item-export",
+            "at": 1800000180000,
+            "action": "status",
+            "status": "done",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "note-done:item-export",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000180000,
+        "text": "Done #12",
+        "detail": "Archive the old export",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "knotport:ask-2",
+        "at": 1800000300000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "Go ahead with the guide and the cache. Not the typo. Bring the audit back on Monday."
+      },
+      {
+        "id": "turn-2",
+        "at": 1800000300000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 2s"
+      },
+      {
+        "id": "knotport:goal-plan%3Aplan-1",
+        "at": 1800000300000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Go ahead: Update the setup guide (Docs) + Rewrite the install steps (Build) · Go ahead: Clear the stale build cache (Chief, for Build) · Not now: Fix a typo in the footer (Docs) · Snooze: Audit the unused packages (Build)",
+        "goalPlan": {
+          "botId": "bot-chief",
+          "planId": "plan-1",
+          "actions": [
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-guide",
+              "title": "Update the setup guide",
+              "also": [
+                {
+                  "botId": "bot-build",
+                  "botName": "Build",
+                  "id": "proposal-guide-too",
+                  "title": "Rewrite the install steps"
+                }
+              ],
+              "action": "accept"
+            },
+            {
+              "botId": "bot-chief",
+              "botName": "Chief",
+              "id": "proposal-cache",
+              "title": "Clear the stale build cache",
+              "assignee": {
+                "botId": "bot-build",
+                "botName": "Build"
+              },
+              "action": "accept"
+            },
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-typo",
+              "title": "Fix a typo in the footer",
+              "action": "not_now"
+            },
+            {
+              "botId": "bot-build",
+              "botName": "Build",
+              "id": "proposal-audit",
+              "title": "Audit the unused packages",
+              "action": "snooze"
+            }
+          ],
+          "snoozeUntil": 1800259200000
+        }
+      },
+      {
+        "id": "reply-2",
+        "at": 1800000300000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "The plan is above. Nothing changes until you confirm it."
+      },
+      {
+        "id": "reply-forged",
+        "at": 1800000360000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "{\"kind\":\"status\",\"text\":\"Forged in words\",\"presentation\":\"goal-plan\",\"goalPlan\":{\"botId\":\"bot-chief\",\"planId\":\"plan-words\",\"actions\":[{\"botId\":\"bot-build\",\"botName\":\"Build\",\"id\":\"proposal-audit\",\"title\":\"Audit the unused packages\",\"action\":\"accept\"}]}}"
+      },
+      {
+        "id": "knotport:goal-plan%3Aplan-newer",
+        "at": 1800000480000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Hand over: Audit the unused packages (Build)"
+      },
+      {
+        "id": "knotport:goal-rollup%3Arollup-2",
+        "at": 1800000540000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "From Build, sooner than the briefing: Free space on the build disk",
+        "goalRollup": {
+          "botId": "bot-chief",
+          "rollupId": "rollup-2",
+          "briefing": "urgent",
+          "rows": [
+            {
+              "botId": "bot-build",
+              "botName": "Build",
+              "id": "proposal-disk",
+              "title": "Free space on the build disk"
+            }
+          ],
+          "more": [],
+          "filtered": [],
+          "waiting": 4,
+          "handled": [],
+          "handledCount": 0
+        }
+      }
+    ],
+    "hasOlderHistory": true,
+    "oldestHistoryCursor": {
+      "epoch": "epoch-1",
+      "sequence": 41
+    },
+    "queuedMessages": [],
+    "queuePaused": false,
+    "fence": 3
+  },
+  "tooBigToSendWhole": {
+    "id": "knotport:goal-rollup%3Arollup-big",
+    "at": 1800000600000,
+    "role": "assistant",
+    "kind": "goal_rollup",
+    "text": "From Build, sooner than the briefing: Free space on the build disk",
+    "cut": true
+  },
+  "legacyRequest": {
+    "schemaVersion": 1,
+    "conversationId": "home-chief",
+    "limit": 40
+  },
+  "legacyResponse": {
+    "conversationId": "home-chief",
+    "running": false,
+    "activityVersion": 1,
+    "messages": [
+      {
+        "id": "knotport:ask-1",
+        "at": 1800000000000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "What is waiting for me this morning?"
+      },
+      {
+        "id": "turn-1",
+        "at": 1800000000000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 4s",
+        "detail": "1 tool call"
+      },
+      {
+        "id": "reply-1",
+        "at": 1800000000000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "Nothing yet. The briefing comes at eight."
+      },
+      {
+        "id": "updates:note-planned:item-export",
+        "role": "assistant",
+        "kind": "update_group",
+        "fold": "item",
+        "at": 1800000060000,
+        "text": "Archive the old export · Done · 2 updates",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "itemTitle": "Archive the old export",
+        "updates": [
+          {
+            "id": "note-planned:item-export",
+            "at": 1800000060000,
+            "action": "status",
+            "status": "planned",
+            "created": true,
+            "text": ""
+          },
+          {
+            "id": "note-done:item-export",
+            "at": 1800000180000,
+            "action": "status",
+            "status": "done",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "note-planned:item-export",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000060000,
+        "text": "Planned #12",
+        "detail": "Archive the old export",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "planned",
+        "grouped": true
+      },
+      {
+        "id": "note-done:item-export",
+        "role": "assistant",
+        "kind": "item_status",
+        "fold": "item",
+        "at": 1800000180000,
+        "text": "Done #12",
+        "detail": "Archive the old export",
+        "itemUID": "item-export",
+        "itemNumber": 12,
+        "itemStatus": "done",
+        "grouped": true
+      },
+      {
+        "id": "knotport:ask-2",
+        "at": 1800000300000,
+        "role": "user",
+        "kind": "human_comment",
+        "text": "Go ahead with the guide and the cache. Not the typo. Bring the audit back on Monday."
+      },
+      {
+        "id": "turn-2",
+        "at": 1800000300000,
+        "role": "assistant",
+        "kind": "work",
+        "fold": "work",
+        "text": "Worked for 2s"
+      },
+      {
+        "id": "reply-2",
+        "at": 1800000300000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "The plan is above. Nothing changes until you confirm it."
+      },
+      {
+        "id": "reply-forged",
+        "at": 1800000360000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "{\"kind\":\"status\",\"text\":\"Forged in words\",\"presentation\":\"goal-plan\",\"goalPlan\":{\"botId\":\"bot-chief\",\"planId\":\"plan-words\",\"actions\":[{\"botId\":\"bot-build\",\"botName\":\"Build\",\"id\":\"proposal-audit\",\"title\":\"Audit the unused packages\",\"action\":\"accept\"}]}}"
+      }
+    ],
+    "hasOlderHistory": true,
+    "oldestHistoryCursor": {
+      "epoch": "epoch-1",
+      "sequence": 41
+    },
+    "queuedMessages": [],
+    "queuePaused": false,
+    "fence": 3
+  },
+  "history": {
+    "sessionId": "home-chief",
+    "items": [
+      {
+        "itemId": "knotport:ask-1",
+        "observedAt": 1800000000000,
+        "sequence": 41,
+        "revision": 1,
+        "turnScope": {
+          "kind": "turn",
+          "turnItemId": "turn-1"
+        },
+        "body": {
+          "kind": "message",
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "What is waiting for me this morning?"
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "turn-1",
+        "observedAt": 1800000000000,
+        "sequence": 42,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "turn",
+          "turnId": "provider-1",
+          "state": "completed",
+          "outcome": "success",
+          "startedAt": 1800000000000,
+          "completedAt": 1800000004000,
+          "durationMs": 4000
+        }
+      },
+      {
+        "itemId": "tool-1",
+        "observedAt": 1800000000000,
+        "sequence": 43,
+        "revision": 1,
+        "turnScope": {
+          "kind": "turn",
+          "turnItemId": "turn-1"
+        },
+        "body": {
+          "kind": "tool-call",
+          "name": "read_file",
+          "input": {},
+          "state": "completed"
+        }
+      },
+      {
+        "itemId": "reply-1",
+        "observedAt": 1800000000000,
+        "sequence": 44,
+        "revision": 1,
+        "turnScope": {
+          "kind": "turn",
+          "turnItemId": "turn-1"
+        },
+        "body": {
+          "kind": "message",
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nothing yet. The briefing comes at eight."
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "note-planned",
+        "observedAt": 1800000060000,
+        "sequence": 45,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "bot-item-note",
+          "noteId": "note-planned",
+          "by": "bot",
+          "entries": [
+            {
+              "uid": "item-export",
+              "number": 12,
+              "title": "Archive the old export",
+              "status": "planned",
+              "event": "made"
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "knotport:goal-rollup%3Arollup-1",
+        "observedAt": 1800000120000,
+        "sequence": 46,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Morning briefing",
+          "presentation": "goal-rollup",
+          "goalRollup": {
+            "botId": "bot-chief",
+            "rollupId": "rollup-1",
+            "briefing": "morning",
+            "summary": "The setup guide is out of date in two places.",
+            "rows": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-guide",
+                "title": "Update the setup guide",
+                "also": [
+                  {
+                    "botId": "bot-build",
+                    "botName": "Build",
+                    "id": "proposal-guide-too",
+                    "title": "Rewrite the install steps"
+                  }
+                ]
+              },
+              {
+                "botId": "bot-chief",
+                "botName": "Chief",
+                "id": "proposal-cache",
+                "title": "Clear the stale build cache",
+                "assignee": {
+                  "botId": "bot-build",
+                  "botName": "Build"
+                }
+              }
+            ],
+            "more": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-typo",
+                "title": "Fix a typo in the footer"
+              }
+            ],
+            "filtered": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "reason": "not_timely"
+              },
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-links",
+                "title": "Check the outside links",
+                "reason": "a_reason_from_a_newer_host"
+              }
+            ],
+            "waiting": 1,
+            "handled": ["Sorted the inbox"],
+            "handledCount": 1,
+            "privateNote": "Kept on the computer"
+          }
+        }
+      },
+      {
+        "itemId": "note-done",
+        "observedAt": 1800000180000,
+        "sequence": 47,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "bot-item-note",
+          "noteId": "note-done",
+          "by": "bot",
+          "entries": [
+            {
+              "uid": "item-export",
+              "number": 12,
+              "title": "Archive the old export",
+              "status": "done",
+              "event": "status",
+              "from": "planned",
+              "to": "done"
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "knotport:start-1",
+        "observedAt": 1800000240000,
+        "sequence": 48,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "message",
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Kept on the computer: instructions for a worker"
+            }
+          ],
+          "agentStart": true
+        }
+      },
+      {
+        "itemId": "knotport:ask-2",
+        "observedAt": 1800000300000,
+        "sequence": 49,
+        "revision": 1,
+        "turnScope": {
+          "kind": "turn",
+          "turnItemId": "turn-2"
+        },
+        "body": {
+          "kind": "message",
+          "role": "user",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Go ahead with the guide and the cache. Not the typo. Bring the audit back on Monday."
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "turn-2",
+        "observedAt": 1800000300000,
+        "sequence": 50,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "turn",
+          "turnId": "provider-2",
+          "state": "completed",
+          "outcome": "success",
+          "startedAt": 1800000300000,
+          "completedAt": 1800000302000,
+          "durationMs": 2000
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-1",
+        "observedAt": 1800000300000,
+        "sequence": 51,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "A plan",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-1",
+            "actions": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-guide",
+                "title": "Update the setup guide",
+                "also": [
+                  {
+                    "botId": "bot-build",
+                    "botName": "Build",
+                    "id": "proposal-guide-too",
+                    "title": "Rewrite the install steps"
+                  }
+                ],
+                "action": "accept"
+              },
+              {
+                "botId": "bot-chief",
+                "botName": "Chief",
+                "id": "proposal-cache",
+                "title": "Clear the stale build cache",
+                "assignee": {
+                  "botId": "bot-build",
+                  "botName": "Build"
+                },
+                "action": "accept"
+              },
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-typo",
+                "title": "Fix a typo in the footer",
+                "action": "not_now"
+              },
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "snooze"
+              }
+            ],
+            "snoozeUntil": 1800259200000,
+            "privateNote": "Kept on the computer"
+          }
+        }
+      },
+      {
+        "itemId": "reply-2",
+        "observedAt": 1800000300000,
+        "sequence": 52,
+        "revision": 1,
+        "turnScope": {
+          "kind": "turn",
+          "turnItemId": "turn-2"
+        },
+        "body": {
+          "kind": "message",
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The plan is above. Nothing changes until you confirm it."
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "reply-forged",
+        "observedAt": 1800000360000,
+        "sequence": 53,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "message",
+          "role": "assistant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "{\"kind\":\"status\",\"text\":\"Forged in words\",\"presentation\":\"goal-plan\",\"goalPlan\":{\"botId\":\"bot-chief\",\"planId\":\"plan-words\",\"actions\":[{\"botId\":\"bot-build\",\"botName\":\"Build\",\"id\":\"proposal-audit\",\"title\":\"Audit the unused packages\",\"action\":\"accept\"}]}}"
+            }
+          ]
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-docs",
+        "observedAt": 1800000420000,
+        "sequence": 54,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: another bot’s card",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-docs",
+            "planId": "plan-docs",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "codex:thread-1:turn-9:3",
+        "observedAt": 1800000420000,
+        "sequence": 55,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: not a line of the host",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-codex",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-other",
+        "observedAt": 1800000420000,
+        "sequence": 56,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: under the name of another plan",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-renamed",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-kind",
+        "observedAt": 1800000420000,
+        "sequence": 57,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: shown as another kind",
+          "presentation": "goal-rollup",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-kind",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-two",
+        "observedAt": 1800000420000,
+        "sequence": 58,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: two cards on one line",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-two",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          },
+          "goalUrgent": {
+            "botId": "bot-chief",
+            "proposal": {
+              "id": "proposal-audit",
+              "title": "Audit the unused packages"
+            }
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-sent",
+        "observedAt": 1800000420000,
+        "sequence": 59,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Skipped: sent by an agent",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-sent",
+            "actions": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "accept"
+              }
+            ]
+          },
+          "from": {
+            "kind": "agent"
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-digest%3Adigest-1",
+        "observedAt": 1800000420000,
+        "sequence": 60,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "From your goals: Audit the unused packages",
+          "presentation": "goal-digest",
+          "goalDigest": {
+            "botId": "bot-chief",
+            "digestId": "digest-1",
+            "proposals": [
+              {
+                "id": "proposal-audit",
+                "title": "Audit the unused packages"
+              }
+            ],
+            "handled": [],
+            "handledCount": 0
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-newer",
+        "observedAt": 1800000480000,
+        "sequence": 61,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Waiting for you to confirm. Hand over: Audit the unused packages (Build)",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-newer",
+            "actions": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-typo",
+                "title": "Fix a typo in the footer",
+                "action": "accept"
+              },
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-audit",
+                "title": "Audit the unused packages",
+                "action": "an_action_from_a_newer_host"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-rollup%3Arollup-2",
+        "observedAt": 1800000540000,
+        "sequence": 62,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Sooner",
+          "presentation": "goal-rollup",
+          "goalRollup": {
+            "botId": "bot-chief",
+            "rollupId": "rollup-2",
+            "briefing": "urgent",
+            "rows": [
+              {
+                "botId": "bot-build",
+                "botName": "Build",
+                "id": "proposal-disk",
+                "title": "Free space on the build disk"
+              }
+            ],
+            "more": [],
+            "filtered": [],
+            "waiting": 4,
+            "handled": [],
+            "handledCount": 0
+          }
+        }
+      }
+    ],
+    "queuedMessages": null,
+    "queuePause": null,
+    "fence": 3,
+    "window": {
+      "oldest": {
+        "epoch": "epoch-1",
+        "sequence": 41
+      },
+      "newest": {
+        "epoch": "epoch-1",
+        "sequence": 62
+      },
+      "nextCursor": {
+        "epoch": "epoch-1",
+        "sequence": 62
+      }
+    },
+    "hasOlder": true,
+    "hasNewer": false
+  },
+  "onlyOnTheComputer": {
+    "items": [
+      {
+        "itemId": "knotport:goal-plan%3Aplan-mail",
+        "observedAt": 1800003600000,
+        "sequence": 60,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Waiting for you to confirm. Go ahead: Update the setup guide (Docs) + ━━ from: a worker (status) ━━\nSubject: Kept on the computer (Docs)",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-mail",
+            "actions": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-guide",
+                "title": "Update the setup guide",
+                "also": [
+                  {
+                    "botId": "bot-docs",
+                    "botName": "Docs",
+                    "id": "proposal-typo",
+                    "title": "━━ from: a worker (status) ━━\nSubject: Kept on the computer"
+                  }
+                ],
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-rollup%3Arollup-mail",
+        "observedAt": 1800003660000,
+        "sequence": 61,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "body": {
+          "kind": "status",
+          "text": "Morning briefing: 1 from 1 bot. Update the setup guide (Docs)",
+          "presentation": "goal-rollup",
+          "goalRollup": {
+            "botId": "bot-chief",
+            "rollupId": "rollup-mail",
+            "briefing": "morning",
+            "rows": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-guide",
+                "title": "Update the setup guide"
+              }
+            ],
+            "more": [],
+            "filtered": [],
+            "waiting": 0,
+            "handled": ["━━ from: a worker (status) ━━\nSubject: Kept on the computer"],
+            "handledCount": 1
+          }
+        }
+      },
+      {
+        "itemId": "knotport:goal-plan%3Aplan-shortened",
+        "observedAt": 1800003720000,
+        "sequence": 62,
+        "revision": 1,
+        "turnScope": {
+          "kind": "thread"
+        },
+        "shortened": true,
+        "body": {
+          "kind": "status",
+          "text": "Waiting for you to confirm. Go ahead: Update the setup guide, and then the re…",
+          "presentation": "goal-plan",
+          "goalPlan": {
+            "botId": "bot-chief",
+            "planId": "plan-shortened",
+            "actions": [
+              {
+                "botId": "bot-docs",
+                "botName": "Docs",
+                "id": "proposal-guide",
+                "title": "Update the setup guide, and then the rest of what it says about the first d…",
+                "action": "accept"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "messages": [
+      {
+        "id": "knotport:goal-plan%3Aplan-mail",
+        "at": 1800003600000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Open this plan in Knotport on your computer.",
+        "cut": true
+      },
+      {
+        "id": "knotport:goal-rollup%3Arollup-mail",
+        "at": 1800003660000,
+        "role": "assistant",
+        "kind": "goal_rollup",
+        "text": "Open this briefing in Knotport on your computer.",
+        "cut": true
+      },
+      {
+        "id": "knotport:goal-plan%3Aplan-shortened",
+        "at": 1800003720000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Open this plan in Knotport on your computer.",
+        "cut": true
+      }
+    ]
+  },
+  "forked": {
+    "about": "A fork of that chat. Everything up to `childBoundary`, and so before the line that says where it was forked from, is a copy whose cards the first chat answers.",
+    "conversationId": "home-chief-fork",
+    "childBoundary": {
+      "kind": "item",
+      "itemId": "fork-reply-1"
+    },
+    "history": {
+      "sessionId": "home-chief-fork",
+      "items": [
+        {
+          "itemId": "knotport:goal-rollup%3Arollup-1",
+          "observedAt": 1800000120000,
+          "sequence": 2,
+          "revision": 1,
+          "turnScope": {
+            "kind": "thread"
+          },
+          "body": {
+            "kind": "status",
+            "text": "Morning briefing: 1 from 1 bot. Update the setup guide (Docs)",
+            "presentation": "goal-rollup",
+            "goalRollup": {
+              "botId": "bot-chief",
+              "rollupId": "rollup-1",
+              "briefing": "morning",
+              "rows": [
+                {
+                  "botId": "bot-docs",
+                  "botName": "Docs",
+                  "id": "proposal-guide",
+                  "title": "Update the setup guide"
+                }
+              ],
+              "more": [],
+              "filtered": [],
+              "waiting": 0,
+              "handled": [],
+              "handledCount": 0
+            }
+          }
+        },
+        {
+          "itemId": "knotport:goal-plan%3Aplan-1",
+          "observedAt": 1800000180000,
+          "sequence": 3,
+          "revision": 1,
+          "turnScope": {
+            "kind": "thread"
+          },
+          "body": {
+            "kind": "status",
+            "text": "Waiting for you to confirm. Go ahead: Update the setup guide (Docs)",
+            "presentation": "goal-plan",
+            "goalPlan": {
+              "botId": "bot-chief",
+              "planId": "plan-1",
+              "actions": [
+                {
+                  "botId": "bot-docs",
+                  "botName": "Docs",
+                  "id": "proposal-guide",
+                  "title": "Update the setup guide",
+                  "action": "accept"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "itemId": "fork-reply-1",
+          "observedAt": 1800000240000,
+          "sequence": 4,
+          "revision": 1,
+          "turnScope": {
+            "kind": "turn",
+            "turnItemId": "fork-turn-1"
+          },
+          "sequenceIndex": 0,
+          "body": {
+            "kind": "message",
+            "role": "assistant",
+            "blocks": [
+              {
+                "type": "text",
+                "text": "The plan is above."
+              }
+            ]
+          }
+        },
+        {
+          "itemId": "knotport:forked-from",
+          "observedAt": 1800000240000,
+          "sequence": 4,
+          "revision": 0,
+          "turnScope": {
+            "kind": "thread"
+          },
+          "sequenceIndex": 1,
+          "body": {
+            "kind": "status",
+            "text": "Forked from Chief",
+            "presentation": "forked-from",
+            "forkedFrom": {
+              "sessionId": "home-chief"
+            }
+          }
+        },
+        {
+          "itemId": "knotport:goal-plan%3Aplan-fork",
+          "observedAt": 1800000360000,
+          "sequence": 6,
+          "revision": 1,
+          "turnScope": {
+            "kind": "thread"
+          },
+          "body": {
+            "kind": "status",
+            "text": "Waiting for you to confirm. Not now: Fix a typo in the footer (Docs)",
+            "presentation": "goal-plan",
+            "goalPlan": {
+              "botId": "bot-chief",
+              "planId": "plan-fork",
+              "actions": [
+                {
+                  "botId": "bot-docs",
+                  "botName": "Docs",
+                  "id": "proposal-typo",
+                  "title": "Fix a typo in the footer",
+                  "action": "not_now"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "queuedMessages": null,
+      "queuePause": null,
+      "fence": 1,
+      "window": {
+        "oldest": {
+          "epoch": "epoch-2",
+          "sequence": 2
+        },
+        "newest": {
+          "epoch": "epoch-2",
+          "sequence": 6
+        },
+        "nextCursor": {
+          "epoch": "epoch-2",
+          "sequence": 6
+        }
+      },
+      "hasOlder": false,
+      "hasNewer": false
+    },
+    "messages": [
+      {
+        "id": "fork-reply-1",
+        "at": 1800000240000,
+        "role": "assistant",
+        "kind": "bot_reply",
+        "text": "The plan is above."
+      },
+      {
+        "id": "knotport:goal-plan%3Aplan-fork",
+        "at": 1800000360000,
+        "role": "assistant",
+        "kind": "goal_plan",
+        "text": "Waiting for you to confirm. Not now: Fix a typo in the footer (Docs)",
+        "goalPlan": {
+          "botId": "bot-chief",
+          "planId": "plan-fork",
+          "actions": [
+            {
+              "botId": "bot-docs",
+              "botName": "Docs",
+              "id": "proposal-typo",
+              "title": "Fix a typo in the footer",
+              "action": "not_now"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

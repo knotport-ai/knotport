@@ -5,6 +5,7 @@ import {
   GOAL_CARD_ROWS,
   GOAL_PLAN_ACTIONS,
   goalPlanBody,
+  goalPlanMessageId,
   goalPlanText,
   type GoalPlanAction,
   type GoalPlanCard,
@@ -153,7 +154,7 @@ export async function planCosProposals(
     })),
     ...(until === null ? {} : { snoozeUntil: until })
   }
-  if (!(await writeOnceInChat(sessionId, goalPlanBody(card), `goal-plan:${card.planId}`))) {
+  if (!(await writeOnceInChat(sessionId, goalPlanBody(card), goalPlanMessageId(card.planId)))) {
     await runtime.goals.dropPlan(card.planId)
     throw new ChiefOfStaffValidationError('The chat could not take the card. Try again.')
   }

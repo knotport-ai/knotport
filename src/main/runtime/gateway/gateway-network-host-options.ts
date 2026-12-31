@@ -1,5 +1,9 @@
 import type { GatewaySnapshot } from '../../../shared/gateway/gateway-v1'
-import type { GatewayHeldEnvelope, GatewayProbe } from '../../../shared/gateway/gateway-network-v1'
+import type {
+  GatewayHeldEnvelope,
+  GatewayProbe,
+  GatewayThreadRequest
+} from '../../../shared/gateway/gateway-network-v1'
 import type { E2EEKeypair } from '../rpc/server/pairing/e2ee-keypair'
 import type { GatewayCommandAuthority } from './gateway-command-authority'
 import type { GatewayShadowReader } from './gateway-shadow'
@@ -30,7 +34,7 @@ export type GatewayNetworkHostOptions = {
   accountAdmin?: (method: string, params: unknown) => Promise<unknown>
   forward?: (envelope: GatewayHeldEnvelope, admit: () => boolean) => Promise<unknown>
   thread?: (
-    query: { conversationId: string; limit?: number },
+    query: Omit<GatewayThreadRequest, 'schemaVersion'>,
     isCurrentOwner: () => boolean
   ) => Promise<unknown>
   threads?: (snapshot: GatewaySnapshot, query: GatewayThreadQuery) => unknown
