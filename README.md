@@ -110,17 +110,17 @@ Use the CLI agents and subscriptions already signed in on your machine:
 
 ### Desktop
 
-- **macOS (Apple Silicon · macOS 13.5+)**: [Download Knotport 0.1.11 (`.dmg`)](https://downloads.knotport.com/releases/desktop/Knotport-0.1.11-arm64.dmg) — open the notarized disk image and drag **Knotport** to **Applications**.
-- **Linux (x64)**: [Download `.deb`](https://downloads.knotport.com/releases/desktop/Knotport-0.1.11-amd64.deb) or [Download `.AppImage`](https://downloads.knotport.com/releases/desktop/Knotport-0.1.11-x64.AppImage)
+- **macOS (Apple Silicon · macOS 13.5+)**: [Download Knotport 0.1.12 (`.dmg`)](https://downloads.knotport.com/releases/desktop/Knotport-0.1.12-arm64.dmg) — open the notarized disk image and drag **Knotport** to **Applications**.
+- **Linux (x64)**: [Download `.deb`](https://downloads.knotport.com/releases/desktop/Knotport-0.1.12-amd64.deb) or [Download `.AppImage`](https://downloads.knotport.com/releases/desktop/Knotport-0.1.12-x64.AppImage)
 
-The same files are on [GitHub Releases](https://github.com/knotport-ai/knotport/releases/tag/v0.1.11).
+The same files are on [GitHub Releases](https://github.com/knotport-ai/knotport/releases/tag/v0.1.12).
 
 ### Phone
 
 Pair with your desktop to monitor and control all your agents remotely.
 
 - **iOS (TestFlight Beta)**: [Join iOS TestFlight](https://testflight.apple.com/join/6gPXE2DT)
-- **Android**: [Download Android APK 0.1.11 (7)](https://downloads.knotport.com/releases/desktop/Knotport-Android-0.1.11-7.apk) — direct install with in-app updates. Also on [GitHub Releases](https://github.com/knotport-ai/knotport/releases/tag/android-latest).
+- **Android**: [Download Android APK 0.1.12 (8)](https://downloads.knotport.com/releases/desktop/Knotport-Android-0.1.12-8.apk) — direct install with in-app updates. Also on [GitHub Releases](https://github.com/knotport-ai/knotport/releases/tag/android-latest).
 
 [All releases and release notes →](https://github.com/knotport-ai/knotport/releases/latest)
 
