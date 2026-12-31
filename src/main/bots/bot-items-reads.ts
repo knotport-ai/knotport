@@ -31,6 +31,13 @@ import {
   type SharedTaskViewsQuery
 } from './shared-task-question'
 import type { SharedTaskView } from '../../shared/bots/shared-task-approval'
+import {
+  readBotItemAskProofs,
+  readOwnerItemStandings,
+  type BotItemAskProofQuery,
+  type BotItemAskProofs,
+  type BotItemStanding
+} from './bot-item-ask-proof'
 
 export type BotItemListQuery = {
   botId: string
@@ -310,5 +317,13 @@ export class BotItemsReads extends BotItemsTables {
 
   sharedTaskViews(query: SharedTaskViewsQuery): SharedTaskView[] {
     return readSharedTaskViews(this.db, query)
+  }
+
+  askProofs(query: BotItemAskProofQuery): BotItemAskProofs {
+    return readBotItemAskProofs(this.db, query, this.keepsWaitingAsks())
+  }
+
+  ownerItemStandings(uids: readonly string[], botIds: readonly string[]): BotItemStanding[] {
+    return readOwnerItemStandings(this.db, uids, botIds)
   }
 }

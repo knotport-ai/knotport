@@ -10,6 +10,7 @@ import {
 } from './gateway-goal-cards'
 import type { GatewayStatusGroup } from './gateway-status-group-types'
 import { settledTurnLabel } from './gateway-settled-turn-label'
+import { turnItemId, withLatestTurn } from './gateway-page-turns'
 
 export type GatewayThreadMessage = Partial<
   GatewayStatusGroup & Pick<GatewayGoalCard, 'goalRollup' | 'goalPlan'>
@@ -36,7 +37,7 @@ export type GatewayThreadMessage = Partial<
   grouped?: true
 }
 
-type JournalItem = {
+export type GatewayJournalItem = {
   itemId?: string
   observedAt?: number
   turnScope?: unknown
@@ -68,7 +69,7 @@ type JournalItem = {
   }
 }
 
-type JournalMessage = NonNullable<JournalItem['body']>
+type JournalMessage = NonNullable<GatewayJournalItem['body']>
 
 export function visibleGatewayMessageText(body: JournalMessage): string | undefined {
   if (
@@ -91,47 +92,31 @@ export function visibleGatewayMessageText(body: JournalMessage): string | undefi
   return (body.role === 'assistant' ? visibleBotReplyText(raw) : visibleBotText(raw)) || undefined
 }
 
-function turnItemId(item: JournalItem): string | undefined {
-  const scope = item.turnScope
-  return scope &&
-    typeof scope === 'object' &&
-    'turnItemId' in scope &&
-    typeof scope.turnItemId === 'string'
-    ? scope.turnItemId
-    : undefined
+export type GatewayVisibleThread = {
+  rows: GatewayThreadMessage[]
+  /** The turn whose work row tells each progress reply that has no row of its own. */
+  progressOf: ReadonlyMap<string, string>
+  /** Turns' work rows that are left out, by turn. */
+  leftOutWork: ReadonlyMap<string, GatewayThreadMessage>
 }
 
 /** A provider's user role includes agent mail. Only a source-free human prompt may take the owner's
- *  face. Goal cards are shown only to a phone that asked for them, so only with `goalCards`. */
-export function visibleThreadRows(
-  items: readonly JournalItem[],
+ *  face. Goal cards are shown only to a phone that asked for them, so only with `goalCards`. The
+ *  progress of `splitTurn` keeps rows of its own (`gatewaySplitTurn`). */
+export function readVisibleThread(
+  items: readonly GatewayJournalItem[],
   latest?: AgentSessionLatestTurn | null,
-  goalCards?: GatewayGoalCardScope
-): GatewayThreadMessage[] {
-  if (
-    latest &&
-    latest.turn.state !== 'running' &&
-    !items.some(({ itemId }) => itemId === latest.itemId)
-  ) {
-    const index = items.findIndex((item) => turnItemId(item) === latest.itemId)
-    if (index !== -1) {
-      items = [
-        ...items.slice(0, index),
-        {
-          itemId: latest.itemId,
-          observedAt: latest.observedAt,
-          body: { kind: 'turn', ...latest.turn }
-        },
-        ...items.slice(index)
-      ]
-    }
-  }
+  goalCards?: GatewayGoalCardScope,
+  splitTurn?: string
+): GatewayVisibleThread {
+  items = withLatestTurn(items, latest)
   const rows: GatewayThreadMessage[] = []
   const questions = new Map<string, GatewayThreadMessage>()
   const turns = new Map<string, GatewayThreadMessage[]>()
   const internalTurns = new Set<string>()
   const cutShort = new Set<string>()
-  const folded = new Set<GatewayThreadMessage>()
+  const progressOf = new Map<string, string>()
+  const leftOutWork = new Map<string, GatewayThreadMessage>()
   const toolCounts = new Map<string, number>()
   let pendingInternalPrompt = false
   for (const item of items) {
@@ -279,9 +264,10 @@ export function visibleThreadRows(
     const replies = turns.get(row.id) ?? []
     const saysSomething = toolCounts.has(row.id) || cutShort.has(row.id)
     if (!replies.length && (internalTurns.has(row.id) || !saysSomething)) {
-      folded.add(row)
+      leftOutWork.set(row.id, row)
     }
-    const progress = replies.slice(0, -1).filter((reply) => !reply.mobileAttachments?.length)
+    const folded = row.id === splitTurn ? [] : replies.slice(0, -1)
+    const progress = folded.filter((reply) => !reply.mobileAttachments?.length)
     if (progress.length) {
       row.detail = sliceAtCodeUnitLimit(
         [row.detail, ...progress.map((reply) => reply.text)].filter(Boolean).join('\n\n'),
@@ -289,8 +275,16 @@ export function visibleThreadRows(
       )
     }
     for (const reply of progress) {
-      folded.add(reply)
+      progressOf.set(reply.id, row.id)
     }
   }
-  return rows.filter((row) => !folded.has(row))
+  return {
+    rows: rows.filter(({ id }) => !progressOf.has(id) && !leftOutWork.has(id)),
+    progressOf,
+    leftOutWork
+  }
 }
+
+export const visibleThreadRows = (
+  ...page: Parameters<typeof readVisibleThread>
+): GatewayThreadMessage[] => readVisibleThread(...page).rows

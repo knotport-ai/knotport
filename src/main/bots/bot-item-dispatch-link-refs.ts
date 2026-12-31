@@ -32,6 +32,8 @@ const OP_LINK_BEHAVIOR: Record<BotItemsOp, BotItemsDispatchLinkBehavior> = {
   closeFacts: 'neutral',
   resolveTaskLinks: 'neutral',
   sharedTaskViews: 'neutral',
+  askProofs: 'neutral',
+  ownerItemStandings: 'neutral',
   closes: 'neutral',
   usageLimitWaitUids: 'neutral',
   checkBackCandidates: 'neutral',

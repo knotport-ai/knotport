@@ -30,6 +30,8 @@ export const BOT_ITEMS_OPS = [
   'closeFacts',
   'resolveTaskLinks',
   'sharedTaskViews',
+  'askProofs',
+  'ownerItemStandings',
   'closes',
   'add',
   'adoptLineage',

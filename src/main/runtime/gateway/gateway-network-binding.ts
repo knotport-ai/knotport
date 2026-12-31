@@ -132,8 +132,8 @@ export function gatewayNetworkFor({
       return account.forward(envelope, admit)
     },
     displayName: () => runtime.readMachineName(),
-    thread: ({ conversationId, limit = 40, goalCardsVersion }, isCurrentOwner) =>
-      readGatewayThread(runtime, conversationId, limit, isCurrentOwner, { goalCardsVersion }),
+    thread: ({ conversationId, limit = 40, ...asks }, isCurrentOwner) =>
+      readGatewayThread(runtime, conversationId, limit, isCurrentOwner, asks),
     threads: (snapshot, query) => listGatewayThreads(runtime, snapshot, query),
     selectSnapshot: (snapshot) => ({
       ...snapshot,

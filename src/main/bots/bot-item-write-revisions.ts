@@ -43,6 +43,8 @@ const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   closeFacts: 'none',
   resolveTaskLinks: 'none',
   sharedTaskViews: 'none',
+  askProofs: 'none',
+  ownerItemStandings: 'none',
   closes: 'none',
   usageLimitWaitUids: 'none',
   checkBackCandidates: 'none',

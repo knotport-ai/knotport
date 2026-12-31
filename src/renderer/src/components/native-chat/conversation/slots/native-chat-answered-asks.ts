@@ -2,7 +2,7 @@
 // updates around it. That takes proof from its item (`use-native-chat-ask-answered`), so one with a
 // question still open, skipped or not read yet, or that ended without an answer, stays the card it was.
 import { shallow } from 'zustand/shallow'
-import { decisionText } from '@/components/bots/items/bot-decision-text'
+import { answeredAskText } from '../../../../../../shared/bots/bot-decision-text'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type {
   NativeChatAskCheck,
@@ -79,10 +79,10 @@ function answeredRow(
   message: NativeChatMessage,
   items: readonly NativeChatBotAskedItem[]
 ): NativeChatMessage {
-  const answeredAsks = items.map(({ uid, ownerId, question, title }) => ({
-    uid,
-    ownerId,
-    question: decisionText(question).replace(/\s+/g, ' ') || title || ''
+  const answeredAsks = items.map((item) => ({
+    uid: item.uid,
+    ownerId: item.ownerId,
+    question: answeredAskText(item)
   }))
   const last = answeredRows.get(message)
   if (

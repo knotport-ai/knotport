@@ -1,22 +1,16 @@
 // Background updates that follow one another draw as one row, in the order they came: `updates`, oldest
 // first, the slot's own message included. A lone update keeps its own line. The strip keeps its first
-// row's slot and key, so a lone update turns into it in place when a second arrives. Only this window
-// groups this way; the phone's gateway groups by item (`groupBotStatusRows`).
-import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
-import {
-  nativeChatBotChatRowKind,
-  type NativeChatBotAskedItem
-} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+// row's slot and key, so a lone update turns into it in place when a second arrives. A phone that asks
+// for the chat's presentation gets the same rows; one that doesn't has them by item (`groupBotStatusRows`).
+import { nativeChatFoldsWithUpdates } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-background-updates'
+import type { NativeChatBotAskedItem } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import {
   readBotStatusFacts,
-  tellsBotWorkerFailed,
   type BotStatusFacts
 } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-status-groups'
-import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { nativeChatBotItemNoteClusters } from '../../bot-items/native-chat-bot-item-note-clusters'
 import { isHiddenBotRequestMail, nativeChatBotTimedAnchors } from './native-chat-bot-chat-folds'
 import { nativeChatRowShowsItem } from './native-chat-item-target'
-import { isNativeChatPersonsMail } from './native-chat-persons-mail'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import type {
   NativeChatMessageSlot,
@@ -62,16 +56,6 @@ function drawsOnlyItsRow(slot: NativeChatTranscriptSlot): slot is NativeChatMess
   )
 }
 
-/** Outside a bot's chat an agent's item bookkeeping draws too, as quiet lines that fold with the rest.
- *  The owner's own changes never do, nor does what a person sent through another agent. */
-function isBackgroundUpdate(message: NativeChatMessage, botChat: boolean | undefined): boolean {
-  if (isNativeChatPersonsMail(message)) {
-    return false
-  }
-  const kind = nativeChatBotChatRowKind(message)
-  return kind === 'update' || (!botChat && kind === 'hidden' && message.botItemNote?.by !== 'owner')
-}
-
 function stripPlaces(
   slots: readonly NativeChatTranscriptSlot[],
   input: StripInput,
@@ -98,11 +82,7 @@ function stripPlaces(
     if (message.answeredAsks) {
       return 'joins'
     }
-    if (
-      !isBackgroundUpdate(message, botChat) ||
-      mergedRunFailures(message) !== undefined ||
-      tellsBotWorkerFailed(message, facts())
-    ) {
+    if (!nativeChatFoldsWithUpdates(message, botChat, facts)) {
       return 'ends'
     }
     // Its request card already shows this mail.

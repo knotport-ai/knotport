@@ -7,6 +7,7 @@ import {
   GATEWAY_GOAL_CARDS_VERSION,
   GATEWAY_LEASE_MS,
   GATEWAY_MAX_HELD_AGE_MS,
+  GATEWAY_PRESENTATION_VERSION,
   GATEWAY_UNKNOWN_OUTCOME_COPY,
   GatewayEventsRequestSchema,
   GatewayNetworkReceiptSchema,
@@ -348,7 +349,12 @@ export class GatewayNetworkHost {
         ownGatewayHost,
         relayAvailable: this.options.relayAvailable?.() ?? false
       },
-      ...(this.options.thread ? { goalCardsVersion: GATEWAY_GOAL_CARDS_VERSION } : {}),
+      ...(this.options.thread
+        ? {
+            goalCardsVersion: GATEWAY_GOAL_CARDS_VERSION,
+            supportsTranscriptPresentation: GATEWAY_PRESENTATION_VERSION
+          }
+        : {}),
       leaseExpiresAt: this.now() + GATEWAY_LEASE_MS,
       encryptionKey: this.options.keypair.publicKeyB64,
       alertSigningKey: this.signingKey

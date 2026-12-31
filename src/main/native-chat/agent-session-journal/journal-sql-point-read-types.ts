@@ -10,6 +10,7 @@ import type {
   JournalConsumerReadResult
 } from './journal-domain-consumer-reads'
 import type { JournalRewindTarget } from './journal-domain-rewind-target'
+import type { JournalHistoryRevision } from './journal-domain-history-revision'
 import type { JournalGenerationRead, JournalGenerationResult } from './journal-generation-read'
 import type {
   JournalPublicationRead,
@@ -65,6 +66,7 @@ export type JournalSqlPointRead = {
         inheritedAnchor?: string
         compareSubmissions: boolean
       }
+    | { kind: 'history-revision' }
     | { kind: 'saved-content' }
     | { kind: 'conversation-outline'; budgetBytes: number }
     | { kind: 'rewind-target'; itemId: string }
@@ -113,6 +115,7 @@ export type JournalSqlPointReadResult =
   | { kind: 'mail-observation'; observation: JournalMailObservation }
   | { kind: 'rewind-cut'; cut: JournalRewindCut | null }
   | { kind: 'fork-boundary'; boundary: JournalForkBoundary }
+  | { kind: 'history-revision'; revision: JournalHistoryRevision }
   | { kind: 'saved-content'; content: JournalSavedContent }
   | {
       kind: 'conversation-outline'

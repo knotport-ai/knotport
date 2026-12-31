@@ -1,7 +1,7 @@
 // The background updates of a bot's chat as a phone draws them: one row per item, holding what
 // happened to it, in place of a card for every change. The grouping is the desktop chat's own.
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { foldBotItemNotes, rowDrawsNothing } from '../../../shared/bots/bot-item-note-runs'
+import { rowDrawsNothing } from '../../../shared/bots/bot-item-note-runs'
 import type { NativeChatMessage } from '../../../shared/native-chat/native-chat-types'
 import {
   nativeChatBotChatRowKind,
@@ -17,7 +17,7 @@ import {
 } from '../../../shared/native-chat/transcript/bot-chat/native-chat-bot-status-groups'
 import { nativeChatNoticeBlock } from '../../../shared/native-chat/transcript/notices/native-chat-notice'
 import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
-import { projectStructuredKnotportCardItem } from '../../../shared/structured-automation-saved-projection'
+import { gatewayPageCards, gatewayRowsByEntry, type GatewayPageCards } from './gateway-page-cards'
 import type { GatewayThreadMessage } from './gateway-visible-thread'
 import { gatewayStatusGroupRow } from './gateway-status-group-row'
 
@@ -72,44 +72,12 @@ export function tellsOfWorkers(items: readonly AgentJournalRenderItem[]): boolea
 export function withGatewayStatusGroups(
   rows: readonly GatewayThreadMessage[],
   items: readonly AgentJournalRenderItem[],
-  workers: readonly OrchestrationSessionWorker[]
+  workers: readonly OrchestrationSessionWorker[],
+  { messages, shown }: GatewayPageCards = gatewayPageCards(items)
 ): GatewayThreadMessage[] {
-  const projected = items.flatMap((item) => {
-    const message = projectStructuredKnotportCardItem(item)
-    return message
-      ? [
-          {
-            message,
-            turn: item.turnScope?.kind === 'turn' ? item.turnScope.turnItemId : undefined
-          }
-        ]
-      : []
-  })
-  const messages = projected.map(({ message }) => message)
-  // Item mail is the note again, and a link next to its worker's start joins it.
-  const shown = foldBotItemNotes(
-    messages,
-    projected.map(({ turn }) => turn),
-    false
-  )
   const facts = readBotStatusFacts(messages, workers)
   const messageById = new Map(shown.map((message) => [message.id, message]))
-  const noteOf = new Map<string, string>(
-    items.flatMap(({ itemId, body }) =>
-      body.kind === 'bot-item-note'
-        ? body.entries.map((entry) => [`${itemId}:${entry.uid}`, itemId] as const)
-        : []
-    )
-  )
-  const itemIds = new Set<string>(items.map(({ itemId }) => itemId))
-  const rowsByItem = new Map<string, GatewayThreadMessage[]>()
-  // A row for an entry above the page (its latest turn) goes right after the one before it.
-  let previous = ''
-  for (const row of rows) {
-    const own = noteOf.get(row.id) ?? (itemIds.has(row.id) ? row.id : previous)
-    previous = own
-    rowsByItem.set(own, [...(rowsByItem.get(own) ?? []), row])
-  }
+  const rowsByItem = gatewayRowsByEntry(rows, items)
   const entries = [
     ...(rowsByItem.get('') ?? []).map((row): StatusRow => ({
       message: null,

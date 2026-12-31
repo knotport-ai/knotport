@@ -27,6 +27,7 @@ import { GatewayShadow } from './gateway-shadow'
 import { GatewayCloudDelivery } from './gateway-cloud-delivery'
 import { fakeGatewayAccount, testGateway } from './gateway-cloud-delivery.test-fixture'
 import { goalCardsThread } from './gateway-goal-cards.test-fixture'
+import { presentationThread } from './gateway-presentation-thread.test-fixture'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -183,20 +184,29 @@ it('advertises a cloud route without exposing task access on the relay', async (
   await expect(request('gateway.cloudPairing')).rejects.toThrow()
 })
 
-it('says it sends goal cards where it answers with chats, in its probe and in each lease', async () => {
+it('says what it can send of a chat where it answers with chats, in its probe and in each lease', async () => {
   const rig = await fixture()
   expect(rig.probe).not.toHaveProperty('goalCardsVersion')
+  expect(rig.probe).not.toHaveProperty('supportsTranscriptPresentation')
   const host = rig.build(rig.registry, { gatewayKind: () => 'mac', thread: async () => ({}) })
   const { connection } = rig.phone
   const probe = GatewayProbeSchema.parse(
     await host.phone('gateway.probe', { schemaVersion: 1 }, connection, () => {})
   )
-  expect(probe).toEqual({ ...rig.probe, gatewayKind: 'mac', goalCardsVersion: 1 })
+  expect(probe).toEqual({
+    ...rig.probe,
+    gatewayKind: 'mac',
+    goalCardsVersion: 1,
+    supportsTranscriptPresentation: 1
+  })
   // The one a phone's own tests read has what a real one has.
-  expect(GatewayProbeSchema.parse(goalCardsThread.probe)).toEqual(goalCardsThread.probe)
-  expect(Object.keys(goalCardsThread.probe).toSorted()).toEqual(
+  const { probe: known } = presentationThread
+  expect(GatewayProbeSchema.parse(known)).toEqual(known)
+  expect(Object.keys(known).toSorted()).toEqual(
     Object.keys(JSON.parse(JSON.stringify(probe))).toSorted()
   )
+  // One from a gateway that has no presentation is still read.
+  expect(GatewayProbeSchema.parse(goalCardsThread.probe)).toEqual(goalCardsThread.probe)
   const stop = new AbortController()
   const frames: unknown[] = []
   await host.phone(
@@ -208,7 +218,9 @@ it('says it sends goal cards where it answers with chats, in its probe and in ea
       stop.abort()
     }
   )
-  expect(frames).toMatchObject([{ type: 'lease', probe: { goalCardsVersion: 1 } }])
+  expect(frames).toMatchObject([
+    { type: 'lease', probe: { goalCardsVersion: 1, supportsTranscriptPresentation: 1 } }
+  ])
 })
 
 it('hands on what a phone asks of a chat, and refuses what this version has not', async () => {
@@ -231,6 +243,32 @@ it('hands on what a phone asks of a chat, and refuses what this version has not'
     })
   }
   expect(thread).toHaveBeenCalledTimes(2)
+})
+
+it('hands on the presentation and the page a phone asks for, the page only with the other', async () => {
+  const rig = await fixture()
+  const thread = vi.fn(async () => ({}))
+  const host = rig.build(rig.registry, { thread })
+  const ask = (params: Record<string, unknown>) =>
+    host.phone('gateway.thread', params, rig.phone.connection, () => {})
+  const { olderRequest, legacyRequest } = presentationThread
+  await ask(olderRequest)
+  expect(thread).toHaveBeenCalledWith(olderRequest, expect.any(Function))
+  const { before } = olderRequest
+  for (const asked of [
+    { presentationVersion: 2 },
+    { presentationVersion: true },
+    { before },
+    { before, goalCardsVersion: 1 },
+    { presentationVersion: 1, before: { sequence: 3 } },
+    { presentationVersion: 1, before: { ...before, sequence: -1 } },
+    { presentationVersion: 1, before: { ...before, limit: 4 } }
+  ]) {
+    await expect(ask({ ...legacyRequest, ...asked })).rejects.toMatchObject({
+      code: 'gateway_invalid_request'
+    })
+  }
+  expect(thread).toHaveBeenCalledTimes(1)
 })
 
 it('enforces the phone method scope, with explicit version refusal and a named lease', async () => {

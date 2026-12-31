@@ -2,7 +2,11 @@ import type { SharedTaskView } from './shared-task-approval'
 import type { BotItem, BotItemEvent } from './bot-items'
 import type { ChatTask } from './bot-chat-tasks'
 import { botItemAnswerWords } from './bot-item-answer-lines'
-import { botItemHostWaitingAsk, botItemQuestionPairing } from './bot-item-question-answers'
+import {
+  botItemHostWaitingAsk,
+  botItemQuestionPairing,
+  type BotItemWaitingView
+} from './bot-item-question-answers'
 
 /** Each write names the original lines, even after earlier lines disappear from the list. */
 export type DecisionWrite = {
@@ -143,7 +147,7 @@ function answersByLine({ data }: BotItemEvent): boolean {
  *  acceptance of it. One sent on with a question skipped, dismissed or replaced is `unanswered`, and
  *  one whose questions can't be read stays `unknown`. */
 export function decisionOutcome(
-  item: BotItem,
+  item: BotItemWaitingView,
   events: readonly BotItemEvent[],
   askId: string
 ): DecisionOutcome {

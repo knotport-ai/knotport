@@ -19,7 +19,7 @@ import { useDecisionWrites } from './decision-writes'
 import { botItemLastRead } from './use-bot-items'
 import type { BotItemDeliveryRevisionMark } from '../../../../../shared/bots/bot-item-delivery-revision'
 import { BotItemDeliveryMark } from './BotItemDeliveryMark'
-import { decisionText } from './bot-decision-text'
+import { decisionText } from '../../../../../shared/bots/bot-decision-text'
 
 export function useLiveDecision(bot: BotRef, uid: string, askId?: string, listed?: BotItem) {
   const writes = useDecisionWrites(bot)
