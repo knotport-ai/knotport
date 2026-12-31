@@ -129,6 +129,9 @@ function fixtureAccount(id: string) {
   })
 }
 
+const effort = () => screen.getByRole('slider', { name: 'Effort' })
+const level = () => effort().getAttribute('aria-valuetext')
+
 it('keeps a valid draft through a refresh and drops catalog answers from the previous account or host', async () => {
   vi.mocked(callStructuredAgentModelCatalog).mockImplementation((target, params) => {
     const result = Promise.withResolvers<AgentSessionModelCatalogResult>()
@@ -163,7 +166,6 @@ it('keeps a valid draft through a refresh and drops catalog answers from the pre
   }
   const waitForReads = (count: number) => waitFor(() => expect(reads).toHaveLength(count))
   const currentModel = () => document.querySelector('[cmdk-item][aria-current="true"]')?.textContent
-  const highEffort = () => screen.getByRole('radio', { name: 'High' })
   const a = listing(['fixture-a', 'Fixture A'], ['fixture-a-choice', 'Fixture A Choice'])
 
   open()
@@ -172,7 +174,7 @@ it('keeps a valid draft through a refresh and drops catalog answers from the pre
   expect(screen.queryByText('Fixture A Choice')).toBeNull()
   await answer(0, a)
   fireEvent.click(await screen.findByText('Fixture A Choice'))
-  fireEvent.click(highEffort())
+  fireEvent.keyDown(effort(), { key: 'End' })
   expect(currentModel()).toBe('Fixture A Choice')
 
   fireEvent.click(screen.getByRole('button', { name: 'Refresh models' }))
@@ -180,7 +182,7 @@ it('keeps a valid draft through a refresh and drops catalog answers from the pre
   expect(reads[1].params).toMatchObject({ relist: true, waitForListing: true })
   await act(async () => reads[1].result.reject(new Error('synthetic catalog refusal')))
   expect(currentModel()).toBe('Fixture A Choice')
-  expect(highEffort().getAttribute('aria-checked')).toBe('true')
+  expect(level()).toBe('High')
   expect(onPick).not.toHaveBeenCalled()
 
   const refresh = screen.getByRole('button', { name: 'Refresh models' })
@@ -193,7 +195,7 @@ it('keeps a valid draft through a refresh and drops catalog answers from the pre
   )
   expect(await screen.findByText('Fixture A New')).not.toBeNull()
   expect(currentModel()).toBe('Fixture A Choice')
-  expect(highEffort().getAttribute('aria-checked')).toBe('true')
+  expect(level()).toBe('High')
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
   expect(onPick.mock.lastCall?.[1]).toMatchObject({
     choices: { model: 'fixture-a-choice', options: { effort: 'high' } }
@@ -205,16 +207,16 @@ it('keeps a valid draft through a refresh and drops catalog answers from the pre
   await waitForReads(4)
   expect(await screen.findByText('Fixture A New')).not.toBeNull()
   expect(currentModel()).toBe('Fixture A Choice')
-  expect(highEffort().getAttribute('aria-checked')).toBe('true')
+  expect(level()).toBe('High')
 
   act(() => fixtureAccount('synthetic-account-b'))
   await waitForReads(5)
   expect(screen.queryByText('Fixture A New')).toBeNull()
   await answer(4, listing(['fixture-b', 'Fixture B']))
   expect(await screen.findByText('Fixture B')).not.toBeNull()
-  expect(screen.queryByRole('radio', { name: 'High', checked: true })).toBeNull()
+  expect(level()).not.toBe('High')
   fireEvent.click(screen.getByText('Fixture B'))
-  expect(highEffort().getAttribute('aria-checked')).toBe('false')
+  expect(level()).not.toBe('High')
   await answer(3, listing(['late-account-a', 'Late Account A']))
   expect(screen.queryByText('Late Account A')).toBeNull()
 
@@ -303,7 +305,7 @@ it('drops unsupported Fast and effort when a verified launch model loses them', 
   open()
   await answer(0, false)
   fireEvent.click(await screen.findByText('Fixture Primary'))
-  fireEvent.click(screen.getByRole('radio', { name: 'High' }))
+  fireEvent.keyDown(effort(), { key: 'End' })
   fireEvent.click(fast())
   apply()
   expect(onPick.mock.lastCall?.[0]).toMatchObject({
@@ -315,13 +317,14 @@ it('drops unsupported Fast and effort when a verified launch model loses them', 
   await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
   open()
   expect(fast().getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByRole('radio', { name: 'High', checked: true })).toBeDefined()
+  expect(level()).toBe('High')
   await answer(1, true)
   await waitFor(() => {
     expect(screen.queryByRole('button', { name: 'Fast' })).toBeNull()
-    expect(screen.queryByRole('radio', { name: 'High' })).toBeNull()
+    expect(level()).not.toBe('High')
   })
-  fireEvent.click(screen.getByRole('radio', { name: 'Medium' }))
+  fireEvent.keyDown(effort(), { key: 'End' })
+  expect(level()).toBe('Medium')
   apply()
   expect(onPick.mock.lastCall?.[0]).toMatchObject({
     model: 'fixture-primary',

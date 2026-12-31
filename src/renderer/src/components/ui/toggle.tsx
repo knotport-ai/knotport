@@ -21,7 +21,10 @@ const toggleVariants = cva(
         chip: 'bg-status-wash text-badge-neutral transition-[color,background-color,box-shadow] hover:bg-foreground/6 hover:text-foreground data-[pressed=true]:bg-foreground/12 data-[pressed=true]:text-foreground data-[state=on]:bg-foreground/12 data-[state=on]:text-foreground dark:hover:bg-accent/50 dark:data-[pressed=true]:bg-accent dark:data-[state=on]:bg-accent',
         // `chip` whose pressed state reads as an active filter, like Slack's Unreads: crisp surface at rest, high-contrast ink pill when pressed.
         'chip-filter':
-          'bg-surface-inner text-foreground transition-colors hover:bg-accent data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90'
+          'bg-surface-inner text-foreground transition-colors hover:bg-accent data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90',
+        // `chip` on a tinted card: the pressed state is an ink pill, so on and off never look alike.
+        'chip-ink':
+          'bg-foreground/6 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground data-[pressed=true]:bg-foreground data-[pressed=true]:text-background data-[state=on]:bg-foreground data-[state=on]:text-background'
       },
       size: {
         default: 'h-9 min-w-9 px-2',
@@ -29,6 +32,8 @@ const toggleVariants = cva(
         // A 24px toolbar chip for narrow sidebar bands; shrink-0 so a squeezed row never clips its label.
         'toolbar-compact': 'h-6 min-w-6 shrink-0 gap-1 rounded-md px-2 text-xs',
         'icon-toolbar-compact': 'size-6 shrink-0 rounded-md',
+        // Fits a 28px card header.
+        pill: 'h-[22px] shrink-0 gap-1 rounded-full px-2 text-2xs',
         sm: 'h-8 min-w-8 px-1.5',
         lg: 'h-10 min-w-10 px-2.5'
       }

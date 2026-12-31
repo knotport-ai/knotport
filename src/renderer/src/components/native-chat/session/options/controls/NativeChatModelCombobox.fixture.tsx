@@ -51,12 +51,13 @@ function picker(
   return defineFixture({
     width: 340,
     render: () => (
-      <div className="native-chat-appearance rounded-md border bg-popover p-1 text-popover-foreground">
+      <div className="native-chat-appearance flex h-72 flex-col rounded-md border bg-popover p-1 text-popover-foreground">
         <NativeChatModelCombobox
+          title="Claude"
           choices={choices}
           currentValue={choices[0].value}
           readOnly={false}
-          readOnlyReason={null}
+          emptyReason={null}
           busy={false}
           onSelect={noop}
           cliUpdate={cliUpdate}

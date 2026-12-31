@@ -19601,6 +19601,9 @@
       }
     },
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "最近のコンテキストを引き継ぎます"
+      },
       "install": {
         "checking": "このホストで {{agent}} の準備ができているか確認しています…",
         "cliInstall": "インストール",
@@ -26097,6 +26100,11 @@
     "waitForImageUploads": "画像のアップロードが完了するまで待ってから、もう一度 [PR を作成] を実行してください。"
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · 使用中",
+    "allAgents": "すべての Agent",
+    "appliesNextTurn": "次のターンから適用",
+    "effortNotConfigurable": "このモデルでは設定できません",
+    "modelCount_other": "{{count}} 個のモデル",
     "refreshModels": "モデルを更新",
     "catalogUnsupportedLaunch": "このホストでは{{agent}}のモデルを利用できません。現在の選択はそのまま適用されます。",
     "catalogEmpty": "{{agent}}に利用可能なモデルはありません。",

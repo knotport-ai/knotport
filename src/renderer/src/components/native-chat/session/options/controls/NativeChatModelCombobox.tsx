@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Command,
   CommandEmpty,
@@ -20,6 +20,12 @@ import {
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-model-search'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
+import {
+  AgentPickerModelCard,
+  AgentPickerModelSkeleton,
+  AgentPickerSearchEnd,
+  AgentPickerSearchRow
+} from '../../../../agent/AgentPickerModelCard'
 import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { useCommandActiveOption } from '../../../../agent/use-command-active-option'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
@@ -29,7 +35,10 @@ type NativeChatModelComboboxProps = {
   currentValue: string | undefined
   /** Choices stay listed and searchable, but cannot be picked. */
   readOnly: boolean
-  readOnlyReason: string | null
+  /** Why there are no choices to list. */
+  emptyReason: string | null
+  /** The list is still on the way. */
+  loading?: boolean
   /** A write is in flight; the rows take no pick until it settles, and the search stays usable. */
   busy: boolean
   /** Called when a model row is clicked; stages the model in the open picker. */
@@ -40,18 +49,27 @@ type NativeChatModelComboboxProps = {
   cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
+  /** Whose models these are, over the list. */
+  title: string
+  /** Mode chips over the list, and option rows under it. */
+  actions?: ReactNode
+  rows?: ReactNode
 }
 
 export function NativeChatModelCombobox({
   choices,
   currentValue,
   readOnly,
-  readOnlyReason,
+  emptyReason,
+  loading,
   busy,
   onSelect,
   onCommitSelect,
   cliUpdate,
-  placeholder
+  placeholder,
+  title,
+  actions,
+  rows
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const searchLabel =
@@ -108,57 +126,68 @@ export function NativeChatModelCombobox({
       ref={command}
       surface="inline"
       density="model"
-      className="h-auto min-h-0"
+      className="h-auto min-h-0 flex-1"
       // The agent picker's flat surface, so this list matches every other agent's.
       data-agent-launch-setup=""
       label={searchLabel}
       filter={modelChoiceFilter}
       defaultValue={currentValue}
     >
-      <div className="shrink-0 px-2 pt-2 pb-1">
+      <AgentPickerSearchRow>
         <CommandInput
           ref={search}
           variant="pill"
           placeholder={searchLabel}
           value={query}
           onValueChange={setQuery}
+          trailing={<AgentPickerSearchEnd query={query} />}
         />
-      </div>
-      {readOnly && readOnlyReason ? (
-        <div className="px-3 py-1.5 text-xs text-muted-foreground">{readOnlyReason}</div>
-      ) : null}
-      <CommandList
-        animateHeight
-        className="max-h-[min(20rem,50vh)] h-[min(var(--cmdk-list-height),20rem,50vh)]"
-        // cmdk rows override inherited aria-disabled, so announce pending writes on the list too.
-        aria-busy={busy}
-        // Keep focus in search; model changes can remove or disable the clicked option.
-        onMouseDown={(event) => {
-          event.preventDefault()
-          search.current?.focus()
-        }}
+      </AgentPickerSearchRow>
+      <AgentPickerModelCard
+        title={title}
+        count={choices.filter((choice) => !choice.hidden).length}
+        loading={loading}
+        actions={actions}
+        rows={rows}
       >
-        <CommandEmpty>
-          {t('components.native-chat.composer.noModelsMatch', 'No models match your search.')}
-        </CommandEmpty>
-        <NativeChatSessionOptionWriteGroup busy={busy}>
-          <CommandGroup>
-            {/* One keyed array, so a model that becomes pickable keeps its place in the list. */}
-            {[
-              ...(cliUpdate
-                ? needsUpdate.map((model) => (
-                    <NativeChatModelNeedsCliUpdateRow
-                      key={`cli-update:${model.id}`}
-                      model={model}
-                      update={cliUpdate}
-                    />
-                  ))
-                : []),
-              ...listed.map(renderChoice)
-            ]}
-          </CommandGroup>
-        </NativeChatSessionOptionWriteGroup>
-      </CommandList>
+        <CommandList
+          className="max-h-none min-h-0 flex-1 scroll-py-0"
+          // cmdk rows override inherited aria-disabled, so announce pending writes on the list too.
+          aria-busy={busy}
+          // Keep focus in search; model changes can remove or disable the clicked option.
+          onMouseDown={(event) => {
+            event.preventDefault()
+            search.current?.focus()
+          }}
+        >
+          {loading ? (
+            <AgentPickerModelSkeleton />
+          ) : (
+            <CommandEmpty>
+              {searching || !emptyReason
+                ? t('components.native-chat.composer.noModelsMatch', 'No models match your search.')
+                : emptyReason}
+            </CommandEmpty>
+          )}
+          <NativeChatSessionOptionWriteGroup busy={busy}>
+            <CommandGroup>
+              {/* One keyed array, so a model that becomes pickable keeps its place in the list. */}
+              {[
+                ...(cliUpdate
+                  ? needsUpdate.map((model) => (
+                      <NativeChatModelNeedsCliUpdateRow
+                        key={`cli-update:${model.id}`}
+                        model={model}
+                        update={cliUpdate}
+                      />
+                    ))
+                  : []),
+                ...listed.map(renderChoice)
+              ]}
+            </CommandGroup>
+          </NativeChatSessionOptionWriteGroup>
+        </CommandList>
+      </AgentPickerModelCard>
     </Command>
   )
 }

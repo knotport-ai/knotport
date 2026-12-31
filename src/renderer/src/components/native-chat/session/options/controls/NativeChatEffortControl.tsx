@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Toggle } from '@/components/ui/toggle'
+import { useTranslate } from '@/i18n/use-translate'
 import type { SessionOptionDescriptor } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
 import {
   nativeChatSessionChoiceLabel,
   nativeChatSessionChoiceShortLabel,
+  nativeChatSessionOptionDisabledReason,
   nativeChatSessionOptionLabel
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
@@ -11,6 +13,7 @@ import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWrit
 import { NativeChatEffortSlider } from './NativeChatEffortSlider'
 import { TEXT_ACTION_DEFAULT_MODEL } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-text-action'
 import {
+  ARGUMENTS_EFFORT,
   effortLevelUnderUltracode,
   effortSliderLevels,
   hasSwitchableUltracodeDescriptor,
@@ -18,73 +21,103 @@ import {
   ULTRACODE_EFFORT
 } from './native-chat-effort-levels'
 
-/** Effort as a segmented pill switcher when >= 2 levels exist, with Ultracode as its own chip. */
-export function NativeChatEffortControl({
-  descriptor,
-  gone,
-  busy,
-  part,
-  onSet
-}: {
+type EffortPartProps = {
   descriptor: SessionOptionDescriptor
-  gone: boolean
   busy: boolean
-  reason?: string | null
-  /** Each part renders in its own slot, so focus order follows the footer left to right. */
-  part: 'slider' | 'ultracode'
   onSet: (value: string) => void
-}): React.JSX.Element | null {
-  const choices = descriptor.kind.type === 'select' ? descriptor.kind.choices : []
-  const current =
-    descriptor.kind.type === 'select' && !gone ? descriptor.kind.currentValue : undefined
-  const { stops, ultracode } = effortSliderLevels(choices)
+}
+
+/** The effort choices, and the level Ultracode runs over: the last one picked while it was off. */
+function useEffortLevels(descriptor: SessionOptionDescriptor | undefined) {
+  const kind = descriptor?.kind.type === 'select' ? descriptor.kind : undefined
+  const current = kind?.currentValue
+  const { stops, ultracode } = effortSliderLevels(kind?.choices ?? [])
   const ultracodeOn = current === ULTRACODE_EFFORT
   const [remembered, setRemembered] = useState(current)
   if (current !== undefined && !ultracodeOn && current !== remembered) {
     setRemembered(current)
   }
+  return {
+    stops,
+    ultracode,
+    ultracodeOn,
+    level: ultracodeOn ? effortLevelUnderUltracode(stops, remembered) : current
+  }
+}
 
-  if (part === 'slider') {
-    if (!isSwitchableEffortDescriptor(descriptor, gone)) {
-      return null
-    }
-    const level = ultracodeOn
-      ? effortLevelUnderUltracode(stops, remembered)
-      : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
-    return (
-      // Never narrower than its labels, so a full row wraps the chips rather than overlapping them.
-      <NativeChatSessionOptionWriteGroup busy={busy} className="flex min-w-fit flex-1">
+/**
+ * The effort slider's row. It keeps one height for every model: without levels to pick, the track stays
+ * in place and says why.
+ */
+export function NativeChatEffortDock({
+  descriptor,
+  busy,
+  inactive,
+  loading,
+  onSet
+}: Omit<EffortPartProps, 'descriptor'> & {
+  descriptor: SessionOptionDescriptor | undefined
+  /** The picker shows something else for now (a search over every agent). */
+  inactive?: boolean
+  /** The model list, and so its levels, is still on the way. */
+  loading?: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { stops, ultracodeOn, level } = useEffortLevels(descriptor)
+  const switchable = descriptor !== undefined && isSwitchableEffortDescriptor(descriptor)
+  const ownedByArguments =
+    descriptor?.kind.type === 'select' && descriptor.kind.currentValue === ARGUMENTS_EFFORT
+  const reason =
+    descriptor && !descriptor.settable
+      ? nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
+      : null
+  const note = ownedByArguments
+    ? t('agentPicker.setByArguments', 'Set by your Arguments')
+    : (reason ??
+      (loading || stops.length > 1
+        ? undefined
+        : t('agentPicker.effortNotConfigurable', 'Not configurable for this model')))
+  return (
+    <NativeChatSessionOptionWriteGroup busy={busy} className="flex min-w-0 flex-1">
+      <div data-option-id={descriptor?.id} className="flex min-w-0 flex-1">
         <NativeChatEffortSlider
           stops={stops.map((choice) => ({
             value: choice.value,
-            label: nativeChatSessionChoiceShortLabel(choice, say, descriptor.id),
-            name: nativeChatSessionChoiceLabel(choice, say, descriptor.id)
+            label: nativeChatSessionChoiceShortLabel(choice, say, descriptor?.id),
+            name: nativeChatSessionChoiceLabel(choice, say, descriptor?.id)
           }))}
-          value={level}
+          value={level ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value}
           onValueChange={onSet}
-          ariaLabel={nativeChatSessionOptionLabel(descriptor, say)}
+          ariaLabel={descriptor ? nativeChatSessionOptionLabel(descriptor, say) : say('effort')}
+          disabled={!switchable || inactive}
+          note={note}
           dimmed={ultracodeOn}
           busy={busy}
         />
-      </NativeChatSessionOptionWriteGroup>
-    )
-  }
+      </div>
+    </NativeChatSessionOptionWriteGroup>
+  )
+}
 
-  if (!hasSwitchableUltracodeDescriptor(descriptor, gone) || !ultracode) {
+/** Ultracode as its own chip: a mode over the effort level, not a stop on the slider. */
+export function NativeChatUltracodeToggle({
+  descriptor,
+  busy,
+  onSet
+}: EffortPartProps): React.JSX.Element | null {
+  const { ultracode, ultracodeOn, level } = useEffortLevels(descriptor)
+  if (!hasSwitchableUltracodeDescriptor(descriptor) || !ultracode) {
     return null
   }
   return (
     <NativeChatSessionOptionWriteGroup busy={busy}>
       <Toggle
-        variant="chip"
-        size="xs"
+        variant="chip-ink"
+        size="pill"
         pressed={ultracodeOn}
         onPressedChange={(pressed) => {
-          if (busy) {
-            return
-          }
-          const next = pressed ? ULTRACODE_EFFORT : effortLevelUnderUltracode(stops, remembered)
-          if (next) {
+          const next = pressed ? ULTRACODE_EFFORT : level
+          if (next && !busy) {
             onSet(next)
           }
         }}

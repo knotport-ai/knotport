@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { CommandInput } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
+import { AgentPickerSearchEnd } from './AgentPickerModelCard'
 import { AgentPickerRefreshModelsButton } from './AgentPickerRefreshModelsButton'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 
@@ -14,7 +15,6 @@ export function AgentLaunchSetupSearchInput({
   onValueChange,
   searchAllAgents,
   placeholder,
-  searching,
   variant = 'pill'
 }: {
   entry: AgentPickerEntry
@@ -26,7 +26,6 @@ export function AgentLaunchSetupSearchInput({
   onValueChange: (value: string) => void
   searchAllAgents: boolean
   placeholder?: string
-  searching: boolean
   variant?: 'default' | 'pill'
 }): React.JSX.Element {
   const t = useTranslate()
@@ -51,9 +50,9 @@ export function AgentLaunchSetupSearchInput({
           : t('agentPicker.searchAgentModels', 'Search {{agent}} models…', { agent: entry.label }))
       }
       trailing={
-        searching || value.trim() ? null : (
+        <AgentPickerSearchEnd query={value}>
           <AgentPickerRefreshModelsButton entry={entry} disabled={disabled} />
-        )
+        </AgentPickerSearchEnd>
       }
     />
   )

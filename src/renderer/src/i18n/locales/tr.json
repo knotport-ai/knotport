@@ -20614,6 +20614,9 @@
       }
     },
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "Son bağlamla devam eder"
+      },
       "install": {
         "checking": "{{agent}} ajanının bu ana makinede hazır olup olmadığı denetleniyor…",
         "cliInstall": "Yükle",
@@ -30855,6 +30858,12 @@
     }
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · Etkin",
+    "allAgents": "Tüm ajanlar",
+    "appliesNextTurn": "Sonraki turda geçerli olur",
+    "effortNotConfigurable": "Bu model için ayarlanamaz",
+    "modelCount_one": "{{count}} model",
+    "modelCount_other": "{{count}} model",
     "refreshModels": "Modelleri yenile",
     "catalogUnsupportedLaunch": "{{agent}} modelleri bu sunucuda kullanılamıyor. Geçerli seçimleriniz uygulanmaya devam eder.",
     "catalogEmpty": "{{agent}} için kullanılabilir model yok.",

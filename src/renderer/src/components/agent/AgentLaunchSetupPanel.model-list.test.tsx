@@ -117,13 +117,16 @@ it('lists every Antigravity model and offers Extra high only where the model has
   const { rerender } = render(panel(shown, 'gemini-4-neon'))
   expect(rows()).toEqual(ANTIGRAVITY.map(({ id }) => id))
   expect(screen.queryByRole('status')).toBe(null)
-  const levels = () =>
-    screen
-      .getAllByRole('radio')
-      .map((radio) => radio.getAttribute('aria-label') ?? radio.textContent)
-  expect(levels().some((level) => /x.?high|extra/i.test(level ?? ''))).toBe(true)
+  const strongest = () => {
+    const slider = screen.getByRole('slider', { name: 'Effort' })
+    return [slider.getAttribute('aria-valuemax'), slider.parentElement?.lastChild?.textContent]
+  }
+  const withExtraHigh = strongest()
+  expect(withExtraHigh[1]).toMatch(/XHigh$/)
   rerender(panel(shown, 'gemini-4-carbon'))
-  expect(levels().some((level) => /x.?high|extra/i.test(level ?? ''))).toBe(false)
+  expect(strongest()[1]).toMatch(/High$/)
+  expect(strongest()[1]).not.toMatch(/XHigh$/)
+  expect(Number(withExtraHigh[0]) - Number(strongest()[0])).toBe(1)
 })
 
 it('says the built-in Antigravity list is short while the host list loads and after it fails', () => {

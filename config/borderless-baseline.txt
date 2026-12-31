@@ -446,7 +446,6 @@ src/components/native-chat/prompts/NativeChatQuestionConfirmButton.tsx border 4a
 src/components/native-chat/prompts/NativeChatTerminalQuestionCard.tsx border 351614c20bed
 src/components/native-chat/prompts/NativeChatUrlRequest.tsx border a659cf61ada5
 src/components/native-chat/prompts/NativeChatUrlRequest.tsx border e244b17b23e7
-src/components/native-chat/session/options/controls/NativeChatEffortSlider.tsx inset-ring-1 a8aec4863ed9
 src/components/native-chat/subagents/NativeChatSubagentSheetHeader.tsx border 003cc48f618e
 src/components/native-chat/subagents/NativeChatSubagentSheetHeader.tsx border e5463512d8fc
 src/components/native-chat/subagents/NativeChatSubagentViewBar.tsx border 0be6d374ea2c

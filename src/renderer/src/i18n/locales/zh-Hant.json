@@ -20825,6 +20825,9 @@
       }
     },
     "native-chat": {
+      "harnessSwitch": {
+        "freshSession": "將帶著最近的上下文繼續"
+      },
       "install": {
         "checking": "正在檢查 {{agent}} 是否已在此主機上準備就緒…",
         "cliInstall": "安裝",
@@ -31090,6 +31093,11 @@
     "rerunUnsuccessful": "重新執行未成功的檢查"
   },
   "agentPicker": {
+    "activeAgent": "{{agent}} · 使用中",
+    "allAgents": "所有代理程式",
+    "appliesNextTurn": "下一輪生效",
+    "effortNotConfigurable": "此模型不支援調整",
+    "modelCount_other": "{{count}} 個模型",
     "refreshModels": "重新整理模型",
     "catalogUnsupportedLaunch": "此主機上無法使用 {{agent}} 模型。目前的選擇仍會套用。",
     "catalogLoadFailed": "無法載入 {{agent}} 模型。",

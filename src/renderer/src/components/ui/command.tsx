@@ -300,7 +300,7 @@ function CommandList({
       ref={mergedRef}
       data-slot="command-list"
       className={cn(
-        'max-h-[min(400px,60vh)] overflow-y-auto overflow-x-hidden scroll-stable scrollbar-sleek scroll-pb-4 scroll-pt-4',
+        'max-h-[min(400px,60vh)] overflow-y-auto overflow-x-hidden outline-none scroll-stable scrollbar-sleek scroll-pb-4 scroll-pt-4',
         variant === 'palette' &&
           'px-1.5 pb-1.5 pt-1 scroll-pb-1.5 scroll-pt-1 [&_[cmdk-list-sizer]]:flow-root',
         animateHeight &&

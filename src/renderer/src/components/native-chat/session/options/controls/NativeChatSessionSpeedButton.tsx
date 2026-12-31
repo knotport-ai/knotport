@@ -37,8 +37,8 @@ export function NativeChatSessionSpeedButton(props: {
   if (only) {
     return (
       <Toggle
-        variant="chip"
-        size="xs"
+        variant="chip-ink"
+        size="pill"
         pressed={Boolean(picked)}
         disabled={disabled}
         onPressedChange={(pressed) => onSet(pressed ? only.value : standard.value)}
@@ -56,9 +56,9 @@ export function NativeChatSessionSpeedButton(props: {
           aria-label={shown ? `${label}: ${nameOf(shown)}` : label}
           // A menu trigger's data-state names open, not on, so pressed rides on data-pressed.
           data-pressed={Boolean(picked && isFastServiceTier(picked))}
-          className={toggleVariants({ variant: 'chip', size: 'xs' })}
+          className={cn(toggleVariants({ variant: 'chip-ink', size: 'pill' }))}
         >
-          {/* Sized to its widest name, bolt included, so picking a tier never resizes the footer. */}
+          {/* Sized to its widest name, bolt included, so picking a tier never resizes the header. */}
           <span className="grid">
             {[...new Set([label, ...[standard, ...tiers].map(nameOf)])].map((name) => (
               <span

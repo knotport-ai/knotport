@@ -243,8 +243,9 @@ export function agentLaunchSetupCatalogState(
               : null
   const commandRefused =
     surface === 'chat' && entry.catalog.unavailable?.reason === 'agentCommandNotRunnable'
+  // The card's header says a list is loading; this is what stays to be said once it has.
   const catalogMessage = loading
-    ? t('agentPicker.catalogLoading', 'Loading models…')
+    ? null
     : commandRefused
       ? sayAgentSessionFailureTranslated('agentCommandNotRunnable', { agent: entry.label })
       : unsupported
@@ -261,7 +262,7 @@ export function agentLaunchSetupCatalogState(
             : null))
   // Retry reads the models again in place; an empty or unsupported answer would just repeat.
   const catalogRetryable = missing !== null && !commandRefused
-  return { hasModels, catalogPending, catalogMessage, catalogRetryable }
+  return { hasModels, catalogPending, catalogLoading: loading, catalogMessage, catalogRetryable }
 }
 
 /** Every listed model row, and the model the list starts on. */

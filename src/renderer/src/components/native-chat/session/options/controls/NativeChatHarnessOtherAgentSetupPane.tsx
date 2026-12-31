@@ -1,8 +1,11 @@
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { AgentLaunchSetupPanel } from '../../../../agent/AgentLaunchSetupPanel'
-import { AgentPickerApplyFooter } from '../../../../agent/AgentPickerApplyFooter'
+import {
+  AgentPickerApplyFooter,
+  type AgentPickerApplyFooterProps
+} from '../../../../agent/AgentPickerApplyFooter'
 import { useAgentPickerSetup } from '../../../../agent/agent-launch-picker-drafts'
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
 import type {
@@ -38,7 +41,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
   pendingSwitch,
   disabled,
   idleOnly,
-  helperText,
+  footer,
   footerSlot,
   onCommit,
   onProviderPicked,
@@ -49,8 +52,9 @@ export function NativeChatHarnessOtherAgentSetupPane({
   pendingSwitch: AgentSessionPendingProviderSwitchSummary | undefined
   disabled: boolean
   idleOnly?: true
-  helperText?: ReactNode
-  footerSlot?: HTMLElement | null
+  footer: Pick<AgentPickerApplyFooterProps, 'helperText' | 'live' | 'actions'>
+  /** Where Apply goes: the picker's one bottom row. */
+  footerSlot: HTMLElement | null
   onCommit: (
     agent: TuiAgent,
     options: Record<string, string> | undefined,
@@ -58,7 +62,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
   ) => Promise<boolean>
   onProviderPicked?: NativeChatHarnessSwitchControl['onProviderPicked']
   onClose: () => void
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const seed = useMemo(() => pendingDraftForEntry(entry, pendingSwitch), [entry, pendingSwitch])
   const setup = useAgentPickerSetup({
     entry,
@@ -69,14 +73,12 @@ export function NativeChatHarnessOtherAgentSetupPane({
     mode: 'select',
     open: true
   })
-  if (!setup.ready) {
-    return null
-  }
   const canUseChat = entry.surfaces.includes('chat')
   const stagedChatDraft: AgentPickerDraft = { ...setup.draft, surface: 'chat' }
   const effective = agentPickerEffectiveChoices(entry, stagedChatDraft)
   const nextOptions = switchOptionsFromChoices(effective)
   const canApply =
+    setup.ready &&
     canUseChat &&
     (pendingSwitch === undefined ||
       JSON.stringify(nextOptions ?? {}) !==
@@ -114,7 +116,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
 
   const footerNode = (
     <AgentPickerApplyFooter
-      helperText={helperText}
+      {...footer}
       canApply={canApply}
       disabled={disabled || !canUseChat}
       onApply={handleApply}
@@ -128,7 +130,9 @@ export function NativeChatHarnessOtherAgentSetupPane({
         mode="select"
         draft={setup.draft}
         getDraft={setup.getDraft}
-        disabled={disabled}
+        // Until its saved setup is read the pane keeps its shape and takes no input.
+        disabled={disabled || !setup.ready}
+        fill
         autoFocus={!idleOnly}
         showCurrentModel
         composerMenu={idleOnly}
@@ -149,7 +153,7 @@ export function NativeChatHarnessOtherAgentSetupPane({
           return false
         }}
       />
-      {footerSlot ? createPortal(footerNode, footerSlot) : footerNode}
+      {footerSlot ? createPortal(footerNode, footerSlot) : null}
     </>
   )
 }

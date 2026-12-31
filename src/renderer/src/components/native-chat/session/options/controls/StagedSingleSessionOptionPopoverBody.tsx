@@ -1,19 +1,28 @@
-import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   SessionOptionDescriptor,
   SessionOptionsCliUpdate,
   SessionOptionsSurface,
   SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import { nativeChatSessionOptionActionLabel } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
-import { NativeChatModelCombobox } from './NativeChatModelCombobox'
-import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
-import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
+import { NativeChatLiveModelPane } from './NativeChatLiveModelPane'
 import { AgentPickerApplyFooter } from '../../../../agent/AgentPickerApplyFooter'
+import { AgentPickerShell } from '../../../../agent/AgentPickerModelCard'
 import { useStagedLiveSessionOptions } from './staged-live-session-options'
 
-export function StagedSingleSessionOptionPopoverBody(props: {
+/** The picker for a chat that cannot change agents: one agent's models and options, no rail. */
+export function StagedSingleSessionOptionPopoverBody({
+  model,
+  modelReason,
+  options,
+  previewSnapshot,
+  pendingIds,
+  cliUpdate,
+  onSet,
+  onAction,
+  onClose
+}: {
   model: SessionOptionDescriptor
   modelReason: string | null
   options: readonly SessionOptionDescriptor[]
@@ -24,72 +33,50 @@ export function StagedSingleSessionOptionPopoverBody(props: {
   onAction: (descriptor: SessionOptionDescriptor) => void
   onClose: () => void
 }): React.JSX.Element {
-  const {
-    model,
-    modelReason,
-    options,
-    previewSnapshot,
-    pendingIds,
-    cliUpdate,
-    onSet,
-    onAction,
-    onClose
-  } = props
+  const t = useTranslate()
   const staged = useStagedLiveSessionOptions({ model, options, previewSnapshot })
   const busy = pendingIds.has(model.id)
-  const hasStageableControls =
-    (model.kind.type === 'select' && !model.action) || options.some((option) => !option.action)
-
   const applyAndClose = (overrideModelValue?: string): void => {
     staged.commitStaged(onSet, overrideModelValue)
     onClose()
   }
-
-  return (
+  const listsModels = model.kind.type === 'select' && !model.action
+  const pane = (
+    <NativeChatLiveModelPane
+      title={say('model')}
+      compact
+      model={model}
+      modelReason={modelReason}
+      staged={staged}
+      pendingIds={pendingIds}
+      busy={busy}
+      cliUpdate={cliUpdate}
+      onCommit={applyAndClose}
+      onAction={onAction}
+    />
+  )
+  const footer = (
+    <AgentPickerApplyFooter
+      helperText={
+        model.settable || !modelReason
+          ? t('agentPicker.appliesNextTurn', 'Applies to next turn')
+          : modelReason
+      }
+      canApply={staged.isDirty && !busy}
+      disabled={busy}
+      onApply={() => applyAndClose()}
+    />
+  )
+  return listsModels ? (
+    <AgentPickerShell footer={footer}>
+      <div data-agent-launch-setup="" className="flex flex-1 flex-col">
+        {pane}
+      </div>
+    </AgentPickerShell>
+  ) : (
     <>
-      {staged.stagedModel.kind.type === 'select' && !staged.stagedModel.action ? (
-        <NativeChatModelCombobox
-          choices={staged.stagedModel.kind.choices}
-          currentValue={staged.stagedModel.fallbackModel ?? staged.stagedModel.kind.currentValue}
-          readOnly={!staged.stagedModel.settable}
-          readOnlyReason={modelReason}
-          busy={busy}
-          onSelect={(value) => staged.stageOption(model, value)}
-          onCommitSelect={applyAndClose}
-          cliUpdate={cliUpdate}
-        />
-      ) : (
-        <NativeChatSessionOptionWriteGroup busy={busy} className="flex flex-col p-1">
-          {modelReason && !model.settable ? (
-            <div className="px-2 py-1 text-xs text-muted-foreground">{modelReason}</div>
-          ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={!model.settable}
-            className="w-full justify-start"
-            onClick={() => onAction(model)}
-          >
-            {nativeChatSessionOptionActionLabel(model, say)}
-          </Button>
-        </NativeChatSessionOptionWriteGroup>
-      )}
-      <NativeChatSessionOptionRows
-        options={staged.stagedOptions}
-        shownReason={model.settable ? null : modelReason}
-        pendingIds={pendingIds}
-        onSet={staged.stageOption}
-        onAction={onAction}
-      />
-      {hasStageableControls ? (
-        <AgentPickerApplyFooter
-          helperText={model.settable ? null : modelReason}
-          canApply={staged.isDirty && !busy}
-          disabled={busy}
-          onApply={() => applyAndClose()}
-        />
-      ) : null}
+      {pane}
+      {options.some((option) => !option.action) ? footer : null}
     </>
   )
 }

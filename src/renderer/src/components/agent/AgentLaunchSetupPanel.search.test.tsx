@@ -77,7 +77,6 @@ function searchInput(value: string) {
           value={value}
           onValueChange={() => {}}
           searchAllAgents={false}
-          searching={false}
         />
       </Command>
     </TooltipProvider>
@@ -110,7 +109,7 @@ it('composer menu panel uses the inset pill search', () => {
   expect(wrapper.parentElement?.className).toContain('px-2')
 })
 
-it('orders kept setup controls from effort to permissions, optional chips and Apply', () => {
+it('orders kept setup controls from the optional chips to effort, permissions and Apply', () => {
   const draft: AgentPickerDraft = {
     agent: 'claude',
     surface: 'chat',
@@ -159,10 +158,10 @@ it('orders kept setup controls from effort to permissions, optional chips and Ap
   expect(permissions.textContent).toContain('Same as chats')
   expect(permissions.textContent).toContain('Full access')
   const controls = [
-    screen.getByRole('radio', { name: 'High' }),
-    permissions,
     button('Ultracode'),
     button('Fast'),
+    screen.getByRole('slider', { name: 'Effort' }),
+    permissions,
     button('Apply')
   ]
   for (const [index, element] of controls.slice(1).entries()) {
