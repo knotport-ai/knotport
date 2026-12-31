@@ -273,7 +273,8 @@ export function useHostListSections(inputs: HostListSectionsInputs): HostListSec
     search: state.search,
     showPaused: showPausedFor === state.search,
     lastVisited,
-    lineageStores
+    lineageStores,
+    pinnedChatIds: state.view.pinnedBotChatIds
   })
   const shownAll = useHostBotsShownAll(inputs.hostId)
   const { search } = state

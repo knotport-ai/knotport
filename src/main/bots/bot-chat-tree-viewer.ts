@@ -144,16 +144,24 @@ export function botChatTreeForViewer(
           ...chats
         ]
   const shown = new Set(withHome.map((chat) => chat.chatId))
+  const workspaceChats = Object.fromEntries(
+    Object.entries(tree.workspaceChats).flatMap(([workspace, chatId]) => {
+      const id = viewerChatId(chatId, viewer.person)
+      return !isUnmadeHome(chatId) || shown.has(id) ? [[workspace, id] as const] : []
+    })
+  )
   return {
     ...(tree.tabsUnavailable && viewer.person === 'owner' && !viewer.teammateReads
       ? { tabsUnavailable: true }
       : {}),
     chats: withHome,
-    workspaceChats: Object.fromEntries(
-      Object.entries(tree.workspaceChats).flatMap(([workspace, chatId]) => {
-        const id = viewerChatId(chatId, viewer.person)
-        return !isUnmadeHome(chatId) || shown.has(id) ? [[workspace, id] as const] : []
-      })
-    )
+    workspaceChats,
+    ...(tree.workspacesWithoutWorkers
+      ? {
+          workspacesWithoutWorkers: tree.workspacesWithoutWorkers.filter(
+            (workspace) => workspace in workspaceChats
+          )
+        }
+      : {})
   }
 }

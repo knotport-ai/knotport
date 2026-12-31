@@ -14,6 +14,8 @@ import {
 import { setHostBotsShownAll } from './host-bots-shown-all-store'
 import { MobileBotGroupRow } from './MobileBotHomeRow'
 import { MobileBotChatPaging, MobileBotChatRow } from './MobileBotChatRows'
+import { MobileBotChatWorkerRow } from './MobileBotChatWorkerRows'
+import { useOpenHostBotWorker } from './use-open-host-bot-worker'
 import { useMobileBotGroupEditor } from './use-mobile-bot-group-editor'
 
 /** A row of the Bots list, which draws its own dividers: above each bot or group after the first,
@@ -26,6 +28,7 @@ export function isBotsListRow(view: WorktreeRowView | undefined): boolean {
       view.botWorkspace ||
       view.botChat ||
       view.botChatPaging ||
+      view.botChatWorker ||
       view.botsShowMore)
   )
 }
@@ -33,6 +36,7 @@ export function isBotsListRow(view: WorktreeRowView | undefined): boolean {
 /** The host list's bot parts: the Bots header and its "+", its end lines, group rows, and the group sheets. */
 export function useMobileBotsListParts(controller: HostScreenController) {
   const groupEditor = useMobileBotGroupEditor(controller)
+  const openWorker = useOpenHostBotWorker(controller)
   const { newBot, hostId } = controller
   /** The Bots header for its section; null for every other section. */
   const header = (
@@ -72,7 +76,7 @@ export function useMobileBotsListParts(controller: HostScreenController) {
     !((section.count ?? 0) > 0 && collapsedKeys.has(section.collapseKey ?? section.key)) ? (
       <MobileBotsListEnd lines={section.endLines} underRows={section.data.length > 0} />
     ) : null
-  /** A bot group's row, or a bot's chat or paging row; null for every other row. */
+  /** A bot group's row, or a bot's chat, worker or paging row; null for every other row. */
   const groupRow = (
     item: Worktree,
     view: WorktreeRowView,
@@ -100,6 +104,16 @@ export function useMobileBotsListParts(controller: HostScreenController) {
     if (view.botChatPaging) {
       return <MobileBotChatPaging facts={view.botChatPaging} dimmed={view.dimmed === true} />
     }
+    if (view.botChatWorker) {
+      return (
+        <MobileBotChatWorkerRow
+          facts={view.botChatWorker}
+          dimmed={view.dimmed === true}
+          isReadOnly={isReadOnly}
+          onOpen={(worker, title) => openWorker(item, worker, title)}
+        />
+      )
+    }
     const groupFacts = view.botGroupFacts
     return groupFacts ? (
       <MobileBotGroupRow
@@ -112,5 +126,5 @@ export function useMobileBotsListParts(controller: HostScreenController) {
       />
     ) : null
   }
-  return { header, footer, groupRow, sheets: groupEditor.sheets }
+  return { header, footer, groupRow, openWorker, sheets: groupEditor.sheets }
 }

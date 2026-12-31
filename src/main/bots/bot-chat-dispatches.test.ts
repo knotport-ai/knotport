@@ -146,7 +146,8 @@ describe('botDispatches: a worker started on a paired server', () => {
     expect(workerRecordDispatchIds(chats, placeBotChatDispatches(chats, [remote!]), [])).toEqual([])
     // The sidebar lists the server's workspace under its chat, not Home.
     expect(botWorkspaceChats(placeBotChatDispatches(chats, [remote!]), [], 'home')).toEqual({
-      'repo::/server/child': 'chat'
+      workspaceChats: { 'repo::/server/child': 'chat' },
+      workspacesWithoutWorkers: []
     })
   })
 })

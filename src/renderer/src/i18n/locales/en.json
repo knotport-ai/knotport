@@ -19262,7 +19262,6 @@
       "needsYou": "Needs you",
       "progress": "Progress",
       "toSort": "To sort ({{count}})",
-      "newUpdate": "New update",
       "routeRequest": "Choose task for {{subject}}",
       "createTask": "Create new task",
       "attachTask": "Attach to task",
@@ -19651,12 +19650,6 @@
       "showMoreWorkers_other": "Show {{count}} more workers",
       "statusUnknown": "Status unknown",
       "tabsUnavailable": "Couldn't refresh tabs.",
-      "taskDestination": {
-        "choose": "Choose a destination for {{name}} ({{total}})",
-        "openAutomation": "Open automation {{name}}",
-        "openWorker": "Open worker {{name}}",
-        "openWorktree": "Open worktree {{name}}"
-      },
       "title": "Chats",
       "unfold": "Unfold {{name}}",
       "unread": "Unread",
@@ -20970,7 +20963,6 @@
         "youAcceptedMany": "You accepted {{count}} items: {{items}}",
         "youMoved": "You moved {{items}} to {{status}}",
         "youMovedMany": "You moved {{count}} items to {{status}}: {{items}}",
-        "unavailable": "The conversation linked to this item is unavailable.",
         "noteMissing": "Couldn't find this item in the conversation."
       },
       "chatDeletedFallback": "Original chat was deleted. Opens Home Chat.",
@@ -21177,11 +21169,9 @@
         "person": "Person or review",
         "scheduled": "Scheduled time"
       },
-      "missing": "That item is no longer available.",
       "rename": {
         "action": "Rename item",
-        "failed": "Couldn't rename this item.",
-        "openDetails": "Open item details"
+        "failed": "Couldn't rename this item."
       },
       "footer": {
         "itemNumber": "Item {{number}}"

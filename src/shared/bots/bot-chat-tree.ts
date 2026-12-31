@@ -92,6 +92,9 @@ export type BotChatTreeRead = {
   chats: BotChatTreeChat[]
   /** Every workspace under the bot, by the chat it sits under (Home Chat when none has it). */
   workspaceChats: Record<string, string>
+  /** Those of them no worker ever ran in, such as ones moved under the bot by hand. Absent from older
+   *  hosts. */
+  workspacesWithoutWorkers?: string[]
   /** The groups the bot is a member of, newest first, for its owner. Absent from older hosts. */
   groups?: BotChatTreeGroup[]
 }

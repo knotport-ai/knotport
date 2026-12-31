@@ -16,7 +16,7 @@ import { BotChatsTab } from './BotChatsPanel'
 import { BotTopicOverview } from './BotTopicOverview'
 import { matchesFilter, topicRows } from './BotTopicRows'
 import { TopicContext, useChatTopics, type ChatFilter } from './use-chat-topics'
-import { sidebarTaskTitle } from './BotSidebarWorkerRows'
+import { botWorkerOwnTitle } from '../../../../shared/bots/bot-worker-title'
 import { useHistoryTarget, historyKey } from './open-bot-chats'
 
 const bot = makeTestBot()
@@ -239,8 +239,8 @@ it('limits decisions, results and jump links to the selected topic and preserves
   expect(screen.getByText('paper.pdf')).toBeTruthy()
   expect(screen.getAllByText('Which title?').length).toBeGreaterThan(0)
   expect(screen.queryByText('Another topic')).toBeNull()
-  expect(sidebarTaskTitle(draft.finished[0])).toBe('paper.pdf')
-  expect(sidebarTaskTitle({ ...draft.finished[0], branch: 'main' })).toBe('task_abcdefgh')
+  expect(botWorkerOwnTitle(draft.finished[0])).toBe('paper.pdf')
+  expect(botWorkerOwnTitle({ ...draft.finished[0], branch: 'main' })).toBe('task_abcdefgh')
 })
 
 const menuContext = { data: grouped, filter: 'all' as const, setFilter: vi.fn() }

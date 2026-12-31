@@ -103,7 +103,7 @@ describe('botOwnChatTree', () => {
     expect(home.requests).toEqual([roomRequest])
     expect(own.workspaceChats['ws-room']).toBe('home-session')
 
-    // Sidebar counts and task views reflect the merged room items under Home Chat.
+    // Home Chat's counts reflect the merged room items; its sidebar row lists only their worker.
     expect(chatTaskCounts(home)).toEqual({
       needsYou: 1,
       working: 1,
@@ -118,14 +118,10 @@ describe('botOwnChatTree', () => {
       stepsOf: () => 0,
       activeLineId: null
     })
-    expect(sidebar.chats[0]!.tasks.map((view) => view.task.uid)).toEqual([
-      'item-group-approval',
-      'item-dm-handoff',
-      'item-home-waiting'
-    ])
+    expect(sidebar.chats[0]!.workers.map((worker) => worker.key)).toEqual(['worker-dm-1'])
     expect(sidebar.chats[0]!.trailing).toEqual({
-      kind: 'tasks',
-      counts: { needsYou: 1, working: 1, waiting: 1, running: 0 }
+      kind: 'summary',
+      counts: { waiting: 0, running: 1 }
     })
   })
 

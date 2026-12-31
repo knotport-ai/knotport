@@ -6,11 +6,13 @@ import type { ExecutionHostId } from '../../../src/shared/execution-host/executi
 import type { BotGroup } from '../../../src/shared/bots/bot-group'
 import type {
   BotChatTranslate as Translate,
-  BotChatTreeChat
+  BotChatTreeChat,
+  BotChatTreeWorker
 } from '../../../src/shared/bots/bot-chat-tree'
 import type { BotRowLineInput } from '../../../src/shared/bots/bot-row-line'
 import type { BotOthersWork } from '../../../src/shared/bots/bot-others-work'
 import type { BotSearchRange } from '../../../src/shared/bots/bot-sidebar-search'
+import type { BotWorkerTitle } from '../../../src/shared/bots/bot-worker-title'
 import type { BotSidebarLineNote } from '../../../src/shared/bots/bot-sidebar-chat-groups'
 import type {
   BotSidebarChatTrailing,
@@ -88,11 +90,21 @@ export type MobileBotChatPagingFacts = {
   paging: BotSidebarWorkerPaging | null
 }
 
-/** A worker's workspace under its chat: how deep it sits, and its note. */
+/** A worker's workspace under its chat: how deep it sits, what its worker is on, and its note. */
 export type MobileBotChatLineFacts = {
   /** 1 under its chat; each child workspace one more. */
   depth: number
+  title?: BotWorkerTitle
+  /** The worker it stands for, whose own session a press opens, and the bot's computer. */
+  opens?: { worker: BotChatTreeWorker; botHostId?: ExecutionHostId }
   note?: BotSidebarLineNote
+}
+
+/** A chat's worker with no workspace row of its own, such as a main-checkout or folder run. */
+export type MobileBotChatWorkerFacts = {
+  botName: string
+  worker: BotChatTreeWorker
+  title?: BotWorkerTitle
 }
 
 /** The bot's upload, else its generated face, as the desktop draws it. An older Knotport's mascot or emoji

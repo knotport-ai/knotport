@@ -2,7 +2,7 @@ import { useSidebarTopics, editTopics } from './use-chat-topics'
 import { isOrdinaryBotChat } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { activeBotChatGroups } from '../../../../shared/bots/bot-chat-group-archive'
 // A bot chat row's menu, the same from its ⋯ and a right-click, in the Chats tab and the sidebar:
-// Open, New Home Chat (on the live Home), Pin, Move to group, Archive (Restore on an archived chat),
+// Open, To sort (messages waiting for an item), New Home Chat (on the live Home), Pin, Move to group, Archive (Restore on an archived chat),
 // Rename chat, then Delete chat (stopping it when it runs), off with the reason while it can't go.
 import React from 'react'
 import { ArrowUpRight, Home, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
@@ -38,6 +38,7 @@ import {
   type BotChatTreeChat
 } from '../../../../shared/bots/bot-chat-tree'
 import { useBotNewChatLaunch } from './use-bot-new-chat-launch'
+import { BotChatRequestMenu } from './BotChatRequestMenu'
 import { BotChatArchiveMenuItem, botChatOffersArchive } from './bot-chat-archive-actions'
 
 type MenuKind = 'dropdown' | 'context'
@@ -86,6 +87,7 @@ export function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      <BotChatRequestMenu bot={bot} chat={chat} kind={kind} offline={offline} />
       {showNewHomeChat ? (
         <Item disabled={offline} onSelect={() => void newHomeChat()}>
           <Home className="size-3.5" />

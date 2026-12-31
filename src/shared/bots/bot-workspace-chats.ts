@@ -1,13 +1,15 @@
 // Which chat each of a bot's workspaces sits under, for `bots.chatTree`.
+import type { BotChatTreeRead } from './bot-chat-tree'
 import type { BotChatTreeExtra, BotChatTreePlaced } from './bot-chat-tree-model'
 
-/** Each workspace under the chat of its newest Dispatch; one no Dispatch ran in sits under Home. */
+/** Each workspace under the chat of its newest Dispatch. One no Dispatch ran in sits under Home, and is
+ *  named in `workspacesWithoutWorkers` unless an agent of its own works for the bot there. */
 export function botWorkspaceChats(
   placed: readonly BotChatTreePlaced[],
   extras: readonly BotChatTreeExtra[],
   home: string,
   homeWorkspaceIds: readonly string[] = []
-): Record<string, string> {
+): Required<Pick<BotChatTreeRead, 'workspaceChats' | 'workspacesWithoutWorkers'>> {
   const newest = new Map<string, { chatId: string; at: number }>()
   const consider = (worktreeId: string | null | undefined, chatId: string, at: number): void => {
     const current = worktreeId ? newest.get(worktreeId) : undefined
@@ -32,5 +34,8 @@ export function botWorkspaceChats(
   for (const [worktreeId, { chatId }] of newest) {
     map[worktreeId] = chatId
   }
-  return map
+  return {
+    workspaceChats: map,
+    workspacesWithoutWorkers: homeWorkspaceIds.filter((worktreeId) => !newest.has(worktreeId))
+  }
 }

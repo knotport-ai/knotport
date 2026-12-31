@@ -37,6 +37,8 @@ export type WorkspaceViewSettings = {
     | (typeof WORKSPACE_VIEW_UI_FIELDS)[number]
     // Written with the card properties only: whether they are a Card layout preset.
     | '_worktreeCardModeDefaulted'
+    // Read only: the phone draws the desktop's pinned chats, and pins none itself.
+    | 'pinnedBotChatIds'
   >
 >
 
@@ -51,6 +53,8 @@ export type MobileViewState = {
   /** May hold a property a newer desktop added; it is carried back unchanged. */
   worktreeCardProperties: readonly WorktreeCardProperty[]
   agentActivityDisplayMode: AgentActivityDisplayMode
+  /** The desktop's pinned bot chats, which no archive hides. */
+  pinnedBotChatIds: readonly string[]
   // Null until ui.get arrives, preventing new-host other-client marks from hiding rows before their filter value.
   // Older desktops mark only rows their own filter hides.
   sharesOtherClientFilter: boolean | null
@@ -68,6 +72,7 @@ export const INITIAL_MOBILE_VIEW: MobileViewState = {
   projectOrderBy: null,
   worktreeCardProperties: DEFAULT_WORKTREE_CARD_PROPERTIES,
   agentActivityDisplayMode: 'compact',
+  pinnedBotChatIds: [],
   sharesOtherClientFilter: null,
   compactWorktreeCards: false,
   newCardStyle: false
@@ -75,7 +80,7 @@ export const INITIAL_MOBILE_VIEW: MobileViewState = {
 
 // Patch only touched fields; compactWorktreeCards is written as a setting after host acceptance.
 export type MobileViewPatch = Partial<
-  Omit<MobileViewState, 'filters' | 'sharesOtherClientFilter' | 'newCardStyle'>
+  Omit<MobileViewState, 'filters' | 'sharesOtherClientFilter' | 'newCardStyle' | 'pinnedBotChatIds'>
 > & {
   filters?: Partial<FilterState>
 }
@@ -175,6 +180,7 @@ export function applyDesktopViewSettings(
     projectOrderBy: settings.projectOrderBy ?? current.projectOrderBy,
     worktreeCardProperties: settings.worktreeCardProperties ?? current.worktreeCardProperties,
     agentActivityDisplayMode: settings.agentActivityDisplayMode ?? current.agentActivityDisplayMode,
+    pinnedBotChatIds: settings.pinnedBotChatIds ?? current.pinnedBotChatIds,
     // Each ui.get is the desktop's whole state, so the field's absence means it keeps the filter.
     sharesOtherClientFilter: settings.hideWorkspacesFromOtherDevices !== undefined,
     compactWorktreeCards: current.compactWorktreeCards,

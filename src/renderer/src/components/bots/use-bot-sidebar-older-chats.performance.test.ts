@@ -40,12 +40,13 @@ const NO_CHATS = {}
 function timersFor(chats: BotChatTreeChat[]): number {
   const views = chats.map((read): BotSidebarChatView<Worktree> => ({
     chat: read,
-    tasks: [],
     foldable: false,
     open: false,
     trailing: null,
     lines: [],
     workers: [],
+    titles: { lines: {}, workers: {} },
+    leads: {},
     paging: null,
     steps: 0
   }))

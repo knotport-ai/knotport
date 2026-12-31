@@ -12,11 +12,7 @@ import {
 } from '../../../../shared/bots/bot-chat-activity'
 import { BotAvatar, CarriedBotAvatar } from './BotAvatar'
 import { AVATAR_MOSAIC_CELL_CLASS, AvatarMosaic } from './BotGroupMosaic'
-import {
-  BOT_SIDEBAR_ROW_GAP_CLASS,
-  BOT_SIDEBAR_ROW_INSET_CLASS,
-  BOT_SIDEBAR_STATUS_SLOT_CLASS
-} from './bot-sidebar-row-layout'
+import { BOT_SIDEBAR_ROW_GAP_CLASS } from './bot-sidebar-row-layout'
 
 const DOT: Record<ChatActivity['kind'], string> = {
   'waiting-on-you': 'bg-agent-question',
@@ -135,12 +131,10 @@ function BotCounterpartFace({
 export function BotChatActivityLine({
   activity,
   hostId,
-  chatChild = false,
   className
 }: {
   activity: ChatActivity
   hostId: string
-  chatChild?: boolean
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -148,17 +142,15 @@ export function BotChatActivityLine({
   const faces = chatActivityCounterparts(activity)
     .filter((counterpart) => counterpart.kind !== 'worker')
     .slice(0, FACES_SHOWN)
-  const dot = <ChatActivityDot kind={activity.kind} />
   return (
     <span
       className={cn(
         'flex min-w-0 items-center text-2xs text-muted-foreground',
         BOT_SIDEBAR_ROW_GAP_CLASS,
-        chatChild && BOT_SIDEBAR_ROW_INSET_CLASS,
         className
       )}
     >
-      {chatChild ? <span className={BOT_SIDEBAR_STATUS_SLOT_CLASS}>{dot}</span> : dot}
+      <ChatActivityDot kind={activity.kind} />
       <span className="min-w-0 truncate">{chatActivityText(t, activity)}</span>
       {faces.length > 0 ? (
         <span aria-hidden className="flex shrink-0 items-center">

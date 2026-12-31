@@ -7,6 +7,7 @@ import type {
   MobileBotChatLineFacts,
   MobileBotChatPagingFacts,
   MobileBotChatRowFacts,
+  MobileBotChatWorkerFacts,
   MobileBotGroupRowFacts,
   MobileBotRowFacts
 } from '../../bots/host-bot-row-facts'
@@ -72,6 +73,8 @@ export type WorktreeRowView = WorktreeHostContextView & {
   botsShowMore?: { hidden: number }
   /** A bot worker's workspace under its chat, drawn as one line. */
   botChatLine?: MobileBotChatLineFacts
+  /** A bot worker with no workspace row, under its chat, drawn over its bot's home row. */
+  botChatWorker?: MobileBotChatWorkerFacts
   /** Drawn faded, as a paused bot and its workspaces are. */
   dimmed?: true
 }

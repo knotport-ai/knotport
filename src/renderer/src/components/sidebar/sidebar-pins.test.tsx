@@ -107,12 +107,13 @@ function makeChatView(
       failedTotal: 0,
       ...chat
     },
-    tasks: [],
     foldable: false,
     open: false,
     trailing: null,
     lines: [],
     workers: [],
+    titles: { lines: {}, workers: {} },
+    leads: {},
     paging: null,
     steps: 0
   }

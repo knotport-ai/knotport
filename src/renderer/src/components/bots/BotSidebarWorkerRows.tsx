@@ -5,6 +5,7 @@ import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinn
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import type { Bot } from '../../../../shared/bot-types'
@@ -12,6 +13,11 @@ import {
   botChatTreeWorkerIsWorking,
   type BotChatTreeWorker
 } from '../../../../shared/bots/bot-chat-tree'
+import {
+  botWorkerOwnTitle,
+  botWorkerTitleText,
+  type BotWorkerTitle
+} from '../../../../shared/bots/bot-worker-title'
 import { botChatTreeWorkerOpen } from './BotChatTreeWorkerRow'
 import {
   BOT_SIDEBAR_ROW_GAP_CLASS,
@@ -49,12 +55,16 @@ function SidebarWorkerStatusGlyph({ worker }: { worker: BotChatTreeWorker }): Re
 export function BotSidebarWorkerRows({
   bot,
   workers,
+  titles,
   onOpen
 }: {
   bot: Bot
   workers: readonly BotChatTreeWorker[]
+  /** Under a chat: each row's title with the item its worker is on, by worker key. */
+  titles?: Readonly<Record<string, BotWorkerTitle>>
   onOpen?: () => void
 }): React.JSX.Element | null {
+  const t = useTranslate()
   if (workers.length === 0) {
     return null
   }
@@ -62,7 +72,11 @@ export function BotSidebarWorkerRows({
     <div className="flex flex-col gap-0.5">
       {workers.map((worker) => {
         const openWorker = botChatTreeWorkerOpen(bot, worker)
-        const title = sidebarTaskTitle(worker)
+        const titled = titles?.[worker.key]
+        // A worker whose record could not be read may have no task to be named by.
+        const title =
+          (titled ? botWorkerTitleText(titled) : botWorkerOwnTitle(worker)).trim() ||
+          t('bots.activity.worker', 'Worker')
         const subtitle = worker.branch ?? worker.progressNote
         // Its agent is named here and in the tooltip only, never drawn.
         const label = [title, subtitle, worker.agent ? formatAgentTypeLabel(worker.agent) : null]
@@ -126,14 +140,4 @@ export function BotSidebarWorkerRows({
       })}
     </div>
   )
-}
-
-export function sidebarTaskTitle(worker: BotChatTreeWorker): string {
-  if (
-    worker.branch ||
-    !/^(?:task[_:-]\S+|new project(?: \d+)?|worker(?: \d+)?|)$/i.test(worker.title.trim())
-  ) {
-    return worker.title
-  }
-  return worker.files?.[0] || worker.progressNote?.trim() || worker.summary?.trim() || worker.title
 }

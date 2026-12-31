@@ -9,7 +9,7 @@ import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { Bot } from '../../../../../shared/bot-types'
-import { acknowledgeBotItem } from './bot-task-mail-read'
+import { acknowledgeBotItem } from './acknowledge-bot-item'
 import {
   parseBotItemEventId,
   type BotItem,

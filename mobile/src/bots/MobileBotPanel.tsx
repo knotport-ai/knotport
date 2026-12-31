@@ -44,7 +44,7 @@ import { MobileBotPanelHeader, type PanelTab } from './MobileBotPanelHeader'
 import { useBotItemMoves } from './items/use-bot-item-moves'
 import { usePhoneBotItems } from './items/use-phone-bot-items'
 import { usePhoneBotItemWalk } from './items/use-phone-bot-item-walk'
-import { openBotItemWorker } from './items/bot-item-worker-open'
+import { openBotItemWorker, type BotWorkerHost } from './items/bot-item-worker-open'
 import { useWriteApprovalPage } from './items/MobileWriteApprovalDecision'
 import { usePhoneWriteApprovals } from './items/use-phone-write-approvals'
 import { useBotAccessDecisionPage } from './MobileBotAccessDecision'
@@ -81,6 +81,7 @@ export function MobileBotPanel(props: {
   worktreeId: string
   /** The phone's key for the bot's host (`hostBotsKey`). */
   hostKey: string
+  workerHost: BotWorkerHost
   /** The Needs you count the bot list carries, until the panel reads the items. */
   listNeedsYou: number
   onNewAutomation: (() => void) | null
@@ -194,6 +195,7 @@ export function MobileBotPanel(props: {
 
   const openWorker = (worker: BotChatTreeWorker) =>
     openBotItemWorker(worker, {
+      ...props.workerHost,
       client: props.client,
       loaded:
         tree.kind === 'tree'

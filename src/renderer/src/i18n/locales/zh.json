@@ -28862,12 +28862,6 @@
       "pairedServerAccess": "允许 {{server}} 上的代理向这里的机器人发送消息？"
     },
     "chats": {
-      "taskDestination": {
-        "choose": "为“{{name}}”选择目标（{{total}} 个）",
-        "openAutomation": "打开自动化 {{name}}",
-        "openWorker": "打开工作会话 {{name}}",
-        "openWorktree": "打开工作树 {{name}}"
-      },
       "untitled": "新聊天",
       "home": "主聊天",
       "replying": "正在回复…",
@@ -29117,7 +29111,6 @@
         "forBot": "致 {{name}}",
         "itemUpdate": "事项更新",
         "itemUpdateForBot": "事项更新，致 {{name}}",
-        "unavailable": "此事项关联的会话不可用。",
         "noteMissing": "在会话中找不到此事项。"
       },
       "chatFallback": "聊天",
@@ -29258,11 +29251,9 @@
         "titleMany": "{{count}} 个事项在等待什么？",
         "titleOne": "{{title}} 在等待什么？"
       },
-      "missing": "此事项已不可用。",
       "rename": {
         "action": "重命名事项",
-        "failed": "无法重命名此事项。",
-        "openDetails": "打开事项详情"
+        "failed": "无法重命名此事项。"
       },
       "peek": {
         "workerWorking": "工作者运行中",

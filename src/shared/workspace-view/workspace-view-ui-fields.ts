@@ -14,8 +14,10 @@ export const WORKSPACE_VIEW_UI_FIELDS = [
   'workspaceHostScope'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
-/** Every UI field behind the phone's Workspace options: the filters plus the fields above. */
+/** Every UI field whose change makes a phone read its Workspace options again. */
 export const ALL_WORKSPACE_VIEW_UI_FIELDS: readonly (keyof PersistedUIState)[] = [
   ...Object.values(WORKSPACE_ROW_FILTER_UI_FIELDS),
-  ...WORKSPACE_VIEW_UI_FIELDS
+  ...WORKSPACE_VIEW_UI_FIELDS,
+  // Read only on a phone: a pinned chat stays out of the archive, so an open phone needs each change.
+  'pinnedBotChatIds'
 ]

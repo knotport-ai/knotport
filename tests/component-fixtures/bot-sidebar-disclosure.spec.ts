@@ -97,22 +97,19 @@ for (const theme of ['light', 'dark']) {
     )
   })
 
-  test(`aligns Home activity, workers and paging exactly in ${theme}`, async ({ page }) => {
+  test(`aligns Home workers and paging exactly in ${theme}`, async ({ page }) => {
     await loadSidebar(page, theme, '&home=alignment')
     const home = page.locator(homeSelector)
     await home.getByRole('button', { name: 'Unfold Home Chat' }).click()
     const children = home.locator('..')
-    const activity = children.getByText('Replying…', { exact: true })
-    const activityDot = activity.locator('..').locator('.rounded-full')
-    const dotCenterX = center(await box(activityDot))
-    const labelLeftX = (await box(activity)).x
-
-    for (const title of ['github/verify', 'dolphin']) {
-      const label = children.getByText(title, { exact: true })
-      const workerDot = label.locator('..').locator('.rounded-full')
-      expect(center(await box(workerDot)) - dotCenterX).toBe(0)
-      expect((await box(label)).x - labelLeftX).toBe(0)
-    }
+    const first = children.getByText('github/verify', { exact: true })
+    const second = children.getByText('dolphin', { exact: true })
+    const dot = (label: Locator) => label.locator('..').locator('.rounded-full')
+    const labelLeftX = (await box(first)).x
+    expect(center(await box(dot(second))) - center(await box(dot(first)))).toBe(0)
+    expect((await box(second)).x - labelLeftX).toBe(0)
+    // Home's own row says it replies; only its workers list under it.
+    await expect(children.getByText('Replying…', { exact: true })).toHaveCount(0)
     const more = children.getByRole('button', { name: 'Show 3 more workers' })
     expect((await box(more)).x - labelLeftX).toBe(0)
     await more.click()

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type * as BotCatalog from '@/lib/bot-catalog'
@@ -12,7 +12,7 @@ import { groupBotItems } from '../../../../shared/bots/bot-item-groups'
 import type { ChatTaskHandoff } from '../../../../shared/bots/bot-chat-task-handoff'
 import type { ChatTask } from '../../../../shared/bots/bot-chat-tasks'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { BotChatTaskRows } from './BotChatTaskRows'
+import { BotTaskHandoffRows } from './BotTaskHandoffRows'
 import { BOT, HEADLESS_WORKER } from './bot-task-destinations.test-fixture'
 import { BotItemsList } from './items/BotItemsList'
 import { mixedGeometry } from './items/bot-item-rows-geometry'
@@ -117,25 +117,11 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const sidebar = { lineageChildrenByParentIdentity: new Map(), notes: new Map(), onOpen: () => {} }
-
-it('lists the other bot’s item and its worker under the sidebar task, and folds them', async () => {
-  const { container } = render(
-    <TooltipProvider>
-      <BotChatTaskRows sidebar={sidebar} bot={BOT} chat={CHAT} onOpenChat={() => {}} />
-    </TooltipProvider>
-  )
-  await expectChain(container)
-  const fold = screen.getByRole('button', { name: 'Fold Ship the import' })
-  fireEvent.click(fold)
-  expect(fold.getAttribute('aria-expanded')).toBe('false')
-})
-
 it('opens nothing for a bot the catalog does not list', () => {
   mocks.bots = [BOT]
   const { container } = render(
     <TooltipProvider>
-      <BotChatTaskRows sidebar={sidebar} bot={BOT} chat={CHAT} onOpenChat={() => {}} />
+      <BotTaskHandoffRows hostId={BOT.hostId} handoffs={[HANDOFF]} />
     </TooltipProvider>
   )
   const peer = container.querySelector<HTMLButtonElement>('[data-bot-task-handoff="peer-item"]')

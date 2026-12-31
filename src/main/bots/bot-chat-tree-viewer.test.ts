@@ -129,6 +129,15 @@ describe.each([true, false])('chats tree per viewer (Alice’s Home made: %s)', 
     expect(host.workspaceChats['wt-moved-in']).toBe('owner-home')
   })
 
+  it('names the workspaces no worker ran in, not those of a worker or a handed-over agent', () => {
+    const { host, owner: owned, alice } = trees(made)
+    expect(host.workspacesWithoutWorkers).toEqual(['wt-moved-in'])
+    expect(owned.workspacesWithoutWorkers).toEqual(['wt-moved-in'])
+    expect(alice.workspacesWithoutWorkers).toEqual(
+      'wt-moved-in' in alice.workspaceChats ? ['wt-moved-in'] : []
+    )
+  })
+
   it('gives Alice exactly one Home row, hers, and every other chat of the agent', () => {
     const { alice } = trees(made)
     const [home] = homes(alice)

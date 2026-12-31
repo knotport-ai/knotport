@@ -160,7 +160,8 @@ export const hostViewSettingsSchema = z
         'visibleWorkspaceHostIds',
         z.array(z.string()).nullable()
       ),
-      workspaceHostScope: salvagedOptional('workspaceHostScope', z.string())
+      workspaceHostScope: salvagedOptional('workspaceHostScope', z.string()),
+      pinnedBotChatIds: salvagedOptional('pinnedBotChatIds', z.array(z.string()))
     })
   })
   .transform((reply) => reply.ui)

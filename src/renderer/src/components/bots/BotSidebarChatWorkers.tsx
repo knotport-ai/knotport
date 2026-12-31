@@ -39,7 +39,7 @@ export function BotSidebarChatWorkers({
   }
   const extra = firstPage
     ? {
-        lines: view.lines.filter((line) => !firstPage.lines.some((first) => first.id === line.id)),
+        lines: view.lines.filter((line) => !firstPage.lines.includes(line)),
         workers: view.workers.slice(firstPage.workers.length)
       }
     : closing
@@ -53,11 +53,17 @@ export function BotSidebarChatWorkers({
             compactLine
             lineOwnerHostId={bot.hostId}
             lineNotes={notes}
+            lineTitles={view.titles.lines}
             onOpen={onOpen}
           />
         </div>
       ) : null}
-      <BotSidebarWorkerRows bot={bot} workers={workers} onOpen={onOpen} />
+      <BotSidebarWorkerRows
+        bot={bot}
+        workers={workers}
+        titles={view.titles.workers}
+        onOpen={onOpen}
+      />
     </>
   )
   const fewer = () => {

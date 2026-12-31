@@ -246,9 +246,9 @@ export function drawHostBotEntries(
         ? []
         : hostBotChatItems({
             tree,
-            branches: branches.map((branch) => ({ id: branch.id, lines: branch.lines.map(place) })),
+            branches: branches.map((branch) => ({ ...branch, lines: branch.lines.map(place) })),
             home: drawnHome,
-            homeIdentity: identity(home.row),
+            hostOf,
             hostKey: hostBotsKey(inputs.pairedHostId, hostId),
             botId: bot.id,
             folds: inputs.chatFolds,

@@ -18,6 +18,7 @@ import {
   buildBotSidebarTree,
   type BotSidebarChatView
 } from '../../../../shared/bots/bot-sidebar-tree'
+import { isActiveSidebarWorkspace } from '../../../../shared/sidebar-list/selection/active-workspace'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { BotSidebarChat } from './BotSidebarChatRow'
 import { botSidebarRowsBySide } from './BotSidebarNegotiations'
@@ -36,6 +37,7 @@ import {
   useListHold
 } from './use-bot-sidebar-older-chats'
 import { useBotChatInactiveOptions } from './use-bot-inactive-history'
+import { useActiveBotWorkspace, useBotWorkspaceNesting } from './use-bot-nested-lines'
 import { usePersistRevivedBotChatGroups } from './use-revived-bot-chat-groups'
 
 /** Not a chat id: chat ids are session ids. */
@@ -64,6 +66,7 @@ export function BotSidebarChats({
   /** Every line, sleeping ones too: attention under a hidden line still keeps its chat listed. */
   allWorkspaces: readonly Worktree[]
   lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
+  /** The open workspace's line, or the one it is nested under. */
   activeLine: Worktree | undefined
   showUnassignedWorkspaces?: boolean
   steps: Readonly<Record<string, number>>
@@ -73,7 +76,7 @@ export function BotSidebarChats({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { chats, workspaceChats } = tree
+  const { chats, workspaceChats, workspacesWithoutWorkers } = tree
   const [showHistory, setShowHistory] = useState(false)
   const regularChats = useMemo(
     () => chats.filter((chat) => chat.formerHomeAt === undefined),
@@ -101,16 +104,21 @@ export function BotSidebarChats({
   const collapseRevision = useAppStore((s) => s.botSidebarCollapseRevision)
   const [shownAtRevision] = useState(collapseRevision)
   const openHandoffs = shownAtRevision === collapseRevision
+  const nesting = useBotWorkspaceNesting(lineageChildrenByParentIdentity, bot.hostId)
+  const activeWorkspace = useActiveBotWorkspace()
+  const holdsOpen = activeLine !== undefined
   const view = useMemo(() => {
     const foldById = new Map(listed.map((chat, index) => [chat.chatId, folds[index]]))
     return buildBotSidebarTree({
       chats,
       workspaces,
       workspaceChats,
+      workspacesWithoutWorkers,
+      nesting,
       foldOf: (chatId) => foldById.get(chatId),
       openHandoffs,
       stepsOf: (chatId) => steps[chatId] ?? 0,
-      activeLineId: activeLine?.id ?? null,
+      isOpenLine: (line) => holdsOpen && isActiveSidebarWorkspace(line, activeWorkspace),
       pinnedChatIds: pinnedBotChatIds,
       includeFormerHomes: true,
       inactive
@@ -119,11 +127,14 @@ export function BotSidebarChats({
     chats,
     listed,
     workspaceChats,
+    workspacesWithoutWorkers,
+    nesting,
     workspaces,
     folds,
     openHandoffs,
     steps,
-    activeLine,
+    holdsOpen,
+    activeWorkspace,
     pinnedBotChatIds,
     inactive
   ])
@@ -147,14 +158,12 @@ export function BotSidebarChats({
         (chat.liveSessionId && chat.liveSessionId === reveal?.target.chatId)
     )?.chatId ?? reveal?.target.chatId
   const revealWorker = reveal?.target.hostDown ? undefined : reveal?.target.worker
-  const revealLineId = revealWorker ? (revealWorker.ancestors[0]?.id ?? revealWorker.id) : null
+  const revealLine = revealWorker ? view.rootOf(revealWorker.identity) : undefined
   const revealNonce = reveal?.nonce ?? null
   const setBotChatFold = useAppStore((s) => s.setBotChatFold)
   const handledRevealNonce = useRef<number | null>(null)
-  const holder = revealLineId
-    ? view.chats.find(
-        (chatView) => chatView.foldable && chatView.lines.some((line) => line.id === revealLineId)
-      )
+  const holder = revealLine
+    ? view.chats.find((chatView) => chatView.foldable && chatView.lines.includes(revealLine))
     : undefined
   useEffect(() => {
     if (revealNonce !== null && holder && handledRevealNonce.current !== revealNonce) {
@@ -200,7 +209,7 @@ export function BotSidebarChats({
     workspaceChats,
     lineageChildrenByParentIdentity,
     liveLineIds,
-    activeLineId: activeLine?.id ?? null,
+    activeLineId: holdsOpen ? activeWorkspace.worktreeId : null,
     reveal: revealHeld,
     front,
     pinnedChatIds: pinnedBotChatIds,
@@ -214,9 +223,9 @@ export function BotSidebarChats({
   )
   const notes = useMemo(() => {
     const labels = new Map<string, string>()
-    for (const [worktreeId, note] of view.notes) {
+    for (const [line, note] of view.notes) {
       labels.set(
-        worktreeId,
+        line,
         note === 'handed-over'
           ? t('bots.chats.handedOverInline', 'handed over')
           : t('bots.chats.fromClosedChatInline', 'from closed chat')
@@ -234,7 +243,7 @@ export function BotSidebarChats({
       hiding={folded && !showOlder}
       onOlderFocus={setOlderFocused}
       notes={notes}
-      lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+      lineageChildrenByParentIdentity={view.childrenByIdentity}
       onStep={onStep}
       onOpen={onOpen}
     />
@@ -344,7 +353,7 @@ export function BotSidebarChats({
       {showUnassignedWorkspaces && view.stray.length > 0 ? (
         <AttachedWorktreeCards
           roots={view.stray}
-          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+          lineageChildrenByParentIdentity={view.childrenByIdentity}
           compactLine
           lineOwnerHostId={bot.hostId}
           lineNotes={notes}
