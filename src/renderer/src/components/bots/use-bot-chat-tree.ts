@@ -49,8 +49,7 @@ export const chatTreeRead = createBotHostRead<BotChatTreeRead>(
   botChatCacheGuard
 )
 
-export type BotChatTree = {
-  tabsUnavailable?: boolean
+export type BotChatTree = Pick<BotChatTreeRead, 'tabsUnavailable' | 'workspacesWithoutWorkers'> & {
   receipts?: BotReplyReceipts
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]
@@ -320,6 +319,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
     tabsUnavailable: read?.tabsUnavailable,
     chats,
     workspaceChats: read?.workspaceChats ?? NO_WORKSPACES,
+    workspacesWithoutWorkers: read?.workspacesWithoutWorkers,
     groups: read?.groups ?? NO_GROUPS,
     loadMore,
     state,

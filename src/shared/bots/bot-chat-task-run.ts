@@ -1,12 +1,17 @@
 // Whether an open item's work is live, and why not when it ended: an item stays In progress until its
-// bot moves it, so its row spins only while one of its workers (or its chat's own turn) runs, and
-// says what stopped it once nothing does.
+// bot moves it, so its row spins only while one of its workers runs (its chat's own row says when the
+// chat replies), and says what stopped it once nothing does.
 import type { AgentSessionStatusSummary } from '../agent-session/agent-session-wire'
 import type { AgentSessionFailureKind } from '../agent-session/failures/agent-session-failure'
 import { formatUsageLimitResetClock } from '../agent-session/failures/agent-session-usage-limit'
 import type { AgentTurnOutcome } from '../agent-status/lifecycle/agent-turn-outcome'
 import { formatAgentTypeLabel } from '../agent-status/presentation/agent-type-label'
-import type { BotChatTranslate, BotChatTreeChat, BotChatTreeWorker } from './bot-chat-tree'
+import {
+  botChatTreeWorkerIsWorking,
+  type BotChatTranslate,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
+} from './bot-chat-tree'
 import type { ChatTask } from './bot-chat-tasks'
 import { usageLimitStopOf, usageLimitStopText, type UsageLimitStop } from './bot-usage-limit-stop'
 
@@ -72,15 +77,13 @@ export function chatTaskSessionFacts(
   }
 }
 
-/** Mid-turn, or waiting on background tasks it started: work is happening. */
-function generating(worker: BotChatTreeWorker): boolean {
-  return worker.state === 'running' && !worker.idle
-}
-
-/** Not ended, but resting on someone (the owner, its bot) or out of contact. */
+/** Not ended, but resting on someone (the owner, its bot) or its background task, or out of contact. */
 function holdsOpen(worker: BotChatTreeWorker): boolean {
   return (
-    worker.state === 'needs-you' || worker.state === 'asking-bot' || worker.state === 'unreachable'
+    worker.state === 'needs-you' ||
+    worker.state === 'asking-bot' ||
+    worker.state === 'unreachable' ||
+    (worker.state === 'running' && worker.waitsOnBackground === true)
   )
 }
 
@@ -127,7 +130,7 @@ export function chatTaskRun(input: {
     return QUIET
   }
   const { workers } = input
-  if (workers.some(generating)) {
+  if (workers.some(botChatTreeWorkerIsWorking)) {
     return RUNNING
   }
   const facts = workers.map((worker) => ({ worker, facts: input.workerFacts(worker) }))
@@ -163,8 +166,9 @@ export function chatTaskRun(input: {
       reason: { kind: 'workers-failed', failed: failed.length, total: workers.length }
     }
   }
+  // The chat's turn may be about anything, so it never spins the item; nor has the item stopped yet.
   if (input.chatLive === 'replying') {
-    return RUNNING
+    return QUIET
   }
   const chat = input.chatFacts
   if (chat && !chat.live) {

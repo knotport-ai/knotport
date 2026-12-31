@@ -189,7 +189,7 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'api')
 })
 
-it('shows a task handed to a side chat, its worker and the live state without unfolding anything', async () => {
+it('shows the worker of a task handed to a side chat and its live state without unfolding anything', async () => {
   const run: BotChatTreeWorker = {
     key: 'main-checkout-run',
     title: 'Fix the import',
@@ -208,24 +208,23 @@ it('shows a task handed to a side chat, its worker and the live state without un
     },
     workerKeys: [run.key]
   }
+  const rowOf = (container: HTMLElement) =>
+    container.querySelector('[data-bot-sidebar-worker="main-checkout-run"]')
   const side = { ...loose, running: [run], runningTotal: 1 }
   const plain = renderEntry([homeChat, { ...side, tasks: [task] }])
   await waitFor(() => expect(plain.container.textContent).toContain('Loose chat'))
-  expect(plain.container.querySelector('[data-bot-fold-key$=":handed-item"]')).toBeNull()
+  expect(rowOf(plain.container)).toBeNull()
   cleanup()
 
   const from = { kind: 'bot' as const, botId: 'lead', name: 'Lead' }
   const handed = renderEntry([homeChat, { ...side, tasks: [{ ...task, from }] }])
   const row = await waitFor(() => {
-    const found = handed.container.querySelector('[data-bot-fold-key$=":handed-item"]')
+    const found = rowOf(handed.container)
     expect(found).not.toBeNull()
     return found!
   })
-  expect(row.textContent).toContain('#8')
-  expect(row.querySelector('svg[data-bot-item-status="working"]')).not.toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Unfold Repair CSV import' }))
-  const line = handed.container.querySelector('[data-bot-sidebar-worker="main-checkout-run"]')
-  expect(line?.querySelector('[data-live-generating="true"]')).not.toBeNull()
+  expect(row.textContent).toBe('#8 Repair CSV import')
+  expect(row.querySelector('[data-live-generating="true"]')).not.toBeNull()
   cleanup()
 
   // Folded, the bot's own row still says it is running.

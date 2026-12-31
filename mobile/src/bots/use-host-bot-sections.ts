@@ -33,6 +33,7 @@ export function useHostBotSections(args: {
   showPaused: boolean
   lastVisited: LastVisitedWorktreeOnHost | null
   lineageStores: MobileLineageStores
+  pinnedChatIds: readonly string[]
 }): HostBotSections {
   const { listings, rows, collapsedGroups, repoHostIdByRepoId, search, showPaused, lastVisited } =
     args
@@ -41,7 +42,8 @@ export function useHostBotSections(args: {
     pairedHostId: args.hostId,
     hostCapabilities: args.hostCapabilities,
     listings,
-    collapsedGroups
+    collapsedGroups,
+    pinnedChatIds: args.pinnedChatIds
   })
   const t = useMobileTranslation()
   // Read again each time a search over this computer's bots starts, as the desktop's does, so an edited purpose matches.

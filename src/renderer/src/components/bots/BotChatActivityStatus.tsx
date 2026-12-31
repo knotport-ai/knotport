@@ -11,10 +11,10 @@ import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import {
   chatTaskCounts,
   chatTaskCountSegments,
-  chatTaskSectionName,
   chatUnheldRunningWorkers,
   type ChatTaskCountSegment
 } from '../../../../shared/bots/bot-chat-tasks'
+import { botItemStatusName } from '../../../../shared/bots/bot-item-status-name'
 import { BotChatTaskRow } from './BotChatTaskRow'
 import { BotChatTaskSection } from './BotChatTaskSection'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
@@ -163,25 +163,14 @@ function BotChatActiveRows({
     <div data-bot-chat-active-rows="" className="@container/tasks flex flex-col p-1.5">
       <BotChatTaskSection
         id="working"
-        name={headed ? chatTaskSectionName(t, 'working') : null}
-        hideHeading={false}
+        name={headed ? botItemStatusName('working', t) : null}
         rows={working.map((task) => (
-          <BotChatTaskRow
-            key={`task:${task.uid}`}
-            bot={bot}
-            chat={chat}
-            task={task}
-            run={runs.runOf(task)}
-            lines={[]}
-            workers={[]}
-            attention={false}
-          />
+          <BotChatTaskRow key={`task:${task.uid}`} bot={bot} task={task} run={runs.runOf(task)} />
         ))}
       />
       <BotChatTaskSection
         id="running"
         name={headed ? t('components.native-chat.workerDock.running', 'Running') : null}
-        hideHeading={false}
         // Inset like the sidebar's worker rows, so their marks line up under the task marks.
         rows={workers.map((worker) => (
           <div key={`worker:${worker.key}`} className="ml-3">

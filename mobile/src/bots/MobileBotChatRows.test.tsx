@@ -1,12 +1,18 @@
 import { createElement } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { botChatFoldKey, type BotChatTreeChat } from '../../../src/shared/bots/bot-chat-tree'
+import {
+  botChatFoldKey,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
+} from '../../../src/shared/bots/bot-chat-tree'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 import { hostBotChatItems } from './host-bot-chat-items'
 import { MobileBotChatRow } from './MobileBotChatRows'
+import { MobileBotChatWorkerRow, MobileBotWorkerLine } from './MobileBotChatWorkerRows'
 import { setBotChatFold } from './bot-chat-fold-store'
+import { useOpenHostBotWorker } from './use-open-host-bot-worker'
 import type * as BotChatFoldStore from './bot-chat-fold-store'
 import type { MobileBotChatRowFacts } from './host-bot-row-facts'
 
@@ -54,6 +60,15 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     getItem: () => Promise.resolve(null),
     setItem: () => Promise.resolve()
   }
+}))
+
+const findSession = vi.hoisted(() => vi.fn())
+vi.mock('expo-router', () => ({ usePathname: () => '/host' }))
+vi.mock('../session/native-chat/agent-session/open-mobile-structured-session', () => ({
+  openMobileStructuredSession: findSession
+}))
+vi.mock('../session/tabs/mobile-agent-message-terminal', () => ({
+  openMobileAgentMessageTerminal: vi.fn()
 }))
 
 vi.mock('lucide-react-native', () => ({
@@ -292,7 +307,7 @@ describe('MobileBotChatRow', () => {
       },
       branches,
       home: { row: HOME_WORKTREE, view: {} },
-      homeIdentity: 'local:folder:bot-home',
+      hostOf: (row) => row.hostId ?? 'local',
       hostKey: 'host-1',
       botId: 'bot-1',
       folds: {},
@@ -319,7 +334,7 @@ describe('MobileBotChatRow', () => {
       },
       branches,
       home: { row: HOME_WORKTREE, view: {} },
-      homeIdentity: 'local:folder:bot-home',
+      hostOf: (row) => row.hostId ?? 'local',
       hostKey: 'host-1',
       botId: 'bot-1',
       folds: { [botChatFoldKey('host-1', 'bot-1', 'chat-home')]: 'open' },
@@ -329,5 +344,146 @@ describe('MobileBotChatRow', () => {
     expect(
       unfoldedItems?.map((entry) => entry.view.botChat?.chat.chatId ?? entry.row.worktreeId)
     ).toEqual(['chat-home', 'wt-wait-0', 'wt-run-0'])
+  })
+})
+
+describe('worker rows', () => {
+  const render = (element: Parameters<typeof create>[0]): ReactTestRenderer => {
+    let renderer: ReactTestRenderer
+    act(() => {
+      renderer = create(element)
+    })
+    return renderer!
+  }
+  const title = { own: 'Read logs', item: { number: 13, title: 'Read the crash logs' } }
+
+  it('names a workspace by its item, and keeps a name a person gave it', () => {
+    const line = (displayName: string) =>
+      render(
+        createElement(MobileBotWorkerLine, {
+          item: { ...HOME_WORKTREE, path: '/work/brisk-otter', displayName },
+          view: {},
+          facts: { depth: 1, title },
+          status: 'working',
+          isReadOnly: false,
+          onPress: () => {},
+          onOpenWorker: () => {}
+        })
+      )
+    findTextNode(line('brisk-otter'), '#13 Read the crash logs')
+    findTextNode(line('Crash work'), '#13 Crash work · Read the crash logs')
+  })
+
+  it("opens the session of the worker a workspace's line names, not whichever its workspace shows", async () => {
+    const openWorktreeSession = vi.fn()
+    const run = (key: string, startedAt: number): BotChatTreeWorker => ({
+      key,
+      startedAt,
+      title: `Task of ${key}`,
+      state: 'running',
+      worktreeId: 'shared',
+      dispatchId: key
+    })
+    const chat = {
+      ...makeHomeChat(0),
+      running: [run('newer', 2), run('older', 1)],
+      runningTotal: 2
+    }
+    const [, line, own] = hostBotChatItems({
+      tree: { chats: [chat], workspaceChats: { shared: chat.chatId } },
+      branches: [
+        { id: 'shared', lines: [{ row: { ...HOME_WORKTREE, worktreeId: 'shared' }, view: {} }] }
+      ],
+      home: { row: { ...HOME_WORKTREE, hostId: 'local' }, view: {} },
+      hostOf: (row) => row.hostId ?? 'local',
+      hostKey: 'host-1',
+      botId: 'bot-1',
+      folds: { [botChatFoldKey('host-1', 'bot-1', chat.chatId)]: 'open' },
+      steps: {},
+      dimmed: false
+    })!
+    expect(own!.view.botChatWorker?.worker.key).toBe('older')
+    findSession.mockImplementation(async ({ source }) => ({
+      kind: 'opened',
+      target: { worktreeId: 'shared', sessionId: `session-of-${source.party.address}` }
+    }))
+    const onPress = vi.fn()
+    function Line() {
+      const controller = {
+        actions: { openWorktreeSession },
+        client: { getState: () => 'connected' },
+        hostCapabilities: [],
+        state: { setActionError: vi.fn() }
+      }
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: opening a line reads only these parts
+      const parts = controller as unknown as Parameters<typeof useOpenHostBotWorker>[0]
+      const onOpenWorker = useOpenHostBotWorker(parts)
+      return createElement(MobileBotWorkerLine, {
+        item: line!.row,
+        view: line!.view,
+        facts: line!.view.botChatLine!,
+        status: 'working',
+        isReadOnly: false,
+        onPress,
+        onOpenWorker
+      })
+    }
+    const pressable = render(createElement(Line)).root.find(
+      (node) => String(node.type) === 'Pressable'
+    )
+    await act(async () => pressable.props.onPress())
+    expect(openWorktreeSession).toHaveBeenCalledTimes(1)
+    expect(openWorktreeSession).toHaveBeenCalledWith(
+      line!.row,
+      expect.stringContaining('session-of-dispatch:newer')
+    )
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
+  it('opens the workspace of a line no loaded worker stands for', () => {
+    const onPress = vi.fn()
+    const onOpenWorker = vi.fn()
+    const line = render(
+      createElement(MobileBotWorkerLine, {
+        item: HOME_WORKTREE,
+        view: {},
+        facts: { depth: 1 },
+        status: null,
+        isReadOnly: false,
+        onPress,
+        onOpenWorker
+      })
+    ).root.find((node) => String(node.type) === 'Pressable')
+    act(() => line.props.onPress())
+    expect(onPress).toHaveBeenCalledWith(HOME_WORKTREE)
+    expect(onOpenWorker).not.toHaveBeenCalled()
+  })
+
+  it('opens a worker by its session or workspace, and offers no press with neither', () => {
+    const onOpen = vi.fn()
+    const row = (fields: Partial<BotChatTreeWorker>) =>
+      render(
+        createElement(MobileBotChatWorkerRow, {
+          facts: {
+            botName: 'Alpha Bot',
+            worker: { key: 'run', title: 'Read logs', state: 'running', startedAt: 1, ...fields },
+            title
+          },
+          dimmed: false,
+          isReadOnly: false,
+          onOpen
+        })
+      ).root.find((node) => String(node.type) === 'Pressable')
+    const opened = row({ worktreeId: 'main-checkout', dispatchId: 'run' })
+    expect(opened.props.accessibilityLabel).toBe('#13 Read the crash logs, Working')
+    act(() => opened.props.onPress())
+    expect(onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ worktreeId: 'main-checkout', dispatchId: 'run' }),
+      '#13 Read the crash logs'
+    )
+    // Its host finds a session with no workspace on record, unless it never started.
+    expect(row({ dispatchId: 'run' }).props.disabled).toBe(false)
+    expect(row({ dispatchId: 'run', neverStarted: true }).props.disabled).toBe(true)
+    expect(row({}).props.disabled).toBe(true)
   })
 })

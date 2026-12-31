@@ -19,6 +19,7 @@ import { useBotChatSteps } from './bot-chat-steps-store'
 import {
   hostBotTreeKey,
   startBotChatTreeReads,
+  withHostBotChatArchives,
   type HostBotChatTrees,
   type WantedBotChatTree
 } from './bot-chat-tree-reads'
@@ -33,8 +34,15 @@ export function useHostBotChatListInputs(args: {
   hostCapabilities: readonly string[]
   listings: readonly HostBotListing[]
   collapsedGroups: ReadonlySet<string>
+  /** The paired desktop's pinned chats, whichever host's bot has them. */
+  pinnedChatIds: readonly string[]
 }): Pick<HostBotSectionInputs, 'pairedHostId' | 'chatTrees' | 'chatFolds' | 'chatSteps'> {
-  const chatTrees = useHostBotChatTrees(args)
+  const read = useHostBotChatTrees(args)
+  const { pinnedChatIds } = args
+  const chatTrees = useMemo(
+    () => withHostBotChatArchives(read, pinnedChatIds),
+    [read, pinnedChatIds]
+  )
   const chatFolds = useBotChatFolds()
   const chatSteps = useBotChatSteps()
   const pairedHostId = args.pairedHostId ?? ''

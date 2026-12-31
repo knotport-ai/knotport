@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BotChatTreeWorker } from './bot-chat-tree'
+import { botChatTreeWorkerIsWorking, type BotChatTreeWorker } from './bot-chat-tree'
 import type { ChatTask } from './bot-chat-tasks'
 import { chatTaskRun, type ChatTaskSessionFacts } from './bot-chat-task-run'
 
@@ -27,9 +27,8 @@ function run(
 }
 
 describe('chatTaskRun', () => {
-  it('runs only while a worker is mid-turn or its chat replies', () => {
+  it('runs only while a worker is mid-turn', () => {
     expect(run([worker({ key: 'a' })]).kind).toBe('running')
-    expect(run([], { chatLive: 'replying' }).kind).toBe('running')
     // An In progress item with nothing live never spins: idle, done, failed and stopped workers.
     for (const ended of [
       worker({ key: 'idle', idle: true }),
@@ -40,6 +39,16 @@ describe('chatTaskRun', () => {
       expect(run([ended]).kind).not.toBe('running')
     }
     expect(run([]).kind).toBe('quiet')
+  })
+
+  it('never spins or reads as stopped just because its chat replies', () => {
+    const replying = { chatLive: 'replying' } as const
+    expect(run([], replying).kind).toBe('quiet')
+    expect(run([worker({ key: 'idle', idle: true })], replying).kind).toBe('quiet')
+    expect(run([worker({ key: 'done', state: 'done' })], replying).kind).toBe('quiet')
+    // A worker's own state still shows while the chat replies.
+    expect(run([worker({ key: 'live' })], replying).kind).toBe('running')
+    expect(run([worker({ key: 'failed', state: 'failed' })], replying).kind).toBe('failed')
   })
 
   it('says which agent failed to start when its only worker never ran', () => {
@@ -95,6 +104,16 @@ describe('chatTaskRun', () => {
       run([worker({ key: 'a', state: 'needs-you' }), worker({ key: 'b', state: 'failed' })]).kind
     ).toBe('quiet')
     expect(run([worker({ key: 'a', state: 'asking-bot' })]).kind).toBe('quiet')
+  })
+
+  it('stays quiet while its only worker waits on a background task, as the chat counts it', () => {
+    const waiting = worker({ key: 'a', waitsOnBackground: true })
+    expect(botChatTreeWorkerIsWorking(waiting)).toBe(false)
+    expect(run([waiting]).kind).toBe('quiet')
+    // Its chat's own ended turn does not read as this work having stopped.
+    const chatFacts = { agent: 'claude', live: false, outcome: 'interruption' } as const
+    expect(run([waiting], { chatFacts }).kind).toBe('quiet')
+    expect(run([waiting, worker({ key: 'b' })]).kind).toBe('running')
   })
 
   it('has nothing to show for an item that is not In progress', () => {

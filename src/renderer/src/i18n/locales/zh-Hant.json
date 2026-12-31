@@ -28688,7 +28688,6 @@
         "forBot": "致 {{name}}",
         "itemUpdate": "項目更新",
         "itemUpdateForBot": "項目更新，致 {{name}}",
-        "unavailable": "此項目連結的對話無法使用。",
         "noteMissing": "在對話中找不到此項目。"
       },
       "chatFallback": "聊天",
@@ -28828,11 +28827,9 @@
         "keep": "取消",
         "confirm": "設為等待中"
       },
-      "missing": "此項目已無法使用。",
       "rename": {
         "action": "重新命名項目",
-        "failed": "無法重新命名此項目。",
-        "openDetails": "開啟項目詳情"
+        "failed": "無法重新命名此項目。"
       },
       "peek": {
         "workerWorking": "工作者執行中",
@@ -28888,12 +28885,6 @@
       "kindGithub": "GitHub 討論串",
       "kindAutomation": "自動化執行",
       "kindSide": "旁支聊天",
-      "taskDestination": {
-        "choose": "為「{{name}}」選擇目標（{{total}} 個）",
-        "openAutomation": "開啟自動化 {{name}}",
-        "openWorker": "開啟工作階段 {{name}}",
-        "openWorktree": "開啟工作樹 {{name}}"
-      },
       "waiting": "等待你處理",
       "closedOn": "{{date}} 已關閉",
       "sayHi": "向 {{name}} 打招呼",

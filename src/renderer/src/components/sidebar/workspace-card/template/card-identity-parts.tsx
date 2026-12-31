@@ -89,7 +89,8 @@ function CardTitle({
   }
   const title = (
     <WorktreeTitleInlineRename
-      displayName={card.visibleCardTitle}
+      displayName={card.lineTitle ?? card.visibleCardTitle}
+      renameFrom={card.lineTitle === undefined ? undefined : card.worktree.displayName}
       disabled={card.isDeleting || affiliateListMode}
       showUnreadEmphasis={card.showUnreadEmphasis || rolledUpUnread}
       dimReadTitle={props.dimWhenRead === true && !card.isActiveSurface}

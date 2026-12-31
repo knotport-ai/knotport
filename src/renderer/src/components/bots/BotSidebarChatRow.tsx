@@ -29,7 +29,7 @@ import {
   botChatHasMenu,
   openBotRowMenuFromKeyboard
 } from './BotChatRowMenu'
-import { BotSidebarChatBody } from './BotChatTaskRows'
+import { NegotiationLine } from './BotChatNegotiationLine'
 import { openBotSession, openWorkspaceChatRow } from './bot-session-open'
 import { chatTreeRead } from './use-bot-chat-tree'
 import { useChatTaskRuns } from './use-chat-task-runs'
@@ -160,7 +160,6 @@ export const BotSidebarChat = memo(function BotSidebarChat({
           data-bot-sidebar-chat={chat.chatId}
           data-bot-sidebar-chat-live-session={chat.liveSessionId}
           data-bot-fold-key={`chat:${bot.hostId}:${bot.id}:${chat.chatId}`}
-          data-home-chat-tasks={chat.origin === 'home' ? '' : undefined}
           data-sidebar-interactive-row=""
           data-sidebar-active-row={active ? 'true' : undefined}
           aria-label={[label, failureText, attentionLabel || age].filter(Boolean).join(' · ')}
@@ -253,13 +252,7 @@ export const BotSidebarChat = memo(function BotSidebarChat({
         <SidebarFoldBody open={open}>
           {showBody ? (
             <div className={cn('flex flex-col gap-1 pt-1', BOT_TREE_STEP_CLASS)}>
-              <BotSidebarChatBody
-                bot={bot}
-                chat={chat}
-                tasks={view.tasks}
-                onOpenChat={() => pressRow({ detail: 1 })}
-                sidebar={{ lineageChildrenByParentIdentity, notes, onOpen }}
-              />
+              <NegotiationLine chat={chat} />
               {lines.length > 0 || view.workers.length > 0 ? (
                 <BotSidebarChatWorkers
                   bot={bot}

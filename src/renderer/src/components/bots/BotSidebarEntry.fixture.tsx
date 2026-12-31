@@ -198,8 +198,8 @@ export const runListed = runFixture(false)
 /** Opened from a notification: the same row, selected in place. */
 export const runOpen = runFixture(true)
 
-/** Home tasks with no destination, one workspace and a choice between workspaces. */
-export const taskShortcuts = fixtureFor([
+/** Home workers on open items, two of them on the same one, beside an item nobody works on. */
+export const itemWorkers = fixtureFor([
   chat(
     'home',
     'Home Chat',

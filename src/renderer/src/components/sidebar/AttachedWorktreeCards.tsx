@@ -17,6 +17,11 @@ import { getWorktreeLineageGroupKey } from '../../../../shared/sidebar-list/sect
 import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace/identity/workspace-scope'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { botWorkerLineRowKey } from '../../../../shared/sidebar-list/sidebar-reveal-target'
+import {
+  botWorkerTitleText,
+  personWorkspaceName,
+  type BotWorkerTitle
+} from '../../../../shared/bots/bot-worker-title'
 import { botLineLanes, lanesNeedingYouFirst } from '../../../../shared/bots/bot-line-lanes'
 import { useWorktreeActivityStatuses } from './workspace-card/activity/use-worktree-activity-statuses'
 import { animateBotDisclosure } from './sidebar-disclosure-motion'
@@ -33,6 +38,7 @@ export function AttachedWorktreeCards({
   lineOwnerHostId,
   affiliateListMode = false,
   lineNotes,
+  lineTitles,
   onOpen
 }: {
   roots: readonly Worktree[]
@@ -45,8 +51,10 @@ export function AttachedWorktreeCards({
   lineOwnerHostId?: ExecutionHostId
   /** The flat card style of a panel, not the sidebar's. */
   affiliateListMode?: boolean
-  /** A muted note after a line's name, by worktree id, as under a bot's chat. */
+  /** A muted note after a line's name, by host identity, as under a bot's chat. */
   lineNotes?: ReadonlyMap<string, string>
+  /** What a line's worker is on, by host identity, as under a bot's chat; else its workspace's name. */
+  lineTitles?: Readonly<Record<string, BotWorkerTitle>>
   /** Runs when a card is opened, as a sidebar card closes the workspace board. */
   onOpen?: () => void
 }): React.JSX.Element {
@@ -159,7 +167,11 @@ export function AttachedWorktreeCards({
                     // A bot's line is its own rename target, apart from the same worktree's card elsewhere.
                     renameRowKey={botWorkerLineRowKey(row.rowKey)}
                     lineOwnerHostId={lineOwnerHostId}
-                    lineNote={lineNotes?.get(row.worktree.id)}
+                    lineNote={lineNotes?.get(getWorktreeHostIdentity(row.worktree))}
+                    lineTitle={lineTitleOf(
+                      lineTitles?.[getWorktreeHostIdentity(row.worktree)],
+                      row.worktree
+                    )}
                     nativeDragEnabled={false}
                     flushSurface
                     contentIndent={frame.contentIndent}
@@ -237,6 +249,10 @@ export function AttachedWorktreeCards({
   }
 
   return <>{roots.map((worktree) => renderCard(worktree))}</>
+}
+
+function lineTitleOf(title: BotWorkerTitle | undefined, worktree: Worktree): string | undefined {
+  return (title && botWorkerTitleText(title, personWorkspaceName(worktree))) || undefined
 }
 
 /** The same array back while it holds the same items, so a caller's fresh copy keeps the memos above warm. */

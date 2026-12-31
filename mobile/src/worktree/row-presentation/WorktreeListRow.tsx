@@ -29,7 +29,7 @@ import { areStructurallyEqual } from '../catalog/structural-equality'
 import { projectGroupRowIndent } from '../project-sections/project-group-indent'
 import { getWorktreeMetaGlyphPresence } from './worktree-meta-glyph-presence'
 import { MobileBotHomeRow } from '../../bots/MobileBotHomeRow'
-import { MobileBotWorkerLine } from '../../bots/MobileBotChatRows'
+import { MobileBotWorkerLine, type OpenBotLineWorker } from '../../bots/MobileBotChatWorkerRows'
 import { botWorkspaceLineAgent } from '../../../../src/shared/bots/bot-sidebar-workspaces'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { BotLineAgentLogos } from './BotLineAgentLogos'
@@ -62,6 +62,8 @@ type Props = {
   status: WorktreeStatus | null
   onPress: (item: Worktree) => void
   onAgentPress?: (item: Worktree, paneKey: string) => void
+  /** Opens the worker a bot's worker line stands for. */
+  onOpenWorker: OpenBotLineWorker
   statusLive?: boolean
   onLongPress?: (item: Worktree) => void
   onToggleLineage?: (item: WorkspaceListItem) => void
@@ -89,6 +91,7 @@ function WorktreeListRowComponent({
   status: rowStatus,
   onPress,
   onAgentPress,
+  onOpenWorker,
   statusLive,
   onLongPress,
   onToggleLineage,
@@ -163,6 +166,7 @@ function WorktreeListRowComponent({
         status={status}
         isReadOnly={isReadOnly}
         onPress={onPress}
+        onOpenWorker={onOpenWorker}
         onLongPress={onLongPress}
       />
     )

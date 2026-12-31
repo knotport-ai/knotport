@@ -1,4 +1,4 @@
-// What a bot chat holds open besides its own turn: a row per open item of the chat, the questions and
+// What a bot chat holds open besides its own turn: its open items, the questions and
 // tasks the owner's other bots sent it, and who is on the other side when the chat is a negotiation.
 import {
   botChatTreeWorkerIsWorking,
@@ -9,19 +9,8 @@ import {
 } from './bot-chat-tree'
 import type { ChatAsk, ChatBotCounterpart, ChatCounterpart } from './bot-chat-activity'
 import type { ChatTaskHandoffLinks } from './bot-chat-task-handoff'
-import {
-  botItemOwnerActionGroupName,
-  groupByBotItemOwnerAction,
-  type BotItemOwnerActionGroup,
-  type BotItemOwnerActionKind
-} from './bot-item-owner-action'
-import { botItemStatusName } from './bot-item-status-name'
-import {
-  botItemWaitReason,
-  groupByBotItemWait,
-  type BotItemWaitGroup,
-  type BotItemWaitWake
-} from './bot-item-wait-reason'
+import type { BotItemOwnerActionKind } from './bot-item-owner-action'
+import type { BotItemWaitWake } from './bot-item-wait-reason'
 
 /** An open item of a chat in sight (not snoozed; Planned ones wait their turn), as its row shows it. */
 export type ChatTask = {
@@ -31,7 +20,7 @@ export type ChatTask = {
   number: number
   title: string
   state: ChatTaskState
-  /** Its workers' row keys in the chat, by its Dispatch links and their follow-ups: they list under it. */
+  /** Its workers' row keys in the chat, by its Dispatch links and their follow-ups: their rows name it. */
   workerKeys: string[]
 } & ChatTaskHandoffLinks
 
@@ -85,7 +74,7 @@ export type ChatTaskItem = Omit<ChatTask, 'state' | 'workerKeys'> & {
 const TASK_ORDER: Record<ChatTaskItem['status'], number> = { needs_you: 0, working: 1, waiting: 2 }
 
 /** A chat's task rows from its open items (newest activity first): Needs you, then In progress, then
- *  Waiting. A worker lists under the first item whose Dispatch it is or follows up on. */
+ *  Waiting. A worker belongs to the first item whose Dispatch it is or follows up on. */
 export function chatTasksOf(input: {
   items: readonly ChatTaskItem[]
   workers: readonly BotChatTreeWorker[]
@@ -237,54 +226,6 @@ export function chatTaskCountSegments(
     })
   }
   return segments
-}
-
-/** A chat's tasks grouped by owner action or wait reason, in the chat's order within each. */
-export type ChatTaskSection<View> = {
-  id: BotItemOwnerActionGroup | 'working' | 'waiting'
-  waitGroup?: BotItemWaitGroup
-  views: View[]
-}
-
-/** An all-working chat keeps its rows under a single cap. */
-export function chatTaskSections<View>(
-  views: readonly View[],
-  taskOf: (view: View) => ChatTask
-): { headed: boolean; sections: ChatTaskSection<View>[] } {
-  const needsYou = views.filter((view) => taskOf(view).state.kind === 'needs-you')
-  const working = views.filter((view) => taskOf(view).state.kind === 'working')
-  const waiting = groupByBotItemWait(
-    views.flatMap((view) => {
-      const state = taskOf(view).state
-      return state.kind === 'waiting' ? [{ view, state }] : []
-    }),
-    ({ state }) => botItemWaitReason(state.on, state.wakes)
-  )
-  const grouped = groupByBotItemOwnerAction(needsYou, (view) => {
-    const state = taskOf(view).state
-    return state.kind === 'needs-you' ? (state.intent ?? null) : null
-  })
-  return {
-    headed: needsYou.length > 0 || waiting.length > 0,
-    sections: [
-      ...grouped.map(({ group, rows }) => ({ id: group, views: rows })),
-      ...(working.length > 0 ? [{ id: 'working' as const, views: working }] : []),
-      ...waiting.map(({ group, rows }) => ({
-        id: 'waiting' as const,
-        waitGroup: group,
-        views: rows.map(({ view }) => view)
-      }))
-    ]
-  }
-}
-
-export function chatTaskSectionName(
-  t: BotChatTranslate,
-  id: ChatTaskSection<unknown>['id']
-): string {
-  return id === 'working' || id === 'waiting'
-    ? botItemStatusName(id, t)
-    : botItemOwnerActionGroupName(id, t)
 }
 
 /** A task row's short state: the check or question it waits on (its section names which), '3 workers',

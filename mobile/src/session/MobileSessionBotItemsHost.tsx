@@ -29,12 +29,9 @@ import { hostBotsKey } from '../bots/host-bots-read'
 import { useOpenBotHome } from '../bots/use-open-bot-home'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { useOpenMobileSession } from './use-open-mobile-session'
-import {
-  LOCAL_EXECUTION_HOST_ID,
-  parseExecutionHostId
-} from '../../../src/shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import type { BotChatTreeActions } from '../bots/MobileBotChatTree'
-import { openBotItemWorker } from '../bots/items/bot-item-worker-open'
+import { botWorkerExecutionHost, openBotItemWorker } from '../bots/items/bot-item-worker-open'
 import type { BotChatTreeWorker } from '../../../src/shared/bots/bot-chat-tree'
 import { useOpenMobileAutomations } from '../automations/use-open-mobile-automations'
 import { PhoneConnectTripContext } from '../bots/connectors/use-phone-connect-trip'
@@ -47,6 +44,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const {
     routeBot,
     client,
+    hostCapabilities,
     showToast,
     nativeChatController,
     hostId,
@@ -67,6 +65,10 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
   const hostRouter = useRouteHandoff()
   const t = useMobileTranslation()
   const executionHost = useWorkspaceExecutionHost()
+  const workerHost = useMemo(
+    () => ({ botHostId: executionHost, hostCapabilities }),
+    [executionHost, hostCapabilities]
+  )
   const openMobileSession = useOpenMobileSession()
   const openMobileAutomations = useOpenMobileAutomations()
   const openBotHome = useOpenBotHome()
@@ -108,6 +110,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
     hostId,
     worktreeId,
     executionHost,
+    workerHost,
     botId: routeBot?.bot.id,
     bots: hostBots,
     openBotHome,
@@ -228,6 +231,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
       openWorker: (worker) => {
         const cur = actionsRef.current
         openBotItemWorker(worker, {
+          ...cur.workerHost,
           client: cur.client,
           loaded: [],
           open: (target: BotChatTreeWorker) => {
@@ -235,13 +239,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
             if (!target.worktreeId || !now.hostId) {
               return
             }
-            // A worker on another paired server is reachable only when the bot runs on the paired desktop.
-            const workerHost = parseExecutionHostId(target.hostId)
-            const host =
-              workerHost?.kind === 'runtime' &&
-              (now.executionHost ?? LOCAL_EXECUTION_HOST_ID) === LOCAL_EXECUTION_HOST_ID
-                ? workerHost.id
-                : now.executionHost
+            const host = botWorkerExecutionHost(target, now.executionHost)
             now.openMobileSession({
               hostId: now.hostId,
               worktreeId: target.worktreeId,
@@ -349,6 +347,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
             hostId={hostId}
             worktreeId={worktreeId}
             hostKey={hostKey}
+            workerHost={workerHost}
             listNeedsYou={routeBot.needsYou}
             treeActions={treeActions}
             onOpenItemChat={onOpenItemChat}
@@ -383,6 +382,7 @@ export function MobileSessionBotItemsHost({ controller }: { controller: MobileSe
     hostName,
     worktreeId,
     hostKey,
+    workerHost,
     treeActions,
     onOpenItemChat,
     onOpenFile,

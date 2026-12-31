@@ -32,8 +32,12 @@ export function botWorkerStateWord(state: BotChatTreeWorker['state'], t: Transla
   }
 }
 
-function WorkerIcon({ state }: { state: BotChatTreeWorker['state'] }) {
-  switch (state) {
+/** A worker's live mark: working, waiting on you, idle or how it ended. */
+export function BotWorkerStateIcon({ worker }: { worker: BotChatTreeWorker }) {
+  if (worker.idle || worker.waitsOnBackground) {
+    return <AgentStateDot state="idle" decorative />
+  }
+  switch (worker.state) {
     case 'running':
     case 'asking-bot':
       return <AgentStateDot state="working" decorative />
@@ -112,10 +116,7 @@ export function MobileBotWorkerRow({
         title={title}
         subtitle={resolvedSubtitle}
         subtitleLines={subtitle === undefined ? undefined : 1}
-        leading={
-          leading ??
-          (idle ? <AgentStateDot state="idle" decorative /> : <WorkerIcon state={worker.state} />)
-        }
+        leading={leading ?? <BotWorkerStateIcon worker={worker} />}
         value={value}
         accessible={onOpen === undefined ? true : undefined}
         accessibilityLabel={accessibilityLabel}

@@ -41,6 +41,9 @@ export type WorktreeCardProps = {
   lineOwnerHostId?: ExecutionHostId
   /** A line under a bot's chat: a muted note after its name, such as "handed over". */
   lineNote?: string
+  /** A line under a bot's chat: what its worker is on, in place of the workspace's name. Renaming
+   *  still edits the workspace's own name. */
+  lineTitle?: string
   inPinnedSection?: boolean
   activationRowKey?: string
   renameRowKey?: string

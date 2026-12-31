@@ -26,6 +26,8 @@ export function getWorktreeTitleRenameCommit(
 
 type WorktreeTitleInlineRenameProps = {
   displayName: string
+  /** The name the editor opens with, when the title shows more than the name. */
+  renameFrom?: string
   disabled?: boolean
   showUnreadEmphasis?: boolean
   dimReadTitle?: boolean
@@ -51,6 +53,7 @@ type WorktreeTitleInlineRenameProps = {
 
 export function WorktreeTitleInlineRename({
   displayName,
+  renameFrom = displayName,
   disabled = false,
   showUnreadEmphasis = false,
   dimReadTitle = false,
@@ -129,7 +132,7 @@ export function WorktreeTitleInlineRename({
         data-worktree-title-inline-rename="editing"
       >
         <span className="col-start-1 row-start-1 min-w-0 truncate whitespace-pre">
-          {displayName}
+          {renameFrom}
         </span>
       </span>
     )
@@ -137,7 +140,7 @@ export function WorktreeTitleInlineRename({
     return (
       <Suspense fallback={editingFallback}>
         <WorktreeTitleInlineRenameEditor
-          displayName={displayName}
+          displayName={renameFrom}
           showUnreadEmphasis={showUnreadEmphasis}
           editingPresentation={editingPresentation}
           className={className}

@@ -1,8 +1,8 @@
 // The open item's top: number and title, when and where it was made, its status (and snooze) and its links. It
 // stays at the top of the item's scroll the whole time (CSS sticky, nothing read on scroll), so the
 // links are in view while the owner reads the activity or answers a question below.
-import { useEffect, useRef } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -37,8 +37,10 @@ import {
 } from '../../../../../shared/bot-runtime-capabilities'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { cn } from '@/lib/class-names'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BOT_ITEM_GUTTER } from './bot-item-gutter'
 import { BotItemDeliveryTrail } from './BotItemDeliveryMark'
+import { BotItemRenameDialog } from './BotItemRenameDialog'
 
 export function BotItemHeader({
   bot,
@@ -67,6 +69,10 @@ export function BotItemHeader({
   useScrollPaddingBelow(scrollRef, header)
   const now = useNow(60_000)
   const snoozed = isBotItemSnoozed(item, now)
+  // The host takes a rename only from the bot's owner.
+  const canRename = useSharedBotHostOf(bot.hostId) === null
+  const [renaming, setRenaming] = useState(false)
+  const statusButton = useRef<HTMLButtonElement | null>(null)
   const displayChatTitle =
     sanitizeChatDisplayTitle(chatTitle) ?? t('bots.items.chatFallback', 'Chat')
   return (
@@ -89,11 +95,13 @@ export function BotItemHeader({
         </h2>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <StatusMenu
+            triggerRef={statusButton}
             item={item}
             bot={bot}
             waiting={botHostTakes(bot, BOTS_ITEM_WAITING_CAPABILITY)}
             disabled={deleted}
             onStatus={onStatus}
+            onRename={canRename ? () => setRenaming(true) : undefined}
             onAutoClose={
               onAutoClose && botHostTakes(bot, BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY)
                 ? onAutoClose
@@ -144,6 +152,14 @@ export function BotItemHeader({
       </div>
       <BotItemLinkChips bot={bot} links={item.links} chat={displayChatTitle} />
       <BotItemUcpLinks links={item.links} />
+      {renaming ? (
+        <BotItemRenameDialog
+          bot={bot}
+          item={item}
+          returnFocusRef={statusButton}
+          onClose={() => setRenaming(false)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -176,20 +192,24 @@ function useScrollPaddingBelow(
 }
 
 function StatusMenu({
+  triggerRef,
   item,
   bot,
   waiting,
   disabled,
   onStatus,
+  onRename,
   onAutoClose,
   snoozing
 }: {
+  triggerRef: React.RefObject<HTMLButtonElement | null>
   item: BotItem
   bot: Bot
   /** The item's host has Waiting. */
   waiting: boolean
   disabled: boolean
   onStatus: (to: BotItemStatus) => void
+  onRename?: () => void
   /** Offered only where the item's host has the acceptance gate. */
   onAutoClose?: (autoClose: boolean) => void
   snoozing: BotItemSnoozing
@@ -199,7 +219,13 @@ function StatusMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="xs" className="-ml-1.5 shrink-0" disabled={disabled}>
+        <Button
+          ref={triggerRef}
+          variant="ghost"
+          size="xs"
+          className="-ml-1.5 shrink-0"
+          disabled={disabled}
+        >
           <BotItemStatusGlyph status={item.status} />
           {botItemStatusName(item.status, t)}
           <ChevronDown className="size-3 text-muted-foreground" />
@@ -224,6 +250,17 @@ function StatusMenu({
           <>
             <DropdownMenuSeparator />
             <BotItemSnoozeMenuItems items={[item]} snoozing={snoozing} />
+          </>
+        ) : null}
+        {onRename ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onRename}>
+              <span className="flex w-4 justify-center">
+                <Pencil className="size-3.5" />
+              </span>
+              {t('bots.items.rename.action', 'Rename item')}
+            </DropdownMenuItem>
           </>
         ) : null}
         {onAutoClose && isOpenBotItemStatus(item.status) ? (

@@ -18,6 +18,7 @@ import {
   countLiveBotWorkspaces,
   type BotWorkspaceLiveCounts
 } from '../../../src/shared/bots/bot-sidebar-workspaces'
+import { isBotAgentAtWork } from '../../../src/shared/bots/bot-live-agent'
 import { botLineLanes, lanesNeedingYouFirst } from '../../../src/shared/bots/bot-line-lanes'
 import { asHostWorktree } from '../worktree/catalog/host-worktree-from-row'
 import { getWorktreeRowIdentity } from '../worktree/row-presentation/worktree-host-row-identity'
@@ -107,8 +108,18 @@ export function hostBotWorkerCounts(
   )
 }
 
+/** Told by the row's agents, never its status: an ordinary terminal's animated title reads as working. */
+export function rowHasAgentAtWork({ agents }: Pick<Worktree, 'agents'>, now: number): boolean {
+  return agents?.some((agent) => isBotAgentAtWork(agent, now, agent.hasLivePty === true)) === true
+}
+
 /** One worker's workspace by its id, and its lines: its own first, then its children's. */
-export type HostBotWorkerBranch = { id: string; lines: WorkspaceListItem[] }
+export type HostBotWorkerBranch = {
+  id: string
+  lines: WorkspaceListItem[]
+  /** Each line's nearest drawn parent, by its place in `lines`; without it, all sit under the first. */
+  parents?: readonly number[]
+}
 
 /** A bot's worker lines under its row, each worker followed by its own children. */
 export function hostBotWorkerLines(args: {
@@ -138,13 +149,19 @@ export function hostBotWorkerLines(args: {
   )
   // The phone keeps an older host's lineage loops; a line is drawn once.
   const seen = new Set<string>()
-  const pushLine = (worktree: HostWorktree, depth: number, lines: WorkspaceListItem[]) => {
+  const pushLine = (
+    worktree: HostWorktree,
+    depth: number,
+    lines: WorkspaceListItem[],
+    drawnAt: Map<string, number>
+  ) => {
     const identity = getWorktreeHostIdentity(worktree)
     const row = rowByIdentity.get(identity)
     if (seen.has(identity) || !row) {
       return
     }
     seen.add(identity)
+    drawnAt.set(identity, lines.length)
     const drawn = args.drawRow(row)
     lines.push({
       row: drawn.row,
@@ -160,8 +177,13 @@ export function hostBotWorkerLines(args: {
     })
   }
   // A worker's line, then every workspace under it at one level, those waiting on the owner first.
-  const addLines = (worktree: HostWorktree, depth: number, lines: WorkspaceListItem[]) => {
-    pushLine(worktree, depth, lines)
+  const addLines = (
+    worktree: HostWorktree,
+    depth: number
+  ): Pick<HostBotWorkerBranch, 'lines' | 'parents'> => {
+    const lines: WorkspaceListItem[] = []
+    const drawnAt = new Map<string, number>()
+    pushLine(worktree, depth, lines, drawnAt)
     const lanes = botLineLanes(
       worktree,
       (line) => lineageChildrenByParentIdentity.get(getWorktreeHostIdentity(line)) ?? [],
@@ -172,22 +194,44 @@ export function hostBotWorkerLines(args: {
       return row !== undefined && getWorktreeStatus(row) === 'permission'
     }
     for (const lane of lanesNeedingYouFirst(lanes, needsYou)) {
-      pushLine(lane, depth + 1, lines)
+      pushLine(lane, depth + 1, lines, drawnAt)
     }
-    return lines
+    const parentOf = new Map<string, string>()
+    for (const line of [worktree, ...lanes]) {
+      const parent = getWorktreeHostIdentity(line)
+      for (const child of lineageChildrenByParentIdentity.get(parent) ?? []) {
+        const identity = getWorktreeHostIdentity(child)
+        if (!parentOf.has(identity)) {
+          parentOf.set(identity, parent)
+        }
+      }
+    }
+    const parents = [...drawnAt.keys()].map((identity) => {
+      // A parent with no row of its own passes its children up.
+      const passed = new Set([identity])
+      let parent = parentOf.get(identity)
+      while (parent !== undefined && !drawnAt.has(parent) && !passed.has(parent)) {
+        passed.add(parent)
+        parent = parentOf.get(parent)
+      }
+      return (parent === undefined ? undefined : drawnAt.get(parent)) ?? 0
+    })
+    return { lines, parents }
   }
   const byRoot = childWorktrees.map((worktree) => ({
     root: rowByIdentity.get(getWorktreeHostIdentity(worktree)),
-    lines: addLines(worktree, 1, [])
+    ...addLines(worktree, 1)
   }))
   // Hide sleeping workers drops a sleeping worker with its children, as the projects' Hide sleeping
-  // does, but never the open line's branch (the drawn row's isActive is the host's or this phone's pick).
+  // does, but never the open line's branch (the drawn row's isActive is the host's or this phone's pick)
+  // or one with an agent at work in it, which only that branch can show.
+  const now = Date.now()
   const shown = byRoot.filter(
     ({ root, lines }) =>
       !listing.view.hideSleepingWorkers ||
       !root ||
       isWorktreeActive(root) ||
-      lines.some((line) => line.row.isActive)
+      lines.some(({ row }) => row.isActive || rowHasAgentAtWork(row, now))
   )
   const workers = byRoot.flatMap(({ root }) => root ?? [])
   return {
@@ -200,6 +244,8 @@ export function hostBotWorkerLines(args: {
     ),
     allLines: byRoot.flatMap(({ lines }) => lines),
     lines: shown.flatMap(({ lines }) => lines),
-    branches: shown.flatMap(({ root, lines }) => (root ? [{ id: root.worktreeId, lines }] : []))
+    branches: shown.flatMap(({ root, lines, parents }) =>
+      root ? [{ id: root.worktreeId, lines, parents }] : []
+    )
   }
 }

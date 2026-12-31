@@ -251,7 +251,7 @@ export function buildBotChatTree(input: {
     })
   return {
     chats,
-    workspaceChats: botWorkspaceChats(
+    ...botWorkspaceChats(
       input.workspacePlaced ?? input.placed,
       extras,
       home,

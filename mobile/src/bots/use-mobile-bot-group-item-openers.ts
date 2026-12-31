@@ -11,6 +11,7 @@ import {
 } from '../../../src/shared/execution-host/execution-host'
 import { openMobileStructuredSession } from '../session/native-chat/agent-session/open-mobile-structured-session'
 import { botCardChatOpener } from '../session/native-chat/transcript/bot-cards/mobile-bot-card-chat-open'
+import { useOptionalHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { botHomeWorktreeId } from './host-bots-read'
@@ -35,6 +36,7 @@ export function useMobileBotGroupItemOpeners({
   onOpenRoom: (threadId: string | undefined) => void
   showToast: (message: string) => void
 }) {
+  const hostCapabilities = useOptionalHostProtocolGates()?.hostCapabilities ?? []
   const openMobileSession = useOpenMobileSession()
   const openBotHome = useOpenBotHome()
   const chatOpener = useMemo(
@@ -100,6 +102,8 @@ export function useMobileBotGroupItemOpeners({
       }
       openBotItemWorker(worker, {
         client,
+        botHostId: executionHost,
+        hostCapabilities,
         loaded: [],
         open: (target) => {
           if (target.worktreeId) {

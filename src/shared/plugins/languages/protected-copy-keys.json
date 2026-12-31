@@ -1636,6 +1636,7 @@
     "components.native-chat.prompt.collapse",
     "components.native-chat.prompt.expand",
     "components.native-chat.question.openTerminal",
+    "components.native-chat.question.sending",
     "components.native-chat.receipt.otherDevice",
     "components.native-chat.receipt.resolver",
     "components.native-chat.receipt.thisComputer",

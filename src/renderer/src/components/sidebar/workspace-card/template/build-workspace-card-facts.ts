@@ -53,7 +53,7 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
     ws: {
       id: worktree.id,
       name: worktree.displayName,
-      title: card.visibleCardTitle,
+      title: card.lineTitle ?? card.visibleCardTitle,
       kind: card.isFolder ? 'folder' : 'git',
       path: worktree.path,
       branch: card.projectLine ? '' : card.branch,

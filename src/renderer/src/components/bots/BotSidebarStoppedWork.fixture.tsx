@@ -1,5 +1,5 @@
-// Synthetic data: a bot's open items whose work ended (a usage limit, a start failure, workers that all
-// stopped) beside one whose worker still runs, so only the last one spins.
+// Synthetic data: a bot's workers whose work ended (a usage limit, a start failure, stopped runs)
+// beside one that still runs, so only that one spins.
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import { botHostTarget } from '@/lib/bot-hosts'
@@ -279,11 +279,7 @@ const endedWorkFixture = {
     </ConfirmationDialogProvider>
   ),
   interact: async (frame) => {
-    for (const title of [
-      'Find the source of the Keychain prompt',
-      'Let the bot listen to meetings live',
-      'Trace and fix the startup crash'
-    ]) {
+    for (const title of ['Home Chat', 'Live meeting advice', 'Startup crash']) {
       await press(frame, `Unfold ${title}`)
     }
   }
