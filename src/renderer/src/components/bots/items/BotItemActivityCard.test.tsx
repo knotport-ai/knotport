@@ -10,7 +10,7 @@ import type {
 import { makeTestBotItem } from '../../../../../shared/bots/bot-item.test-fixture'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
-import { BotItemDirectory } from './BotItemActivityCard'
+import { BotItemActivityCard, BotItemDirectory } from './BotItemActivityCard'
 import { BotItemActivityList } from './BotItemActivityList'
 import { BotItemAssigneeRow } from './BotItemAssigneeMenu'
 import { BotItemLinkChips } from './BotItemLinkChips'
@@ -80,6 +80,22 @@ it.each([
   expect(card.className).not.toContain('before:bg-agent-question')
   expect(screen.getByRole('group', { name: prompt })).toBeTruthy()
 })
+
+it.each(['bot', 'owner', 'needs-you', 'owner-action'] as const)(
+  'draws the focus ring of a %s card for keyboard focus only',
+  (tone) => {
+    render(
+      <TooltipProvider>
+        <BotItemActivityCard avatar={null} name="Sam" at={1} tone={tone} role="article" />
+      </TooltipProvider>
+    )
+    const classes = [...screen.getByRole('article').classList]
+    expect(classes).toContain('focus-visible:ring-2')
+    expect(classes).toContain('focus-visible:ring-ring/50')
+    // A click or a jump focuses the card from code: a plain focus style would show there too.
+    expect(classes.filter((name) => name.startsWith('focus:'))).toEqual([])
+  }
+)
 
 it('labels each opened field of a two-field edit above its own before and after', () => {
   const edit: BotItemEvent = {
