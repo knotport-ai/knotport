@@ -17,6 +17,8 @@ import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../
 import { tearDownFailedWorkerStart } from '../readiness/failed-worker-start-teardown'
 import type { WorkerStartInput } from '../worker-start-input'
 import type { WorkerEffect, WorkerSetupReceipt } from './worker-placement-topology'
+import { reopenWorkerFolder } from '../../../../../../../bots/bot-worker-folder'
+import { placeWorkerFolder, type WorkerFolderTarget } from './worker-folder-placement'
 import { createWorkerWorktree, type WorkerWorktreeCreationTarget } from './worker-worktree-creation'
 import { workerSurfaceFactory, type WorkerStructuredSession } from './worker-surface-factory'
 import type { ReopenedWorker, WorkerFollowUp } from '../../follow-up/worker-follow-up-placement'
@@ -60,6 +62,8 @@ type WorkerAgentPlacementArgs = {
   requestedWorktree: string
   /** Present only when this start creates a worktree. */
   creationTarget: WorkerWorktreeCreationTarget | undefined
+  /** Present only when this start makes the worker a folder of its own. */
+  workerFolder?: WorkerFolderTarget
   orchestrationRunId: string
   /** The already-resolved placement, present only when this start does not create one. */
   resolvedWorktree: PlacedWorktree | undefined
@@ -92,7 +96,7 @@ export const EXISTING_WORKTREE_SETUP: WorkerSetupReceipt = {
 export async function placeWorkerAgent(
   args: WorkerAgentPlacementArgs
 ): Promise<WorkerAgentPlacement> {
-  const existing = args.creationTarget ? undefined : requirePlacement(args.resolvedWorktree)
+  const existing = args.creationTarget ? undefined : await existingPlacement(args)
   if (existing && args.params.terminal) {
     args.effects.push({
       kind: 'terminal',
@@ -138,6 +142,21 @@ export async function placeWorkerAgent(
   const launched = await launchWorkerAgent(args, existing, startupPrompt)
   // A reopen refused before spawning anything: the fresh agent gets the earlier work instead.
   return extraSpec ? { ...launched, extraSpec } : launched
+}
+
+/** The workspace the agent starts in, made first when it is a folder of the worker's own. */
+async function existingPlacement(args: WorkerAgentPlacementArgs): Promise<PlacedWorktree> {
+  if (args.workerFolder) {
+    args.onStage('worktree_create')
+    return placeWorkerFolder({
+      ...args,
+      target: args.workerFolder,
+      agent: requireAgent(args.agent)
+    })
+  }
+  const placement = requirePlacement(args.resolvedWorktree)
+  await reopenWorkerFolder(args.runtime, placement.id)
+  return placement
 }
 
 async function launchWorkerAgent(

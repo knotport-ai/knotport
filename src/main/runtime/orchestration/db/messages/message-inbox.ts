@@ -7,7 +7,7 @@ import { addLifecycleRejectionMarker } from '../lifecycle-rejection-marker'
 import type { OrchestrationDb } from '../orchestration-db'
 import { MESSAGE_COLUMN_LIST } from '../row-column-lists'
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
-import { stampQuestionTakes, type MailTaker } from './mail-taker'
+import { stampMailReads, type MailTaker } from './mail-read-stamps'
 import { MESSAGE_ID_UPDATE_BATCH_SIZE, unreadMailboxesOf } from './message-read-mailboxes'
 
 const MESSAGE_MUTATION_SAVEPOINT = 'message_id_mutation'
@@ -232,7 +232,7 @@ function markRead(db: OrchestrationDb, ids: string[], taker: MailTaker, delivere
            pointer_process_incarnation = NULL
        WHERE id IN (${placeholders})`,
     [],
-    (batch) => stampQuestionTakes(db, batch, taker),
+    (batch) => stampMailReads(db, batch, taker),
     true
   )
   schedulePruneReadMessagesFromAudienceCache(db, ids)

@@ -4,10 +4,16 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PreambleParams } from './worker-dispatch-preamble'
 import type { HarnessProfile } from '../../../../../shared/harness/harness-profile'
+import { BOT_AGENTS } from '../../../../../shared/bot-types'
+import { BOT_CODE_WORK_CHOICES } from '../../../../../shared/bots/bot-code-work'
+import {
+  BOT_PREAMBLE_MAX_BYTES,
+  BOT_PREAMBLE_USUAL_MAX_BYTES,
+  EVERY_TRUST_CONTEXT,
+  LONGEST_BOT_NAMES
+} from '../../../../bots/bot-preamble-budget.test-fixture'
 import { BUNDLED_SKILL_GUIDES } from '../../../../../cli/skills/bundled-skill-guides'
 import { collectPromptSectionLines } from '../../../../../../config/scripts/static-analysis/ratchets/source-budget/check-prompt-budget-ratchet.mjs'
-
-const LAYER0_PREAMBLE_MAX_BYTES = 3_000
 
 // What each harness profile tells bots and workers. Both profiles share the boundary rules word for
 // word; frontier-native drops the step-by-step process guidance. The digests pin the rendered text
@@ -56,18 +62,18 @@ const EXPECTED: Record<(typeof PLATFORMS)[number], Record<string, string>> = {
   darwin: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '6d643bc1b4aefe74659a80ed72a7e2c4b0f8cf18953c4a36bd9902db3f5455c5',
-    'bot:claude:guided': '22cc3da58fd0859770bb6aa66c1ad66c124798b9e26523d89384d9488afdade0',
-    'bot:codex:frontier-native': 'e173be40083cb5ae3407665c4531439ebd655b6c9f850470e24d07217212a6e8',
-    'bot:codex:guided': '07ddf8765038e9a7a312e53b7f5bbdcee0fd95984ee90c7f2ce6ce8410efb71b'
+      '39ac3a64f8304d6e8d5a80e0943a600732c5329af14ad2cf4c7c908483f1469c',
+    'bot:claude:guided': 'd239bcb6b8d1ae41a12141b77ab70779b1c79d9acb7d75e1d58d0fbe8d1b8610',
+    'bot:codex:frontier-native': 'ee757fb298f7a6df3ddd667c8e983d35dbdcd57413cdddfb8d2b1118550ae664',
+    'bot:codex:guided': 'd72bd81bd314551c457e2d1d51460f272f6ba873b4b1e45da68fe02b2ee12819'
   },
   win32: {
     ...DISPATCH_DIGESTS,
     'bot:claude:frontier-native':
-      '9f0326f741f2f71f7f5dc70e7f93ff9a90a51b583435809548ed33d07892e1ce',
-    'bot:claude:guided': '61bcf44abeac705809a48365d471df0034d34d454cbdcadead27944ca5421ea2',
-    'bot:codex:frontier-native': '7f8ae61dd067d05ac92f5bd6c28c7ea6f8ebb8321d04517dc38c5ddcfba26b14',
-    'bot:codex:guided': 'a2b4c8640b05876360073cf89ee60aec3a8047ca9cf51dd9e37087391e1d0f04'
+      'c0d9841e89349fabf6dc0bac9f0ab035f0f4f430cc671a32415791bac4e8332a',
+    'bot:claude:guided': '923c8014ced23b80da0b5f5487c0382b2c6143ad3c7cfc35f7b2973c343be2cf',
+    'bot:codex:frontier-native': 'd53f856bfc4b3d17d8aa9952cadec60599c98984d648b739b411c8bd39cbb5fb',
+    'bot:codex:guided': 'dcd5551137ee1eb1a0994691cc08be086e8eaab47a9a93876a8bc1c06cee1ff8'
   }
 }
 
@@ -124,22 +130,38 @@ describe.each(PLATFORMS)('harness profile preambles on %s', (platform) => {
     ).toEqual(EXPECTED[platform])
   })
 
-  it('keeps frontier-native bot preamble within 3,000 B, rules/tools within 40 lines, and worker header within 25', async () => {
-    const { botRulesSections, buildBotPreamble, buildDispatchPreamble } = await load(platform)
+  it('keeps a frontier-native bot preamble within its budget for every agent, name, trust label and work choice', async () => {
+    const { buildBotPreamble } = await load(platform)
+    const bytes = (input: Pick<Parameters<typeof buildBotPreamble>[0], 'agent' | 'name'>) =>
+      EVERY_TRUST_CONTEXT.flatMap((trustContext) =>
+        BOT_CODE_WORK_CHOICES.map((codeWork) =>
+          Buffer.byteLength(
+            buildBotPreamble({
+              ...input,
+              soul: null,
+              memory: null,
+              heartbeat: null,
+              trustContext,
+              codeWork,
+              harnessProfile: 'frontier-native'
+            })
+          )
+        )
+      )
+    for (const agent of BOT_AGENTS) {
+      for (const name of ['Docs', 'Scout', ...LONGEST_BOT_NAMES]) {
+        expect(Math.max(...bytes({ agent, name }))).toBeLessThanOrEqual(BOT_PREAMBLE_MAX_BYTES)
+      }
+      const [untagged] = bytes({ agent, name: 'Scout' })
+      expect(untagged).toBeLessThanOrEqual(BOT_PREAMBLE_USUAL_MAX_BYTES)
+    }
+  })
+
+  it('keeps frontier-native rules/tools within 40 lines, and worker header within 25', async () => {
+    const { botRulesSections, buildDispatchPreamble } = await load(platform)
     for (const agent of ['claude', 'codex', 'gemini'] as const) {
       const frontier = botRulesSections(agent, 'frontier-native')
       const guided = botRulesSections(agent, 'guided')
-      const minimalPreamble = buildBotPreamble({
-        agent,
-        name: 'Docs',
-        soul: null,
-        memory: null,
-        heartbeat: null,
-        harnessProfile: 'frontier-native'
-      })
-      expect(Buffer.byteLength(minimalPreamble, 'utf8')).toBeLessThanOrEqual(
-        LAYER0_PREAMBLE_MAX_BYTES
-      )
       expect(lines(frontier.block)).toBeLessThanOrEqual(40)
       expect(lines(frontier.block)).toBeLessThan(lines(guided.block))
       expect(Buffer.byteLength(frontier.block)).toBeLessThan(Buffer.byteLength(guided.block) / 2)

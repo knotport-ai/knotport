@@ -1561,6 +1561,11 @@
       "youAllowedForSession": "Вы разрешили <tool>{{tool}}</tool> на эту сессию",
       "youDenied": "Вы отклонили <tool>{{tool}}</tool>",
       "youAnswered": "Ваш ответ на <tool>{{tool}}</tool>: <answer>{{answer}}</answer>"
+    },
+    "workerReport": {
+      "lead": "Отчёт от",
+      "finished": "готово",
+      "couldNotFinish": "не удалось завершить"
     }
   },
   "common": {

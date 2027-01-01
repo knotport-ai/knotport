@@ -1,5 +1,6 @@
 import { HOLIDAY_DECORATIONS } from '../../settings/holiday-decorations'
 import * as z from 'zod'
+import { BotCodeWorkSchema } from '../../bots/bot-code-work'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isTaskProvider } from '../../work-items/task-providers'
 import { TASK_VIEW_PRESET_IDS } from '../../work-items/task-preset-query'
@@ -148,6 +149,8 @@ export const SettingsUpdate = lazyZodSchema(() =>
       worktreeCardDetailsRow: z.boolean().optional(),
       /** The host-side switch for bots, so a headless server can turn them on. */
       botsEnabled: z.boolean().optional(),
+      /** Who does longer work for every bot without its own answer. */
+      botCodeWork: BotCodeWorkSchema.optional(),
       agentStatusHooksEnabled: z.boolean().optional(),
       claudeSubagentNavigationEnabled: z.boolean().optional(),
       defaultRepoSelection: z.array(z.string()).nullable().optional(),

@@ -72,6 +72,8 @@ export type BotWorkRecordDeps = {
     sessionId: string,
     message: Pick<AgentJournalMessageItem, 'origin'>
   ) => Promise<BotTurnAddress | null>
+  /** Whether the message is mail with a worker's report the chat's owner waits for. */
+  bringsReport?: (sessionId: string, message: Pick<AgentJournalMessageItem, 'from'>) => boolean
 }
 
 /** A live row as validated now: its worker, or null when that can't be read. */

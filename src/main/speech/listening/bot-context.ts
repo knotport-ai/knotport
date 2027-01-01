@@ -9,6 +9,7 @@ import { localBotHomeFilesystem, sandboxBotHome } from '../../bots/bot-home'
 import { botItemsOfPeople } from '../../bots/bot-item-access'
 import { readBotOwnSkills } from '../../bots/bot-own-skills'
 import { botSessionHarnessProfile } from '../../bots/bot-harness-profile'
+import { botCodeWork } from '../../../shared/bots/bot-code-work'
 import { botSessionAgent, botSessionPreamble } from '../../bots/bot-preamble'
 import { mergeBotEffectiveSkillRepoIds } from '../../bots/bot-project-runtime-env'
 import { readBotRecentChats } from '../../bots/bot-recent-chats'
@@ -135,7 +136,8 @@ export async function readListeningBotContext(
         launchDirectory: home,
         provider: chat.provider,
         trustContext: { isOwner: true, isSharedGroup: false, isExternalPeer: false },
-        harnessProfile: botSessionHarnessProfile()
+        harnessProfile: botSessionHarnessProfile(),
+        codeWork: botCodeWork(owner, runtime.requireStore().getSettings?.())
       },
       notes,
       (_, files) => {

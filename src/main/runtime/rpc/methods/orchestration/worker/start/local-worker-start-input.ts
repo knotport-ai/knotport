@@ -33,4 +33,6 @@ export type LocalWorkerStart = {
   /** Set when a worker starts its own helper; the helper reports to this Dispatch. */
   helperCreator?: DispatchContextRow
   followUp?: WorkerFollowUp
+  /** Told how the start went, again when one that waited its turn is handed over or fails later. */
+  onOutcome?: (outcome: unknown) => void
 }

@@ -4776,6 +4776,11 @@
       "openOnComputer": "This file type can't be previewed on the phone. Open {{name}} on your computer.",
       "hostUpdateFeature": "Attachment previews need a newer version.",
       "loading": "Loading attachment…"
+    },
+    "workerReport": {
+      "lead": "Report from",
+      "finished": "finished",
+      "couldNotFinish": "couldn't finish"
     }
   },
   "sourceControl": {

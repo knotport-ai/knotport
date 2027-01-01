@@ -101,7 +101,7 @@ it.each(['codex', 'claude', 'antigravity', 'gemini'] as const)(
       'Non-owner',
       'MEMORY.md',
       'NO_REPLY',
-      'Code: a worker worktree.',
+      '`--repo <project> --worktree new-child`',
       'help --search',
       'skills list',
       'start-a-worker',

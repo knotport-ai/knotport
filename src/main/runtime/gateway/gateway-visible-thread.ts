@@ -11,6 +11,7 @@ import {
 import type { GatewayStatusGroup } from './gateway-status-group-types'
 import { settledTurnLabel } from './gateway-settled-turn-label'
 import { turnItemId, withLatestTurn } from './gateway-page-turns'
+import { gatewayWorkerReport } from './gateway-worker-report-row'
 
 export type GatewayThreadMessage = Partial<
   GatewayStatusGroup & Pick<GatewayGoalCard, 'goalRollup' | 'goalPlan'>
@@ -217,6 +218,10 @@ export function readVisibleThread(
       const card = goalCards && gatewayGoalCard(item, goalCards)
       if (card) {
         rows.push({ id, at, role: 'assistant', ...card })
+      }
+      const report = gatewayWorkerReport(item)
+      if (report) {
+        rows.push({ id, at, role: 'assistant', kind: 'bot_reply', ...report })
       }
       continue
     }

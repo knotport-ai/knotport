@@ -60,7 +60,8 @@ export function readProfileIndex(indexPath: string): KnotportProfileIndex | null
   return readProfileIndexFile(indexPath) ?? readProfileIndexFile(`${indexPath}.bak`)
 }
 
-function readExistingProfileIndex(indexPath: string): KnotportProfileIndex | null {
+/** Null only when there is no index; throws for one that can't be read. */
+export function readExistingProfileIndex(indexPath: string): KnotportProfileIndex | null {
   const index = readProfileIndex(indexPath)
   if (!index && (existsSync(indexPath) || existsSync(`${indexPath}.bak`))) {
     throw new Error(`Could not read active profile index ${indexPath}`)

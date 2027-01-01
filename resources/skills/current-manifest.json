@@ -100,16 +100,16 @@
     {
       "name": "knotport-orchestration",
       "sourcePath": "skills/knotport-orchestration",
-      "packageDigest": "c06bafd4e45572571b80d82ec67b55a34ccd52cbb53196e08fb406c01aa794f2",
+      "packageDigest": "5522e0bd010fb03970a037496286d91bea1c76b94d4a16d42e769a146a91009f",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 4915,
+          "size": 5007,
           "executable": false,
           "classification": "text",
-          "exactSha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f",
-          "textNormalizedSha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f",
-          "identitySha256": "7c5cff32e10b16660f01792c6f2c3b0915a3a2aa0db5601c2a9d269905c3d62f"
+          "exactSha256": "1db7ee0885e3b9c17cb190205d275b8bcd9e3dd5c9c556d080353c0666c59ede",
+          "textNormalizedSha256": "1db7ee0885e3b9c17cb190205d275b8bcd9e3dd5c9c556d080353c0666c59ede",
+          "identitySha256": "1db7ee0885e3b9c17cb190205d275b8bcd9e3dd5c9c556d080353c0666c59ede"
         }
       ]
     },

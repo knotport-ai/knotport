@@ -47,6 +47,7 @@ import type { PersonTypist } from '../agent-session/journal/agent-journal-typed-
 import type { BotItemNoteItem, BotItemNoteView } from '../bots/bot-item-note'
 import type { BotContextNote } from '../bots/bot-context-note'
 import type { AutomationResultNote } from '../bots/bot-automation-result-note'
+import type { WorkerReportNote } from '../bots/bot-worker-report-note'
 
 export const NATIVE_CHAT_SOURCES = ['transcript', 'hook', 'scrape'] as const
 export type NativeChatSource = (typeof NATIVE_CHAT_SOURCES)[number]
@@ -91,6 +92,8 @@ export type NativeChatTextBlock = {
   automationResult?: AutomationResultNote
   /** Set by the list projection: a later /clear means this unread note will never reach the agent. */
   automationResultCleared?: true
+  /** A worker's own report, posted because the bot that read it told its owner nothing. */
+  workerReport?: WorkerReportNote
   /** A turn that carried an edited SOUL.md or MEMORY.md to a bot; read with `readBotContextNote`. */
   botContext?: BotContextNote
   /** A tidy-up changed the bot's memory: the line offers its summary. */
@@ -438,9 +441,8 @@ export function isInterruptedStatusMessage(message: NativeChatMessage): boolean 
   )
 }
 
-export function isImageRefBlock(block: NativeChatBlock): block is NativeChatImageRefBlock {
-  return block.type === 'image-ref'
-}
+export const isImageRefBlock = (block: NativeChatBlock): block is NativeChatImageRefBlock =>
+  block.type === 'image-ref'
 
 export function isSubagentGroupBlock(
   block: NativeChatBlock

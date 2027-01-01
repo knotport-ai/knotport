@@ -35,6 +35,7 @@ export type BotWorkLinkStore = Omit<
 > & {
   getRepos: () => readonly BotWorkRepo[]
   getGitHubCache: RuntimeStore['getGitHubCache']
+  getFolderWorkspace?: RuntimeStore['getFolderWorkspace']
   peekWorktreeMetaForHost?: (
     worktreeId: string,
     executionHostId: ExecutionHostId

@@ -31,6 +31,7 @@ import {
 } from './mobile-native-chat-notice-context'
 import { MobileNativeChatMarkdown } from '../message-content/MobileNativeChatMarkdown'
 import { MobileNativeChatAutomationResultRow } from '../MobileNativeChatAutomationResultRow'
+import { MobileNativeChatWorkerReportRow } from '../MobileNativeChatWorkerReportRow'
 import {
   MobileNativeChatCompactionDivider,
   MobileNativeChatDivider,
@@ -122,6 +123,9 @@ export function MobileNativeChatNoticeRow({
         fontScale={fontScale}
       />
     )
+  }
+  if (notice.workerReport) {
+    return <MobileNativeChatWorkerReportRow note={notice.workerReport} fontScale={fontScale} />
   }
   const botCard = mobileNativeChatBotCard(notice, {
     cardId: cardId ?? '',

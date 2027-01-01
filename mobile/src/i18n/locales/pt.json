@@ -1517,6 +1517,11 @@
       "stillFailing": "Continua falhando após reconectar.",
       "needsNewerKnotport": "Atualize o Knotport em {{host}} para gerenciar os servidores MCP aqui.",
       "pasteHintCopyLink": "Não foi possível abrir o navegador automaticamente. Toque em “Copiar link”, abra-o no navegador e cole o endereço final aqui."
+    },
+    "workerReport": {
+      "lead": "Relatório de",
+      "finished": "concluído",
+      "couldNotFinish": "não conseguiu terminar"
     }
   },
   "common": {

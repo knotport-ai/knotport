@@ -73,4 +73,34 @@ describe('BotsSettingsPane', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open Connections/ }))
     expect(openSettingsTarget).toHaveBeenCalledWith({ pane: 'integrations', repoId: null })
   })
+
+  it('switches worker agents for every bot, and counts as having heard of them', () => {
+    const updateSettings = vi.fn()
+    const pane = (botCodeWork?: 'self' | 'workers') => (
+      <ConfirmationDialogProvider>
+        <TooltipProvider>
+          <BotsSettingsPane
+            settings={{ ...getDefaultSettings('/Users/test'), botCodeWork }}
+            updateSettings={updateSettings}
+            updateCleanupSettings={() => {}}
+            cleanupHostScope={LOCAL_SETTINGS_HOST_SCOPE}
+          />
+        </TooltipProvider>
+      </ConfirmationDialogProvider>
+    )
+    const { rerender } = render(pane())
+    const control = screen.getByRole('switch', { name: 'Use worker agents' })
+    expect(control.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(control)
+    expect(updateSettings).toHaveBeenLastCalledWith({
+      botCodeWork: 'self',
+      botWorkersIntro: 'told'
+    })
+    rerender(pane('self'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Use worker agents' }))
+    expect(updateSettings).toHaveBeenLastCalledWith({
+      botCodeWork: 'workers',
+      botWorkersIntro: 'told'
+    })
+  })
 })

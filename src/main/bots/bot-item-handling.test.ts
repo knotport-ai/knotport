@@ -8,6 +8,7 @@ import {
   BOT_ITEM_HANDLING_EXPECT_MS,
   BOT_ITEM_HANDLING_MAX_MS,
   BotItemHandling,
+  botItemMailRead,
   botWorkWithItemTurns
 } from './bot-item-handling'
 import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
@@ -277,4 +278,224 @@ it('tells item handling which mail each new turn took, and the work record each 
   expect(work.handedOver).toHaveBeenCalledWith(SESSION, message)
   expect(handedOver).toHaveBeenCalledWith(SESSION, from)
   expect(work.turnEnded).toHaveBeenCalledWith(SESSION)
+})
+
+describe("the items a chat's running turn is about", () => {
+  const read = (isRead: boolean | null) => () => isRead
+
+  it('counts one it added itself for that turn only', () => {
+    const { handling } = rig()
+    handling.added(SESSION, 'mine', 'turn-1')
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual(['mine'])
+    expect(handling.ofTurn(SESSION, 'turn-2', read(false))).toEqual([])
+    expect(handling.ofTurn('another-chat', 'turn-1', read(false))).toEqual([])
+    handling.turnEnded(SESSION)
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([])
+  })
+
+  it('counts a comment that opened it, and still does once the bot answered on the item', async () => {
+    const { ownerComment, sendOwed, handling, store, remote, uid } = rig()
+    const eventId = ownerComment('Please also publish the release notes')
+    await sendOwed()
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([])
+    handling.handedOver(SESSION, mailNotice(`msg_item_${botItemEventId(eventId)}`))
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([uid])
+    store.comment(uid, 'On it.', AGENT, [], NOW + 1)
+    await handling.botWrote(remote, uid, BOT.id)
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([uid])
+    handling.failed(SESSION)
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([])
+  })
+
+  it('counts a comment it read while it ran, past the answer too', async () => {
+    const { ownerComment, sendOwed, handling, store, remote, uid } = rig()
+    ownerComment('One more thing')
+    await sendOwed()
+    expect(handling.ofTurn(SESSION, 'turn-1', read(true))).toEqual([uid])
+    store.comment(uid, 'Done as well.', AGENT, [], NOW + 1)
+    await handling.botWrote(remote, uid, BOT.id)
+    expect(handling.ofTurn(SESSION, 'turn-1', read(true))).toEqual([uid])
+    handling.clear()
+    expect(handling.ofTurn(SESSION, 'turn-1', read(true))).toEqual([])
+  })
+
+  it('is unknown while a comment may have been read, and takes that for neither answer', async () => {
+    const { ownerComment, sendOwed, handling, view } = rig()
+    ownerComment('One more thing')
+    await sendOwed()
+    handling.added(SESSION, 'mine', 'turn-1')
+    expect(handling.ofTurn(SESSION, 'turn-1', read(null))).toBeNull()
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual(['mine'])
+    // Its mark stays through the end of a turn that may not have had it.
+    handling.turnEnded(SESSION, read(null))
+    expect(view()).toBeDefined()
+  })
+
+  /** What takes an item's mark off, or puts another in its place, while a turn runs. */
+  const UNMARKING: [string, (on: ReturnType<typeof rig>) => unknown][] = [
+    [
+      'the bot answered it',
+      ({ store, uid, handling, remote }) => {
+        store.comment(uid, 'Done as well.', AGENT, [], NOW + 1)
+        return handling.botWrote(remote, uid, BOT.id)
+      }
+    ],
+    [
+      'the item was closed and seen so',
+      ({ store, uid, view }) => {
+        store.set(uid, { status: 'canceled', reason: 'Not needed' }, AGENT, NOW + 1)
+        expect(view()).toBeUndefined()
+      }
+    ],
+    ['its owner commented again', ({ ownerComment }) => ownerComment('And another')],
+    [
+      'mail of a newer comment from elsewhere came',
+      ({ store, uid, sendOwed }) => {
+        store.ownerComment(uid, 'And another', OWNER, [], NOW + 1)
+        return sendOwed()
+      }
+    ]
+  ]
+
+  it.each(UNMARKING)('still count a comment they may have read once %s', async (_, unmark) => {
+    const on = rig()
+    const { ownerComment, sendOwed, handling, uid } = on
+    handling.added(SESSION, 'mine', 'turn-1')
+    const first = `msg_item_${botItemEventId(ownerComment('One more thing'))}`
+    await sendOwed()
+    await unmark(on)
+    // Whatever the view shows by now, the turn may be about both items; only the first mail tells.
+    const reads = (isRead: boolean | null) => (id: string) => (id === first ? isRead : false)
+    expect(handling.ofTurn(SESSION, 'turn-1', reads(null))).toBeNull()
+    expect(handling.ofTurn(SESSION, 'turn-1', reads(true))).toEqual(['mine', uid])
+    expect(handling.ofTurn(SESSION, 'turn-1', reads(false))).toEqual(['mine'])
+    expect(handling.ofTurn('another-chat', 'turn-1', reads(null))).toEqual([])
+    // Nothing of it is left for the turn after the one that may have had it.
+    handling.turnEnded(SESSION, reads(null))
+    handling.added(SESSION, 'next', 'turn-2')
+    expect(handling.ofTurn(SESSION, 'turn-2', reads(null))).toEqual(['next'])
+  })
+
+  describe('after one that may have read a comment whose item still waits', () => {
+    async function unknownEnd() {
+      const on = rig()
+      on.ownerComment('One more thing')
+      const owed = on.store.owedMail(0).mails[0]!
+      await on.sendOwed()
+      on.handling.turnEnded(SESSION, read(null))
+      expect(on.view()).toBeDefined()
+      return { ...on, owed }
+    }
+
+    it('are never told by its mail being read, as either turn may have done that', async () => {
+      const { handling, uid, view } = await unknownEnd()
+      expect(handling.ofTurn(SESSION, 'turn-2', read(null))).toBeNull()
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toBeNull()
+      // Nor is another item then known to be the only one.
+      handling.added(SESSION, 'next', 'turn-2')
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toBeNull()
+      handling.added(SESSION, uid, 'turn-2')
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toEqual(['next', uid])
+      expect(view()).toBeDefined()
+      handling.turnEnded(SESSION, read(true))
+      expect(view()).toBeUndefined()
+      expect(handling.ofTurn(SESSION, 'turn-3', read(true))).toEqual([])
+    })
+
+    it('stay so through further turns whose end tells nothing, and mail stored again', async () => {
+      const { handling, owed } = await unknownEnd()
+      handling.turnEnded(SESSION, read(null))
+      expect(handling.ofTurn(SESSION, 'turn-3', read(true))).toBeNull()
+      handling.mailed(owed, BOT, { id: mailId(owed), sessionId: SESSION })
+      expect(handling.ofTurn(SESSION, 'turn-3', read(true))).toBeNull()
+    })
+
+    it('count it once handed its mail', async () => {
+      const { handling, uid, owed } = await unknownEnd()
+      handling.handedOver(SESSION, mailNotice(mailId(owed)))
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toEqual([uid])
+    })
+
+    it('count it once its mail was seen unread and is read after', async () => {
+      const { handling, uid } = await unknownEnd()
+      expect(handling.ofTurn(SESSION, 'turn-2', read(false))).toEqual([])
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toEqual([uid])
+      // The same when the turn between them ended with it unread.
+      const later = await unknownEnd()
+      later.handling.turnEnded(SESSION, read(false))
+      expect(later.handling.ofTurn(SESSION, 'turn-3', read(true))).toEqual([later.uid])
+    })
+
+    it("count a newer comment on that item, whoever's turn had the older one", async () => {
+      const { handling, uid, owed, ownerComment, sendOwed } = await unknownEnd()
+      ownerComment('And another')
+      await sendOwed()
+      expect(handling.ofTurn(SESSION, 'turn-2', (id) => id === mailId(owed))).toBeNull()
+      expect(handling.ofTurn(SESSION, 'turn-2', read(true))).toEqual([uid])
+    })
+  })
+
+  it('count a comment answered before its mail was read for the turn that takes the mail', async () => {
+    const { ownerComment, sendOwed, handling, store, remote, uid } = rig()
+    const eventId = ownerComment('One more thing')
+    await sendOwed()
+    store.comment(uid, 'Done as well.', AGENT, [], NOW + 1)
+    await handling.botWrote(remote, uid, BOT.id)
+    handling.turnEnded(SESSION, read(false))
+    expect(handling.ofTurn(SESSION, 'turn-2', read(false))).toEqual([])
+    handling.handedOver(SESSION, mailNotice(`msg_item_${botItemEventId(eventId)}`))
+    expect(handling.ofTurn(SESSION, 'turn-2', read(false))).toEqual([uid])
+    // It was that turn's, even should its mail be marked read only later.
+    handling.turnEnded(SESSION, read(false))
+    expect(handling.ofTurn(SESSION, 'turn-3', read(true))).toEqual([])
+  })
+
+  it('count every item whose comment came in one mail, read or handed over', async () => {
+    const { ownerComment, handling, store, uid } = rig()
+    ownerComment('One more thing')
+    const [owed] = store.owedMail(0).mails
+    const [change] = owed!.changes
+    const both = [change!, { ...change!, item: { ...change!.item, uid: 'other' } }]
+    handling.mailed({ ...owed!, changes: both }, BOT, { id: 'mail', sessionId: SESSION })
+    expect(handling.ofTurn(SESSION, 'turn-1', read(true))).toEqual([uid, 'other'])
+    handling.handedOver(SESSION, mailNotice('mail'))
+    expect(handling.ofTurn(SESSION, 'turn-1', read(false))).toEqual([uid, 'other'])
+  })
+
+  it('forget a comment when its chat fails or everything is cleared', async () => {
+    for (const end of ['failed', 'clear'] as const) {
+      const { ownerComment, sendOwed, handling } = rig()
+      ownerComment('One more thing')
+      await sendOwed()
+      handling.failed('another-chat')
+      expect(handling.ofTurn(SESSION, 'turn-1', read(null))).toBeNull()
+      handling[end](SESSION)
+      expect(handling.ofTurn(SESSION, 'turn-1', read(null))).toEqual([])
+    }
+  })
+
+  it('needs no answer for an item the turn is about anyway', async () => {
+    const { ownerComment, sendOwed, handling, uid } = rig()
+    ownerComment('One more thing')
+    await sendOwed()
+    handling.added(SESSION, uid, 'turn-1')
+    expect(handling.ofTurn(SESSION, 'turn-1', read(null))).toEqual([uid])
+  })
+})
+
+it('tells an unread item mail from one it cannot read', () => {
+  const getMessageById = vi.fn((): { read: number } | undefined => ({ read: 0 }))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only whether the mail was read is looked up.
+  const read = botItemMailRead({
+    getOrchestrationDb: () => ({ getMessageById })
+  } as unknown as Parameters<typeof botItemMailRead>[0])
+  expect(read('mail')).toBe(false)
+  getMessageById.mockReturnValue({ read: 1 })
+  expect(read('mail')).toBe(true)
+  getMessageById.mockReturnValue(undefined)
+  expect(read('mail')).toBeNull()
+  getMessageById.mockImplementation(() => {
+    throw new Error('locked')
+  })
+  expect(read('mail')).toBeNull()
 })

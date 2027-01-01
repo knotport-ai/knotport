@@ -9,9 +9,10 @@ description: >-
   (such as Codex from Claude) or its own Knotport workspace: "Have Codex (or
   Claude) review this and report back" means a Knotport worker of that agent.
   Also use when you are a dispatched worker (a prompt with Task and Dispatch
-  IDs: ask, worker_done). Unless the user asks for Knotport workers or a named
-  agent, searches, reads and research in your workspace stay with your own
-  subagents, even in parallel. Use `knotport-cli` to hand work off
+  IDs: ask, worker_done), or a Knotport bot whose chat would be tied up by long
+  work, research included. Otherwise, unless the user asks for Knotport workers
+  or a named agent, searches, reads and research in your workspace stay with your
+  own subagents, even in parallel. Use `knotport-cli` to hand work off
   with nothing expected back ("hand off", "handover", "give this to another
   agent", "another worktree"), and for terminal control, shell commands,
   worktree management, and reading or waiting on terminals.
@@ -32,11 +33,11 @@ KNOTPORT orchestration inbox --terminal run:<run_id> --limit 50
 ```
 
 - **Targeting**: pass `--environment local` on local `worker-start`, `run-create`, `task-create`, `task-list`, and `worker-list`; use `--on <server>` for paired servers. `<agent>` is the user-named agent or your own agent on the same host (else ask; missing CLIs fail as `agent_readiness` timeout). Add `--model` only if named.
-- **Worktrees**: `--worktree current` uses your workspace (folder projects stay in `current` or an existing selector); `--worktree <selector>` reuses an existing workspace (omit `--repo`; message any live worker there instead of starting a second; never touch unrelated active workspaces); `new-child --name <short>` nests a Git worktree (bots/folder workspaces add `--repo`); `new-top-level --repo id:<repoId> --name <short>` has no parent. For user-facing chats with nothing returning, use `worktree create --no-parent --agent <agent> --prompt "<brief>" --json`. Load `references/placement-and-remote.md` for another project/machine or a projectless workspace.
+- **Worktrees**: `--worktree current` uses your workspace (folder projects stay in `current` or an existing selector; a bot's worker without `--repo` or a selector gets its own folder); `--worktree <selector>` reuses an existing workspace (omit `--repo`; message any live worker there instead of starting a second; never touch unrelated active workspaces); `new-child --name <short>` nests a Git worktree (bots and folder workspaces add `--repo`); `new-top-level --repo id:<repoId> --name <short>` has no parent. For user-facing chats with nothing returning, use `worktree create --no-parent --agent <agent> --prompt "<brief>" --json`. Load `references/placement-and-remote.md` for another project/machine or a projectless workspace.
 - **Fan-out & wakes**: The host enforces fan-out limits. Start independent workers from one shell command (`references/parallel-start.md`), then **end your turn**—Knotport wakes you (never poll, run watch scripts, create checkouts yourself, or steer/read through a worker's terminal).
 - **Failures & receipts**: on `send`, `reply`, or `worker-start` failure, follow only what the CLI prints and keep `--body-file`/`--spec-file` unchanged; never retry on your own or with a new ID. Follow any receipt `next`; on failed `worker-start`, read `failedStage` and load `references/recovery-and-cleanup.md`.
 - **Follow-ups & lifecycle**: `send --to dispatch:<id>` works in any state (reopens finished/closed workers for a follow-up Task without `--on`; `--interrupt` stops a busy turn if supported; legacy `dispatch_inactive` -> `worker-start --on <server>`). Finished workers auto-close with their startup and non-`--keep-open` terminals (failed setup stays open); keep a chat open with `--keep-open` or `worker-keep-open --dispatch <id>`.
-- **Bots**: `--type status` never wakes (recorded on item); use `reply --id <message_id>` to answer or `--type question|handoff` to wake (status is refused while a bot waits up to 24h or item close).
+- **Bots**: one set to do work itself starts workers only if asked. `--type status` never wakes (recorded on item); use `reply --id <message_id>` to answer or `--type question|handoff` to wake (status is refused while a bot waits up to 24h or item close).
 
 ## Outcomes, specs & safety
 

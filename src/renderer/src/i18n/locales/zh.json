@@ -1623,7 +1623,9 @@
         "alert": "每次摘要提醒我一次",
         "goals": "目标",
         "goalsDescription": "它为你持续留意的事，以及它的提议。"
-      }
+      },
+      "useWorkers": "使用工作者智能体",
+      "useWorkersDescription": "机器人会把较长的工作（例如代码、网页检查和调研）交给单独的智能体，这样你可以继续和它对话。每个机器人都可以单独更改"
     },
     "automaticUpdates": {
       "title": "自动更新",
@@ -22133,6 +22135,11 @@
         "message": "消息",
         "needsYou": "需要你处理",
         "value": "第 {{index}} 条消息，共 {{count}} 条，{{sender}}：{{text}}"
+      },
+      "workerReport": {
+        "lead": "汇报来自",
+        "finished": "已完成",
+        "couldNotFinish": "未能完成"
       }
     },
     "tab": {
@@ -30148,7 +30155,9 @@
         "none": "现在没有开着的 Superagent，所以它们暂时出现在这个机器人自己的聊天里。",
         "urgent": "紧急的直接告诉我",
         "urgentDetail": "开启后，紧急提议会出现在这个机器人自己的聊天里，而不是 Superagent 的聊天里。"
-      }
+      },
+      "useWorkersOn": "较长的工作会交给单独的智能体，你可以继续和这个机器人对话",
+      "useWorkersOff": "这个机器人会在自己的聊天中完成较长的工作，完成前聊天会一直忙碌"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "仅按计划运行：未登录 Knotport 期间，事件触发已暂停",
@@ -31337,7 +31346,8 @@
       "briefingMorning": "早间简报",
       "briefingAfternoon": "午后简报",
       "briefingUrgent": "{{bot}} 发现了一件紧急的事",
-      "briefingMore": "{{title}}，还有 {{count}} 条"
+      "briefingMore": "{{title}}，还有 {{count}} 条",
+      "workerReported": "{{bot}} 的工作者已汇报"
     },
     "tools": {
       "pasteInvalid": "粘贴的内容无效",
@@ -31691,6 +31701,12 @@
         "failed": "没能确认。请重试。"
       },
       "willDo": "会这样做：{{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "关闭",
+      "title": "你的机器人把这项工作交给了工作者",
+      "description": "较长的工作会在单独的智能体中进行，你可以继续和机器人对话。工作完成后，机器人会在它的聊天中告诉你",
+      "openSettings": "打开设置"
     }
   },
   "speechModelUpdate": {

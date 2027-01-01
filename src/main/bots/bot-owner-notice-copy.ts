@@ -9,6 +9,7 @@ export const BOT_OWNER_NOTICE_COPY = {
   folderMissing: '"{{automation}}" couldn\'t start because the bot\'s folder is missing.',
   sessionRefused: '"{{automation}}" couldn\'t start.',
   askedYou: '{{bot}} asked you',
+  workerReported: "{{bot}}'s worker reported back",
   briefingMorning: 'Morning briefing',
   briefingAfternoon: 'Afternoon briefing',
   briefingUrgent: '{{bot}} found something urgent',

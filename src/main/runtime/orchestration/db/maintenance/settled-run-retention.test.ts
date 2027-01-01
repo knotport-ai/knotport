@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createKnotportSessionId } from '../../../../../shared/agent-session/identity/knotport-session-address'
+import { moveOwnerWorkerReport } from '../bot-requests/owner-worker-reports'
 import { OrchestrationDb } from '../orchestration-db'
 import {
   settleWorkerRestUnreported,
@@ -421,6 +422,30 @@ describe('settled Run retention', () => {
     expect(step.value).toBe(false)
     expect(deleteRetiredRun(db!, run.id, nobodyIsLive)).toBe(false)
     settleWorkerRestUnreported(db!, dispatchId)
+    expect(deleteRetiredRun(db!, run.id, nobodyIsLive)).toBe(true)
+  })
+
+  it('keeps a settled Run while the owner of its chat is still to hear of a report', () => {
+    const { run, dispatchId } = createRunWithWorker('untold')
+    const report = db!.insertMessage({
+      runId: run.id,
+      from: 'worker',
+      to: `run:${run.id}`,
+      subject: 'done'
+    })
+    settle(run.id)
+    ageEveryTimestamp()
+    db!.db
+      .prepare(
+        `INSERT INTO owner_worker_reports
+           (message_id, session_id, dispatch_id, state, arrived_at, due_at)
+         VALUES (?, 'chat', ?, 'waiting', 0, 0)`
+      )
+      .run(report.id, dispatchId)
+    expect(deleteRetiredRun(db!, run.id, nobodyIsLive)).toBe(false)
+    expect(db!.getMessageById(report.id)).toBeDefined()
+
+    moveOwnerWorkerReport(db!, { message_id: report.id, state: 'waiting' }, { state: 'told' })
     expect(deleteRetiredRun(db!, run.id, nobodyIsLive)).toBe(true)
   })
 

@@ -84,11 +84,7 @@ export function notifyBotItemQuestion(
   const line = question ? resolveBotItemOwnerActionFromQuestion(question).detail : ''
   const id = `bot-item-ask:${item.uid}:${asked.id}`
   const localOwnerQuestion =
-    question &&
-    !item.people?.length &&
-    !item.chat.startedIn &&
-    !bot.remoteBot &&
-    !bot.shareViewer
+    question && !item.people?.length && !item.chat.startedIn && !bot.remoteBot && !bot.shareViewer
   const signal = localOwnerQuestion
     ? trackQuestionNotice(item.uid, question.eventId, id)
     : undefined

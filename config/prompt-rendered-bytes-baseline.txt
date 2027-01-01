@@ -1,8 +1,8 @@
 # Rendered UTF-8 byte budgets for bot/worker preambles, compact guides, and skill cards.
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
-1986 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules
-5992 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls
+2634 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; who does longer work (worker, own folder, follow-ups, one-sentence hand-over) and the result a worker always owes its owner
+6820 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls; who does longer work and the result a worker always owes its owner
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native
@@ -10,9 +10,9 @@
 17365 skill-guides/knotport-cli.md
 2200 skill-guides/knotport-cli/cards/deliver-to-owner.md # names an event or one-time wake for a wait, never a recurring status poll
 1539 skill-guides/knotport-cli/cards/report-status.md
-7508 skill-guides/knotport-orchestration.md
+7727 skill-guides/knotport-orchestration.md # a bot's worker without a repo gets a folder of its own
 1926 skill-guides/knotport-orchestration/cards/ask-and-reply.md
-1990 skill-guides/knotport-orchestration/cards/pick-up-results.md
+2165 skill-guides/knotport-orchestration/cards/pick-up-results.md # a bot tells its owner every worker's result
 2164 skill-guides/knotport-orchestration/cards/place-remote.md
-1804 skill-guides/knotport-orchestration/cards/start-a-worker.md
+1984 skill-guides/knotport-orchestration/cards/start-a-worker.md # any work of several steps goes to a worker, with or without a repo
 2085 skill-guides/knotport-orchestration/cards/teardown.md

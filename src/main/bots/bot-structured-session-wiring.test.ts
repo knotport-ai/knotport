@@ -37,12 +37,16 @@ function wiringDeps(overrides: Partial<BotSessionWiringDeps>): BotSessionWiringD
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: launch instructions and checkout reads use no other dependency.
   return {
     store: () => ({ getBots: () => [superagent], getRepos: () => [] }),
-    bots: { memory: { version: () => 0 } },
+    bots: { memory: { version: () => 0, reconcileIdleOwnerEdit: async () => {} } },
     ...overrides
   } as unknown as BotSessionWiringDeps
 }
 
-function launch(deps: BotSessionWiringDeps, model: string) {
+function launch(
+  deps: BotSessionWiringDeps,
+  model: string,
+  wiring = botStructuredSessionWiring(deps)
+) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: launch instructions read only these fields of the record.
   const record = {
     sessionId: 's1',
@@ -53,7 +57,7 @@ function launch(deps: BotSessionWiringDeps, model: string) {
   } as unknown as Parameters<
     ReturnType<typeof botStructuredSessionWiring>['resolveSessionInstructions']
   >[0]
-  return botStructuredSessionWiring(deps).resolveSessionInstructions(record, root, null, false)
+  return wiring.resolveSessionInstructions(record, root, null, false)
 }
 
 it("launches a chat with the rules its own model's saved listing calls for", async () => {
@@ -99,4 +103,46 @@ it("tells a turn of the owner's checkouts only in their own chat, on their own w
   expect(await read(false)).toBeNull()
   expect(await read(true, { by: 'device', deviceId: 'd1' })).toBeNull()
   expect(await read(true, { by: 'device', deviceId: 'd1', own: true })).toContain('gateway/relay')
+})
+
+it('gives a chat the work rule its owner chose, and a changed choice on its next turn', async () => {
+  const settings: { botCodeWork?: 'workers' | 'self' } = {}
+  const bot: Bot = { ...superagent }
+  const deps = wiringDeps({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: launch instructions and turn plans read only these of the store.
+    store: (() => ({
+      getBots: () => [bot],
+      getRepos: () => [],
+      getSettings: () => settings
+    })) as unknown as BotSessionWiringDeps['store'],
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a turn's plan reads only the work note.
+    work: { turnNote: async () => null } as unknown as BotSessionWiringDeps['work']
+  })
+  const HANDS_OVER = '- Stay free to talk'
+  const DOES_IT = 'Your owner wants you to do the work yourself'
+  expect(await launch(deps, 'haiku')).toContain(HANDS_OVER)
+  settings.botCodeWork = 'self'
+  expect(await launch(deps, 'haiku')).toContain(DOES_IT)
+  // The bot's own answer comes before its computer's.
+  bot.codeWork = 'workers'
+  const wiring = botStructuredSessionWiring(deps)
+  expect(await launch(deps, 'haiku', wiring)).toContain(HANDS_OVER)
+
+  const turn = async () => {
+    const plan = await wiring.turnContext.plan(
+      's1',
+      { kind: 'message', role: 'user', blocks: [{ type: 'text', text: 'hi' }] },
+      undefined
+    )
+    plan?.given({ instructionsRecorded: true })
+    return plan?.text ?? ''
+  }
+  expect(await turn()).not.toContain('Knotport rules update')
+  bot.codeWork = 'self'
+  const changed = await turn()
+  expect(changed).toContain('Knotport rules update')
+  expect(changed).toContain(DOES_IT)
+  expect(changed).not.toContain(HANDS_OVER)
+  // Said once.
+  expect(await turn()).not.toContain(DOES_IT)
 })

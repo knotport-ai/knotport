@@ -261,7 +261,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
     ])) as MemorySearchHit[]
   }
 
-  /** Which worker each bot conversation's code work went to. */
+  /** Which worker each bot conversation's work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
 
   /** Each bot's goals, findings and proposals, on this host. Per profile: a switch reads that one's. */

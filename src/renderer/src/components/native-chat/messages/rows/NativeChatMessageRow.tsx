@@ -23,6 +23,7 @@ import { NativeChatWaitEndedRow, NativeChatWaitRow } from '../../automation-run/
 import { NativeChatAutomationSavedRow } from '../../automation-run/NativeChatAutomationSavedRow'
 import { NativeChatBotAnsweredAskRow } from '../../bot-items/NativeChatBotAnsweredAskRow'
 import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteRow'
+import { NativeChatWorkerReportRow } from '../../bot-items/NativeChatWorkerReportRow'
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { NativeChatNoticeRow } from '../notices/NativeChatNoticeRow'
@@ -346,6 +347,13 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
           note={notice.automationResult}
           cleared={notice.automationResultCleared === true}
         />
+      </div>
+    )
+  }
+  if (notice?.workerReport) {
+    return (
+      <div ref={rowRef}>
+        <NativeChatWorkerReportRow note={notice.workerReport} />
       </div>
     )
   }

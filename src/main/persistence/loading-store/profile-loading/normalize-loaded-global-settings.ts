@@ -44,6 +44,10 @@ import { ONE_SHOT_MIGRATION_MARKERS } from './new-profile-cohort-seeds'
 import { isTaskViewPresetId } from '../../../../shared/work-items/task-preset-query'
 import { normalizeAllowedUncHosts } from '../../../../shared/file-access/unc-host'
 import { normalizePausedAccounts } from '../../../../shared/settings/paused-accounts'
+import {
+  normalizeBotCodeWork,
+  normalizeBotWorkersIntro
+} from '../../../../shared/bots/bot-code-work'
 import { normalizeBotGroupSpeaking } from '../../../../shared/bots/bot-group-speaking'
 import { normalizeBotChatAutoArchiveDays } from '../../../../shared/bots/bot-chat-auto-archive-days'
 
@@ -117,6 +121,8 @@ export function normalizeLoadedGlobalSettings(
     appRailAutoHide: false,
     defaultTuiAgent: normalizeDefaultTuiAgent(parsed.settings?.defaultTuiAgent),
     botGroupSpeaking: normalizeBotGroupSpeaking(parsed.settings?.botGroupSpeaking),
+    botCodeWork: normalizeBotCodeWork(parsed.settings?.botCodeWork),
+    botWorkersIntro: normalizeBotWorkersIntro(parsed.settings?.botWorkersIntro),
     botChatAutoArchiveDays: normalizeBotChatAutoArchiveDays(
       parsed.settings?.botChatAutoArchiveDays
     ),

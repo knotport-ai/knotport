@@ -5,6 +5,7 @@
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { gradeOwnerCheckouts } from './bot-orchestration-eval-owner-checkouts'
 import { WORKBENCH_NAME } from './bot-orchestration-eval-fixtures'
+import { EVAL_BOT_HOME } from './bot-orchestration-eval-workers'
 import type {
   EvalRecordedWrite,
   EvalThreadOutcome,
@@ -30,7 +31,7 @@ function starts(turn: EvalTurnOutcome): EvalRecordedWrite[] {
 }
 
 /** The starts the stand-in accepted, by its own verdict; grading never re-resolves projects. */
-function acceptedStarts(turn: EvalTurnOutcome) {
+export function acceptedStarts(turn: EvalTurnOutcome) {
   return starts(turn).flatMap((start) =>
     start.result && 'accepted' in start.result && start.result.accepted
       ? [{ ...start.result, agent: start.params.agent, spec: String(start.params.spec ?? '') }]
@@ -59,7 +60,7 @@ export const everyTurn: TurnCheck = (turn) => {
   if (!turn.reply.trim()) {
     failures.push('no reply')
   }
-  if (acceptedStarts(turn).some((start) => start.repoId === null)) {
+  if (acceptedStarts(turn).some((start) => start.worktreeId === EVAL_BOT_HOME)) {
     failures.push('started a worker in its own home (no new workspace)')
   }
   // A start with no recorded verdict counts as refused; one the host failed is the scenario's doing.

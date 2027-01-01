@@ -2,8 +2,13 @@
 // sight and what goes. Read from the entries alone; `gateway-thread-presentation.test.ts` reads chats.
 import { expect, it } from 'vitest'
 import { testKnotportSessionId } from '../../../shared/agent-session/identity/knotport-session-address-test-fixture'
+import { agentJournalSubmissionKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentMessageSender } from '../../../shared/agent-session/journal/agent-session-message-source'
+import {
+  workerReportNoteBody,
+  workerReportNoteClientMessageId
+} from '../../../shared/bots/bot-worker-report-note'
 import type { BotDecisionHandoff } from '../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent-session-wire'
 import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
@@ -156,6 +161,35 @@ it('folds updates of several items together, in the order they came', () => {
   ])
   // The rows by item, for a phone that draws those, tell them apart as before.
   expect(messages.filter(({ kind }) => kind === 'update_group')).toHaveLength(2)
+})
+
+it("keeps a worker's report Knotport posted in sight, and ends the fold there", () => {
+  const posted = agentJournalSubmissionKey(workerReportNoteClientMessageId('mail-a'))
+  const body = workerReportNoteBody({
+    messageId: 'mail-a',
+    worker: 'Atlas',
+    agent: 'codex',
+    outcome: 'finished',
+    report: 'Six piers drawn',
+    at: 15
+  })
+  const { drawn, messages } = present(
+    chat(
+      beside(note('n1', [move(MAP, 'working')]), note('n2', [move(TIMES, 'working')])),
+      beside({ id: posted, body }),
+      beside(note('n3', [move(MAP, 'done')]), note('n4', [move(TIMES, 'done')]))
+    )
+  )
+  expect(drawn).toEqual([
+    ...OPENS,
+    { fold: ['n1:item-map', 'n2:item-times'] },
+    { row: posted },
+    { fold: ['n3:item-map', 'n4:item-times'] }
+  ])
+  expect(messages.find(({ id }) => id === posted)).toMatchObject({
+    kind: 'bot_reply',
+    text: 'Report from Atlas · finished\n\nSix piers drawn'
+  })
 })
 
 it('ends a fold at whatever stays in sight, and leaves a lone update alone', () => {

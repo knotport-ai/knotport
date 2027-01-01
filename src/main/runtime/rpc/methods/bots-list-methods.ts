@@ -1,4 +1,5 @@
 import { SHARE_SCOPED } from '../../../../shared/bots/bot-share-rpc-methods'
+import { botCodeWork } from '../../../../shared/bots/bot-code-work'
 import { BotRoster } from '../../../../shared/rpc-contract/bots-params'
 import { readPairedBotRosters, withPairedBotRosters } from '../../../bots/paired-bot-rosters'
 import { connectedClientRosters } from '../../orchestration/federation/client-asks/client-ask-listeners'
@@ -45,11 +46,13 @@ export const BOT_LIST_METHODS = [
       }
       const webhooks = runtime.getWebhooks()
       const signInServer = knotportSignInServer(runtime)
+      const codeWorkDefault = botCodeWork(null, runtime.requireStore().getSettings())
       return {
         ...listing,
         // An empty map, not an absent one, says this host keeps item marks: clients tell it from an older host.
         bots: listing.bots.map((bot) => ({
           ...bot,
+          codeWorkDefault,
           itemActivityMarks: bot.itemActivityMarks ?? {}
         })),
         // The host's Bot options, so a phone lists its bots as this sidebar does.

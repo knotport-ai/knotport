@@ -25,7 +25,8 @@ import { assertWorkerStartTaskSpecWithinPromptBudget } from './start/admission/w
 import { KNOTPORT_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/knotport-session-address-prefix'
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
-import { checkedWorkerOrigin, withBotItemReminder } from '../../bots-items-worker-origin'
+import { withWorkerItemReceipt, workerStartOrigin } from '../../bots-items-worker-origin'
+import { ownersWorkerStartNotes } from './start/owners-worker-start-notes'
 import { escalatingRetryLimit } from './start/worker-retry-limit-escalation'
 import { decideStartMode, reportWorkerFallback } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
@@ -43,8 +44,6 @@ export {
   assertActiveWorkerBreadthLimit,
   MAX_ACTIVE_WORKERS_DEFAULT
 } from './start/admission/worker-breadth-limit'
-
-type WorkerStartContext = RpcContext
 
 export const ORCHESTRATION_WORKER_START_METHODS = [
   defineOrchestrationMethod({
@@ -73,7 +72,7 @@ export const ORCHESTRATION_WORKER_START_METHODS = [
 /** worker-start, and a follow-up sent to a finished worker, which is worker-start run for the sender. */
 export async function startWorker(
   startParams: z.infer<typeof WorkerStartParams>,
-  ctx: WorkerStartContext,
+  ctx: RpcContext,
   startFollowUp?: WorkerFollowUp
 ): Promise<unknown> {
   const { runtime, orchestrationMutation, orchestrationCaller } = ctx
@@ -85,10 +84,9 @@ export async function startWorker(
     )
   }
   assertCallerMayDispatchWorker(runtime, orchestrationCaller)
-  const checked =
-    startParams.origin !== undefined
-      ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
-      : undefined
+  const noted = ownersWorkerStartNotes(ctx)
+  const ownStart = !startFollowUp && !startParams.retryOf && !startParams.on
+  const checked = await workerStartOrigin(startParams.origin, ctx, ownStart, startFollowUp?.of)
   const prepared = await prepareWorkerStart(
     checked ? { ...startParams, origin: checked.origin } : startParams,
     ctx,
@@ -124,12 +122,12 @@ export async function startWorker(
       callerScope: ctx.callerScope,
       ...(parentPermission ? { parentPermission } : {})
     })
+    noted.ofRequest(receipt)
     await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
     const placed = receipt && typeof receipt === 'object' ? { ...receipt, mode } : receipt
     return withLink(withRun(withKeepOpenDefault(runtime, params.worktree, placed)))
   }
-  const effectiveTimeBudgetMs =
-    params.timeBudgetMs ?? (params.timeoutMs !== undefined ? params.timeoutMs : undefined)
+  const effectiveTimeBudgetMs = params.timeBudgetMs ?? params.timeoutMs
   const receipt = await startLocalWorker({
     params: {
       ...linkedParams,
@@ -148,18 +146,20 @@ export async function startWorker(
     mode,
     chatLineage,
     helperCreator,
-    followUp
+    followUp,
+    // A retry is a new worker too: the start it retries told the owner nothing.
+    onOutcome: followUp ? noted.ofRequest : noted.ofNewWorker
   })
   await stopHelperAfterStart(runtime, receipt, orchestrationMutation)
   const note = { itemUid: checked?.itemUid, chatLineage, terminal: params.terminal }
   reportWorkerFallback(runtime, note, receipt)
   const next = withKeepOpenDefault(runtime, params.worktree, withWorkerStartNext(receipt))
   const started = withTerminalUsage(runtime, withLink(withRun(next)))
-  return checked && started && typeof started === 'object'
-    ? { ...started, linkedItem: checked.linkedItem }
-    : !checked && !followUp && !params.retryOf && chatLineage
-      ? withBotItemReminder(started, ctx)
-      : started
+  return withWorkerItemReceipt(started, ctx, {
+    linkedItem: checked?.linkedItem,
+    ownStart,
+    fromChat: Boolean(chatLineage)
+  })
 }
 
 /** What every start checks and binds before it is placed, here or on a paired server. */
@@ -169,7 +169,7 @@ export async function prepareWorkerStart(
     runtime,
     orchestrationCompatibilityEvidence,
     orchestrationCaller
-  }: Omit<WorkerStartContext, 'orchestrationMutation'>,
+  }: Omit<RpcContext, 'orchestrationMutation'>,
   followUp?: WorkerFollowUp
 ) {
   if (!isWorkerStartTimeoutWithinTimerLimit(params.timeoutMs)) {

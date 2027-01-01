@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import { botContextNoteBody, type BotContextChange } from '../../shared/bots/bot-context-note'
 import type { BotHomeFilesystem } from './bot-home'
 import type { BotRecentChatsSection } from './bot-recent-chats'
@@ -47,7 +48,8 @@ export function createBotTurnContext(
   _chats = NO_BOT_CHAT_JOURNAL,
   workNote: (
     sessionId: string,
-    message: AgentJournalMessageItem
+    message: AgentJournalMessageItem,
+    botId: string
   ) => Promise<string | null> = async () => null,
   record: Pick<
     BotMemoryLedgerStore,
@@ -66,7 +68,8 @@ export function createBotTurnContext(
     botId: string,
     sessionId: string,
     message: AgentJournalMessageItem
-  ) => Promise<string | null> = async () => null
+  ) => Promise<string | null> = async () => null,
+  currentCodeWork: (botId: string) => BotCodeWork | null = () => null
 ): BotTurnContext {
   const given = new Map<string, Given>()
   const pendingHints = new Map<string, string>()
@@ -89,8 +92,10 @@ export function createBotTurnContext(
     const name = currentBotName(entry.botId) ?? entry.knotportRules.name
     const meter = await meters.next(sessionId)
     const { meter: _given, ...rules } = entry.knotportRules
+    const codeWork = currentCodeWork(entry.botId)
+    const block = (codeWork && rules.blockFor?.(codeWork)) ?? rules.block
     return withBotRulesUpdate(
-      { ...rules, name, ...(meter ? { meter } : {}) },
+      { ...rules, block, name, ...(meter ? { meter } : {}) },
       held,
       plan,
       (knotportRules) => update(sessionId, { knotportRules })
@@ -148,7 +153,7 @@ export function createBotTurnContext(
       const [entry, files, work, recent, unanswered, repos] = await Promise.all([
         relinked(sessionId, stored),
         readBotHomeFiles(fs, stored.folder),
-        workNote(sessionId, message).catch(() => null),
+        workNote(sessionId, message, stored.botId).catch(() => null),
         recentChats(stored.botId, sessionId).catch(() => null),
         unansweredQuestionNote(sessionId, stored.botId, message, clientMessageId).catch(() => null),
         repoContext(stored.botId, sessionId, message).catch(() => null)

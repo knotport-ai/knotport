@@ -3159,7 +3159,9 @@
         "off": "Desativado",
         "title": "Arquivar chats inativos"
       },
-      "muteEverywhereDescription": "Sem notificações nem contagem de não lidas em todos os seus dispositivos. Um ponto cinza indica nova atividade."
+      "muteEverywhereDescription": "Sem notificações nem contagem de não lidas em todos os seus dispositivos. Um ponto cinza indica nova atividade.",
+      "useWorkers": "Usar agentes worker",
+      "useWorkersDescription": "Os bots passam trabalhos longos, como código, verificações na web e pesquisa, para um agente separado, para que você possa continuar falando com eles. Cada bot pode mudar isso."
     },
     "automaticUpdates": {
       "title": "Atualizações automáticas",
@@ -23848,6 +23850,11 @@
         "message": "Mensagem",
         "needsYou": "Precisa de você",
         "value": "Mensagem {{index}} de {{count}}, {{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "Relatório de",
+        "finished": "concluído",
+        "couldNotFinish": "não conseguiu terminar"
       }
     },
     "tab": {
@@ -29991,7 +29998,9 @@
         "none": "Nenhum Superagent está ativo, então por enquanto elas chegam no chat deste bot.",
         "urgent": "As urgentes direto para mim",
         "urgentDetail": "Ativado, uma proposta urgente chega no chat deste bot em vez do chat do Superagent."
-      }
+      },
+      "useWorkersOn": "Trabalhos longos vão para um agente separado, para que você possa continuar falando com este bot.",
+      "useWorkersOff": "Este bot faz trabalhos longos no próprio chat, que fica ocupado até terminar."
     },
     "share": {
       "cancelSignIn": "Cancelar login",
@@ -30659,7 +30668,8 @@
       "briefingMorning": "Resumo da manhã",
       "briefingAfternoon": "Resumo da tarde",
       "briefingUrgent": "{{bot}} encontrou algo urgente",
-      "briefingMore": "{{title}} e mais {{count}}"
+      "briefingMore": "{{title}} e mais {{count}}",
+      "workerReported": "O worker de {{bot}} enviou o relatório"
     },
     "tools": {
       "pasteInvalid": "O conteúdo colado é inválido.",
@@ -31409,6 +31419,12 @@
         "failed": "Não foi possível confirmar. Tente novamente."
       },
       "willDo": "Vai fazer: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "Fechar",
+      "title": "Seu bot passou isto para um worker",
+      "description": "Trabalhos longos rodam em um agente separado, para que você possa continuar falando com seu bot. Seu bot avisa no chat dele quando terminar.",
+      "openSettings": "Abrir configurações"
     }
   },
   "speechModelUpdate": {

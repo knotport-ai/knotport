@@ -24,7 +24,12 @@ export const BOT_COULD_NOT_FINISH_COPY = {
 }
 
 /** The runtime's owner notice, for every bot alert. */
-export function runtimeBotOwnerNotice(runtime: KnotportRuntimeService): BotOwnerNoticeDeps {
+export function runtimeBotOwnerNotice(
+  runtime: Pick<
+    KnotportRuntimeService,
+    'isWorkspaceNotificationMuted' | 'dispatchOwnerNotice' | 'requireStore'
+  >
+): BotOwnerNoticeDeps {
   return {
     notify: (notice) => {
       if (notice.worktreeId && runtime.isWorkspaceNotificationMuted(notice.worktreeId)) {

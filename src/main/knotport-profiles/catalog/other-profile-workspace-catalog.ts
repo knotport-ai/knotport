@@ -53,11 +53,41 @@ function readProfileWorktreeIds(
   profileId: string,
   userDataPath: string
 ): ProfileWorkspaceIds | null {
+  const saved = readSavedProfileDomains(profileId, userDataPath, [
+    'worktreeMeta',
+    'folderWorkspaces',
+    'repos'
+  ])
+  // Null is valid legacy state with none of a kind, and so is a missing one.
+  const worktreeMeta = saved?.get('worktreeMeta') ?? {}
+  const folderWorkspaces = saved?.get('folderWorkspaces') ?? []
+  const repos = saved?.get('repos') ?? []
+  if (
+    !saved ||
+    !isRecord(worktreeMeta) ||
+    !Array.isArray(folderWorkspaces) ||
+    !Array.isArray(repos)
+  ) {
+    return null
+  }
+  const ids = new Set<string>()
+  addWorktreeMetaIds(worktreeMeta, ids)
+  idsOf(folderWorkspaces).forEach((id) => ids.add(folderWorkspaceKey(id)))
+  return { ids, repoIds: new Set(idsOf(repos)) }
+}
+
+/** What one profile has saved of these kinds, without opening its Store; null when it can't be read. */
+export function readSavedProfileDomains(
+  profileId: string,
+  userDataPath: string,
+  domains: readonly string[]
+): ReadonlyMap<string, unknown> | null {
   const databaseFile = getKnotportProfileStateDatabaseFile(profileId, userDataPath)
   // A present database is authoritative; stale JSON fallback could falsely orphan live history.
   const databasePresence = profileStateDatabasePresence(databaseFile)
   if (databasePresence === 'present') {
-    return readProfileWorktreeIdsFromDatabase(databaseFile, profileId)
+    const saved = readProfileStateDomains(databaseFile, profileId, domains)
+    return saved.kind === 'unreadable' ? null : saved.values
   }
   if (databasePresence === 'unreadable') {
     return null
@@ -65,10 +95,12 @@ function readProfileWorktreeIds(
   const dataFile = getKnotportProfileDataFile(profileId, userDataPath)
   try {
     assertNoRetainedProfileStateExports({ dataFile, databaseFile, profileId })
+    const saved: unknown = JSON.parse(readFileSync(dataFile, 'utf8'))
+    return isRecord(saved) ? new Map(domains.map((domain) => [domain, saved[domain]])) : null
   } catch {
+    // Missing and corrupt both leave what this profile has unknown.
     return null
   }
-  return readProfileWorktreeIdsFromJson(dataFile)
 }
 
 function profileStateDatabasePresence(path: string): 'absent' | 'present' | 'unreadable' {
@@ -99,92 +131,11 @@ function profileStateDatabasePresence(path: string): 'absent' | 'present' | 'unr
   return 'absent'
 }
 
-function readProfileWorktreeIdsFromDatabase(
-  databaseFile: string,
-  profileId: string
-): ProfileWorkspaceIds | null {
-  const domains = readProfileStateDomains(databaseFile, profileId, [
-    'worktreeMeta',
-    'folderWorkspaces',
-    'repos'
-  ])
-  if (domains.kind === 'unreadable') {
-    return null
-  }
-
-  const ids = new Set<string>()
-  const worktreeMeta = domains.values.get('worktreeMeta')
-  if (worktreeMeta !== undefined) {
-    if (worktreeMeta === null) {
-      // Null is valid legacy state with no metadata.
-    } else if (!isRecord(worktreeMeta)) {
-      return null
-    } else {
-      addWorktreeMetaIds(worktreeMeta, ids)
-    }
-  }
-  const folderWorkspaces = domains.values.get('folderWorkspaces')
-  if (folderWorkspaces !== undefined) {
-    if (folderWorkspaces === null) {
-      // Null is valid legacy state with no workspaces.
-    } else if (!Array.isArray(folderWorkspaces)) {
-      return null
-    } else {
-      for (const workspace of folderWorkspaces) {
-        const id = isRecord(workspace) ? workspace.id : undefined
-        if (typeof id === 'string' && id) {
-          ids.add(folderWorkspaceKey(id))
-        }
-      }
-    }
-  }
-  const repoIds = repoIdsOf(domains.values.get('repos'))
-  return repoIds ? { ids, repoIds } : null
-}
-
-function repoIdsOf(repos: unknown): Set<string> | null {
-  const ids = new Set<string>()
-  if (repos === undefined || repos === null) {
-    return ids
-  }
-  if (!Array.isArray(repos)) {
-    return null
-  }
-  for (const repo of repos) {
-    const id = isRecord(repo) ? repo.id : undefined
-    if (typeof id === 'string' && id) {
-      ids.add(id)
-    }
-  }
-  return ids
-}
-
-function readProfileWorktreeIdsFromJson(dataFile: string): ProfileWorkspaceIds | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(readFileSync(dataFile, 'utf8'))
-  } catch {
-    // Missing and corrupt both leave this profile’s IDs unknown.
-    return null
-  }
-  if (!isRecord(parsed)) {
-    return null
-  }
-  const state = parsed
-  const ids = new Set<string>()
-  if (isRecord(state.worktreeMeta)) {
-    addWorktreeMetaIds(state.worktreeMeta, ids)
-  }
-  if (Array.isArray(state.folderWorkspaces)) {
-    for (const workspace of state.folderWorkspaces) {
-      const id = isRecord(workspace) ? workspace.id : undefined
-      if (typeof id === 'string' && id) {
-        ids.add(folderWorkspaceKey(id))
-      }
-    }
-  }
-  const repoIds = repoIdsOf(state.repos)
-  return repoIds ? { ids, repoIds } : null
+function idsOf(entries: readonly unknown[]): string[] {
+  return entries.flatMap((entry) => {
+    const id = isRecord(entry) ? entry.id : undefined
+    return typeof id === 'string' && id ? [id] : []
+  })
 }
 
 /** Prior ids count: a renamed worktree's panes keep session ids embedding its old path. */

@@ -1309,7 +1309,9 @@
         "off": "Desactivado",
         "title": "Archivar chats inactivos"
       },
-      "muteEverywhereDescription": "Sin notificaciones ni contador de no leídos en todos tus dispositivos. La actividad nueva se indica con un punto gris."
+      "muteEverywhereDescription": "Sin notificaciones ni contador de no leídos en todos tus dispositivos. La actividad nueva se indica con un punto gris.",
+      "useWorkers": "Usar agentes worker",
+      "useWorkersDescription": "Los bots pasan el trabajo largo, como código, comprobaciones web e investigación, a un agente aparte para que puedas seguir hablando con ellos. Cada bot puede cambiarlo."
     },
     "windowMaterial": {
       "description": "Lo que se ve detrás de los terminales translúcidos. Requiere reiniciar.",
@@ -22194,6 +22196,11 @@
         "message": "Mensaje",
         "needsYou": "Te necesita",
         "value": "Mensaje {{index}} de {{count}}, {{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "Informe de",
+        "finished": "terminado",
+        "couldNotFinish": "no pudo terminar"
       }
     },
     "tab": {
@@ -30447,7 +30454,9 @@
         "none": "No hay ningún Superagent activo, así que por ahora llegan en el chat de este bot.",
         "urgent": "Las urgentes, directamente a mí",
         "urgentDetail": "Si está activado, una propuesta urgente llega en el chat de este bot y no en el del Superagent."
-      }
+      },
+      "useWorkersOn": "El trabajo largo pasa a un agente aparte para que puedas seguir hablando con este bot.",
+      "useWorkersOff": "Este bot hace el trabajo largo en su propio chat, que sigue ocupado hasta que termina."
     },
     "failures": {
       "lookUnfinished": "La última revisión no terminó.",
@@ -30754,7 +30763,8 @@
       "briefingMorning": "Resumen de la mañana",
       "briefingAfternoon": "Resumen de la tarde",
       "briefingUrgent": "{{bot}} encontró algo urgente",
-      "briefingMore": "{{title}} y {{count}} más"
+      "briefingMore": "{{title}} y {{count}} más",
+      "workerReported": "El worker de {{bot}} envió su informe"
     },
     "tools": {
       "pasteInvalid": "Lo pegado no es válido.",
@@ -31031,6 +31041,12 @@
         "failed": "No se pudo confirmar. Inténtalo de nuevo."
       },
       "willDo": "Hará esto: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "Cerrar",
+      "title": "Tu bot pasó esto a un worker",
+      "description": "El trabajo largo se ejecuta en un agente aparte para que puedas seguir hablando con tu bot. Tu bot te avisa en su chat cuando termina.",
+      "openSettings": "Abrir ajustes"
     }
   },
   "plugins": {

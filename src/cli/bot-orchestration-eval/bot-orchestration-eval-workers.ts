@@ -29,6 +29,9 @@ export type WorkerStartVerdict =
   | { accepted: false; error: string; hostFailed?: true }
 /** The run every stand-in worker joins; scenarios address woken-turn mail to it. */
 export const EVAL_RUN_ID = 'run_eval_1'
+export const EVAL_BOT_HOME = 'folder:bot-home'
+/** Starts the id of a folder a worker got for itself. */
+export const EVAL_WORKER_FOLDER = 'folder:worker-'
 const FINISHED = ['succeeded', 'failed'] as const
 export const EVAL_RUN = { id: EVAL_RUN_ID, objective: 'Bot hand-offs', created: false }
 // The runtime's receipt `next` line.
@@ -102,9 +105,18 @@ export function workerStart(
   params: Record<string, unknown>
 ): { receipt: Record<string, unknown>; verdict: WorkerStartVerdict } {
   const placement = String(params.worktree ?? 'current')
-  const creates = placement === 'new-child' || placement === 'new-top-level'
+  // As the runtime places it: a start from a bot's home that names no project or workspace gets a folder
+  // of its own outside that home.
+  const ownFolder =
+    !params.repo &&
+    !params.terminal &&
+    !params.on &&
+    ['current', 'new-child', 'new-top-level', EVAL_BOT_HOME, `id:${EVAL_BOT_HOME}`].includes(
+      placement
+    )
+  const creates = !ownFolder && (placement === 'new-child' || placement === 'new-top-level')
   // The runtime's checks, in its order and words, for a caller whose workspace is a bot's home folder.
-  if (placement === 'new-child' && !params.repo) {
+  if (creates && placement === 'new-child' && !params.repo) {
     throw new RuntimeClientError(
       'invalid_argument',
       'A worker started from a folder workspace needs --repo to create a worktree.'
@@ -145,8 +157,12 @@ export function workerStart(
     }
   }
   const effects: Record<string, unknown>[] = []
-  let worktreeId = 'folder:bot-home'
+  let worktreeId = EVAL_BOT_HOME
   let repoId = repo?.id ?? null
+  if (ownFolder) {
+    worktreeId = `${EVAL_WORKER_FOLDER}${(state.workers ?? []).length + 1}`
+    effects.push({ kind: 'worktree', action: 'created_child', id: worktreeId })
+  }
   // An existing workspace by id, as a hand-off names it.
   const existing = creates ? undefined : existingWorktree(state, placement)
   if (existing) {
@@ -172,7 +188,7 @@ export function workerStart(
       path,
       branch: `refs/heads/${name}`,
       displayName: name,
-      parentWorktreeId: 'folder:bot-home',
+      parentWorktreeId: EVAL_BOT_HOME,
       bot: state.bots.find((bot) => bot.id === EVAL_BOT.id)?.name ?? EVAL_BOT.name,
       lastActivityAt: Date.now(),
       isArchived: false,

@@ -13,6 +13,8 @@ import { botItemEventId, isOpenBotItemStatus, type BotItem } from '../../shared/
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemMail, BotItemRecord } from './bot-items-schema'
 import type { BotSessionWiringDeps } from './bot-session-wiring-deps'
+import { BotTurnItems } from './bot-turn-items'
+import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 
 /** Past this, a mark nothing ended is dropped: a turn that took its mail ended unseen. */
 export const BOT_ITEM_HANDLING_MAX_MS = 2 * 60 * 60_000
@@ -50,8 +52,39 @@ function wakesBot(item: MarkedItem, bot: Pick<Bot, 'id' | 'paused'> | undefined)
   )
 }
 
+type ItemMail = {
+  sessionId: string
+  /** The items whose owner comments it carries. */
+  uids: Set<string>
+  /** A turn that may have read it is over. Found read later, it may be that turn's or the running one's. */
+  mayBeEarlierTurns: boolean
+}
+
+/** Null when it can't be told, which is no answer to whether the mail was read. */
+type MailRead = (mailId: string) => boolean | null
+
+/** Whether the agent took an item mail whole: one that joins a turn already running is read by its end. */
+export function botItemMailRead(
+  runtime: Pick<KnotportRuntimeService, 'getOrchestrationDb'>
+): MailRead {
+  return (mailId) => {
+    try {
+      const mail = runtime.getOrchestrationDb().getMessageById(mailId)
+      return mail ? mail.read === 1 : null
+    } catch {
+      return null
+    }
+  }
+}
+
 export class BotItemHandling {
   private readonly marks = new Map<string, Mark>()
+  /** Kept for the whole turn, past the bot's answer on the item. */
+  private readonly turns = new BotTurnItems()
+  /** The items each mail with an owner's comments is about, until a turn is known to have had it. Apart
+   *  from the marks: an answer or a newer comment takes one of those off, and the running turn may still be
+   *  about its item. */
+  private readonly mails = new Map<string, ItemMail>()
 
   constructor(
     /** These items' views changed. */
@@ -86,6 +119,12 @@ export class BotItemHandling {
       const known = this.marks.get(item.uid)
       const since = known?.eventId === event.id ? known.since : event.createdAt
       this.marks.set(item.uid, { botId: bot.id, eventId: event.id, since, mail, taken: false })
+      const { uids, mayBeEarlierTurns } = this.mails.get(mail.id) ?? {
+        uids: new Set<string>(),
+        mayBeEarlierTurns: false
+      }
+      uids.add(item.uid)
+      this.mails.set(mail.id, { sessionId: mail.sessionId, uids, mayBeEarlierTurns })
       if (known?.eventId !== event.id) {
         marked.push(item)
       }
@@ -120,18 +159,61 @@ export class BotItemHandling {
         mark.taken = true
       }
     }
+    for (const id of ids) {
+      this.mails.get(id)?.uids.forEach((uid) => this.turns.add(sessionId, uid, null))
+      this.mails.delete(id)
+    }
+  }
+
+  /** A turn of this chat added an item of its own. */
+  added(sessionId: string, uid: string, turnItemId: string): void {
+    this.turns.add(sessionId, uid, turnItemId)
+  }
+
+  /** The items this chat's running turn added, or took the owner's comment on; a comment still on its way
+   *  to the chat is no part of the turn yet. Null while it can't be told whether the turn took one: its
+   *  mail can't be looked up, or is read and an earlier turn may have done that. */
+  ofTurn(sessionId: string, turnItemId: string, read: MailRead): string[] | null {
+    const uids = new Set(this.turns.of(sessionId, turnItemId))
+    const unsure: string[] = []
+    for (const [mailId, mail] of this.mailsOf(sessionId)) {
+      const isRead = read(mailId)
+      if (isRead === false) {
+        // No earlier turn had it, so a read from here on is the running turn's.
+        mail.mayBeEarlierTurns = false
+      } else if (isRead && !mail.mayBeEarlierTurns) {
+        mail.uids.forEach((uid) => uids.add(uid))
+      } else {
+        unsure.push(...mail.uids)
+      }
+    }
+    return unsure.every((uid) => uids.has(uid)) ? [...uids] : null
   }
 
   /** A turn of this chat ended, a silent or failed one too: the items whose mail it took are done.
    *  `read`: whether the agent took a mail whole, as one joining a turn already running is. */
-  turnEnded(sessionId: string, read?: (mailId: string) => boolean): void {
+  turnEnded(sessionId: string, read?: MailRead): void {
+    this.turns.ended(sessionId)
     this.drop(
       (mark) => mark.mail?.sessionId === sessionId && (mark.taken || read?.(mark.mail.id) === true)
     )
+    const waiting = new Set([...this.marks.values()].map(({ mail }) => mail?.id))
+    for (const [mailId, mail] of this.mailsOf(sessionId)) {
+      const isRead = read?.(mailId) ?? null
+      // Still unread, it comes with a later turn. So may one nobody knows about while its item waits, but
+      // the turn now over may have had that one.
+      if (isRead ?? !waiting.has(mailId)) {
+        this.mails.delete(mailId)
+      } else {
+        mail.mayBeEarlierTurns = isRead === null
+      }
+    }
   }
 
   /** A request of this chat failed or was refused: nothing it holds is being worked on. */
   failed(sessionId: string): void {
+    this.turns.ended(sessionId)
+    this.mailsOf(sessionId).forEach(([mailId]) => this.mails.delete(mailId))
     this.drop((mark) => mark.mail?.sessionId === sessionId)
   }
 
@@ -168,6 +250,12 @@ export class BotItemHandling {
 
   clear(): void {
     this.marks.clear()
+    this.turns.clear()
+    this.mails.clear()
+  }
+
+  private mailsOf(sessionId: string): [string, ItemMail][] {
+    return [...this.mails].filter(([, mail]) => mail.sessionId === sessionId)
   }
 
   private drop(test: (mark: Mark) => boolean): void {
@@ -191,7 +279,7 @@ export function botWorkWithItemTurns(
   handling: () => Pick<BotItemHandling, 'handedOver'> | undefined
 ): BotSessionWiringDeps['work'] {
   return {
-    turnNote: (sessionId, message) => work.turnNote(sessionId, message),
+    turnNote: (sessionId, message, botId) => work.turnNote(sessionId, message, botId),
     turnEnded: (sessionId) => work.turnEnded(sessionId),
     handedOver: (sessionId: string, message: AgentJournalMessageItem) => {
       work.handedOver(sessionId, message)

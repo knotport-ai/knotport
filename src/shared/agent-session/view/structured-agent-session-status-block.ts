@@ -13,6 +13,7 @@ import { readAgentSessionKnotportStop } from '../lifecycle/stopping/agent-sessio
 import { automationResultNoteOf } from '../../bots/bot-automation-result-note'
 import { botMemoryUpdatedNoteOf, tidyUpNoteOf } from '../../bot-memory/views'
 import { botContextNoteOf } from '../../bots/bot-context-note'
+import { workerReportNoteOf } from '../../bots/bot-worker-report-note'
 import { lookAroundOffNoteOf, tidyUpOffNoteOf } from '../../bots/bot-look-around-off-note'
 import { connectorOfferOf } from '../../bots/bot-connector-offer'
 import { botCreateOfferOf } from '../../bots/bot-proposal'
@@ -46,6 +47,7 @@ export function structuredAgentSessionStatusBlock(
   const failure = readWholeAgentSessionFailureFact(body.failure)
   const knotportStop = readAgentSessionKnotportStop(body.knotportStop)
   const automationResult = automationResultNoteOf(body)
+  const workerReport = workerReportNoteOf(body)
   const botContext = botContextNoteOf(body)
   const botMemoryUpdated = botMemoryUpdatedNoteOf(body)
   const tidyUp = tidyUpNoteOf(body)
@@ -84,6 +86,7 @@ export function structuredAgentSessionStatusBlock(
     ...(failure ? { failure } : {}),
     ...(body.liveRetryShown === true ? { liveRetryShown: true as const } : {}),
     ...(automationResult ? { automationResult } : {}),
+    ...(workerReport ? { workerReport } : {}),
     ...(botContext ? { botContext } : {}),
     ...(botMemoryUpdated ? { botMemoryUpdated } : {}),
     ...(tidyUp ? { tidyUp } : {}),

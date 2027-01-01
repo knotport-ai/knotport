@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { BotImportedFromSchema } from './bot-import'
 import { BotSharedFromSchema } from './bot-shared-from'
 import { BotDeliveriesSchema } from './bot-delivery-policy'
+import { BotCodeWorkSchema } from './bot-code-work'
 import { GoalRollupModeSchema } from './bot-goal-rollup'
 import {
   AGENT_CHAT_PERMISSION_MODES,
@@ -319,6 +320,11 @@ export const BotSchema = lazyZodSchema(() =>
     goalRollup: GoalRollupModeSchema.optional().catch(undefined),
     /** Its urgent proposals still come in its own chat while the rest go to the briefing. */
     goalUrgentDirect: z.boolean().optional().catch(undefined),
+    /** Who does its longer work: `workers` it starts, or the bot `self`; absent follows the computer's
+     *  default. Older hosts drop it. */
+    codeWork: BotCodeWorkSchema.optional().catch(undefined),
+    /** Only on a listed bot: its computer's default for `codeWork`, for a client on another one. */
+    codeWorkDefault: BotCodeWorkSchema.optional().catch(undefined),
     /** The newest item event its owner has seen in its Items tab; absent is none. Older hosts drop it. */
     itemsSeen: z.number().int().nonnegative().optional().catch(undefined),
     ...BotSharePeopleFields,

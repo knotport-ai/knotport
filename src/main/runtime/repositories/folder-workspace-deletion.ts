@@ -22,6 +22,9 @@ export type FolderWorkspaceDeleteOptions = FolderWorkspaceMutationOptions & {
   /** Internal-only: bot and bot-group teardown may remove their own home folder workspace. */
   allowBotHome?: boolean
   assertNoLiveChildWorker?: (targetId: string) => void
+  /** Internal-only: throws when the workspace is no longer the one whose removal was decided. Asked right
+   *  before the row goes, with nothing awaited in between, since hooks and terminals ending take a while. */
+  assertStillRemovable?: () => void
 }
 
 function hasUnsavedDraft(
@@ -138,6 +141,7 @@ export async function deleteFolderWorkspaceRow(
         'Its terminals may already be stopped; nothing else was changed.'
       )
       refuseUnsavedDrafts()
+      options.assertStillRemovable?.()
       // Fired here (timing unchanged) but awaited at the end: the delete may
       // only resolve after the purge has landed. `folder:<uuid>` ids parse to
       // no filesystem path, so the pretrust drop inside the purge skips here —

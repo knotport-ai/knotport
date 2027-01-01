@@ -20,6 +20,7 @@ import { botHostMcpGrantAccess } from '../context-adapters/connector-grants'
 import { grantsOfBot } from '../context-adapters/connector-policy-store'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
+import { botCodeWork } from '../../shared/bots/bot-code-work'
 import { botFirstRunRules, botSessionAgent } from './bot-preamble'
 import { botHarnessProfileContext, botSessionHarnessProfile } from './bot-harness-profile'
 import { botSessionRepoContext } from './repo-context/bot-session-repo-context'
@@ -89,14 +90,12 @@ export function botStructuredSessionWiring(
       process.env,
       botHarnessProfileContext(bot, session, deps.liveModelCatalog)
     )
+  const codeWork = (botId: string) => botCodeWork(botById(botId), deps.store().getSettings?.())
   const turnContext = createBotTurnContext(
     localBotHomeFilesystem,
     {
       rules: (botId, sessionId) => {
-        if (!inFirstRun(botId, sessionId)) {
-          return null
-        }
-        const bot = botById(botId)
+        const bot = inFirstRun(botId, sessionId) ? botById(botId) : null
         return bot ? botFirstRunRules(harnessProfile(bot, {})) : null
       },
       ownerTurnEnded: (botId, sessionId) => {
@@ -106,7 +105,7 @@ export function botStructuredSessionWiring(
       }
     },
     deps.chats,
-    (sessionId, message) => deps.work.turnNote(sessionId, message),
+    (sessionId, message, botId) => deps.work.turnNote(sessionId, message, botId),
     deps.bots.memory,
     {
       projects: (botId) => botById(botId)?.skillProjects ?? null,
@@ -131,7 +130,8 @@ export function botStructuredSessionWiring(
     (botId) => botById(botId)?.name ?? null,
     deps.meterReadings,
     undefined,
-    botSessionRepoContext(deps, botById)
+    botSessionRepoContext(deps, botById),
+    codeWork
   )
   // The host's bots at install move their saved values out now, not when each next launches.
   const scrub = deps.scrubToolSecrets
@@ -159,12 +159,6 @@ export function botStructuredSessionWiring(
       botLinkedSkillsFolder(bot.id)
     )
   }
-  const mentions = createBotSessionMentions({
-    botById,
-    botChats: deps.botChats,
-    pairedBotRosters: deps.pairedBotRosters,
-    clientName: deps.clientName
-  })
   return {
     resolveSessionInstructions: (record, launchDirectory, linkedSkills, eachStart) => {
       const bot = botOfRecord(record)
@@ -178,7 +172,8 @@ export function botStructuredSessionWiring(
         launchDirectory,
         linkedSkills,
         undefined,
-        harnessProfile(bot, record)
+        harnessProfile(bot, record),
+        codeWork(bot.id)
       )
     },
     resolveSessionEnv: async (record) => {
@@ -299,7 +294,12 @@ export function botStructuredSessionWiring(
         workerLaunchedInstructions(sessionId) ??
         turnContext.launchedInstructions?.(sessionId) ??
         null,
-      mentions,
+      mentions: createBotSessionMentions({
+        botById,
+        botChats: deps.botChats,
+        pairedBotRosters: deps.pairedBotRosters,
+        clientName: deps.clientName
+      }),
       handedOver: (sessionId, message) => {
         deps.work.handedOver(sessionId, message)
         turnContext.handedOver?.(sessionId, message)

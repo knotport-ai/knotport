@@ -1431,7 +1431,9 @@
         "off": "オフ",
         "title": "非アクティブなチャットをアーカイブ"
       },
-      "muteEverywhereDescription": "すべてのデバイスで通知も未読数も表示しません。新しい動きはグレーの点で示します。"
+      "muteEverywhereDescription": "すべてのデバイスで通知も未読数も表示しません。新しい動きはグレーの点で示します。",
+      "useWorkers": "ワーカーエージェントを使う",
+      "useWorkersDescription": "コード、Web の確認、調査などの長い作業を別のエージェントに任せるため、ボットとの会話を続けられます。ボットごとに変更できます。"
     },
     "sharedLinks": {
       "title": "共有リンク",
@@ -21644,6 +21646,11 @@
         "message": "メッセージ",
         "needsYou": "対応が必要",
         "value": "{{count}} 件中 {{index}} 件目のメッセージ、{{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "報告:",
+        "finished": "完了",
+        "couldNotFinish": "完了できませんでした"
       }
     },
     "tab": {
@@ -29593,7 +29600,9 @@
         "none": "オンの Superagent がないため、当面はこのボットのチャットに届きます。",
         "urgent": "緊急の提案は直接届ける",
         "urgentDetail": "オンにすると、緊急の提案は Superagent ではなくこのボットのチャットに届きます。"
-      }
+      },
+      "useWorkersOn": "長い作業は別のエージェントに任せるため、このボットとの会話を続けられます。",
+      "useWorkersOff": "このボットは長い作業を自分のチャットで行います。終わるまでチャットは作業中のままです。"
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",
@@ -29900,7 +29909,8 @@
       "briefingMorning": "朝のブリーフィング",
       "briefingAfternoon": "午後のブリーフィング",
       "briefingUrgent": "{{bot}} が緊急の件を見つけました",
-      "briefingMore": "{{title}}、他 {{count}} 件"
+      "briefingMore": "{{title}}、他 {{count}} 件",
+      "workerReported": "{{bot}} のワーカーから報告があります"
     },
     "tools": {
       "pasteInvalid": "貼り付けた内容が無効です。",
@@ -30171,6 +30181,12 @@
         "failed": "確定できませんでした。もう一度お試しください。"
       },
       "willDo": "行うこと: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "閉じる",
+      "title": "ボットがこの作業をワーカーに任せました",
+      "description": "長い作業は別のエージェントで進むため、ボットとの会話を続けられます。終わるとボットがチャットで知らせます。",
+      "openSettings": "設定を開く"
     }
   },
   "speechModelUpdate": {

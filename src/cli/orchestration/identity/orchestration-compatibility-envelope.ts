@@ -38,12 +38,14 @@ export function createChatCallerEvidence(
 
 /** Methods whose calling agent session the host verifies: a launch, which it records in the caller's
  *  chat (older hosts ignore the evidence), and automation, item and connector post writes, which act
- *  for that session. */
+ *  for that session; a setting only its owner may have it change needs the chat it was asked in. */
 const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   'agent.launch',
   'agent.launchReplay',
   'automation.create',
   'automation.update',
+  'bots.update',
+  'settings.update',
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])

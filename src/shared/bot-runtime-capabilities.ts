@@ -184,6 +184,10 @@ export const BOTS_GOALS_RUNTIME_CAPABILITY = 'bots.goals.v1' as const
 // bots.proposals.snooze, .plan and .confirmPlan, and cos.proposals with its plan. An older host refuses each.
 export const BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY = 'bots.goal-rollup.v1' as const
 
+// Host keeps who does a bot's longer work: `codeWork` on bots.update and `botCodeWork` in its settings. An older
+// host refuses the first, so a client shows the switch only where this is advertised.
+export const BOTS_CODE_WORK_RUNTIME_CAPABILITY = 'bots.code-work.v1' as const
+
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
@@ -230,5 +234,6 @@ export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_ITEM_QUIET_DELIVERY_RUNTIME_CAPABILITY,
   BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY,
   BOTS_GOALS_RUNTIME_CAPABILITY,
-  BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY
+  BOTS_GOAL_ROLLUP_RUNTIME_CAPABILITY,
+  BOTS_CODE_WORK_RUNTIME_CAPABILITY
 ] as const
