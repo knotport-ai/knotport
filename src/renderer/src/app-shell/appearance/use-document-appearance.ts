@@ -18,7 +18,10 @@ import {
 import { browserColorProbe } from './plugin-theme-tokens'
 import {
   TINTED_HOST_PILL_OUTLINE_MIX_TOKEN,
-  tintedSidebarHostPillOutlineMix
+  TINTED_SIDEBAR_INK_ATTRIBUTE,
+  TINTED_SIDEBAR_INKS,
+  tintedSidebarHostPillOutlineMix,
+  tintedSidebarInks
 } from './left-sidebar-appearance'
 import { useCodeEditorThemeStore } from '../../store/appearance/code-editor-theme'
 import { useAppThemePaint } from './use-app-theme-paint'
@@ -99,15 +102,26 @@ export function useDocumentAppearance(): void {
     }
     const root = document.documentElement
     const computed = getComputedStyle(root)
+    const read = (token: string): string => computed.getPropertyValue(token).trim()
+    const app = { foreground: read('--foreground'), background: read('--background') }
     const outlineMix = tintedSidebarHostPillOutlineMix(
       sidebarTint,
-      {
-        foreground: computed.getPropertyValue('--foreground').trim(),
-        background: computed.getPropertyValue('--background').trim(),
-        base: dark ? 'dark' : 'light'
-      },
+      { ...app, base: dark ? 'dark' : 'light' },
       browserColorProbe
     )
+    const inks = tintedSidebarInks(
+      sidebarTint,
+      { ...app, inks: TINTED_SIDEBAR_INKS.map(([ink]) => read(ink)) },
+      browserColorProbe
+    )
+    root.toggleAttribute(TINTED_SIDEBAR_INK_ATTRIBUTE, inks !== null)
+    TINTED_SIDEBAR_INKS.forEach(([, token], index) => {
+      if (inks) {
+        root.style.setProperty(token, inks[index])
+      } else {
+        root.style.removeProperty(token)
+      }
+    })
     if (outlineMix === null) {
       root.style.removeProperty(TINTED_HOST_PILL_OUTLINE_MIX_TOKEN)
     } else {

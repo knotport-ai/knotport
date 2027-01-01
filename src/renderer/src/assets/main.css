@@ -2750,8 +2750,21 @@ body[data-modal-overlay-open]
   background: transparent;
 }
 
-[data-shell-card] :is([data-app-left-column]:not([data-sidebar-tinted]), .titlebar) {
+/* The right sidebar's toggles sit on that glass too, so they take the same ink as the controls on the left. */
+[data-shell-card]
+  :is(
+    [data-app-left-column]:not([data-sidebar-tinted]),
+    .titlebar,
+    [data-workspace-shell-content] .sidebar-toggle,
+    [data-right-sidebar-open] .sidebar-toggle
+  ) {
   --muted-foreground: var(--shell-muted-foreground);
+}
+
+/* A tint strong enough to swallow the muted inks brings its own (tintedSidebarInks in left-sidebar-appearance.ts). */
+:root[data-tinted-sidebar-ink] [data-sidebar-tinted] {
+  --muted-foreground: var(--worktree-tinted-muted-foreground);
+  --shell-muted-foreground: var(--worktree-tinted-shell-muted-foreground);
 }
 
 /* The open right sidebar is the second card, one inset from the panes. */
@@ -3445,29 +3458,28 @@ html.native-shell .app-layout {
   transition: background 150ms;
 }
 
-.sidebar-toggle:hover {
-  background: var(--accent);
-  color: var(--foreground);
+/* Hover and keyboard focus match the rail's buttons (AppRailButton.tsx). A touch screen gets no hover: it would stay
+   on after the tap. */
+@media (hover: hover) {
+  :is(.sidebar-toggle, .titlebar-icon-button):not(:disabled):hover {
+    background: color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, transparent);
+    color: var(--foreground);
+  }
+}
+
+:is(.sidebar-toggle, .titlebar-icon-button):focus-visible {
+  outline: 2px solid var(--muted-foreground);
+  outline-offset: 1px;
 }
 
 /* Keep back/forward arrows grouped more tightly than other titlebar actions. */
 .sidebar-toggle-compact {
   padding: 4px 5px;
-  color: var(--foreground);
-}
-
-.sidebar-toggle-compact:disabled {
-  color: var(--muted-foreground);
 }
 
 .sidebar-toggle:disabled {
   cursor: default;
   opacity: 0.45;
-}
-
-.sidebar-toggle:disabled:hover {
-  background: none;
-  color: var(--muted-foreground);
 }
 
 .titlebar-app-name {
@@ -3515,19 +3527,9 @@ html.native-shell .app-layout {
   transition: background 150ms;
 }
 
-.titlebar-icon-button:hover {
-  background: var(--accent);
-  color: var(--foreground);
-}
-
 .titlebar-icon-button:disabled {
   cursor: default;
   opacity: 0.5;
-}
-
-.titlebar-icon-button:disabled:hover {
-  background: none;
-  color: var(--muted-foreground);
 }
 
 .editor-header {

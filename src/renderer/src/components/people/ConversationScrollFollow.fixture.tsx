@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { useDocumentAppearance } from '@/app-shell/appearance/use-document-appearance'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { FixturePeople, readySnapshot } from '@/component-fixtures/fixture-people'
 import { useAppStore } from '@/store'
@@ -82,3 +83,19 @@ function conversations(mode: 'direct' | 'group') {
 
 export const direct = conversations('direct')
 export const group = conversations('group')
+
+function DocumentAppearance(): null {
+  useDocumentAppearance()
+  return null
+}
+
+/** `direct`, painted from its appearance settings the way the app paints itself. */
+export const painted = defineFixture({
+  ...direct,
+  render: () => (
+    <>
+      <DocumentAppearance />
+      {direct.render()}
+    </>
+  )
+})
