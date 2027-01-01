@@ -77,6 +77,7 @@
     "check:daemon-blocking-call-ratchet": "node config/scripts/static-analysis/ratchets/runtime-lifecycle/check-daemon-blocking-call-ratchet.mjs",
     "check:id-only-store-write-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-id-only-store-write-ratchet.mjs",
     "check:repo-host-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-repo-host-read-ratchet.mjs",
+    "check:hand-written-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-hand-written-read-ratchet.mjs",
     "check:whole-workspace-map-walk-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-whole-workspace-map-walk-ratchet.mjs",
     "check:person-workspace-key-check-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-person-workspace-key-check-ratchet.mjs",
     "check:workspace-record-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-workspace-record-read-ratchet.mjs",
