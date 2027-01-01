@@ -6,10 +6,13 @@ import {
   enclosingFunction,
   findRequests,
   isAssignment,
+  isEquality,
   isVariable,
   some,
   unwrap
 } from './component-requests.mjs'
+import { ignoredReadFailures } from './ignored-read-failures.mjs'
+import { readAreaLiveRegions } from './read-area-live-regions.mjs'
 
 // These give back an error's own words.
 const RAW_TEXT_FUNCTION =
@@ -20,14 +23,6 @@ const LOOSE_FIELDS = new Set(['data', 'loaded', 'loading', 'error'])
 const DISCRIMINANT = /^(?:status|state|kind)$/
 // Only the shared reads may import it (check-read-state-imports.mjs), so a file that does is one.
 const SHARED_READ_MODULE = /\/make-read-state$/
-
-function isEquality(node) {
-  return (
-    ts.isBinaryExpression(node) &&
-    (node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
-      node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken)
-  )
-}
 
 /** `const turn = ++latest.current`, or the same with `+ 1`. */
 function requestNumber(node) {
@@ -224,15 +219,26 @@ function importedAs(tree, name) {
 function looseFields(tree) {
   const hook = importedAs(tree, 'useCachedAsync')
   const found = []
+  if (!hook) {
+    return found
+  }
   const take = (pattern) =>
     found.push(
       ...pattern.elements.filter((element) =>
         LOOSE_FIELDS.has((element.propertyName ?? element.name).getText())
       )
     )
+  const isHookCall = (value) => ts.isCallExpression(value) && value.expression.getText() === hook
   each(tree, (node) => {
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      LOOSE_FIELDS.has(node.name.text) &&
+      isHookCall(unwrap(node.expression))
+    ) {
+      found.push(node)
+    }
     const value = ts.isVariableDeclaration(node) && node.initializer && unwrap(node.initializer)
-    if (!hook || !value || !ts.isCallExpression(value) || value.expression.getText() !== hook) {
+    if (!value || !isHookCall(value)) {
       return
     }
     if (ts.isObjectBindingPattern(node.name)) {
@@ -322,40 +328,15 @@ function madeUpDefaults(tree) {
   return found
 }
 
-function isOpeningTag(node) {
-  return ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)
-}
-
-/** Live regions written by hand in a file that draws a ReadArea, which announces by itself. */
-function ownLiveRegions(tree) {
-  const isReadArea = (node) => isOpeningTag(node) && node.tagName.getText() === 'ReadArea'
-  const found = []
-  if (!some(tree, isReadArea)) {
-    return found
-  }
-  each(tree, (node) => {
-    const announces =
-      isOpeningTag(node) &&
-      !isReadArea(node) &&
-      node.attributes.properties.some((attribute) => {
-        const name = ts.isJsxAttribute(attribute) ? attribute.name.getText() : ''
-        const value = name ? (attribute.initializer?.getText() ?? '') : ''
-        return name === 'aria-live'
-          ? !/^\W*off\W*$/.test(value)
-          : name === 'role' && /\bstatus\b/.test(value)
-      })
-    if (announces) {
-      found.push(node)
-    }
-  })
-  return found
-}
-
 /** Cheap text test: most files hold none of the patterns and are not parsed. */
-const CANDIDATE = /\bawait\b|\.then\(|\.catch\(|\.finally\(|useCachedAsync|'ready'|<ReadArea\b/
+const CANDIDATE =
+  /\bawait\b|\.then\(|\.catch\(|\.finally\(|useCachedAsync|(['"])ready\1|ReadArea\b|\bread=\{/
 
-/** Every hand-written read state in the file, as `{ pattern, line }`. */
-export function findHandWrittenReads(file, source) {
+/**
+ * Every hand-written read state in the file, as `{ pattern, line }`. `readModule(importer, specifier)`
+ * gives `{ file, text }` of a module the file imports, or null.
+ */
+export function findHandWrittenReads(file, source, readModule = () => null) {
   if (!CANDIDATE.test(source)) {
     return []
   }
@@ -369,12 +350,14 @@ export function findHandWrittenReads(file, source) {
     return []
   }
   const requests = findRequests(tree)
+  const ownStates = ownReadStates(tree, requests)
   const nodes = {
-    'own loading or failed state': ownReadStates(tree, requests),
+    'own loading or failed state': ownStates,
+    'ignored failure': ignoredReadFailures(requests).filter((node) => !ownStates.includes(node)),
     'raw error text': rawFailureTexts(requests),
     'loose useCachedAsync field': looseFields(tree),
     'made-up value for an unknown answer': madeUpDefaults(tree),
-    'live region beside ReadArea': ownLiveRegions(tree)
+    'live region beside ReadArea': readAreaLiveRegions(tree, readModule)
   }
   return Object.entries(nodes)
     .flatMap(([pattern, found]) =>

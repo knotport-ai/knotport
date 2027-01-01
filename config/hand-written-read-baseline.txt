@@ -1,5 +1,5 @@
 # Loading, failed and empty states that Settings, Bots and the right sidebar work out by hand for
-# something they asked for, as `<count> <file>`.
+# something they asked for, and failures they ignore, as `<count> <file>`.
 # This is a RATCHET: counts may only go DOWN. Use the shared read answer instead (see fix text).
 # Prune after a fix: pnpm check:hand-written-read-ratchet --prune
 1 src/renderer/src/components/bots/AddBotToolDialog.tsx
@@ -14,6 +14,7 @@
 2 src/renderer/src/components/bots/apps/BotAppUrlStep.tsx
 2 src/renderer/src/components/bots/bot-connector-entries.ts
 1 src/renderer/src/components/bots/bot-import-sources.ts
+1 src/renderer/src/components/bots/bot-soul-description.ts
 3 src/renderer/src/components/bots/bot-tool-checks.ts
 5 src/renderer/src/components/bots/composio/ComposioCatalog.tsx
 2 src/renderer/src/components/bots/composio/ComposioEventsCard.tsx
@@ -40,18 +41,20 @@
 2 src/renderer/src/components/bots/items/use-bot-item-view.ts
 1 src/renderer/src/components/bots/items/use-bot-item-walk.ts
 1 src/renderer/src/components/bots/items/use-bot-items.ts
-2 src/renderer/src/components/bots/settings-view/BotDiscussionSignoffGroup.tsx
+3 src/renderer/src/components/bots/settings-view/BotDiscussionSignoffGroup.tsx
+1 src/renderer/src/components/bots/settings-view/BotMemoryTopicFiles.tsx
 1 src/renderer/src/components/bots/sharing/BotSharePartView.tsx
 1 src/renderer/src/components/bots/sharing/BotShareReceiveFlow.tsx
 1 src/renderer/src/components/bots/sharing/BotSharedLinksList.tsx
 1 src/renderer/src/components/bots/sharing/use-bot-share-candidate.ts
 1 src/renderer/src/components/bots/sharing/use-bot-share-link.ts
+1 src/renderer/src/components/bots/use-bot-agent-choices.ts
 2 src/renderer/src/components/bots/use-bot-group-session-history-paging.ts
 1 src/renderer/src/components/bots/use-bot-group-transcript.ts
 1 src/renderer/src/components/bots/use-bot-offer-card.ts
 1 src/renderer/src/components/bots/use-bot-tidy-up.ts
 1 src/renderer/src/components/bots/use-group-dialog-directory.ts
-2 src/renderer/src/components/bots/use-unified-group-chat.ts
+3 src/renderer/src/components/bots/use-unified-group-chat.ts
 1 src/renderer/src/components/bots/webhooks/WebhookRecentCalls.tsx
 1 src/renderer/src/components/bots/webhooks/use-webhook-key.ts
 2 src/renderer/src/components/right-sidebar/ai-vault/scanning/ai-vault-session-refresh.ts
@@ -61,11 +64,11 @@
 2 src/renderer/src/components/right-sidebar/checks-panel/refresh/use-checks-list-state.tsx
 1 src/renderer/src/components/right-sidebar/checks-panel/refresh/use-checks-panel-terminal-worktree.ts
 1 src/renderer/src/components/right-sidebar/file-explorer/panel/useFileExplorerManualRefresh.ts
-1 src/renderer/src/components/right-sidebar/file-explorer/selection/useFileExplorerKeys.ts
 1 src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-ignored-paths.ts
 1 src/renderer/src/components/right-sidebar/file-explorer/tree/use-file-explorer-tree-load-effects.ts
 1 src/renderer/src/components/right-sidebar/file-explorer/tree/useFileExplorerTree.ts
 1 src/renderer/src/components/right-sidebar/folder-workspaces/FolderWorkspaceNestedReposSection.tsx
+1 src/renderer/src/components/right-sidebar/hosted-review/creation/use-create-pull-request-base-ref-discovery.ts
 1 src/renderer/src/components/right-sidebar/hosted-review/provider-actions/useHostedReviewStackParent.ts
 2 src/renderer/src/components/right-sidebar/ports/host-scoped-ports-panel.tsx
 1 src/renderer/src/components/right-sidebar/ports/local-workspace-ports-panel.tsx
@@ -80,9 +83,10 @@
 1 src/renderer/src/components/right-sidebar/source-control/sync/use-branch-compare.ts
 1 src/renderer/src/components/right-sidebar/source-control/sync/use-git-history.ts
 1 src/renderer/src/components/right-sidebar/source-control/sync/use-rebase-continue.ts
+1 src/renderer/src/components/settings/accounts/codex/use-codex-pending-login-url.ts
 3 src/renderer/src/components/settings/accounts/knotport/KnotportSecurityDevicesCard.tsx
-1 src/renderer/src/components/settings/accounts/knotport/use-knotport-profile-editor.ts
-1 src/renderer/src/components/settings/accounts/knotport/use-local-profile-card-editor.ts
+2 src/renderer/src/components/settings/accounts/knotport/use-knotport-profile-editor.ts
+2 src/renderer/src/components/settings/accounts/knotport/use-local-profile-card-editor.ts
 2 src/renderer/src/components/settings/accounts/providers/AntigravityAccountsSection.tsx
 1 src/renderer/src/components/settings/accounts/providers/AutomaticAccountSwitchingSetting.tsx
 2 src/renderer/src/components/settings/accounts/providers/CursorAccountsSection.tsx
@@ -93,6 +97,7 @@
 1 src/renderer/src/components/settings/accounts/usage/accounts-pane-opencode-credentials.tsx
 1 src/renderer/src/components/settings/accounts/usage/use-deepseek-credentials.ts
 1 src/renderer/src/components/settings/accounts/usage/use-minimax-credentials.ts
+1 src/renderer/src/components/settings/accounts/usage/use-usage-host-settings.ts
 1 src/renderer/src/components/settings/accounts/usage/use-zcode-plan-credentials.ts
 1 src/renderer/src/components/settings/advanced/account-deletion/DeleteAccountDialog.tsx
 1 src/renderer/src/components/settings/advanced/uninstall/use-knotport-uninstall.ts
@@ -107,10 +112,12 @@
 1 src/renderer/src/components/settings/bots/use-bot-settings-model.ts
 4 src/renderer/src/components/settings/bots/use-bot-skill-projects.ts
 1 src/renderer/src/components/settings/bots/use-paired-server-agent-access.ts
+1 src/renderer/src/components/settings/bots/use-server-bots-enabled.ts
 2 src/renderer/src/components/settings/browser/BrowserSitePermissionsSetting.tsx
 2 src/renderer/src/components/settings/browser/BrowserUserAgentSetting.tsx
 4 src/renderer/src/components/settings/browser/extensions/BrowserExtensionsSection.tsx
 2 src/renderer/src/components/settings/browser/passwords/BrowserPasswordsSection.tsx
+1 src/renderer/src/components/settings/browser/profiles/BrowserCookieImportMachineNotice.tsx
 1 src/renderer/src/components/settings/browser/profiles/use-google-cookie-clear.ts
 1 src/renderer/src/components/settings/chat/NativeChatShellEnvironmentSetting.tsx
 1 src/renderer/src/components/settings/chat/use-chat-permission-settings.ts
@@ -122,7 +129,9 @@
 1 src/renderer/src/components/settings/floating-workspaces/FloatingWorkspacePane.tsx
 1 src/renderer/src/components/settings/host-scope/use-host-setting.ts
 1 src/renderer/src/components/settings/integrations/AttachAgentDialog.tsx
+1 src/renderer/src/components/settings/integrations/RemoteMcpIntegrationCard.tsx
 1 src/renderer/src/components/settings/integrations/use-discovered-mcp.ts
+1 src/renderer/src/components/settings/integrations/use-host-connections.tsx
 1 src/renderer/src/components/settings/mcp-servers/McpEmptyHost.tsx
 2 src/renderer/src/components/settings/mcp-servers/McpServerLaunchGroup.tsx
 1 src/renderer/src/components/settings/mcp-servers/use-mcp-host-workspaces.ts
@@ -132,19 +141,22 @@
 1 src/renderer/src/components/settings/mobile/use-mobile-pane-paired-devices.ts
 1 src/renderer/src/components/settings/navigation/use-settings-repo-scroll-effects.ts
 1 src/renderer/src/components/settings/page/use-settings-interaction-controller.ts
+1 src/renderer/src/components/settings/privacy/PrivacyDiagnosticsSection.tsx
 4 src/renderer/src/components/settings/privacy/SecurityAuditLogSection.tsx
-1 src/renderer/src/components/settings/repository/hooks/ProjectGroupHooksSection.tsx
+1 src/renderer/src/components/settings/privacy/SecurityTrustControlsSection.tsx
+2 src/renderer/src/components/settings/repository/hooks/ProjectGroupHooksSection.tsx
 3 src/renderer/src/components/settings/repository/mcp/use-repo-mcp-configs.ts
 4 src/renderer/src/components/settings/repository/project/use-project-secrets-state.ts
 2 src/renderer/src/components/settings/repository/source-control/RepositoryGitHubAccountSection.tsx
 2 src/renderer/src/components/settings/repository/worktrees/SparsePresetSettingsSection.tsx
+1 src/renderer/src/components/settings/repository/worktrees/WorktreeSymlinksSection.tsx
 3 src/renderer/src/components/settings/runtime-environments/catalog/use-runtime-environment-catalog.ts
 2 src/renderer/src/components/settings/runtime-environments/managed-servers/use-managed-server-catalog.ts
 2 src/renderer/src/components/settings/runtime-environments/managed-servers/use-managed-server-lifecycle.ts
 3 src/renderer/src/components/settings/runtime-environments/pairing/RuntimePairingUrlGenerator.tsx
 1 src/renderer/src/components/settings/runtime-environments/pairing/runtime-share-computer-section.tsx
 1 src/renderer/src/components/settings/runtime-environments/updates/RemoteServerUpdateDialog.tsx
-1 src/renderer/src/components/settings/source-control/BranchPrefixSetting.tsx
+2 src/renderer/src/components/settings/source-control/BranchPrefixSetting.tsx
 1 src/renderer/src/components/settings/ssh/SshPane.tsx
 1 src/renderer/src/components/settings/ssh/SshPaneToolbar.tsx
 2 src/renderer/src/components/settings/ssh/server-actions/SshHostDeltaMoveDialog.tsx
@@ -165,3 +177,4 @@
 2 src/renderer/src/components/settings/workspace-cleanup/resource-manager-section.tsx
 3 src/renderer/src/components/settings/workspace-cleanup/use-workspace-cleanup-host-activity.ts
 1 src/renderer/src/components/settings/workspace-cleanup/use-workspace-cleanup-host-rules.ts
+1 src/renderer/src/components/settings/wsl/hosts/use-wsl-host-connect-on-launch.ts
