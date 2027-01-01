@@ -34502,7 +34502,6 @@
     },
     "nothingLost": "没有数据丢失。",
     "people": {
-      "unreachable": "无法连接 Knotport",
       "loading": "正在加载联系人"
     },
     "prPicker": {

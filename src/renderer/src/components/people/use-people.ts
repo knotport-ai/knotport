@@ -44,8 +44,8 @@ export type PeopleActivity = {
 }
 
 export type PeopleActions = {
-  /** Reads contacts, requests and presence now, as when the section or Requests opens. */
-  refresh: () => void
+  /** Reads contacts, requests and presence now, as when the section or Requests opens; settles with that read. */
+  refresh: () => void | Promise<void>
   find: (query: string) => void
   /** Sends a request to the person found, with an optional note. */
   send: (note: string) => void

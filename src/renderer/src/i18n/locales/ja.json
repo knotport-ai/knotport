@@ -31835,7 +31835,6 @@
     },
     "nothingLost": "データは失われていません。",
     "people": {
-      "unreachable": "Knotport に接続できませんでした",
       "loading": "メンバーを読み込み中"
     },
     "prPicker": {
