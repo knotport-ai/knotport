@@ -20,6 +20,7 @@ import {
   type EvalHarnessArm
 } from './bot-orchestration-eval-arm-preamble'
 import { isBotCreatedKickoff } from '../../shared/bot-created-kickoff'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import type { ConnectorVerdict } from '../bot-automation-eval/bot-automation-eval-connector'
 import {
   agentSessionFolder,
@@ -141,6 +142,8 @@ export async function runBotThread(input: {
   firstRun?: true
   /** The bot's name, when the scenario turns on it (a bot created as "Automations"). */
   botName?: string
+  /** Who does the bot's longer work; workers when absent. */
+  codeWork?: BotCodeWork
   /** The owner's own checkouts, placed at these projects' paths and listed to the bot as in the app. */
   ownerCheckouts?: readonly OwnerCheckout[]
   /** Track B harness arm; defaults to KNOTPORT_HARNESS_PROFILE or 'guided'. */
@@ -200,7 +203,8 @@ export async function runBotThread(input: {
       name: botName,
       agent: input.agent,
       soul: input.soul ?? null,
-      memory: input.memory ?? null
+      memory: input.memory ?? null,
+      codeWork: input.codeWork
     })
     const threadStartedAt = Date.now()
     // As in the app: the rules ride each turn until the owner's first turn has run.
@@ -227,7 +231,7 @@ export async function runBotThread(input: {
       queueMail(current, turn.mail ?? [])
       await writeFile(statePath, JSON.stringify(current))
       await writeFile(join(evalFolder(home), 'log.jsonl'), '')
-      const words = await evalTurnMessage(record, readState(), turn.message)
+      const words = await evalTurnMessage(record, readState(), turn.message, turn.mail)
         .then((text) => withOwnerCheckouts(text, owners, repos))
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))))
       const baseMessage =

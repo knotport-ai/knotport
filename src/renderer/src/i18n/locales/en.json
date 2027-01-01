@@ -21423,7 +21423,8 @@
       "briefingMorning": "Morning briefing",
       "briefingAfternoon": "Afternoon briefing",
       "briefingUrgent": "{{bot}} found something urgent",
-      "briefingMore": "{{title}}, and {{count}} more"
+      "briefingMore": "{{title}}, and {{count}} more",
+      "workerReported": "{{bot}}'s worker reported back"
     },
     "offline": "Offline",
     "options": {
@@ -21680,7 +21681,9 @@
         "none": "No Superagent is on, so they come in this bot’s own chat for now.",
         "urgent": "Urgent ones straight to me",
         "urgentDetail": "On, an urgent proposal comes in this bot’s own chat instead of the Superagent’s."
-      }
+      },
+      "useWorkersOn": "Longer work goes to a separate agent, so you can keep talking to this bot.",
+      "useWorkersOff": "This bot does longer work in its own chat, which stays busy until it is done."
     },
     "setup": {
       "copyHowToAsk": "Copy {{text}}",
@@ -23243,6 +23246,12 @@
         "failed": "Could not confirm that. Try again."
       },
       "willDo": "Will do: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "Dismiss",
+      "title": "Your bot handed this to a worker",
+      "description": "Longer work runs in a separate agent, so you can keep talking to your bot. Your bot tells you in its chat when the work is done.",
+      "openSettings": "Open settings"
     }
   },
   "browser": {
@@ -26488,6 +26497,11 @@
         "message": "Message",
         "needsYou": "Needs you",
         "value": "Message {{index}} of {{count}}, {{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "Report from",
+        "finished": "finished",
+        "couldNotFinish": "couldn't finish"
       }
     },
     "newWorkspace": {
@@ -31564,7 +31578,9 @@
         "alert": "Alert me once per digest",
         "goals": "Goals",
         "goalsDescription": "What it keeps watching for you, and what it proposes."
-      }
+      },
+      "useWorkers": "Use worker agents",
+      "useWorkersDescription": "Bots hand longer work, such as code, web checks and research, to a separate agent, so you can keep talking to them. Each bot can change this."
     },
     "breadcrumb": {
       "label": "Settings breadcrumb",
@@ -32913,7 +32929,8 @@
       "keywordEgress": "egress",
       "keywordConnector": "connector",
       "keywordArchive": "archive",
-      "keywordHistory": "history"
+      "keywordHistory": "history",
+      "keywordWorkers": "workers"
     },
     "sharedLinks": {
       "keywordBots": "bots",

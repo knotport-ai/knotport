@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildBotPreamble } from '../../main/bots/bot-preamble'
+import { BOT_PREAMBLE_USUAL_MAX_BYTES } from '../../main/bots/bot-preamble-budget.test-fixture'
 import { METER_LINE_MAX_CHARS } from '../../shared/harness/meter'
 import { buildAgentContext } from '../discovery/agent-context'
 import { resolveCliCallerRole } from '../discovery/caller-role'
@@ -196,7 +197,7 @@ describe('orchestration eval boundary helpers', () => {
     const nb = buildArmPreambleConfig({ ...input, arm: 'U+NB' })
 
     expect(u.preamble).toBe(buildBotPreamble({ ...input, harnessProfile: 'frontier-native' }))
-    expect(Buffer.byteLength(u.preamble, 'utf8')).toBeLessThanOrEqual(2_000)
+    expect(Buffer.byteLength(u.preamble, 'utf8')).toBeLessThanOrEqual(BOT_PREAMBLE_USUAL_MAX_BYTES)
     expect(u.skillsProfile).toBe('frontier-native')
     expect(u.includeMeter).toBe(true)
 

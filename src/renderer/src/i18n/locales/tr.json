@@ -2215,7 +2215,9 @@
         "off": "Kapalı",
         "title": "Etkin olmayan sohbetleri arşivle"
       },
-      "muteEverywhereDescription": "Tüm cihazlarında bildirim ve okunmamış sayısı gösterilmez. Yeni etkinlik gri bir noktayla belirtilir."
+      "muteEverywhereDescription": "Tüm cihazlarında bildirim ve okunmamış sayısı gösterilmez. Yeni etkinlik gri bir noktayla belirtilir.",
+      "useWorkers": "Çalışan ajanları kullan",
+      "useWorkersDescription": "Botlar kod, web kontrolleri ve araştırma gibi uzun işleri ayrı bir ajana verir; böylece onlarla konuşmaya devam edebilirsiniz. Her bot bunu değiştirebilir."
     },
     "automaticUpdates": {
       "title": "Otomatik güncellemeler",
@@ -22724,6 +22726,11 @@
         "message": "Mesaj",
         "needsYou": "Sizi bekliyor",
         "value": "Mesaj {{index}} / {{count}}, {{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "Rapor:",
+        "finished": "bitti",
+        "couldNotFinish": "tamamlanamadı"
       }
     },
     "tab": {
@@ -28900,7 +28907,9 @@
         "none": "Açık bir Superagent olmadığı için şimdilik bu botun kendi sohbetine gelirler.",
         "urgent": "Acil olanlar doğrudan bana",
         "urgentDetail": "Açıkken acil bir öneri Superagent’ın sohbeti yerine bu botun kendi sohbetine gelir."
-      }
+      },
+      "useWorkersOn": "Uzun işler ayrı bir ajana gider; böylece bu botla konuşmaya devam edebilirsiniz.",
+      "useWorkersOff": "Bu bot uzun işleri kendi sohbetinde yapar ve sohbet iş bitene kadar meşgul kalır."
     },
     "share": {
       "cancelSignIn": "Oturum açmayı iptal et",
@@ -29557,7 +29566,8 @@
       "briefingMorning": "Sabah özeti",
       "briefingAfternoon": "Öğleden sonra özeti",
       "briefingUrgent": "{{bot}} acil bir şey buldu",
-      "briefingMore": "{{title}} ve {{count}} tane daha"
+      "briefingMore": "{{title}} ve {{count}} tane daha",
+      "workerReported": "{{bot}} çalışanı sonucu bildirdi"
     },
     "tools": {
       "pasteInvalid": "Yapıştırılan içerik geçersiz.",
@@ -30779,6 +30789,12 @@
         "failed": "Onaylanamadı. Yeniden deneyin."
       },
       "willDo": "Yapacağı: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "Kapat",
+      "title": "Botunuz bu işi bir çalışana verdi",
+      "description": "Uzun işler ayrı bir ajanda yürür; böylece botunuzla konuşmaya devam edebilirsiniz. İş bitince botunuz kendi sohbetinde haber verir.",
+      "openSettings": "Ayarları aç"
     }
   },
   "plugins": {

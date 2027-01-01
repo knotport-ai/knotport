@@ -1,4 +1,4 @@
-// A bot's work record: which worker each conversation's code work went to, checked against
+// A bot's work record: which worker each conversation's work went to, checked against
 // orchestration on every use. A row closes only on proof; anything unknown keeps it.
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { BotWorkerSummary } from '../../shared/bots/bot-work-list'
@@ -6,7 +6,12 @@ import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 import { ownPullRequest } from './bot-work-pr-match'
 import type { BotWorkPullRequest } from '../../shared/bots/bot-work-pull-request'
 import type { BotWorkAddress, BotWorkHost, BotWorkRow } from './bot-work-store'
-import { botWorkTurnNote, cleanBotWorkText } from './bot-work-turn-note'
+import {
+  BOT_REPORT_TURN_NOTE,
+  botChatWorkersTurnNote,
+  botWorkTurnNote,
+  cleanBotWorkText
+} from './bot-work-turn-note'
 import {
   groupBotWorkRowsByHost,
   readBotWorkHostRows,
@@ -121,10 +126,17 @@ export class BotWorkRecord {
   /** What a turn from a conversation with live work is told: which worker to send follow-ups to. */
   async turnNote(
     sessionId: string,
-    message: Pick<AgentJournalMessageItem, 'origin'>
+    message: Pick<AgentJournalMessageItem, 'origin' | 'from'>,
+    botId?: string
   ): Promise<string | null> {
     this.handedOver(sessionId, message)
     const turn = await this.turnOf(sessionId)
+    if (!turn && botId) {
+      const read = this.chatWorkers(botId, sessionId).catch(() => null)
+      const running = await withTimeout(read, BOT_WORK_NOTE_TIMEOUT_MS, null)
+      const report = this.deps.bringsReport?.(sessionId, message) ? BOT_REPORT_TURN_NOTE : null
+      return [running, report].filter(Boolean).join('\n') || null
+    }
     const read = async () => {
       const live = turn && (await this.deps.store().live(turn.botId, turn.address))
       return live ? this.check(live) : null
@@ -132,6 +144,18 @@ export class BotWorkRecord {
     // The store's read is within the wait too: a stalled worker never holds the turn back.
     const checked = turn && (await withTimeout(read(), BOT_WORK_NOTE_TIMEOUT_MS, null))
     return checked ? botWorkTurnNote(checked) : null
+  }
+
+  /** What a turn no connector conversation names is told of the workers its own chat started. */
+  private async chatWorkers(botId: string, sessionId: string): Promise<string | null> {
+    const rows = await this.deps
+      .store()
+      .addressRows(botId, { source: 'chat', externalId: sessionId })
+    const checks: BotWorkCheck[] = []
+    for await (const check of this.checkAll(rows)) {
+      checks.push(check)
+    }
+    return botChatWorkersTurnNote(checks)
   }
 
   private async listRows(botId: string, mode: BotWorkReadMode): Promise<BotWorkerSummary[]> {

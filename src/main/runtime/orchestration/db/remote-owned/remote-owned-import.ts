@@ -23,6 +23,7 @@ import { recordRemoteDispatchProgress } from './remote-dispatch-progress'
 import { adoptRemoteAttempt, currentRemoteAttempt } from './remote-placements'
 import { noteRemoteRunLinkPeerRun } from './remote-placement-hold'
 import { recordMessageSenderDispatch } from '../messages/message-sender-dispatch'
+import { recordOwnerWorkerReport } from '../bot-requests/owner-worker-reports'
 import { workerReportSignInMessage } from '../../workers/launch/worker-agent-computer-words'
 import {
   closeRemoteRunLink,
@@ -209,6 +210,11 @@ function importWorkerMail(
   if (mail.dispatchId && mail.taskId) {
     // After the insert, so its peer-Run queue trigger never carries a server's Dispatch onward.
     recordMessageSenderDispatch(db, mail.id, mail.dispatchId)
+    recordOwnerWorkerReport(db, {
+      id: mail.id,
+      type: mail.message.type,
+      dispatchId: mail.dispatchId
+    })
   }
   if (mail.message.type === 'question') {
     // No one coordinates the Run here now, or its chat was deleted: its worker there is told at once.

@@ -9,9 +9,10 @@ description: >-
   (such as Codex from Claude) or its own Knotport workspace: "Have Codex (or
   Claude) review this and report back" means a Knotport worker of that agent.
   Also use when you are a dispatched worker (a prompt with Task and Dispatch
-  IDs: ask, worker_done). Unless the user asks for Knotport workers or a named
-  agent, searches, reads and research in your workspace stay with your own
-  subagents, even in parallel. Use `knotport-cli` to hand work off
+  IDs: ask, worker_done), or a Knotport bot whose chat would be tied up by long
+  work, research included. Otherwise, unless the user asks for Knotport workers
+  or a named agent, searches, reads and research in your workspace stay with your
+  own subagents, even in parallel. Use `knotport-cli` to hand work off
   with nothing expected back ("hand off", "handover", "give this to another
   agent", "another worktree"), and for terminal control, shell commands,
   worktree management, and reading or waiting on terminals.

@@ -1453,6 +1453,11 @@
       "serverAccess": "允许 {{server}} 上的代理向这里的机器人发送消息吗？",
       "allow": "允许",
       "notNow": "暂不"
+    },
+    "workerReport": {
+      "lead": "汇报来自",
+      "finished": "已完成",
+      "couldNotFinish": "未能完成"
     }
   },
   "common": {

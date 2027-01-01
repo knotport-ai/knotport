@@ -1,3 +1,5 @@
+import { startWorkerFolderCleanup } from '../../bots/bot-worker-folder-cleanup'
+import { startWorkerReportBackstop } from '../../bots/bot-worker-report-schedule'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import { WorkspaceCleanupRunner } from './workspace-cleanup-runner'
@@ -15,5 +17,7 @@ export function startWorkspaceCleanupRunner(
   const runner = new WorkspaceCleanupRunner({ runtime, store, historyDirectory })
   setWorkspaceCleanupRunner(runtime, runner)
   runner.start()
+  startWorkerFolderCleanup(runtime)
+  startWorkerReportBackstop(runtime)
   return runner
 }

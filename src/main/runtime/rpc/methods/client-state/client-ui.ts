@@ -12,6 +12,8 @@ import { assertTeamAllowsBots, botsBlockedByTeam } from '../../../../bots/bot-te
 import { withoutSendCheckedEffortPicks } from '../../../../native-chat/agent-session-wire/options/send-checked-effort-picks'
 import { isHostOwnPhone } from '../../callers/host-own-phone'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
+import { ownerChoseCodeWork } from '../../../../bots/bot-workers-intro'
+import { assertMayChangeCodeWork } from '../bots-code-work-gate'
 import {
   NativeChatSessionOptionsMutation,
   PRBotAuthorOverrideUpdate,
@@ -106,6 +108,10 @@ export const CLIENT_UI_METHODS = [
       }
       if (params.botsEnabled !== undefined) {
         assertTeamAllowsBots()
+      }
+      if (params.botCodeWork !== undefined) {
+        await assertMayChangeCodeWork(context)
+        ownerChoseCodeWork(runtime)
       }
       return {
         settings: await runtime.updateClientSettings(params),

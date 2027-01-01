@@ -2,6 +2,7 @@
 // orchestration, workspaces from the runtime's worktrees.
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { splitWorktreeId } from '../../shared/worktree/id'
+import { folderIdOfSelector } from '../../shared/workspace/identity/workspace-scope'
 import { findLink, findLinkForSession } from '../external-conversations/external-conversation-links'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
 import { getProfileUserDataPath } from '../knotport-profiles/profile-storage-paths'
@@ -21,6 +22,7 @@ import type { BotWorkWorkspaceShow } from './bot-work-workspace-show'
 import type { ScopedWorktreeReads } from '../runtime/workspaces/catalog/scoped-worktree-row-resolution'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { readWorkers } from './bot-work-workers-read'
+import { bringsOwnersReport } from './bot-worker-report-read'
 import { readRemoteWorkspace } from './bot-work-remote-workspace'
 import { getRemoteDispatch } from '../runtime/orchestration/db/remote-owned/remote-dispatch-records'
 import {
@@ -174,6 +176,11 @@ export function workspaceReader(
       }
     }
     const store = runtime.linkStore()
+    const folder = folderIdOfSelector(worker.worktreeId)
+    if (folder) {
+      // A worker's own folder has no branch or PR to read; one deleted since is proof its work is over.
+      return store?.getFolderWorkspace && !store.getFolderWorkspace(folder) ? 'gone' : null
+    }
     const parsed = splitWorktreeId(worker.worktreeId)
     if (!store || !parsed) {
       return null
@@ -277,6 +284,8 @@ export function runtimeBotWork(
     workers: (dispatchIds) => readWorkers(runtime, dispatchIds),
     workspaces: () => workspaceReader(runtime),
     turnAddress: (sessionId, message) => readTurnAddress(runtime, sessionId, message),
+    bringsReport: (sessionId, message) =>
+      bringsOwnersReport(runtime.getOrchestrationDb(), sessionId, message),
     conversationTitle: (address) => {
       if (address.source === 'chat') {
         const chat = getStructuredAgentSessionHost()?.deps.store.getConversation(address.externalId)

@@ -41,11 +41,9 @@ it('tells item handling when a turn of a chat ended, however it ended', () => {
   const read = handling.turnEnded.mock.calls[0]![1]!
   messages.set('msg_item_e4', { read: 1 })
   messages.set('msg_item_e5', { read: 0 })
-  expect([read('msg_item_e4'), read('msg_item_e5'), read('msg_item_e6')]).toEqual([
-    true,
-    false,
-    false
-  ])
+  expect([read('msg_item_e4'), read('msg_item_e5')]).toEqual([true, false])
+  // One that is not there is no unread one.
+  expect(read('msg_item_e6')).toBeNull()
 })
 
 it.each(['turn', 'refused-send'] as const)(

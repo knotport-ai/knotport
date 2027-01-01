@@ -731,6 +731,11 @@
     "turnStatus": {
       "seconds_one": "{{count}}s",
       "seconds_other": "{{count}}s"
+    },
+    "workerReport": {
+      "couldNotFinish": "couldn't finish",
+      "finished": "finished",
+      "lead": "Report from"
     }
   },
   "components": {

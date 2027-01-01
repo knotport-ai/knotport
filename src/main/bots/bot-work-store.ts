@@ -1,4 +1,4 @@
-// Which worker a bot's conversation handed its code work to: links only, never the work's state,
+// Which worker a bot's conversation handed its work to: links only, never the work's state,
 // which is read live from orchestration. SQLite holds the one-live-row-per-address rule. Runs only in
 // the bots DB worker; the main side reaches it through bot-work-ops.ts.
 import { randomUUID } from 'node:crypto'

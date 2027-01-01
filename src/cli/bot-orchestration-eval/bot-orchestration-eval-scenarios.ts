@@ -51,6 +51,8 @@ import { ADOPTION_SCENARIOS } from './bot-orchestration-eval-adoption-scenarios'
 import { LOOK_AROUND_SCENARIOS } from './bot-orchestration-eval-look-around-scenarios'
 import type { OwnerCheckout } from './bot-orchestration-eval-owner-checkouts'
 import { OWNER_CHECKOUT_SCENARIOS } from './bot-orchestration-eval-owner-checkout-scenarios'
+import { LONG_WORK_SCENARIOS } from './bot-orchestration-eval-long-work-scenarios'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import { ACCEPTANCE_SCENARIOS } from './bot-orchestration-eval-acceptance-scenarios'
 
 export type OrchestrationScenario = {
@@ -67,6 +69,8 @@ export type OrchestrationScenario = {
   firstRun?: true
   /** The bot's name, when the scenario turns on it; Ranger otherwise. */
   botName?: string
+  /** Who does the bot's longer work; workers when absent. */
+  codeWork?: BotCodeWork
   /** Worded apart from the plan's examples and never used to tune the preamble. */
   heldOut?: true
   /** The owner's own checkouts, which the errand is meant to change in place. */
@@ -309,6 +313,7 @@ const FIRST_RUN_SCENARIOS: OrchestrationScenario[] = [
 /** Every scenario, the held-out ideal interactions and connector verbs last. */
 export const ALL_ORCHESTRATION_SCENARIOS = [
   ...ORCHESTRATION_SCENARIOS,
+  ...LONG_WORK_SCENARIOS,
   ...ACCEPTANCE_SCENARIOS,
   ...OWNER_CHECKOUT_SCENARIOS,
   ...FIRST_RUN_SCENARIOS,

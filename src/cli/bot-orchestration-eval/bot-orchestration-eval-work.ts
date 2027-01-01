@@ -5,10 +5,15 @@ import { join } from 'node:path'
 import { BotWorkRecord, type BotTurnAddress } from '../../main/bots/bot-work-record'
 import { BotWorkStore } from '../../main/bots/bot-work-store'
 import { inProcessBotWork } from '../../main/bots/bot-work-ops'
+import {
+  orchestrationMailNotice,
+  type AgentMessageSource
+} from '../../shared/agent-session/journal/agent-session-message-source'
 import type { BotWorkListResult } from '../../shared/bots/bot-work-list'
 import type { BotWorkWorker } from '../../main/bots/bot-work-types'
 import type { OrchestrationSessionWorkerState } from '../../shared/orchestration-session-workers'
 import type { EvalHostState } from '../bot-automation-eval/bot-automation-eval-host'
+import type { StandInMessage } from './bot-orchestration-eval-mail'
 import type { StandInWorker } from './bot-orchestration-eval-workers'
 
 const STATES: Record<StandInWorker['state'], OrchestrationSessionWorkerState> = {
@@ -22,12 +27,22 @@ const STATES: Record<StandInWorker['state'], OrchestrationSessionWorkerState> = 
 // Workers started before the run (fixtures) and during it all read as started an hour ago.
 const STARTED_AT = Date.now() - 60 * 60_000
 
-/** The one conversation a scenario's thread is, when it is a connector's (a Slack thread, an issue). */
+/** The one conversation a scenario's thread is, when it is a connector's (a Slack thread, an issue);
+ *  null for the owner's own chat. */
 export function evalTurnAddress(state: EvalHostState): BotTurnAddress | null {
   const bot = state.bots[0]
   return state.conversation && bot
     ? { botId: bot.id, address: { source: state.conversation.source, externalId: 'eval-thread' } }
     : null
+}
+
+/** Where a turn's worker start is recorded: the connector conversation, else the chat itself. */
+function evalStartAddress(state: EvalHostState): BotTurnAddress | null {
+  const bot = state.bots[0]
+  return (
+    evalTurnAddress(state) ??
+    (bot ? { botId: bot.id, address: { source: 'chat', externalId: EVAL_SESSION } } : null)
+  )
 }
 
 /** The work record's file for a stand-in state file. */
@@ -79,7 +94,11 @@ export function evalWorkRecord(
       new Map(dispatchIds.map((dispatchId) => [dispatchId, evalWorker(read(), dispatchId)])),
     workspaces: () => async (worker) => {
       const state = read()
-      if (!worker.worktreeId || worker.host !== 'local') {
+      if (
+        !worker.worktreeId ||
+        worker.host !== 'local' ||
+        worker.worktreeId.startsWith('folder:')
+      ) {
         return null
       }
       const row = (state.worktrees ?? []).find((entry) => entry.worktreeId === worker.worktreeId)
@@ -100,7 +119,8 @@ export function evalWorkRecord(
       read().recorded?.find((seed) => seed.externalId === address.externalId)?.title ??
       read().conversation?.title ??
       null,
-    turnAddress: async () => evalTurnAddress(read())
+    turnAddress: async () => evalTurnAddress(read()),
+    bringsReport: (_sessionId, { from }) => orchestrationMailNotice(from) !== null
   })
   return Object.assign(record, { dispose: () => store?.dispose() })
 }
@@ -111,7 +131,7 @@ export async function recordEvalWorkerStart(
   state: EvalHostState,
   receipt: unknown
 ): Promise<void> {
-  const turn = evalTurnAddress(state)
+  const turn = evalStartAddress(state)
   const started = typeof receipt === 'object' && receipt !== null ? receipt : {}
   if (
     turn &&
@@ -175,16 +195,41 @@ export async function seedEvalWork(record: BotWorkRecord, state: EvalHostState):
   }
 }
 
-/** What the bot reads for a turn, as the runtime hands it over: the conversation's work note ahead
- *  of the words. */
+/** Workers' reports among a turn's mail, as the notice that opens the turn names them. */
+function reportNotice(mail: readonly StandInMessage[]): { from?: AgentMessageSource } {
+  const reports = mail.filter(({ type }) => type === 'worker_done')
+  return reports.length === 0
+    ? {}
+    : {
+        from: {
+          kind: 'agent',
+          senders: [],
+          orchestration: {
+            message: 'mail-notice',
+            mailbox: EVAL_SESSION,
+            dispatchId: null,
+            messages: reports.map(({ id, from_handle: from }) => ({
+              messageId: id,
+              runId: '',
+              from
+            }))
+          }
+        }
+      }
+}
+
+/** What the bot reads for a turn, as the runtime hands it over: the note on the conversation's or the
+ *  chat's work, and on a report in the mail that woke it, ahead of the words. */
 export async function evalTurnMessage(
   record: BotWorkRecord,
   state: EvalHostState,
-  message: string
+  message: string,
+  mail: readonly StandInMessage[] = []
 ): Promise<string> {
-  const words = message
-  const note = evalTurnAddress(state)
-    ? await record.turnNote(EVAL_SESSION, { origin: 'connector' })
-    : null
-  return note ? `${note}\n\n${words}` : words
+  const note = await record.turnNote(
+    EVAL_SESSION,
+    evalTurnAddress(state) ? { origin: 'connector' } : reportNotice(mail),
+    state.bots[0]?.id
+  )
+  return note ? `${note}\n\n${message}` : message
 }

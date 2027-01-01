@@ -49,6 +49,7 @@ export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown>
     requestedWorktree,
     createsWorktree,
     creationTarget,
+    workerFolder,
     resolvedWorktree,
     retrySetup,
     binding,
@@ -60,7 +61,8 @@ export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown>
     params,
     terminal: terminal || undefined,
     callerSession,
-    coordinator
+    coordinator,
+    followUp: Boolean(followUp)
   })
   const preflight = await preflightWorkerLaunchMode({
     ...args,
@@ -81,7 +83,8 @@ export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown>
     requestedWorktree,
     createsWorktree,
     mode,
-    resolvedWorktree,
+    // Its own folder is made for the Dispatch, so there is none to record yet.
+    resolvedWorktree: workerFolder ? undefined : resolvedWorktree,
     repoSelector: creationTarget?.repoSelector,
     agent,
     launchReceipt: launch.receipt
@@ -132,6 +135,7 @@ export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown>
       agent: agent ?? null,
       followUp: args.followUp && { of: args.followUp.of, reopened: Boolean(placed?.reopened) }
     })
+    args.onOutcome?.(outcome)
   }
   const launchWorker = async () => {
     binding?.assertCheckout()
@@ -154,6 +158,7 @@ export async function startLocalWorker(args: LocalWorkerStart): Promise<unknown>
       params,
       requestedWorktree,
       creationTarget,
+      workerFolder,
       orchestrationRunId: run.id,
       resolvedWorktree,
       mode,

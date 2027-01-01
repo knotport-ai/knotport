@@ -1,11 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
+import {
+  workerReportNoteBody,
+  workerReportNoteClientMessageId,
+  type WorkerReportNote
+} from '../../../shared/bots/bot-worker-report-note'
 import { makeTestBot } from '../../bots/bot.test-fixture'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { GatewayThreadRequest } from '../../../shared/gateway/gateway-network-v1'
-import { CHIEF, goalCardsThread, planEntry, rollupEntry } from './gateway-goal-cards.test-fixture'
+import {
+  CHIEF,
+  goalCardsThread,
+  hostEntry,
+  planEntry,
+  rollupEntry
+} from './gateway-goal-cards.test-fixture'
 import { GatewayNetworkRefusal } from './gateway-network-error'
-import { readGatewayThread } from './gateway-thread-reader'
+import { readGatewayThread, type GatewayThread } from './gateway-thread-reader'
+import { visibleThreadRows } from './gateway-visible-thread'
 
 const host = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -195,6 +207,106 @@ it('says older history exists when tool calls fill most of a 40-entry page', asy
   const thread = await read()
   expect(thread.messages).toHaveLength(8)
   expect(thread).toMatchObject({ hasOlderHistory: true, oldestHistoryCursor: oldest })
+})
+
+describe("a worker's report its bot never passed on", () => {
+  const note: WorkerReportNote = {
+    messageId: 'msg_1',
+    worker: 'Paper check',
+    agent: 'codex',
+    outcome: 'finished',
+    report: [
+      'Paper checked',
+      'Two sections are over length:\n\n- **4.2** by 11 lines\n- 5.1 by 4 lines',
+      'See [the marked copy](/Users/me/papers/marked.pdf) and https://example.com/paper.',
+      '`/Users/me/papers/report.md`'
+    ].join('\n\n'),
+    at: 15
+  }
+
+  /** What a phone gets of a chat whose worker's report Knotport posted, between two replies. */
+  async function thread(over: Partial<WorkerReportNote> = {}, shortened?: true) {
+    const read = fixture()
+    host.currentWork.mockResolvedValue(null)
+    const says = (text: string): AgentJournalRenderItem['body'] => ({
+      kind: 'message',
+      role: 'assistant',
+      blocks: [{ type: 'text', text }]
+    })
+    const posted = { ...note, ...over }
+    const page = {
+      sessionId: conversationId,
+      items: [
+        item('before', says('A worker is on it.')),
+        {
+          ...hostEntry(
+            workerReportNoteClientMessageId(posted.messageId),
+            workerReportNoteBody(posted)
+          ),
+          ...(shortened ? { shortened } : {})
+        },
+        item('after', says('Lunch is at noon.'), 'later')
+      ],
+      window: emptyWindow,
+      hasOlder: false
+    }
+    host.dispatch.mockResolvedValue({ ok: true, result: JSON.parse(JSON.stringify(page)) })
+    const { messages }: GatewayThread = JSON.parse(JSON.stringify(await read()))
+    expect(messages.map(({ id }) => id)).toEqual(['before', page.items[1]!.itemId, 'after'])
+    return messages[1]!
+  }
+
+  it('is there whole, with its lines, links and file paths', async () => {
+    expect(await thread()).toEqual({
+      id: expect.any(String),
+      at: 10,
+      role: 'assistant',
+      kind: 'bot_reply',
+      text: `Report from Paper check · finished\n\n${note.report}`
+    })
+  })
+
+  it('says when the worker could not finish, and why', async () => {
+    const { text } = await thread({
+      outcome: 'couldNotFinish',
+      report: 'Could not open the paper\n\nThe link asks for a password.\nTried it twice.'
+    })
+    expect(text).toBe(
+      "Report from Paper check · couldn't finish\n\nCould not open the paper\n\nThe link asks for a password.\nTried it twice."
+    )
+  })
+
+  it('keeps all the chat holds of a long one, and says it was longer', async () => {
+    const long = await thread({ report: `Checked\n\n${'文'.repeat(20_000)}` })
+    expect(long.text).toHaveLength('Report from Paper check · finished\n\n'.length + 8_000)
+    expect(long).toMatchObject({ cut: true })
+    const fits = await thread({ report: '文'.repeat(8_000) })
+    expect(fits.text).toHaveLength('Report from Paper check · finished\n\n'.length + 8_000)
+    expect(fits).not.toHaveProperty('cut')
+  })
+
+  it('keeps one that speaks of agents’ mail', async () => {
+    const mail = 'Fixed the retry\n\nA rejected worker_done no longer loses its verdictPath.'
+    expect((await thread({ report: mail })).text).toContain(mail)
+  })
+
+  it('says when this computer sent less than it holds', async () => {
+    expect(await thread({}, true)).toMatchObject({ cut: true })
+  })
+
+  it('is taken only from the line Knotport wrote for it', () => {
+    const body = workerReportNoteBody(note)
+    const own = hostEntry(workerReportNoteClientMessageId(note.messageId), body)
+    expect(visibleThreadRows([own])).toHaveLength(1)
+    for (const other of [
+      { ...own, itemId: 'other' },
+      { ...own, agentId: 'helper' },
+      { ...own, body: { ...body, presentation: 'other' } },
+      { ...own, body: { ...body, workerReport: { ...note, outcome: 'other' } } }
+    ]) {
+      expect(visibleThreadRows([other])).toEqual([])
+    }
+  })
 })
 
 describe('a phone that asks for goal cards', () => {

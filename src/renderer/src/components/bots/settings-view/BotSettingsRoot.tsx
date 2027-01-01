@@ -64,6 +64,7 @@ import { BotGoalsSettingsGroup } from './BotGoalsSettingsGroup'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
 import { BotSettingsOpenAiDotRow } from './BotOpenAiDotsSettingsPage'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
+import { BotWorkerAgentsRow } from './BotWorkerAgentsRow'
 import { BotChiefOfStaffSettingsGroup } from './BotChiefOfStaffSettingsGroup'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
@@ -352,6 +353,7 @@ export function BotSettingsRoot({
           page="permissions"
           onOpen={() => open('permissions')}
         />
+        <BotWorkerAgentsRow bot={bot} update={update} />
         <SettingsInsetRow
           icon={bot.hostId === 'local' ? <Laptop /> : <Server />}
           title={t('bots.settingsView.computer', 'Computer')}

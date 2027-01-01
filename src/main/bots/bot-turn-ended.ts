@@ -23,6 +23,7 @@ import type {
 import type { StructuredAgentSessionRequestFailure } from '../native-chat/agent-session-wire/observations/structured-agent-session-request-failures'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { createBotIdleItemChatRouter } from './bot-idle-item-chat'
+import { botItemMailRead } from './bot-item-handling'
 import { turnCompacted } from './bot-turn-rows'
 import { noteBotGroupMemberReply } from './bot-group-latest'
 import { handleBotSessionUsageLimitTurnEnd } from './bot-session-provider-failover'
@@ -52,20 +53,11 @@ export function botTurnEnded(
 /** A bot session's reply is final: raise its group room and note the reply there. */
 function botTurnReplied(runtime: KnotportRuntimeService, sessionId: string, turnId: string): void {
   // However the turn ended, items whose owner comment it took are no longer being worked on.
-  runtime.botItems?.handling?.turnEnded(sessionId, (mailId) => botItemMailRead(runtime, mailId))
+  runtime.botItems?.handling?.turnEnded(sessionId, botItemMailRead(runtime))
   markBotGroupRoomUnread(runtime, sessionId)
   void noteBotGroupMemberReply(runtime, sessionId, turnId).catch((error: unknown) =>
     console.warn('[bot-groups] could not note a reply for the sidebar', error)
   )
-}
-
-/** Whether the agent took an item mail whole: one that joins a turn already running is read by its end. */
-function botItemMailRead(runtime: KnotportRuntimeService, mailId: string): boolean {
-  try {
-    return runtime.getOrchestrationDb().getMessageById(mailId)?.read === 1
-  } catch {
-    return false
-  }
 }
 
 /** Bot session work the runtime base needs but only the whole runtime can do. */
@@ -86,7 +78,8 @@ export type BotSessionHooks = {
   /** Stores an owner item change's mail for its chat; true once nothing is owed. */
   sendItemMail: (mail: BotItemMail) => Promise<boolean>
   /** A chat's turn ended, with its rows: a compaction makes its notes say again what they said, and an
-   *  owner turn that left something only the owner would notice gets one follow-up turn. */
+   *  owner turn that left something only the owner would notice, or a worker's report untold, gets one
+   *  follow-up turn. */
   turnEndedRows: (
     sessionId: string,
     turnId: string,
@@ -96,6 +89,10 @@ export type BotSessionHooks = {
 
 export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHooks {
   const bots = createBotLookupIndex(() => runtime.bots.list())
+  const botAt = (sessionId: string): Bot | null => {
+    const record = readAgentSessionRecordStore()?.getRecord(sessionId)
+    return record ? bots.byHome(record.location.workspaceId) : null
+  }
   const routeIdleItem = createBotIdleItemChatRouter()
   const audience = createBotTurnAudience({
     getOrchestrationDb: () => runtime.getOrchestrationDb(),
@@ -129,7 +126,19 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
   })
   return {
     turnEnded: (sessionId, turnId, ended) => botTurnEnded(runtime, sessionId, turnId, ended),
-    turnReplied: (sessionId, turnId) => botTurnReplied(runtime, sessionId, turnId),
+    turnReplied: (sessionId, turnId) => {
+      botTurnReplied(runtime, sessionId, turnId)
+      const bot = botAt(sessionId)
+      if (bot) {
+        void import('./bot-worker-report-backstop')
+          .then(({ backUpWorkerReports }) =>
+            backUpWorkerReports(runtime, { sessionId, bot }, { on: 'reply', turnId })
+          )
+          .catch((error: unknown) =>
+            console.warn("[bots] a reply was not checked for a worker's report", error)
+          )
+      }
+    },
     // Failover decides first, so senders hear the request continues on another agent.
     requestFailed: (failure) => {
       runtime.botItems?.handling?.failed(failure.sessionId)
@@ -172,8 +181,7 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
       return sendBotItemMail(runtime, mail)
     },
     turnEndedRows: (sessionId, turnId, readItems) => {
-      const record = readAgentSessionRecordStore()?.getRecord(sessionId)
-      const bot = record ? bots.byHome(record.location.workspaceId) : null
+      const bot = botAt(sessionId)
       if (!bot) {
         return
       }
@@ -183,11 +191,22 @@ export function botSessionHooks(runtime: KnotportRuntimeService): BotSessionHook
           if (turnCompacted(journal, turnId)) {
             notes.forget(sessionId)
           } else if (owners) {
+            const { backUpWorkerReports } = await import('./bot-worker-report-backstop')
+            // A turn asked to tell its owner a worker's result has one follow-up already.
+            if (await backUpWorkerReports(runtime, { sessionId, bot }, { on: 'end', turnId })) {
+              return
+            }
             const { selfCheckBotTurn } = await import('./bot-turn-self-check-runtime')
             await selfCheckBotTurn(runtime, { sessionId, turnId, botId: bot.id, journal })
           }
         })
         .catch((error: unknown) => console.warn('[bots] turn self-check failed', error))
+        // The turn read what its workers reported, so folders nothing holds any more can go.
+        .then(async () => {
+          const { tidyWorkerFoldersAfterTurn } = await import('./bot-worker-folder-cleanup')
+          await tidyWorkerFoldersAfterTurn(runtime)
+        })
+        .catch((error: unknown) => console.warn('[bots] worker folders were not tidied', error))
     }
   }
 }

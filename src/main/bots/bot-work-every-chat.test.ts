@@ -8,6 +8,7 @@ import { BotWorkRecord, type BotTurnAddress, type BotWorkWorker } from './bot-wo
 import { prepareBotWorkerStart } from './bot-work-start'
 import { botWorkStoreFile } from './bot-work-ops'
 import { BotWorkStore } from './bot-work-store'
+import { BOT_REPORT_TURN_NOTE } from './bot-work-turn-note'
 import { workerBotWork } from './bot-work-worker.test-fixture'
 
 const BOT = { id: 'bot-1', folderWorkspaceId: 'home-1' }
@@ -58,14 +59,17 @@ describe('the work record across a bot chats', () => {
     const work = workerBotWork(storePath())
     opened.push(work)
     const store = work.store
+    const states = new Map<string, BotWorkWorker['state']>()
     const record = new BotWorkRecord({
       store: () => store,
-      workers: async (ids) => new Map(ids.map((id) => [id, worker(id)])),
+      workers: async (ids) =>
+        new Map(ids.map((id) => [id, { ...worker(id), state: states.get(id) ?? 'working' }])),
       workspaces: () => async () => null,
       conversationTitle: (address) =>
         address.source === 'chat' ? (CHAT_NAMES[address.externalId] ?? null) : 'Slack thread',
       turnAddress: async (_sessionId, message) =>
-        message.origin === 'connector' ? connectorTurn : null
+        message.origin === 'connector' ? connectorTurn : null,
+      bringsReport: (_sessionId, { from }) => from !== undefined
     })
     const start = async (
       caller: { sessionId: string; workspaceId: string },
@@ -79,7 +83,7 @@ describe('the work record across a bot chats', () => {
         expect((await store.liveRows()).some((row) => row.dispatchId === dispatchId)).toBe(true)
       )
     }
-    return { store, record, start }
+    return { store, record, start, states }
   }
 
   it('lists a worker started from the Home chat under that chat, with no reply address', async () => {
@@ -96,6 +100,34 @@ describe('the work record across a bot chats', () => {
     ])
     // The chat's turn still names no conversation: no follow-up note, nothing to reply to.
     expect(await record.turnNote(HOME.sessionId, {})).toBeNull()
+  })
+
+  it("names the chat's own running workers on its later turns, never another chat's", async () => {
+    const { record, start, states } = setup()
+    expect(await record.turnNote(HOME.sessionId, {}, 'bot-1')).toBeNull()
+    await start(HOME, 'd-paper')
+    await start(HOME, 'd-site')
+    await start(ROOM, 'd-room')
+    const note = await record.turnNote(HOME.sessionId, {}, 'bot-1')
+    expect(note).toContain('- worker "work d-paper" (claude), still working')
+    expect(note).toContain('orchestration send --to dispatch:d-paper`')
+    expect(note).toContain('orchestration send --to dispatch:d-site`')
+    expect(note).not.toContain('d-room')
+    // A finished one takes no follow-up from the note.
+    states.set('d-paper', 'completed')
+    expect(await record.turnNote(HOME.sessionId, {}, 'bot-1')).not.toContain('d-paper')
+    states.set('d-site', 'stopped')
+    expect(await record.turnNote(HOME.sessionId, {}, 'bot-1')).toBeNull()
+  })
+
+  it('asks for the result first in the turn a report opens, beside the workers still running', async () => {
+    const { record, start } = setup()
+    const mail = { from: { kind: 'agent', senders: [], orchestration: null } } as const
+    expect(await record.turnNote(HOME.sessionId, mail, 'bot-1')).toBe(BOT_REPORT_TURN_NOTE)
+    await start(HOME, 'd-site')
+    const both = (await record.turnNote(HOME.sessionId, mail, 'bot-1')) ?? ''
+    expect(both).toContain('dispatch:d-site')
+    expect(both.endsWith(`\n${BOT_REPORT_TURN_NOTE}`)).toBe(true)
   })
 
   it('lists a worker started from a group room member chat', async () => {

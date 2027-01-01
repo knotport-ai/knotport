@@ -31,12 +31,14 @@ class UnitTestProfileStateAuthority extends ProfileStateSqliteAuthority {
 
 export function createSqliteTestStore(
   StoreConstructor: typeof Store,
-  options: Omit<StoreRuntimeOptions, 'profileStateAuthority'> = {}
+  options: Omit<StoreRuntimeOptions, 'profileStateAuthority'> = {},
+  /** The profile's real id, for a test that reads the saved state as another profile. */
+  profileId = 'persistence-test'
 ): Store {
   const path = options.dataFile ?? getDataFile()
   const databaseFile = profileStateDatabaseFile(dirname(path))
   mkdirSync(dirname(path), { recursive: true })
-  const authority = new UnitTestProfileStateAuthority(databaseFile, 'persistence-test')
+  const authority = new UnitTestProfileStateAuthority(databaseFile, profileId)
   try {
     if (!existsSync(databaseFile) && existsSync(path)) {
       authority.writeSerializedState(readFileSync(path))

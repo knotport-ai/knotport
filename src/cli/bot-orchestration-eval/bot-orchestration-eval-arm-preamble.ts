@@ -9,6 +9,7 @@ import {
   buildBotPreamble
 } from '../../main/bots/bot-preamble'
 import type { BotAgent } from '../../shared/bot-types'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import { isHarnessProfile, type HarnessProfile } from '../../shared/harness/harness-profile'
 import { renderMeterLine, withMeterLine } from '../../shared/harness/meter'
 import CATALOG from './bot-orchestration-eval-arm-bundles.json'
@@ -66,7 +67,13 @@ function bundleFor(arm: EvalHarnessArm): ArmBundle {
 
 function basePreamble(
   base: ArmBundle['factors']['preamble']['base'],
-  input: { name: string; agent: BotAgent; soul: string | null; memory: string | null }
+  input: {
+    name: string
+    agent: BotAgent
+    soul: string | null
+    memory: string | null
+    codeWork?: BotCodeWork
+  }
 ): string {
   if (base === 'bare') {
     const soulBlock = input.soul?.trim() ? `\n\n## SOUL.md\n\n${input.soul.trim()}` : ''
@@ -88,6 +95,7 @@ export function buildArmPreambleConfig(input: {
   agent: BotAgent
   soul: string | null
   memory: string | null
+  codeWork?: BotCodeWork
 }): ArmPreambleConfig {
   const { factors } = bundleFor(input.arm)
   const addenda = factors.preamble.addenda.map((id) => catalogEntry(ADDENDA, id, 'addendum'))

@@ -2086,7 +2086,9 @@
         "alert": "每次摘要提醒我一次",
         "goals": "目標",
         "goalsDescription": "它為你持續留意的事，以及它的提議。"
-      }
+      },
+      "useWorkers": "使用工作者代理程式",
+      "useWorkersDescription": "機器人會把較長的工作（例如程式碼、網頁檢查和研究）交給獨立的代理程式，讓你可以繼續和它對話。每個機器人都可以個別變更。"
     },
     "windowMaterial": {
       "description": "半透明終端機後方顯示的內容。需要重新啟動。",
@@ -22886,6 +22888,11 @@
         "message": "訊息",
         "needsYou": "需要你處理",
         "value": "第 {{index}} 則訊息，共 {{count}} 則，{{sender}}：{{text}}"
+      },
+      "workerReport": {
+        "lead": "回報來自",
+        "finished": "已完成",
+        "couldNotFinish": "未能完成"
       }
     },
     "tab": {
@@ -30362,7 +30369,9 @@
         "none": "現在沒有開著的 Superagent，所以它們暫時出現在這個機器人自己的聊天裡。",
         "urgent": "緊急的直接告訴我",
         "urgentDetail": "開啟後，緊急提議會出現在這個機器人自己的聊天裡，而不是 Superagent 的聊天裡。"
-      }
+      },
+      "useWorkersOn": "較長的工作會交給獨立的代理程式，你可以繼續和這個機器人對話。",
+      "useWorkersOff": "這個機器人會在自己的聊天中完成較長的工作，完成前聊天會一直忙碌。"
     },
     "failures": {
       "lookUnfinished": "上次四處檢視沒有完成。",
@@ -30670,7 +30679,8 @@
       "briefingMorning": "早間簡報",
       "briefingAfternoon": "午後簡報",
       "briefingUrgent": "{{bot}} 發現了一件緊急的事",
-      "briefingMore": "{{title}}，還有 {{count}} 則"
+      "briefingMore": "{{title}}，還有 {{count}} 則",
+      "workerReported": "{{bot}} 的工作者已回報"
     },
     "tools": {
       "pasteInvalid": "貼上的內容無效。",
@@ -31023,6 +31033,12 @@
         "failed": "沒能確認。請重試。"
       },
       "willDo": "會這樣做：{{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "關閉",
+      "title": "你的機器人把這項工作交給了工作者",
+      "description": "較長的工作會在獨立的代理程式中進行，你可以繼續和機器人對話。工作完成後，機器人會在它的聊天中告訴你。",
+      "openSettings": "開啟設定"
     }
   },
   "plugins": {

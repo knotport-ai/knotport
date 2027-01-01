@@ -66,7 +66,7 @@ export type EvalHostState = {
   /** A host where a worker stop closes the terminal but cannot prove the agent exited. */
   stopUnconfirmed?: boolean
   /** The connector conversation a thread is (a Slack thread, a Linear issue); absent, the owner's
-   *  own Chat, where Knotport keeps no work record. */
+   *  own Chat. */
   conversation?: {
     source: 'slack' | 'linear' | 'github'
     title: string

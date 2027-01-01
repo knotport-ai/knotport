@@ -1473,6 +1473,11 @@
       "stillFailing": "Nach dem erneuten Verbinden weiterhin fehlerhaft.",
       "needsNewerKnotport": "Knotport auf {{host}} aktualisieren, um hier MCP-Server zu verwalten.",
       "pasteHintCopyLink": "Der Browser konnte nicht automatisch geöffnet werden. Tippe auf „Link kopieren“, öffne den Link in deinem Browser und füge dann die endgültige Adresse hier ein."
+    },
+    "workerReport": {
+      "lead": "Bericht von",
+      "finished": "fertig",
+      "couldNotFinish": "konnte nicht fertig werden"
     }
   },
   "common": {

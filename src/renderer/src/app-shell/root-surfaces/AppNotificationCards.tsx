@@ -2,6 +2,7 @@ import { Suspense, type JSX } from 'react'
 import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { CodexSharedSettingsNoticeCard } from '../../components/terminal-pane/provider-notices/codex-settings/CodexSharedSettingsNoticeCard'
+import { BotWorkersIntroCard } from '../../components/bots/workers-intro/BotWorkersIntroCard'
 import { NotificationCardStack } from '../../components/notifications/NotificationCardStack'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { OverlayBoundary } from './app-root-surface-boundaries'
@@ -76,6 +77,9 @@ export function AppNotificationCards({
       </OverlayBoundary>
       <OverlayBoundary boundaryId="overlay.codex-shared-settings-notice" resetKey={activeView}>
         <CodexSharedSettingsNoticeCard />
+      </OverlayBoundary>
+      <OverlayBoundary boundaryId="overlay.bot-workers-intro" resetKey={activeView}>
+        <BotWorkersIntroCard />
       </OverlayBoundary>
     </NotificationCardStack>
   )

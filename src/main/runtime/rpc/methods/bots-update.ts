@@ -2,6 +2,7 @@ import { syncBotHomePermission } from '../../../bots/bot-home-permission-sync'
 // `bots.update`: the owner-only fields refused to anyone else, then the update and what follows it.
 import type { BotUpdateParams } from '../../../../shared/rpc-contract/bots-params'
 import { ownerOnly, ownerOrOwnPhoneOnly } from './bots-caller-gates'
+import { assertMayChangeCodeWork } from './bots-code-work-gate'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 import { dropUnreadBotRequests } from './orchestration/messaging/bot-request-outcome'
 import { freezePausedBot, releaseHeldBotMail } from '../../../bots/bot-paused-mail'
@@ -9,6 +10,7 @@ import { revokeBotSessionTokens } from '../../../security/session-capability-tok
 import type { RpcContext } from '../core'
 import { relinkBotSkills } from '../../../bots/bot-skill-projects'
 import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
+import { ownerChoseCodeWork } from '../../../bots/bot-workers-intro'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
 import { normalizeBotFallbacks } from '../../../../shared/bots/bot-model-chain'
@@ -69,6 +71,9 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     // Nor may one choose where its owner hears of what it proposes.
     ownerOrOwnPhoneOnly(context, 'Only the owner can change where a bot’s proposals go.')
   }
+  if (u.codeWork !== undefined) {
+    await assertMayChangeCodeWork(context, params.botId)
+  }
   if (
     u.permissionMode !== undefined &&
     context.callerScope &&
@@ -121,6 +126,9 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
     params.botId,
     homeMove === undefined ? updates : { ...updates, homeSwitchOwed: homeMove }
   )
+  if (u.codeWork !== undefined) {
+    ownerChoseCodeWork(context.runtime)
+  }
   if (u.permissionMode !== undefined || changedProvider) {
     await syncBotHomePermission(context.runtime, bot.id, u.permissionMode === undefined)
   }

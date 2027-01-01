@@ -88,6 +88,8 @@
 11 src/main/bots/bot-tools-host.ts # +1 botOwnTools and botToolCredentialsReader: one credential store read per tools list and check instead of one per row
 4 src/main/bots/bot-tools-removal.ts
 4 src/main/bots/bot-tools-sign-in.ts
+1 src/main/bots/bot-worker-folder-uses.ts # readOtherProfilePlaces: what the other profiles list, read at most once per look and only when a folder's week is over
+2 src/main/bots/bot-worker-report-delivery.ts # two short transactions, each at most a few rows once per worker report: an ask with the reports it names, and a settled report with the ask it takes back
 3 src/main/bots/chief-of-staff/chief-of-staff-store.ts
 1 src/main/bots/shared-with-me/shared-bot-host-store.ts # per pairing or held-message change writeSecureFileAsync keeps only its renameSync, as bot-share-device-store does
 1 src/main/bots/sharing/bot-share-client.ts
@@ -676,6 +678,7 @@
 6 src/main/kimi/hook-service.ts
 8 src/main/kiro/hook-service.ts
 5 src/main/kiro/standalone-hooks.ts
+1 src/main/knotport-profiles/catalog/other-profile-places.ts # readSavedProfileDomains: four saved lists of each other profile, once per look before worker folders are deleted; nothing with a single profile
 7 src/main/knotport-profiles/catalog/other-profile-workspace-catalog.ts
 2 src/main/knotport-profiles/catalog/profile-project-presence.ts
 3 src/main/knotport-profiles/cloud-auth/account-deletion-service.ts # click-time account deletion reads the profile index once

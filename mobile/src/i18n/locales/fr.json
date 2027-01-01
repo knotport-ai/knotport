@@ -1517,6 +1517,11 @@
         "handedOff": "Transféré",
         "task": "Tâche"
       }
+    },
+    "workerReport": {
+      "lead": "Rapport de",
+      "finished": "terminé",
+      "couldNotFinish": "n’a pas pu terminer"
     }
   },
   "common": {

@@ -15,7 +15,7 @@ import type { TurnEndedRows } from '../native-chat/agent-session-wire/structured
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemRecord } from './bot-items-schema'
-import { turnOpenedAt, turnRows } from './bot-turn-rows'
+import { assistantText, turnOpenedAt, turnRows } from './bot-turn-rows'
 import {
   botTurnSelfCheckNote,
   botTurnUncoveredAsks,
@@ -39,17 +39,6 @@ const followedUp = new BoundedMap<string, true>({ maxEntries: 2_000 })
 const checking = new Set<string>()
 /** Each chat's last opened turn's verdict, for the turns the provider resumes after it. */
 const lastOpened = new BoundedMap<string, SkipReason>({ maxEntries: 2_000 })
-
-function replyText(item: AgentJournalRenderItem | undefined): string | null {
-  if (item?.body.kind !== 'message') {
-    return null
-  }
-  const text = item.body.blocks
-    .flatMap((block) => (block.type === 'text' && block.text ? [block.text] : []))
-    .join('\n')
-    .trim()
-  return text || null
-}
 
 function openerSkip(opener: AgentJournalRenderItem['body'] | undefined): SkipReason {
   if (opener?.kind !== 'message') {
@@ -193,7 +182,7 @@ async function followUp(
   const startedAt = turnOpenedAt(journal.items, turnId) ?? rows[0]?.observedAt ?? Date.now()
   const chatId = runtime.botItems.chatRootOf(sessionId)
   const items = await readItems(runtime, bot.id, startedAt)
-  const checked = { chatId, turnStartedAt: startedAt, reply: replyText(reply), items }
+  const checked = { chatId, turnStartedAt: startedAt, reply: assistantText(reply), items }
   const note = botTurnSelfCheckNote(checked)
   if (!note) {
     return false

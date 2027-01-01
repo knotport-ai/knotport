@@ -1468,6 +1468,11 @@
       "stillFailing": "再接続後も失敗しています。",
       "needsNewerKnotport": "ここで MCP サーバーを管理するには、{{host}} の Knotport を更新してください。",
       "pasteHintCopyLink": "ブラウザを自動で開けませんでした。「リンクをコピー」をタップしてブラウザで開き、最終的なアドレスをここに貼り付けてください。"
+    },
+    "workerReport": {
+      "lead": "報告:",
+      "finished": "完了",
+      "couldNotFinish": "完了できませんでした"
     }
   },
   "common": {

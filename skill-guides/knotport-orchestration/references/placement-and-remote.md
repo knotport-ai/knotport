@@ -5,6 +5,11 @@ never in a folder project; never `git init` a user's folder. From a multi-repo
 folder workspace, `new-child` nests under the folder and needs `--repo` naming
 the Git repo to create the worktree in.
 
+A bot's home is never its worker's workspace. A start from a bot's chat with no
+`--repo`, selector or terminal gives the worker a folder of its own in Knotport's
+app data, listed under that chat. Knotport archives it after the report is read,
+and `send --to dispatch:<id>` brings it back.
+
 Local `current`, `new-child` and `new-top-level` stay in the caller's project;
 `new-child` also uses the caller's workspace as its parent. Omit `--repo` for
 same-project Git work. Pass it for `new-child` or `new-top-level` from a folder

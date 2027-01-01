@@ -61,6 +61,18 @@ export function turnRows(
   return from === undefined ? window : window.filter((item) => item.sequence >= from)
 }
 
+/** A message row's words; null when it has none. */
+export function assistantText(item: AgentJournalRenderItem | undefined): string | null {
+  if (item?.body.kind !== 'message') {
+    return null
+  }
+  const text = item.body.blocks
+    .flatMap((block) => (block.type === 'text' && block.text ? [block.text] : []))
+    .join('\n')
+    .trim()
+  return text || null
+}
+
 /** A bot's conversations as a turn end reads them, never more of a chat than the end needs. */
 export type BotChatJournal = {
   /** Where the chat's person messages after `after` came from; all of them when null (a chat's

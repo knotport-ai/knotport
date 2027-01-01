@@ -56,7 +56,9 @@ export function useBotSidebarExtraWorkspaces(
       for (const id of referencedWorktreeIds) {
         const match =
           findKnownWorktreeById(catalog, id, bot.hostId) ?? findKnownWorktreeById(catalog, id)
-        if (match) {
+        // A finished worker's own folder is archived once its report is read: its line goes, and the
+        // worker keeps a row of its own like any other without a workspace.
+        if (match && !match.isArchived) {
           found.push(match)
         }
       }

@@ -217,9 +217,15 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     offerAnswer,
     cancelledWait,
     homeSwitchOwed,
+    codeWork,
     ...rest
   } = updates
   const next: Bot = { ...bot, ...rest }
+  if (codeWork === null) {
+    delete next.codeWork
+  } else if (codeWork) {
+    next.codeWork = codeWork
+  }
   if (homeSwitchOwed === null) {
     delete next.homeSwitchOwed
   } else if (homeSwitchOwed) {

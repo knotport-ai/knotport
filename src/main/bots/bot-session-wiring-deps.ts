@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot-types'
+import type { BotCodeWorkDefault } from '../../shared/bots/bot-code-work'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { BotChatRow } from '../../shared/bots/bot-chat-row'
@@ -26,12 +27,13 @@ export type BotSessionWiringDeps = {
     getBots?: () => readonly Bot[]
     getFolderWorkspace?: (id: string) => { folderPath: string } | undefined
     getRepos: () => readonly Repo[]
+    getSettings?: () => BotCodeWorkDefault
   } & BotProjectRuntimeEnvStore
   /** First-run setup's end, and each bot's MEMORY.md as Knotport last recorded it. */
   bots: Pick<BotController, 'endFirstRun' | 'memory'>
   /** The bot's chats as a turn end reads them. */
   chats: BotChatJournal
-  /** Which worker a turn's conversation handed its code work to; told each message that starts a turn,
+  /** Which worker a turn's conversation handed its work to; told each message that starts a turn,
    *  whole, so the item mail it carries is that turn's too. */
   work: Pick<BotWorkRecord, 'turnNote' | 'turnEnded'> & {
     handedOver: (sessionId: string, message: AgentJournalMessageItem) => void

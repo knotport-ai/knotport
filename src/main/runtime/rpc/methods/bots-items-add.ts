@@ -9,6 +9,7 @@ import type { BotItemsAddParams } from '../../../../shared/rpc-contract/bots-ite
 import { BotItemError } from '../../../bots/bot-item-error'
 import { BOT_ITEM_LIMITS } from '../../../../shared/bots/bot-items'
 import { botItemRequestMail } from '../../../bots/bot-items-mail-text'
+import { runningTurnItemId } from '../../../bots/bot-running-turn'
 import {
   assertBotItemAddable,
   uniqueBotItemLinks,
@@ -205,6 +206,7 @@ async function createItem(
       )
       return withAdvice(writeResult(context, outcome, writer))
     }
+    const turn = runningTurnItemId(writer.sessionId)
     const outcome = await store.add(
       {
         ...fields,
@@ -215,6 +217,9 @@ async function createItem(
       },
       writer.actor
     )
+    if (turn) {
+      runtime.botItems.handling?.added(writer.sessionId, outcome.uid, turn)
+    }
     return withAdvice(writeResult(context, outcome, writer))
   }
   assertBotItemAddable(fields)

@@ -12,6 +12,7 @@ import {
   showsDesktopOnlySettings,
   type SettingsNavigationBuildOptions
 } from './settings-navigation-build-options'
+import { BOT_CODE_WORK_NAME } from '../../../../../shared/bots/bot-code-work'
 import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/workspace-cleanup-settings-search'
 
 // Bots live on this computer; a web client has none of its own.
@@ -54,6 +55,14 @@ export function buildBotsPageSettingsSections(
             ...translateSearchKeyword('settings.search.keywordQuota', 'quota'),
             ...translateSearchKeyword('settings.search.keywordSwitch', 'switch')
           ]
+        },
+        {
+          title: translate('settings.bots.useWorkers', BOT_CODE_WORK_NAME),
+          description: translate(
+            'settings.bots.useWorkersDescription',
+            'Bots hand longer work, such as code, web checks and research, to a separate agent, so you can keep talking to them. Each bot can change this.'
+          ),
+          keywords: [...translateSearchKeyword('settings.search.keywordWorkers', 'workers')]
         },
         {
           title: translate('settings.bots.autoArchive.title', 'Archive inactive chats'),

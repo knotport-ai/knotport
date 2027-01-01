@@ -15,10 +15,11 @@ import { callerMailProvenance, type KnotportAuthoredMail } from './message-knotp
 import { recordMessageSenderDispatch } from './message-sender-dispatch'
 import { recordWorkerDockDelegation } from '../../dock/worker-dock-delegations'
 import { workerDockDelegationWake } from '../../dock/worker-dock-delegation-wake'
+import { recordOwnerWorkerReport } from '../bot-requests/owner-worker-reports'
 
 const MESSAGE_INSERT_SAVEPOINT = 'message_insert_batch'
 const WORKER_DONE_MESSAGE_SAVEPOINT = 'worker_done_message_commit'
-const HANDOFF_INSERT_SAVEPOINT = 'handoff_message_insert'
+const RECORDED_INSERT_SAVEPOINT = 'recorded_message_insert'
 
 export type MessageInsert = {
   id?: string
@@ -49,10 +50,11 @@ export type MessageInsert = {
 export function insertMessage(this: OrchestrationDb, msg: MessageInsert): MessageRow {
   const type = msg.type ?? 'status'
   const id = msg.id ?? generateId('msg')
-  // A handoff, its Run and sender rows, and the relation it records commit together: one savepoint around all.
-  const handoff = type === 'handoff'
-  if (handoff) {
-    this.db.exec(`SAVEPOINT ${HANDOFF_INSERT_SAVEPOINT}`)
+  // A handoff or a worker's report, its Run and sender rows, and what is remembered of it commit
+  // together: one savepoint around all.
+  const recorded = type === 'handoff' || type === 'worker_done' || type === 'escalation'
+  if (recorded) {
+    this.db.exec(`SAVEPOINT ${RECORDED_INSERT_SAVEPOINT}`)
   }
   let delegated: string | null = null
   try {
@@ -103,14 +105,18 @@ export function insertMessage(this: OrchestrationDb, msg: MessageInsert): Messag
     )
     // A handoff to another chat is remembered with the mail, so the sender's island can show its work.
     delegated = recordWorkerDockDelegation(this, { ...msg, type }, id)
-    if (handoff) {
-      this.db.exec(`RELEASE ${HANDOFF_INSERT_SAVEPOINT}`)
+    // A worker's final report is kept for its chat's owner until they were told of it.
+    if (msg.senderDispatchId) {
+      recordOwnerWorkerReport(this, { id, type, dispatchId: msg.senderDispatchId })
+    }
+    if (recorded) {
+      this.db.exec(`RELEASE ${RECORDED_INSERT_SAVEPOINT}`)
     }
   } catch (error) {
     // An I/O error can end the whole transaction first; rolling back then would hide it.
-    if (handoff && this.db.isTransaction) {
-      this.db.exec(`ROLLBACK TO ${HANDOFF_INSERT_SAVEPOINT}`)
-      this.db.exec(`RELEASE ${HANDOFF_INSERT_SAVEPOINT}`)
+    if (recorded && this.db.isTransaction) {
+      this.db.exec(`ROLLBACK TO ${RECORDED_INSERT_SAVEPOINT}`)
+      this.db.exec(`RELEASE ${RECORDED_INSERT_SAVEPOINT}`)
     }
     throw error
   }

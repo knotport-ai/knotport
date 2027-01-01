@@ -9,6 +9,7 @@ import {
   explicitWorkerWorkspace
 } from './placement/explicit-worker-terminal-validation'
 import { resolveExistingWorkerWorkspace } from './placement/folder-worktree-placement'
+import { workerFolderTarget } from './placement/worker-folder-placement'
 import { resolveWorkerWorktreeCreationTarget } from './placement/worker-worktree-creation'
 import {
   bindWorkerRetryCheckout,
@@ -28,11 +29,12 @@ export async function resolveLocalWorkerTarget(args: {
   terminal: OrchestrationPartyIdentity | undefined
   callerSession?: OrchestrationEntryCaller
   coordinator: OrchestrationPartyIdentity | null
+  /** A follow-up goes where its worker is, a bot's home included. */
+  followUp?: boolean
 }) {
   const { runtime, db, params, terminal, callerSession, coordinator } = args
   const requestedWorktree =
     params.worktree ?? (await explicitWorkerWorkspace(runtime, db, terminal))
-  const createsWorktree = requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level'
   const creationTargetFor = (callerWorktreeId: string) =>
     resolveWorkerWorktreeCreationTarget({
       runtime,
@@ -45,8 +47,21 @@ export async function resolveLocalWorkerTarget(args: {
     { flag: '--from', value: params.from },
     () => resolveDispatchCallerWorktreeId(runtime, params.from, callerSession)
   )
-  const existingWorktree =
-    requestedWorktree === 'current' ? `id:${coordinatorWorktreeId}` : requestedWorktree
+  const workerFolder =
+    args.followUp || params.inheritedWorktree
+      ? undefined
+      : workerFolderTarget(runtime, {
+          params,
+          requestedWorktree,
+          callerWorktreeId: coordinatorWorktreeId
+        })
+  const createsWorktree =
+    !workerFolder && (requestedWorktree === 'new-child' || requestedWorktree === 'new-top-level')
+  const existingWorktree = workerFolder
+    ? `id:${workerFolder.home}`
+    : requestedWorktree === 'current'
+      ? `id:${coordinatorWorktreeId}`
+      : requestedWorktree
   const targetLabel = workerStartTargetLabel({ ...params, createsWorktree, requestedWorktree })
   const creationTarget = createsWorktree
     ? await creationTargetFor(coordinatorWorktreeId)
@@ -66,7 +81,8 @@ export async function resolveLocalWorkerTarget(args: {
   const binding = bindWorkerRetryCheckout(runtime, retrySetup, retryCheckout)
   binding?.assertCheckout()
   const resolvedLaunch = await resolveLocalWorkerStartLaunch({
-    params,
+    // Its folder takes the name and has nothing to set up.
+    params: workerFolder ? { ...params, name: undefined, setup: undefined } : params,
     createsWorktree,
     existingWorktree,
     targetLabel,
@@ -90,6 +106,8 @@ export async function resolveLocalWorkerTarget(args: {
     requestedWorktree,
     createsWorktree,
     creationTarget,
+    /** `resolvedWorktree` is then only where the agent and its host are checked. */
+    workerFolder,
     resolvedWorktree,
     retrySetup,
     binding,

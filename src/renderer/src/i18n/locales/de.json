@@ -2213,7 +2213,9 @@
         "off": "Aus",
         "title": "Inaktive Chats archivieren"
       },
-      "muteEverywhereDescription": "Keine Mitteilungen und keine Zahl ungelesener Nachrichten, auf allen deinen Geräten. Neue Aktivität zeigt ein grauer Punkt."
+      "muteEverywhereDescription": "Keine Mitteilungen und keine Zahl ungelesener Nachrichten, auf allen deinen Geräten. Neue Aktivität zeigt ein grauer Punkt.",
+      "useWorkers": "Worker-Agenten verwenden",
+      "useWorkersDescription": "Bots geben längere Arbeit wie Code, Webprüfungen und Recherche an einen eigenen Agenten ab, damit du weiter mit ihnen sprechen kannst. Jeder Bot kann das ändern."
     },
     "windowMaterial": {
       "description": "Was hinter durchscheinenden Terminals angezeigt wird. Erfordert einen Neustart.",
@@ -22714,6 +22716,11 @@
         "message": "Nachricht",
         "needsYou": "Wartet auf dich",
         "value": "Nachricht {{index}} von {{count}}, {{sender}}: {{text}}"
+      },
+      "workerReport": {
+        "lead": "Bericht von",
+        "finished": "fertig",
+        "couldNotFinish": "konnte nicht fertig werden"
       }
     },
     "tab": {
@@ -29812,7 +29819,9 @@
         "none": "Kein Superagent ist eingeschaltet, daher kommen sie vorerst im Chat dieses Bots.",
         "urgent": "Dringende direkt an mich",
         "urgentDetail": "Eingeschaltet kommt ein dringender Vorschlag im Chat dieses Bots statt in dem des Superagent."
-      }
+      },
+      "useWorkersOn": "Längere Arbeit geht an einen eigenen Agenten, damit du weiter mit diesem Bot sprechen kannst.",
+      "useWorkersOff": "Dieser Bot erledigt längere Arbeit in seinem eigenen Chat, der bis zum Abschluss beschäftigt bleibt."
     },
     "failures": {
       "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",
@@ -30119,7 +30128,8 @@
       "briefingMorning": "Morgenbriefing",
       "briefingAfternoon": "Nachmittagsbriefing",
       "briefingUrgent": "{{bot}} hat etwas Dringendes gefunden",
-      "briefingMore": "{{title}} und {{count}} weitere"
+      "briefingMore": "{{title}} und {{count}} weitere",
+      "workerReported": "Der Worker von {{bot}} hat berichtet"
     },
     "tools": {
       "pasteInvalid": "Die Eingabe ist ungültig.",
@@ -30391,6 +30401,12 @@
         "failed": "Bestätigen fehlgeschlagen. Versuche es erneut."
       },
       "willDo": "Wird tun: {{ask}}"
+    },
+    "workersIntro": {
+      "dismiss": "Schließen",
+      "title": "Dein Bot hat das an einen Worker übergeben",
+      "description": "Längere Arbeit läuft in einem eigenen Agenten, damit du weiter mit deinem Bot sprechen kannst. Dein Bot meldet sich in seinem Chat, wenn sie fertig ist.",
+      "openSettings": "Einstellungen öffnen"
     }
   },
   "plugins": {

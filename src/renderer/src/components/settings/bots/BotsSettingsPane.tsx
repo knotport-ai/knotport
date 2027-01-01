@@ -10,6 +10,7 @@ import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { BotGroupSpeakingDefaultSelect } from '@/components/bots/BotGroupSpeakingControl'
 import { BotChatAutoArchiveSelect } from '@/components/bots/BotChatAutoArchiveSelect'
+import { BOT_CODE_WORK_NAME, botCodeWork } from '../../../../../shared/bots/bot-code-work'
 import { normalizeBotGroupSpeaking } from '../../../../../shared/bots/bot-group-speaking'
 import { normalizeBotChatAutoArchiveDays } from '../../../../../shared/bots/bot-chat-auto-archive-days'
 import { isAutoSwitchProviderOnLimitEnabled } from '../../../../../shared/settings/auto-switch-provider-on-limit'
@@ -39,6 +40,7 @@ export function BotsSettingsPane({
   const computers = useBotSettingsComputers()
   const sharingOffered = useTeamSharingOffered()
   const openSettingsTarget = useAppStore((state) => state.openSettingsTarget)
+  const usesWorkers = botCodeWork(null, settings) === 'workers'
   const query = useAppStateValue((state) => state.settingsSearchQuery)
   const showCleanup = matchesSettingsSearch(query, [
     getWorkspaceCleanupSettingsSearchParts().botWorkspaces
@@ -59,6 +61,20 @@ export function BotsSettingsPane({
           onChange={() =>
             updateSettings({
               autoSwitchProviderOnLimit: !isAutoSwitchProviderOnLimitEnabled(settings)
+            })
+          }
+        />
+        <SettingsSwitchRow
+          label={t('settings.bots.useWorkers', BOT_CODE_WORK_NAME)}
+          description={t(
+            'settings.bots.useWorkersDescription',
+            'Bots hand longer work, such as code, web checks and research, to a separate agent, so you can keep talking to them. Each bot can change this.'
+          )}
+          checked={usesWorkers}
+          onChange={() =>
+            updateSettings({
+              botCodeWork: usesWorkers ? 'self' : 'workers',
+              botWorkersIntro: 'told'
             })
           }
         />

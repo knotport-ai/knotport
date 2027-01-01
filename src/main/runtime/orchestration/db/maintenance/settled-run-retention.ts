@@ -24,6 +24,11 @@ export const RETIRED_RUN_SQL = `
     JOIN worker_presence p ON p.dispatch_id = owed.dispatch_id
     WHERE owed.run_id = r.id AND p.presence = 'gone' AND p.report IS NOT NULL)
   AND NOT EXISTS (
+    -- An owner is still to hear of this worker's report, whose words are the Run's own mail.
+    SELECT 1 FROM owner_worker_reports waiting WHERE waiting.settled_at IS NULL AND r.id IN (
+      (SELECT run_id FROM messages WHERE id = waiting.message_id),
+      (SELECT run_id FROM dispatch_contexts WHERE id = waiting.dispatch_id)))
+  AND NOT EXISTS (
     SELECT 1 FROM tasks t WHERE t.run_id = r.id
       AND (t.status IN ('pending', 'ready', 'dispatched', 'blocked')
         OR ${recent('t.created_at')} OR ${recent('t.completed_at')}))

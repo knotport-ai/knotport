@@ -42,6 +42,18 @@ export const storedAutomationResultNote = lazyZodSchema(() =>
   })
 )
 
+const storedWorkerReportNote = lazyZodSchema(() =>
+  z.object({
+    messageId: z.string(),
+    worker: z.string(),
+    agent: text,
+    outcome: z.string(),
+    report: z.string(),
+    cut: z.literal(true).optional(),
+    at: z.number()
+  })
+)
+
 export const storedBotContextNote = lazyZodSchema(() =>
   z.object({ botId: z.string(), changed: z.array(z.string()) })
 )
@@ -281,6 +293,7 @@ export const storedBotItemNote = {
 /** Structured notes that ride on a status line. */
 export const storedBotStatusNotes = {
   automationResult: lazyZodSchema(() => storedAutomationResultNote.optional()),
+  workerReport: lazyZodSchema(() => storedWorkerReportNote.optional()),
   botContext: lazyZodSchema(() => storedBotContextNote.optional()),
   botMemoryUpdated: lazyZodSchema(() => BotMemoryUpdatedNoteSchema.optional()),
   tidyUp: lazyZodSchema(() => z.object({ botId: z.string(), changes: z.number() }).optional()),

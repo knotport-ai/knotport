@@ -28,4 +28,4 @@ When a worker reports `worker_done` (or finishes), read the records both sides s
 
 ## Mail discipline
 
-Reserve `ask`, `reply`, and `send` for blocking decisions, authorization, or follow-up code work—not routine status checks. Once verified, deliver to the owner (see `deliver-to-owner`) or start the next dependent task.
+Reserve `ask`, `reply`, and `send` for blocking decisions, authorization, or follow-up code work—not routine status checks. Tell the owner what a report found in the turn it arrives, in the chat they asked in, even when its worker goes back for more; an item comment alone reaches nobody waiting there. Once verified, deliver any item (see `deliver-to-owner`) or start the next dependent task.

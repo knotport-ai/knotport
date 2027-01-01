@@ -1,8 +1,9 @@
 // Knotport's Tools and Rules a running bot chat should have, with the bot's name, against what its
 // provider context holds. The block is the host's own: a newer build's reaches a chat on its first
-// turn under that build, and a rename on the next turn of each chat.
+// turn under that build, and a rename or a changed work choice on the next turn of each chat.
 
 import type { StructuredAgentSessionTurnContextPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import { botTurnFingerprint as fingerprint } from './bot-turn-given'
 import { BOT_RULES_VERSION } from './bot-mail-rule'
 import { botNameLine } from './bot-preamble'
@@ -70,6 +71,8 @@ export type BotTurnMeter = { line: string; bucket: string }
 export type BotLaunchedRules = {
   /** The Tools and Rules this host renders for the session's agent. */
   block: string
+  /** The same for another answer to who does its longer work, which its owner may change mid-chat. */
+  blockFor?: (codeWork: BotCodeWork) => string
   /** The bot's name the launch prompt states. */
   name: string
   /** Whether the launch gave the agent `block` (a fresh context, or one that rebuilds its prompt). */
@@ -82,6 +85,7 @@ export type BotLaunchedRules = {
 
 export type BotTurnRules = {
   block: string
+  blockFor?: BotLaunchedRules['blockFor']
   /** The meter this host would give the agent now; absent: none to give. */
   meter?: BotTurnMeter
   /** The bot's name as of the latest turn, or the launch's. */
@@ -94,8 +98,9 @@ export type BotTurnRules = {
 }
 
 export function botLaunchedTurnRules(launch: BotLaunchedRules): BotTurnRules {
-  const { block, name, delivered, recorded, rebuilt } = launch
-  return { block, name, held: delivered ? botRulesKey(launch) : recorded, recorded, rebuilt }
+  const { block, blockFor, name, delivered, recorded, rebuilt } = launch
+  const held = delivered ? botRulesKey(launch) : recorded
+  return { block, ...(blockFor ? { blockFor } : {}), name, held, recorded, rebuilt }
 }
 
 /** What a confirmed open records: the key, and whether any context it opens was given it. */

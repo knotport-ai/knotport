@@ -99,7 +99,8 @@ export async function writeFileDurableIfCurrent(
   tmpPath: string,
   finalPath: string,
   payload: DurableFilePayload,
-  isCurrent: () => boolean,
+  /** Asked once the temp file is ready, before each try to put it in place. */
+  isCurrent: () => boolean | Promise<boolean>,
   /** Creation mode for the new temp file, e.g. 0o600 for state other users must not read. */
   mode?: number
 ): Promise<boolean> {

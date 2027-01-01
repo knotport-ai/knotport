@@ -3,6 +3,7 @@ import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/ag
 import type { Bot } from '../../shared/bot-types'
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import type { ChiefOfStaffTrustContext } from '../../shared/bots/chief-of-staff-policy'
+import type { BotCodeWork } from '../../shared/bots/bot-code-work'
 import type { HarnessProfile } from '../../shared/harness/harness-profile'
 import { botSessionHarnessProfile } from './bot-harness-profile'
 import { botRulesBlock, botSessionPreamble } from './bot-preamble'
@@ -63,7 +64,9 @@ export async function botSessionInstructions(
   linkedSkills: string | null = null,
   fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem,
   /** Resolved per launch; a failover relaunch resolves it again. */
-  harnessProfile: HarnessProfile = botSessionHarnessProfile()
+  harnessProfile: HarnessProfile = botSessionHarnessProfile(),
+  /** Who does its longer work as of this launch; each turn reads it again. */
+  codeWork: BotCodeWork = 'workers'
 ): Promise<string | null> {
   let neverLinked = false
   const preamble = await botSessionPreamble(
@@ -74,14 +77,16 @@ export async function botSessionInstructions(
       launchDirectory,
       provider: record.provider,
       trustContext: sessionTrustContext(record),
-      harnessProfile
+      harnessProfile,
+      codeWork
     },
     fs,
     (bot, files, agent) => {
       // Unlinking leaves an empty list, so a bot without one never had linked skills to replace.
       neverLinked = bot.skillProjects === undefined
       context.launched(record.sessionId, bot.id, launchDirectory, files, startsFresh(record), {
-        block: botRulesBlock(agent, harnessProfile),
+        block: botRulesBlock(agent, harnessProfile, codeWork),
+        blockFor: (choice) => botRulesBlock(agent, harnessProfile, choice),
         name: bot.name,
         delivered: rulesDelivered(record),
         recorded: record.instructionsKey ?? null,
