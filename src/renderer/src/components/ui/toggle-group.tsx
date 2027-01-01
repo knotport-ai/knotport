@@ -145,4 +145,8 @@ const RAIL_UNDERLINE_ITEM_CLASS =
 const COMPACT_UNDERLINE_ITEM_CLASS =
   'text-sm focus-visible:ring-0 *:data-[slot=weight-stable-label]:-mx-1 *:data-[slot=weight-stable-label]:rounded-sm *:data-[slot=weight-stable-label]:px-1 *:data-[slot=weight-stable-label]:py-0.5 focus-visible:*:data-[slot=weight-stable-label]:ring-[3px] focus-visible:*:data-[slot=weight-stable-label]:ring-ring/50'
 
-export { ToggleGroup, ToggleGroupItem, RAIL_UNDERLINE_ITEM_CLASS }
+/** The quiet number after an underline item's label; two digits' room, so 9 to 10 moves nothing. */
+const UNDERLINE_ITEM_COUNT_CLASS =
+  'min-w-[2ch] text-start text-2xs font-normal tabular-nums text-muted-foreground'
+
+export { ToggleGroup, ToggleGroupItem, RAIL_UNDERLINE_ITEM_CLASS, UNDERLINE_ITEM_COUNT_CLASS }

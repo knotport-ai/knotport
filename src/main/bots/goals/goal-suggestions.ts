@@ -12,6 +12,7 @@ import {
   type GoalSuggestionOrigin
 } from '../../../shared/bots/bot-goals'
 import type { BotGoalsSummary } from '../../../shared/bots/bot-goal-views'
+import { OPEN_PROPOSALS } from './goal-proposal-lifecycle'
 import type { GoalRefusal } from './goal-findings'
 import { suggestionOf } from './goal-store-rows'
 import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
@@ -150,6 +151,23 @@ export class GoalSuggestions {
       ...(row?.newest == null ? {} : { newestProposalAt: Number(row.newest) }),
       suggestions: Number(row?.suggestions ?? 0)
     }
+  }
+
+  /** Each goal's proposals not yet answered, and the ones among them in front of the owner, however many
+   *  there are. A goal with none is absent. */
+  openProposals(botId: string): { goalId: string; open: number; presented: number }[] {
+    return this.db
+      .prepare(
+        `SELECT p.goal_id, COUNT(*) AS open, SUM(p.state = 'presented') AS presented
+         FROM goal_proposals p JOIN goals g ON g.id = p.goal_id
+         WHERE g.bot_id = ? AND p.state IN ${OPEN_PROPOSALS} GROUP BY p.goal_id`
+      )
+      .all(botId)
+      .map((row) => ({
+        goalId: String(row.goal_id),
+        open: Number(row.open),
+        presented: Number(row.presented)
+      }))
   }
 
   dismissedTitles(botId: string): string[] {

@@ -13,6 +13,7 @@ import { BOTS_GOALS_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-ca
 import { botHostTakes } from './bot-host-capability'
 import { BotGoalsView } from './goals/BotGoalsView'
 import { BotPanelViewSwitcher } from './goals/BotPanelViewSwitcher'
+import { useBotPanelGoals } from './goals/use-bot-goals'
 import { useBotPanelView } from './use-bot-panel-memory'
 import { NO_ACTIVITY, useBotActivityAuthorityRead } from './use-bot-activity'
 import { useBotAutomationDelete } from './use-bot-automation-delete'
@@ -162,6 +163,7 @@ function BotActivityTab({
   const hasGoals = !readOnly && botHostTakes(bot, BOTS_GOALS_RUNTIME_CAPABILITY)
   const [storedView, setView] = useBotPanelView(bot.id)
   const showsGoals = hasGoals && storedView === 'goals'
+  const panelGoals = useBotPanelGoals(hasGoals ? bot : null, activity.goals)
   const now = useBotNow(bot)
   const items = useBotItems(bot)
   const read = items.read
@@ -245,7 +247,7 @@ function BotActivityTab({
       itemOf: (dispatchId: string) => byDispatch.get(dispatchId) ?? null
     }
   }, [read, now.needs, stoppedForSignIn])
-  // The badge's count, unfiltered: the header's dot and line say what the Items tab says.
+  // The badge's count, unfiltered: the header's dot and line, the Home tab and Items all say it.
   const needsYou = useBotNeedsYouCount(bot, now)
   const hasConnectorNeed = now.needs.some((need) => need.kind === 'connector')
   const rowName = (row: BotAutomationCardRow): string =>
@@ -312,6 +314,8 @@ function BotActivityTab({
             bot={bot}
             view={showsGoals ? 'goals' : 'items'}
             onView={setView}
+            needsYou={needsYou}
+            waiting={panelGoals.waiting}
             summary={activity.goals}
           />
         ) : null}
@@ -325,6 +329,7 @@ function BotActivityTab({
         {showsGoals ? (
           <BotGoalsView
             bot={bot}
+            panelGoals={panelGoals}
             summary={activity.goals}
             upNext={activity.upNext}
             now={clock}

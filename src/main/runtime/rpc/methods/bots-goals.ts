@@ -25,7 +25,6 @@ import { BOT_GOAL_FINDING_METHODS } from './bots-goals-findings'
 import { BOT_GOAL_PLAN_METHODS } from './bots-goals-plans'
 import { goalView, probeView, proposalViews } from './bots-goals-views'
 
-const OPEN_STATES = ['candidate', 'queued', 'presented'] as const
 const SHOWN_PROPOSALS = 50
 /** One failed run is retried soon enough to go unsaid; from here on the owner is told. */
 const FAILURES_TOLD = 2
@@ -152,7 +151,7 @@ export const BOT_GOAL_METHODS = [
         goals.goals(bot.id, params.archived === true || asked !== undefined),
         goals.listSuggestions(bot.id),
         goals.probes(bot.id),
-        goals.listProposals(bot.id, { states: OPEN_STATES, limit: 500 }),
+        goals.openProposalCounts(bot.id),
         goals.triageRecord(bot.id),
         Promise.all((asked ?? []).map((id) => goals.suggestion(bot.id, id)))
       ])
@@ -161,12 +160,12 @@ export const BOT_GOAL_METHODS = [
       const retryAt = record.failures >= FAILURES_TOLD ? goalTriageRetryAt(record) : null
       return {
         goals: kept.map((goal) => {
-          const own = open.filter((proposal) => proposal.goalId === goal.id)
+          const own = open.find(({ goalId }) => goalId === goal.id)
           const read = probes.flatMap((probe) => (probe.goalId === goal.id ? [probe.polledAt] : []))
           return {
             ...goalView(goal, now),
-            openProposals: own.length,
-            presentedProposals: own.filter(({ state }) => state === 'presented').length,
+            openProposals: own?.open ?? 0,
+            presentedProposals: own?.presented ?? 0,
             checkedAt:
               goal.kind === 'default'
                 ? (upNextState(lookAround.get(bot.id), undefined).lastLookedAt ?? null)

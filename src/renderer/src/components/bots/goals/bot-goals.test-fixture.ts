@@ -165,6 +165,22 @@ export const sampleGoals: BotGoalsRead = {
   nextDigestAt: goalsNow + 3 * 60 * MINUTE
 }
 
+/** The same goals with `count` proposals in front of the owner, most of them from one goal. */
+export function goalsWaiting(count: number): BotGoalsRead {
+  const fromNew = Math.min(2, Math.max(0, count - 1))
+  const waiting = new Map([
+    [ciGoal.id, count - fromNew],
+    [newGoal.id, fromNew]
+  ])
+  return {
+    ...sampleGoals,
+    goals: sampleGoals.goals.map((goal) => {
+      const presentedProposals = waiting.get(goal.id) ?? 0
+      return { ...goal, openProposals: presentedProposals, presentedProposals }
+    })
+  }
+}
+
 export const flakyProposal = sampleProposal({
   id: 'p-flaky',
   title: 'Fix the flaky relay reconnect test'

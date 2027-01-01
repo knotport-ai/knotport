@@ -89,6 +89,7 @@ export const GOAL_STORE_OPS = [
   'listSuggestions',
   'suggestion',
   'summary',
+  'openProposalCounts',
   'dismissedSuggestionTitles',
   'confirmSuggestion',
   'dismissSuggestion',

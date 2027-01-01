@@ -1,6 +1,6 @@
 // A bot's goals as its host keeps them, and the smaller reads a goal card or a chat card makes.
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { botRefKey, callBotRpc, useStableBotRef, type BotRef } from '@/lib/bot-hosts'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { Bot } from '../../../../../shared/bot-types'
 import { BOT_GOAL_KINDS } from '../../../../../shared/bots/bot-change-scope'
@@ -17,6 +17,7 @@ import { createBotStoredRecord } from '../bot-stored-record'
 import { createBotHostRead, useBotHostRead } from '../use-bot-host-read'
 
 const KEPT_BOTS = 8
+const NO_SUBSCRIPTION = (): (() => void) => () => {}
 
 const goalsRead = createBotHostRead<BotGoalsRead>(
   'bots.goals.list',
@@ -27,17 +28,53 @@ const goalsRead = createBotHostRead<BotGoalsRead>(
   KEPT_BOTS
 )
 
-export type BotGoalsState = { goals: BotGoalsRead | null; failed: boolean; retry: () => void }
+export type BotGoalsState = {
+  goals: BotGoalsRead | null
+  /** The latest read failed: `goals` is the last one that landed, or null when none has. */
+  failed: boolean
+  retry: () => void
+}
 
-export function useBotGoals(bot: Bot): BotGoalsState {
+/** Null (no bot, or one whose host keeps no goals) reads nothing. */
+export function useBotGoals(bot: Bot | null): BotGoalsState {
   const goals = useBotHostRead(goalsRead, bot)
-  const ref = useStableBotRef(bot)
-  const key = botRefKey(ref)
+  const hostId = bot?.hostId ?? null
+  const id = bot?.id ?? null
+  const ref = useMemo(() => (hostId && id ? { hostId, id } : null), [hostId, id])
   const failed = useSyncExternalStore(
-    useCallback((listener) => goalsRead.subscribe(ref, listener), [ref]),
-    () => goalsRead.state(key) === 'failed'
+    useCallback(
+      (listener) => (ref ? goalsRead.subscribe(ref, listener) : NO_SUBSCRIPTION()),
+      [ref]
+    ),
+    () => {
+      const key = ref && botRefKey(ref)
+      return key !== null && (goalsRead.state(key) === 'failed' || goalsRead.refreshFailed(key))
+    }
   )
-  return { goals, failed, retry: useCallback(() => goalsRead.request(ref), [ref]) }
+  const retry = useCallback(() => {
+    if (ref) {
+      goalsRead.request(ref)
+    }
+  }, [ref])
+  return { goals, failed, retry }
+}
+
+export type BotPanelGoals = BotGoalsState & {
+  /** How many proposals wait for the owner: the Goals tab and the line under it both say this number. */
+  waiting: number
+}
+
+/** The goals a bot's panel shows, read once for its tabs and its Goals list, whichever tab is open.
+ *  While the list has not landed, or its latest read failed, what waits is what the bot's activity says. */
+export function useBotPanelGoals(
+  bot: Bot | null,
+  summary: BotGoalsSummary | undefined
+): BotPanelGoals {
+  const state = useBotGoals(bot)
+  const listed = state.goals?.goals.reduce((sum, goal) => sum + goal.presentedProposals, 0)
+  const waiting =
+    (state.failed ? (summary?.proposals ?? listed) : (listed ?? summary?.proposals)) ?? 0
+  return { ...state, waiting }
 }
 
 /** A read of one thing among a bot's goals, again on each change to them; null until it lands or

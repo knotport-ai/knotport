@@ -59,17 +59,16 @@ const panel = (): React.JSX.Element => (
 it('switches between items and goals, and remembers it for the bot', async () => {
   const first = render(panel())
   const goals = await screen.findByRole('radio', { name: /Goals/ })
-  // An unseen proposal is a dot, never a number.
-  await waitFor(() => expect(goals.textContent).toBe('GoalsNew'))
+  await waitFor(() => expect(goals.textContent).toBe('Goals11 proposal waitingNew'))
   fireEvent.click(goals)
   expect(await screen.findByText('Keep CI on main green')).toBeTruthy()
   expect(screen.getByText('Triage new issues in the API project')).toBeTruthy()
   first.unmount()
   render(panel())
   expect(await screen.findByText('Keep CI on main green')).toBeTruthy()
-  // Seen now, so the dot is gone when Items is back.
+  // Seen now, so it is no longer new when Items is back. It still waits.
   fireEvent.click(screen.getByRole('radio', { name: 'Items' }))
-  expect(screen.getByRole('radio', { name: /Goals/ }).textContent).toBe('Goals')
+  expect(screen.getByRole('radio', { name: /Goals/ }).textContent).toBe('Goals11 proposal waiting')
 })
 
 it('lowers a goal at once and asks before raising it', () => {
@@ -205,7 +204,8 @@ it('says which Superagent a bot’s proposals go to, and marks none of them new 
   expect(await screen.findByText(/Routed to Maple$/)).toBeTruthy()
   expect(await screen.findByText('Keep CI on main green')).toBeTruthy()
   fireEvent.click(screen.getByRole('radio', { name: 'Items' }))
-  expect(goals.textContent).toBe('Goals')
+  // They wait here too, as the line says; only the briefing calls them new.
+  expect(goals.textContent).toBe('Goals11 proposal waiting')
 })
 
 it('snoozes a proposal in a briefing without an item to snooze', async () => {
