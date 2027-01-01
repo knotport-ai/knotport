@@ -17,6 +17,7 @@ import {
 import { basename } from '@/lib/path'
 import { BotItemCommentFiles } from './BotItemCommentFiles'
 import { BotItemAttachments } from './BotItemAttachments'
+import { BotItemNumberedQuestion } from './BotItemNumberedQuestion'
 import { BOT_ITEM_OPEN_QUESTION_BLOCK } from './BotItemQuickReplyRows'
 import { botFailureMessage } from '../bot-presentation'
 import { answerSharedTaskQuestion } from './shared-task-requests-store'
@@ -109,9 +110,12 @@ export function QuestionLineControls({
   const question = prompt.words || t('bots.items.status.needsYou', 'Needs you')
   return (
     <div className="space-y-1.5">
-      <div className="text-[13.5px] leading-5 font-medium text-foreground [overflow-wrap:anywhere]">
-        {ask.lines.length > 1 ? `${lineIndex + 1}. ${question}` : question}
-      </div>
+      <BotItemNumberedQuestion
+        number={ask.lines.length > 1 ? lineIndex + 1 : null}
+        className="text-[13.5px] leading-5 font-medium text-foreground [overflow-wrap:anywhere]"
+      >
+        {question}
+      </BotItemNumberedQuestion>
       {prompt.attachments}
       {line.answered ? (
         <BotItemAnswerBlock>
