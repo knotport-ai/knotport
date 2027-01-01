@@ -9,6 +9,7 @@ import type { GoalPresenter } from '../../../bots/goals/goal-digest'
 import { GoalPresenter as Presenter } from '../../../bots/goals/goal-digest'
 import { settleProposalsOfItems } from '../../../bots/goals/goal-item-settlement'
 import { carryProposal, closeProposalItem } from '../../../bots/goals/goal-proposal-item'
+import type { Goal } from '../../../../shared/bots/bot-goals'
 import { GOAL_ANSWERS } from '../../../../shared/bots/bot-goal-answers'
 import type { GoalStore } from '../../../bots/goals/goal-store'
 import {
@@ -261,6 +262,52 @@ describe('what a client reads', () => {
     )
     const cited = await call('bots.findings.list', { botId: 'bot-1', proposalId: id })
     expect(cited.findings).toMatchObject([{ id: evidence[0] }])
+  })
+
+  it('counts every proposal in front of the owner, however many wait ahead of it', async () => {
+    const { call } = rig()
+    const crowded = madeGoal(goals)
+    const quiet = madeGoal(goals, { title: 'Watch support' })
+    const ended = madeGoal(goals, { title: 'Watch last year' })
+    const draft = (made: Goal, index: number, weight: number): string => {
+      const evidence = [foundIn(goals, made, { key: `${made.id}#${index}`, weight })]
+      const title = `Distinct work number ${index} for ${made.title}`
+      const drafted = goals.draftProposal(
+        'bot-1',
+        proposalInput(made.id, evidence, { title }),
+        {},
+        WEDNESDAY + index
+      )
+      if (!drafted.ok) {
+        throw new Error(drafted.refusal)
+      }
+      return drafted.proposal.id
+    }
+    // More than one read of proposals returns, all ranked above the ones already shown.
+    for (let index = 0; index < 501; index++) {
+      draft(crowded, index, 3)
+    }
+    goals.proposalToDigest(draft(crowded, 501, 3))
+    for (const [made, index] of [
+      [crowded, 502],
+      [quiet, 503],
+      [quiet, 504],
+      [ended, 505]
+    ] as const) {
+      goals.proposalPresented(draft(made, index, 0.1), WEDNESDAY)
+    }
+    await call('bots.goals.archive', { botId: 'bot-1', goalId: ended.id })
+    // One that ended waits for no one.
+    goals.resolveProposal(draft(quiet, 506, 0.1), 'withdrawn', WEDNESDAY)
+    const { goals: entries } = await call('bots.goals.list', { botId: 'bot-1' })
+    expect(entries).toHaveLength(2)
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: crowded.id, openProposals: 503, presentedProposals: 1 }),
+        expect.objectContaining({ id: quiet.id, openProposals: 2, presentedProposals: 2 })
+      ])
+    )
+    expect(goals.summary('bot-1').proposals).toBe(3)
   })
 
   it('reads a named suggestion after it was answered', async () => {

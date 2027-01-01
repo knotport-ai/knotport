@@ -419,8 +419,9 @@ for (const theme of FIXTURE_THEMES) {
     const edge = await left('[data-bot-panel-sticky-header] button')
     expect(await left(`${view} [data-slot="weight-stable-label"] > span`)).toBe(edge)
     expect(await left('p[role="status"]')).toBe(edge)
-    // Opening Goals also clears its dot.
-    await expect(page.locator(`${view} [aria-hidden]`)).toBeVisible()
+    // What waits still waits once Goals is open: its count stays, and only its tone changes.
+    const waiting = page.locator(`${view} [aria-hidden]`)
+    await expect(waiting).toHaveText('1')
     for (const name of ['Goals', 'Items']) {
       await measure(info, `${theme} show ${name}`, page.getByRole('radio', { name }), {
         band: '[data-bot-panel-sticky-header]',
@@ -428,7 +429,7 @@ for (const theme of FIXTURE_THEMES) {
         items: `${view} > :nth-child(1)`,
         goals: `${view} > :nth-child(2)`
       })
-      await expect(page.locator(`${view} [aria-hidden]`)).toHaveCount(0)
+      await expect(waiting).toHaveText('1')
     }
   })
 

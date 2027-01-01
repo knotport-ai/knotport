@@ -5,7 +5,8 @@ import { ScrollFadeContainer } from '@/components/ui/scroll-fade-container'
 import {
   RAIL_UNDERLINE_ITEM_CLASS,
   ToggleGroup,
-  ToggleGroupItem
+  ToggleGroupItem,
+  UNDERLINE_ITEM_COUNT_CLASS
 } from '@/components/ui/toggle-group'
 import { toggleVariants } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -88,7 +89,7 @@ function ViewLabel({
       {count === undefined ? null : (
         <span
           className={cn(
-            'min-w-[2ch] text-start text-2xs font-normal tabular-nums text-muted-foreground',
+            UNDERLINE_ITEM_COUNT_CLASS,
             hideCountWhenNarrow && '@max-[40rem]/rail-page:sr-only'
           )}
         >

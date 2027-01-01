@@ -10,30 +10,31 @@ import { BotUpNextSection } from '../BotUpNextSection'
 import { BotGoalCard } from './BotGoalCard'
 import { BotGoalSuggestionShelf } from './BotGoalSuggestionShelf'
 import { goalTime } from './bot-goal-copy'
-import { useBotGoals, useMarkProposalsSeen, useSuggestionsMovedHint } from './use-bot-goals'
+import { useMarkProposalsSeen, useSuggestionsMovedHint, type BotPanelGoals } from './use-bot-goals'
 import { useGoalRollupRoute } from './use-goal-rollup-target'
 
 export function BotGoalsView({
   bot,
+  panelGoals,
   summary,
   upNext,
   now,
   offline
 }: {
   bot: Bot
+  panelGoals: BotPanelGoals
   summary: BotGoalsSummary | undefined
   upNext: BotUpNext | undefined
   now: number
   offline: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const { goals: read, failed, retry } = useBotGoals(bot)
+  const { goals: read, failed, retry, waiting } = panelGoals
   useMarkProposalsSeen(bot.id, summary)
   const moved = useSuggestionsMovedHint(bot.id, upNext !== undefined)
   const goals = read?.goals ?? []
   const briefedBy = useGoalRollupRoute(bot)?.target ?? null
   const hasDefault = goals.some(({ kind }) => kind === 'default')
-  const waiting = goals.reduce((sum, goal) => sum + goal.presentedProposals, 0)
   const line = [
     waiting > 0
       ? t('bots.goals.waitingCount', '{{count}} proposals waiting', {
@@ -49,7 +50,7 @@ export function BotGoalsView({
   ].filter(Boolean)
   return (
     <div className="flex min-w-0 flex-col gap-3" data-bot-goals="">
-      {read && goals.length > 0 ? (
+      {read && (goals.length > 0 || waiting > 0) ? (
         <p className="px-2 text-xs text-muted-foreground tabular-nums">
           {line.join(' · ')}
           {briefedBy && briefedBy.id !== bot.id ? (

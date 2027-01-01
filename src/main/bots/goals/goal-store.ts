@@ -48,6 +48,10 @@ export class GoalStore extends GoalPlanStore {
     return this.suggestions.summary(botId)
   }
 
+  openProposalCounts(botId: string) {
+    return this.suggestions.openProposals(botId)
+  }
+
   dismissedSuggestionTitles(botId: string) {
     return this.suggestions.dismissedTitles(botId)
   }
