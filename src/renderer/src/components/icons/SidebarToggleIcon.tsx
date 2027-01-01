@@ -1,5 +1,8 @@
 import type React from 'react'
 
+/** The pane is a tint of the outline's color: filled solid, it reads as a black block beside the line icons. */
+const PANE_FILL_OPACITY = 0.35
+
 export function SidebarToggleIcon({
   side,
   size = 16,
@@ -31,11 +34,13 @@ export function SidebarToggleIcon({
         <path
           d="M3.7 3.5H6V12.5H3.7A2.2 2.2 0 0 1 1.5 10.3V5.7A2.2 2.2 0 0 1 3.7 3.5Z"
           fill="currentColor"
+          fillOpacity={PANE_FILL_OPACITY}
         />
       ) : (
         <path
           d="M12.3 3.5H10V12.5H12.3A2.2 2.2 0 0 0 14.5 10.3V5.7A2.2 2.2 0 0 0 12.3 3.5Z"
           fill="currentColor"
+          fillOpacity={PANE_FILL_OPACITY}
         />
       )}
     </svg>
