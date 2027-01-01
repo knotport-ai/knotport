@@ -1,9 +1,8 @@
 // Every bot's goals on this host (bot-goals.sqlite). Runs only in the bots DB worker; the main side
 // reaches it through goal-store-ops.ts. A refusal a caller should read comes back as a value.
-import SyncDatabase from '../../sqlite/sync-database'
-import { hardenSqliteDatabaseFiles } from '../../sqlite/harden-database-files'
-import { ensureIncrementalAutoVacuum } from '../../sqlite/incremental-auto-vacuum'
+import type SyncDatabase from '../../sqlite/sync-database'
 import type { Goal, GoalPatch } from '../../../shared/bots/bot-goals'
+import { openGoalsDatabase } from './goal-database'
 import type { GoalFeedbackActor } from './goal-feedback'
 import type { GoalRefusal } from './goal-findings'
 import { goalStoryKey } from './goal-tellings'
@@ -12,7 +11,6 @@ import { isCarriedAs, type GoalCarriedSuggestion } from './goal-carried-suggesti
 import { OPEN_PROPOSALS } from './goal-proposal-lifecycle'
 import { GoalPlanStore } from './goal-plan-store'
 import { GoalRuns } from './goal-runs'
-import { migrateGoals } from './goal-store-schema'
 import type { GoalCreateInput, GoalOutcome } from './goal-store-types'
 import { GoalSuggestions, type GoalSuggestionInput } from './goal-suggestions'
 import { GOAL_SUGGESTION_REFUSALS } from './goal-store-types'
@@ -28,23 +26,7 @@ export class GoalStore extends GoalPlanStore {
   }
 
   static open(path: string): GoalStore {
-    const db = new SyncDatabase(path)
-    try {
-      ensureIncrementalAutoVacuum(db, { allowVacuumConversion: false })
-      db.pragma('busy_timeout = 5000')
-      db.pragma('foreign_keys = ON')
-      if (migrateGoals(db) === 'read-only') {
-        throw new Error('A newer Knotport changed this computer’s goals. Update to use them.')
-      }
-      if (path !== ':memory:') {
-        db.pragma('journal_mode = WAL')
-        hardenSqliteDatabaseFiles(path)
-      }
-      return new GoalStore(db)
-    } catch (error) {
-      db.close()
-      throw error
-    }
+    return new GoalStore(openGoalsDatabase(path))
   }
 
   // Suggestions and feedback

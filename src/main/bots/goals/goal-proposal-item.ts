@@ -7,6 +7,7 @@ import {
   type BotItemActor
 } from '../../../shared/bots/bot-items'
 import { BOT_ITEM_ASK_LIMITS, type BotItemAsk } from '../../../shared/bots/bot-item-ask'
+import { OWN_GOAL_HOURS } from '../../../shared/attention/quiet-hours'
 import { GOAL_ANSWERS } from '../../../shared/bots/bot-goal-answers'
 import type { GoalProposalResponse } from '../../../shared/bots/bot-goals'
 import type { Bot } from '../../../shared/bot-types'
@@ -127,26 +128,39 @@ export async function carryProposal(
   return true
 }
 
-/** The one alert a digest or an urgent proposal may send. */
+/** The one alert a digest or an urgent proposal may send. False when it could neither go out nor be put
+ *  away, and is to be tried again; true also when there is nothing or nobody to tell. */
 export async function alertProposal(
   runtime: KnotportRuntimeService,
   proposal: StoredGoalProposal
-): Promise<void> {
+): Promise<boolean> {
   const items = runtime.botItems.store()
   const record = proposal.itemUid ? await items.get(proposal.itemUid) : null
   if (record?.status !== 'needs_you') {
-    return
+    return true
   }
   const [view] = await runtime.botItems.views([record])
   const bot = runtime.bots.list().find(({ id }) => id === record.ownerBotId)
-  if (view && bot) {
-    notifyBotItemQuestion(
-      runtimeBotOwnerNotice(runtime),
-      bot,
-      view,
-      await items.events(record.uid, 0, 200)
-    )
+  if (!view || !bot) {
+    return true
   }
+  const goal = await runtime.goals.goal(proposal.goalId)
+  const { expiresAt } = proposal
+  const { tellBy } = runtime.attention?.goalHours ?? OWN_GOAL_HOURS
+  const fate = await notifyBotItemQuestion(
+    runtimeBotOwnerNotice(runtime),
+    bot,
+    view,
+    await items.events(record.uid, 0, 200),
+    {
+      ...(expiresAt === null ? {} : { deadlineAt: expiresAt }),
+      ...(expiresAt === null || !goal
+        ? {}
+        : { tellBy: tellBy(goal.cadence, Date.now(), expiresAt, 'questions') }),
+      ownerAsked: proposal.urgency === 'urgent' && goal?.cadence.urgentDuringQuiet === true
+    }
+  )
+  return fate !== 'failed'
 }
 
 /** Once its owner says yes, the item that carried a proposal is what it is worked under: found again by

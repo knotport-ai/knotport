@@ -1,8 +1,12 @@
 import {
   attentionOriginWasRead,
-  type StructuredAttentionOrigin
+  type StructuredAttentionOrigin,
+  type StructuredAttentionState
 } from '../agent-session/view/agent-session-attention'
-import { agentSessionScopeKey } from '../agent-session/lifecycle/agent-session-record'
+import {
+  agentSessionExecutionLocationsEqual,
+  agentSessionScopeKey
+} from '../agent-session/lifecycle/agent-session-record'
 import type {
   NotificationAttentionAcknowledgement,
   NotificationDispatchRequest
@@ -47,6 +51,20 @@ export function notificationWasAcknowledged(
     workspace !== undefined &&
     entry.worktreeId === workspace.workspaceId &&
     workspaceExecutionHostId === acknowledgedExecutionHostId
+  )
+}
+
+/** Whether it told of a prompt of this chat that is no longer pending. */
+export function notificationPromptWasSettled(
+  { origin, executionHost }: Announcement,
+  state: StructuredAttentionState
+): boolean {
+  return (
+    origin?.cause.kind === 'prompt' &&
+    origin.sessionId === state.sessionId &&
+    agentSessionExecutionLocationsEqual(origin.scope, state.scope) &&
+    executionHost === state.executionHost &&
+    !state.pendingPromptIds.includes(origin.cause.promptId)
   )
 }
 

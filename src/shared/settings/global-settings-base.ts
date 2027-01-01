@@ -1,3 +1,4 @@
+import type { AttentionGlobalSettings } from '../attention/attention-settings'
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { PausedAccounts } from './paused-accounts'
 import type { CardExitMotionSettings } from './card-exit-motion'
@@ -133,7 +134,8 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   WorkspaceBoardRolloutSettings &
   WslDriveLegacyGitSetting &
   AutoSwitchProviderOnLimitSettings &
-  RequireSignedOwnerRunsSettings & {
+  RequireSignedOwnerRunsSettings &
+  AttentionGlobalSettings & {
     /** On by default: compact a long idle Claude chat before its prompt cache expires. */
     nativeChatIdleCompaction?: boolean
     experimentalRustTerminalHost?: boolean

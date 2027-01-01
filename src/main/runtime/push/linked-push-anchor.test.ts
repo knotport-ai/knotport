@@ -61,7 +61,7 @@ function createService(registry: DeviceRegistry) {
     client: client as unknown as PushGatewayClient,
     scheduleRetry: vi.fn()
   })
-  return { service: service!, deletedIds }
+  return { service: service!, deletedIds, send: client.send }
 }
 
 const pushInput = (deviceId: string, token = 'ExponentPushToken[phone-1]') => ({
@@ -152,4 +152,41 @@ describe('linked push registration cleanup across device-key migration', () => {
     expect(deletedIds).toEqual(['reg-2'])
     expect(registry.getDevice(legacy.deviceId)?.pushRegistration?.registrationId).toBe('reg-1')
   })
+})
+
+it('pushes what is tried again only to a phone that does not have it yet', async () => {
+  const registry = new DeviceRegistry(dir)
+  const { service, send } = createService(registry)
+  for (const token of ['ExponentPushToken[phone-1]', 'ExponentPushToken[phone-2]']) {
+    const phone = registry.addDevice(token, 'mobile')
+    registry.updateLastSeen(phone.deviceId)
+    await service.register(pushInput(phone.deviceId, token))
+  }
+  /** The gateway takes it for these phones alone. */
+  const takesFor = (...taken: string[]): void =>
+    void send.mockImplementation(async ({ registrationIds }: { registrationIds: string[] }) => ({
+      ok: true,
+      results: registrationIds.map((registrationId) => ({
+        registrationId,
+        status: taken.includes(registrationId) ? 'queued' : 'rate_limited'
+      }))
+    }))
+  const event = {
+    type: 'notification' as const,
+    source: 'plugin' as const,
+    title: 'Kim asked to use Docs',
+    body: 'Slack',
+    notificationId: 'request',
+    notificationSeq: 1,
+    notificationEpoch: 'epoch'
+  }
+  const took = new Map<string, number>()
+  takesFor('reg-1')
+  expect(await service.push(event, took)).toBe('failed')
+  takesFor('reg-1', 'reg-2')
+  expect(await service.push(event, took)).toBe('sent')
+  expect(send.mock.calls.map(([{ registrationIds }]) => registrationIds)).toEqual([
+    ['reg-1', 'reg-2'],
+    ['reg-2']
+  ])
 })

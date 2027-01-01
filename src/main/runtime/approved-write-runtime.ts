@@ -85,7 +85,8 @@ function tellOwner(runtime: KnotportRuntimeService, request: WriteApprovalReques
     body: redactCredentialTokens(request.summary),
     // A phone's tap opens the bot whose Needs you lists the request.
     ...(bot ? { worktreeId: folderWorkspaceKey(bot.folderWorkspaceId) } : {}),
-    ...(bot?.chatSessionId ? { paneKey: chatPaneKey(bot.chatSessionId) } : {})
+    ...(bot?.chatSessionId ? { paneKey: chatPaneKey(bot.chatSessionId) } : {}),
+    attention: { category: 'approvals', deadlineAt: request.expiresAt }
   })
 }
 
@@ -130,6 +131,8 @@ export function createApprovedWriteHost(runtime: KnotportRuntimeService): Approv
     },
     settled: (request) => {
       changed(request)
+      // Whichever device answered it, an alert for it that still waits here has nothing to ask.
+      runtime.attention?.settle(({ id }) => id === writeApprovalNoticeId(request.id))
       void tellAskingBot(runtime, request).catch((error: unknown) => {
         console.warn('[context] could not tell a bot how its request ended', error)
       })

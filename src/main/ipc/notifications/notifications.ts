@@ -2,6 +2,7 @@ import { BrowserWindow, Notification, ipcMain, powerMonitor } from 'electron'
 import { isTrustedUIRendererMainFrame } from '../ui'
 import { readDesktopAwayState } from '../../notifications/desktop-away-state'
 import { closeDesktopNotification } from '../../notifications/desktop-notification'
+import type { AttentionTarget } from '../../attention/attention-alert'
 import type { Store } from '../../persistence/loading-store/store'
 import type {
   NotificationAttentionAcknowledgement,
@@ -30,6 +31,19 @@ const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:getPermissionStatus',
   'notifications:probeDelivery'
 ] as const
+
+/** Whether what a kept alert is about was just read here. One with a place in its chat waits for word
+ *  of that place, which comes on its own. */
+function readInWindow(
+  { notificationId, paneKey, origin }: AttentionTarget,
+  ids: readonly string[],
+  paneKeys: readonly string[] | undefined
+): boolean {
+  return (
+    (notificationId !== undefined && ids.includes(notificationId)) ||
+    (!origin && paneKey !== undefined && paneKeys?.includes(paneKey) === true)
+  )
+}
 
 let stopRuntimeAttentionEvents: (() => void) | undefined
 
@@ -145,6 +159,7 @@ export function registerNotificationHandlers(store: Store, runtime?: KnotportRun
       reads?: StructuredNotificationRead[]
     ): NotificationDismissResult => {
       const retired = new Map<string, AnnouncedNotification>()
+      runtime?.attention?.settle(({ target }) => readInWindow(target, ids, paneKeys))
       for (const id of ids.filter(
         (id) =>
           typeof id === 'string' &&
@@ -205,7 +220,7 @@ export function registerNotificationHandlers(store: Store, runtime?: KnotportRun
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),
             dispatchMobileNotification: runtime
-              ? (payload) => runtime.dispatchMobileNotification(payload)
+              ? (...sent) => runtime.dispatchMobileNotification(...sent)
               : null,
             readAuthorizationStatus: readNotificationAuthorizationStatus,
             recordDeliveryOutcome: recordNotificationDeliveryOutcome,
@@ -213,6 +228,7 @@ export function registerNotificationHandlers(store: Store, runtime?: KnotportRun
             platform: process.platform,
             now: () => Date.now(),
             wasRead: announced.wasRead,
+            attention: runtime?.attention,
             repliesInSlack: (sessionId) => sessionRepliesInSlack(store, sessionId),
             reserveNative: (request) => {
               if (!request.notificationId || (!request.paneKey && !request.worktreeId)) {

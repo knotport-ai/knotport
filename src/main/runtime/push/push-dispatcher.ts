@@ -3,10 +3,11 @@ import {
   allowsMobilePushDelivery,
   mobilePushAlertContent
 } from '../../../shared/notifications/mobile-push-alert'
+import { outcomeOfEach, type AlertOutcome } from '../../attention/attention-alert'
+import type { PhonesThatTook } from './notifications/phone-fan-out'
 import type { MobileNotificationEvent } from './notifications/runtime-mobile-notification-controller'
 import {
   PushBurstSlots,
-  pushBurstHolder,
   pushBurstSubject,
   type ExecutionHostPushCoverage
 } from './push-burst-slots'
@@ -28,6 +29,15 @@ import {
   type PushDispatcherRegistry,
   type PushTarget
 } from './push-target-registry'
+import {
+  holderOf,
+  NOBODY_REACHED,
+  noted,
+  outcomeFor,
+  outcomesOf,
+  outcomeUnregistered,
+  type PushTry
+} from './push-tries'
 
 export {
   dropDeadPushRegistrations,
@@ -53,7 +63,6 @@ type PushDispatcherOptions = {
 export type PushCoverageRequest = NotificationPushCoverageRequest
 
 const NO_COVERAGE: ReadonlySet<string> = new Set()
-const NOTHING_QUEUED: ReadonlySet<string> = new Set()
 
 export class PushDispatcher {
   private readonly slots = new PushBurstSlots()
@@ -91,9 +100,11 @@ export class PushDispatcher {
     this.outcomes.flush()
   }
 
-  enqueue(event: MobileNotificationEvent): void {
+  /** Answers once it is known whether the gateway took it for each phone that is to have it. Nobody has to
+   *  wait for that. `took`: the phones that have it from an earlier try, to which this one adds. */
+  enqueue(event: MobileNotificationEvent, took: PhonesThatTook = new Map()): Promise<AlertOutcome> {
     if (this.stopped || this.deliveryMode === 'disabled') {
-      return
+      return Promise.resolve(this.stopped ? 'failed' : 'none')
     }
     const executionHost = event.type === 'notification' ? event.executionHost : undefined
     const tokenDigests = executionHost
@@ -104,11 +115,10 @@ export class PushDispatcher {
         )
       : []
     if (!this.coverage || event.type !== 'notification' || !executionHost || !tokenDigests.length) {
-      this.send(event, NO_COVERAGE)
-      return
+      return this.send(event, NO_COVERAGE, took)
     }
     // A mirrored session's own host may already have pushed the phones it has; this copy is for the rest.
-    void this.coverage
+    return this.coverage
       .ask(executionHost, {
         // Phones past the cap are not asked about, so they keep this desktop's copy.
         tokenDigests: tokenDigests.slice(0, NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS),
@@ -118,11 +128,7 @@ export class PushDispatcher {
         console.warn('[push] Could not ask the execution host which phones it pushes:', error)
         return NO_COVERAGE
       })
-      .then((covered) => {
-        if (!this.stopped) {
-          this.send(event, covered)
-        }
-      })
+      .then((covered) => (this.stopped ? 'failed' : this.send(event, covered, took)))
   }
 
   /** Of these phones, the ones a push the gateway took already holds the subject's slot for. */
@@ -132,44 +138,69 @@ export class PushDispatcher {
       : []
   }
 
-  private send(event: MobileNotificationEvent, covered: ReadonlySet<string>): void {
+  private async send(
+    event: MobileNotificationEvent,
+    covered: ReadonlySet<string>,
+    took: PhonesThatTook
+  ): Promise<AlertOutcome> {
     try {
-      const plan = this.planSend(event, covered)
+      const plan = this.planSend(event, covered, took)
       if (!plan) {
-        return
+        return 'none'
       }
+      const outcomes = [...plan.known]
       for (const sound of [true, false]) {
         const targets = plan.targets.filter(
           (target) => (target.registration.filter.sound !== false) === sound
         )
         for (let start = 0; start < targets.length; start += MAX_REGISTRATIONS_PER_SEND) {
           const batch = targets.slice(start, start + MAX_REGISTRATIONS_PER_SEND)
-          const queued = this.deliver(
-            batch,
-            { ...plan.notification, ...(!sound ? { sound: false } : {}) },
-            0
-          )
-          for (const { slot, registration } of batch) {
-            if (slot) {
-              this.slots.recordDelivery(
-                slot,
-                queued.then((ids) =>
-                  ids.has(registration.registrationId) ? registration.tokenDigest : undefined
-                )
+          const notification = { ...plan.notification, ...(!sound ? { sound: false } : {}) }
+          const first = this.deliver(batch, notification)
+          const last = first.then((tried) => this.settled(tried, batch, notification))
+          for (const target of batch) {
+            const outcome = last.then((tried) => outcomeFor(tried, target))
+            if (target.slot) {
+              const { tokenDigest } = target.registration
+              const digest = first.then((tried) =>
+                outcomeFor(tried, target) === 'sent' ? tokenDigest : undefined
               )
+              this.slots.recordDelivery(target.slot, { digest, outcome })
             }
+            outcomes.push(noted(outcome, holderOf(target), took))
           }
         }
       }
+      return outcomeOfEach(await Promise.all(outcomes))
     } catch (error) {
       console.warn('[push] Failed to prepare a push notification:', error)
+      return 'failed'
     }
   }
 
+  /** Retry transport misses once; an identical refused payload will be refused again. */
+  private async settled(
+    tried: PushTry,
+    batch: readonly PushTarget[],
+    notification: PushSendNotification
+  ): Promise<PushTry> {
+    return tried.again
+      ? new Promise<PushTry>((resolve) =>
+          this.scheduleRetry(() => resolve(this.deliver(batch, notification)), PUSH_RETRY_DELAY_MS)
+        )
+      : tried
+  }
+
+  /** Whom to push it to. `known`: what is known, or will be, of the phones that need no push of this. */
   private planSend(
     event: MobileNotificationEvent,
-    covered: ReadonlySet<string>
-  ): { targets: PushTarget[]; notification: PushSendNotification } | null {
+    covered: ReadonlySet<string>,
+    took: PhonesThatTook
+  ): {
+    targets: PushTarget[]
+    known: Promise<AlertOutcome>[]
+    notification: PushSendNotification
+  } | null {
     if (event.type === 'dismiss') {
       const target = event.dismissedDelivery ?? event
       if (target.notificationSeq === undefined || !target.notificationEpoch) {
@@ -177,6 +208,7 @@ export class PushDispatcher {
       }
       return {
         targets: livePushTargets(this.registry.listDevices(), Date.now()),
+        known: [],
         notification: {
           kind: 'dismiss',
           expiresAt: Date.now() + 300_000,
@@ -198,38 +230,41 @@ export class PushDispatcher {
     if (!content) {
       return null
     }
-    const targets = livePushTargets(this.registry.listDevices(), Date.now()).flatMap((target) => {
-      const { deviceId, registration } = target
-      if (
-        !allowsMobilePushDelivery(registration.filter, event) ||
-        this.suppressTarget?.(event, target) ||
-        (registration.tokenDigest !== undefined && covered.has(registration.tokenDigest))
-      ) {
-        return []
+    // Everything that can fail comes before the first slot is taken.
+    const notification = buildMobilePushNotificationPayload(this.deliveryMode, event, content)
+    const wanted = livePushTargets(this.registry.listDevices(), Date.now()).filter(
+      (target) =>
+        allowsMobilePushDelivery(target.registration.filter, event) &&
+        !this.suppressTarget?.(event, target) &&
+        !covered.has(target.registration.tokenDigest ?? '')
+    )
+    const targets: PushTarget[] = []
+    const known: Promise<AlertOutcome>[] = []
+    for (const target of wanted) {
+      const holder = holderOf(target)
+      if (took.has(holder)) {
+        known.push(Promise.resolve('sent'))
+      } else if (event.emittedAt === undefined) {
+        targets.push(target)
+      } else {
+        const subject = pushBurstSubject(event)
+        const slot = this.slots.reserve(holder, subject, event.emittedAt)
+        if (slot) {
+          targets.push({ ...target, slot })
+        } else {
+          known.push(noted(this.slots.heldBy(holder, subject), holder, took))
+        }
       }
-      if (event.emittedAt === undefined) {
-        return [target]
-      }
-      const holder = pushBurstHolder(deviceId, registration.tokenDigest)
-      const slot = this.slots.reserve(holder, pushBurstSubject(event), event.emittedAt)
-      return slot ? [{ ...target, slot }] : []
-    })
-    if (targets.length === 0) {
-      return null
     }
-    return {
-      targets,
-      notification: buildMobilePushNotificationPayload(this.deliveryMode, event, content)
-    }
+    return { targets, known, notification }
   }
 
   private async deliver(
     targets: readonly PushTarget[],
-    notification: PushSendNotification,
-    attempt: number
-  ): Promise<ReadonlySet<string>> {
+    notification: PushSendNotification
+  ): Promise<PushTry> {
     if (this.stopped) {
-      return NOTHING_QUEUED
+      return NOBODY_REACHED
     }
     const currentTargets = targets.filter((target) =>
       this.registry
@@ -241,8 +276,16 @@ export class PushDispatcher {
             target.registration.expiresAt > Date.now()
         )
     )
+    const became = new Map(
+      targets
+        .filter((target) => !currentTargets.includes(target))
+        .map((target) => [
+          target.registration.registrationId,
+          outcomeUnregistered(this.registry, target)
+        ])
+    )
     if (!currentTargets.length) {
-      return NOTHING_QUEUED
+      return { became }
     }
     try {
       const result = await this.client.send({
@@ -250,7 +293,7 @@ export class PushDispatcher {
         notification
       })
       if (this.stopped) {
-        return NOTHING_QUEUED
+        return NOBODY_REACHED
       }
       if (result.ok) {
         for (const entry of result.results) {
@@ -261,22 +304,14 @@ export class PushDispatcher {
         if (dropDeadPushRegistrations(this.registry, targets, result.results)) {
           this.onRegistrationsDropped?.()
         }
-        return new Set(
-          result.results.flatMap((entry) =>
-            entry.status === 'queued' ? [entry.registrationId] : []
-          )
-        )
+        const said = outcomesOf(this.registry, currentTargets, result.results)
+        return { became: new Map([...became, ...said]) }
       }
       this.outcomes.record(result.reason)
-      // Retry transport misses once; an identical refused payload will be refused again.
-      if (attempt === 0 && result.reason === 'unreachable') {
-        this.scheduleRetry(() => {
-          void this.deliver(targets, notification, attempt + 1)
-        }, PUSH_RETRY_DELAY_MS)
-      }
+      return { became, again: result.reason === 'unreachable' }
     } catch (error) {
       console.warn('[push] Push send failed:', error)
+      return { became }
     }
-    return NOTHING_QUEUED
   }
 }

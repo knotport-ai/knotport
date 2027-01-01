@@ -11,9 +11,10 @@ import type { BotSlackResult } from '../../shared/connector-bot-slack-contract'
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { writeFileAtomically } from '../filesystem/atomic-file-publication'
-import type { OwnerNotice } from '../runtime/push/notifications/runtime-mobile-notification-controller'
 import { listHostAccessRequests, type BotAccessHostDeps } from './bot-access-host'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
+import type { OwnerNotice } from '../runtime/push/notifications/owner-notice'
+import type { BotOwnerNoticeDeps } from './bot-could-not-finish'
 import { botOwnerNoticeText } from './bot-owner-notice-copy'
 
 export const BOT_ACCESS_WATCH_INTERVAL_MS = 5 * 60_000
@@ -30,8 +31,13 @@ const MAX_REQUEST_ID_LENGTH = 128
  * How far this host has announced: the newest createdAt it announced, and each id it announced within
  * the lookback before that, with its createdAt. Anything older than the lookback is old, so a request
  * that leaves the cloud's capped list and comes back is never new again, and the record stays small.
+ * `owed`: those among them whose notice has not gone out, nor waits on disk to.
  */
-export type BotAccessSeen = { through: number; recent: [requestId: string, createdAt: number][] }
+export type BotAccessSeen = {
+  through: number
+  recent: [requestId: string, createdAt: number][]
+  owed?: string[]
+}
 
 export type BotAccessSeenStore = {
   /** Null before the first read on this profile, or when the record is unreadable. */
@@ -42,9 +48,11 @@ export type BotAccessSeenStore = {
 export type BotAccessWatchDeps = BotAccessHostDeps & {
   botsEnabled: () => boolean
   /** The bots' owner notice; windows toast requests themselves. */
-  notify: (notice: OwnerNotice) => void
+  notify: BotOwnerNoticeDeps['notify']
   /** The waiting list changed; windows and phones showing it re-read it. */
   changed: () => void
+  /** Requests for which this is true were answered or are gone, so nothing tells of them any more. */
+  settled: (isSettled: (requestId: string) => boolean) => void
   seen: BotAccessSeenStore
   now: () => number
 }
@@ -55,8 +63,11 @@ function requestNotice(
   folderWorkspaceId: string,
   chatSessionId: string | null
 ): OwnerNotice {
+  const id = botAccessRequestNoticeId(request.requestId)
   return {
-    id: botAccessRequestNoticeId(request.requestId),
+    id,
+    // One whose push failed is tried again with the next read.
+    tryOf: id,
     title: botOwnerNoticeText('accessAsked', {
       person: accessRequestPerson(request),
       bot: botName
@@ -67,14 +78,16 @@ function requestNotice(
     // A phone's tap opens the bot's Home Chat and the request's decision there.
     worktreeId: folderWorkspaceKey(folderWorkspaceId),
     ...(chatSessionId ? { paneKey: chatPaneKey(chatSessionId) } : {}),
-    desktop: false
+    desktop: false,
+    attention: { category: 'approvals', deadlineAt: request.expiresAt }
   }
 }
 
 function isNew(request: ConnectorAccessRequest, seen: BotAccessSeen): boolean {
   return (
-    request.createdAt > seen.through - BOT_ACCESS_LOOKBACK_MS &&
-    !seen.recent.some(([id]) => id === request.requestId)
+    seen.owed?.includes(request.requestId) === true ||
+    (request.createdAt > seen.through - BOT_ACCESS_LOOKBACK_MS &&
+      !seen.recent.some(([id]) => id === request.requestId))
   )
 }
 
@@ -91,13 +104,13 @@ function advance(
   for (const request of requests) {
     through = Math.max(through, Math.min(request.createdAt, now + BOT_ACCESS_LOOKBACK_MS))
   }
-  const recent: BotAccessSeen['recent'] = [
+  const known = new Map<string, number>([
     ...seen.recent,
     ...requests.map((request): [string, number] => [request.requestId, request.createdAt])
-  ]
+  ])
   return {
     through,
-    recent: recent
+    recent: [...known]
       .filter(([, createdAt]) => createdAt > through - BOT_ACCESS_LOOKBACK_MS)
       .sort(([, a], [, b]) => b - a)
       .slice(0, MAX_RECENT)
@@ -117,16 +130,19 @@ function uniqueById(requests: readonly ConnectorAccessRequest[]): ConnectorAcces
 }
 
 /**
- * Reads are serialized. The mark moves past fresh requests, in memory and on disk, before anything is
- * sent, so a crash after a save skips an announcement rather than repeating it. A failed save keeps
- * the mark in memory and is retried on the next read; only a restart while saves keep failing loses
- * it, which announces each of those requests once more.
+ * Reads are serialized. The mark moves past fresh requests before anything is sent, and says whose notice
+ * is still owed. Each is taken off once its notice went out or waits on disk, so a crash or a push nobody
+ * took announces it again rather than never. A failed save keeps the mark in memory and is retried on the
+ * next read; only a restart while saves keep failing loses it, which announces each of those once more.
  */
 export type BotAccessRequestWatch = ReturnType<typeof createBotAccessRequestWatch>
 
 export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
-  // The last read's answer: its list, or signed out. A failed read keeps the list before it.
+  // The cloud's last answer: its list, or signed out. A failed one keeps the list before it.
   let last: BotSlackResult<ConnectorAccessRequest[]> | null = null
+  // How often the cloud was asked, and up to which of these times `last` knows better.
+  let asked = 0
+  let known = 0
   let seen: BotAccessSeen | null = null
   let unsaved = false
   let running: Promise<void> | null = null
@@ -157,9 +173,34 @@ export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
     }
   }
 
+  /** Requests come from a connector's people, so a host without a bot on one has none to read. */
+  const canHaveAny = (): boolean => deps.botsEnabled() && deps.bots().some(botHasConnector)
+
+  /** What waits now, by the cloud. When it was asked again since, or a request was answered here, that
+   *  counts instead of an answer that only comes now. */
+  const ask = async (): Promise<BotSlackResult<ConnectorAccessRequest[]>> => {
+    const time = ++asked
+    const listed = await listHostAccessRequests(deps)
+    if (time <= known && last) {
+      return last
+    }
+    if (listed.ok || listed.error === 'signed_out' || !last) {
+      known = time
+      last = listed
+    }
+    if (listed.ok) {
+      tellIfChanged(listed.value)
+      // Only a list that was read says so: signed out, or with bots off, they may well still wait.
+      deps.settled((id) => !listed.value.some(({ requestId }) => requestId === id))
+    } else if (listed.error === 'signed_out') {
+      // Another account's requests must not stay actionable here.
+      tellIfChanged([])
+    }
+    return listed
+  }
+
   const read = async (): Promise<void> => {
-    // Requests come from a connector's people, so a host without a bot on one has none to read.
-    if (!deps.botsEnabled() || !deps.bots().some(botHasConnector)) {
+    if (!canHaveAny()) {
       // Requests read while a connector was on aren't actionable without one.
       if (last) {
         last = null
@@ -167,37 +208,47 @@ export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
       }
       return
     }
-    const listed = await listHostAccessRequests(deps)
-    if (listed.ok || listed.error === 'signed_out' || !last) {
-      last = listed
-    }
+    const listed = await ask()
     if (!listed.ok) {
-      // Another account's requests must not stay actionable here.
-      if (listed.error === 'signed_out') {
-        tellIfChanged([])
-      }
       return
     }
     const now = deps.now()
     const firstRead = seen === null
-    const known = seen ?? plausible(deps.seen.read(), now)
+    const before = seen ?? plausible(deps.seen.read(), now)
     // The first read on a profile, or after an implausible record, only marks what waits: no backlog.
-    const announce = known !== null
+    const announce = before !== null
     const listedOnce = uniqueById(listed.value)
-    const fresh = known ? listedOnce.filter((request) => isNew(request, known)) : listedOnce
-    seen = advance(known ?? { through: 0, recent: [] }, fresh, now)
+    const fresh = before ? listedOnce.filter((request) => isNew(request, before)) : listedOnce
+    const bots = deps.bots()
+    const notices = (announce ? fresh : []).flatMap((request) => {
+      const bot = bots.find((entry) => entry.id === request.botId)
+      return bot
+        ? {
+            requestId: request.requestId,
+            notice: requestNotice(request, bot.name, bot.folderWorkspaceId, bot.chatSessionId)
+          }
+        : []
+    })
+    const owed = notices.map(({ requestId }) => requestId)
+    seen = { ...advance(before ?? { through: 0, recent: [] }, fresh, now), owed }
     if (fresh.length > 0 || unsaved || firstRead) {
       save()
     }
-    const announced = announce ? fresh : []
-    const bots = deps.bots()
-    for (const request of announced) {
-      const bot = bots.find((entry) => entry.id === request.botId)
-      if (bot) {
-        deps.notify(requestNotice(request, bot.name, bot.folderWorkspaceId, bot.chatSessionId))
-      }
+    const told = await Promise.all(notices.map(({ notice }) => tell(notice)))
+    if (seen && told.includes(true)) {
+      seen = { ...seen, owed: owed.filter((_, index) => !told[index]) }
+      save()
     }
-    tellIfChanged(listed.value)
+  }
+
+  /** Whether the owner has it, or will: it went out, waits on disk, or there is nobody to send it to. */
+  const tell = async (notice: OwnerNotice): Promise<boolean> => {
+    try {
+      return (await deps.notify(notice)) !== 'failed'
+    } catch (error) {
+      console.warn('[bots] could not announce an access request', error)
+      return false
+    }
   }
 
   /** One read at a time; a read asked for while one runs joins it. */
@@ -214,12 +265,24 @@ export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
 
   return {
     tick,
+    /** Asks the cloud anew what still waits, for a request the owner is about to be told of. It joins no
+     *  read, which may be waiting for a push to be taken, and leaves what is new to the next one. False:
+     *  the cloud could not say. */
+    check: async (): Promise<boolean> => {
+      try {
+        return !canHaveAny() || (await ask()).ok
+      } catch {
+        return false
+      }
+    },
     /** Drops an answered request from the store at once, then reads the cloud after any running read. */
     answered: (requestId: string): Promise<void> => {
       if (last?.ok) {
+        known = asked
         last = { ok: true, value: last.value.filter((request) => request.requestId !== requestId) }
         tellIfChanged(last.value)
       }
+      deps.settled((id) => id === requestId)
       return (running ?? Promise.resolve()).then(tick)
     },
     /** The last read's answer; the cloud is read only before there is one. */
@@ -237,6 +300,9 @@ export function createBotAccessRequestWatch(deps: BotAccessWatchDeps) {
       // Bots off: the watch doesn't read, so this asks the cloud itself.
       return listHostAccessRequests(deps)
     },
+    /** Whether a request still waits, as far as the last read could tell. */
+    waits: (requestId: string): boolean =>
+      !last?.ok || last.value.some((request) => request.requestId === requestId),
     /** Cached pending request count from the last successful read; never triggers a cloud fetch. */
     cachedPendingCount: (): number => (last?.ok ? last.value.length : 0),
     /** Reads now, then on the interval; stops with the returned function. */
@@ -274,8 +340,11 @@ export function botAccessSeenFile(userDataPath: string): BotAccessSeenStore {
             ? [[entry[0], entry[1]]]
             : []
         )
+        const owed: readonly unknown[] =
+          'owed' in parsed && Array.isArray(parsed.owed) ? parsed.owed : []
+        const ids = owed.filter((id) => typeof id === 'string').slice(0, MAX_RECENT)
         // One bad entry means this host didn't write it.
-        return entries.length === recent.length ? { through, recent: entries } : null
+        return entries.length === recent.length ? { through, recent: entries, owed: ids } : null
       } catch {
         // Unreadable: announce nothing old again; the next read marks what waits.
         return null

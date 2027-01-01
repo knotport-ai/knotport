@@ -122,7 +122,7 @@ function rig() {
     carry: (proposal) => carryProposal(runtime, proposal),
     drop: async () => {},
     note: async () => true,
-    alert: async () => {},
+    alert: async () => true,
     now: () => WEDNESDAY
   })
   return { runtime, call, bot, presenter, sendOwedMail, update }

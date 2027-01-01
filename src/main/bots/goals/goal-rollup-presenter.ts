@@ -4,7 +4,7 @@
 // run may arrange a longer one ahead of its slot. The card goes out on time either way: without an
 // arrangement by then, in the host's own order.
 import type { Bot } from '../../../shared/bot-types'
-import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
+import { OWN_GOAL_HOURS } from '../../../shared/attention/quiet-hours'
 import { GOAL_LIMITS } from '../../../shared/bots/bot-goals'
 import type { GoalItemMove } from './goal-briefed-item'
 import type { GoalPresenter } from './goal-digest'
@@ -152,7 +152,7 @@ export class GoalRollupPresenter {
   private async sourcesAt(at: number): Promise<Source[]> {
     const found: Source[] = []
     for (const bot of this.deps.sources()) {
-      const draft = await this.deps.digests.due(bot, at)
+      const draft = await this.deps.digests.due(bot, 'briefings', at)
       if (draft && draft.goals.length > 0) {
         found.push({ bot, draft })
       }
@@ -237,10 +237,11 @@ export class GoalRollupPresenter {
     }
     await this.deps.endCovered()
     const { proposals, itemVersions } = await this.candidates(superagent, [])
+    const { quiet } = this.deps.hours ?? OWN_GOAL_HOURS
     const awake: StoredGoalProposal[] = []
     for (const proposal of proposals) {
       const goal = await store.goal(proposal.goalId)
-      if (goal && !inQuietHours(goal.cadence, this.deps.now())) {
+      if (goal && !quiet(goal.cadence, this.deps.now(), { as: 'briefings' })) {
         awake.push(proposal)
       }
     }

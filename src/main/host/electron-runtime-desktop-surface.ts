@@ -23,17 +23,24 @@ import {
 export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   translateNotification: translateMain,
   isAwayForMobileNotifications: () => readDesktopAwayState(powerMonitor),
-  showNotification: ({ title, body, sound, task, signal }) => {
+  showNotification: ({ title, body, sound, task, signal, id }) => {
     if (!Notification.isSupported()) {
       return false
     }
     const cleanTitle = formatPlainTextPreview(title) || title
     const cleanBody = formatPlainTextPreview(body)
-    const show = ({ silent, play }: ChosenNotificationSound): void => {
+    const show = ({ silent, play }: ChosenNotificationSound): boolean | Promise<boolean> => {
       if (signal?.aborted) {
-        return
+        // Answered meanwhile, so there is nothing left to show and nothing to try again.
+        return true
       }
-      const notification = new Notification({ title: cleanTitle, body: cleanBody, silent })
+      const notification = new Notification({
+        title: cleanTitle,
+        body: cleanBody,
+        silent,
+        // Windows gives the id other rules, as in macosNotificationIdentity.
+        ...(id && process.platform === 'darwin' ? { id } : {})
+      })
       if (task) {
         notification.once('click', () => {
           if (signal?.aborted) {
@@ -52,16 +59,12 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
           once: true
         })
       }
-      showDesktopNotification(notification)
+      const shown = showDesktopNotification(notification)
       play?.()
+      return shown
     }
     const chosen = resolveChosenNotificationSound(sound)
-    if (chosen instanceof Promise) {
-      void chosen.then(show)
-    } else {
-      show(chosen)
-    }
-    return true
+    return chosen instanceof Promise ? chosen.then(show) : show(chosen)
   },
   sendToRenderers: (channel, payload) => {
     for (const window of BrowserWindow.getAllWindows()) {

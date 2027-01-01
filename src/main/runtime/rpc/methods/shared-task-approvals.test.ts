@@ -282,7 +282,7 @@ describe('mirrored cross-bot requests and single-identity answers', () => {
       // Track a live desktop/mobile notification for this question so we verify dismissal on answer.
       const notices: { signal?: AbortSignal }[] = []
       notifyBotItemQuestion(
-        { notify: (notice) => notices.push(notice) },
+        { notify: (notice) => void notices.push(notice) },
         h.specialist,
         {
           ...makeTestBotItem(specialistTask.number),

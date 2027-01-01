@@ -30,7 +30,7 @@ function presenter(
   const carried: string[] = []
   const dropped: string[] = []
   const note = vi.fn(async (_bot: unknown, _card: unknown, _id: string) => true)
-  const alert = vi.fn(async () => undefined)
+  const alert = vi.fn(async (_proposal: unknown) => true)
   const remote = remoteOf(store)
   return {
     carried,
@@ -294,6 +294,39 @@ describe('a restart before the card and the alert', () => {
     await next.presenter.recover(goalBot())
     expect(next.note).not.toHaveBeenCalled()
     expect(await next.presenter.digest(goalBot())).toBe(1)
+  })
+})
+
+describe('an alert that could neither go out nor be put away', () => {
+  it.each([true, false])(
+    'keeps its slot open and is tried again alone, urgent: %s',
+    async (urgent) => {
+      const id = propose(madeGoal(store), 'First', 1, urgent)
+      const shown = presenter()
+      shown.alert.mockResolvedValueOnce(false).mockResolvedValueOnce(false)
+      const { presenter: goals } = shown
+      expect(await (urgent ? goals.urgent(goalBot()) : goals.digest(goalBot()))).toBe(1)
+      expect(await goals.recover(goalBot())).toBe(false)
+      expect(store.unsentDigests('bot-1')).toHaveLength(1)
+      expect(await goals.recover(goalBot())).toBe(true)
+      expect(store.unsentDigests('bot-1')).toEqual([])
+      expect(await goals.recover(goalBot())).toBe(false)
+      // Its card was in the chat the first time. A chat begun since is not given it as well.
+      expect(shown.note).toHaveBeenCalledOnce()
+      expect(shown.alert).toHaveBeenCalledTimes(3)
+      expect(shown.alert).toHaveBeenLastCalledWith(expect.objectContaining({ id }))
+    }
+  )
+
+  it('is owed no more once its proposal was answered', async () => {
+    const id = propose(madeGoal(store), 'First')
+    const shown = presenter()
+    shown.alert.mockResolvedValue(false)
+    await shown.presenter.digest(goalBot())
+    store.respond('bot-1', id, 'not_now', { kind: 'owner', device: 'desktop' }, false, now)
+    await shown.presenter.recover(goalBot())
+    expect(store.unsentDigests('bot-1')).toEqual([])
+    expect(shown.alert).toHaveBeenCalledOnce()
   })
 })
 

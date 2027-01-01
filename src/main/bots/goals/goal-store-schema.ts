@@ -1,14 +1,6 @@
 // bot-goals.sqlite: goals, their probes, the findings and proposals they gather, and the record of
 // digests and triage runs. Apart from bot-items.sqlite, since findings are written far more often.
-import type SyncDatabase from '../../sqlite/sync-database'
-import {
-  migrateSqliteSchema,
-  type SqliteMigration,
-  type SqliteSchemaAccess
-} from '../../sqlite/sqlite-schema-write-floor'
-import { TARGET_MIGRATION } from './goal-target-migration'
-
-const GOALS_STEP = `
+export const GOALS_STEP = `
 CREATE TABLE goals (
   id TEXT PRIMARY KEY,
   bot_id TEXT NOT NULL,
@@ -202,7 +194,7 @@ CREATE TABLE goal_triage_runs (
 CREATE INDEX goal_triage_runs_bot ON goal_triage_runs(bot_id, started_at);
 `
 
-const ROLLUP_STEP = `
+export const ROLLUP_STEP = `
 -- When a proposal its owner put off comes back. One an item carries is snoozed on the item instead.
 ALTER TABLE goal_proposals ADD COLUMN snoozed_until INTEGER;
 -- The briefing that shows it. It has no item then, until its owner says yes.
@@ -309,14 +301,3 @@ ALTER TABLE goal_feedback_kinds RENAME TO goal_feedback;
 CREATE INDEX goal_feedback_goal ON goal_feedback(goal_id, at);
 CREATE INDEX goal_feedback_owed ON goal_feedback(bot_id, id) WHERE consolidated = 0;
 `
-
-const GOAL_MIGRATIONS: readonly SqliteMigration[] = [
-  { sql: GOALS_STEP, raisesWriteFloor: true },
-  // A presented proposal may have no item now. An older build would take a yes to one and start nothing.
-  { sql: ROLLUP_STEP, raisesWriteFloor: true },
-  TARGET_MIGRATION
-]
-
-export function migrateGoals(db: SyncDatabase): SqliteSchemaAccess {
-  return migrateSqliteSchema(db, GOAL_MIGRATIONS)
-}

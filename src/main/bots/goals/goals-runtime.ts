@@ -108,6 +108,7 @@ export class GoalEngine {
       note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
       alert: (proposal) => alertProposal(runtime, proposal),
       drop: (proposal) => closeProposalItem(runtime, proposal, 'withdrawn'),
+      hours: runtime.attention?.goalHours,
       now
     })
     this.briefings = new GoalBriefings(runtime, {
@@ -222,12 +223,11 @@ export class GoalEngine {
       }
       const outcome = await this.triage.consider(bot)
       const superagent = this.briefings.superagentOf(bot)
-      const urgent = await this.presenter.urgent(
-        bot,
-        superagent && !bot.goalUrgentDirect
-          ? (proposal) => this.briefings.urgent(superagent, proposal)
-          : undefined
-      )
+      const urgent = await (superagent && !bot.goalUrgentDirect
+        ? this.presenter.urgent(bot, 'briefings', (proposal) =>
+            this.briefings.urgent(superagent, proposal)
+          )
+        : this.presenter.urgent(bot))
       const presented = superagent ? 0 : await this.presenter.digest(bot)
       const failed = !outcome.ran && outcome.reason === 'run_failed'
       if (outcome.ran || failed || urgent + presented > 0) {
