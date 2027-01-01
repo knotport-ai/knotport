@@ -27,7 +27,8 @@ export type RuntimeDesktopSurface = {
   translateNotification?(key: string, fallback: string, values?: Record<string, unknown>): string
   /** This machine's own idle state; undefined is unknown. Absent on hosts with no desktop. */
   isAwayForMobileNotifications?(): boolean | undefined
-  /** Show a native notification. Returns false when the host cannot, so callers can say so.
+  /** Show a native notification. Returns false when the host cannot, so callers can say so. A promise is
+   *  for one that takes a moment, and false then means the system did not take it this time.
    *  `sound` is the one chosen in Settings; a host that can play it mutes the banner's OS tone. */
   showNotification(input: {
     title: string
@@ -35,7 +36,9 @@ export type RuntimeDesktopSurface = {
     task?: TaskNotice
     signal?: AbortSignal
     sound?: DesktopNotificationSound
-  }): boolean
+    /** A banner already up under this id is replaced, where the system can do that. */
+    id?: string
+  }): boolean | Promise<boolean>
   /** Sends to every open renderer window. Absent where there is no desktop. */
   sendToRenderers?(channel: string, payload: unknown): void
   /** Whether this window is open; its renderer may already be gone during teardown. */

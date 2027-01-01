@@ -50,24 +50,6 @@ export const GOAL_CADENCE_DEFAULTS: GoalCadence = {
   digestAlert: true
 }
 
-const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
-
-/** Whether `at` falls in the quiet hours, which may run past midnight. */
-export function inQuietHours(cadence: Pick<GoalCadence, 'quiet'>, at: number): boolean {
-  if (!cadence.quiet) {
-    return false
-  }
-  const from = minutesOf(cadence.quiet.from)
-  const to = minutesOf(cadence.quiet.to)
-  const date = new Date(at)
-  const minute = date.getHours() * 60 + date.getMinutes()
-  return from === to
-    ? false
-    : from < to
-      ? minute >= from && minute < to
-      : minute >= from || minute < to
-}
-
 /** The local day a time falls on, as `YYYY-MM-DD`. */
 export function localDayKey(at: number): string {
   const date = new Date(at)

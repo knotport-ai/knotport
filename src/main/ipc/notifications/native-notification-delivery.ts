@@ -9,8 +9,6 @@ import {
 } from '../../../shared/notifications/notification-settings-types'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
-import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import type { buildNotificationOptions } from '../../../shared/notifications/notification-options'
 import { macosNotificationIdentity } from './macos-notification-center'
 import {
@@ -21,6 +19,7 @@ import {
 } from './native-notification-lifecycle'
 import { recordNotificationDeliveryOutcome } from './notification-permission-probe'
 import { getTrustedUIRendererWindow } from '../ui'
+import { notifiedPaneOpens, openNotifiedPane } from '../../notifications/notified-pane'
 import {
   cancelPendingDesktopNotification,
   closeDesktopNotification,
@@ -128,14 +127,8 @@ export function deliverNativeNotification(
   }
   notification.on('failed', failedHandler)
 
-  const worktreeId = args.worktreeId
-  const paneTarget = args.paneKey ? parsePaneKey(args.paneKey) : null
-  // Structured chat keys have synthetic leaves; reveal their unified tab instead of a nonexistent PTY pane.
-  const chatTarget = args.surface === 'agent-session' ? paneTarget : null
-  // Repo-less folder/floating workspaces still bind clicks through their pane target.
-  const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
   const conversation = args.source === 'conversation' ? args.conversation?.target : undefined
-  if (conversation || (worktreeId && (repoId !== null || paneTarget))) {
+  if (conversation || notifiedPaneOpens(args)) {
     clickHandler = () => {
       if (conversation) {
         pendingOpens.set(notification, { target: conversation, release })
@@ -156,30 +149,7 @@ export function deliverNativeNotification(
         app.focus({ steal: true })
       }
       safelyRevealWindow(win)
-      if (repoId !== null) {
-        win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
-      }
-      if (chatTarget) {
-        win.webContents.send('ui:focusEditorTab', {
-          tabId: chatTarget.tabId,
-          worktreeId,
-          paneKey: args.paneKey,
-          userInitiated: true
-        })
-        return
-      }
-      if (!paneTarget) {
-        return
-      }
-      // Stable leaf IDs select the exact split pane.
-      win.webContents.send('ui:focusTerminal', {
-        tabId: paneTarget.tabId,
-        worktreeId,
-        leafId: paneTarget.leafId,
-        ackPaneKeyOnSuccess: args.paneKey,
-        flashFocusedPane: true,
-        scrollToBottomIfOutputSinceLastView: true
-      })
+      openNotifiedPane(win.webContents, { ...args, chat: args.surface === 'agent-session' })
     }
     notification.on('click', clickHandler)
   }

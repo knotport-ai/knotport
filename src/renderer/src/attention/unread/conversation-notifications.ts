@@ -1,4 +1,5 @@
 import { createConversationClickQueue } from './conversation-click-queue'
+import { chatTurnOf } from './owner-asked'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { getChatClientStore } from '@/components/people/chat-client-store'
@@ -11,16 +12,21 @@ import { formatPlainTextPreview } from '../../../../shared/text/markdown-preview
 import {
   isBotInviteRequestMessage,
   type ChatSnapshot,
+  type ConversationId,
   type MessageView
 } from '../../../../shared/conversations/chat-view'
 import type {
   ConversationNoticeTarget,
   NotificationDispatchRequest
 } from '../../../../shared/notifications/notification-settings-types'
+import { RecentAsks } from '../../../../shared/attention/owner-asked'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { isKnotportWindowForegroundFocused } from '../knotport-window-foreground-focus'
 import { isWorktreeNotificationDeliveryMuted } from '../worktree-notification-mute'
-import { deliverAgentAttentionNotification } from '../agent-attention-notification-delivery'
+import {
+  deliverAgentAttentionNotification,
+  type AgentAttentionNotificationSound
+} from '../agent-attention-notification-delivery'
 import {
   extractMessageThreadId,
   isDiscussionTurn
@@ -69,10 +75,32 @@ type Viewer = Pick<
   | 'notificationsMutedByWorktree'
 >
 
+/** What a chat alerts with when several messages come at once: the last of them. An answer the owner waits
+ *  for that came before it keeps its own words, for when that last one is kept back. */
+export type ConversationNotice = NotificationDispatchRequest & {
+  answer?: NotificationDispatchRequest
+}
+
+/** One alert for the chat. Only a last message that waits for the morning leaves the answer to be told. */
+export function deliverConversationNotice(
+  { answer, ...last }: ConversationNotice,
+  sound: AgentAttentionNotificationSound
+): void {
+  deliverAgentAttentionNotification(last, sound, (result) => {
+    if (answer && result?.reason === 'held') {
+      deliverAgentAttentionNotification(answer, sound)
+    }
+  })
+}
+
 // Only committed sync messages can interrupt the user. Snapshot-only events include
 // account activation, SQLite hydration, bootstrap, history paging and read receipts.
-export function createConversationNotices() {
+export function createConversationNotices(
+  /** What is at hand of a chat, for answers to what was asked before this window opened. */
+  known: (conversationId: ConversationId) => readonly MessageView[] = () => []
+) {
   let account: string | null = null
+  let asks: RecentAsks | null = null
   const seen = new Map<string, number>()
   return (
     chat: ChatSnapshot,
@@ -80,7 +108,7 @@ export function createConversationNotices() {
     viewer: Viewer,
     focused: boolean,
     applied: readonly MessageView[] = []
-  ): NotificationDispatchRequest[] => {
+  ): ConversationNotice[] => {
     if (chat.status !== 'ready') {
       return []
     }
@@ -88,7 +116,9 @@ export function createConversationNotices() {
     if (accountId !== account) {
       seen.clear()
       account = accountId
+      asks = new RecentAsks(accountId)
     }
+    asks?.note(applied.map(chatTurnOf))
     const byConversation = new Map<string, Map<number, MessageView>>()
     for (const message of applied) {
       if (!message.serverSeq) {
@@ -98,7 +128,7 @@ export function createConversationNotices() {
       batch.set(message.serverSeq, message)
       byConversation.set(message.conversationId, batch)
     }
-    const notices = new Map<string, NotificationDispatchRequest>()
+    const notices = new Map<string, ConversationNotice>()
     for (const conv of [...Object.values(chat.conversationsByPeer), ...(chat.groups ?? [])]) {
       if (!conv) {
         continue
@@ -177,11 +207,16 @@ export function createConversationNotices() {
           Array.from(body).slice(0, 140).join('') ||
           translate('notifications.attachment', 'Sent an attachment')
         const key = ['conversation', accountId, conv.id, sequence].join(':')
+        asks?.note(known(conv.id).map(chatTurnOf))
+        const ownerAsked = asks?.answers(chatTurnOf(message))
+        const before = notices.get(conv.id)
+        const answer = before?.ownerAsked ? before : before?.answer
         notices.set(conv.id, {
           source: 'conversation',
           notificationId: key,
           attentionKey: key,
           notificationSourceId: 'local',
+          ...(ownerAsked ? { ownerAsked } : answer ? { answer } : {}),
           conversation: {
             target: { accountId, conversationId: conv.id, ...(threadId ? { threadId } : {}) },
             title,
@@ -203,7 +238,10 @@ export function useConversationNotifications(): void {
     }
     const store = getChatClientStore()
     const people = appPeopleSource()
-    const collect = createConversationNotices()
+    const collect = createConversationNotices((id) => [
+      ...(store.getCachedHistory(id)?.messages ?? []),
+      ...(store.getCachedGroupHistory(id)?.messages ?? [])
+    ])
     const queue = createConversationClickQueue(
       store.getSnapshot,
       people.getSnapshot,
@@ -243,7 +281,7 @@ export function useConversationNotifications(): void {
       const settings = state.settings?.notifications
       if (settings?.enabled) {
         for (const request of requests) {
-          deliverAgentAttentionNotification(request, settings)
+          deliverConversationNotice(request, settings)
         }
       }
     })

@@ -45,7 +45,7 @@ export class GoalBriefings {
       endCovered: async () => (await endCovered(runtime)).forEach(deps.changed),
       move: (proposal) => itemMove(runtime, proposal),
       note: (bot, card, id) => writeOnceInChat(bot.chatSessionId ?? undefined, card, id),
-      alert: async (bot, card) => alertGoalBriefing(runtime, bot, card),
+      alert: (bot, card, urgency) => alertGoalBriefing(runtime, bot, card, urgency),
       arrange: (bot, slot, proposals) =>
         arrangeGoalBriefing(runtime, deps.host, bot, slot, proposals),
       giveBack: async (botIds, rollupId) => {
@@ -55,6 +55,7 @@ export class GoalBriefings {
       },
       settleItems: () => settleOwedItems(runtime),
       changed: (botIds) => botIds.forEach(deps.changed),
+      hours: runtime.attention?.goalHours,
       now: Date.now
     })
   }

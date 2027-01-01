@@ -41,6 +41,7 @@ import {
   renderAppearanceSettingsSection,
   renderChatSettingsSection,
   renderInputSettingsSection,
+  renderMyRhythmSettingsSection,
   renderNotificationsSettingsSection,
   renderShortcutsSettingsSection,
   renderStatsSettingsSection
@@ -159,6 +160,7 @@ export function renderSettingsPage(
                     {renderChatSettingsSection(context)}
                     {renderInputSettingsSection(context, t)}
                     {renderNotificationsSettingsSection(context, t)}
+                    {renderMyRhythmSettingsSection(context, t)}
                     {renderShortcutsSettingsSection(context, t)}
                     {renderStatsSettingsSection(context, t)}
                     {renderServersSettingsSection(context, t)}

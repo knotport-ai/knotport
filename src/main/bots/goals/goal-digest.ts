@@ -2,7 +2,11 @@
 // itself. Each slot is claimed once and each proposal's item reserved before it exists, and its card
 // has the slot's own id, so a restart at any point finishes what was begun and repeats nothing.
 import type { Bot } from '../../../shared/bot-types'
-import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
+import {
+  OWN_GOAL_HOURS,
+  type GoalHours,
+  type GoalNews
+} from '../../../shared/attention/quiet-hours'
 import {
   goalDigestBody,
   goalUrgentBody,
@@ -47,9 +51,13 @@ export type GoalPresenterDeps = {
   /** A quiet card in the Home Chat: no turn, no alert, nothing unread. Repeatable by its id. False
    *  when the chat did not take it. */
   note: (bot: Bot, card: AgentJournalGoalCardItem, id: string) => Promise<boolean>
-  alert: (proposal: StoredGoalProposal) => Promise<void>
+  /** Answers once the alert went out or waits on disk, so a card is written off only after its alert.
+   *  False when it could do neither, and is to be tried again. */
+  alert: (proposal: StoredGoalProposal) => Promise<boolean>
   /** Closes the item of one that ended while that item was being made. */
   drop: (proposal: StoredGoalProposal) => Promise<void>
+  /** When goals keep quiet. Without it, by their own hours alone. */
+  hours?: GoalHours
   now: () => number
 }
 
@@ -61,8 +69,14 @@ export class GoalPresenter {
    *  slot is only heard again, which brings what came since a little early. */
   private readonly passed = new Map<string, string>()
   private readonly turns = new Map<string, Promise<void>>()
+  /** Cards their chat took, whose alert is still owed: what is tried again then is only that. */
+  private readonly written = new Set<string>()
 
-  constructor(private readonly deps: GoalPresenterDeps) {}
+  private readonly hours: GoalHours
+
+  constructor(private readonly deps: GoalPresenterDeps) {
+    this.hours = deps.hours ?? OWN_GOAL_HOURS
+  }
 
   /** This slot came and the goal had nothing for it, so its later news waits for the next one. */
   passedQuietly(goalId: string, slotKey: string): boolean {
@@ -87,14 +101,14 @@ export class GoalPresenter {
       const waiting = held.filter(({ state }) => state === 'presented')
       if (waiting.length === 0) {
         // All were answered or ran out meanwhile, so there is nothing left to say.
-        await store.digestDelivered(id, this.deps.now())
+        await this.delivered(id)
         continue
       }
       const alerting = waiting.find(({ alerts }) => alerts)
       const goal = alerting ? await store.goal(alerting.goalId) : null
       const mayAlert =
         goal?.status === 'active' &&
-        (!inQuietHours(goal.cadence, this.deps.now()) ||
+        (!this.hours.silent(goal.cadence, this.deps.now(), { as: 'questions' }) ||
           (alerting?.urgency === 'urgent' && goal.cadence.urgentDuringQuiet))
       const sent = await this.send(
         bot,
@@ -111,21 +125,31 @@ export class GoalPresenter {
 
   /** What every presentation ends with, in an order a restart can repeat: the card is written once
    *  under the slot's id, and the slot counts as sent last. A card the chat would not take stays
-   *  unsent, alert and all, and `recover` tries it again within the minute. */
+   *  unsent, alert and all, and so does one whose alert failed: `recover` tries it again within the
+   *  minute. */
   private async send(
     bot: Bot,
     digestId: string,
     card: AgentJournalGoalCardItem,
     alerting: StoredGoalProposal | undefined
   ): Promise<boolean> {
-    if (!(await this.deps.note(bot, card, `goal-card:${digestId}`))) {
+    if (
+      !this.written.has(digestId) &&
+      !(await this.deps.note(bot, card, `goal-card:${digestId}`))
+    ) {
       return false
     }
-    if (alerting) {
-      await this.deps.alert(alerting)
+    this.written.add(digestId)
+    if (alerting && !(await this.deps.alert(alerting))) {
+      return false
     }
-    await this.deps.store().digestDelivered(digestId, this.deps.now())
+    await this.delivered(digestId)
     return true
+  }
+
+  private async delivered(digestId: string): Promise<void> {
+    await this.deps.store().digestDelivered(digestId, this.deps.now())
+    this.written.delete(digestId)
   }
 
   /** One presentation of a bot's at a time, so what one has begun is never another's to finish. */
@@ -161,6 +185,7 @@ export class GoalPresenter {
    *  whether it did. */
   async urgent(
     bot: Bot,
+    as: GoalNews['as'] = 'questions',
     show = (proposal: StoredGoalProposal): Promise<boolean> =>
       this.inTurn(bot, () => this.showUrgent(bot, proposal))
   ): Promise<number> {
@@ -180,7 +205,9 @@ export class GoalPresenter {
         proposal,
         await store.proposalEvidence(proposal.id),
         await store.urgentHistory(goal.id, goalBudgetDayStart(now), now),
-        now
+        now,
+        as,
+        this.hours
       )
       if (review.verdict === 'digest') {
         await store.proposalToDigest(proposal.id)
@@ -207,7 +234,7 @@ export class GoalPresenter {
     const slot = await store.claimDigest(bot.id, `${URGENT_SLOT}${proposal.id}`, now)
     const { shown, alerting } = await this.present(slot.id, [proposal], proposal.id)
     if (shown.length === 0) {
-      await store.digestDelivered(slot.id, this.deps.now())
+      await this.delivered(slot.id)
       return false
     }
     const card = goalUrgentBody({ botId: bot.id, proposal: refOf(proposal) })
@@ -216,10 +243,10 @@ export class GoalPresenter {
   }
 
   /** What the slot in force at `at` would bring; null when none is, or it was spent. */
-  async due(bot: Bot, at = this.deps.now()): Promise<GoalDigestDraft | null> {
+  async due(bot: Bot, as: GoalNews['as'], at = this.deps.now()): Promise<GoalDigestDraft | null> {
     const store = this.deps.store()
     const goals = await store.goals(bot.id)
-    const slot = botDigestDue(goals, at)
+    const slot = botDigestDue(goals, at, as, this.hours)
     if (!slot || slot.goalIds.size === 0 || (await store.digestBegun(bot.id, slot.due.key))) {
       return null
     }
@@ -255,11 +282,11 @@ export class GoalPresenter {
 
   private async showDigest(bot: Bot): Promise<number> {
     const store = this.deps.store()
-    if (!(await this.due(bot))) {
+    if (!(await this.due(bot, 'questions'))) {
       return 0
     }
     await this.deps.endCovered()
-    const draft = await this.due(bot)
+    const draft = await this.due(bot, 'questions')
     if (!draft) {
       return 0
     }
@@ -274,7 +301,7 @@ export class GoalPresenter {
     }
     const { shown, alerting } = await this.present(digest.id, chosen, alertingId)
     if (shown.length === 0) {
-      await store.digestDelivered(digest.id, this.deps.now())
+      await this.delivered(digest.id)
       return 0
     }
     await this.send(bot, digest.id, await this.digestCard(bot, digest.id, shown), alerting)

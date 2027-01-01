@@ -87,6 +87,8 @@ const createRepoIssue = vi.fn()
 const linearIssueCreate = vi.fn()
 const notifyWriteApprovalsChanged = vi.fn()
 const dispatchOwnerNotice = vi.fn()
+/** Alerts that wait for the owner, until something says they were dealt with. */
+let waiting: string[] = []
 
 function hostAccounts(): HostCredentialResolver {
   return {
@@ -119,6 +121,11 @@ function fakeRuntime() {
     linearIssueCreate,
     notifyWriteApprovalsChanged,
     dispatchOwnerNotice,
+    attention: {
+      settle: (dealtWith: (alert: { id: string; target: object }) => boolean) => {
+        waiting = waiting.filter((id) => !dealtWith({ id, target: {} }))
+      }
+    },
     isWorkspaceNotificationMuted: () => false,
     requireStore: () => ({ getSettings: () => ({ notifications: undefined }) })
   } as never
@@ -468,7 +475,8 @@ describe('who hears about it', () => {
     expect(dispatchOwnerNotice).toHaveBeenCalledTimes(1)
     expect(dispatchOwnerNotice.mock.calls[0]?.[0]).toMatchObject({
       id: `write-approval:${request.id}`,
-      title: 'Alpha needs your approval'
+      title: 'Alpha needs your approval',
+      attention: { category: 'approvals', deadlineAt: request.expiresAt }
     })
     expect(notifyWriteApprovalsChanged).toHaveBeenCalledWith([BOT.id])
 
@@ -497,6 +505,24 @@ describe('who hears about it', () => {
       `Expired without an answer: ${late.summary}`
     ])
     expect(sendGmailDraft).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['said yes', (id: string) => approve(id)],
+    [
+      'said no',
+      (id: string) => context.approvalQueue.rejectWriteRequest({ requestId: id, caller: OWNER })
+    ],
+    [
+      'let it run out',
+      () => context.approvalQueue.listPendingApprovals({ now: (onlyRequest().expiresAt ?? 0) + 1 })
+    ]
+  ])('lets go at once of the alert for it that still waits, once its owner %s', async (_, end) => {
+    await askAsBot('google.gmail.send', { ref: 'draft-1' })
+    const { id } = onlyRequest()
+    waiting = [`write-approval:${id}`, 'write-approval:another', 'turn-1']
+    await end(id)
+    expect(waiting).toEqual(['write-approval:another', 'turn-1'])
   })
 
   it('answers a wait that runs out with the request still pending', async () => {

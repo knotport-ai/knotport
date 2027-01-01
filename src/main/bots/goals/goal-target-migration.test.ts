@@ -74,6 +74,8 @@ describe('a file from before proposals said what they are about', () => {
       db.exec(`DROP INDEX goal_proposals_scope; DROP INDEX goal_proposals_assignee;
         DROP INDEX goal_proposals_conflict;
         DROP TABLE goal_proposal_links; DROP TABLE goal_start_clock;
+        DROP TABLE attention_holds; DROP TABLE attention_wakes; DROP TABLE attention_alerts;
+        DROP TABLE attention_signals; DROP TABLE attention_rhythm;
         ${Object.keys(ADDED)
           .map((column) => `ALTER TABLE goal_proposals DROP COLUMN ${column};`)
           .join('\n')}

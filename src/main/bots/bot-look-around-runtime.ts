@@ -9,6 +9,7 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { botTurns, runtimeBotAutomationSessions } from './bot-automation-sessions'
 import { systemBackgroundRunPower } from './bot-background-run-power'
 import { requireStructuredHost } from './bot-chat-session'
+import { tickAttention } from '../attention/runtime-attention'
 import { writeInChat } from './bot-chat-status-line'
 import { botLookAround } from '../../shared/bots/bot-look-around'
 import { lookAroundOffNoteBody } from '../../shared/bots/bot-look-around-off-note'
@@ -118,8 +119,8 @@ function watchContinuedLooksOnce(runtime: KnotportRuntimeService): void {
     })
 }
 
-/** Looks, goals, Dream, usage-limit waits, item check-backs and pull request watches ride the host's
- *  automation scheduler: its minute tick, while it runs. */
+/** Looks, goals, Dream, usage-limit waits, item check-backs, pull request watches and what waits for the
+ *  owner's attention ride the host's automation scheduler: its minute tick, while it runs. */
 export function bindLookAroundToAutomations(
   service: Pick<AutomationService, 'onTick'>,
   runtime: KnotportRuntimeService
@@ -147,6 +148,7 @@ export function bindLookAroundToAutomations(
     void Promise.resolve()
       .then(() => runtime.botItems.usageLimitTick(Date.now()))
       .catch((error: unknown) => console.warn('[bots] usage-limit tick failed', error))
+    tickAttention(runtime)
     // Items nothing will move hear from Knotport again; the ticker keeps its own quarter-hour pace.
     if (enabled) {
       void import('./bot-item-check-back-runtime')

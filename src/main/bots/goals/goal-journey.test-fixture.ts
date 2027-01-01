@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
-import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import type { GoalHours } from '../../../shared/attention/quiet-hours'
 import type { Bot } from '../../../shared/bot-types'
 import { makeTestBot } from '../../../shared/bots/bot.test-fixture'
 import type { Goal, GoalPatch, GoalProposalResponse } from '../../../shared/bots/bot-goals'
@@ -22,6 +22,7 @@ import { hostBadgeCount } from '../../../shared/unread/unread-contract'
 import type { KnotportRuntimeService } from '../../runtime/knotport-runtime'
 import { readGatewayBotItems } from '../../runtime/gateway/gateway-bot-item-source'
 import { GatewayShadowStore } from '../../runtime/gateway/gateway-shadow-store'
+import type { OwnerNotice } from '../../runtime/push/notifications/owner-notice'
 import type { RpcCallerIdentity } from '../../runtime/rpc/callers/rpc-caller-identity'
 import type { RpcContext } from '../../runtime/rpc/core'
 import { BOT_GOAL_METHODS } from '../../runtime/rpc/methods/bots-goals'
@@ -34,6 +35,7 @@ import { BotLookAroundStore } from '../bot-look-around-store'
 import { UnsettledBotSessions } from '../bot-unsettled-sessions'
 import { BotMemoryLedgerStore } from '../memory/ledger-store'
 import { runBotDream } from '../memory/dream-runtime'
+import { journeyAppIn } from './goal-journey-app.test-fixture'
 import { JourneyCheckout } from './goal-journey-checkout.test-fixture'
 import { openJourneyItems } from './goal-journey-items.test-fixture'
 import { trackWork } from './goal-journey-work.test-fixture'
@@ -59,27 +61,19 @@ const METHODS = [
 export const on = (day: number, hour: number, minute = 0): number =>
   new Date(2026, 5, 10 + day, hour, minute).getTime()
 
-export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
+/** `hours`: when goals keep quiet, as the host's attention rules would say. */
+export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })], hours?: GoalHours) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(on(0, 10))
   resetJourneyEdges()
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'goal-journey-')))
   appRoot.path = root
-  setAppEnvironment({
-    // The bots' home folders and memory follow it, so none is the owner's own.
-    getPath: (name) => (name === 'userData' ? root : join(root, name)),
-    getAppPath: () => root,
-    getVersion: () => '0.0.0',
-    isPackaged: () => false,
-    onWillQuit: () => {},
-    exit: () => {},
-    getAppMetrics: () => []
-  })
+  journeyAppIn(root)
   const paths = { items: join(root, 'items.sqlite'), goals: join(root, 'goals.sqlite') }
   const items = BotItemsStore.open(paths.items)
   const goals = GoalStore.open(paths.goals)
   const shadow = new GatewayShadowStore(':memory:', undefined, true)
-  const notices: { id: string; body: string }[] = []
+  const notices: OwnerNotice[] = []
   const lookAround = new BotLookAroundStore({ read: () => null, write: async () => {} }, () => {})
   const checkout = new JourneyCheckout(root)
   const mailed = openJourneyItems(items, bots, () => runtime)
@@ -94,6 +88,7 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: goals reach only these parts of the runtime.
   const runtime: KnotportRuntimeService = {
     goals: remoteOf(goals),
+    attention: hours && { goalHours: hours },
     bots: {
       assertEnabled: () => {},
       enabled: () => true,
@@ -111,7 +106,7 @@ export function openJourney(bots: Bot[] = [makeTestBot({ agent: 'claude' })]) {
     getConnectorCloud: () => ({}),
     requireStore: () => ({ getSettings: () => ({ notifications: {} }) }),
     isWorkspaceNotificationMuted: () => false,
-    dispatchOwnerNotice: (notice: { id: string; body: string }) => notices.push(notice),
+    dispatchOwnerNotice: (notice: OwnerNotice) => notices.push(notice),
     dismissMobileNotification: () => {},
     notifyBotsChanged: () => {},
     listRepos: () => checkout.repos(),

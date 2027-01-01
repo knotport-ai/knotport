@@ -5,6 +5,7 @@ import { CodexSharedSettingsNoticeCard } from '../../components/terminal-pane/pr
 import { BotWorkersIntroCard } from '../../components/bots/workers-intro/BotWorkersIntroCard'
 import { NotificationCardStack } from '../../components/notifications/NotificationCardStack'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
+import { isWebClientLocation } from '../platform/web-client-location'
 import { OverlayBoundary } from './app-root-surface-boundaries'
 
 const AgentCliUpdateCard = lazy(() =>
@@ -26,6 +27,11 @@ const UpdateCard = lazy(() =>
 const UnexpectedSignoutCard = lazy(() =>
   import('../../components/unexpected-signout/UnexpectedSignoutCard').then((module) => ({
     default: module.UnexpectedSignoutCard
+  }))
+)
+const WaitedAlertsCard = lazy(() =>
+  import('../../components/notifications/WaitedAlertsCard').then((module) => ({
+    default: module.WaitedAlertsCard
   }))
 )
 
@@ -72,6 +78,13 @@ export function AppNotificationCards({
           <UnexpectedSignoutCard />
         </OverlayBoundary>
       </Suspense>
+      {isWebClientLocation() ? null : (
+        <Suspense fallback={null}>
+          <OverlayBoundary boundaryId="overlay.waited-alerts" resetKey={activeView}>
+            <WaitedAlertsCard />
+          </OverlayBoundary>
+        </Suspense>
+      )}
       <OverlayBoundary boundaryId="overlay.workspace-cleanup-run" resetKey={activeView}>
         <WorkspaceCleanupRunCard />
       </OverlayBoundary>

@@ -15,6 +15,7 @@ import { BotItemError } from '../bot-item-error'
 import { BOT_ITEMS_OPS, type BotItemsCallWrap, type BotItemsRemote } from '../bot-items-ops'
 import { BOT_WORK_OPS, type BotWorkRemote } from '../bot-work-ops'
 import { GOAL_STORE_OPS, type GoalStoreRemote } from '../goals/goal-store-ops'
+import { ATTENTION_STORE_OPS, type AttentionStoreRemote } from '../../attention/attention-store-ops'
 import { MCP_EVENT_STORE_OPS, type McpEventStoreRemote } from '../../mcp-events/mcp-event-store-ops'
 import type {
   BotsDbStoreName,
@@ -122,6 +123,18 @@ export class BotsDbWorkerClient {
     )
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
     return remote as unknown as GoalStoreRemote
+  }
+
+  /** The attention store in `path`, a goals file, every call answered by the worker. */
+  attention(path: string): AttentionStoreRemote {
+    const remote = Object.fromEntries(
+      ATTENTION_STORE_OPS.map((op) => [
+        op,
+        (...args: unknown[]) => this.call('attention', path, op, args)
+      ])
+    )
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
+    return remote as unknown as AttentionStoreRemote
   }
 
   /** The event inbox in `path`, every call answered by the worker. */

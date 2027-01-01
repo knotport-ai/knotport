@@ -9,6 +9,7 @@ import { getChatLaunchSearchEntries } from '@/components/settings/chat/chat-laun
 import { getChatPermissionSearchEntry } from '@/components/settings/chat/chat-permission-search'
 import { getInputPaneSearchEntries } from '@/components/settings/input/input-search'
 import { getNotificationsPaneSearchEntries } from '@/components/settings/notifications/notifications-search'
+import { getMyRhythmSearchEntries } from '@/components/settings/rhythm/my-rhythm-search'
 import { getShortcutsPaneSearchEntries } from '@/components/settings/shortcuts/shortcuts-search'
 import { getStatsPaneSearchEntries } from '@/components/stats/stats-search'
 import { translate } from '@/i18n/i18n'
@@ -19,6 +20,7 @@ import {
   ChartBar,
   Keyboard,
   MessageSquare,
+  Moon,
   Palette,
   TextCursorInput
 } from '@/components/icons/motion-line-icons'
@@ -110,6 +112,22 @@ export function buildInterfaceSettingsSections(
           }
         ]
       : []),
+    // The app on this computer learns it; a browser tab or another shell has nothing to show.
+    ...(options.isWebClient
+      ? []
+      : [
+          {
+            id: 'rhythm',
+            title: t('settings.rhythm.title', 'My rhythm'),
+            description: t(
+              'settings.rhythm.description',
+              'When you sleep and work, so alerts can wait for a better moment.'
+            ),
+            icon: Moon,
+            searchEntries: getMyRhythmSearchEntries(),
+            group: 'interface'
+          } as const
+        ]),
     {
       id: 'shortcuts',
       title: t('auto.hooks.useSettingsNavigationMetadata.94295ebfb3', 'Shortcuts'),

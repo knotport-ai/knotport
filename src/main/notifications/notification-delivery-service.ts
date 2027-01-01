@@ -14,6 +14,12 @@ import { translateMain } from '../i18n/main-i18n'
 import { reserveNotificationCooldown } from '../../shared/notifications/notification-burst-cooldown'
 import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-surface-id'
 import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
+import { alertOfWindowRequest } from '../attention/alert-of'
+import {
+  sendUnlessHeld,
+  type AttentionAlert,
+  type AttentionGate
+} from '../attention/attention-alert'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
 
 type NativeNotificationReservation = {
@@ -45,6 +51,8 @@ export type NotificationDeliveryDependencies = {
   wasRead?: (request: NotificationDispatchRequest) => boolean
   /** Called for each actual desktop banner or mobile alert. */
   recordAnnounced?: (request: NotificationDispatchRequest) => void
+  /** What the owner's attention rules say. Without it every alert goes out at once. */
+  attention?: Pick<AttentionGate, 'admits' | 'went'>
   /** Whether the chat behind a structured notification answers a Slack thread. */
   repliesInSlack?: (sessionId: string) => boolean
 }
@@ -72,6 +80,7 @@ export function createNotificationDeliveryService(
     request: NotificationDispatchRequest,
     options: ReturnType<typeof buildNotificationOptions>,
     settings: NotificationSettings,
+    alert: AttentionAlert | null,
     reservation?: NativeNotificationReservation
   ): NotificationDispatchResult | Promise<NotificationDispatchResult> => {
     const recordIfDelivered = (result: NotificationDispatchResult): NotificationDispatchResult => {
@@ -80,6 +89,9 @@ export function createNotificationDeliveryService(
       }
       if (result.delivered) {
         deps.recordAnnounced?.(request)
+        if (alert) {
+          deps.attention?.went(alert, 'banner')
+        }
       }
       return result
     }
@@ -132,112 +144,134 @@ export function createNotificationDeliveryService(
         return notificationOptions
       }
 
-      // Desktop focus need not silence phones; execution hosts retire their own delivered alerts.
-      if (
-        !request.mobileDeliveredByHost &&
-        deps.dispatchMobileNotification &&
-        request.source !== 'test' &&
-        request.source !== 'conversation'
-      ) {
-        if (
-          reserveNotificationCooldown(
-            recentMobileNotifications,
-            JSON.stringify([
-              desktopAllowed,
-              request.source,
-              request.agentState,
-              dedupeKeyFor(request)
-            ]),
-            deps.now()
-          )
-        ) {
-          const options = readNotificationOptions()
-          deps.dispatchMobileNotification({
-            type: 'notification',
-            emittedAt: deps.now(),
-            source: request.source,
-            ...(!desktopAllowed ? { desktopAllowed: false } : {}),
-            title: options.title,
-            body: options.body,
-            worktreeId: request.worktreeId,
-            ...(request.workspaceExecutionHostId !== undefined
-              ? { workspaceExecutionHostId: request.workspaceExecutionHostId }
-              : {}),
-            // The phone asks the execution host for tabs, which never name this window's mirror tabs.
-            ...(request.paneKey ? { paneKey: toHostSessionPaneKey(request.paneKey) } : {}),
-            ...(request.executionHost ? { executionHost: request.executionHost } : {}),
-            ...(request.notificationId ? { notificationId: request.notificationId } : {}),
-            // Push needs real agent state to distinguish input/completion and silence running agents.
-            ...(request.agentState ? { agentState: request.agentState } : {}),
-            ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
-            ...(request.structuredOrigin ? { structuredOrigin: request.structuredOrigin } : {})
-          })
-          deps.recordAnnounced?.(request)
-        }
-      }
-
-      if (!desktopAllowed || hostMuted) {
-        return {
-          delivered: false,
-          reason: !settings.enabled ? 'disabled' : hostMuted ? 'host-muted' : 'source-disabled'
-        }
-      }
-
       const browserWindow = deps.findActiveWindow()
-      if (
+      const inView =
         settings.suppressWhenFocused &&
-        request.isActiveWorktree &&
-        browserWindow &&
-        browserWindow.isFocused()
-      ) {
-        return { delivered: false, reason: 'suppressed-focus' }
+        request.isActiveWorktree === true &&
+        browserWindow?.isFocused() === true
+      // What each way out would alert. Someone looking right at it here still has a phone that rings.
+      const to = {
+        desktop: desktopAllowed && !hostMuted && !inView,
+        phone:
+          desktopAllowed &&
+          !request.mobileDeliveredByHost &&
+          deps.dispatchMobileNotification !== null &&
+          request.source !== 'conversation'
       }
+      const alert =
+        request.source !== 'test' && (to.desktop || to.phone)
+          ? alertOfWindowRequest(request, readNotificationOptions().title, to)
+          : null
 
-      // Explicit Settings tests bypass burst deduplication.
-      if (request.source !== 'test') {
-        // Collapse unkeyed worktree events across sources; attention keys isolate their own repeats.
+      const deliver = (): NotificationDispatchResult | Promise<NotificationDispatchResult> => {
+        // Desktop focus need not silence phones; execution hosts retire their own delivered alerts.
         if (
-          !reserveNotificationCooldown(
-            recentDesktopNotifications,
-            dedupeKeyFor(request),
-            deps.now()
-          )
+          !request.mobileDeliveredByHost &&
+          deps.dispatchMobileNotification &&
+          request.source !== 'test' &&
+          request.source !== 'conversation'
         ) {
-          return { delivered: false, reason: 'cooldown' }
+          if (
+            reserveNotificationCooldown(
+              recentMobileNotifications,
+              JSON.stringify([
+                desktopAllowed,
+                request.source,
+                request.agentState,
+                dedupeKeyFor(request)
+              ]),
+              deps.now()
+            )
+          ) {
+            const options = readNotificationOptions()
+            const pushed = deps.dispatchMobileNotification(
+              {
+                type: 'notification',
+                emittedAt: deps.now(),
+                source: request.source,
+                ...(!desktopAllowed ? { desktopAllowed: false } : {}),
+                title: options.title,
+                body: options.body,
+                worktreeId: request.worktreeId,
+                ...(request.workspaceExecutionHostId !== undefined
+                  ? { workspaceExecutionHostId: request.workspaceExecutionHostId }
+                  : {}),
+                // The phone asks the execution host for tabs, which never name this window's mirror tabs.
+                ...(request.paneKey ? { paneKey: toHostSessionPaneKey(request.paneKey) } : {}),
+                ...(request.executionHost ? { executionHost: request.executionHost } : {}),
+                ...(request.notificationId ? { notificationId: request.notificationId } : {}),
+                // Push needs real agent state to distinguish input/completion and silence running agents.
+                ...(request.agentState ? { agentState: request.agentState } : {}),
+                ...(request.attentionKey ? { attentionKey: request.attentionKey } : {}),
+                ...(request.structuredOrigin ? { structuredOrigin: request.structuredOrigin } : {})
+              },
+              { admitted: true }
+            )
+            deps.recordAnnounced?.(request)
+            if (alert) {
+              deps.attention?.went(alert, 'phone', pushed)
+            }
+          }
+        }
+
+        if (!desktopAllowed || hostMuted) {
+          return {
+            delivered: false,
+            reason: !settings.enabled ? 'disabled' : hostMuted ? 'host-muted' : 'source-disabled'
+          }
+        }
+
+        if (inView) {
+          return { delivered: false, reason: 'suppressed-focus' }
+        }
+
+        // Explicit Settings tests bypass burst deduplication.
+        if (request.source !== 'test') {
+          // Collapse unkeyed worktree events across sources; attention keys isolate their own repeats.
+          if (
+            !reserveNotificationCooldown(
+              recentDesktopNotifications,
+              dedupeKeyFor(request),
+              deps.now()
+            )
+          ) {
+            return { delivered: false, reason: 'cooldown' }
+          }
+        }
+
+        if (!deps.isNotificationSupported()) {
+          return { delivered: false, reason: 'not-supported' }
+        }
+
+        const reservation = deps.reserveNative?.(request)
+        const deliverNative = () =>
+          deliverNativeAndRecord(request, readNotificationOptions(), settings, alert, reservation)
+        try {
+          // macOS swallows denied/undecided notifications; allow the renderer fallback instead.
+          const result =
+            deps.platform !== 'darwin'
+              ? deliverNative()
+              : deps.readAuthorizationStatus().then((authorization) => {
+                  if (deps.wasRead?.(request) || reservation?.isCurrent() === false) {
+                    return { delivered: false, reason: 'already-read' } as const
+                  }
+                  if (authorization === 'denied' || authorization === 'not-determined') {
+                    deps.recordDeliveryOutcome('failed')
+                    return { delivered: false, reason: 'blocked-by-system' } as const
+                  }
+                  return deliverNative()
+                })
+          if (result instanceof Promise) {
+            return result.finally(() => reservation?.release())
+          }
+          reservation?.release()
+          return result
+        } catch (error) {
+          reservation?.release()
+          throw error
         }
       }
-
-      if (!deps.isNotificationSupported()) {
-        return { delivered: false, reason: 'not-supported' }
-      }
-
-      const reservation = deps.reserveNative?.(request)
-      const deliverNative = () =>
-        deliverNativeAndRecord(request, readNotificationOptions(), settings, reservation)
-      try {
-        // macOS swallows denied/undecided notifications; allow the renderer fallback instead.
-        const result =
-          deps.platform !== 'darwin'
-            ? deliverNative()
-            : deps.readAuthorizationStatus().then((authorization) => {
-                if (deps.wasRead?.(request) || reservation?.isCurrent() === false) {
-                  return { delivered: false, reason: 'already-read' } as const
-                }
-                if (authorization === 'denied' || authorization === 'not-determined') {
-                  deps.recordDeliveryOutcome('failed')
-                  return { delivered: false, reason: 'blocked-by-system' } as const
-                }
-                return deliverNative()
-              })
-        if (result instanceof Promise) {
-          return result.finally(() => reservation?.release())
-        }
-        reservation?.release()
-        return result
-      } catch (error) {
-        reservation?.release()
-        throw error
-      }
+      return sendUnlessHeld(deps.attention, alert, deliver, { delivered: false, reason: 'held' })
     }
   }
 }

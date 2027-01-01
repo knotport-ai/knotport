@@ -9,6 +9,8 @@ import { BotWorkStore } from '../bot-work-store'
 import { callGoalStoreOp, isGoalStoreOp } from '../goals/goal-store-ops'
 import { GoalStore } from '../goals/goal-store'
 import { BotMemoryIndex, callBotMemoryIndexOp } from '../memory/memory-index'
+import { callAttentionStoreOp, isAttentionStoreOp } from '../../attention/attention-store-ops'
+import { AttentionStore } from '../../attention/attention-store'
 import { callMcpEventStoreOp, isMcpEventStoreOp } from '../../mcp-events/mcp-event-store-ops'
 import { McpEventStore } from '../../mcp-events/mcp-event-store'
 import type {
@@ -74,6 +76,18 @@ function openGoals(path: string): OpenStore {
   }
 }
 
+function openAttention(path: string): OpenStore {
+  const store = AttentionStore.open(path)
+  return {
+    call: (op, args) =>
+      isAttentionStoreOp(op)
+        ? { found: true, value: callAttentionStoreOp(store, op, args) }
+        : { found: false },
+    shrinkMemory: () => store.shrinkMemory(),
+    dispose: () => store.dispose()
+  }
+}
+
 function openMcpEvents(path: string): OpenStore {
   const store = McpEventStore.open(path)
   return {
@@ -92,6 +106,7 @@ const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   work: openWork,
   memory: openMemory,
   goals: openGoals,
+  attention: openAttention,
   mcpEvents: openMcpEvents
 }
 

@@ -108,6 +108,8 @@ export function isNotificationAttentionAcknowledgement(
 export type NotificationDispatchRequest = {
   source: NotificationEventSource
   conversation?: { target: ConversationNoticeTarget; title: string; preview: string }
+  /** It answers what the owner asked for a moment ago, so it is not kept for the morning. */
+  ownerAsked?: boolean
   notificationId?: string
   /** Why: useful for fast native failures, but macOS can still drop notifications after 'show'. */
   requireDisplayConfirmation?: boolean
@@ -161,6 +163,8 @@ export type NotificationDispatchResult = {
     | 'blocked-by-system'
     | 'invalid-request'
     | 'already-read'
+    /** It waits until the owner is back, on the card for what they missed. */
+    | 'held'
 }
 
 export type NotificationDismissResult = {

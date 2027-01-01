@@ -2055,6 +2055,9 @@
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
       "turnEnded": "\"{{automation}}\" ended before it finished.",
+      "waitedCount": "{{count}} alerts waited for you",
+      "waitedForQuiet": "While Do Not Disturb was on",
+      "waitedWhileAway": "While you were away",
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
       "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it.",
@@ -3940,6 +3943,10 @@
     "test": {
       "body": "This is a test notification from Knotport."
     },
+    "waited": {
+      "count_one": "{{count}} alert waited for you.",
+      "count_other": "{{count}} alerts waited for you."
+    },
     "workspaceFallback": "workspace"
   },
   "people": {
@@ -4417,6 +4424,12 @@
         "notPng": "Repo icons must be PNG files.",
         "tooLarge": "Repo icon image must be 256KB or smaller."
       }
+    },
+    "rhythm": {
+      "fewNights_one": "From {{count}} night so far. No alert waits for it until there are more, and they agree.",
+      "fewNights_other": "From {{count}} nights so far. No alert waits for it until there are more, and they agree.",
+      "waiting_one": "{{count}} alert is waiting",
+      "waiting_other": "{{count}} alerts are waiting"
     },
     "shortcuts": {
       "actions": {

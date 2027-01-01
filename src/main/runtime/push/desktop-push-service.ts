@@ -8,6 +8,9 @@ import { runKeyedSerializedOperation } from '../../../shared/concurrency/keyed-s
 import type { DeviceRegistry } from '../rpc/server/pairing/device-registry'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import type { KnotportRuntimeRpcServer } from '../rpc/server/runtime-rpc'
+import type { AlertOutcome } from '../../attention/attention-alert'
+import type { MobileNotificationEvent } from './notifications/mobile-notification-event'
+import type { PhonesThatTook } from './notifications/phone-fan-out'
 import { PushDispatcher, type PushCoverageRequest } from './push-dispatcher'
 import { PushBadgeSync } from './push-badge-sync'
 import type { DesktopPushServiceOptions } from './desktop-push-service-options'
@@ -42,7 +45,6 @@ export class DesktopPushService {
   private readonly deliveryMode: MobilePushDeliveryMode
   private readonly registerThrottle: PushRegisterThrottle
   private readonly scheduleRetry: (run: () => void, delayMs: number) => void
-  private unsubscribe: (() => void) | null = null
   private flushLoop: Promise<void> | null = null
   private flushRequested = false
   private retryArmed = false
@@ -97,9 +99,6 @@ export class DesktopPushService {
     this.dispatcher.start()
     this.gateway?.start()
     this.runtime.setMobilePushRegistrar(this)
-    this.unsubscribe = this.runtime.onNotificationDispatched((event) => {
-      this.dispatcher.enqueue(event)
-    })
     if (this.deliveryMode !== 'disabled') {
       this.badgeSync.start()
     }
@@ -115,11 +114,14 @@ export class DesktopPushService {
     this.stopped = true
     this.dispatcher.stop()
     this.gateway?.stop()
-    this.unsubscribe?.()
-    this.unsubscribe = null
     this.badgeSync.stop()
     this.runtimeRpc.setOnPushUnregisterQueued(null)
     this.runtime.setMobilePushRegistrar(null)
+  }
+
+  /** Pushes what the host tells its phones, and says what became of it. */
+  push(event: MobileNotificationEvent, took?: PhonesThatTook): Promise<AlertOutcome> {
+    return this.dispatcher.enqueue(event, took)
   }
 
   test(deviceId: string): Promise<MobilePushTestResult> {

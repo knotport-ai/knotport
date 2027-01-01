@@ -14,6 +14,7 @@ import { notifyBotCouldNotFinish, runtimeBotOwnerNotice } from '../bots/bot-coul
 import { WebhookHostService } from '../webhooks/webhook-host-service'
 import { installComposioUpkeep } from '../runtime/rpc/methods/bots-composio-upkeep'
 import { getKnotportCloudAuthConfig } from '../knotport-profiles/cloud-auth/profile-cloud-auth-config'
+import { settleAccessAlerts } from '../attention/answered-alerts'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { withGitHubMembersTagged } from '../../shared/bot-types'
@@ -191,6 +192,7 @@ export function installConnectorHost({
     botsEnabled: () => runtime.bots.enabled(),
     notify: runtimeBotOwnerNotice(runtime).notify,
     changed: () => runtime.notifyBotAccessRequestsChanged(),
+    settled: (isSettled) => settleAccessAlerts(runtime, isSettled),
     seen: botAccessSeenFile(userDataPath),
     now: () => Date.now()
   })

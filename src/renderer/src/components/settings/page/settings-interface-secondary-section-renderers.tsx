@@ -4,6 +4,7 @@ import { ChatSettingsSection } from '../chat/ChatSettingsSection'
 import { InputPane } from '../input/InputPane'
 import { NotificationsPane } from '../notifications/NotificationsPane'
 import { ServerNotificationsPane } from '../notifications/ServerNotificationsPane'
+import { MyRhythmPane } from '../rhythm/MyRhythmPane'
 import { ShortcutsPane } from '../shortcuts/ShortcutsPane'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
@@ -137,6 +138,29 @@ export function renderNotificationsSettingsSection(
       )}
     </SettingsSection>
   ) : null
+}
+
+export function renderMyRhythmSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  return model.isWebClient ? null : (
+    <SettingsSection
+      id="rhythm"
+      surface="open"
+      title={t('settings.rhythm.title', 'My rhythm')}
+      description={t(
+        'settings.rhythm.description',
+        'When you sleep and work, so alerts can wait for a better moment.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('rhythm')}
+    >
+      {view.isSectionMounted('rhythm') ? (
+        <MyRhythmPane settings={model.settings} updateSettings={model.updateSettings} />
+      ) : null}
+    </SettingsSection>
+  )
 }
 
 export function renderShortcutsSettingsSection(

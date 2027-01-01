@@ -3,7 +3,10 @@
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import type { OwnerNotice } from '../runtime/push/notifications/runtime-mobile-notification-controller'
+import type {
+  AlertFate,
+  OwnerNotice
+} from '../runtime/push/notifications/runtime-mobile-notification-controller'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { BOT_FOLDER_MISSING } from '../automations/bot-run-target'
 import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-session-projection'
@@ -12,8 +15,9 @@ import { botOwnerNoticeText } from './bot-owner-notice-copy'
 export type BotOwnerNotice = Pick<OwnerNotice, 'title' | 'body' | 'phone'>
 
 export type BotOwnerNoticeDeps = {
-  /** The runtime's owner notice: a banner and a phone push, under the notifications switch. */
-  notify(notice: OwnerNotice): void
+  /** The runtime's owner notice: a banner and a phone push, under the notifications switch. Answers once it
+   *  went out or waits on disk, for whoever has to know. */
+  notify(notice: OwnerNotice): void | Promise<AlertFate>
 }
 
 export const BOT_COULD_NOT_FINISH_COPY = {
@@ -35,7 +39,7 @@ export function runtimeBotOwnerNotice(
       if (notice.worktreeId && runtime.isWorkspaceNotificationMuted(notice.worktreeId)) {
         return
       }
-      runtime.dispatchOwnerNotice(notice, runtime.requireStore().getSettings().notifications)
+      return runtime.dispatchOwnerNotice(notice, runtime.requireStore().getSettings().notifications)
     }
   }
 }
@@ -61,7 +65,8 @@ export function notifyBotCouldNotFinish(
       ? {
           paneKey: chatPaneKey(tapSession)
         }
-      : {})
+      : {}),
+    attention: { category: 'problems', botId: bot.id }
   })
 }
 

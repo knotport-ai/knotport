@@ -5,6 +5,7 @@ import type { Bot } from '../../shared/bot-types'
 import type { AgentStatusOrchestrationContext } from '../../shared/agent-status/contracts/agent-status-types'
 import type { BotAccessRequestWatch } from '../bots/bot-access-request-watch'
 import type { ConnectorGitHubInstallations } from '../connector-cloud/connector-github-installations'
+import { runtimeAttention } from '../attention/runtime-attention'
 import { BotChangeNotices } from '../bots/bot-change-notices'
 import { deleteAutomationsOfBot } from '../bots/bot-automations-removal'
 import { syncBotAutomationAgents } from '../bots/bot-automation-agent-sync'
@@ -70,8 +71,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
     this.servedKnotportProfileId = profileId
   }
   /** The host's access-request store, once the desktop connector starts it; null on a host without one. */
-  botAccessWatch: Pick<BotAccessRequestWatch, 'list' | 'answered' | 'cachedPendingCount'> | null =
-    null
+  botAccessWatch: Omit<BotAccessRequestWatch, 'start'> | null = null
   /** The host's GitHub orgs as its connector says them; null on a host without a connector. */
   connectorGitHubInstallations: Pick<ConnectorGitHubInstallations, 'track'> | null = null
 
@@ -119,10 +119,7 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
     botsRoot: () => botsRootFolder(),
     slackIconsRoot: () => join(getProfileUserDataPath(), 'bot-slack-icons'),
     filesystem: localBotHomeFilesystem,
-    accountUserId: () =>
-      this.servedKnotportProfileId
-        ? profileAccountUserId(this.servedKnotportProfileId, getProfileUserDataPath())
-        : null,
+    accountUserId: () => this.accountUserId(),
     forgetBot: async (botId) => {
       void this.botSharePicks()
         .then((picks) => picks.forget(botId))
@@ -264,6 +261,12 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   /** Which worker each bot conversation's work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
 
+  private accountUserId(): string | null {
+    return this.servedKnotportProfileId
+      ? profileAccountUserId(this.servedKnotportProfileId, getProfileUserDataPath())
+      : null
+  }
+
   /** Each bot's goals, findings and proposals, on this host. Per profile: a switch reads that one's. */
   get goals(): GoalStoreRemote {
     return this.botsDb.goals(goalStoreFile(getProfileUserDataPath()))
@@ -287,6 +290,15 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
     // Closed items also go to each bot's memory/journal/.
     notify: (scope) => this.botJournal(scope),
     sendMail: (mail) => this.botSessions.sendItemMail(mail)
+  })
+
+  /** Every alert passes it on the way out, and what should wait for its owner waits there. */
+  readonly attention = runtimeAttention({
+    db: this.botsDb,
+    notifications: this.mobileNotifications,
+    settings: () => this.store?.getSettings(),
+    accountUserId: () => this.accountUserId(),
+    runtime: this
   })
 
   protected override structuredMailReportItem = botItemOfReport(this.botItems)

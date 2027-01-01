@@ -1,7 +1,11 @@
 // Whether an urgent proposal may interrupt its owner. Three things must agree: a probe matched a
 // condition the goal's owner confirmed, the triage run judged it urgent, and the host checks here.
 // Everything else waits for the next digest. Pure.
-import { inQuietHours } from '../../../shared/bots/bot-goal-cadence'
+import {
+  OWN_GOAL_HOURS,
+  type GoalHours,
+  type GoalNews
+} from '../../../shared/attention/quiet-hours'
 import {
   GOAL_LIMITS,
   goalCalibrating,
@@ -30,7 +34,9 @@ export function reviewUrgentProposal(
   proposal: Pick<GoalProposal, 'urgency' | 'expiresAt'>,
   evidence: readonly Pick<GoalFinding, 'urgentCandidate'>[],
   history: GoalUrgentHistory,
-  now: number
+  now: number,
+  as: GoalNews['as'] = 'questions',
+  { quiet }: Pick<GoalHours, 'quiet'> = OWN_GOAL_HOURS
 ): GoalUrgentReview {
   const digest = (reason: GoalUrgentDowngrade): GoalUrgentReview => ({ verdict: 'digest', reason })
   if (
@@ -52,7 +58,8 @@ export function reviewUrgentProposal(
   if (history.presentedToday >= GOAL_LIMITS.urgentPerGoalPerDay) {
     return digest('daily_limit')
   }
-  if (inQuietHours(goal.cadence, now) && !goal.cadence.urgentDuringQuiet) {
+  const news = { as, deadlineAt: proposal.expiresAt }
+  if (quiet(goal.cadence, now, news) && !goal.cadence.urgentDuringQuiet) {
     return { verdict: 'wait' }
   }
   return { verdict: 'present' }
