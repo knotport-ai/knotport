@@ -35,6 +35,7 @@ export const LINT_STEPS = [
   'check:layout-writer-ratchets',
   'check:e2e-typecheck-ratchet',
   'check:focus-read-ratchet',
+  'check:hand-written-read-ratchet',
   'audit:code-quality:native',
   'check:legacy-relay-fence-ratchet',
   'check:runtime-electron-ratchet',

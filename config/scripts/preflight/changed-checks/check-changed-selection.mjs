@@ -55,6 +55,11 @@ const RATCHET_INPUTS = {
   'check-daemon-blocking-call-ratchet.mjs': ['src/main/'],
   'check-e2e-typecheck-ratchet.mjs': ['tests/', 'config/tsconfig.e2e.json'],
   'check-focus-read-ratchet.mjs': ['src/renderer/src/', 'src/shared/'],
+  'check-hand-written-read-ratchet.mjs': [
+    'src/renderer/src/components/settings/',
+    'src/renderer/src/components/bots/',
+    'src/renderer/src/components/right-sidebar/'
+  ],
   'check-host-list-render-ratchet.mjs': ['src/renderer/src/'],
   'check-id-only-store-write-ratchet.mjs': ['src/main/persistence/'],
   'check-layout-writer-ratchets.mjs': ['src/main/', 'src/renderer/src/'],
@@ -442,6 +447,12 @@ export function selectTypecheckProjects(files) {
 
 // Shared analysis modules select every ratchet built on them.
 const RATCHET_SHARED_MODULES = {
+  'config/scripts/static-analysis/ratchets/renderer-state/component-requests.mjs': [
+    'check-hand-written-read-ratchet.mjs'
+  ],
+  'config/scripts/static-analysis/ratchets/renderer-state/hand-written-read-patterns.mjs': [
+    'check-hand-written-read-ratchet.mjs'
+  ],
   'config/scripts/static-analysis/process-boundaries/gated-call-use-collector.mjs': [
     'check-main-blocking-api-ratchet.mjs',
     'check-main-blocking-helper-ratchet.mjs',
