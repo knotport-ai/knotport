@@ -1,16 +1,20 @@
 // Whether a bot host read has landed, for the surfaces that show its loading and failure.
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { botRefKey } from '@/lib/bot-hosts'
+import { readStateFrom, type ReadState } from '@/lib/read-state/make-read-state'
+import { useReadOwner } from '@/lib/read-state/use-read-owner'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotHostRead, BotHostReadState } from './use-bot-host-read'
 
 const NO_SUBSCRIPTION = (): (() => void) => () => {}
 
 /** Whether the read has landed for the bot, and a retry; reads only while `useBotHostRead` keeps it open. */
-export function useBotHostReadState(
-  read: BotHostRead<unknown>,
+export function useBotHostReadState<T>(
+  read: BotHostRead<T>,
   bot: Bot | null
 ): {
+  /** What is known, with the value, in the shape every shared read has; null with no bot. */
+  read: ReadState<T> | null
   state: BotHostReadState
   refreshFailed: boolean
   /** A read landed since this surface opened: the value isn't only the kept one. */
@@ -46,5 +50,19 @@ export function useBotHostReadState(
       read.request({ hostId, id: botId })
     }
   }, [read, botId, hostId])
-  return { state, refreshFailed, landed, pending, retry }
+  const getAnswer = useCallback(() => (key ? read.answer(key) : null), [read, key])
+  const answer = useSyncExternalStore(read.subscribeAnswer, getAnswer, getAnswer)
+  useReadOwner(key, read.claimAnswer)
+  const known = useMemo(
+    (): ReadState<T> | null =>
+      answer &&
+      readStateFrom({
+        available: !answer.removed,
+        answer: answer.known,
+        failure: answer.failure,
+        refreshing: answer.retrying
+      }),
+    [answer]
+  )
+  return { read: known, state, refreshFailed, landed, pending, retry }
 }

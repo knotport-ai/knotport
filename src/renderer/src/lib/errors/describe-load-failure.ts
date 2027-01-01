@@ -2,6 +2,7 @@ import * as i18nModule from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { redactSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
 import type { EmptyStateKind } from '@/components/ui/EmptyState'
+import { isReadFailure, readFailureCause } from '@/lib/read-state/make-read-state'
 import {
   classifyLoadFailure,
   extractRawErrorText,
@@ -96,9 +97,12 @@ function curatedOverrideOrFallback(
  * Shared load-failure copy map: produces a calm, localized title ("Couldn’t load <thing>") and
  * one-sentence description without exposing raw server, CLI, or exception strings. Raw text is
  * redacted and returned only in `details` for the collapsible Details disclosure.
+ *
+ * `reported` is the error itself or the `ReadFailure` of a shared read, which gets the same words as
+ * the error behind it. Pass that failure as it came: a copy has lost its error and reads as `generic`.
  */
 export function describeLoadFailure(
-  error: unknown,
+  reported: unknown,
   thing: string,
   t: Translate,
   options?: {
@@ -114,6 +118,7 @@ export function describeLoadFailure(
     locale?: string
   }
 ): DescribedLoadFailure {
+  const error = isReadFailure(reported) ? readFailureCause(reported) : reported
   const failureClass = classifyLoadFailure(error)
   const rawDetails = extractRawErrorText(error)
   const details = rawDetails ? redactSecretLike(rawDetails) : null

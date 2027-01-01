@@ -5,51 +5,41 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useInsertionEffect,
+  useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type SetStateAction
 } from 'react'
-import { structuralValuesEqual } from '../../../shared/collections/structural-value-equality'
+import { readStateFrom, type ReadState } from '../lib/read-state/make-read-state'
+import { useReadOwner } from '../lib/read-state/use-read-owner'
+import {
+  dropLoad,
+  EMPTY_SNAPSHOT,
+  entryId,
+  loadEntry,
+  storeValue,
+  type AsyncCache,
+  type AsyncCacheScope,
+  type CachedAsyncSnapshot,
+  type Fetcher
+} from './async-cache'
+import { claimAnswer, NO_ANSWER, type AnswerSubject, type CachedAnswer } from './cached-read-answer'
 
-/** The last value loaded, which a refresh or a failure leaves in place, or none yet. */
-type LoadedValue<T> = { loaded: true; data: T } | { loaded: false; data: undefined }
-
-type CachedAsyncSnapshot<T> = LoadedValue<T> & {
-  /** Why the latest load failed; null once one succeeds. */
-  error: unknown
-  /** A refresh someone asked for is running. The check on coming back stays silent. */
-  refreshing: boolean
-  /** How many loads have succeeded, which tells an answer read just now from a remembered one. */
-  reads: number
-}
-
-type CacheEntry<T> = {
-  snapshot: CachedAsyncSnapshot<T>
-  /** The load whose result counts; an older one that finishes late is dropped. */
-  run: number
-  pending: Promise<void> | null
-  /** What the latest load was asked for; a load for an older revision doesn't answer a newer one. */
-  revision: unknown
-  /** The latest load tells only its caller when it fails, so nobody else may wait for it. */
-  quiet: boolean
-  /** Everyone who asked for the latest load has gone, so the next visit asks for itself. */
-  abandoned: boolean
-}
-
-/** Create one per kind of value, in module scope. Not for secrets: values stay in memory. */
-export type AsyncCache<T> = {
-  entries: Map<string, CacheEntry<T>>
-  listeners: Map<string, Set<() => void>>
-}
-
-/** Whose value it is. The host is required so one computer's data never shows for another. */
-export type AsyncCacheScope = {
-  host: string
-  /** Tells apart several values of one host, such as one per project or signed-in account. */
-  key?: string
-}
+export {
+  clearAsyncCache,
+  createAsyncCache,
+  type AsyncCache,
+  type AsyncCacheScope
+} from './async-cache'
 
 type CachedAsyncResult<T> = CachedAsyncSnapshot<T> & {
+  /**
+   * What is known, in the shape every shared read has; null while `enabled` is off. It also tells what
+   * the fields beside it leave out: a failed recheck, and a load refused with null.
+   */
+  read: ReadState<T> | null
   /** Nothing has loaded and nothing has failed yet: the only time to show a skeleton. */
   loading: boolean
   /** A load has succeeded since this component opened the scope, so `data` isn't only remembered. */
@@ -68,153 +58,11 @@ type CachedAsyncResult<T> = CachedAsyncSnapshot<T> & {
   update: (next: SetStateAction<T>) => void
 }
 
-const EMPTY_SNAPSHOT: CachedAsyncSnapshot<never> = {
-  data: undefined,
-  loaded: false,
-  error: null,
-  refreshing: false,
-  reads: 0
-}
-
-// A host that is gone leaves its values behind, so the oldest unwatched ones make room.
-const MAX_ENTRIES_PER_CACHE = 64
-
-export function createAsyncCache<T>(): AsyncCache<T> {
-  return { entries: new Map(), listeners: new Map() }
-}
-
-function entryId({ host, key = '' }: AsyncCacheScope): string {
-  return JSON.stringify([host, key])
-}
-
-function publish<T>(
+function useCacheSubscription<T>(
   cache: AsyncCache<T>,
-  id: string,
-  entry: CacheEntry<T>,
-  next: CachedAsyncSnapshot<T>
-): void {
-  const { snapshot } = entry
-  if (
-    Object.is(snapshot.data, next.data) &&
-    snapshot.loaded === next.loaded &&
-    Object.is(snapshot.error, next.error) &&
-    snapshot.refreshing === next.refreshing &&
-    snapshot.reads === next.reads
-  ) {
-    return
-  }
-  entry.snapshot = next
-  for (const listener of cache.listeners.get(id) ?? []) {
-    listener()
-  }
-}
-
-function ensureEntry<T>(cache: AsyncCache<T>, id: string): CacheEntry<T> {
-  const existing = cache.entries.get(id)
-  if (existing) {
-    return existing
-  }
-  if (cache.entries.size >= MAX_ENTRIES_PER_CACHE) {
-    for (const [oldId, old] of cache.entries) {
-      if (!cache.listeners.has(oldId) && !old.pending) {
-        cache.entries.delete(oldId)
-        break
-      }
-    }
-  }
-  const entry: CacheEntry<T> = {
-    snapshot: EMPTY_SNAPSHOT,
-    run: 0,
-    pending: null,
-    revision: undefined,
-    quiet: false,
-    abandoned: false
-  }
-  cache.entries.set(id, entry)
-  return entry
-}
-
-function loadedSnapshot<T>(data: T, reads: number): CachedAsyncSnapshot<T> {
-  return { data, loaded: true, error: null, refreshing: false, reads }
-}
-
-function load<T>(
-  cache: AsyncCache<T>,
-  id: string,
-  fetcher: (last: T | undefined) => Promise<T>,
-  {
-    refreshing,
-    revision,
-    quiet = false
-  }: { refreshing: boolean; revision: unknown; quiet?: boolean }
-): Promise<void> {
-  const entry = ensureEntry(cache, id)
-  const run = ++entry.run
-  entry.revision = revision
-  entry.quiet = quiet
-  entry.abandoned = false
-  publish(cache, id, entry, { ...entry.snapshot, refreshing })
-  const pending = (async (): Promise<void> => {
-    let next: (current: CachedAsyncSnapshot<T>) => CachedAsyncSnapshot<T>
-    let failure: { error: unknown } | null = null
-    try {
-      const value = await fetcher(entry.snapshot.data)
-      // An equal value keeps the old object, so nothing below it renders again.
-      next = (current) =>
-        loadedSnapshot(
-          current.loaded && structuralValuesEqual(current.data, value) ? current.data : value,
-          current.reads + 1
-        )
-    } catch (error) {
-      failure = { error }
-      next = (current) => ({
-        ...current,
-        error: quiet && current.loaded ? current.error : error,
-        refreshing: false
-      })
-    }
-    if (entry.run === run) {
-      entry.pending = null
-      publish(cache, id, entry, next(entry.snapshot))
-      if (quiet && failure) {
-        throw failure.error
-      }
-    }
-  })()
-  entry.pending = pending
-  return pending
-}
-
-/** Leaves what was loaded and drops a load already running, whatever it answers. */
-function dropLoad<T>(cache: AsyncCache<T>, id: string): void {
-  const entry = cache.entries.get(id)
-  if (entry?.pending) {
-    entry.run++
-    entry.pending = null
-    publish(cache, id, entry, { ...entry.snapshot, refreshing: false })
-  }
-}
-
-/** Puts `data` in place of whatever was loaded. A load already running is dropped: it is older. */
-function store<T>(cache: AsyncCache<T>, id: string, data: T): void {
-  dropLoad(cache, id)
-  const entry = ensureEntry(cache, id)
-  publish(cache, id, entry, loadedSnapshot(data, entry.snapshot.reads))
-}
-
-/**
- * Forgets every value and drops the loads still running, for values that must not outlive something
- * such as a sign-in. Whoever still shows one moves to a new scope, which loads for itself.
- */
-export function clearAsyncCache<T>(cache: AsyncCache<T>): void {
-  for (const id of cache.entries.keys()) {
-    dropLoad(cache, id)
-  }
-  cache.entries.clear()
-}
-
-function useCacheSnapshot<T>(cache: AsyncCache<T>, id: string): CachedAsyncSnapshot<T> {
-  const subscribe = useCallback(
+  id: string
+): (listener: () => void) => () => void {
+  return useCallback(
     (listener: () => void) => {
       const listeners = cache.listeners.get(id) ?? new Set()
       cache.listeners.set(id, listeners)
@@ -232,7 +80,29 @@ function useCacheSnapshot<T>(cache: AsyncCache<T>, id: string): CachedAsyncSnaps
     },
     [cache, id]
   )
+}
+
+function useCacheSnapshot<T>(cache: AsyncCache<T>, id: string): CachedAsyncSnapshot<T> {
+  const subscribe = useCacheSubscription(cache, id)
   return useSyncExternalStore(subscribe, () => cache.entries.get(id)?.snapshot ?? EMPTY_SNAPSHOT)
+}
+
+function useCacheAnswer<T>(cache: AsyncCache<T>, id: string): CachedAnswer {
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const listeners = cache.answerListeners.get(id) ?? new Set()
+      cache.answerListeners.set(id, listeners)
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0) {
+          cache.answerListeners.delete(id)
+        }
+      }
+    },
+    [cache, id]
+  )
+  return useSyncExternalStore(subscribe, () => cache.entries.get(id)?.answer ?? NO_ANSWER)
 }
 
 /**
@@ -242,9 +112,10 @@ function useCacheSnapshot<T>(cache: AsyncCache<T>, id: string): CachedAsyncSnaps
 export function useCachedAsync<T>(
   cache: AsyncCache<T>,
   scope: AsyncCacheScope,
-  fetcher: (last: T | undefined) => Promise<T>,
+  fetcher: Fetcher<T>,
   {
     enabled = true,
+    available = true,
     revision
   }: {
     /**
@@ -252,56 +123,92 @@ export function useCachedAsync<T>(
      * switch together.
      */
     enabled?: boolean
+    /**
+     * Whether it can be asked now, such as whether its computer is connected. While it can't, this
+     * component asks nothing and `read` is `away`; the other fields are as with `enabled` off. Those
+     * sharing a scope should agree on it. One that says no never drops a load another one shows.
+     */
+    available?: boolean
     /** Loads again whenever this changes, such as a push saying the value is out of date. */
     revision?: unknown
   } = {}
 ): CachedAsyncResult<T> {
   const id = entryId(scope)
   const cached = useCacheSnapshot(cache, id)
-  const snapshot = enabled ? cached : EMPTY_SNAPSHOT
+  const answer = useCacheAnswer(cache, id)
+  const asks = enabled && available
+  const snapshot = asks ? cached : EMPTY_SNAPSHOT
   const [opened, setOpened] = useState({ id, reads: cached.reads })
   if (opened.id !== id) {
     setOpened({ id, reads: cached.reads })
   }
-  const fetchLatest = useEffectEvent(fetcher)
+  const subject = useMemo(
+    (): AnswerSubject | null => (asks ? { cache, id, revision } : null),
+    [asks, cache, id, revision]
+  )
+  useReadOwner(subject, claimAnswer)
+  // A `refresh` from before it became unavailable must not ask either.
+  const away = useRef(!available)
+  useInsertionEffect(() => {
+    away.current = !available
+  }, [available])
+  // The fetcher itself: a retry asks for the scope it was given with, not for the one open by then.
+  const latestFetcher = useEffectEvent(() => fetcher)
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || (!available && !cache.owners.has(id))) {
       dropLoad(cache, id)
+    }
+    if (!enabled || !available) {
       return
     }
     // A load another component started answers this one too, but not one left over from an earlier visit
     // or from before the revision changed.
     const entry = cache.entries.get(id)
     if (!entry?.pending || entry.quiet || entry.abandoned || !Object.is(entry.revision, revision)) {
-      void load(cache, id, (last) => fetchLatest(last), { refreshing: false, revision })
+      void loadEntry(cache, id, latestFetcher(), { refreshing: false, revision })
+    } else if (!entry.fetcher) {
+      entry.fetcher = latestFetcher()
     }
-  }, [cache, id, enabled, revision])
+  }, [cache, id, enabled, available, revision])
   const refresh = useCallback(
-    () => (enabled ? load(cache, id, fetcher, { refreshing: true, revision }) : Promise.resolve()),
-    [cache, id, enabled, fetcher, revision]
+    () =>
+      asks && !away.current
+        ? loadEntry(cache, id, fetcher, { refreshing: true, revision })
+        : Promise.resolve(),
+    [cache, id, asks, fetcher, revision]
   )
   const recheck = useCallback(
     () =>
-      enabled
-        ? load(cache, id, fetcher, { refreshing: false, revision, quiet: true })
+      asks && !away.current
+        ? loadEntry(cache, id, fetcher, { refreshing: false, revision, quiet: true })
         : Promise.resolve(),
-    [cache, id, enabled, fetcher, revision]
+    [cache, id, asks, fetcher, revision]
   )
   const update = useCallback(
     (next: SetStateAction<T>) => {
       const current = cache.entries.get(id)?.snapshot
       if (!isUpdater(next)) {
-        store(cache, id, next)
+        storeValue(cache, id, next)
       } else if (current?.loaded) {
-        store(cache, id, next(current.data))
+        storeValue(cache, id, next(current.data))
       }
     },
     [cache, id]
   )
+  const { loaded, data } = snapshot
+  const { failure, refreshing } = answer
+  const read = useMemo(
+    () =>
+      enabled
+        ? readStateFrom({ available, answer: loaded ? { value: data } : null, failure, refreshing })
+        : null,
+    [enabled, available, loaded, data, failure, refreshing]
+  )
   return {
     ...snapshot,
-    loading: enabled && !snapshot.loaded && snapshot.error === null,
-    upToDate: enabled && opened.id === id && snapshot.reads > opened.reads,
+    read,
+    loading: asks && !snapshot.loaded && snapshot.error === null,
+    upToDate: asks && opened.id === id && snapshot.reads > opened.reads,
     refresh,
     recheck,
     update
@@ -328,7 +235,7 @@ export function useCachedState<T>(
   const setValue = useCallback(
     (next: SetStateAction<T>) => {
       const current = cache.entries.get(id)?.snapshot
-      store(cache, id, isUpdater(next) ? next(current?.loaded ? current.data : initial) : next)
+      storeValue(cache, id, isUpdater(next) ? next(current?.loaded ? current.data : initial) : next)
     },
     [cache, id, initial]
   )

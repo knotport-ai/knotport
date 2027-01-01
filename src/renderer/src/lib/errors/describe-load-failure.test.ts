@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { describeLoadFailure, type LoadFailureClass } from './describe-load-failure'
 import type { Translate } from '@/i18n/use-translate'
+import {
+  createReadFailure,
+  readStateFrom,
+  reissueReadFailure
+} from '@/lib/read-state/make-read-state'
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub implementing the Translate signature used by describeLoadFailure
 const t = ((_key: string, fallback: string, vars?: Record<string, unknown>) => {
@@ -315,5 +320,92 @@ describe('describeLoadFailure', () => {
     expect(forbidden.kind).toBe('no-access')
     expect(forbidden.title).toBe('You don’t have access to this pull request')
     expect(forbidden.details).not.toContain('ghp_1234567890abcdef1234567890abcdef1234')
+  })
+})
+
+describe('describeLoadFailure with the failure of a shared read', () => {
+  const secret = 'sk-reviewfake0123456789abcdefXYZ'
+  const causes: [LoadFailureClass, unknown][] = [
+    ['unreachable', { code: 'ECONNRESET', message: 'read ECONNRESET' }],
+    ['unreachable', { code: 'host_offline' }],
+    ['unreachable', new Error('connect ECONNREFUSED 127.0.0.1:54013')],
+    ['unreachable', { kind: 'unreachable' }],
+    ['timeout', { code: 'ETIMEDOUT', message: 'Request timed out after 15000ms' }],
+    ['timeout', { status: 504, message: 'Gateway Timeout' }],
+    ['rate-limited', { status: 429, message: 'Too Many Requests' }],
+    ['rate-limited', { kind: 'rate-limited', retryAfterSeconds: 30 }],
+    ['unauthenticated', { status: 401, message: 'Bad credentials' }],
+    ['unauthenticated', { kind: 'off' }],
+    ['forbidden', { status: 403, message: `Authorization: Bearer ${secret}` }],
+    ['forbidden', { kind: 'refused', reason: 'peer-unavailable' }],
+    ['not-found', { code: 'ENOENT', message: 'no such file or directory, open /tmp/x.jsonl' }],
+    ['not-found', { code: 'webhook_not_found' }],
+    ['too-large', { status: 413, message: 'Payload too large' }],
+    ['too-large', { kind: 'refused', reason: 'too-large' }],
+    ['generic', { status: 500, message: 'Internal Server Error' }],
+    ['generic', { code: 'ENOENT', syscall: 'spawn gh', message: 'spawn gh ENOENT' }],
+    ['generic', new Error(`hub refused attach plan: ${secret}`)],
+    ['generic', 'the computer answered with something else'],
+    ['generic', null],
+    ['generic', undefined]
+  ]
+  const overrides = {
+    title: 'Couldn’t send message',
+    preserveTitle: true,
+    genericDescription: 'The message is still here.',
+    tooLargeDescription: 'This message is too large to send.'
+  }
+
+  it.each(causes)('says for a failed read what it says for its %s cause: %o', (kind, cause) => {
+    const failure = createReadFailure(cause, () => {})
+    const askedAgain = readStateFrom({ answer: null, failure, refreshing: true })
+    const shown = [
+      failure,
+      askedAgain.status === 'failed' ? askedAgain.failure : null,
+      reissueReadFailure(failure, () => {})
+    ]
+    expect(describeLoadFailure(cause, 'messages', t).failureClass).toBe(kind)
+    for (const one of shown) {
+      expect(describeLoadFailure(one, 'messages', t)).toEqual(
+        describeLoadFailure(cause, 'messages', t)
+      )
+      expect(describeLoadFailure(one, 'messages', t, overrides)).toEqual(
+        describeLoadFailure(cause, 'messages', t, overrides)
+      )
+    }
+  })
+
+  it('keeps the error’s text out of the title and the sentence when a caller passes it as one', () => {
+    const text = `hub refused attach plan: ${secret}`
+    const failure = createReadFailure(new Error(text), () => {})
+    const words = describeLoadFailure(failure, 'the attach plan', t, {
+      title: text,
+      genericDescription: text
+    })
+    expect(words.title).toBe('Couldn’t load the attach plan')
+    expect(words.description).toBe('Nothing was lost; try again in a moment.')
+    expect(words.details).toContain('hub refused attach plan')
+    expect(words.details).not.toContain(secret)
+  })
+
+  it.each(causes)('gives a copied failure the general words, whatever its %s cause', (_, cause) => {
+    const failure = createReadFailure(cause, () => {})
+    const copies = [
+      { ...failure },
+      Object.assign({}, failure),
+      Object.assign(Object.create(Object.getPrototypeOf(failure)), failure),
+      Object.create(failure)
+    ]
+    for (const copy of copies) {
+      const words = describeLoadFailure(copy, 'messages', t)
+      expect(words).toMatchObject({
+        failureClass: 'generic',
+        kind: 'failed',
+        title: 'Couldn’t load messages',
+        description: 'Nothing was lost; try again in a moment.'
+      })
+      // Nothing of the cause: at most the copy's own number and whether it was being asked again.
+      expect(words.details ?? '').toMatch(/^(?:\{"id":\d+,"retrying":false\})?$/)
+    }
   })
 })

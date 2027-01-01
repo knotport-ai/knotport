@@ -5,6 +5,7 @@ import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
 import type { BotChangeKind } from '../../../../shared/bots/bot-change-scope'
 import { BotReadMoreFailed } from '../../../../shared/bots/bot-read-more-failed'
 import { addBotReadAsk, botReadLoadAsk, type BotHostReadOptions } from './bot-host-read-asks'
+import { botReadAnswers } from './bot-host-read-answer'
 import { callBotRpcWithAuthority, type BotReadAuthority } from './bot-read-authority'
 import {
   BOT_READ_SETTLE_MS,
@@ -17,6 +18,7 @@ import {
   botReadPendingApi,
   botReadEntryLookup,
   isBotReadPending,
+  keepLastBotValue,
   tellBotReadPending,
   type BotReadEntry
 } from './bot-host-read-entry'
@@ -48,9 +50,11 @@ export function createBotHostRead<T>(
     callBotRpcWithAuthority<never>(bot, method, { botId: bot.id })
   // One value per bot, replaced by each read that lands.
   const lastValues = new Map<string, T>()
+  const bound = typeof keepLast === 'number' ? keepLast : keepLast ? Infinity : 0
   let watching = false
 
-  const entryFor = botReadEntryLookup(entries, lastValues)
+  const answers = botReadAnswers(entries, lastValues, bound, (bot) => request(bot))
+  const entryFor = botReadEntryLookup(entries, lastValues, answers.open)
   const finish = (
     entry: BotReadEntry<T>,
     waiter: BotSettledWaiter<T>,
@@ -77,6 +81,7 @@ export function createBotHostRead<T>(
     const show = (shown: T): void => {
       if (live() && shown !== entry.value) {
         entry.value = shown
+        entry.answer?.shown(shown)
         entry.listeners.forEach((listener) => listener())
       }
     }
@@ -86,15 +91,9 @@ export function createBotHostRead<T>(
       entry.landed = true
       // Kept on every landing: a value `show` already put up lands unchanged, and is still the newest.
       if (keepLast && value) {
-        // Newest last, the oldest dropped past a bound: however many bots a session opens or deletes.
-        lastValues.delete(key)
-        lastValues.set(key, value)
-        const bound = typeof keepLast === 'number' ? keepLast : Infinity
-        const oldest = lastValues.size > bound ? lastValues.keys().next().value : undefined
-        if (oldest !== undefined) {
-          lastValues.delete(oldest)
-        }
+        keepLastBotValue(lastValues, key, value, bound)
       }
+      entry.answer?.landed(value)
       if (value !== entry.value || entry.failure || first) {
         entry.value = value
         entry.failure = null
@@ -136,6 +135,7 @@ export function createBotHostRead<T>(
       let changed = false
       if (live() && typeof keepLast === 'object' && keepLast.discardOnError(error)) {
         lastValues.delete(key)
+        entry.answer?.discarded()
         entry.value = null
         entry.landed = false
         changed = true
@@ -146,9 +146,10 @@ export function createBotHostRead<T>(
       }
       // A failed read of only more fails just that ask (its caller says so); the list stands.
       const onlyMore = (!ask.whole && ask.parts.length === 0) || error instanceof BotReadMoreFailed
-      if (!onlyMore && live() && entry.failure !== 'failed') {
+      if (!onlyMore && live()) {
+        entry.answer?.failed(error)
+        changed ||= entry.failure !== 'failed'
         entry.failure = 'failed'
-        changed = true
       }
       // Any failed read is uncertain to a settled ask, a partial value landed or not.
       if (live()) {
@@ -242,6 +243,7 @@ export function createBotHostRead<T>(
       } else if (!isBotReadPending(entry)) {
         pendingListeners.forEach((listener) => listener())
       }
+      entry.answer?.moved()
     }
     const wait = now ? 0 : entry.startedAt + minIntervalMs - Date.now()
     if (wait > 0) {
@@ -253,11 +255,7 @@ export function createBotHostRead<T>(
   }
 
   const invalidate = (drop: (key: string, value: T | null) => boolean, refresh: boolean): void => {
-    for (const [key, value] of lastValues) {
-      if (drop(key, value)) {
-        lastValues.delete(key)
-      }
-    }
+    answers.dropKept(drop)
     for (const [key, entry] of entries) {
       if (!drop(key, entry.value)) {
         continue
@@ -266,6 +264,7 @@ export function createBotHostRead<T>(
       entry.value = null
       entry.landed = false
       entry.failure = refresh ? null : 'failed'
+      entry.answer?.invalidated(refresh)
       entry.again = false
       entry.parts = null
       entry.more.splice(0).forEach((tell) => tell(null))
@@ -307,6 +306,7 @@ export function createBotHostRead<T>(
             finish(entry, waiter, { ok: false })
           }
           entries.delete(key)
+          answers.close(key, entry.answer)
         }
       }
     },
@@ -322,6 +322,7 @@ export function createBotHostRead<T>(
     landed: (key) => entries.get(key)?.landed ?? false,
     reading: (key) => Boolean(entries.get(key)?.inFlight || entries.get(key)?.scheduled),
     ...botReadPendingApi(entries, pendingListeners),
+    ...answers.api,
     refreshFailed: (key) => {
       const entry = entries.get(key)
       return Boolean(entry?.value) && entry?.failure === 'failed'
