@@ -453,6 +453,12 @@ const RATCHET_SHARED_MODULES = {
   'config/scripts/static-analysis/ratchets/renderer-state/hand-written-read-patterns.mjs': [
     'check-hand-written-read-ratchet.mjs'
   ],
+  'config/scripts/static-analysis/ratchets/renderer-state/ignored-read-failures.mjs': [
+    'check-hand-written-read-ratchet.mjs'
+  ],
+  'config/scripts/static-analysis/ratchets/renderer-state/read-area-live-regions.mjs': [
+    'check-hand-written-read-ratchet.mjs'
+  ],
   'config/scripts/static-analysis/process-boundaries/gated-call-use-collector.mjs': [
     'check-main-blocking-api-ratchet.mjs',
     'check-main-blocking-helper-ratchet.mjs',

@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isScannedFile, main } from './check-hand-written-read-ratchet.mjs'
 import { findHandWrittenReads } from './hand-written-read-patterns.mjs'
 
-const found = (source) =>
-  findHandWrittenReads('src/renderer/src/components/bots/Shelf.tsx', source).map(
-    ({ pattern, line }) => `${line} ${pattern}`
-  )
-const count = (pattern) => (source) =>
-  found(source).filter((entry) => entry.endsWith(pattern)).length
+const count =
+  (pattern) =>
+  (source, modules = {}) =>
+    findHandWrittenReads('src/renderer/src/components/bots/Shelf.tsx', source, (_, from) =>
+      from in modules ? { file: `${from}.tsx`, text: modules[from] } : null
+    ).filter((entry) => entry.pattern === pattern).length
 
 /** A component that keeps `books`, `failed`, `loading` and the newest request's number. */
 const shelf = (body) => `
@@ -67,6 +67,44 @@ describe('own loading or failed state', () => {
         const retry = () => request.catch(() => setFailed(true))`
       ].map((body) => states(shelf(body)))
     ).toEqual([1, 1, 1, 1])
+  })
+
+  it('finds a page asked for by what it gives back', () => {
+    expect(
+      states(
+        shelf(`const more = () => {
+          void api.shelfHistory({ id, before }).then(setBooks).finally(() => setLoading(false))
+        }`)
+      )
+    ).toBe(1)
+  })
+
+  it('finds a read beside a change only when its answer is kept', () => {
+    const beside = (rest) =>
+      shelf(`const save = async () => {
+        try { await saveBook(id); ${rest} } catch { setFailed(true) }
+      }`)
+    expect(
+      [
+        'setBooks(await listBooks(id))',
+        'const next = await listBooks(id); setBooks(next.books)',
+        'await Promise.all([listBooks(id)]).then(([next]) => setBooks(next))',
+        'await refreshBooks(id)',
+        'const next = await listBooks(id); if (next.length > 0) { await moveBooks(next) }'
+      ].map((rest) => states(beside(rest)))
+    ).toEqual([1, 1, 1, 0, 0])
+  })
+
+  it('leaves alone a read that only closes something when it fails', () => {
+    const closing = (handler) =>
+      shelf(`const [isOpen, setIsOpen] = useState(false)
+        const close = () => setIsOpen(false)
+        useEffect(() => void listBooks(id).then(setBooks).catch(() => { ${handler} }), [id])`)
+    expect(
+      ['setIsOpen(false)', 'close()', 'setIsOpen(false); setFailed(true)', 'setIsOpen(true)'].map(
+        (handler) => states(closing(handler))
+      )
+    ).toEqual([0, 0, 1, 1])
   })
 
   it('finds a loading flag kept in the app store', () => {
@@ -190,6 +228,32 @@ describe('raw error text', () => {
     ).toEqual([1, 1, 0, 0])
   })
 
+  it('leaves alone a change whose key looks like a method, and one that a key press runs', () => {
+    const shown = '.catch((error) => toast.error(error.message))'
+    expect(
+      [
+        `const save = () => saveSetting('notify.sounds', true)${shown}`,
+        `useEffect(() => {
+          const onKeyDown = () => void act(id)${shown}
+          window.addEventListener('keydown', onKeyDown)
+          return () => window.removeEventListener('keydown', onKeyDown)
+        }, [id])`,
+        `useEffect(() => addShelfListener('keydown', () => void act(id)${shown}), [id])`,
+        `useEffect(() => {
+          const turn = back ? undoMove() : redoMove()
+          void turn${shown}
+        }, [back])`
+      ].map((body) => texts(shelf(body)))
+    ).toEqual([0, 0, 0, 0])
+    expect(
+      [
+        `useEffect(() => void window.addEventListener('focus', () => act(id)${shown}), [id])`,
+        `useEffect(() => void addEventListener('keydown', () => listBooks(id)${shown}), [id])`,
+        `const show = () => callLibrary(host, 'library.books')${shown}`
+      ].map((body) => texts(shelf(body)))
+    ).toEqual([1, 1, 1])
+  })
+
   it('leaves alone text that is only logged, compared or described, and the error of a change', () => {
     expect(
       [
@@ -217,12 +281,13 @@ describe('loose useCachedAsync field', () => {
       [
         'const { data, loaded, error, loading } = useCachedAsync(cache, scope, load)',
         'const { data: books = [], refresh } = useCachedAsync(cache, scope, load)',
+        'const books = useCachedAsync(cache, scope, load).data ?? []',
         `const shelf = useCachedAsync(cache, scope, load)
         return shelf.error ? shelf.error : shelf.loaded ? shelf.data : null`,
         `const shelf = useCachedAsync(cache, scope, load)
         const { data, refresh } = shelf`
       ].map((body) => fields(cached(body)))
-    ).toEqual([4, 1, 3, 1])
+    ).toEqual([4, 1, 1, 3, 1])
   })
 
   it('leaves alone the shared answer, the actions and other hooks', () => {
@@ -250,6 +315,7 @@ describe('made-up value for an unknown answer', () => {
     expect(
       [
         "const books = read.status === 'ready' ? read.value : []",
+        'const books = read.status === "ready" ? read.value : []',
         "const total = read.status === 'ready' ? read.value.length : 0",
         "const name = setting.state === 'ready' ? setting.value : ''",
         "const on = setting.state === 'ready' ? setting.value : true",
@@ -257,7 +323,7 @@ describe('made-up value for an unknown answer', () => {
         "const books = open && read.status === 'ready' ? read.books : new Map()",
         "const NONE: Book[] = []\nconst books = read.status === 'ready' ? read.books : NONE"
       ].map(defaults)
-    ).toEqual([1, 1, 1, 1, 1, 1, 1])
+    ).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
   })
 
   it('leaves alone a default that still says unknown, and choices that take no value', () => {
@@ -273,25 +339,148 @@ describe('made-up value for an unknown answer', () => {
   })
 })
 
-describe('live region beside ReadArea', () => {
-  const regions = count('live region beside ReadArea')
-  const beside = (markup) => `const Shelf = () => <div><ReadArea read={read} />${markup}</div>`
+describe('ignored failure', () => {
+  const ignored = count('ignored failure')
+  const effect = (body) => shelf(`useEffect(() => { ${body} }, [id])`)
 
-  it('finds one only in a file that draws ReadArea', () => {
-    const region = '<p role="status">Loading</p>'
-    expect(regions(beside(region))).toBe(1)
-    expect(regions(`const Shelf = () => <div>${region}</div>`)).toBe(0)
-  })
-
-  it('counts an element once, and not one that stays quiet', () => {
+  it('finds a read whose answer is kept and whose failure goes nowhere', () => {
     expect(
       [
-        '<p role="status" aria-live="polite">Loading</p>',
-        "<p role={failed ? 'alert' : 'status'} />",
-        '<p aria-live="off" />',
-        '<p role="list" />'
+        'void listBooks(id).then(setBooks).catch(() => {})',
+        'void listBooks(id).then(setBooks, () => undefined)',
+        'void listBooks(id).then((next) => { if (live) setBooks(next) }).catch(console.error)',
+        "void listBooks(id).then(setBooks).catch((error) => { console.warn('no books', error) })",
+        'void listBooks(id).then(setBooks).catch(() => { if (!live) { return } })',
+        'void (async () => { try { setBooks(await listBooks(id)) } catch {} })()',
+        'const load = async () => { try { const next = await listBooks(id); setBooks(next.books) } catch { return } }; void load()'
+      ].map((body) => ignored(effect(body)))
+    ).toEqual([1, 1, 1, 1, 1, 1, 1])
+  })
+
+  it('finds an empty answer made up from a failure', () => {
+    expect(
+      [
+        'void listBooks(id).catch(() => []).then(setBooks)',
+        'void listBooks(id).then((next) => next.books, () => false).then((next) => setBooks(next))',
+        'void (async () => { setBooks(await listBooks(id).catch(() => [])) })()',
+        'void (async () => { const next = await listBooks(id).catch(() => { return [] }); setBooks(next) })()',
+        'void Promise.all([listBooks(id).catch(() => []), listShelves(id)]).then(([next]) => setBooks(next)).catch(() => setFailed(true))'
+      ].map((body) => ignored(effect(body)))
+    ).toEqual([1, 1, 1, 1, 1])
+  })
+
+  it('finds a call straight to the computer that nobody handles', () => {
+    expect(
+      [
+        'void window.api.library.listBooks(id).then(setBooks)',
+        "void callLibrary(host, 'library.books').then(setBooks)",
+        'void askLibrary(id).then(setBooks)'
+      ].map((body) => ignored(effect(body)))
+    ).toEqual([1, 1, 0])
+  })
+
+  it('leaves alone a failure that is handled or handed on, and one already counted', () => {
+    expect(
+      [
+        'void listBooks(id).then(setBooks).catch(() => setFailed(true))',
+        "void listBooks(id).then(setBooks).catch(() => toast.error(t('shelf.failed', 'No luck')))",
+        'void listBooks(id).then(setBooks).catch(report)',
+        'void listBooks(id).catch(() => null).then((next) => setBooks(next ?? lastBooks))',
+        'void (async () => { const next = await listBooks(id).catch(() => null); setBooks(next) })()',
+        "void listBooks(id).catch(() => 'failed').then(setBooks)",
+        'void listBooks(id).then(setBooks).catch(() => {}).finally(() => setLoading(false))'
+      ].map((body) => ignored(effect(body)))
+    ).toEqual([0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('leaves alone what keeps no answer, asks for an ability, changes something or follows a failure', () => {
+    expect(
+      [
+        'void listBooks(id).catch(() => {})',
+        'const poll = async () => { try { await refreshBooks(id) } catch {} }; void poll()',
+        'void probeShelf(id).then(setBooks).catch(() => {})',
+        'void hostSupportsShelves(id).then(setBooks).catch(() => false)',
+        'void addBook(id).then(setBooks).catch(() => {})',
+        'void addBook(id).catch(() => { toast(t("no", "No")); void listBooks(id).then(setBooks).catch(() => {}) })'
+      ].map((body) => ignored(effect(body)))
+    ).toEqual([0, 0, 0, 0, 0, 0])
+  })
+})
+
+describe('live region beside ReadArea', () => {
+  const regions = count('live region beside ReadArea')
+  const AREA = "import { ReadArea } from '@/components/ui/ReadArea'"
+  const beside = (markup, before = '') => `${AREA}
+    function Shelf() { ${before}; return <div><ReadArea read={shelf.read} />${markup}</div> }`
+
+  it('finds one that says the drawn read is loading or failed', () => {
+    const line = '<p role="status">Loading</p>'
+    expect(
+      [
+        [`{shelf.read.status === 'loading' && ${line}}`],
+        [`{shelf.read.status === 'failed' ? <p aria-live="polite">No</p> : null}`],
+        [`{shelf.read.status !== 'ready' ? ${line} : <Count />}`],
+        [`{shelf.read.status === 'ready' ? <Count /> : ${line}}`],
+        [`{shelf.read.stale && ${line}}`],
+        [
+          `{isLoading && open ? ${line} : null}`,
+          "const isLoading = shelf.read.status === 'loading'"
+        ],
+        [`{failure !== null && ${line}}`, 'const failure = shownReadFailure(shelf.read)'],
+        [`{shelf.loading && ${line}}`],
+        ["<p role=\"status\">{shelf.read.status === 'loading' ? t('loading', 'Loading') : ''}</p>"],
+        ['<section aria-live="polite"><ReadArea read={shelf.read} /></section>'],
+        ['<ReadArea read={shelf.read} loading={<p role="status">Loading</p>} />'],
+        [line, `if (shelf.read.status === 'loading') { return ${line} }`]
+      ].map(([markup, before]) => regions(beside(markup, before)))
+    ).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+  })
+
+  it('leaves alone one that says something else, or that the area itself announces', () => {
+    expect(
+      [
+        '<p role="status">Saved</p>',
+        '{saved && <p role="status">Saved</p>}',
+        '{shelf.read.status === \'ready\' && saved ? <p role="status">Saved</p> : null}',
+        '{shelf.read.status === \'loading\' || saving ? <p role="status">Working</p> : null}',
+        '{other.status === \'loading\' && <p role="status">Loading</p>}',
+        '{shelf.read.status === \'away\' && <p role="status">Away</p>}',
+        '{shelf.read.status === \'loading\' && <p aria-live="off">Loading</p>}',
+        '<ReadArea read={shelf.read} failureLine={({ role }) => <p role={role}>No</p>} />',
+        '<ReadArea read={shelf.read}>{() => <p role="status">Saved</p>}</ReadArea>'
       ].map((markup) => regions(beside(markup)))
-    ).toEqual([1, 1, 0, 0])
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('follows the component through an alias or a re-export, and not another of its kind', () => {
+    const drawn = (head, tag, modules) =>
+      regions(
+        `${head}
+        const Shelf = () =>
+          <div><${tag} read={read} />{read.status === 'loading' && <p role="status">Loading</p>}</div>`,
+        modules
+      )
+    const parts = "import { ShelfRead } from './parts'"
+    expect([
+      drawn("import { ReadArea as Area } from '@/components/ui/ReadArea'", 'Area'),
+      drawn("import * as ui from '@/components/ui/ReadArea'", 'ui.ReadArea'),
+      drawn(`${AREA}\nconst Area = ReadArea`, 'Area'),
+      drawn(parts, 'ShelfRead', {
+        './parts': "export { ReadArea as ShelfRead } from '@/components/ui/ReadArea'"
+      }),
+      drawn(parts, 'ShelfRead', {
+        './parts': `${AREA}\nexport const ShelfRead = ReadArea`
+      }),
+      drawn(parts, 'ShelfRead', {
+        './parts': "export * from './more' // ReadArea",
+        './more': `${AREA}\nexport { ReadArea as ShelfRead }`
+      }),
+      drawn("import ShelfRead from './parts'", 'ShelfRead', {
+        './parts': `${AREA}\nexport default ReadArea`
+      }),
+      drawn(parts, 'ShelfRead', { './parts': 'export function ShelfRead() {} // ReadArea' }),
+      drawn(parts, 'ShelfRead')
+    ]).toEqual([1, 1, 1, 1, 1, 1, 1, 0, 0])
   })
 })
 
@@ -305,6 +494,7 @@ describe('the ratchet', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
     for (const root of roots.splice(0)) {
       fs.rmSync(root, { recursive: true, force: true })
     }
@@ -324,8 +514,13 @@ describe('the ratchet', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hand-written-read-ratchet-'))
     roots.push(root)
-    execFileSync('git', ['init', '-q'], { cwd: root })
+    const git = (...args) => execFileSync('git', args, { cwd: root })
+    git('init', '-q')
     write(root, files)
+    // Pruning looks for renames since this commit.
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'Start')
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    vi.stubEnv('KNOTPORT_CODE_QUALITY_BASE', '')
     return root
   }
 
@@ -367,6 +562,16 @@ describe('the ratchet', () => {
     expect(main(root, '--prune')).toBe(0)
     expect(rows(root)).toEqual([`1 ${fixed}`, `1 ${kept} # waits on the host`])
     expect(main(root)).toBe(0)
+  })
+
+  it('carries the count of a moved file to its new path', () => {
+    const [from, to] = ['Shelf.tsx', 'shelf/Shelf.tsx'].map(settings)
+    const root = repo({ [BASELINE]: `1 ${from}\n`, [from]: ONE })
+    fs.rmSync(path.join(root, from))
+    write(root, { [to]: ONE })
+    expect(main(root)).toBe(1)
+    expect(main(root, '--prune')).toBe(0)
+    expect(rows(root)).toEqual([`1 ${to}`])
   })
 
   it('never raises a count or adds a file when pruned', () => {
