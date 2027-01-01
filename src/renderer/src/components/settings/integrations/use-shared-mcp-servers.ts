@@ -8,6 +8,7 @@ import { callBotRpc, type BotRef } from '@/lib/bot-hosts'
 import { refreshBotHost } from '@/lib/bot-host-refresh'
 import type { McpServerView } from '@/runtime/mcp-servers/mcp-servers-client'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { logMcpRead } from '../mcp-servers/use-mcp-read-failures'
 import { useMcpServers, useStableMcpTarget } from '../mcp-servers/use-mcp-servers'
 import { announceConnectionsChange } from './connections-changed'
 
@@ -18,13 +19,20 @@ const keyOf = (bot: BotRef, server: SharedServer): string => `${bot.id}:${server
 export type SharedMcpServers = {
   /** Null until read, and for a host that keeps no list. */
   servers: readonly McpServerView[] | null
+  error: string | null
+  refreshing: boolean
+  refresh: () => void
   isPending: (bot: BotRef, server: SharedServer) => boolean
   /** Turns one server on or off for one bot; the others keep theirs. */
   setForBot: (bot: BotRef, server: SharedServer, on: boolean) => Promise<void>
 }
 
 export function useSharedMcpServers(target: RuntimeClientTarget): SharedMcpServers {
-  const { list } = useMcpServers(useStableMcpTarget(target))
+  const { list, error, refreshing, refresh } = useMcpServers(
+    useStableMcpTarget(target),
+    false,
+    logMcpRead
+  )
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set())
   const setForBot = useCallback(
     async (bot: BotRef, server: SharedServer, on: boolean): Promise<void> => {
@@ -52,9 +60,12 @@ export function useSharedMcpServers(target: RuntimeClientTarget): SharedMcpServe
   return useMemo(
     () => ({
       servers: list?.servers ?? null,
+      error,
+      refreshing,
+      refresh,
       isPending: (bot, server) => pending.has(keyOf(bot, server)),
       setForBot
     }),
-    [list, pending, setForBot]
+    [list, error, refreshing, refresh, pending, setForBot]
   )
 }

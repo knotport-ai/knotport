@@ -407,7 +407,8 @@
         "optionNative": "ネイティブ",
         "optionNativeTooltip": "クリーンアップされた ID を拒否するサイトのために Electron の組み込み ID を保持します。",
         "restartRequired": "再起動が必要です",
-        "unavailable": "ブラウザ ID が利用できません。"
+        "unavailable": "ブラウザ ID が利用できません。",
+        "changeFailed": "ブラウザーの識別情報を変更できませんでした。もう一度お試しください。"
       },
       "sitePermissions": {
         "allow": "許可する",
@@ -456,7 +457,6 @@
         "removeDescription": "保存されたデータとともに、すべての Knotport ブラウザプロファイルから削除されます。",
         "heldUpdate": "バージョン {{version}} は追加のアクセス許可を待っています。",
         "reviewAccess": "アクセスを確認",
-        "loadError": "起動できませんでした: {{error}}",
         "profileDescription": "ここで有効にした拡張機能は、{{profile}} プロファイルを使用するタブで実行されます。",
         "loadUnpacked": "パッケージ化されていない拡張機能を読み込む…",
         "empty": "インストールされている拡張機能はありません。上の Chrome ウェブストアから追加してください。",
@@ -482,7 +482,8 @@
           "profileUnavailable": "拡張機能用のブラウザプロファイルを利用できません",
           "alreadyAdded": "{{name}} はすでに追加されています"
         },
-        "enabledToggleLabel": "ブラウザ拡張機能のオン/オフを切り替え"
+        "enabledToggleLabel": "ブラウザ拡張機能のオン/オフを切り替え",
+        "startFailed": "{{name}} を開始できませんでした"
       },
       "passwords": {
         "searchKeywords": {
@@ -1193,8 +1194,7 @@
         "yesterday": "昨日",
         "secret": "{{author}} · 元に戻せません: シークレットが含まれていました",
         "undoAction": "元に戻す",
-        "nothingToUndo": "元に戻せるものはありません: それらの行はその後変更されています。",
-        "empty": "まだ変更はありません。"
+        "nothingToUndo": "元に戻せるものはありません: それらの行はその後変更されています。"
       },
       "muteNotifications": "通知をミュート",
       "notifyNeedsPermission": "許可が必要",
@@ -1379,14 +1379,14 @@
           "unconfirmed": "未確認",
           "checkAgain": "再確認",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "このコマンドは、{{host}} 上のこのボットのホームフォルダーで実行されます。追加または保存すると、ネイティブチェック中に起動することがあります。信頼できるソフトウェアのみ追加してください。"
+          "commandWarningOnHost": "このコマンドは、{{host}} 上のこのボットのホームフォルダーで実行されます。追加または保存すると、ネイティブチェック中に起動することがあります。信頼できるソフトウェアのみ追加してください。",
+          "loadFailed": "ツールの詳細を読み込めませんでした",
+          "noun": "ツールの詳細"
         },
-        "hostMcpNone": "このホストにはまだありません",
         "hostMcp": "自分の MCP サーバー",
         "hostMcpAndMore": "自分の MCP サーバー、{{rest}}"
       },
       "editPicture": "ボットの画像を編集",
-      "retry": "再試行",
       "edit": "編集",
       "composioKeyDescription": "このコンピュータ上のすべてのボットで共通の 1 つのキーで、Composio で接続するアプリに使います。アプリのサインイン情報は Composio が保持します。",
       "skills": {
@@ -1856,6 +1856,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}} ステップ中 {{completed}} 完了"
+    },
+    "connections": {
+      "attach": {
+        "failed": "{{agent}} に Knotport を追加できませんでした。"
+      }
     }
   },
   "menu": {
@@ -8436,7 +8441,6 @@
           "af5540930c": "PATH から {{value0}} を削除しました。",
           "a2b13efa94": "`{{value0}}`をPATHに登録できませんでした。",
           "9cbcd31338": "`{{value0}}`をPATHに登録しました。",
-          "7baec27029": "CLI ステータスの読み込みに失敗しました。",
           "d00df2e397": "登録する",
           "9a5f8a4568": "削除",
           "b0fca411a0": "登録中…",
@@ -8870,9 +8874,7 @@
           "9e24c0e858": "Cursor で開く",
           "1637f64033": "VS Code で開く",
           "400397a10d": "キーバインドファイルメニューを開く",
-          "c5886a31cc": "外部エディターを開けませんでした。",
           "cdf794f46d": "キーバインドファイルは使用できません。",
-          "dd532a01ce": "Knotport でキーバインドを開けませんでした。",
           "ad58206841": "Knotport でファイルを編集する",
           "c322555264": "ファイルマネージャーで表示",
           "5b639aea5c": "ディスクから再読み込み",
@@ -9353,7 +9355,6 @@
           "b18d1764ef": "最後に使用したのは {{value0}}",
           "linkName": "リンク · {{value0}}",
           "activeLinks": "有効なリンク",
-          "noActiveLinks": "有効なリンクはありません。",
           "createdAt": "作成 {{value0}}",
           "revoke": "取り消す",
           "legacyEncryption": "前回は古い暗号化方式で使用されました。このリンクを使用している環境の Knotport を更新してください。"
@@ -9614,7 +9615,6 @@
           "d7b3f0bdc3": "{{value0}} ディレクトリ",
           "9d3c087fc0": "1 ディレクトリ",
           "8deb7024ab": "スパースプリセットを読み込んでいます…",
-          "92c08ccae3": "スパースプリセットをロードできませんでした。",
           "2ef2b2674b": "{{value0}} を削除",
           "124ff6ea6c": "スパースチェックアウトプリセット",
           "683e781027": "新規プリセット"
@@ -10027,7 +10027,6 @@
           "89c7414cf5": "WSL から {{value0}} を削除しました。",
           "6f91ad1333": "WSL への {{value0}} の登録に失敗しました。",
           "951536dda5": "`{{value0}}`を WSL に登録しました。",
-          "26b4b3b00f": "WSL CLI ステータスのロードに失敗しました。",
           "290bfff3ab": "登録する",
           "f951f85196": "削除",
           "4c4a9178a3": "登録中…",
@@ -12820,10 +12819,11 @@
           "accessHint": "入力デバイスの一覧を表示するには、マイクへのアクセスを許可してください。",
           "allowAccess": "アクセスを許可する",
           "noMicrophoneFound": "マイクが見つかりませんでした。 1 つ接続してから、再試行してください。",
-          "openFailedDetail": "マイクを開けませんでした。 {{value0}}",
-          "openFailed": "マイクを開けませんでした。",
           "openedSystemSettings": "macOS のプライバシーとセキュリティを開きました。マイクへのアクセスを許可してから、再試行してください。",
-          "permissionDenied": "マイクへのアクセスがブロックされています。システム設定で許可してから、もう一度試してください。"
+          "permissionDenied": "マイクへのアクセスがブロックされています。システム設定で許可してから、もう一度試してください。",
+          "inUse": "別のアプリがこのマイクを使用している可能性があります。閉じてからもう一度お試しください。",
+          "unavailableNow": "このマイクは利用できなくなりました。別のマイクを選んでからもう一度お試しください。",
+          "couldNotUse": "Knotport はこのマイクを使用できませんでした。接続されていて使用中でないことを確認してから、もう一度お試しください。"
         },
         "TerminalTccAttributionNotice": {
           "body": "ターミナルデーモンは、もう存在しない Knotport インストールによって起動されたため、macOS はそのコマンドを Knotport に起因させることができません。アクセシビリティと自動化の許可は暗黙的に無視されます (osascript はエラー -25211 で失敗します)。デーモンを再起動するとこの問題は解決します。実行中のターミナルセッションが終了します。",
@@ -14076,8 +14076,7 @@
             "openInApp": "{{app}} で開く"
           },
           "FileExplorerTreeStatus": {
-            "ce03835e1f": "このワークスペースにはファイルがありません",
-            "c76693e456": "このワークスペースのファイルをロードできませんでした:"
+            "ce03835e1f": "このワークスペースにはファイルがありません"
           },
           "GitHistoryPanel": {
             "6d1e0a7c3b": "コミットファイルを読み込めませんでした"
@@ -14154,7 +14153,6 @@
             "792baeb7ed": "アドレスをコピー",
             "d41a8241ec": "ポート",
             "a2a9fc6899": "ローカルポートが検出されませんでした",
-            "f59c783b7a": "{{value0}} ではポートスキャンを利用できません: {{value1}}",
             "7822e3edc6": "ポートのリフレッシュ",
             "c1b115c375": "ワークスペースが選択されていません",
             "98e9a414f8": "ブラウザを開けませんでした",
@@ -14299,9 +14297,7 @@
             "d7a5942e41": "{{value0}}: {{value1}} は未解決です",
             "c56ba7fa06": "差分",
             "94c42b252e": "MD",
-            "b6922abb13": "ブランチ比較をロードできません。",
             "715d229c86": "ブランチ比較は使用できません",
-            "97d8b03cdf": "ブランチ比較に失敗しました",
             "834cb3f23d": "AI で修正",
             "60bd988f0b": "AI 修正",
             "461575b9bc": "AIでコミットメッセージを生成",
@@ -14458,7 +14454,6 @@
             "scopeCompareTo": "{{ref}} と比較",
             "scopeFilterCommits": "コミットを絞り込む",
             "scopeCommitsFailed": "コミットを読み込めませんでした。",
-            "scopeFilesFailed": "ファイルを読み込めませんでした。",
             "scopeLoadingFiles": "ファイルを読み込み中…",
             "scopeNoSharedHistory": "{{ref}} と共通の履歴がありません",
             "scopeRetryCommits": "再試行",
@@ -14534,7 +14529,6 @@
           "checks": {
             "panel": {
               "content": {
-                "755be805f6": "コメントはありません",
                 "751f7c6e5c": "ソースごとに最初の 100 件のコメントを表示",
                 "94557d68e2": "コメント",
                 "3fff651d32": "PR コメントを追加する",
@@ -15486,9 +15480,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "開始できませんでした: {{value0}}",
-                  "4c119f5e2a": "未開始",
-                  "b817a96fcf": "停止しました: {{value0}}"
+                  "4c119f5e2a": "未開始"
                 }
               }
             }
@@ -22446,7 +22438,6 @@
           "description_other": "この変更により、現在さらに {{count}} 個のワークスペースが一致します。適用すると、数秒後に削除されます。",
           "apply": "適用"
         },
-        "rulesLoadFailed": "このホストのクリーンアップのルールを読み込めませんでした: {{error}}",
         "retry": "再試行",
         "listSeparator": "、",
         "summary": {
@@ -22489,8 +22480,6 @@
           "runNow": "今すぐルールを実行"
         },
         "activity": {
-          "loadFailed": "アクティビティを読み込めませんでした: {{error}}",
-          "empty": "クリーンアップはまだ実行されていません。",
           "unfinished": "完了できませんでした",
           "nothingRemoved": "クリーンアップ対象なし",
           "removedCount": "{{count}} 件を削除",
@@ -24227,6 +24216,12 @@
       "switchedIn": "{{workspace}} で",
       "thisComputer": "このコンピューター",
       "updateHost": "ここからブランチを切り替えるには、{{host}} の Knotport を更新してください。"
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} をコミットできませんでした",
+      "pushFailed": "{{name}} をプッシュできませんでした",
+      "batchCommitFailed": "一部のリポジトリをコミットできませんでした",
+      "batchPushFailed": "一部のリポジトリをプッシュできませんでした"
     }
   },
   "rendererRecovery": {
@@ -24390,18 +24385,17 @@
     "cancel": "キャンセル",
     "unassigned": "未割り当て",
     "copy": "コピー",
-    "delete": "削除"
+    "delete": "削除",
+    "back": "戻る"
   },
   "fileExplorer": {
     "root": {
       "label": "エクスプローラーのルート",
       "full": "リポジトリのルート",
       "back": "{{path}} に戻る",
-      "retry": "再試行",
       "sparseStatus": "スパースチェックアウト",
       "scopeDetails": "スパースチェックアウトの範囲について",
       "scopeExplanation": "フォルダーの選択で変わるのは表示範囲です。チェックアウトされるファイルは変わりません。リポジトリルートには、ルートと親フォルダーにチェックアウトされたファイルも表示されます。",
-      "folderLoadError": "このフォルダーを読み込めませんでした：",
       "emptyFolder": "このフォルダーにはファイルがありません",
       "combinedSearchExplanation": "ディスク上にあるファイルが検索対象です。"
     },
@@ -24448,7 +24442,6 @@
     "loading": "プリセットを読み込み中...",
     "details": "チェックアウトされるファイルは？",
     "pathInstructions": "リポジトリルートからの相対パスで、1行に1フォルダーずつ入力します。",
-    "retryLoad": "プリセットの読み込みを再試行",
     "fullCheckout": "フルチェックアウト",
     "checkoutPreset": "チェックアウトのプリセット",
     "search": "プリセットを検索…",
@@ -24497,7 +24490,6 @@
       "chatExpired": "サインインがタイムアウトしました。もう一度お試しください。",
       "chatFailed": "サインインに失敗しました。もう一度お試しください。",
       "chatReadFailed": "{{host}} のサインインを確認できませんでした。",
-      "retry": "再試行",
       "changed": "ネイティブアカウントが変更されました。agyを起動する前に、保存したアカウントを再度選択してください。",
       "refresh": "アカウントを更新する",
       "saved": "保存されたGoogleアカウント",
@@ -24543,7 +24535,6 @@
       "apiKeyRemove": "削除",
       "location": "ロケーション",
       "signInEllipsis": "サインイン…",
-      "loadFailed": "agy のアカウントを読み込めませんでした",
       "loading": "アカウントを読み込み中…",
       "notSignedIn": "サインインしていません",
       "runAgy": "このホストで agy を実行してサインイン",
@@ -27558,8 +27549,6 @@
         "findingAgents": "{{distro}} で Agent を探しています",
         "installingHint": "初回は Linux 用の Node ランタイムもダウンロードします。",
         "failedTitle": "{{distro}} をセットアップできませんでした",
-        "details": "詳細",
-        "retry": "再試行",
         "chooseAnother": "別のコンピュータを選択",
         "title": "{{distro}} をホストとしてセットアップ中",
         "subtitle": "初回は 1 分ほどかかります。Windows のファイルや他のディストリビューションには影響しません。",
@@ -28335,7 +28324,6 @@
       "title": "Bots",
       "newBot": "新規ボット",
       "startFromScratch": "最初から作成",
-      "emptyCardTitle": "あなたの AI チームメイト",
       "expand": "ボットを展開",
       "collapse": "ボットを折りたたむ",
       "summary": "{{action}}、ボット {{total}} 件、対応が必要 {{attention}} 件、未読 {{unread}} 件、作業中 {{working}} 件",
@@ -29112,8 +29100,6 @@
       "remoteMayAnswer": "{{computer}} 上でまだ回答する可能性があります。",
       "remoteShortened": "短縮されています。回答の全文は {{computer}} にあります。",
       "homeUnavailable": "{{host}} 上の「{{name}}」のホームワークスペースは利用できません。",
-      "createdNotOpened": "「{{name}}」を作成しましたが、開けませんでした。",
-      "retryOpen": "再試行",
       "nameIt": "グループに名前を付けてください",
       "suggestTwo": "{{a}}、{{b}}",
       "suggestThree": "{{a}}、{{b}}、{{c}}",
@@ -29144,7 +29130,8 @@
       "starting": "開始中…",
       "notStarted": "未開始",
       "renameThreadNeedsHostUpdate": "スレッド名を変更するには、{{host}} の Knotport を更新してください。",
-      "queuePosition": "待ち順 {{position}}"
+      "queuePosition": "待ち順 {{position}}",
+      "loadingMessages": "メッセージを読み込み中…"
     },
     "import": {
       "nudgeOne": "{{app}} にボットが見つかりました。",
@@ -29166,7 +29153,6 @@
       "defaultProfile": "デフォルトのプロファイル",
       "profile": "プロファイル",
       "agent": "Agent",
-      "noneFoundNote": "OpenClaw（~/.openclaw）、Hermes（~/.hermes）、OpenBot にボットが見つかりませんでした。",
       "menu": "別のアプリからインポート…",
       "exportNotOnServer": "このコンピュータ上のエクスポートフォルダーはまだ {{host}} に送れません。フォルダーを {{host}} にコピーするか、ここでボットを作成してください。",
       "nameAnother": "新規ボットに名前を付ける",
@@ -29240,9 +29226,8 @@
       "remove": "削除",
       "filterAll": "すべて",
       "filterConnected": "接続済み {{count}}",
-      "signInsUnread": "{{bot}} のサインイン情報を読み取れませんでした。{{error}}",
+      "filterConnectedUnread": "接続済み",
       "loading": "Composio のアプリを読み込み中…",
-      "unread": "Composio のアプリを読み込めませんでした。{{error}}",
       "checkAgain": "再確認",
       "noMatch": "「{{query}}」という名前のアプリは Composio にありません。",
       "noneConnected": "{{bot}} にはまだ接続されたアプリがありません。",
@@ -29467,7 +29452,12 @@
       "shareBot": "ボットを共有…",
       "manageSharing": "共有を管理…",
       "isShared": "{{name}} は共有されています",
-      "manageLinks": "リンクを管理"
+      "manageLinks": "リンクを管理",
+      "part": {
+        "loadFailed": "これらのファイルを読み込めませんでした",
+        "filesNoun": "これらのファイル",
+        "loadingFiles": "ファイルを読み込み中"
+      }
     },
     "host": {
       "errors": {
@@ -29490,9 +29480,7 @@
         "start": "{{host}} でサインイン",
         "trust": "{{host}} とペアリングした人は誰でも、そのアカウントのコネクターを使えます。",
         "updateFirst": "{{host}} の Knotport を更新してから、ここからサインインさせてください。",
-        "unconfigured": "{{host}} の Knotport は Knotport Cloud へのサインイン機能なしでビルドされています。サインインするには、そこに Knotport のリリースビルドをインストールしてください。",
-        "unread": "{{host}} の Knotport のサインイン情報を読み取れませんでした。",
-        "readAgain": "再試行"
+        "unconfigured": "{{host}} の Knotport は Knotport Cloud へのサインイン機能なしでビルドされています。サインインするには、そこに Knotport のリリースビルドをインストールしてください。"
       },
       "notice": {
         "notReachingHost": "Slack、Linear、GitHub からのメッセージやイベントが {{host}} のボットに届いていません。",
@@ -29766,7 +29754,6 @@
       "title": "Google",
       "description": "ボットがあなたとして Gmail、カレンダー、ドライブを使えるようにします。Google のサインイン情報は {{host}} に保存されます。",
       "updateServer": "Google に接続するには、このサーバーを更新してください。",
-      "retry": "再試行",
       "onFor": "{{bots}} で Google 連携が有効です。",
       "turnOnForBot": "ボットのコネクターで Google をオンにしてください。",
       "add": {
@@ -31681,7 +31668,51 @@
       "noAppsDescription": "{{bot}} に追加したアプリがここに表示されます。",
       "webhooksLoadFailed": "Webhook を読み込めませんでした",
       "goalsRefreshFailed": "目標を更新できませんでした。前回の読み込み結果を表示しています。",
-      "loadingGoals": "目標を読み込み中"
+      "loadingGoals": "目標を読み込み中",
+      "botLinksLoadFailed": "ボットのリンクを読み込めませんでした",
+      "botLinksNoun": "ボットのリンク",
+      "botLinksRefreshFailed": "ボットのリンクを更新できませんでした。前回の読み込み結果を表示しています。",
+      "botSignInsLoadFailed": "{{bot}} のサインインを読み込めませんでした",
+      "botSignInsNoun": "{{bot}} のサインイン",
+      "chatsLoadFailed": "チャットを読み込めませんでした",
+      "composioAppsLoadFailed": "Composio のアプリを読み込めませんでした",
+      "composioAppsNoun": "Composio のアプリ",
+      "couldNotOpenGroup": "このグループを開けませんでした",
+      "couldNotOpenNamedGroup": "{{name}} を開けませんでした",
+      "eventSettingsLoadFailed": "イベント設定を読み込めませんでした",
+      "eventSettingsNoun": "イベント設定",
+      "githubLoadFailed": "GitHub を読み込めませんでした",
+      "googleLoadFailed": "Google を読み込めませんでした",
+      "groupDeleted": "このグループは削除されました",
+      "groupDeletedDescription": "グループから削除されたか、グループが閉じられた可能性があります。",
+      "groupLoadFailed": "このグループを読み込めませんでした",
+      "groupNoun": "このグループ",
+      "hostSignInLoadFailed": "{{host}} の Knotport サインインを読み込めませんでした",
+      "importScanFailed": "このコンピューター上のボットを確認できませんでした",
+      "importScanNoun": "このコンピューターのボット",
+      "linearLoadFailed": "Linear を読み込めませんでした",
+      "loadingGitHub": "GitHub を読み込み中",
+      "loadingGoogle": "Google を読み込み中",
+      "loadingLinear": "Linear を読み込み中",
+      "loadingSharedBot": "共有ボットを読み込み中",
+      "noBotsInGroup": "このグループにはまだボットがいません",
+      "noBotsToImport": "インポートできるボットはまだありません",
+      "noChatsMatchFilters": "これらのフィルターに一致するチャットはありません",
+      "noChatsYet": "チャットはまだありません",
+      "noMessagesGroupDescription": "@名前 または @everyone でボットをメンションして始めましょう。",
+      "noMessagesYet": "メッセージはまだありません",
+      "noRepositoriesYet": "リポジトリはまだありません",
+      "orderLoadFailed": "注文を読み込めませんでした",
+      "orderNoun": "注文",
+      "prepareShareFailed": "共有の準備ができませんでした",
+      "scanningImportBots": "このコンピューターのボットを確認中",
+      "shareLinkNoun": "共有リンク",
+      "shareNoun": "共有",
+      "sharedBotLoadFailed": "この共有ボットを読み込めませんでした",
+      "sharedBotLoadFailedDescription": "リンクを確認して、もう一度お試しください。",
+      "sharedBotNoun": "この共有ボット",
+      "messagesLoadFailed": "メッセージを読み込めませんでした",
+      "messagesNoun": "メッセージ"
     },
     "chat": {
       "conversationNoun": "会話",
@@ -31704,7 +31735,9 @@
       "noVersions": "バージョンはまだありません",
       "versionsLoadFailed": "バージョンを読み込めませんでした",
       "commentPostFailed": "コメントを投稿できませんでした。もう一度お試しください。",
-      "loadingVersions": "バージョンを読み込み中"
+      "loadingVersions": "バージョンを読み込み中",
+      "commentsNoun": "コメント",
+      "noCommentsYet": "コメントはまだありません"
     },
     "failed": {
       "forbidden": "アカウントの権限を確認して、もう一度お試しください。",
@@ -31734,7 +31767,8 @@
       "itemUnidentified": "この GitHub 項目を特定できませんでした。タスクからもう一度開いてください。",
       "loadingWork": "GitHub の項目を読み込み中",
       "workNoMatchFilters": "これらのフィルターに一致する GitHub の項目はありません",
-      "workNoMatchFiltersDescription": "フィルターをクリアすると、未完了の項目が表示されます。"
+      "workNoMatchFiltersDescription": "フィルターをクリアすると、未完了の項目が表示されます。",
+      "issuesNoun": "イシュー"
     },
     "goals": {
       "loadGoalFailed": "この目標を読み込めませんでした",
@@ -31831,7 +31865,128 @@
       "tooLarge": "このメッセージは大きすぎるため送信できません。"
     },
     "loadingPage": "ページを読み込み中",
-    "clearSearchAndFilters": "検索とフィルターをクリア"
+    "clearSearchAndFilters": "検索とフィルターをクリア",
+    "rightSidebar": {
+      "checksLoadFailed": "チェックを読み込めませんでした",
+      "checksNoun": "チェック",
+      "compareFailed": "{{ref}} と比較できませんでした",
+      "filesLoadFailed": "ファイルを読み込めませんでした",
+      "filesNoun": "ファイル",
+      "loadingFiles": "ファイルを読み込み中",
+      "portForwardFailed": "このポートフォワードを開始できませんでした",
+      "portForwardNoun": "このポートフォワード",
+      "portsNoun": "ポート",
+      "portsScanFailed": "{{host}} のポートをスキャンできませんでした",
+      "repoReadFailed": "{{repo}} を読み取れませんでした",
+      "sessionsLoadFailed": "セッションを読み込めませんでした",
+      "sessionsLoadFailedDescription": "保存されたセッションは変更されていません。",
+      "sessionsNoun": "セッション",
+      "workspaceNoun": "このワークスペース",
+      "workspaceReadFailed": "このワークスペースを読み取れませんでした",
+      "reposRefreshFailed": "リポジトリを更新できませんでした。前回の読み込み結果を表示しています。",
+      "compareInvalidBase": "ベース参照 {{ref}} が見つかりませんでした",
+      "compareInvalidBaseDescription": "比較対象にする別のベース参照を選択してください。",
+      "compareNoMergeBase": "{{ref}} との共通履歴がありません",
+      "compareNoMergeBaseDescription": "このブランチと履歴を共有するベースブランチを選択してください。",
+      "compareUnbornHead": "このブランチにはまだコミットがありません",
+      "compareUnbornHeadDescription": "{{ref}} と変更を比較するには最初のコミットを作成してください。",
+      "panelError": "このパネルを読み込めませんでした",
+      "portForwardStopped": "このポート転送は停止しました",
+      "portsScanUnavailable": "{{host}} ではポートのスキャンを利用できません",
+      "portsScanUnsupportedSsh": "直接 SSH ホストではポート検出はまだ利用できません。ポートを表示するには、このプロジェクトをこのホスト上の Knotport サーバーへ移動してください。",
+      "portsScanUnsupportedServerUpdate": "SSH ホストのポートを確認するには、このサーバー上の Knotport を更新してください。",
+      "portsScanUnsupportedRuntime": "この Knotport ランタイムはポートスキャンにまだ対応していません。",
+      "thisHost": "このホスト",
+      "stopPortFailed": ":{{port}} のプロセスを停止できませんでした。",
+      "portForwardRetryFailed": "このポートフォワードを再開できませんでした。",
+      "portForwardRemoveFailed": "この保存済みポートフォワードを削除できませんでした。",
+      "diffNoun": "この差分",
+      "diffLoadFailed": "この差分を読み込めませんでした",
+      "thisComputer": "このコンピューター"
+    },
+    "settings": {
+      "accountsLoadFailed": "アカウントを読み込めませんでした",
+      "activityLoadFailed": "アクティビティを読み込めませんでした",
+      "activityNoun": "アクティビティ",
+      "agentMarkdownLoadFailed": "エージェントの Markdown ファイルを読み込めませんでした",
+      "agentMarkdownNoun": "エージェントの Markdown ファイル",
+      "agyAccountsLoadFailed": "agy アカウントを読み込めませんでした",
+      "attachPlanLoadFailed": "接続プランを読み込めませんでした",
+      "attachPlanNoun": "接続プラン",
+      "browserIdentityLoadFailed": "ブラウザー ID を読み込めませんでした",
+      "browserIdentityNoun": "ブラウザー ID",
+      "cantReachDistro": "{{distro}} に接続できませんでした",
+      "cantReachHost": "{{host}} に接続できませんでした",
+      "cleanupRulesLoadFailed": "クリーンアップルールを読み込めませんでした",
+      "cleanupRulesNoun": "クリーンアップルール",
+      "cliStatusLoadFailed": "CLI ステータスを読み込めませんでした",
+      "cloudVmRuntimesLoadFailed": "Cloud VM ランタイムを読み込めませんでした",
+      "cloudVmRuntimesNoun": "Cloud VM ランタイム",
+      "computerUsePermissionsLoadFailed": "Computer Use の権限を読み込めませんでした",
+      "computerUsePermissionsNoun": "Computer Use の権限",
+      "cursorSignInLoadFailed": "Cursor のサインインを読み込めませんでした",
+      "cursorSignInNoun": "Cursor のサインイン",
+      "fileLoadFailed": "{{file}} を読み込めませんでした",
+      "grokSignInLoadFailed": "Grok のサインインを読み込めませんでした",
+      "grokSignInNoun": "Grok のサインイン",
+      "historyLoadFailed": "履歴を読み込めませんでした",
+      "historyNoun": "履歴",
+      "importSettingsFailed": "設定をインポートできませんでした",
+      "keybindingsLaunchFailed": "キーバインドファイル用のエディターを起動できませんでした。",
+      "keybindingsNotAbsolute": "パスが絶対パスではないため、キーバインドファイルを開けませんでした。",
+      "keybindingsNotFound": "キーバインドファイルが見つからないため開けませんでした。",
+      "keybindingsOpenFailed": "キーバインドファイルを開けませんでした。",
+      "loadingActiveLinks": "アクティブなリンクを読み込み中",
+      "loadingActivity": "アクティビティを読み込み中",
+      "loadingAttachPlan": "接続プランを読み込み中",
+      "loadingDiscoveredMcp": "ローカル MCP サーバーをスキャン中",
+      "loadingExternalAgents": "外部エージェントを読み込み中",
+      "loadingHistory": "履歴を読み込み中",
+      "loadingRemovedHosts": "削除されたホストを読み込み中",
+      "loadingSavedPasswords": "保存済みパスワードを読み込み中",
+      "mcpLoadFailed": "MCP サーバーを読み込めませんでした",
+      "mcpRefreshFailed": "MCP サーバーを更新できませんでした。前回の読み込み結果を表示しています。",
+      "externalAgentsRefreshFailed": "外部エージェントを更新できませんでした。前回の読み込み結果を表示しています。",
+      "extensionsRefreshFailed": "拡張機能を更新できませんでした。前回の読み込み結果を表示しています。",
+      "botsRefreshFailed": "ボットを更新できませんでした。前回の読み込み結果を表示しています。",
+      "pairedServerAccessRefreshFailed": "ここにメッセージを送れるコンピューターを更新できませんでした。前回の読み込み結果を表示しています。",
+      "mcpPluginsLoadWithYours": "上の「自分のサーバー」と一緒に読み込まれます",
+      "mcpNoun": "MCP サーバー",
+      "mcpServerLoadFailed": "この MCP サーバーを読み込めませんでした",
+      "mcpServerNoun": "この MCP サーバー",
+      "noActiveLinks": "アクティブなリンクはまだありません",
+      "noChangesYet": "変更はまだありません",
+      "noCleanupRuns": "クリーンアップの実行はまだありません",
+      "noDiscoveredMcp": "MCP サーバーはまだ見つかっていません",
+      "noExternalAgents": "外部エージェントはまだありません",
+      "noMcpServers": "MCP サーバーはまだありません",
+      "noProjectsYet": "プロジェクトはまだありません",
+      "noWslHosts": "WSL ホストはまだありません",
+      "removedHostsLoadFailed": "削除されたホストを読み込めませんでした",
+      "savedPasswordsLoadFailed": "保存済みパスワードを読み込めませんでした",
+      "savedPasswordsNoun": "保存済みパスワード",
+      "savedPasswordsRefreshFailed": "保存済みパスワードを更新できませんでした。前回の読み込み結果を表示しています。",
+      "settingsNoun": "設定",
+      "sharedMcpLoadFailed": "共有 MCP サーバーを読み込めませんでした",
+      "sharedMcpNoun": "共有 MCP サーバー",
+      "skillsLoadFailed": "スキルを読み込めませんでした",
+      "sparsePresetsLoadFailed": "スパースプリセットを読み込めませんでした",
+      "sparsePresetsNoun": "スパースプリセット",
+      "sshHostsAndMovesLoadFailed": "SSH ホストと未完了の移動を読み込めませんでした",
+      "warpThemesLoadFailed": "Warp テーマを読み込めませんでした",
+      "chooseFileAgain": "データは失われていません。ファイルをもう一度選択してください。",
+      "chooseFolderAgain": "データは失われていません。フォルダーをもう一度選択してください。",
+      "warpThemesNoun": "Warp テーマ",
+      "cliStatusRefreshFailed": "CLI ステータスを更新できませんでした",
+      "skillsNoun": "スキル",
+      "attachAgentNoun": "このエージェント",
+      "cleanupPreviewNoun": "クリーンアップのプレビュー"
+    },
+    "start": {
+      "loadingBots": "ボットを読み込み中",
+      "noBots": "ボットはまだありません"
+    },
+    "tryAgainLater": "しばらくしてからもう一度お試しください。"
   },
   "web": {
     "connect": {

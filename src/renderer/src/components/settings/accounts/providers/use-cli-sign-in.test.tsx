@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import type { ProviderRateLimits } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
@@ -148,13 +148,39 @@ describe.each(['copilot', 'cursor', 'grok'] as const)('%s sign-in and usage', (p
     await act(async () => {})
     getStatus.mockRejectedValueOnce(new Error('keychain locked'))
     await act(async () => setUsage(provider, 70, 2))
-    expect([shows(/first/), shows(/keychain locked/), shows(/^70%/)]).toEqual([false, true, true])
+    // Cursor and Grok say so in the person's words and keep the reason behind Details.
+    const said =
+      provider === 'copilot' ? /keychain locked/ : /^Couldn’t load (Cursor|Grok) sign-in$/
+    expect([shows(/first/), shows(said), shows(/^70%/)]).toEqual([false, true, true])
+    expect(shows(/keychain locked/)).toBe(provider === 'copilot')
 
     getStatus.mockReturnValueOnce(new Promise(() => {}))
     view.unmount()
     render(<Section host="local" />)
     expect(shows(/first/)).toBe(false)
   })
+
+  it.runIf(provider !== 'copilot')(
+    'reads a sign-in that failed again from one control in the sign-in line\u2019s place',
+    async () => {
+      getStatus.mockRejectedValueOnce(new Error('keychain locked'))
+      render(<Section host="local" />)
+      await act(async () => {})
+      // Who is signed in isn't known, so it neither says nobody is nor offers a second way to retry.
+      expect(shows(/^(Not signed in to Grok CLI|No Cursor sign-in found on this computer)$/)).toBe(
+        false
+      )
+      expect(screen.queryByRole('button', { name: 'Refresh usage' })).toBeNull()
+
+      getStatus.mockResolvedValueOnce(signedIn('second'))
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await act(async () => {})
+      // The sign-in itself is read again, not only the usage.
+      expect([getStatus.mock.calls.length, refreshUsage.mock.calls.length]).toEqual([2, 0])
+      expect(shows(/second/)).toBe(true)
+      expect(screen.getByRole('button', { name: 'Refresh usage' })).toBeTruthy()
+    }
+  )
 
   it('leaves out the last account\u2019s usage and plan until the new one\u2019s arrive', async () => {
     setUsage(provider, 30, 1, 'first')

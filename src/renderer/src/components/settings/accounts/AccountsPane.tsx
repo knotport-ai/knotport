@@ -135,6 +135,7 @@ export function AccountsPane({
     claudeAccountsLoaded,
     rosterAnswered,
     ownerUsage,
+    rosterLoading,
     reloadRoster
   } = useAccountsPaneRoster(scopeEnvironmentId)
   const [codexAction, setCodexAction] = useState<ProviderAccountAction>('idle')
@@ -281,6 +282,7 @@ export function AccountsPane({
     claudeAccounts,
     claudeAccountsLoaded,
     claudeAccountsLoading: !claudeAccountsLoaded && !rosterAnswered,
+    claudeAccountsUnknown: !claudeAccountsLoaded && rosterAnswered,
     claudeAction,
     visibleClaudeAccounts,
     systemClaudeActive:
@@ -299,6 +301,18 @@ export function AccountsPane({
     codexAccounts,
     codexAccountsLoaded,
     codexAccountsLoading: !codexAccountsLoaded && !rosterAnswered,
+    codexAccountsUnknown: !codexAccountsLoaded && rosterAnswered,
+    rosterRetry: {
+      // One Try again reads both lists again; the first list shown without its accounts carries it.
+      provider:
+        claudeSectionShown && !claudeAccountsLoaded
+          ? 'claude'
+          : codexSectionShown && !codexAccountsLoaded
+            ? 'codex'
+            : null,
+      busy: rosterLoading,
+      onClick: reloadRoster
+    },
     codexAction,
     visibleCodexAccounts,
     systemCodexActive:

@@ -14,6 +14,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+const CHAT_ERROR_KIND_MAP: Readonly<Record<string, LoadFailureClass>> = {
+  unreachable: 'unreachable',
+  'rate-limited': 'rate-limited',
+  off: 'unauthenticated',
+  'not-found': 'not-found',
+  refused: 'forbidden'
+}
+
+function isStructuredChatError(error: Record<string, unknown>): boolean {
+  return typeof error.kind === 'string' && error.kind in CHAT_ERROR_KIND_MAP
+}
+
 export function extractRawErrorText(error: unknown): string | null {
   if (error == null) {
     return null
@@ -31,6 +43,16 @@ export function extractRawErrorText(error: unknown): string | null {
       if (typeof field === 'string' && field.trim().length > 0) {
         return field.trim()
       }
+    }
+    if (isStructuredChatError(error)) {
+      if (
+        error.kind === 'refused' &&
+        typeof error.reason === 'string' &&
+        error.reason.trim().length > 0
+      ) {
+        return `refused: ${error.reason.trim()}`
+      }
+      return null
     }
     try {
       const serialized = JSON.stringify(error)
@@ -148,6 +170,16 @@ export function classifyLoadFailure(error: unknown): LoadFailureClass {
     }
   }
 
+  if (isRecord(error) && typeof error.kind === 'string') {
+    if (error.kind === 'refused' && error.reason === 'too-large') {
+      return 'too-large'
+    }
+    const mappedKind = CHAT_ERROR_KIND_MAP[error.kind]
+    if (mappedKind) {
+      return mappedKind
+    }
+  }
+
   const status = extractStatusCode(error)
   if (status === 401) {
     return 'unauthenticated'
@@ -167,8 +199,8 @@ export function classifyLoadFailure(error: unknown): LoadFailureClass {
   if (status === 429) {
     return 'rate-limited'
   }
-  if (status === 502 || status === 503) {
-    return 'unreachable'
+  if (status !== null && status >= 500) {
+    return 'generic'
   }
 
   const collab = collaborationErrorCode(error)

@@ -1,6 +1,8 @@
 import { RefreshCw, Share2 } from 'lucide-react'
 import { KnotportSignInWaitNotice } from '@/components/knotport-profiles/KnotportSignInProgress'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -32,16 +34,31 @@ export function Contents({
   shared: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const failure = state.error ? (
-    <SettingsInsetGroup>
-      <div className="flex min-h-11 items-center gap-2.5 py-2 pr-2.5 pl-3 text-sm">
-        <span className="min-w-0 flex-1 text-destructive">{state.error}</span>
-        <Button type="button" variant="outline" size="sm" onClick={state.rebuild}>
-          {t('settings.bots.retry', 'Retry')}
-        </Button>
-      </div>
-    </SettingsInsetGroup>
-  ) : null
+  const failure = state.error
+    ? (() => {
+        const described = describeLoadFailure(
+          state.error,
+          t('emptyState.bots.shareNoun', 'the share'),
+          t,
+          {
+            title: t('emptyState.bots.prepareShareFailed', 'Couldn’t prepare the share'),
+            preserveTitle: true
+          }
+        )
+        return (
+          <SettingsInsetGroup>
+            <EmptyState
+              size="row"
+              kind={described.kind}
+              title={described.title}
+              description={described.description}
+              details={described.details}
+              primaryAction={{ retry: true, onClick: state.rebuild }}
+            />
+          </SettingsInsetGroup>
+        )
+      })()
+    : null
   const rows = ctx ? (
     <>
       {failure}
@@ -80,7 +97,8 @@ export function Footer({
   onStop,
   setPhase,
   onReload,
-  onClose
+  onClose,
+  preparationShown = false
 }: {
   bot: Bot
   state: BotShareCandidateState
@@ -96,6 +114,8 @@ export function Footer({
   setPhase: (phase: Phase) => void
   onReload: () => void
   onClose: () => void
+  /** The contents above say a failed preparation themselves, so the footer doesn't say it again. */
+  preparationShown?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const busy = phase.kind === 'busy'
@@ -167,7 +187,7 @@ export function Footer({
     <span className="min-w-0 flex-1 text-xs leading-4 text-destructive">
       {t('bots.share.removeSecret', 'Remove the secret to publish')}
     </span>
-  ) : error || state.error ? (
+  ) : error || (state.error && !preparationShown) ? (
     <span className="min-w-0 flex-1 text-xs leading-4 text-destructive" role="alert">
       {error?.message ?? state.error}
     </span>

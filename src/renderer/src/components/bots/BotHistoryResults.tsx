@@ -2,6 +2,7 @@ import type { BotChatTree } from './use-bot-chat-tree'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
@@ -50,7 +51,8 @@ export function useBotHistory(
   bot: Bot,
   chats: BotChatTreeChat[],
   query: string,
-  pick: BotChatPersonPick
+  pick: BotChatPersonPick,
+  onClearPersonPick?: () => void
 ) {
   const [history, setHistory] = useState<'all' | 'archive' | 'ended'>('all')
   const [steps, setSteps] = useState(0)
@@ -147,6 +149,12 @@ export function useBotHistory(
         [t('bots.topics.inactiveChats', 'Inactive chats'), inactiveHits] as const,
         [t('bots.topics.closed', 'Ended chats'), ended] as const
       ]
+  const hasActiveFilter = history !== 'all' || person !== undefined
+  const clearFilters = useCallback((): void => {
+    setHistory('all')
+    setSteps(0)
+    onClearPersonPick?.()
+  }, [onClearPersonPick])
   return {
     history,
     setHistory,
@@ -155,6 +163,8 @@ export function useBotHistory(
     sections,
     archivedGroups,
     searching,
+    hasActiveFilter,
+    clearFilters,
     chatHits,
     workerHits,
     search,
@@ -191,6 +201,8 @@ export function BotHistoryResults({
     sections,
     archivedGroups,
     searching,
+    hasActiveFilter,
+    clearFilters,
     chatHits,
     workerHits,
     search,
@@ -212,9 +224,21 @@ export function BotHistoryResults({
         )
       ) : null}
       {!searching && tree.state === 'ready' && !chatHits.length && !archivedGroups.length ? (
-        <p className={NOTE}>
-          {t('bots.topics.empty', 'No history here yet. Search to find active chats.')}
-        </p>
+        hasActiveFilter ? (
+          <EmptyState
+            size="row"
+            kind="no-results"
+            title={t('emptyState.bots.noChatsMatchFilters', 'No chats match these filters')}
+            primaryAction={{
+              label: t('emptyState.clearFilters', 'Clear filters'),
+              onClick: clearFilters
+            }}
+          />
+        ) : (
+          <p className={NOTE}>
+            {t('bots.topics.empty', 'No history here yet. Search to find active chats.')}
+          </p>
+        )
       ) : null}
       <BotHistoryArchivedGroups
         bot={bot}

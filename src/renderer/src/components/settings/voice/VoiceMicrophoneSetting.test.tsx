@@ -9,7 +9,9 @@ import { VoiceMicrophoneSetting } from './VoiceMicrophoneSetting'
 type Scan = { find: (...labels: string[]) => Promise<void>; fail: (error: Error) => Promise<void> }
 const scans: Scan[] = []
 const settle = (): Promise<void> => act(async () => {})
-const getUserMedia = vi.fn(() => Promise.reject(new DOMException('No', 'NotAllowedError')))
+const getUserMedia = vi.fn<() => Promise<Pick<MediaStream, 'getTracks'>>>(() =>
+  Promise.reject(new DOMException('No', 'NotAllowedError'))
+)
 const mediaDevices = {
   enumerateDevices: () =>
     new Promise((resolve, reject) =>
@@ -48,6 +50,7 @@ const picker = (): HTMLElement => screen.getByRole('combobox', { name: 'Micropho
 
 beforeEach(() => {
   scans.length = 0
+  getUserMedia.mockClear()
   window.localStorage.clear()
   clearAsyncCache(microphoneDeviceScans)
   vi.stubGlobal(
@@ -65,6 +68,7 @@ afterEach(() => {
   cleanup()
   Reflect.deleteProperty(navigator, 'mediaDevices')
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('asking for access to the microphone', () => {
@@ -90,14 +94,77 @@ describe('asking for access to the microphone', () => {
     expect(request()).toBeTruthy()
     expect(screen.getByText(REQUEST)).toBeTruthy()
   })
+
+  it('logs why the system could not be asked, and says it in plain words', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reason = new Error('Permission helper stopped.')
+    vi.stubGlobal('api', { developerPermissions: { request: () => Promise.reject(reason) } })
+    visit()
+    await scans[0].find()
+    fireEvent.click(request()!)
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Could not request microphone permission. Voice dictation was not enabled.'
+    )
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith('[voice] microphone permission request failed', reason)
+  })
+
+  it('logs once that the system did not grant access, as its status alone', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const answer = { id: 'microphone', status: 'denied', openedSystemSettings: false }
+    vi.stubGlobal('api', { developerPermissions: { request: () => Promise.resolve(answer) } })
+    visit()
+    await scans[0].find()
+    fireEvent.click(request()!)
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Microphone access is blocked. Grant it in your system settings, then try again.'
+    )
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith('[voice] microphone access was not granted', 'denied')
+  })
+
+  it('logs nothing when asking the system lets the microphone open after all', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const answer = { id: 'microphone', status: 'granted', openedSystemSettings: false }
+    vi.stubGlobal('api', { developerPermissions: { request: () => Promise.resolve(answer) } })
+    getUserMedia
+      .mockImplementationOnce(() => Promise.reject(new DOMException('No', 'NotAllowedError')))
+      .mockImplementationOnce(() => Promise.resolve({ getTracks: () => [] }))
+    visit()
+    await scans[0].find()
+    fireEvent.click(request()!)
+    await settle()
+    await scans[1].find('Built-in')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(logged).not.toHaveBeenCalled()
+  })
+
+  it('logs why the microphone would not open once', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reason = new DOMException('Busy', 'NotReadableError')
+    getUserMedia.mockImplementationOnce(() => Promise.reject(reason))
+    visit()
+    await scans[0].find()
+    fireEvent.click(request()!)
+    await settle()
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith('[voice] microphone access failed', reason)
+  })
 })
 
 describe('a scan that fails', () => {
   it('is said to have failed, not to have found nothing, and can be tried again', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reason = new Error('Audio service stopped.')
     visit()
-    await scans[0].fail(new Error('Audio service stopped.'))
+    await scans[0].fail(reason)
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith('[voice] microphone list failed', reason)
     expect(screen.getByRole('alert').textContent).toBe(
-      'Could not open the microphone. Audio service stopped.'
+      'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
     )
     expect(request()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -120,11 +187,36 @@ describe('a scan that fails', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('says so where there is no way to look at all', async () => {
+  it('logs why a test could not start', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    visit()
+    await scans[0].find('Built-in')
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    await settle()
+    expect(logged).toHaveBeenCalledWith(
+      '[voice] microphone test could not start',
+      expect.anything()
+    )
+    expect(
+      logged.mock.calls.filter(([message]) => message === '[voice] microphone test could not start')
+    ).toHaveLength(1)
+  })
+
+  it('says so, and logs each look once, where there is no way to look at all', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     Reflect.deleteProperty(navigator, 'mediaDevices')
     visit()
     await settle()
-    expect(screen.getByRole('alert').textContent).toBe('Could not open the microphone.')
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
+    )
     expect(request()).toBeNull()
+    expect(logged).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith(
+      '[voice] microphone list failed: no way to list devices here'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await settle()
+    expect(logged).toHaveBeenCalledTimes(2)
   })
 })

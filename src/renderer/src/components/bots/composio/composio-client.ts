@@ -29,6 +29,8 @@ export type ComposioBotView = {
   connections: ComposioConnections | null
   /** Composio's own words when the sign-ins couldn't be read. */
   error: string | null
+  /** The last status read was refused, so whether the key works isn't known until it's read again. */
+  statusFailed?: boolean
 }
 
 const EMPTY: ComposioBotView = { status: null, connections: null, error: null }
@@ -72,7 +74,7 @@ async function read(ref: BotRef): Promise<void> {
   if (entries.get(key) !== entry || entry.reading !== ticket) {
     return
   }
-  entry.view = { status, connections, error }
+  entry.view = { status, connections, error, statusFailed: status === null }
   emit()
 }
 

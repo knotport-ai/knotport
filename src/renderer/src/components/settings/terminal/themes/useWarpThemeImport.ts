@@ -20,12 +20,18 @@ export type UseWarpThemeImportReturn = {
   loading: boolean
   desktopOnly: boolean
   applyError: string | null
+  /** A read again failed, so the themes showing are the ones its source gave before. */
+  previewFailed: boolean
   /** Signals the picker to reveal freshly imported themes below the built-in list. */
   importSignal: number
   selectedThemeIds: Set<string>
   handleClick: () => Promise<void>
   handleImportYamlClick: () => Promise<void>
   handlePreviewSource: (source: WarpThemeImportSource) => Promise<void>
+  /** Reads the place the showing preview or failure came from again, opening its picker if it had one. */
+  handleRetryPreview: () => Promise<void>
+  /** Where the preview or failure showing came from: only a failed automatic read offers Try again. */
+  retrySource: WarpThemeImportSource['kind']
   handleToggleTheme: (id: string) => void
   handleToggleAll: (checked: boolean) => void
   handleApply: () => Promise<void>
@@ -42,6 +48,9 @@ export function useWarpThemeImport(
   const [preview, setPreview] = useState<WarpThemeImportPreview | null>(null)
   const [loading, setLoading] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
+  const [previewFailed, setPreviewFailed] = useState(false)
+  // Where the preview or failure showing came from; a dismissed picker changes nothing.
+  const [shownSource, setShownSource] = useState<WarpThemeImportSource>({ kind: 'auto' })
   const [importSignal, setImportSignal] = useState(0)
   const [selectedThemeIds, setSelectedThemeIds] = useState<Set<string>>(() => new Set())
   const mountedRef = useMountedRef()
@@ -49,15 +58,32 @@ export function useWarpThemeImport(
   async function previewSource(source: WarpThemeImportSource): Promise<WarpThemeImportPreview> {
     setLoading(true)
     setApplyError(null)
+    // Only a failed automatic read is known to be of the same place, so only it keeps the themes it
+    // gave before, with their selection. Two picks of a file or folder may be different files.
+    const keepsShown =
+      preview?.found === true && source.kind === 'auto' && shownSource.kind === 'auto'
+    const show = (result: WarpThemeImportPreview): void => {
+      if (!mountedRef.current) {
+        return
+      }
+      setShownSource(source)
+      if (result.error && keepsShown) {
+        setPreviewFailed(true)
+        return
+      }
+      setPreviewFailed(false)
+      setPreview(result)
+      setSelectedThemeIds(new Set(result.themes.map((theme) => theme.id)))
+    }
     try {
       const result = await window.api.settings.previewWarpThemeImport(source)
       // Canceling the native picker must retain any existing preview.
-      if (mountedRef.current && !result.canceled) {
-        setPreview(result)
-        setSelectedThemeIds(new Set(result.themes.map((theme) => theme.id)))
+      if (!result.canceled) {
+        show(result)
       }
       return result
     } catch (err) {
+      console.error('[terminal-themes] Warp theme preview failed', err)
       const message =
         err instanceof Error
           ? err.message
@@ -68,10 +94,7 @@ export function useWarpThemeImport(
         skippedFiles: [],
         error: message
       }
-      if (mountedRef.current) {
-        setPreview(failure)
-        setSelectedThemeIds(new Set())
-      }
+      show(failure)
       return failure
     } finally {
       if (mountedRef.current) {
@@ -82,6 +105,10 @@ export function useWarpThemeImport(
 
   async function handlePreviewSource(source: WarpThemeImportSource): Promise<void> {
     await previewSource(source)
+  }
+
+  async function handleRetryPreview(): Promise<void> {
+    await previewSource(shownSource)
   }
 
   async function handleClick(): Promise<void> {
@@ -165,15 +192,12 @@ export function useWarpThemeImport(
       setImportSignal((value) => value + 1)
       handleOpenChange(false)
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t(
-              'auto.components.settings.useWarpThemeImport.import_failed',
-              'Failed to import themes'
-            )
+      // The dialog says it in plain words; the reason goes to the log.
+      console.error('[terminal-themes] Warp theme import failed', err)
       if (mountedRef.current) {
-        setApplyError(message)
+        setApplyError(
+          t('auto.components.settings.useWarpThemeImport.import_failed', 'Failed to import themes')
+        )
       }
     }
   }
@@ -184,6 +208,8 @@ export function useWarpThemeImport(
       setPreview(null)
       setLoading(false)
       setApplyError(null)
+      setPreviewFailed(false)
+      setShownSource({ kind: 'auto' })
       setSelectedThemeIds(new Set())
     }
   }
@@ -195,11 +221,14 @@ export function useWarpThemeImport(
     loading,
     desktopOnly: Boolean(preview?.desktopOnly),
     applyError,
+    previewFailed,
     importSignal,
     selectedThemeIds,
     handleClick,
     handleImportYamlClick,
     handlePreviewSource,
+    handleRetryPreview,
+    retrySource: shownSource.kind,
     handleToggleTheme,
     handleToggleAll,
     handleApply,

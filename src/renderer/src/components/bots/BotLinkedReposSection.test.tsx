@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import * as botGroupRpc from '@/lib/bot-group-rpc'
 import * as botUpdate from './bot-update-reporting'
@@ -77,6 +79,82 @@ it('renders only the compact Repositories header row with zero empty-box bloat w
   expect(container.querySelectorAll('[data-linked-repo-row]').length).toBe(0)
 })
 
+it('says no repositories only when the bot or group links none, not while its links are unnamed', () => {
+  const view = (bot: Bot | null, group: BotGroup | null = null): void => {
+    cleanup()
+    render(
+      <TooltipProvider>
+        <BotLinkedReposSection bot={bot} group={group} />
+      </TooltipProvider>
+    )
+  }
+  const said = (): number => screen.queryAllByText('No repositories yet').length
+  // The count beside the header, or null while it has none.
+  const numeral = (): string | null =>
+    screen
+      .getByRole('heading', { name: 'Repositories' })
+      .nextElementSibling?.matches('span.tabular-nums')
+      ? (screen.getByRole('heading', { name: 'Repositories' }).nextElementSibling?.textContent ??
+        null)
+      : null
+  useAppStore.setState({ repos: [], projects: [] })
+
+  view(baseBot)
+  expect(said()).toBe(1)
+  expect(numeral()).toBe('0')
+  view(null, { ...baseGroup, linkedRepoIds: [] })
+  expect(said()).toBe(1)
+  expect(numeral()).toBe('0')
+
+  // Linked repositories the list hasn't read yet, a project not yet read, or a group's links: neither the
+  // sentence nor a count, which can't be known yet.
+  view({ ...baseBot, skillProjects: [repoA.id] })
+  expect(said()).toBe(0)
+  expect(numeral()).toBeNull()
+  view({ ...baseBot, projectId: 'proj-1' })
+  expect(said()).toBe(0)
+  expect(numeral()).toBeNull()
+  view(null, { ...baseGroup, linkedRepoIds: [repoB.id] })
+  expect(said()).toBe(0)
+  expect(numeral()).toBeNull()
+  expect(screen.getByText('Repositories')).toBeTruthy()
+
+  // One link named and one not: the total is still unknown.
+  useAppStore.setState({ repos: [repoA] })
+  view({ ...baseBot, skillProjects: [repoA.id, repoB.id] })
+  expect(numeral()).toBeNull()
+  view(null, { ...baseGroup, linkedRepoIds: [repoA.id, repoB.id] })
+  expect(numeral()).toBeNull()
+  useAppStore.setState({ repos: [] })
+
+  // A project read with no repositories in it links none.
+  useAppStore.setState({
+    projects: [
+      {
+        id: 'proj-1',
+        displayName: 'Empty',
+        badgeColor: '',
+        sourceRepoIds: [],
+        createdAt: 1,
+        updatedAt: 1
+      }
+    ]
+  })
+  view({ ...baseBot, projectId: 'proj-1' })
+  expect(said()).toBe(1)
+  expect(numeral()).toBe('0')
+
+  // Once the list names them, the rows stand in its place, counted.
+  useAppStore.setState({ repos: [repoA] })
+  view({ ...baseBot, skillProjects: [repoA.id] })
+  expect(said()).toBe(0)
+  expect(numeral()).toBe('1')
+  expect(document.querySelectorAll('[data-linked-repo-row]').length).toBe(1)
+  useAppStore.setState({ repos: [repoA, repoB] })
+  view(null, { ...baseGroup, linkedRepoIds: [repoA.id, repoB.id] })
+  expect(numeral()).toBe('2')
+})
+
 it('links and unlinks repositories on Bots and Groups without showing ~ local paths', async () => {
   const updateBotSpy = vi.spyOn(botUpdate, 'updateBotReporting').mockResolvedValue(null)
   const groupRpcSpy = vi
@@ -139,4 +217,29 @@ it('links and unlinks repositories on Bots and Groups without showing ~ local pa
     revision: 2,
     linkedRepoIds: ['repo-b']
   })
+})
+
+it('shows coded bot-host refusals via botErrorMessage when linking or unlinking fails', async () => {
+  const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => '')
+  vi.spyOn(botUpdate, 'updateBotReporting').mockRejectedValue(
+    new RuntimeRpcCallError({
+      id: 'req-bot-1',
+      ok: false,
+      error: {
+        code: 'invalid_argument',
+        message: 'This bot cannot unlink repositories right now.'
+      }
+    })
+  )
+  useAppStore.setState({ repos: [repoA] })
+  render(
+    <TooltipProvider>
+      <BotLinkedReposSection bot={{ ...baseBot, skillProjects: [repoA.id] }} />
+    </TooltipProvider>
+  )
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink repository' }))
+    await Promise.resolve()
+  })
+  expect(toastErrorSpy).toHaveBeenCalledWith('This bot cannot unlink repositories right now.')
 })

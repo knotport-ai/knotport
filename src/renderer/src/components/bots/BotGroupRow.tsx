@@ -93,9 +93,19 @@ export function BotGroupRow({
       expanded={fold ? !fold.folded : undefined}
       dragHandle={dragHandle}
       onOpen={() => {
-        void openBotGroup(group)
-          .then(onOpen)
-          .catch((error: unknown) => toast.error(String(error)))
+        const tryOpen = (): void => {
+          void openBotGroup(group)
+            .then(onOpen)
+            .catch(() =>
+              toast.error(t('emptyState.bots.couldNotOpenGroup', 'Couldn’t open this group'), {
+                action: {
+                  label: t('emptyState.retry', 'Try again'),
+                  onClick: tryOpen
+                }
+              })
+            )
+        }
+        tryOpen()
       }}
       onRename={async (name) => {
         try {

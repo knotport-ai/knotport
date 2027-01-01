@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import type { UnrestoredPortForward } from '../../../../../shared/remote-runtime/ssh/ssh-types'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** A saved forward that isn't open, e.g. its local port is taken; removable so it stops retrying. */
@@ -16,7 +18,36 @@ export function SshUnrestoredPortRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const [removing, setRemoving] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const mountedRef = useMountedRef()
+
+  const handleRetry = useCallback(async () => {
+    setRetrying(true)
+    try {
+      await window.api.ssh.addPortForward({
+        targetId,
+        localPort: forward.localPort,
+        remoteHost: forward.remoteHost,
+        remotePort: forward.remotePort,
+        label: forward.label
+      })
+    } catch {
+      toast.error(
+        t('emptyState.rightSidebar.portForwardRetryFailed', 'Couldn’t restart this port forward.')
+      )
+    }
+    if (mountedRef.current) {
+      setRetrying(false)
+    }
+  }, [
+    forward.label,
+    forward.localPort,
+    forward.remoteHost,
+    forward.remotePort,
+    mountedRef,
+    t,
+    targetId
+  ])
 
   const handleRemove = useCallback(
     async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -31,14 +62,19 @@ export function SshUnrestoredPortRow({
           remoteHost: forward.remoteHost,
           remotePort: forward.remotePort
         })
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error))
+      } catch {
+        toast.error(
+          t(
+            'emptyState.rightSidebar.portForwardRemoveFailed',
+            'Couldn’t remove this saved port forward.'
+          )
+        )
       }
       if (mountedRef.current) {
         setRemoving(false)
       }
     },
-    [forward.localPort, forward.remoteHost, forward.remotePort, mountedRef, targetId]
+    [forward.localPort, forward.remoteHost, forward.remotePort, mountedRef, t, targetId]
   )
 
   return (
@@ -57,30 +93,41 @@ export function SshUnrestoredPortRow({
             :{forward.localPort} → :{forward.remotePort}
           </span>
         </div>
-        <div
-          className={cn(
-            'text-[11px] truncate',
-            forward.error ? 'text-destructive' : 'text-muted-foreground/70'
-          )}
-          title={forward.error}
-        >
-          {forward.error
-            ? forward.stopped
-              ? t(
-                  'auto.components.right.sidebar.ssh.unrestored.port.row.b817a96fcf',
-                  'Stopped: {{value0}}',
-                  { value0: forward.error }
-                )
-              : t(
-                  'auto.components.right.sidebar.ssh.unrestored.port.row.04adb5f5e7',
-                  "Couldn't start: {{value0}}",
-                  { value0: forward.error }
-                )
-            : t(
-                'auto.components.right.sidebar.ssh.unrestored.port.row.4c119f5e2a',
-                'Not started yet'
-              )}
-        </div>
+        {forward.error ? (
+          (() => {
+            const failure = describeLoadFailure(
+              forward.error,
+              t('emptyState.rightSidebar.portForwardNoun', 'this forward'),
+              t,
+              {
+                title: forward.stopped
+                  ? t('emptyState.rightSidebar.portForwardStopped', 'This forward stopped')
+                  : t('emptyState.rightSidebar.portForwardFailed', 'Couldn’t start this forward'),
+                preserveTitle: true
+              }
+            )
+            return (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: retrying,
+                  onClick: () => void handleRetry()
+                }}
+              />
+            )
+          })()
+        ) : (
+          <div className="text-[11px] truncate text-muted-foreground/70">
+            {t(
+              'auto.components.right.sidebar.ssh.unrestored.port.row.4c119f5e2a',
+              'Not started yet'
+            )}
+          </div>
+        )}
       </div>
       <button
         type="button"

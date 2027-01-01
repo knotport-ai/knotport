@@ -45,6 +45,8 @@ type SourceControlHeaderToolbarProps = SourceControlFileFilterProps & {
   graphControl?: React.ReactNode
   /** The file-list header carries filter, Graph and overflow, so the panel header has no tool row. */
   toolsInFileListHeader: boolean
+  /** Suppresses the compare-unavailable status line while the panel body shows CompareUnavailable. */
+  hideCompareUnavailableStatus?: boolean
 }
 
 export function SourceControlHeaderToolbar({
@@ -67,7 +69,8 @@ export function SourceControlHeaderToolbar({
   branchLineTotal,
   operationRow,
   graphControl,
-  toolsInFileListHeader
+  toolsInFileListHeader,
+  hideCompareUnavailableStatus = false
 }: SourceControlHeaderToolbarProps): React.JSX.Element | null {
   const embedded = useSourceControlScope() !== null
   const actionsSlot = useSourceControlHeaderActionsSlot()
@@ -97,6 +100,7 @@ export function SourceControlHeaderToolbar({
       branchLineTotal={branchLineTotal}
       reviewControl={reviewControl}
       operationRow={operationRow}
+      hideCompareUnavailableStatus={hideCompareUnavailableStatus}
       onRetry={onRefreshBranchCompare}
     />
   )

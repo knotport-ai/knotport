@@ -200,7 +200,7 @@ export function setBotHostListing(
 /** A first read that failed settles the question, so nothing waits on it for the session. */
 export function markBotsListFailed(hostId: ExecutionHostId): void {
   const entry = entryOf(hostId)
-  if (entry?.listed === 'pending') {
+  if (entry && (entry.listed === 'pending' || entry.listed === 'kept')) {
     entry.listed = 'failed'
     listeners.forEach((listener) => listener())
   }
@@ -259,6 +259,18 @@ export function readKnownNoBot(): boolean {
   return hostIds.every((id) => {
     const entry = entryOf(id)
     return entry?.listed === 'read' && entry.bots.length === 0 && !entry.defaultBotsPending
+  })
+}
+
+/**
+ * Whether every listed host's bots are known: answered this session or shown from its kept last read,
+ * with none still making its default bots. A host still pending (offline included) or whose read failed
+ * may have more, so a count of the bots isn't known.
+ */
+export function readBotCountKnown(): boolean {
+  return hostIds.every((id) => {
+    const entry = entryOf(id)
+    return (entry?.listed === 'read' || entry?.listed === 'kept') && !entry.defaultBotsPending
   })
 }
 

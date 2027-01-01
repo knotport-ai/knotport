@@ -47,7 +47,7 @@ function chippedRows(width: number): ReturnType<typeof defineFixture> {
     },
     render: () => (
       <div className="space-y-4">
-        <WslHostsSection onChanged={() => {}} />
+        <WslHostsSection onChanged={() => {}} listKnown />
         <div className="rounded-lg border border-border bg-card">
           <ServerListRow
             name="dev-box"

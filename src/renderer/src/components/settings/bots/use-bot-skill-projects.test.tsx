@@ -35,7 +35,10 @@ beforeEach(() => {
   scan.mockReset()
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 it('keeps the newer scan when an older one of the same projects answers last', async () => {
   const older = heldScan()
@@ -85,4 +88,42 @@ it('tells unread own skills from a host that has none to send', async () => {
   scan.mockResolvedValueOnce({ projects: [] })
   await act(async () => result.current.retry())
   expect(result.current).toMatchObject({ own: null, failed: false })
+})
+
+it('logs each failed read once as it ends, not again when a page opens over its failure', async () => {
+  const bot = { hostId: 'local', id: 'bot-1', agent: 'claude' } as const
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const projectsBusy = new Error('scan busy')
+  const ownBusy = new Error('home folder locked')
+  scan.mockImplementation((_host: unknown, _method: string, params: { botId?: string }) =>
+    Promise.reject(params.botId ? ownBusy : projectsBusy)
+  )
+  const open = () =>
+    renderHook(() => [
+      useBotSkillProjects(bot, 'linked to bot-1', ['repo-1']),
+      useBotOwnSkills(bot)
+    ])
+  const first = open()
+  await act(async () => {})
+  expect(logged.mock.calls).toEqual(
+    expect.arrayContaining([
+      ['[bots] skills of the projects (linked to bot-1) failed to load', projectsBusy],
+      ['[bots] the bot’s own skills failed to load', ownBusy]
+    ])
+  )
+  expect(logged).toHaveBeenCalledTimes(2)
+  first.unmount()
+
+  // Reopening reads both again; the failures shown meanwhile were logged already.
+  const answers: (() => void)[] = []
+  scan.mockImplementation(
+    () => new Promise((resolve) => answers.push(() => resolve({ projects: [] })))
+  )
+  open()
+  await act(async () => {})
+  expect(logged).toHaveBeenCalledTimes(2)
+  // Both reads end, so neither is left waiting after the test.
+  expect(answers).toHaveLength(2)
+  await act(async () => answers.forEach((answer) => answer()))
+  expect(logged).toHaveBeenCalledTimes(2)
 })

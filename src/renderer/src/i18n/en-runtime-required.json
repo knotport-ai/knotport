@@ -3797,6 +3797,20 @@
       }
     }
   },
+  "emptyState": {
+    "failed": {
+      "title": "Couldn’t load {{thing}}"
+    },
+    "noAccess": {
+      "forbidden": "You don’t have access to {{thing}}",
+      "signIn": "Sign in to see {{thing}}",
+      "tooLarge": "{{thing}} is too large to show"
+    },
+    "rightSidebar": {
+      "portsScanFailed": "Couldn’t scan ports on {{host}}",
+      "portsScanUnavailable": "Port scanning isn’t available on {{host}}"
+    }
+  },
   "emulator": {
     "errors": {
       "adbUnavailable": "adb is unavailable.",

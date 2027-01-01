@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { SidebarRowName } from '@/components/sidebar/SidebarRowName'
 import { useTranslate } from '@/i18n/use-translate'
@@ -67,28 +69,34 @@ export function BotSidebarList({
   useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
   if (chatTree.state === 'loading') {
     return (
-      <span className="text-2xs text-muted-foreground">
-        {t('bots.chats.loading', 'Loading chats…')}
-      </span>
+      <div
+        role="status"
+        aria-label={t('bots.chats.loading', 'Loading chats…')}
+        className="space-y-1.5 px-1 py-1"
+      >
+        <Skeleton shape="control" className="h-5 w-36" />
+        <Skeleton shape="control" className="h-5 w-28" />
+      </div>
     )
   }
   const recovery =
     chatTree.state === 'failed' || chatTree.refreshFailed || chatTree.tabsUnavailable ? (
-      <div
-        role="status"
-        className="flex flex-wrap items-center gap-x-2 text-2xs text-muted-foreground"
-      >
-        <span>
-          {chatTree.tabsUnavailable
-            ? t('bots.chats.tabsUnavailable', "Couldn't refresh tabs.")
-            : t('bots.chats.readFailed', "Couldn't read this bot's chats.")}
-        </span>
-        <Button variant="link" size="inlineText" onClick={chatTree.retry}>
-          {t('bots.chats.searchRetry', 'Try again')}
-        </Button>
-        <Button variant="link" size="inlineText" onClick={() => openBotChats(bot)}>
-          {t('bots.chats.all', 'All chats')}
-        </Button>
+      <div className="space-y-0.5">
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={
+            chatTree.tabsUnavailable
+              ? t('bots.chats.tabsUnavailable', "Couldn't refresh tabs.")
+              : t('emptyState.bots.chatsLoadFailed', 'Couldn’t load chats')
+          }
+          primaryAction={{ retry: true, onClick: chatTree.retry }}
+        />
+        <div className="px-3 pb-1">
+          <Button variant="link" size="inlineText" onClick={() => openBotChats(bot)}>
+            {t('bots.chats.all', 'All chats')}
+          </Button>
+        </div>
       </div>
     ) : null
   if (chatTree.chats.length > 0) {
@@ -113,7 +121,18 @@ export function BotSidebarList({
       </>
     )
   }
-  if (workspaces.length === 0 || !showUnassigned) {
+  if (workspaces.length === 0) {
+    return (
+      recovery ?? (
+        <EmptyState
+          size="row"
+          kind="first-use"
+          title={t('emptyState.bots.noChatsYet', 'No chats yet')}
+        />
+      )
+    )
+  }
+  if (!showUnassigned) {
     return recovery
   }
   const capped = capBotWorkspaceLines(workspaces, activeLine)

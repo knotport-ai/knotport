@@ -1,6 +1,6 @@
 // Whether Sign in on <server> can start from this window, and what a server shows where it can't.
 import React from 'react'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -77,19 +77,21 @@ export function BotHostSignInBlocked({
   }
   if (why === 'unread') {
     return (
-      <div className="flex flex-col gap-1">
-        <p>
-          {t('bots.host.signIn.unread', 'Couldn’t read {{host}}’s Knotport sign-in.', { host })}
-        </p>
-        <Button
-          variant="outline"
-          size="xs"
-          className="self-start"
-          onClick={() => void refreshBotHostKnotportAccount(hostId)}
-        >
-          {t('bots.host.signIn.readAgain', 'Try again')}
-        </Button>
-      </div>
+      <EmptyState
+        size="card"
+        kind="failed"
+        title={t(
+          'emptyState.bots.hostSignInLoadFailed',
+          'Couldn’t load {{host}}’s Knotport sign-in',
+          {
+            host
+          }
+        )}
+        primaryAction={{
+          retry: true,
+          onClick: () => void refreshBotHostKnotportAccount(hostId)
+        }}
+      />
     )
   }
   return (

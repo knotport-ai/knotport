@@ -1293,7 +1293,8 @@
         "optionNative": "原生",
         "optionNativeTooltip": "針對拒絕精簡識別設定的網站，保留 Electron 內建的識別設定。",
         "restartRequired": "需要重新啟動",
-        "unavailable": "無法使用瀏覽器識別設定。"
+        "unavailable": "無法使用瀏覽器識別設定。",
+        "changeFailed": "無法變更瀏覽器識別資訊。請重試。"
       },
       "sitePermissions": {
         "allow": "允許",
@@ -1342,7 +1343,6 @@
         "removeDescription": "此擴充功能及其已儲存的資料會從所有 Knotport 瀏覽器設定檔中移除。",
         "heldUpdate": "{{version}} 版正等待取得更多存取權限。",
         "reviewAccess": "審查存取權限",
-        "loadError": "無法啟動：{{error}}",
         "profileDescription": "在此啟用的擴充功能會在使用 {{profile}} 設定檔的分頁中執行。",
         "loadUnpacked": "載入未封裝的擴充功能…",
         "empty": "未安裝任何擴充功能。請從上方的 Chrome Web Store 新增。",
@@ -1368,7 +1368,8 @@
           "profileUnavailable": "瀏覽器設定檔無法用於擴充功能",
           "alreadyAdded": "{{name}} 已新增"
         },
-        "enabledToggleLabel": "啟用或停用瀏覽器擴充功能"
+        "enabledToggleLabel": "啟用或停用瀏覽器擴充功能",
+        "startFailed": "無法啟動 {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -1794,8 +1795,7 @@
         "yesterday": "昨天",
         "secret": "{{author}} · 無法復原：其中包含機密",
         "undoAction": "復原",
-        "nothingToUndo": "沒有可復原的內容：這幾行的內容後來又變更了。",
-        "empty": "還沒有更改。"
+        "nothingToUndo": "沒有可復原的內容：這幾行的內容後來又變更了。"
       },
       "muteNotifications": "將通知設為靜音",
       "notifyNeedsPermission": "需要權限",
@@ -1991,14 +1991,14 @@
           "unconfirmed": "未確認",
           "checkAgain": "重新檢查",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "此命令會在 {{host}} 上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。"
+          "commandWarningOnHost": "此命令會在 {{host}} 上這個機器人的主資料夾中執行。新增或儲存時，可能會在原生檢查期間啟動它。請只新增你信任的軟體。",
+          "loadFailed": "無法載入工具詳細資料",
+          "noun": "工具詳細資料"
         },
-        "hostMcpNone": "這台主機上還沒有",
         "hostMcp": "你的 MCP 伺服器",
         "hostMcpAndMore": "你的 MCP 伺服器，{{rest}}"
       },
       "editPicture": "編輯機器人圖片",
-      "retry": "重試",
       "edit": "編輯",
       "composioKeyDescription": "這台電腦上所有機器人共用一把金鑰，用於你在 Composio 連接的應用程式。你的應用程式登入資訊由 Composio 保管。",
       "skills": {
@@ -2056,7 +2056,6 @@
           "delegateDetail": "向專業機器人傳送可追蹤的交接或提問。"
         }
       },
-      "noBotsOnComputer": "這台電腦上還沒有機器人。",
       "appConnections": {
         "title": "應用程式連線",
         "description": "在這台電腦上登入一次 Google、GitHub 和 Linear，然後在每個機器人的面板中設定其存取權限。機器人自己的 Slack 應用程式也在那裡設定。",
@@ -2915,7 +2914,8 @@
         "pick": "選擇要使用這台電腦帳號的代理程式。",
         "serveInstead": "改由 Knotport 提供",
         "skipped": "已略過：{{agent}} 已有自己的「{{name}}」",
-        "willSee": "它能看到的內容"
+        "willSee": "它能看到的內容",
+        "failed": "無法將 Knotport 加入 {{agent}}。"
       },
       "cloud": {
         "detail": "Claude 雲端連接器",
@@ -2926,7 +2926,6 @@
       "description": "這台電腦共享的帳號、代理程式和 MCP 伺服器。",
       "discovered": {
         "description": "來自你的代理程式自己的設定。Knotport 只讀取這些檔案，從不變更。共享時會將副本新增到上方的共用 MCP 伺服器，供所有機器人使用。",
-        "empty": "在你的代理程式設定中找不到 MCP 伺服器。",
         "foundIn": "位於 {{agents}}",
         "inAgents": "位於 {{count}} 個代理程式",
         "project": "專案：{{names}}",
@@ -9678,7 +9677,6 @@
           "af5540930c": "已從 PATH 中刪除 `{{value0}}`。",
           "a2b13efa94": "無法在 PATH 中註冊 `{{value0}}`。",
           "9cbcd31338": "在 PATH 中註冊了 `{{value0}}`。",
-          "7baec27029": "無法載入 CLI 狀態。",
           "d00df2e397": "註冊",
           "9a5f8a4568": "移除",
           "b0fca411a0": "註冊…",
@@ -10112,9 +10110,7 @@
           "9e24c0e858": "在 Cursor 中開啟",
           "1637f64033": "在 VS Code 中開啟",
           "400397a10d": "開啟鍵繫結檔案選單",
-          "c5886a31cc": "無法開啟外部編輯器。",
           "cdf794f46d": "鍵繫結檔案不可用。",
-          "dd532a01ce": "無法在 Knotport 中開啟鍵繫結。",
           "ad58206841": "在 Knotport 中編輯檔案",
           "c322555264": "在檔案管理員中顯示",
           "5b639aea5c": "從磁碟重新載入",
@@ -10605,7 +10601,6 @@
           "b18d1764ef": "最後使用 {{value0}}",
           "linkName": "連結 · {{value0}}",
           "activeLinks": "有效連結",
-          "noActiveLinks": "沒有有效連結。",
           "createdAt": "建立於 {{value0}}",
           "revoke": "撤銷",
           "legacyEncryption": "上次使用的是舊版加密。請在使用此連結的裝置上更新 Knotport。"
@@ -10866,7 +10861,6 @@
           "d7b3f0bdc3": "{{value0}} 目錄",
           "9d3c087fc0": "1 個目錄",
           "8deb7024ab": "正在載入稀疏預設...",
-          "92c08ccae3": "無法載入稀疏預設。",
           "2ef2b2674b": "刪除 {{value0}}",
           "124ff6ea6c": "稀疏檢出預設",
           "683e781027": "新預設"
@@ -11283,7 +11277,6 @@
           "89c7414cf5": "從 WSL 中刪除了 `{{value0}}`。",
           "6f91ad1333": "無法在 WSL 中註冊 `{{value0}}`。",
           "951536dda5": "在 WSL 中註冊了 `{{value0}}`。",
-          "26b4b3b00f": "無法載入 WSL CLI 狀態。",
           "290bfff3ab": "註冊",
           "f951f85196": "移除",
           "4c4a9178a3": "註冊...",
@@ -13966,10 +13959,11 @@
           "accessHint": "允許麥克風存取以列出輸入裝置。",
           "allowAccess": "允許存取",
           "noMicrophoneFound": "沒有找到麥克風。請接上麥克風，然後重試。",
-          "openFailedDetail": "無法開啟麥克風。{{value0}}",
-          "openFailed": "無法開啟麥克風。",
           "openedSystemSettings": "已開啟 macOS 的「隱私權與安全性」。授予麥克風存取權限，然後再試一次。",
-          "permissionDenied": "麥克風存取遭到封鎖。請在系統設定中允許麥克風存取，然後重試。"
+          "permissionDenied": "麥克風存取遭到封鎖。請在系統設定中允許麥克風存取，然後重試。",
+          "inUse": "可能有其他應用程式正在使用此麥克風。請關閉該應用程式後再試。",
+          "unavailableNow": "此麥克風已無法使用。請選擇其他麥克風後再試。",
+          "couldNotUse": "Knotport 無法使用此麥克風。請確認已連線且未被佔用，然後再試。"
         },
         "TerminalTccAttributionNotice": {
           "body": "終端機常駐程式是由已不存在的 Knotport 安裝副本啟動的，因此 macOS 無法將其命令歸屬於 Knotport —「輔助使用」和「自動化」的授權會被忽略，且不會顯示提示（osascript 執行失敗，錯誤碼為 -25211）。重新啟動常駐程式即可解決此問題；正在執行的終端機工作階段將會關閉。",
@@ -15311,8 +15305,7 @@
             "openInApp": "在 {{app}} 中開啟"
           },
           "FileExplorerTreeStatus": {
-            "ce03835e1f": "此工作區中沒有檔案",
-            "c76693e456": "無法載入此工作區的檔案："
+            "ce03835e1f": "此工作區中沒有檔案"
           },
           "GitHistoryPanel": {
             "6d1e0a7c3b": "無法載入提交檔案"
@@ -15389,7 +15382,6 @@
             "792baeb7ed": "複製位址",
             "d41a8241ec": "連接埠",
             "a2a9fc6899": "未偵測到本機連接埠",
-            "f59c783b7a": "{{value0}} 上無法進行連接埠掃描：{{value1}}",
             "7822e3edc6": "重新整理連接埠",
             "c1b115c375": "未選擇工作區",
             "98e9a414f8": "無法開啟瀏覽器",
@@ -15534,9 +15526,7 @@
             "d7a5942e41": "{{value0}}：{{value1}} 未解決",
             "c56ba7fa06": "差異",
             "94c42b252e": "MD",
-            "b6922abb13": "無法載入分支比較。",
             "715d229c86": "分支比較不可用",
-            "97d8b03cdf": "分支比較失敗",
             "834cb3f23d": "用 AI 修復",
             "60bd988f0b": "AI 修復",
             "461575b9bc": "使用 AI 產生提交訊息",
@@ -15693,7 +15683,6 @@
             "scopeCompareTo": "與 {{ref}} 比較",
             "scopeFilterCommits": "篩選提交",
             "scopeCommitsFailed": "無法載入提交。",
-            "scopeFilesFailed": "無法載入檔案。",
             "scopeLoadingFiles": "正在載入檔案…",
             "scopeNoSharedHistory": "與 {{ref}} 沒有共同歷史記錄",
             "scopeRetryCommits": "重試",
@@ -15770,7 +15759,6 @@
             "panel": {
               "loadFailedOnMachine": "無法從 {{machine}} 載入：{{detail}}",
               "content": {
-                "755be805f6": "沒有留言",
                 "751f7c6e5c": "顯示每個來源的前 100 則留言",
                 "94557d68e2": "留言",
                 "3fff651d32": "新增 PR 留言",
@@ -16721,9 +16709,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "無法啟動：{{value0}}",
-                  "4c119f5e2a": "尚未啟動",
-                  "b817a96fcf": "已停止：{{value0}}"
+                  "4c119f5e2a": "尚未啟動"
                 }
               }
             }
@@ -23557,8 +23543,6 @@
           "alwaysKeptList": "已固定的工作區、執行中的代理程式或終端機、編輯器中未儲存的變更、未提交的變更、未推送的提交。"
         },
         "activity": {
-          "loadFailed": "無法載入活動記錄：{{error}}",
-          "empty": "清理尚未執行過。",
           "unfinished": "未能完成",
           "nothingRemoved": "沒有需要清理的項目",
           "removedCount": "已移除 {{count}} 個",
@@ -23662,7 +23646,6 @@
           "description_other": "此變更會讓目前多出 {{count}} 個符合的工作區。套用幾秒後就會刪除這些工作區。",
           "apply": "套用"
         },
-        "rulesLoadFailed": "無法載入此主機的清理規則：{{error}}",
         "retry": "重試",
         "listSeparator": "、",
         "summary": {
@@ -25049,6 +25032,12 @@
       "switchedIn": "在 {{workspace}} 中",
       "thisComputer": "這台電腦",
       "updateHost": "請在 {{host}} 上更新 Knotport，以便從這裡切換分支。"
+    },
+    "multiRepo": {
+      "commitFailed": "無法提交 {{name}}",
+      "pushFailed": "無法推送 {{name}}",
+      "batchCommitFailed": "部分儲存庫無法提交",
+      "batchPushFailed": "部分儲存庫無法推送"
     }
   },
   "agentsSidebarIntro": {
@@ -25253,7 +25242,8 @@
     "cancel": "取消",
     "unassigned": "未指派",
     "copy": "複製",
-    "delete": "刪除"
+    "delete": "刪除",
+    "back": "返回"
   },
   "terminal": {
     "recentImages": {
@@ -25391,11 +25381,9 @@
       "label": "檔案瀏覽器根目錄",
       "full": "存放庫根目錄",
       "back": "返回 {{path}}",
-      "retry": "重試",
       "sparseStatus": "稀疏檢出",
       "scopeDetails": "關於稀疏檢出範圍",
       "scopeExplanation": "資料夾選擇器只改變顯示範圍，不會改變檢出的檔案。存放庫根目錄檢視也會顯示根目錄和上層資料夾中已檢出的檔案。",
-      "folderLoadError": "無法載入此資料夾：",
       "emptyFolder": "此資料夾中沒有檔案",
       "combinedSearchExplanation": "搜尋磁碟上現有的檔案。"
     },
@@ -25443,7 +25431,6 @@
     "loading": "正在載入預設...",
     "details": "會檢出哪些檔案？",
     "pathInstructions": "從存放庫挑選資料夾，或輸入任何相對於存放庫的路徑。",
-    "retryLoad": "重試載入預設",
     "fullCheckout": "完整檢出",
     "checkoutPreset": "檢出預設",
     "search": "查詢預設…",
@@ -25479,7 +25466,6 @@
       "chatExpired": "登入逾時。請再試一次。",
       "chatFailed": "登入失敗。請再試一次。",
       "chatReadFailed": "無法檢查 {{host}} 上的登入狀態。",
-      "retry": "重試",
       "changed": "原生帳戶已變更。請在啟動 agy 前重新選擇已儲存的帳戶。",
       "refresh": "重新整理帳戶",
       "saved": "已儲存的 Google 帳戶",
@@ -25526,7 +25512,6 @@
       "apiKeyGet": "取得 API 金鑰",
       "location": "位置",
       "signInEllipsis": "登入…",
-      "loadFailed": "無法載入 agy 帳戶",
       "loading": "正在載入帳戶…",
       "notSignedIn": "尚未登入",
       "runAgy": "在此主機上執行 agy 以登入",
@@ -28296,8 +28281,6 @@
         "findingAgents": "在 {{distro}} 中尋找代理程式",
         "installingHint": "第一次還會下載它的 Linux Node 執行環境。",
         "failedTitle": "無法設定 {{distro}}",
-        "details": "詳細資料",
-        "retry": "重試",
         "chooseAnother": "選擇其他電腦",
         "title": "正在將 {{distro}} 設定為主機",
         "subtitle": "第一次大約需要一分鐘。不會動到你的 Windows 檔案和其他發行版。",
@@ -29005,7 +28988,6 @@
       "title": "Bots",
       "newBot": "新機器人",
       "startFromScratch": "從頭開始",
-      "emptyCardTitle": "你的 AI 隊友",
       "expand": "展開 Bots",
       "collapse": "收合 Bots",
       "summary": "{{action}}，共 {{total}} 個機器人，{{attention}} 個需要你，{{unread}} 個未讀，{{working}} 個工作中",
@@ -29752,8 +29734,6 @@
       "remoteMayAnswer": "仍可能在 {{computer}} 上回答。",
       "remoteShortened": "內容已縮短。完整回答在 {{computer}} 上。",
       "homeUnavailable": "{{host}} 上「{{name}}」的主工作區無法使用。",
-      "createdNotOpened": "已建立「{{name}}」，但無法開啟。",
-      "retryOpen": "重試",
       "nameIt": "為群組命名",
       "suggestTwo": "{{a}} 和 {{b}}",
       "suggestThree": "{{a}}、{{b}} 和 {{c}}",
@@ -29810,7 +29790,8 @@
       "eventBotInvited": "{{actor}} 邀請了 {{bot}}",
       "eventBotRemoved": "{{bot}} 退出了群組",
       "someone": "某位成員",
-      "queuePosition": "佇列 {{position}}"
+      "queuePosition": "佇列 {{position}}",
+      "loadingMessages": "正在載入訊息…"
     },
     "googleSetup": {
       "receipt": {
@@ -29937,7 +29918,6 @@
       "defaultProfile": "預設設定檔",
       "profile": "設定檔",
       "agent": "代理程式",
-      "noneFoundNote": "在 OpenClaw（~/.openclaw）、Hermes（~/.hermes）或 OpenBot 中沒有找到機器人。",
       "menu": "從其他應用程式匯入…",
       "exportNotOnServer": "這台電腦上的匯出資料夾目前還無法傳到 {{host}}。請將資料夾複製到 {{host}}，或在這裡建立機器人。",
       "nameAnother": "為新機器人命名",
@@ -30011,9 +29991,8 @@
       "remove": "移除",
       "filterAll": "全部",
       "filterConnected": "已連線 {{count}}",
-      "signInsUnread": "無法讀取 {{bot}} 的登入資訊。{{error}}",
+      "filterConnectedUnread": "已連線",
       "loading": "正在讀取 Composio 應用程式…",
-      "unread": "無法載入 Composio 的應用程式。{{error}}",
       "checkAgain": "重新檢查",
       "noMatch": "Composio 中沒有名為「{{query}}」的應用程式。",
       "noneConnected": "{{bot}} 尚未連線任何應用程式。",
@@ -30238,7 +30217,12 @@
       "shareBot": "分享機器人…",
       "manageSharing": "管理分享…",
       "isShared": "{{name}} 已分享",
-      "manageLinks": "管理連結"
+      "manageLinks": "管理連結",
+      "part": {
+        "loadFailed": "無法載入這些檔案",
+        "filesNoun": "這些檔案",
+        "loadingFiles": "正在載入檔案"
+      }
     },
     "host": {
       "errors": {
@@ -30261,9 +30245,7 @@
         "start": "在 {{host}} 上登入",
         "trust": "任何已與 {{host}} 配對的人都可以使用其帳戶的連接器。",
         "updateFirst": "請更新 {{host}} 上的 Knotport，再從這裡讓它登入。",
-        "unconfigured": "{{host}} 上的 Knotport 版本未包含 Knotport Cloud 登入功能。請在該電腦安裝 Knotport 的正式版以登入。",
-        "unread": "無法讀取 {{host}} 上的 Knotport 登入狀態。",
-        "readAgain": "重試"
+        "unconfigured": "{{host}} 上的 Knotport 版本未包含 Knotport Cloud 登入功能。請在該電腦安裝 Knotport 的正式版以登入。"
       },
       "notice": {
         "notReachingHost": "Slack、Linear 和 GitHub 無法連線到 {{host}} 上的機器人。",
@@ -30541,7 +30523,6 @@
       "title": "Google",
       "description": "讓你的機器人以你的身分使用 Gmail、日曆和雲端硬碟。你的 Google 登入資訊會保留在 {{host}} 上。",
       "updateServer": "請更新此伺服器以連線 Google。",
-      "retry": "重試",
       "onFor": "已為 {{bots}} 開啟。",
       "turnOnForBot": "請從機器人的「連接器」中為機器人開啟 Google。",
       "add": {
@@ -33264,7 +33245,51 @@
       "noAppsDescription": "你為 {{bot}} 新增的應用程式會顯示在這裡。",
       "webhooksLoadFailed": "無法載入 Webhook",
       "goalsRefreshFailed": "無法重新整理目標，目前顯示上次讀取的內容。",
-      "loadingGoals": "正在載入目標"
+      "loadingGoals": "正在載入目標",
+      "botLinksLoadFailed": "無法載入機器人連結",
+      "botLinksNoun": "機器人連結",
+      "botLinksRefreshFailed": "無法重新整理機器人連結，目前顯示上次讀取的內容。",
+      "botSignInsLoadFailed": "無法載入 {{bot}} 的登入狀態",
+      "botSignInsNoun": "{{bot}} 的登入狀態",
+      "chatsLoadFailed": "無法載入聊天",
+      "composioAppsLoadFailed": "無法載入 Composio 應用程式",
+      "composioAppsNoun": "Composio 應用程式",
+      "couldNotOpenGroup": "無法開啟此群組",
+      "couldNotOpenNamedGroup": "無法開啟 {{name}}",
+      "eventSettingsLoadFailed": "無法載入事件設定",
+      "eventSettingsNoun": "事件設定",
+      "githubLoadFailed": "無法載入 GitHub",
+      "googleLoadFailed": "無法載入 Google",
+      "groupDeleted": "此群組已刪除",
+      "groupDeletedDescription": "你可能已被移出，或該群組已關閉。",
+      "groupLoadFailed": "無法載入此群組",
+      "groupNoun": "此群組",
+      "hostSignInLoadFailed": "無法載入 {{host}} 的 Knotport 登入狀態",
+      "importScanFailed": "無法檢查此電腦上的機器人",
+      "importScanNoun": "此電腦上的機器人",
+      "linearLoadFailed": "無法載入 Linear",
+      "loadingGitHub": "正在載入 GitHub",
+      "loadingGoogle": "正在載入 Google",
+      "loadingLinear": "正在載入 Linear",
+      "loadingSharedBot": "正在載入共用機器人",
+      "noBotsInGroup": "此群組還沒有機器人",
+      "noBotsToImport": "還沒有可匯入的機器人",
+      "noChatsMatchFilters": "沒有符合這些篩選條件的聊天",
+      "noChatsYet": "還沒有聊天",
+      "noMessagesGroupDescription": "使用 @名稱 或 @everyone 提及機器人即可開始。",
+      "noMessagesYet": "還沒有訊息",
+      "noRepositoriesYet": "還沒有存放庫",
+      "orderLoadFailed": "無法載入該訂單",
+      "orderNoun": "該訂單",
+      "prepareShareFailed": "無法準備分享",
+      "scanningImportBots": "正在檢查此電腦上的機器人",
+      "shareLinkNoun": "分享連結",
+      "shareNoun": "分享內容",
+      "sharedBotLoadFailed": "無法載入此共用機器人",
+      "sharedBotLoadFailedDescription": "請檢查連結後重試。",
+      "sharedBotNoun": "此共用機器人",
+      "messagesLoadFailed": "無法載入訊息",
+      "messagesNoun": "訊息"
     },
     "chat": {
       "conversationNoun": "對話",
@@ -33287,7 +33312,9 @@
       "noVersions": "還沒有版本",
       "versionsLoadFailed": "無法載入版本",
       "commentPostFailed": "無法發佈留言，請重試。",
-      "loadingVersions": "正在載入版本"
+      "loadingVersions": "正在載入版本",
+      "commentsNoun": "留言",
+      "noCommentsYet": "還沒有留言"
     },
     "failed": {
       "forbidden": "請檢查你的帳號權限後再試一次。",
@@ -33317,7 +33344,8 @@
       "itemUnidentified": "無法識別此 GitHub 項目。請從「任務」中重新開啟。",
       "loadingWork": "正在載入 GitHub 工作項目",
       "workNoMatchFilters": "沒有符合這些篩選條件的 GitHub 工作項目",
-      "workNoMatchFiltersDescription": "清除篩選條件以檢視開啟中的工作項目。"
+      "workNoMatchFiltersDescription": "清除篩選條件以檢視開啟中的工作項目。",
+      "issuesNoun": "議題"
     },
     "goals": {
       "loadGoalFailed": "無法載入此目標",
@@ -33414,7 +33442,128 @@
       "tooLarge": "此訊息過大，無法傳送。"
     },
     "loadingPage": "正在載入頁面",
-    "clearSearchAndFilters": "清除搜尋與篩選條件"
+    "clearSearchAndFilters": "清除搜尋與篩選條件",
+    "rightSidebar": {
+      "checksLoadFailed": "無法載入檢查",
+      "checksNoun": "檢查",
+      "compareFailed": "無法與 {{ref}} 比較",
+      "filesLoadFailed": "無法載入檔案",
+      "filesNoun": "檔案",
+      "loadingFiles": "正在載入檔案",
+      "portForwardFailed": "無法啟動此連接埠轉發",
+      "portForwardNoun": "此連接埠轉發",
+      "portsNoun": "連接埠",
+      "portsScanFailed": "無法掃描 {{host}} 上的連接埠",
+      "repoReadFailed": "無法讀取 {{repo}}",
+      "sessionsLoadFailed": "無法載入工作階段",
+      "sessionsLoadFailedDescription": "你儲存的工作階段未發生變更。",
+      "sessionsNoun": "工作階段",
+      "workspaceNoun": "此工作區",
+      "workspaceReadFailed": "無法讀取此工作區",
+      "reposRefreshFailed": "無法重新整理存放庫，目前顯示上次讀取的內容。",
+      "compareInvalidBase": "找不到基準參照 {{ref}}",
+      "compareInvalidBaseDescription": "請選擇另一個基準參照進行比較。",
+      "compareNoMergeBase": "與 {{ref}} 沒有共同提交紀錄",
+      "compareNoMergeBaseDescription": "請選擇與此分支共享紀錄的基準分支。",
+      "compareUnbornHead": "此分支尚無提交",
+      "compareUnbornHeadDescription": "先建立首次提交，再與 {{ref}} 比較變更。",
+      "panelError": "無法載入此面板",
+      "portForwardStopped": "此連接埠轉送已停止",
+      "portsScanUnavailable": "{{host}} 不支援連接埠掃描",
+      "portsScanUnsupportedSsh": "直接 SSH 主機暫不支援連接埠偵測。將此專案移至此主機上的 Knotport 伺服器即可檢視其連接埠。",
+      "portsScanUnsupportedServerUpdate": "請更新此伺服器上的 Knotport 以檢查 SSH 主機連接埠。",
+      "portsScanUnsupportedRuntime": "此 Knotport 執行環境暫不支援連接埠掃描。",
+      "thisHost": "此主機",
+      "stopPortFailed": "無法停止 :{{port}} 上的處理程序。",
+      "portForwardRetryFailed": "無法重新啟動此連接埠轉發。",
+      "portForwardRemoveFailed": "無法移除此已儲存的連接埠轉發。",
+      "diffNoun": "此差異",
+      "diffLoadFailed": "無法載入此差異",
+      "thisComputer": "此電腦"
+    },
+    "settings": {
+      "accountsLoadFailed": "無法載入帳號",
+      "activityLoadFailed": "無法載入活動記錄",
+      "activityNoun": "活動記錄",
+      "agentMarkdownLoadFailed": "無法載入代理程式 Markdown 檔案",
+      "agentMarkdownNoun": "代理程式 Markdown 檔案",
+      "agyAccountsLoadFailed": "無法載入 agy 帳號",
+      "attachPlanLoadFailed": "無法載入關聯方案",
+      "attachPlanNoun": "關聯方案",
+      "browserIdentityLoadFailed": "無法載入瀏覽器身分",
+      "browserIdentityNoun": "瀏覽器身分",
+      "cantReachDistro": "無法連線到 {{distro}}",
+      "cantReachHost": "無法連線到 {{host}}",
+      "cleanupRulesLoadFailed": "無法載入清理規則",
+      "cleanupRulesNoun": "清理規則",
+      "cliStatusLoadFailed": "無法載入 CLI 狀態",
+      "cloudVmRuntimesLoadFailed": "無法載入 Cloud VM 執行階段",
+      "cloudVmRuntimesNoun": "Cloud VM 執行階段",
+      "computerUsePermissionsLoadFailed": "無法載入 Computer Use 權限",
+      "computerUsePermissionsNoun": "Computer Use 權限",
+      "cursorSignInLoadFailed": "無法載入 Cursor 登入狀態",
+      "cursorSignInNoun": "Cursor 登入狀態",
+      "fileLoadFailed": "無法載入 {{file}}",
+      "grokSignInLoadFailed": "無法載入 Grok 登入狀態",
+      "grokSignInNoun": "Grok 登入狀態",
+      "historyLoadFailed": "無法載入歷程記錄",
+      "historyNoun": "歷程記錄",
+      "importSettingsFailed": "無法匯入設定",
+      "keybindingsLaunchFailed": "無法啟動該編輯器以開啟快捷鍵檔案。",
+      "keybindingsNotAbsolute": "無法開啟快捷鍵檔案，因為其路徑不是絕對路徑。",
+      "keybindingsNotFound": "找不到快捷鍵檔案，無法開啟。",
+      "keybindingsOpenFailed": "無法開啟快捷鍵設定檔。",
+      "loadingActiveLinks": "正在載入使用中的連結",
+      "loadingActivity": "正在載入活動記錄",
+      "loadingAttachPlan": "正在載入關聯方案",
+      "loadingDiscoveredMcp": "正在掃描本機 MCP 伺服器",
+      "loadingExternalAgents": "正在載入外部代理程式",
+      "loadingHistory": "正在載入歷程記錄",
+      "loadingRemovedHosts": "正在載入已移除的主機",
+      "loadingSavedPasswords": "正在載入已儲存的密碼",
+      "mcpLoadFailed": "無法載入 MCP 伺服器",
+      "mcpRefreshFailed": "無法重新整理 MCP 伺服器，目前顯示上次讀取的內容。",
+      "externalAgentsRefreshFailed": "無法重新整理外部代理程式，目前顯示上次讀取的內容。",
+      "extensionsRefreshFailed": "無法重新整理擴充功能，目前顯示上次讀取的內容。",
+      "botsRefreshFailed": "無法重新整理機器人，目前顯示上次讀取的內容。",
+      "pairedServerAccessRefreshFailed": "無法重新整理可在這裡傳送訊息的電腦，目前顯示上次讀取的內容。",
+      "mcpPluginsLoadWithYours": "與上方的「你的伺服器」一起載入",
+      "mcpNoun": "MCP 伺服器",
+      "mcpServerLoadFailed": "無法載入此 MCP 伺服器",
+      "mcpServerNoun": "此 MCP 伺服器",
+      "noActiveLinks": "還沒有使用中的連結",
+      "noChangesYet": "還沒有變更",
+      "noCleanupRuns": "還沒有清理執行記錄",
+      "noDiscoveredMcp": "尚未找到 MCP 伺服器",
+      "noExternalAgents": "還沒有外部代理程式",
+      "noMcpServers": "還沒有 MCP 伺服器",
+      "noProjectsYet": "還沒有專案",
+      "noWslHosts": "還沒有 WSL 主機",
+      "removedHostsLoadFailed": "無法載入已移除的主機",
+      "savedPasswordsLoadFailed": "無法載入已儲存的密碼",
+      "savedPasswordsNoun": "已儲存的密碼",
+      "savedPasswordsRefreshFailed": "無法重新整理已儲存的密碼，目前顯示上次讀取的內容。",
+      "settingsNoun": "設定",
+      "sharedMcpLoadFailed": "無法載入共用 MCP 伺服器",
+      "sharedMcpNoun": "共用 MCP 伺服器",
+      "skillsLoadFailed": "無法載入技能",
+      "sparsePresetsLoadFailed": "無法載入稀疏檢出預設",
+      "sparsePresetsNoun": "稀疏檢出預設",
+      "sshHostsAndMovesLoadFailed": "無法載入 SSH 主機和未完成的遷移",
+      "warpThemesLoadFailed": "無法載入 Warp 主題",
+      "chooseFileAgain": "沒有資料遺失。請重新選擇檔案。",
+      "chooseFolderAgain": "沒有資料遺失。請重新選擇資料夾。",
+      "warpThemesNoun": "Warp 主題",
+      "cliStatusRefreshFailed": "無法重新整理 CLI 狀態",
+      "skillsNoun": "技能",
+      "attachAgentNoun": "此代理",
+      "cleanupPreviewNoun": "清理預覽"
+    },
+    "start": {
+      "loadingBots": "正在載入機器人",
+      "noBots": "還沒有機器人"
+    },
+    "tryAgainLater": "請稍後再試。"
   },
   "web": {
     "connect": {

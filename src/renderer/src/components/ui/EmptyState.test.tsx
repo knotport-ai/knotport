@@ -161,6 +161,33 @@ describe('EmptyState', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 
+  it('renders both primary and secondary actions on card size with a wrapping container for 220px sidebars', () => {
+    const onRetry = vi.fn()
+    const onSecondary = vi.fn()
+    render(
+      <div style={{ width: 220 }}>
+        <EmptyState
+          size="card"
+          kind="failed"
+          title="Couldn’t compare with origin/main"
+          primaryAction={{ retry: true, onClick: onRetry }}
+          secondaryAction={{ label: 'Change Base Ref', onClick: onSecondary }}
+        />
+      </div>
+    )
+    const retryBtn = screen.getByRole('button', { name: 'Try again' })
+    const secondaryBtn = screen.getByRole('button', { name: 'Change Base Ref' })
+    const actionsWrapper = retryBtn.parentElement
+    expect(actionsWrapper?.className).toContain('flex-wrap')
+    expect(actionsWrapper?.className).toContain('min-w-0')
+    expect(actionsWrapper?.className).toContain('max-w-full')
+    expect(actionsWrapper?.className).not.toContain('shrink-0')
+    fireEvent.click(retryBtn)
+    fireEvent.click(secondaryBtn)
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onSecondary).toHaveBeenCalledTimes(1)
+  })
+
   it('preserves RailPageEmptyState original centered look and aria-busy', () => {
     const { container, rerender } = render(
       <RailPageEmptyState

@@ -1,4 +1,5 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
+import { applyAddressLanguage } from '../../../../component-fixtures/fixture-address-language'
 import { useAppStore } from '../../../../store'
 import { TERMINAL_THEME_CATALOG } from '../../../../../../shared/terminal-themes/terminal-theme-catalog'
 import { Toaster } from '../../../ui/sonner'
@@ -59,10 +60,12 @@ export const pickerOpen = defineFixture({
   }
 })
 
+// Warp themes to import, in the language the address may name after the fixture's own (`&language=de`).
 export const importable = defineFixture({
   ...defaults,
   setup: () => {
     setup()
+    applyAddressLanguage()
     window.api.settings.previewWarpThemeImport = async () => ({
       found: true,
       themes: [

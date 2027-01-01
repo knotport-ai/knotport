@@ -1,10 +1,12 @@
 // New bot's compact card while a picked WSL distro is set up as a host, and when that fails.
 import React, { useState } from 'react'
-import { AlertCircle, Check, ChevronRight, Circle } from 'lucide-react'
+import { Check, Circle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { cn } from '@/lib/class-names'
 import { botWslSetupStepStates, type BotWslSetupStage } from './bot-wsl-setup-steps'
 import type { BotWslSetupState } from './use-bot-wsl-setup'
@@ -80,47 +82,31 @@ function FailedBody({
   onChooseAnother: () => void
 }) {
   const t = useTranslate()
+  const rawDetails = [state.message, state.detail].filter(Boolean).join('\n\n') || null
+  const failure = describeLoadFailure(rawDetails, state.distro.name, t, {
+    title: t('bots.new.wslSetup.failedTitle', 'Couldn’t set up {{distro}}', {
+      distro: state.distro.name
+    }),
+    preserveTitle: true,
+    genericDescription: t(
+      'bots.new.wslSetup.failedGeneric',
+      'Knotport’s server didn’t start in the distro. Details say what stopped it.'
+    )
+  })
   return (
-    <div className="flex items-start gap-2.5">
-      <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="text-sm font-medium">
-          {t('bots.new.wslSetup.failedTitle', 'Couldn’t set up {{distro}}', {
-            distro: state.distro.name
-          })}
-        </p>
-        <p role="alert" className="text-xs wrap-anywhere text-muted-foreground">
-          {state.message ??
-            t(
-              'bots.new.wslSetup.failedGeneric',
-              'Knotport’s server didn’t start in the distro. Details say what stopped it.'
-            )}
-        </p>
-        {state.detail ? (
-          <Collapsible>
-            <CollapsibleTrigger asChild>
-              <Button type="button" variant="ghost" size="xs" className="group -ml-1.5">
-                {t('bots.new.wslSetup.details', 'Details')}
-                <ChevronRight className="transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent animation="height">
-              <pre className="mt-1 max-h-32 overflow-auto rounded-md bg-muted/50 p-2 font-mono text-2xs whitespace-pre-wrap text-muted-foreground scrollbar-sleek">
-                {state.detail}
-              </pre>
-            </CollapsibleContent>
-          </Collapsible>
-        ) : null}
-        <div className="flex flex-wrap gap-2 pt-0.5">
-          <Button type="button" size="xs" variant="outline" onClick={onRetry}>
-            {t('bots.new.wslSetup.retry', 'Retry')}
-          </Button>
-          <Button type="button" size="xs" variant="ghost" onClick={onChooseAnother}>
-            {t('bots.new.wslSetup.chooseAnother', 'Choose another computer')}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <EmptyState
+      size="card"
+      kind={failure.kind}
+      title={failure.title}
+      description={failure.description}
+      details={failure.details}
+      primaryAction={{ retry: true, onClick: onRetry }}
+      secondaryAction={{
+        label: t('bots.new.wslSetup.chooseAnother', 'Choose another computer'),
+        tone: 'ghost',
+        onClick: onChooseAnother
+      }}
+    />
   )
 }
 

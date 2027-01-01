@@ -1,19 +1,19 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   bootstrapTauriLocalDesktopEnvironment,
-  isTauriLocalRuntimeDisabled
+  isTauriLocalRuntimeDisabled,
+  type TauriLocalRuntimeErrorCode
 } from './tauri-local-runtime'
 
 type LocalDesktopState =
   | { kind: 'starting' }
   | { kind: 'ready' }
   | { kind: 'disabled' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; code?: TauriLocalRuntimeErrorCode; message: string }
 
 type TauriLocalDesktopRootProps = {
   shell: React.ComponentType
@@ -43,7 +43,7 @@ export function TauriLocalDesktopRoot({
       setState({ kind: 'disabled' })
       return
     }
-    setState({ kind: 'error', message: result.message })
+    setState({ kind: 'error', code: result.code, message: result.message })
   }, [])
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function TauriLocalDesktopRoot({
       } else if (result.kind === 'disabled') {
         setState({ kind: 'disabled' })
       } else {
-        setState({ kind: 'error', message: result.message })
+        setState({ kind: 'error', code: result.code, message: result.message })
       }
     })
     return () => {
@@ -94,21 +94,20 @@ export function TauriLocalDesktopRoot({
     )
   }
 
-  const trimmedMessage = state.message.trim()
-  const knownStartMessage =
-    trimmedMessage.length > 0 &&
-    (trimmedMessage === t('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.') ||
-      trimmedMessage ===
-        t(
-          'desktop.bridgeTimeout',
-          'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
-        ) ||
-      trimmedMessage ===
-        t(
-          'desktop.invalidLoopback',
-          'Local Knotport runtime reported ready without valid loopback credentials.'
-        ) ||
-      /^Node\.js\s+\d+[^\n]*$/i.test(trimmedMessage))
+  const codedDescription =
+    state.code === 'bridge-unavailable'
+      ? t('desktop.bridgeUnavailable', 'Tauri runtime bridge is unavailable.')
+      : state.code === 'bridge-timeout'
+        ? t(
+            'desktop.bridgeTimeout',
+            'Tauri IPC bridge (__TAURI__.core) did not initialize in time.'
+          )
+        : state.code === 'invalid-loopback'
+          ? t(
+              'desktop.invalidLoopback',
+              'Local Knotport runtime reported ready without valid loopback credentials.'
+            )
+          : null
 
   const failure = describeLoadFailure(
     state.message,
@@ -117,12 +116,12 @@ export function TauriLocalDesktopRoot({
     {
       title: t('emptyState.tauri.failedTitle', 'Couldn’t start Knotport'),
       preserveTitle: true,
-      genericDescription: knownStartMessage
-        ? trimmedMessage
-        : t(
-            'tauri.localRuntime.failedDescription',
-            'Knotport could not start its local desktop backend.'
-          )
+      genericDescription:
+        codedDescription ??
+        t(
+          'tauri.localRuntime.failedDescription',
+          'Knotport could not start its local desktop backend.'
+        )
     }
   )
 
@@ -134,21 +133,14 @@ export function TauriLocalDesktopRoot({
       <EmptyState
         size="page"
         kind={failure.kind}
-        picture={
-          failure.kind === 'no-access' ? (
-            <DuotoneLockKeyhole size={48} />
-          ) : (
-            <DuotoneAlertTriangle size={48} />
-          )
-        }
         title={failure.title}
-        description={failure.description}
+        description={codedDescription ?? failure.description}
         secondaryAction={{
           label: t('emptyState.retry', 'Try again'),
           retry: true,
           onClick: () => void boot(true)
         }}
-        details={knownStartMessage ? undefined : failure.details}
+        details={codedDescription ? undefined : failure.details}
       />
     </div>
   )

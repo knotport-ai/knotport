@@ -41,7 +41,7 @@ export function useLocalProfileCardEditor() {
   const [isBuilding, setIsBuilding] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
-  const [scanError, setScanError] = useState<string | null>(null)
+  const [scanError, setScanError] = useState<unknown>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
   const [lastAgentLabel, setLastAgentLabel] = useState<string | null>(null)
 
@@ -153,13 +153,8 @@ export function useLocalProfileCardEditor() {
       setSources(result.sources)
       setSelectedIds(new Set(result.sources.map((item) => item.id)))
       return result.sources
-    } catch {
-      setScanError(
-        t(
-          'settings.profileCard.scanFailed',
-          'Could not scan local agent markdown files on this machine.'
-        )
-      )
+    } catch (caught: unknown) {
+      setScanError(caught)
       return null
     } finally {
       setIsScanning(false)

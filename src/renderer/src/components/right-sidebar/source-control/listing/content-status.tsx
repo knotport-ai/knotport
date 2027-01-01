@@ -1,5 +1,6 @@
 import React from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { EmptyState as SharedEmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { GitConflictOperation } from '../../../../../../shared/git/status/git-status-types'
 import { ConflictSummaryCard } from './conflict-status-cards'
@@ -94,29 +95,38 @@ export function SourceControlContentStatus({
           />
         </div>
       )}
-      {statusReadError !== undefined && !stoppedWslHost && (
-        <div className="px-3 pb-2">
-          <div className="flex flex-col gap-1 rounded-md border border-status-warning-border bg-status-warning-background px-3 py-2">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-px size-4 shrink-0 text-status-warning" />
-              <span className="min-w-0 flex-1 text-xs text-foreground">
-                {t(
+      {statusReadError !== undefined && !stoppedWslHost
+        ? (() => {
+            const failure = describeLoadFailure(
+              statusReadError,
+              t('emptyState.rightSidebar.workspaceNoun', 'this workspace'),
+              t,
+              {
+                title: t(
+                  'emptyState.rightSidebar.workspaceReadFailed',
+                  'Couldn’t read this workspace'
+                ),
+                genericDescription: t(
                   'auto.components.right.sidebar.SourceControl.statusReadFailed',
                   'Git could not read this workspace. Changes shown may be out of date.'
-                )}
-              </span>
-            </div>
-            {showRawStatusError && (
-              <pre className="scrollbar-sleek max-h-24 overflow-auto font-mono text-xs break-words whitespace-pre-wrap text-muted-foreground">
-                {statusReadError}
-              </pre>
-            )}
-            <div className="flex justify-end">
-              <StatusRetryButton key={worktreeId} onRetry={onRetryStatus} />
-            </div>
-          </div>
-        </div>
-      )}
+                )
+              }
+            )
+            return (
+              <div className="px-3 pb-2">
+                <SharedEmptyState
+                  key={worktreeId}
+                  size="card"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={showRawStatusError ? failure.details : null}
+                  actions={<StatusRetryButton key={worktreeId} onRetry={onRetryStatus} />}
+                />
+              </div>
+            )
+          })()
+        : null}
       {showGenericEmptyState && !normalizedFilter && !stoppedWslHost ? (
         <EmptyState
           heading={t(

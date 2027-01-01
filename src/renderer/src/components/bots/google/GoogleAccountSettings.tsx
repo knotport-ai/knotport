@@ -2,6 +2,9 @@ import React, { useState } from 'react'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import { GoogleIcon } from '@/components/icons/GoogleIcon'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -242,9 +245,6 @@ export function GoogleAccountSettings({
   const file = useGoogleClientFile(async (text) => {
     await importGoogleApp(target, text)
   })
-  if (view.status === 'loading') {
-    return null
-  }
   // With no app yet, a team's file dropped anywhere here imports it.
   const noApp = view.status === 'ready' && !view.google.client
   const title = noApp ? (
@@ -268,20 +268,35 @@ export function GoogleAccountSettings({
       )
   const header = <SettingsSubsectionHeader title={title} description={description} />
   let body: React.ReactNode
-  if (view.status === 'update-server') {
+  if (view.status === 'loading') {
+    body = (
+      <div
+        role="status"
+        aria-label={t('emptyState.bots.loadingGoogle', 'Loading Google')}
+        className="space-y-2"
+      >
+        <Skeleton shape="control" className="h-11 w-full" />
+      </div>
+    )
+  } else if (view.status === 'update-server') {
     body = (
       <p className="text-sm text-muted-foreground">
         {t('bots.google.updateServer', 'Update this server to connect Google.')}
       </p>
     )
   } else if (view.status === 'failed') {
+    const failure = describeLoadFailure(view.error, t('bots.google.title', 'Google'), t, {
+      title: t('emptyState.bots.googleLoadFailed', 'Couldn’t load Google')
+    })
     body = (
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">{view.error}</p>
-        <Button size="sm" variant="outline" onClick={() => void refreshGoogle(target)}>
-          {t('bots.google.retry', 'Try again')}
-        </Button>
-      </div>
+      <EmptyState
+        size="card"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, onClick: () => void refreshGoogle(target) }}
+      />
     )
   } else if (!view.google.client) {
     body = <NoApp hostId={getRuntimeTargetHostId(target)} file={file} />

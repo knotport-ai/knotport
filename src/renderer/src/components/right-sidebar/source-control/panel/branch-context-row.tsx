@@ -2,7 +2,7 @@ import React from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import type { GitBranchCompareSummary } from '../../../../../../shared/git/diff/git-diff-compare-types'
 import type { GitBranchLineTotal } from '../../../../../../shared/git/status/git-status-types'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HeadIdentity } from './head-identity'
 import type { WorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
@@ -48,6 +48,32 @@ function resolveHeadFlowLabel(
   return null
 }
 
+function curatedCompareStatusLabel(
+  summary: GitBranchCompareSummary,
+  baseLabel: string,
+  t: Translate
+): string {
+  switch (summary.status) {
+    case 'no-merge-base':
+      return t('emptyState.rightSidebar.compareNoMergeBase', 'No common history with {{ref}}', {
+        ref: baseLabel
+      })
+    case 'invalid-base':
+      return t('emptyState.rightSidebar.compareInvalidBase', 'Base ref {{ref}} wasn’t found', {
+        ref: baseLabel
+      })
+    case 'unborn-head':
+      return t('emptyState.rightSidebar.compareUnbornHead', 'No commits on this branch yet')
+    case 'error':
+    case 'loading':
+    case 'ready':
+      return t(
+        'auto.components.right.sidebar.SourceControl.715d229c86',
+        'Branch compare unavailable'
+      )
+  }
+}
+
 /**
  * Two rows: HEAD with the review action, then a quiet status line (commits vs base, line totals).
  * The base ref name is not shown; Change Base Ref lives in the overflow and scope menus, and the
@@ -61,6 +87,7 @@ export function SourceControlBranchContextRow({
   branchLineTotal,
   reviewControl,
   operationRow = null,
+  hideCompareUnavailableStatus = false,
   onRetry
 }: {
   summary: GitBranchCompareSummary | null
@@ -71,6 +98,8 @@ export function SourceControlBranchContextRow({
   reviewControl?: React.ReactNode
   /** A paused rebase, merge, cherry-pick or revert; it replaces the HEAD row and status line. */
   operationRow?: React.ReactNode
+  /** Suppresses the status line when the body already renders the CompareUnavailable card. */
+  hideCompareUnavailableStatus?: boolean
   onRetry: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -100,17 +129,18 @@ export function SourceControlBranchContextRow({
         )}
       </span>
     </div>
-  ) : failed ? (
+  ) : failed && !hideCompareUnavailableStatus ? (
     <div className="flex min-h-5 min-w-0 items-center gap-1.5">
-      <span className="min-w-0 flex-1 truncate" title={summary?.errorMessage ?? undefined}>
-        {summary?.errorMessage ??
-          t('auto.components.right.sidebar.SourceControl.715d229c86', 'Branch compare unavailable')}
+      <span className="min-w-0 flex-1 truncate">
+        {curatedCompareStatusLabel(summary, baseLabel, t)}
       </span>
-      <SourceControlHeaderIconButton
-        icon={RefreshCw}
-        label={t('auto.components.right.sidebar.SourceControl.286dbda4d6', 'Retry')}
-        onClick={onRetry}
-      />
+      {summary.status === 'error' ? (
+        <SourceControlHeaderIconButton
+          icon={RefreshCw}
+          label={t('auto.components.right.sidebar.SourceControl.286dbda4d6', 'Retry')}
+          onClick={onRetry}
+        />
+      ) : null}
     </div>
   ) : ready ? (
     <ReadyStatusLine

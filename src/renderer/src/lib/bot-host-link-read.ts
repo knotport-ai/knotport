@@ -93,6 +93,12 @@ export function onBotHostCameBack(listener: (hostId: ExecutionHostId) => void): 
   return () => cameBackListeners.delete(listener)
 }
 
+/** Whether the host's last bots.list read was refused, so what it shows is an older read; one that lands clears it. */
+export function useBotHostListReadRefused(hostId: ExecutionHostId): boolean {
+  const read = (): boolean => reads.get(hostId)?.ok === false
+  return useSyncExternalStore(subscribe, read, read)
+}
+
 /** Whether the host's last read was sent after `mark` (botHostLinkReadMark) and landed. */
 export function botHostLinkReadSince(hostId: ExecutionHostId, mark: number): boolean {
   const last = reads.get(hostId)

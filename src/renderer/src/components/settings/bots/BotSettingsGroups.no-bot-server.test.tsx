@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
-import { publishBots, setBotHostListing, stampBotHost } from '@/lib/bot-catalog-snapshot'
+import {
+  markBotsListFailed,
+  publishBots,
+  setBotHostListing,
+  stampBotHost
+} from '@/lib/bot-catalog-snapshot'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -203,6 +208,107 @@ const buttonLabels = (): string[] =>
 const count = (text: string, labels: string[]): number =>
   labels.filter((label) => label === text).length
 
+describe('Settings › Bots for this computer', () => {
+  const showLocal = (): Promise<void> =>
+    act(async () => {
+      root.render(
+        <ConfirmationDialogProvider>
+          <TooltipProvider>
+            <BotComputerGroup
+              computer={{ hostId: LOCAL, name: 'This Mac', local: true, state: 'live' }}
+            />
+          </TooltipProvider>
+        </ConfirmationDialogProvider>
+      )
+    })
+
+  it('says no bots only once its list has answered with none, and that it couldn’t load when refused', async () => {
+    // This computer's list read, if the page starts one, waits until the test is done with it.
+    const listBots = answers['bots.list']
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    answers['bots.list'] = async (target) =>
+      isServer(target) ? listBots(target) : held.then(() => ({ bots: [], threadReplies: true }))
+    try {
+      await showLocal()
+      expect(container.querySelector('[aria-label="Loading bots"]')).toBeTruthy()
+      expect(container.textContent).not.toContain('No bots yet')
+
+      act(() => markBotsListFailed(LOCAL))
+      expect(container.textContent).toContain('Couldn’t load bots')
+      expect(container.textContent).not.toContain('No bots yet')
+
+      await act(async () => {
+        publishBots([], { threadReplies: true, webhooks: undefined }, LOCAL)
+      })
+      expect(container.textContent?.split('No bots yet').length).toBe(2)
+      expect(container.textContent).not.toContain('Couldn’t load bots')
+      expect(container.querySelector('[aria-label="Loading bots"]')).toBeNull()
+    } finally {
+      release()
+      await settle()
+      answers['bots.list'] = listBots
+    }
+  })
+})
+
+describe('Settings › Bots for this computer, refreshed', () => {
+  const NOTICE = 'Couldn’t refresh bots. Showing the last read.'
+  // The notice as shown: in the page, and not in a closed notice slot.
+  const shownNotices = (): Element[] =>
+    [...container.querySelectorAll('[role="status"]')].filter(
+      (element) => element.textContent === NOTICE && element.closest('[hidden], [inert]') === null
+    )
+
+  // Whatever the list last read, its bots or none, stays through a refused refresh with one notice under
+  // it, and a read that lands takes the notice away.
+  it.each([
+    ['its bots', [botOn(LOCAL, 'local-bot')], 'local-bot'],
+    ['none', [], 'No bots yet']
+  ])('keeps %s through a refused refresh and says so once', async (_, bots, kept) => {
+    const listBots = answers['bots.list']
+    let refuse = false
+    answers['bots.list'] = async (target) => {
+      if (!isServer(target) && refuse) {
+        throw new Error('list refused')
+      }
+      return isServer(target) ? listBots(target) : { bots, threadReplies: true }
+    }
+    try {
+      await act(async () => {
+        root.render(
+          <ConfirmationDialogProvider>
+            <TooltipProvider>
+              <BotComputerGroup
+                computer={{ hostId: LOCAL, name: 'This Mac', local: true, state: 'live' }}
+              />
+            </TooltipProvider>
+          </ConfirmationDialogProvider>
+        )
+      })
+      await act(async () => refreshBotHost(LOCAL))
+      expect(container.textContent).toContain(kept)
+      expect(shownNotices()).toHaveLength(0)
+
+      refuse = true
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await act(async () => refreshBotHost(LOCAL))
+      expect(container.textContent).toContain(kept)
+      expect(shownNotices()).toHaveLength(1)
+      expect(container.textContent).not.toContain('Couldn’t load bots')
+
+      refuse = false
+      await act(async () => refreshBotHost(LOCAL))
+      await vi.waitFor(() => expect(shownNotices()).toHaveLength(0))
+      expect(container.textContent).toContain(kept)
+    } finally {
+      answers['bots.list'] = listBots
+    }
+  })
+})
+
 describe('Settings › Bots for a paired server', () => {
   it('with no bot, says once to create one there and offers no sign-in that would fail', async () => {
     await showServer()
@@ -288,5 +394,26 @@ describe('Settings › Bots for a paired server', () => {
     expect(error).toHaveBeenCalledWith(
       'Can’t reach g16 to open this page in its browser. Reconnect g16, then try again.'
     )
+  })
+
+  it('shows Couldn’t load bots with Try again instead of an endless skeleton when a remote server’s bot list read fails', async () => {
+    await showServer({ listed: false })
+    expect(container.querySelector('[aria-label="Loading bots"]')).toBeTruthy()
+
+    act(() => {
+      markBotsListFailed(SERVER)
+    })
+    expect(container.querySelector('[aria-label="Loading bots"]')).toBeNull()
+    expect(container.textContent).toContain('Couldn’t load bots')
+    const retryBtn = [...container.querySelectorAll('button')].find(
+      (btn) => btn.textContent?.trim() === 'Try again'
+    )
+    expect(retryBtn).toBeTruthy()
+
+    await act(async () => {
+      retryBtn!.click()
+    })
+    await vi.waitFor(() => expect(container.textContent).toContain('No bots yet'))
+    expect(container.textContent).not.toContain('Couldn’t load bots')
   })
 })

@@ -62,11 +62,26 @@ async function transcribeRecording(modelId: string, samples: Float32Array): Prom
   return finals.join(' ').trim()
 }
 
-// Detach first: pause() queues a timeupdate that would flip the phase back to playing.
+// Detach first: pause() queues a timeupdate that would flip the phase back to playing, and the play()
+// it interrupts rejects, which is no playback failure.
 const silence = (audio: HTMLAudioElement): void => {
   audio.ontimeupdate = null
   audio.onended = null
+  audio.onerror = null
   audio.pause()
+}
+
+/** One try at playing the recording back: from the recording's load, and again from each Play. */
+type PlaybackTry = { logged: boolean }
+
+// The panel says a failed playback by finishing; the reason goes to the log, never the recording. A try
+// whose media errs and whose play() is refused as well logs the first of them only.
+const logPlaybackFailure = (playback: PlaybackTry, reason: unknown): void => {
+  if (playback.logged) {
+    return
+  }
+  playback.logged = true
+  console.error('[voice] microphone test playback failed', reason)
 }
 
 /** Records up to ten seconds from the chosen microphone, plays it back, and asks the ready model what it heard. */
@@ -83,6 +98,7 @@ export function useVoiceMicrophoneTest(
   // Ends the recording: the ten-second stop, and the clock that runs until then.
   const timerRef = useRef<(() => void) | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playbackRef = useRef<PlaybackTry>({ logged: false })
   const runRef = useRef(0)
 
   const clearTimer = useCallback(() => {
@@ -110,12 +126,21 @@ export function useVoiceMicrophoneTest(
     if (!audio) {
       return
     }
+    const playback: PlaybackTry = { logged: false }
+    playbackRef.current = playback
     const total = audio.duration || 0
     audio.currentTime = 0
     audio.ontimeupdate = () => setPhase({ kind: 'playing', seconds: audio.currentTime, total })
     audio.onended = () => setPhase({ kind: 'done', total, heardSpeech: heardSpeechRef.current })
     setPhase({ kind: 'playing', seconds: 0, total })
-    void audio.play().catch(() => audio.onended?.(new Event('ended')))
+    void audio.play().catch((reason: unknown) => {
+      // Skip or a new test silenced it on purpose.
+      if (!audio.onended) {
+        return
+      }
+      logPlaybackFailure(playback, reason)
+      audio.onended(new Event('ended'))
+    })
   }, [])
 
   const stopRecording = useCallback(() => {
@@ -136,14 +161,25 @@ export function useVoiceMicrophoneTest(
     }
     const audio = new Audio(URL.createObjectURL(encodeMonoWav(samples, DICTATION_SAMPLE_RATE)))
     audioRef.current = audio
+    playbackRef.current = { logged: false }
     audio.onloadedmetadata = play
-    audio.onerror = () => setPhase({ kind: 'done', total: 0, heardSpeech: heardSpeechRef.current })
+    audio.onerror = () => {
+      logPlaybackFailure(playbackRef.current, audio.error)
+      setPhase({ kind: 'done', total: 0, heardSpeech: heardSpeechRef.current })
+    }
     const run = runRef.current
     if (readyModel) {
       setHeard({ kind: 'listening' })
       void transcribeRecording(readyModel.id, samples).then(
         (text) => runRef.current === run && setHeard({ kind: 'heard', text }),
-        () => runRef.current === run && setHeard({ kind: 'failed' })
+        (reason: unknown) => {
+          if (runRef.current !== run) {
+            return
+          }
+          // The panel says it in plain words; the reason goes to the log, never what was recorded.
+          console.error('[voice] microphone test transcription failed', reason)
+          setHeard({ kind: 'failed' })
+        }
       )
     }
   }, [clearTimer, play, readyModel, stopCapture])
@@ -167,6 +203,8 @@ export function useVoiceMicrophoneTest(
         onFrame: (samples) => framesRef.current.push(samples)
       })
     } catch (error) {
+      // The panel says it in plain words; the reason goes to the log.
+      console.error('[voice] microphone test could not start', error)
       if (runRef.current === run) {
         setPhase({ kind: 'failed', error })
       }

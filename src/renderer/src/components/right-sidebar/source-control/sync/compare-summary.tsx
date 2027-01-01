@@ -1,7 +1,10 @@
 import React from 'react'
 import { ArrowUp, RefreshCw, Settings2, type LucideIcon } from 'lucide-react'
+import { DuotoneGitBranch } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { GitBranchCompareSummary } from '../../../../../../shared/git/diff/git-diff-compare-types'
 
@@ -90,27 +93,29 @@ export function CompareSummary({
   }
 
   if (summary.status !== 'ready') {
+    const failure = describeLoadFailure(summary.errorMessage ?? null, summary.baseRef, t, {
+      title: t('emptyState.rightSidebar.compareFailed', 'Couldn’t compare with {{ref}}', {
+        ref: summary.baseRef
+      }),
+      preserveTitle: true
+    })
     return (
-      <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-        <span className="min-w-0 flex-1 truncate">
-          {summary.errorMessage ??
-            t(
-              'auto.components.right.sidebar.SourceControl.715d229c86',
-              'Branch compare unavailable'
-            )}
-        </span>
-        <div className="flex shrink-0 items-center gap-2">
-          <CompareSummaryToolbarButton
-            icon={Settings2}
-            label={t('auto.components.right.sidebar.SourceControl.493f963029', 'Change base ref')}
-            onClick={onChangeBaseRef}
-          />
-          <CompareSummaryToolbarButton
-            icon={RefreshCw}
-            label={t('auto.components.right.sidebar.SourceControl.286dbda4d6', 'Retry')}
-            onClick={onRetry}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <EmptyState
+            size="row"
+            kind={failure.kind}
+            title={failure.title}
+            details={failure.details}
+            primaryAction={{ retry: true, onClick: onRetry }}
+            className="min-h-7"
           />
         </div>
+        <CompareSummaryToolbarButton
+          icon={Settings2}
+          label={t('auto.components.right.sidebar.SourceControl.493f963029', 'Change base ref')}
+          onClick={onChangeBaseRef}
+        />
       </div>
     )
   }
@@ -203,46 +208,88 @@ export function CompareUnavailable({
   onRetry: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const changeBaseRefAllowed =
-    summary.status === 'invalid-base' ||
-    summary.status === 'no-merge-base' ||
-    summary.status === 'error'
+  const changeBaseAction = {
+    label: t('auto.components.right.sidebar.SourceControl.476b77745b', 'Change Base Ref'),
+    onClick: onChangeBaseRef
+  }
+
+  if (summary.status === 'no-merge-base') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t('emptyState.rightSidebar.compareNoMergeBase', 'No common history with {{ref}}', {
+            ref: summary.baseRef
+          })}
+          description={t(
+            'emptyState.rightSidebar.compareNoMergeBaseDescription',
+            'Pick a base branch that shares history with this branch.'
+          )}
+          primaryAction={changeBaseAction}
+        />
+      </div>
+    )
+  }
+
+  if (summary.status === 'invalid-base') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t('emptyState.rightSidebar.compareInvalidBase', 'Base ref {{ref}} wasn’t found', {
+            ref: summary.baseRef
+          })}
+          description={t(
+            'emptyState.rightSidebar.compareInvalidBaseDescription',
+            'Choose another base ref to compare against.'
+          )}
+          primaryAction={changeBaseAction}
+        />
+      </div>
+    )
+  }
+
+  if (summary.status === 'unborn-head') {
+    return (
+      <div className="m-3">
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneGitBranch size={22} />}
+          title={t('emptyState.rightSidebar.compareUnbornHead', 'No commits on this branch yet')}
+          description={t(
+            'emptyState.rightSidebar.compareUnbornHeadDescription',
+            'Make a first commit to compare changes against {{ref}}.',
+            { ref: summary.baseRef }
+          )}
+          primaryAction={{ retry: true, onClick: onRetry }}
+        />
+      </div>
+    )
+  }
+
+  const failure = describeLoadFailure(summary.errorMessage ?? null, summary.baseRef, t, {
+    title: t('emptyState.rightSidebar.compareFailed', 'Couldn’t compare with {{ref}}', {
+      ref: summary.baseRef
+    }),
+    preserveTitle: true
+  })
 
   return (
-    <div className="m-3 rounded-md border border-border/60 bg-muted/20 px-3 py-3 text-xs">
-      <div className="font-medium text-foreground">
-        {summary.status === 'error'
-          ? t('auto.components.right.sidebar.SourceControl.97d8b03cdf', 'Branch compare failed')
-          : t(
-              'auto.components.right.sidebar.SourceControl.715d229c86',
-              'Branch compare unavailable'
-            )}
-      </div>
-      <div className="mt-1 text-muted-foreground [overflow-wrap:anywhere]">
-        {summary.errorMessage ??
-          t(
-            'auto.components.right.sidebar.SourceControl.b6922abb13',
-            'Unable to load branch compare.'
-          )}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {changeBaseRefAllowed && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={onChangeBaseRef}
-          >
-            <Settings2 className="size-3.5" />
-            {t('auto.components.right.sidebar.SourceControl.476b77745b', 'Change Base Ref')}
-          </Button>
-        )}
-        <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={onRetry}>
-          <RefreshCw className="size-3.5" />
-          {t('auto.components.right.sidebar.SourceControl.286dbda4d6', 'Retry')}
-        </Button>
-      </div>
+    <div className="m-3">
+      <EmptyState
+        size="card"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        primaryAction={{ retry: true, onClick: onRetry }}
+        secondaryAction={{ ...changeBaseAction, tone: 'ghost' }}
+      />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
+import { BotGroupTranscriptLoadState } from './BotGroupTranscriptLoadState'
 import { cn } from '@/lib/class-names'
 import { toast } from 'sonner'
 import { useBots } from '@/lib/bot-catalog'
@@ -110,12 +111,14 @@ export function BotGroupChat({
       }),
     []
   )
-  const { data, apply, loadEarlier } = useBotGroupTranscript(
-    place?.group,
-    threadId,
-    isVisible,
-    setError
-  )
+  const {
+    data,
+    apply,
+    loadEarlier,
+    loading: transcriptLoading,
+    loadError: transcriptLoadError,
+    retry: retryTranscript
+  } = useBotGroupTranscript(place?.group, threadId, isVisible, setError)
   const group = data?.group ?? found
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
@@ -233,7 +236,11 @@ export function BotGroupChat({
             }
           }
         })
-        .catch((error: unknown) => toast.error(String(error)))
+        .catch(() =>
+          toast.error(
+            translate('bots.groups.stopCouldNotBeConfirmed', 'Stop could not be confirmed.')
+          )
+        )
     },
     [group, threadId]
   )
@@ -323,9 +330,11 @@ export function BotGroupChat({
                     </Button>
                   ) : null}
                   {!data ? (
-                    <p className="text-sm text-chat-foreground-faint">
-                      {t('bots.groups.loadingGroup', 'Loading group…')}
-                    </p>
+                    <BotGroupTranscriptLoadState
+                      error={transcriptLoadError ?? error}
+                      loading={transcriptLoading}
+                      onRetry={retryTranscript}
+                    />
                   ) : messages.length === 0 ? (
                     <div className="py-12 text-center">
                       <h2 className="text-sm font-medium text-chat-foreground">{group?.name}</h2>
@@ -380,7 +389,7 @@ export function BotGroupChat({
             isWorking={working}
             canSend={Boolean(group)}
             onStop={() => stop()}
-            notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
+            notices={data && error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
           />
         </NativeChatDock>
       </NativeChatSurface>

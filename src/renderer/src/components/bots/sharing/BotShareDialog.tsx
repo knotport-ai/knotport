@@ -1,7 +1,9 @@
 // The Share dialog's parts: the bot as the link shows it, the live link, the secret notice and a
 // drill-in page. BotShareFlow decides which show, from the bot's link and the candidate.
-import { CloudOff, Link2, TriangleAlert } from 'lucide-react'
+import { Link2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -159,17 +161,22 @@ export function BotShareOfflineRow({
   title?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const failure = error
+    ? describeLoadFailure(error, t('emptyState.bots.shareLinkNoun', 'the share link'), t, {
+        title: t('bots.share.linkStatusUnavailable', 'Couldn’t check the share link'),
+        preserveTitle: true
+      })
+    : null
   return (
     <SettingsInsetGroup title={title}>
-      <div className="flex min-h-11 items-center gap-2.5 py-2 pr-2.5 pl-3 text-sm">
-        <CloudOff className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 font-medium">
-          {error ?? t('bots.share.linkStatusUnavailable', 'Couldn’t check the share link')}
-        </span>
-        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          {t('settings.bots.retry', 'Retry')}
-        </Button>
-      </div>
+      <EmptyState
+        size="row"
+        kind={failure?.kind ?? 'failed'}
+        title={t('bots.share.linkStatusUnavailable', 'Couldn’t check the share link')}
+        description={failure?.description}
+        details={failure?.details ?? null}
+        primaryAction={{ retry: true, onClick: onRetry }}
+      />
     </SettingsInsetGroup>
   )
 }

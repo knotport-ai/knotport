@@ -9,7 +9,6 @@ import {
 } from '../../task-page-source-context'
 import { useTranslate } from '@/i18n/use-translate'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { TaskPageGitHubEmptyState, TaskPageGitHubSkeleton } from './TaskPageGitHubEmptyState'
 import { TaskPageGitHubRows } from './Rows'
@@ -152,13 +151,6 @@ export function TaskPageGitHubList({
                 <EmptyState
                   size="page"
                   kind={failure.kind}
-                  picture={
-                    failure.kind === 'no-access' ? (
-                      <DuotoneLockKeyhole size={48} />
-                    ) : (
-                      <DuotoneAlertTriangle size={48} />
-                    )
-                  }
                   title={failure.title}
                   description={failure.description}
                   secondaryAction={{
@@ -209,18 +201,27 @@ export function TaskPageGitHubList({
           .filter((s) => s.error)
           .map((s) => {
             const err = s.error!
+            const failure = describeLoadFailure(
+              err.message,
+              t('emptyState.github.issuesNoun', 'issues'),
+              t,
+              {
+                title: t(
+                  'emptyState.github.repoIssuesLoadFailed',
+                  'Couldn’t load issues from {{owner}}/{{repo}}',
+                  { owner: err.source.owner, repo: err.source.repo }
+                ),
+                preserveTitle: true
+              }
+            )
             // Why: Retry re-fetches force=true via the shared refresh nonce, invalidating any still-failing in-flight request first.
             return (
               <div key={`source-err-${s.repoId}`} className="border-b border-border/50">
                 <EmptyState
                   size="row"
-                  kind="failed"
-                  title={t(
-                    'emptyState.github.repoIssuesLoadFailed',
-                    'Couldn’t load issues from {{owner}}/{{repo}}',
-                    { owner: err.source.owner, repo: err.source.repo }
-                  )}
-                  details={err.message}
+                  kind={failure.kind}
+                  title={failure.title}
+                  details={failure.details}
                   primaryAction={{
                     label: t('emptyState.retry', 'Try again'),
                     retry: true,

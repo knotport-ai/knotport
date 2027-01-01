@@ -20,6 +20,8 @@ type MemberPrEntry = {
   sourcePath: string
   displayName: string
   branch: string
+  /** Whether this branch's lookup has ever answered; until then its pull request is unknown. */
+  known: boolean
   review: HostedReviewInfo | null
 }
 
@@ -58,6 +60,10 @@ function CheckStatusIcon({ status }: { status: CheckStatus }): React.JSX.Element
   }
   return null
 }
+
+/** A branch's lookup, so an answer for one branch never stands for another on the same checkout. */
+const answerKey = (entry: { rootPath: string; branch: string }): string =>
+  `${entry.rootPath}::${entry.branch}`
 
 export function TaskFolderPrStatusBadge({
   repositories,
@@ -118,20 +124,25 @@ export function TaskFolderPrStatusBadge({
               admissionTier: 'status',
               ...(force ? { force: true, userRefresh: true } : {})
             })
-            return { rootPath: entry.rootPath, ok: true as const, review }
+            return { key: answerKey(entry), ok: true as const, review }
           } catch {
             failedCount += 1
-            return { rootPath: entry.rootPath, ok: false as const, review: null }
+            return { key: answerKey(entry), ok: false as const, review: null }
           }
         })
       )
       if (requestSeqRef.current !== seq) {
         return
       }
+      // A refused lookup keeps its last answer; one never answered stays unknown, so nothing counts it.
       setReviewsByRoot((prev) => {
         const next: Record<string, HostedReviewInfo | null> = {}
         for (const item of results) {
-          next[item.rootPath] = item.ok ? item.review : (prev[item.rootPath] ?? null)
+          if (item.ok) {
+            next[item.key] = item.review
+          } else if (Object.hasOwn(prev, item.key)) {
+            next[item.key] = prev[item.key] ?? null
+          }
         }
         return next
       })
@@ -160,14 +171,14 @@ export function TaskFolderPrStatusBadge({
           const review = await fetchHostedReview(entry.sourcePath, entry.branch, {
             admissionTier: 'status'
           })
-          return [entry.rootPath, review] as const
+          return [[answerKey(entry), review] as const]
         } catch {
-          return [entry.rootPath, null] as const
+          return []
         }
       })
     ).then((results) => {
       if (!cancelled && requestSeqRef.current === seq) {
-        setReviewsByRoot(Object.fromEntries(results))
+        setReviewsByRoot(Object.fromEntries(results.flat()))
       }
     })
     return () => {
@@ -181,14 +192,18 @@ export function TaskFolderPrStatusBadge({
 
   const entries: MemberPrEntry[] = targets.map((entry) => ({
     ...entry,
-    review: reviewsByRoot[entry.rootPath] ?? null
+    known: Object.hasOwn(reviewsByRoot, answerKey(entry)),
+    review: reviewsByRoot[answerKey(entry)] ?? null
   }))
+  // Counted once every branch's lookup has answered; until then, or while one was refused before it
+  // ever answered, "0/2 PRs" would be a guess. The badge still opens to look them up again.
+  const counted = entries.every((entry) => entry.known)
   const presentReviews = entries
     .map((entry) => entry.review)
     .filter((review): review is HostedReviewInfo => review !== null && review.state !== 'closed')
   const prCount = presentReviews.length
   const totalCount = entries.length
-  const rollupStatus = aggregateCheckStatus(presentReviews)
+  const rollupStatus = aggregateCheckStatus(counted ? presentReviews : [])
 
   return (
     <Popover>
@@ -202,12 +217,14 @@ export function TaskFolderPrStatusBadge({
           title={t('sourceControl.multiRepo.prSummaryTooltip', 'Pull requests across repositories')}
         >
           <GitPullRequest className="size-3 shrink-0" />
-          <span className="tabular-nums">
-            {t('sourceControl.multiRepo.prCountSummary', '{{open}}/{{total}} PRs', {
-              open: prCount,
-              total: totalCount
-            })}
-          </span>
+          {counted ? (
+            <span className="tabular-nums">
+              {t('sourceControl.multiRepo.prCountSummary', '{{open}}/{{total}} PRs', {
+                open: prCount,
+                total: totalCount
+              })}
+            </span>
+          ) : null}
           <CheckStatusIcon status={rollupStatus} />
         </button>
       </PopoverTrigger>
@@ -256,7 +273,7 @@ export function TaskFolderPrStatusBadge({
                   <span>#{entry.review.number}</span>
                   <ExternalLink className="size-2.5 opacity-75" />
                 </button>
-              ) : onPushAndPr ? (
+              ) : !entry.known ? null : onPushAndPr ? (
                 <Button
                   type="button"
                   variant="ghost"

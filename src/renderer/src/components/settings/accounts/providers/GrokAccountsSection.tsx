@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { createAsyncCache } from '@/hooks/use-cached-async'
 import { cn } from '@/lib/class-names'
@@ -17,6 +18,7 @@ import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-lin
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
 import { CliSignInPlaceholder, CliUsagePlaceholder } from './CliSignInPlaceholder'
+import { CliSignInFailedRow } from './CliSignInFailedRow'
 import { useCliSignIn, type CliSignIn } from './use-cli-sign-in'
 
 const GROK_CLI_DOCS_URL = 'https://docs.x.ai/build/overview'
@@ -71,12 +73,30 @@ export function GrokAccountsSection({
     usageAccountOf: grokUsageAccount
   })
   const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
-  const statusError =
-    loadError === null
-      ? (status?.error ?? null)
-      : loadError instanceof Error
-        ? loadError.message
-        : 'Unable to read Grok sign-in'
+  // A failed read, or an error the sign-in reports, leaves no account known: the failed row takes the
+  // sign-in line's place, and its Try again reads the sign-in again. The read logs the reason.
+  const statusFailure: unknown = loadError !== null ? loadError : status?.error || null
+  const failure =
+    statusFailure === null
+      ? null
+      : describeLoadFailure(
+          statusFailure,
+          t('emptyState.settings.grokSignInNoun', 'Grok sign-in'),
+          t,
+          {
+            title: t('emptyState.settings.grokSignInLoadFailed', 'Couldn’t load Grok sign-in')
+          }
+        )
+
+  // Try again reads the sign-in itself, without waiting on usage.
+  const handleReadSignIn = async (): Promise<void> => {
+    setRefreshing(true)
+    try {
+      await refreshStatus()
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const handleRefreshUsage = async (): Promise<void> => {
     setRefreshing(true)
@@ -126,81 +146,88 @@ export function GrokAccountsSection({
           </a>
         }
       >
-        <div className="flex items-start gap-3 py-3">
-          <ShieldCheck
-            className={cn(
-              'mt-0.5 size-4 shrink-0',
-              signedIn && tokenFresh ? 'text-foreground' : 'text-muted-foreground'
-            )}
+        {failure ? (
+          <CliSignInFailedRow
+            failure={failure}
+            busy={refreshing}
+            onRetry={() => void handleReadSignIn()}
           />
-          <div className="min-w-0 flex-1 space-y-1">
-            {status === null ? (
-              <CliSignInPlaceholder
-                title={t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
-                detail={t(
-                  'auto.components.settings.GrokAccountsSection.b36fa2c908',
-                  'Signed in. Knotport reads the Grok CLI session stored on disk.'
-                )}
-                loadingLabel={t(
-                  'auto.components.settings.GrokAccountsSection.ad47a33f72',
-                  'Loading…'
-                )}
-              />
-            ) : signedIn ? (
-              <>
-                <SmartTruncate
-                  mode="email"
-                  text={
-                    status?.email ??
-                    t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')
-                  }
-                  className="text-xs font-medium"
+        ) : (
+          <div className="flex items-start gap-3 py-3">
+            <ShieldCheck
+              className={cn(
+                'mt-0.5 size-4 shrink-0',
+                signedIn && tokenFresh ? 'text-foreground' : 'text-muted-foreground'
+              )}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              {status === null ? (
+                <CliSignInPlaceholder
+                  title={t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')}
+                  detail={t(
+                    'auto.components.settings.GrokAccountsSection.b36fa2c908',
+                    'Signed in. Knotport reads the Grok CLI session stored on disk.'
+                  )}
+                  loadingLabel={t(
+                    'auto.components.settings.GrokAccountsSection.ad47a33f72',
+                    'Loading…'
+                  )}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {tokenFresh
-                    ? t(
-                        'auto.components.settings.GrokAccountsSection.b36fa2c908',
-                        'Signed in. Knotport reads the Grok CLI session stored on disk.'
-                      )
-                    : t(
-                        'auto.components.settings.GrokAccountsSection.f08c41de73',
-                        'Session expired — run grok on the computer running Knotport and wait for it to start. If prompted, complete sign-in, then click Refresh usage. No chat message is needed.'
-                      )}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xs font-medium">
-                  {t(
-                    'auto.components.settings.GrokAccountsSection.e5f6a7b8c9',
-                    'Not signed in to Grok CLI'
-                  )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.GrokAccountsSection.f6a7b8c9d0',
-                    'In a terminal, run grok login, then click Refresh usage here.'
-                  )}
-                </p>
-              </>
-            )}
-            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
+              ) : signedIn ? (
+                <>
+                  <SmartTruncate
+                    mode="email"
+                    text={
+                      status?.email ??
+                      t('auto.components.settings.GrokAccountsSection.b2c3d4e5f6', 'Signed in')
+                    }
+                    className="text-xs font-medium"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {tokenFresh
+                      ? t(
+                          'auto.components.settings.GrokAccountsSection.b36fa2c908',
+                          'Signed in. Knotport reads the Grok CLI session stored on disk.'
+                        )
+                      : t(
+                          'auto.components.settings.GrokAccountsSection.f08c41de73',
+                          'Session expired — run grok on the computer running Knotport and wait for it to start. If prompted, complete sign-in, then click Refresh usage. No chat message is needed.'
+                        )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-medium">
+                    {t(
+                      'auto.components.settings.GrokAccountsSection.e5f6a7b8c9',
+                      'Not signed in to Grok CLI'
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      'auto.components.settings.GrokAccountsSection.f6a7b8c9d0',
+                      'In a terminal, run grok login, then click Refresh usage here.'
+                    )}
+                  </p>
+                </>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={reading}
+              onClick={() => void handleRefreshUsage()}
+              className="shrink-0 gap-1"
+            >
+              {reading ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <RefreshCw className="size-3" />
+              )}
+              {t('auto.components.settings.GrokAccountsSection.3325d996cb', 'Refresh usage')}
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={reading}
-            onClick={() => void handleRefreshUsage()}
-            className="shrink-0 gap-1"
-          >
-            {reading ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3" />
-            )}
-            {t('auto.components.settings.GrokAccountsSection.3325d996cb', 'Refresh usage')}
-          </Button>
-        </div>
+        )}
 
         {outgoingUsage || usageWindow ? (
           <SearchableSetting

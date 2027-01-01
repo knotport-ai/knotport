@@ -16,7 +16,7 @@ export function isMicrophonePermissionDenied(error: unknown): boolean {
 }
 
 export function microphoneAccessErrorMessage(error: unknown): string {
-  const { name, message } = readMediaDeviceError(error)
+  const { name } = readMediaDeviceError(error)
   if (name === 'NotAllowedError' || name === 'SecurityError') {
     return translate(
       'auto.components.settings.VoiceMicrophoneSetting.permissionDenied',
@@ -29,14 +29,20 @@ export function microphoneAccessErrorMessage(error: unknown): string {
       'No microphone was found. Connect one, then try again.'
     )
   }
-  return message
-    ? translate(
-        'auto.components.settings.VoiceMicrophoneSetting.openFailedDetail',
-        'Could not open the microphone. {{value0}}',
-        { value0: message }
-      )
-    : translate(
-        'auto.components.settings.VoiceMicrophoneSetting.openFailed',
-        'Could not open the microphone.'
-      )
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return translate(
+      'auto.components.settings.VoiceMicrophoneSetting.inUse',
+      'Another app may be using this microphone. Close it, then try again.'
+    )
+  }
+  if (name === 'OverconstrainedError') {
+    return translate(
+      'auto.components.settings.VoiceMicrophoneSetting.unavailableNow',
+      'This microphone is no longer available. Pick another one, then try again.'
+    )
+  }
+  return translate(
+    'auto.components.settings.VoiceMicrophoneSetting.couldNotUse',
+    'Knotport couldn’t use this microphone. Check that it’s connected and not in use, then try again.'
+  )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { KnotportdManagedPendingMigrationRow } from '../../../../../../shared/remote-runtime/knotportd-lifecycle/knotportd-managed-runtime'
 import {
@@ -18,9 +18,18 @@ export type ManagedServerCatalog = {
   /** SSH hosts that don't already run, or move to, a managed server. */
   emptyTargets: SshTarget[]
   pending: KnotportdManagedPendingMigrationRow[]
+  /**
+   * Whether the SSH hosts and unfinished moves are known: not from mount until a read answers, and not
+   * again after a refusal. Without the managed API there are none to know, so they are known.
+   */
+  known: boolean
   loadFailed: boolean
   resumingId: string | null
+  /** Reads both lists again. Never rejects: a refusal is logged and lands in `loadFailed`. */
   reload: () => Promise<void>
+  /** Reads both lists again after a failure: busy until both have answered, and a second run while one
+   *  is out joins it. */
+  reread: { busy: boolean; run: () => Promise<void> }
   resume: (row: KnotportdManagedPendingMigrationRow) => Promise<void>
 }
 
@@ -34,25 +43,100 @@ export function useManagedServerCatalog(
   const [pending, setPending] = useState<KnotportdManagedPendingMigrationRow[]>([])
   const [resumingId, setResumingId] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [answered, setAnswered] = useState(false)
+  const [rereading, setRereading] = useState(false)
+  const rereadRef = useRef<Promise<void> | null>(null)
+  // The first read, Try again and every caller's reload each count; only the newest one speaks, to the
+  // screen and to the log.
+  const latestRead = useRef(0)
+  // A failing read is logged once, and again only after a read has answered in between.
+  const failureLoggedRef = useRef(false)
+  const answer = useCallback(
+    (
+      read: number,
+      lists: { targets: SshTarget[]; pending: KnotportdManagedPendingMigrationRow[] }
+    ) => {
+      if (read !== latestRead.current) {
+        return
+      }
+      failureLoggedRef.current = false
+      if (mountedRef.current) {
+        setTargets(lists.targets)
+        setPending(lists.pending)
+        setLoadFailed(false)
+        setAnswered(true)
+      }
+    },
+    [mountedRef]
+  )
+  const refuse = useCallback(
+    (read: number, error: unknown) => {
+      if (read !== latestRead.current) {
+        return
+      }
+      if (!failureLoggedRef.current) {
+        failureLoggedRef.current = true
+        console.warn('[managed-servers] SSH hosts and unfinished moves failed to load', error)
+      }
+      if (mountedRef.current) {
+        setLoadFailed(true)
+        setAnswered(false)
+      }
+    },
+    [mountedRef]
+  )
 
   const reload = useCallback(async () => {
     if (!api) {
       return
     }
-    const [nextTargets, nextPending] = await Promise.all([
-      window.api.ssh.listTargets(),
-      api.listPendingMigrations()
-    ])
-    if (mountedRef.current) {
-      setTargets(nextTargets)
-      setPending(nextPending)
-      setLoadFailed(false)
+    const read = ++latestRead.current
+    try {
+      const [nextTargets, nextPending] = await Promise.all([
+        window.api.ssh.listTargets(),
+        api.listPendingMigrations()
+      ])
+      answer(read, { targets: nextTargets, pending: nextPending })
+    } catch (error) {
+      // A refused refresh says so too, with the lists it last read still in place.
+      refuse(read, error)
     }
-  }, [api, mountedRef])
+  }, [answer, api, refuse])
 
   useEffect(() => {
-    void reload().catch(() => mountedRef.current && setLoadFailed(true))
-  }, [mountedRef, reload])
+    void reload()
+  }, [reload])
+
+  // Unlike reload, which gives up as soon as one list fails, this waits for both before it settles,
+  // so a Try again stays busy for as long as either read is still out.
+  const runReread = useCallback((): Promise<void> => {
+    if (!api) {
+      return Promise.resolve()
+    }
+    if (rereadRef.current) {
+      return rereadRef.current
+    }
+    setRereading(true)
+    const latest = ++latestRead.current
+    const read = Promise.allSettled([window.api.ssh.listTargets(), api.listPendingMigrations()])
+      .then(([nextTargets, nextPending]) => {
+        if (nextTargets.status === 'rejected') {
+          refuse(latest, nextTargets.reason)
+        } else if (nextPending.status === 'rejected') {
+          refuse(latest, nextPending.reason)
+        } else {
+          answer(latest, { targets: nextTargets.value, pending: nextPending.value })
+        }
+      })
+      .finally(() => {
+        rereadRef.current = null
+        if (mountedRef.current) {
+          setRereading(false)
+        }
+      })
+    rereadRef.current = read
+    return read
+  }, [answer, api, mountedRef, refuse])
 
   // Running or migrating servers already occupy the host.
   const busyTargetIds = new Set([
@@ -84,5 +168,16 @@ export function useManagedServerCatalog(
     }
   }
 
-  return { api, targets, emptyTargets, pending, loadFailed, resumingId, reload, resume }
+  return {
+    api,
+    targets,
+    emptyTargets,
+    pending,
+    known: !api || answered,
+    loadFailed,
+    resumingId,
+    reload,
+    reread: { busy: rereading, run: runReread },
+    resume
+  }
 }

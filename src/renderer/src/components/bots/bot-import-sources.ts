@@ -6,9 +6,9 @@ import type { BotImportSource } from '../../../../shared/bots/bot-import'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 export type BotImportSourcesRead =
-  | { status: 'loading' }
-  | { status: 'ready'; sources: BotImportSource[] }
-  | { status: 'failed' }
+  | { status: 'loading'; retry: () => void }
+  | { status: 'ready'; sources: BotImportSource[]; retry: () => void }
+  | { status: 'failed'; error: unknown; retry: () => void }
 
 export async function readBotImportSources(hostId: ExecutionHostId): Promise<BotImportSource[]> {
   const { sources } = await callRuntimeRpc<{ sources: BotImportSource[] }>(
@@ -24,7 +24,13 @@ export function useBotImportSources(
   enabled: boolean,
   hostId: ExecutionHostId
 ): BotImportSourcesRead {
-  const [read, setRead] = useState<BotImportSourcesRead>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const retry = (): void => setAttempt((count) => count + 1)
+  const [read, setRead] = useState<
+    | { status: 'loading' }
+    | { status: 'ready'; sources: BotImportSource[] }
+    | { status: 'failed'; error: unknown }
+  >({ status: 'loading' })
   useEffect(() => {
     if (!enabled) {
       return
@@ -33,11 +39,11 @@ export function useBotImportSources(
     setRead({ status: 'loading' })
     readBotImportSources(hostId).then(
       (sources) => live && setRead({ status: 'ready', sources }),
-      () => live && setRead({ status: 'failed' })
+      (error: unknown) => live && setRead({ status: 'failed', error })
     )
     return () => {
       live = false
     }
-  }, [enabled, hostId])
-  return read
+  }, [enabled, hostId, attempt])
+  return { ...read, retry }
 }

@@ -1,4 +1,4 @@
-import { Eye, RefreshCw, Save, UserPlus } from 'lucide-react'
+import { Eye, Save, UserPlus } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type {
   AntigravityAccountState,
@@ -16,6 +16,7 @@ import { SavedAccountList } from '../provider-account-list'
 import { useRememberedRowCount } from '../../section-layout/use-remembered-row-count'
 import { ActionError, DetailLines, NativeAccountChanged } from './AntigravityAccountDetail'
 import { AntigravityAccountsHelp } from './AntigravityAccountsHelp'
+import { AntigravityAccountsLoadFailed } from './AntigravityAccountsLoadFailed'
 import { AntigravitySavedAccountCard } from './AntigravitySavedAccountCard'
 
 export type AntigravityAccountAction = 'List' | 'ReadCurrent' | 'AddCurrent' | 'Select' | 'Remove'
@@ -121,6 +122,8 @@ export function AntigravityAgyAccountRows({
   )
   // What the rows showed last time, for the places a first load holds.
   const loading = !state && !error
+  // The first read failed: its failure stands where the places stood, over an unseen copy of them.
+  const unanswered = !state && error !== null
   const currentCardPlaces = useRememberedRowCount(
     'accounts:antigravity:current',
     state !== null && !signingIn,
@@ -159,21 +162,6 @@ export function AntigravityAgyAccountRows({
       <p key="error" className="text-xs">
         <ActionError message={error.message} />
       </p>
-    )
-  } else if (error && !state) {
-    cards.push(
-      <AccountCard
-        key="error"
-        title={t('accounts.antigravity.loadFailed', "Couldn't load agy accounts")}
-        attention
-        detail={<ActionError message={error.message} />}
-        actions={
-          <Button size="xs" variant="ghost-muted" disabled={busy} onClick={() => run('List')}>
-            <RefreshCw />
-            {t('accounts.antigravity.retry', 'Retry')}
-          </Button>
-        }
-      />
     )
   } else if (loading && currentCardPlaces !== 0) {
     cards.push(<AccountCardSkeleton key="loading" />)
@@ -309,7 +297,7 @@ export function AntigravityAgyAccountRows({
       key="saved-accounts"
       list="accounts:antigravity"
       loaded={state !== null}
-      loading={loading}
+      loading={loading || unanswered}
       accounts={savedAccounts}
       t={t}
       reorder={
@@ -370,6 +358,7 @@ export function AntigravityAgyAccountRows({
           <Label>{t('auto.components.settings.AccountsPane.94d351af4a', 'Accounts')}</Label>
           <AntigravityAccountsHelp
             loading={loading}
+            unanswered={unanswered}
             answered={state !== null && !signingIn}
             addsAccount={addsAccount}
             signIn={signIn}
@@ -403,7 +392,17 @@ export function AntigravityAgyAccountRows({
           }
         />
       ) : null}
-      {cards.length > 0 || savedAccounts.length > 0 || loading ? (
+      {unanswered ? (
+        <div className="grid">
+          <div aria-hidden className="invisible col-start-1 row-start-1 space-y-2">
+            {currentCardPlaces !== 0 ? <AccountCardSkeleton /> : null}
+            {savedList}
+          </div>
+          <div className="col-start-1 row-start-1 self-center">
+            <AntigravityAccountsLoadFailed busy={busy} onRetry={() => run('List')} />
+          </div>
+        </div>
+      ) : cards.length > 0 || savedAccounts.length > 0 || loading ? (
         <div className="space-y-2">
           {cards}
           {savedList}

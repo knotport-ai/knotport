@@ -4,7 +4,6 @@ import type {
   WslHostConnectIntent,
   WslHostPastLiveTerminals
 } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
-import { toast } from 'sonner'
 import {
   isWslHostRuntimeEnvironment,
   type PublicKnownRuntimeEnvironment
@@ -31,6 +30,8 @@ import {
   getWslHostsTurnedOffLabel
 } from '../../../sidebar/host-admission/wsl/wsl-host-row-status'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { WslMoveUnfinishedNotice } from '../../../wsl-move/WslMoveUnfinishedNotice'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { WslHostRow } from './WslHostRow'
@@ -39,9 +40,12 @@ import { WslHostsEnabledSetting } from './WslHostsEnabledSetting'
 
 /** Settings → Knotport servers: the WSL hosts switch and the distros added as hosts (Windows). */
 export function WslHostsSection({
-  onChanged
+  onChanged,
+  listKnown
 }: {
   onChanged: () => void
+  /** Whether the server list has answered since the page opened, and not been refused since. */
+  listKnown: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   // Read WSL hosts directly because the remote-server catalog excludes them.
@@ -59,6 +63,11 @@ export function WslHostsSection({
   const statuses = useAppStore((s) => s.wslHostStatuses)
   const [dialogMode, setDialogMode] = useState<AddRemoteHostMode | null>(null)
   const [connectingId, setConnectingId] = useState<string | null>(null)
+  const [connectError, setConnectError] = useState<{
+    environmentId: string
+    distro: string
+    error: unknown
+  } | null>(null)
   const [removing, setRemoving] = useState<PublicKnownRuntimeEnvironment | null>(null)
   // Forcing past an uncounted census may end terminals the server runs itself, so it asks first.
   const [confirmingForceId, setConfirmingForceId] = useState<string | null>(null)
@@ -80,6 +89,7 @@ export function WslHostsSection({
       return
     }
     setConnectingId(environmentId)
+    setConnectError(null)
     try {
       // Update retries a deferred or skipped update behind the terminal check; Force passes it.
       await api.connect({
@@ -89,8 +99,13 @@ export function WslHostsSection({
       })
       onChanged()
     } catch (error) {
-      // The main process's message is for the user; Electron's wrapper and the class name aren't.
-      toast.error(readIpcErrorDetail(error) ?? String(error))
+      const targetHost = hosts.find((entry) => entry.id === environmentId)
+      const distro = targetHost?.knotportdDeployment.distro ?? targetHost?.name ?? environmentId
+      setConnectError({
+        environmentId,
+        distro,
+        error: readIpcErrorDetail(error) ?? error
+      })
     } finally {
       setConnectingId(null)
     }
@@ -127,6 +142,30 @@ export function WslHostsSection({
         ) : null}
       </div>
       <WslHostsEnabledSetting />
+      {connectError
+        ? (() => {
+            const failure = describeLoadFailure(connectError.error, connectError.distro, t, {
+              title: t('emptyState.settings.cantReachDistro', 'Couldn’t reach {{distro}}', {
+                distro: connectError.distro
+              }),
+              preserveTitle: true
+            })
+            return (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: connectingId === connectError.environmentId,
+                  onClick: () => void connect(connectError.environmentId)
+                }}
+              />
+            )
+          })()
+        : null}
       {hosts.length > 0 ? (
         <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group border border-border bg-settings-surface">
           {hosts.map((environment) => {
@@ -154,7 +193,23 @@ export function WslHostsSection({
             )
           })}
         </div>
-      ) : null}
+      ) : (
+        // Until the server list answers, or after it is refused, none listed is not none added: the line
+        // keeps its place unseen and unsaid, and is said once a read shows it true.
+        <div
+          aria-hidden={!listKnown || undefined}
+          inert={!listKnown || undefined}
+          className={listKnown ? undefined : 'invisible'}
+        >
+          <EmptyState
+            key={listKnown ? 'said' : 'held'}
+            size="row"
+            kind="first-use"
+            announce={listKnown}
+            title={t('emptyState.settings.noWslHosts', 'No WSL hosts yet')}
+          />
+        </div>
+      )}
       {enabled && !serverFilesMissing ? <WslMoveUnfinishedNotice /> : null}
       <WslHostRestartAsWslHostDialog
         hostName={restarting?.name ?? null}

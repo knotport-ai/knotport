@@ -7,14 +7,18 @@ import {
   workspacePortScanKeyForTarget,
   type WorkspacePortScanPublisher
 } from './workspace-port-actions'
+import { startWorkspacePortScanTurn } from './workspace-port-scan-turns'
 
 /** Re-scans one host now. A failed scan keeps the host's last-good ports and records the failure. */
 export async function refreshWorkspacePortScanForTarget(
   args: WorkspacePortScanPublisher & { runtimeTarget: RuntimeClientTarget }
 ): Promise<void> {
   const scanKey = workspacePortScanKeyForTarget(args.runtimeTarget)
+  const latest = startWorkspacePortScanTurn(scanKey)
   const publish = (scan: WorkspacePortScanResult): void => {
-    publishWorkspacePortScanForHost({ ...args, scanKey, scan })
+    if (latest()) {
+      publishWorkspacePortScanForHost({ ...args, scanKey, scan })
+    }
   }
   try {
     publish(await scanWorkspacePortsForTarget(args.runtimeTarget))

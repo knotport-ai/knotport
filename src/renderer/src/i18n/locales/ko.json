@@ -407,7 +407,8 @@
         "optionNative": "네이티브",
         "optionNativeTooltip": "정리된 ID를 거부하는 사이트에 대해 Electron의 내장 ID를 유지합니다.",
         "restartRequired": "다시 시작해야 함",
-        "unavailable": "브라우저 ID를 사용할 수 없습니다."
+        "unavailable": "브라우저 ID를 사용할 수 없습니다.",
+        "changeFailed": "브라우저 식별 정보를 변경할 수 없습니다. 다시 시도하세요."
       },
       "sitePermissions": {
         "allow": "허용",
@@ -456,7 +457,6 @@
         "removeDescription": "저장된 데이터와 함께 모든 Knotport 브라우저 프로필에서 제거됩니다.",
         "heldUpdate": "버전 {{version}}이(가) 추가 액세스 권한을 기다리고 있습니다.",
         "reviewAccess": "액세스 검토",
-        "loadError": "시작할 수 없음: {{error}}",
         "profileDescription": "여기에서 켠 확장 프로그램은 {{profile}} 프로필을 사용하는 탭에서 실행됩니다.",
         "loadUnpacked": "압축 해제된 확장 프로그램 로드…",
         "empty": "설치된 확장 프로그램이 없습니다. 위의 Chrome 웹 스토어에서 추가하세요.",
@@ -482,7 +482,8 @@
           "profileUnavailable": "확장 프로그램에 사용할 수 있는 브라우저 프로필이 없습니다",
           "alreadyAdded": "{{name}}은(는) 이미 추가되었습니다"
         },
-        "enabledToggleLabel": "브라우저 확장 프로그램 켜기/끄기"
+        "enabledToggleLabel": "브라우저 확장 프로그램 켜기/끄기",
+        "startFailed": "{{name}}을(를) 시작할 수 없습니다"
       },
       "passwords": {
         "searchKeywords": {
@@ -1021,8 +1022,7 @@
         "yesterday": "어제",
         "secret": "{{author}} · 실행 취소할 수 없음: 비밀 정보 포함",
         "undoAction": "실행 취소",
-        "nothingToUndo": "실행 취소할 내용이 없습니다. 그 뒤로 해당 줄이 변경되었습니다.",
-        "empty": "아직 변경 사항이 없습니다."
+        "nothingToUndo": "실행 취소할 내용이 없습니다. 그 뒤로 해당 줄이 변경되었습니다."
       },
       "muteNotifications": "알림 음소거",
       "notifyNeedsPermission": "권한 필요",
@@ -1207,14 +1207,14 @@
           "unconfirmed": "확인되지 않음",
           "checkAgain": "다시 확인",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "명령은 {{host}}에 있는 이 봇의 홈 폴더에서 실행됩니다. 추가하거나 저장하면 도구 확인 중에 명령이 시작될 수 있습니다. 신뢰할 수 있는 소프트웨어만 추가하세요."
+          "commandWarningOnHost": "명령은 {{host}}에 있는 이 봇의 홈 폴더에서 실행됩니다. 추가하거나 저장하면 도구 확인 중에 명령이 시작될 수 있습니다. 신뢰할 수 있는 소프트웨어만 추가하세요.",
+          "loadFailed": "도구 세부 정보를 불러올 수 없습니다",
+          "noun": "도구 세부 정보"
         },
-        "hostMcpNone": "이 호스트에는 아직 없음",
         "hostMcp": "내 MCP 서버",
         "hostMcpAndMore": "내 MCP 서버, {{rest}}"
       },
       "editPicture": "봇 사진 편집",
-      "retry": "다시 시도",
       "edit": "편집",
       "composioKeyDescription": "이 컴퓨터의 모든 봇이 내가 Composio에서 연결한 앱에 쓰는 키 하나입니다. 앱 로그인 정보는 Composio가 보관합니다.",
       "skills": {
@@ -1865,6 +1865,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}}단계 중 {{completed}}단계 완료"
+    },
+    "connections": {
+      "attach": {
+        "failed": "{{agent}}에 Knotport를 추가할 수 없습니다."
+      }
     }
   },
   "menu": {
@@ -8547,7 +8552,6 @@
           "af5540930c": "PATH에서 `{{value0}}`을 제거했습니다.",
           "a2b13efa94": "PATH에 `{{value0}}`을(를) 등록하지 못했습니다.",
           "9cbcd31338": "PATH에 `{{value0}}`을 등록했습니다.",
-          "7baec27029": "CLI 상태를 로드하지 못했습니다.",
           "d00df2e397": "등록",
           "9a5f8a4568": "제거",
           "b0fca411a0": "등록 중…",
@@ -8942,9 +8946,7 @@
           "9e24c0e858": "Cursor로 열기",
           "1637f64033": "VS Code에서 열기",
           "400397a10d": "키바인딩 파일 메뉴 열기",
-          "c5886a31cc": "외부 편집기를 열지 못했습니다.",
           "cdf794f46d": "키바인딩 파일을 사용할 수 없습니다.",
-          "dd532a01ce": "Knotport에서 키 바인딩을 열지 못했습니다.",
           "ad58206841": "Knotport에서 파일 편집",
           "c322555264": "파일 관리자에 표시",
           "5b639aea5c": "디스크에서 다시 로드",
@@ -9425,7 +9427,6 @@
           "b18d1764ef": "마지막으로 사용된 날짜: {{value0}}",
           "linkName": "링크 · {{value0}}",
           "activeLinks": "활성 링크",
-          "noActiveLinks": "활성 링크가 없습니다.",
           "createdAt": "생성 {{value0}}",
           "revoke": "무효화",
           "legacyEncryption": "마지막으로 이전 암호화 방식으로 사용되었습니다. 이 링크를 사용하는 곳에서 Knotport를 업데이트하세요."
@@ -9686,7 +9687,6 @@
           "d7b3f0bdc3": "{{value0}} 디렉터리",
           "9d3c087fc0": "디렉터리 1개",
           "8deb7024ab": "스파스 사전 설정 로드 중...",
-          "92c08ccae3": "스파스 사전 설정을 로드할 수 없습니다.",
           "2ef2b2674b": "{{value0}} 삭제",
           "124ff6ea6c": "스파스 체크아웃 사전 설정",
           "683e781027": "새로운 사전 설정"
@@ -10099,7 +10099,6 @@
           "89c7414cf5": "WSL에서 `{{value0}}`을 제거했습니다.",
           "6f91ad1333": "WSL에 `{{value0}}`을(를) 등록하지 못했습니다.",
           "951536dda5": "WSL에 `{{value0}}`을(를) 등록했습니다.",
-          "26b4b3b00f": "WSL CLI 상태를 로드하지 못했습니다.",
           "290bfff3ab": "등록",
           "f951f85196": "제거",
           "4c4a9178a3": "등록 중...",
@@ -12978,10 +12977,11 @@
           "accessHint": "입력 기기를 나열하려면 마이크 액세스를 허용하세요.",
           "allowAccess": "액세스 허용",
           "noMicrophoneFound": "마이크를 찾을 수 없습니다. 하나를 연결한 후 다시 시도해 보세요.",
-          "openFailedDetail": "마이크를 열 수 없습니다. {{value0}}",
-          "openFailed": "마이크를 열 수 없습니다.",
           "openedSystemSettings": "macOS 개인 정보 보호 및 보안을 열었습니다. 마이크 액세스 권한을 부여한 후 다시 시도하세요.",
-          "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요."
+          "permissionDenied": "마이크 접근이 차단되었습니다. 시스템 설정에서 이를 부여한 후 다시 시도하세요.",
+          "inUse": "다른 앱이 이 마이크를 사용 중일 수 있습니다. 해당 앱을 닫고 다시 시도하세요.",
+          "unavailableNow": "이 마이크를 더 이상 사용할 수 없습니다. 다른 마이크를 선택한 후 다시 시도하세요.",
+          "couldNotUse": "Knotport가 이 마이크를 사용할 수 없습니다. 연결되어 있고 사용 중이 아닌지 확인한 후 다시 시도하세요."
         },
         "TerminalTccAttributionNotice": {
           "body": "터미널 데몬은 더 이상 존재하지 않는 Knotport 설치에 의해 시작되었으므로 macOS는 해당 명령을 Knotport에 귀속시킬 수 없습니다. 접근성 및 자동화 부여는 자동으로 무시됩니다(osascript는 오류 -25211로 실패함). 데몬을 다시 시작하면 이 문제가 해결됩니다. 실행 중인 터미널 세션이 닫힙니다.",
@@ -14192,8 +14192,7 @@
             "openInApp": "{{app}}에서 열기"
           },
           "FileExplorerTreeStatus": {
-            "ce03835e1f": "이 워크스페이스에는 파일이 없습니다.",
-            "c76693e456": "이 워크스페이스에 대한 파일을 로드할 수 없습니다:"
+            "ce03835e1f": "이 워크스페이스에는 파일이 없습니다."
           },
           "GitHistoryPanel": {
             "6d1e0a7c3b": "커밋 파일을 로드하지 못했습니다"
@@ -14270,7 +14269,6 @@
             "792baeb7ed": "주소 복사",
             "d41a8241ec": "포트",
             "a2a9fc6899": "로컬 포트가 감지되지 않았습니다.",
-            "f59c783b7a": "{{value0}}에서 포트 스캔을 사용할 수 없습니다: {{value1}}",
             "7822e3edc6": "포트 새로고침",
             "c1b115c375": "선택한 워크스페이스가 없습니다.",
             "98e9a414f8": "브라우저를 열지 못했습니다.",
@@ -14415,9 +14413,7 @@
             "d7a5942e41": "{{value0}}: {{value1}} 해결되지 않음",
             "c56ba7fa06": "차이점",
             "94c42b252e": "MD",
-            "b6922abb13": "브랜치 비교를 로드할 수 없습니다.",
             "715d229c86": "브랜치 비교 불가",
-            "97d8b03cdf": "브랜치 비교 실패",
             "834cb3f23d": "AI로 수정",
             "60bd988f0b": "AI 수정",
             "461575b9bc": "AI로 커밋 메시지 생성",
@@ -14583,7 +14579,6 @@
             "scopeCompareTo": "{{ref}}과(와) 비교",
             "scopeFilterCommits": "커밋 필터링",
             "scopeCommitsFailed": "커밋을 로드하지 못했습니다.",
-            "scopeFilesFailed": "파일을 로드하지 못했습니다.",
             "scopeLoadingFiles": "파일 로드 중…",
             "scopeNoSharedHistory": "{{ref}}과(와) 공통 기록이 없습니다",
             "scopeRetryCommits": "다시 시도",
@@ -14659,7 +14654,6 @@
           "checks": {
             "panel": {
               "content": {
-                "755be805f6": "댓글 없음",
                 "751f7c6e5c": "소스당 처음 100개의 댓글 표시",
                 "94557d68e2": "댓글",
                 "3fff651d32": "PR 댓글 추가",
@@ -15630,9 +15624,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "시작할 수 없음: {{value0}}",
-                  "4c119f5e2a": "아직 시작되지 않음",
-                  "b817a96fcf": "중지됨: {{value0}}"
+                  "4c119f5e2a": "아직 시작되지 않음"
                 }
               }
             }
@@ -22579,8 +22571,6 @@
           "alwaysKeptList": "고정한 워크스페이스, 실행 중인 에이전트 또는 터미널, 저장하지 않은 편집기 변경, 커밋하지 않은 변경, 푸시하지 않은 커밋."
         },
         "activity": {
-          "loadFailed": "활동을 불러올 수 없습니다: {{error}}",
-          "empty": "아직 정리를 실행하지 않았습니다.",
           "unfinished": "완료할 수 없음",
           "nothingRemoved": "정리할 항목 없음",
           "removedCount": "{{count}}개 제거됨",
@@ -22693,7 +22683,6 @@
           "description_other": "이 변경으로 지금 조건에 맞는 워크스페이스가 {{count}}개 늘어납니다. 적용하고 몇 초 뒤에 삭제됩니다.",
           "apply": "적용"
         },
-        "rulesLoadFailed": "이 호스트의 정리 규칙을 불러올 수 없습니다: {{error}}",
         "retry": "다시 시도",
         "listSeparator": ", ",
         "summary": {
@@ -24543,6 +24532,12 @@
       "switchedIn": "{{workspace}}에서",
       "thisComputer": "이 컴퓨터",
       "updateHost": "여기서 브랜치를 전환하려면 {{host}}의 Knotport를 업데이트하세요."
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} 커밋에 실패했습니다",
+      "pushFailed": "{{name}} 푸시에 실패했습니다",
+      "batchCommitFailed": "일부 저장소를 커밋하지 못했습니다",
+      "batchPushFailed": "일부 저장소를 푸시하지 못했습니다"
     }
   },
   "rendererRecovery": {
@@ -24710,18 +24705,17 @@
     "cancel": "취소",
     "unassigned": "할당되지 않음",
     "copy": "복사",
-    "delete": "삭제"
+    "delete": "삭제",
+    "back": "뒤로"
   },
   "fileExplorer": {
     "root": {
       "label": "탐색기 루트",
       "full": "저장소 루트",
       "back": "{{path}}(으)로 돌아가기",
-      "retry": "다시 시도",
       "sparseStatus": "스파스 체크아웃",
       "scopeDetails": "스파스 체크아웃 범위 안내",
       "scopeExplanation": "폴더 선택은 표시 범위만 바꾸며 체크아웃된 파일은 바꾸지 않습니다. 저장소 루트에는 루트와 상위 폴더에 체크아웃된 파일도 표시됩니다.",
-      "folderLoadError": "이 폴더를 불러오지 못했습니다:",
       "emptyFolder": "이 폴더에 파일이 없습니다",
       "combinedSearchExplanation": "디스크에 있는 파일을 검색합니다."
     },
@@ -24774,7 +24768,6 @@
     "loading": "사전 설정을 불러오는 중...",
     "details": "어떤 파일이 체크아웃되나요?",
     "pathInstructions": "저장소 루트 기준 상대 경로로 한 줄에 폴더 하나씩 입력하세요.",
-    "retryLoad": "사전 설정 불러오기 다시 시도",
     "fullCheckout": "전체 체크아웃",
     "checkoutPreset": "체크아웃 사전 설정",
     "search": "사전 설정 찾기…",
@@ -24822,7 +24815,6 @@
       "chatExpired": "로그인 시간이 초과되었습니다. 다시 시도하세요.",
       "chatFailed": "로그인하지 못했습니다. 다시 시도하세요.",
       "chatReadFailed": "{{host}}의 로그인을 확인할 수 없습니다.",
-      "retry": "다시 시도",
       "changed": "agy 자체 계정이 변경되었습니다. agy를 시작하기 전에 저장된 계정을 다시 선택하세요.",
       "refresh": "계정 새로고침",
       "saved": "저장된 Google 계정",
@@ -24869,7 +24861,6 @@
       "apiKeyGet": "API 키 받기",
       "location": "위치",
       "signInEllipsis": "로그인…",
-      "loadFailed": "agy 계정을 불러올 수 없습니다",
       "loading": "계정을 불러오는 중…",
       "notSignedIn": "로그인되지 않음",
       "runAgy": "이 호스트에서 agy를 실행해 로그인하세요",
@@ -28238,8 +28229,6 @@
         "findingAgents": "{{distro}}에서 에이전트 찾는 중",
         "installingHint": "처음에는 Linux용 Node 런타임도 다운로드합니다.",
         "failedTitle": "{{distro}}을(를) 설정하지 못했습니다",
-        "details": "세부 정보",
-        "retry": "다시 시도",
         "chooseAnother": "다른 컴퓨터 선택",
         "title": "{{distro}}을(를) 호스트로 설정하는 중",
         "subtitle": "처음에는 1분 정도 걸립니다. Windows 파일과 다른 배포판은 건드리지 않습니다.",
@@ -29015,7 +29004,6 @@
       "title": "Bots",
       "newBot": "새 봇",
       "startFromScratch": "처음부터 시작",
-      "emptyCardTitle": "나의 AI 팀원",
       "expand": "봇 확장",
       "collapse": "봇 축소",
       "summary": "{{action}}, 봇 {{total}}개, 확인 필요 {{attention}}개, 읽지 않음 {{unread}}개, 작업 중 {{working}}개",
@@ -29792,8 +29780,6 @@
       "remoteMayAnswer": "아직 {{computer}}에서 답변이 올 수 있습니다.",
       "remoteShortened": "답변이 축약되었습니다. 전체 답변은 {{computer}}에 있습니다.",
       "homeUnavailable": "{{host}}에서 “{{name}}”의 홈 워크스페이스를 사용할 수 없습니다.",
-      "createdNotOpened": "“{{name}}”을(를) 만들었지만 열지 못했습니다.",
-      "retryOpen": "다시 시도",
       "nameIt": "그룹 이름을 지정하세요",
       "suggestTwo": "{{a}}·{{b}}",
       "suggestThree": "{{a}}·{{b}}·{{c}}",
@@ -29824,7 +29810,8 @@
       "starting": "시작 중…",
       "notStarted": "시작하지 않음",
       "renameThreadNeedsHostUpdate": "스레드 이름을 바꾸려면 {{host}}의 Knotport를 업데이트하세요.",
-      "queuePosition": "대기 순서 {{position}}"
+      "queuePosition": "대기 순서 {{position}}",
+      "loadingMessages": "메시지 불러오는 중…"
     },
     "import": {
       "nudgeOne": "{{app}}에서 봇을 찾았습니다.",
@@ -29847,7 +29834,6 @@
       "defaultProfile": "기본 프로필",
       "profile": "프로필",
       "agent": "에이전트",
-      "noneFoundNote": "OpenClaw(~/.openclaw), Hermes(~/.hermes), OpenBot에서 봇을 찾지 못했습니다.",
       "menu": "다른 앱에서 가져오기…",
       "exportNotOnServer": "이 컴퓨터의 내보내기 폴더는 아직 {{host}}(으)로 보낼 수 없습니다. 폴더를 {{host}}에 복사하거나 여기서 봇을 만드세요.",
       "nameAnother": "새 봇 이름 지정",
@@ -29920,9 +29906,8 @@
       "remove": "제거",
       "filterAll": "모두",
       "filterConnected": "연결됨 {{count}}",
-      "signInsUnread": "{{bot}}의 로그인 정보를 읽지 못했습니다. {{error}}",
+      "filterConnectedUnread": "연결됨",
       "loading": "Composio 앱을 읽는 중…",
-      "unread": "Composio 앱을 불러오지 못했습니다. {{error}}",
       "checkAgain": "다시 확인",
       "noMatch": "Composio에 “{{query}}”(이)라는 앱이 없습니다.",
       "noneConnected": "{{bot}}에 아직 연결된 앱이 없습니다.",
@@ -30147,7 +30132,12 @@
       "shareBot": "봇 공유…",
       "manageSharing": "공유 관리…",
       "isShared": "{{name}} 공유 중",
-      "manageLinks": "링크 관리"
+      "manageLinks": "링크 관리",
+      "part": {
+        "loadFailed": "이 파일들을 불러올 수 없습니다",
+        "filesNoun": "이 파일들",
+        "loadingFiles": "파일 불러오는 중"
+      }
     },
     "host": {
       "errors": {
@@ -30170,9 +30160,7 @@
         "start": "{{host}}에서 로그인",
         "trust": "{{host}}에 페어링된 기기의 사용자는 누구나 해당 계정의 커넥터를 사용할 수 있습니다.",
         "updateFirst": "{{host}}의 Knotport를 업데이트한 다음 여기서 로그인하세요.",
-        "unconfigured": "{{host}}의 Knotport는 Knotport Cloud 로그인 기능 없이 빌드되었습니다. 로그인하려면 해당 컴퓨터에 Knotport 릴리스 빌드를 설치하세요.",
-        "unread": "{{host}}의 Knotport 로그인 정보를 읽지 못했습니다.",
-        "readAgain": "다시 시도하세요"
+        "unconfigured": "{{host}}의 Knotport는 Knotport Cloud 로그인 기능 없이 빌드되었습니다. 로그인하려면 해당 컴퓨터에 Knotport 릴리스 빌드를 설치하세요."
       },
       "notice": {
         "notReachingHost": "Slack, Linear, GitHub에서 {{host}}의 봇에 연결할 수 없습니다.",
@@ -30477,7 +30465,6 @@
       "title": "Google",
       "description": "봇이 내 계정으로 Gmail, 캘린더, 드라이브를 사용하게 하세요. Google 로그인 정보는 {{host}}에 남습니다.",
       "updateServer": "Google을 연결하려면 이 서버를 업데이트하세요.",
-      "retry": "다시 시도",
       "onFor": "{{bots}}에서 켜져 있습니다.",
       "turnOnForBot": "봇의 커넥터에서 해당 봇의 Google을 켜세요.",
       "add": {
@@ -32448,7 +32435,51 @@
       "noAppsDescription": "{{bot}}에 추가한 앱이 여기에 표시됩니다.",
       "webhooksLoadFailed": "웹훅을 불러올 수 없습니다",
       "goalsRefreshFailed": "목표를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
-      "loadingGoals": "목표 불러오는 중"
+      "loadingGoals": "목표 불러오는 중",
+      "botLinksLoadFailed": "봇 링크를 불러올 수 없습니다",
+      "botLinksNoun": "봇 링크",
+      "botLinksRefreshFailed": "봇 링크를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "botSignInsLoadFailed": "{{bot}}의 로그인 정보를 불러올 수 없습니다",
+      "botSignInsNoun": "{{bot}}의 로그인 정보",
+      "chatsLoadFailed": "채팅을 불러올 수 없습니다",
+      "composioAppsLoadFailed": "Composio 앱을 불러올 수 없습니다",
+      "composioAppsNoun": "Composio 앱",
+      "couldNotOpenGroup": "이 그룹을 열 수 없습니다",
+      "couldNotOpenNamedGroup": "{{name}}을(를) 열 수 없습니다",
+      "eventSettingsLoadFailed": "이벤트 설정을 불러올 수 없습니다",
+      "eventSettingsNoun": "이벤트 설정",
+      "githubLoadFailed": "GitHub을 불러올 수 없습니다",
+      "googleLoadFailed": "Google을 불러올 수 없습니다",
+      "groupDeleted": "이 그룹은 삭제되었습니다",
+      "groupDeletedDescription": "그룹에서 제거되었거나 그룹이 닫혔을 수 있습니다.",
+      "groupLoadFailed": "이 그룹을 불러올 수 없습니다",
+      "groupNoun": "이 그룹",
+      "hostSignInLoadFailed": "{{host}}의 Knotport 로그인을 불러올 수 없습니다",
+      "importScanFailed": "이 컴퓨터에서 봇을 확인할 수 없습니다",
+      "importScanNoun": "이 컴퓨터의 봇",
+      "linearLoadFailed": "Linear를 불러올 수 없습니다",
+      "loadingGitHub": "GitHub 불러오는 중",
+      "loadingGoogle": "Google 불러오는 중",
+      "loadingLinear": "Linear 불러오는 중",
+      "loadingSharedBot": "공유된 봇 불러오는 중",
+      "noBotsInGroup": "이 그룹에 아직 봇이 없습니다",
+      "noBotsToImport": "가져올 봇이 아직 없습니다",
+      "noChatsMatchFilters": "이 필터와 일치하는 채팅이 없습니다",
+      "noChatsYet": "아직 채팅이 없습니다",
+      "noMessagesGroupDescription": "시작하려면 @이름 또는 @everyone으로 봇을 멘션하세요.",
+      "noMessagesYet": "아직 메시지가 없습니다",
+      "noRepositoriesYet": "아직 저장소가 없습니다",
+      "orderLoadFailed": "주문을 불러올 수 없습니다",
+      "orderNoun": "주문",
+      "prepareShareFailed": "공유를 준비할 수 없습니다",
+      "scanningImportBots": "이 컴퓨터에서 봇 확인 중",
+      "shareLinkNoun": "공유 링크",
+      "shareNoun": "공유",
+      "sharedBotLoadFailed": "이 공유된 봇을 불러올 수 없습니다",
+      "sharedBotLoadFailedDescription": "링크를 확인한 뒤 다시 시도하세요.",
+      "sharedBotNoun": "이 공유된 봇",
+      "messagesLoadFailed": "메시지를 불러올 수 없습니다",
+      "messagesNoun": "메시지"
     },
     "chat": {
       "conversationNoun": "대화",
@@ -32471,7 +32502,9 @@
       "noVersions": "아직 버전이 없습니다",
       "versionsLoadFailed": "버전을 불러올 수 없습니다",
       "commentPostFailed": "댓글을 게시하지 못했습니다. 다시 시도해 주세요.",
-      "loadingVersions": "버전 불러오는 중"
+      "loadingVersions": "버전 불러오는 중",
+      "commentsNoun": "댓글",
+      "noCommentsYet": "아직 댓글이 없습니다"
     },
     "failed": {
       "forbidden": "계정 권한을 확인한 뒤 다시 시도해 주세요.",
@@ -32501,7 +32534,8 @@
       "itemUnidentified": "이 GitHub 항목을 식별할 수 없습니다. 작업에서 다시 열어 주세요.",
       "loadingWork": "GitHub 작업 불러오는 중",
       "workNoMatchFilters": "이 필터와 일치하는 GitHub 작업이 없습니다",
-      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다."
+      "workNoMatchFiltersDescription": "필터를 지우면 열려 있는 작업을 볼 수 있습니다.",
+      "issuesNoun": "이슈"
     },
     "goals": {
       "loadGoalFailed": "이 목표를 불러올 수 없습니다",
@@ -32598,7 +32632,128 @@
       "tooLarge": "이 메시지는 너무 커서 보낼 수 없습니다."
     },
     "loadingPage": "페이지 불러오는 중",
-    "clearSearchAndFilters": "검색 및 필터 지우기"
+    "clearSearchAndFilters": "검색 및 필터 지우기",
+    "rightSidebar": {
+      "checksLoadFailed": "체크를 불러올 수 없습니다",
+      "checksNoun": "체크",
+      "compareFailed": "{{ref}}와(과) 비교할 수 없습니다",
+      "filesLoadFailed": "파일을 불러올 수 없습니다",
+      "filesNoun": "파일",
+      "loadingFiles": "파일 불러오는 중",
+      "portForwardFailed": "이 포트 포워딩을 시작할 수 없습니다",
+      "portForwardNoun": "이 포트 포워딩",
+      "portsNoun": "포트",
+      "portsScanFailed": "{{host}}의 포트를 스캔할 수 없습니다",
+      "repoReadFailed": "{{repo}}을(를) 읽을 수 없습니다",
+      "sessionsLoadFailed": "세션을 불러올 수 없습니다",
+      "sessionsLoadFailedDescription": "저장된 세션은 변경되지 않았습니다.",
+      "sessionsNoun": "세션",
+      "workspaceNoun": "이 워크스페이스",
+      "workspaceReadFailed": "이 워크스페이스를 읽을 수 없습니다",
+      "reposRefreshFailed": "저장소를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "compareInvalidBase": "기준 참조 {{ref}}을(를) 찾을 수 없습니다",
+      "compareInvalidBaseDescription": "비교할 다른 기준 참조를 선택하세요.",
+      "compareNoMergeBase": "{{ref}}와(과) 공통 기록이 없습니다",
+      "compareNoMergeBaseDescription": "이 브랜치와 기록을 공유하는 기준 브랜치를 선택하세요.",
+      "compareUnbornHead": "이 브랜치에는 아직 커밋이 없습니다",
+      "compareUnbornHeadDescription": "{{ref}}와(과) 변경 사항을 비교하려면 첫 커밋을 만드세요.",
+      "panelError": "이 패널을 불러올 수 없습니다",
+      "portForwardStopped": "이 포트 전달이 중지되었습니다",
+      "portsScanUnavailable": "{{host}}에서는 포트 검색을 사용할 수 없습니다",
+      "portsScanUnsupportedSsh": "직접 SSH 호스트에서는 아직 포트 감지를 사용할 수 없습니다. 포트를 보려면 이 프로젝트를 해당 호스트의 Knotport 서버로 옮기세요.",
+      "portsScanUnsupportedServerUpdate": "SSH 호스트 포트를 확인하려면 이 서버의 Knotport를 업데이트하세요.",
+      "portsScanUnsupportedRuntime": "이 Knotport 런타임은 아직 포트 스캔을 지원하지 않습니다.",
+      "thisHost": "이 호스트",
+      "stopPortFailed": ":{{port}}의 프로세스를 중지할 수 없습니다.",
+      "portForwardRetryFailed": "이 포트 포워딩을 다시 시작할 수 없습니다.",
+      "portForwardRemoveFailed": "저장된 이 포트 포워딩을 제거할 수 없습니다.",
+      "diffNoun": "이 diff",
+      "diffLoadFailed": "이 diff를 불러올 수 없습니다",
+      "thisComputer": "이 컴퓨터"
+    },
+    "settings": {
+      "accountsLoadFailed": "계정을 불러올 수 없습니다",
+      "activityLoadFailed": "활동을 불러올 수 없습니다",
+      "activityNoun": "활동",
+      "agentMarkdownLoadFailed": "에이전트 마크다운 파일을 불러올 수 없습니다",
+      "agentMarkdownNoun": "에이전트 마크다운 파일",
+      "agyAccountsLoadFailed": "agy 계정을 불러올 수 없습니다",
+      "attachPlanLoadFailed": "연결 계획을 불러올 수 없습니다",
+      "attachPlanNoun": "연결 계획",
+      "browserIdentityLoadFailed": "브라우저 식별 정보를 불러올 수 없습니다",
+      "browserIdentityNoun": "브라우저 식별 정보",
+      "cantReachDistro": "{{distro}}에 연결할 수 없습니다",
+      "cantReachHost": "{{host}}에 연결할 수 없습니다",
+      "cleanupRulesLoadFailed": "정리 규칙을 불러올 수 없습니다",
+      "cleanupRulesNoun": "정리 규칙",
+      "cliStatusLoadFailed": "CLI 상태를 불러올 수 없습니다",
+      "cloudVmRuntimesLoadFailed": "Cloud VM 런타임을 불러올 수 없습니다",
+      "cloudVmRuntimesNoun": "Cloud VM 런타임",
+      "computerUsePermissionsLoadFailed": "Computer Use 권한을 불러올 수 없습니다",
+      "computerUsePermissionsNoun": "Computer Use 권한",
+      "cursorSignInLoadFailed": "Cursor 로그인 정보를 불러올 수 없습니다",
+      "cursorSignInNoun": "Cursor 로그인 정보",
+      "fileLoadFailed": "{{file}}을(를) 불러올 수 없습니다",
+      "grokSignInLoadFailed": "Grok 로그인 정보를 불러올 수 없습니다",
+      "grokSignInNoun": "Grok 로그인 정보",
+      "historyLoadFailed": "기록을 불러올 수 없습니다",
+      "historyNoun": "기록",
+      "importSettingsFailed": "설정을 가져올 수 없습니다",
+      "keybindingsLaunchFailed": "단축키 파일을 열기 위한 편집기를 실행할 수 없습니다.",
+      "keybindingsNotAbsolute": "경로가 절대 경로가 아니어서 단축키 파일을 열 수 없습니다.",
+      "keybindingsNotFound": "단축키 파일을 찾을 수 없어 열 수 없습니다.",
+      "keybindingsOpenFailed": "키 바인딩 파일을 열 수 없습니다.",
+      "loadingActiveLinks": "활성 링크 불러오는 중",
+      "loadingActivity": "활동 불러오는 중",
+      "loadingAttachPlan": "연결 계획 불러오는 중",
+      "loadingDiscoveredMcp": "로컬 MCP 서버 검색 중",
+      "loadingExternalAgents": "외부 에이전트 불러오는 중",
+      "loadingHistory": "기록 불러오는 중",
+      "loadingRemovedHosts": "제거된 호스트 불러오는 중",
+      "loadingSavedPasswords": "저장된 비밀번호 불러오는 중",
+      "mcpLoadFailed": "MCP 서버를 불러올 수 없습니다",
+      "mcpRefreshFailed": "MCP 서버를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "externalAgentsRefreshFailed": "외부 에이전트를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "extensionsRefreshFailed": "확장 프로그램을 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "botsRefreshFailed": "봇을 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "pairedServerAccessRefreshFailed": "여기에 메시지를 보낼 수 있는 컴퓨터를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "mcpPluginsLoadWithYours": "위의 내 서버와 함께 불러옵니다",
+      "mcpNoun": "MCP 서버",
+      "mcpServerLoadFailed": "이 MCP 서버를 불러올 수 없습니다",
+      "mcpServerNoun": "이 MCP 서버",
+      "noActiveLinks": "아직 활성 링크가 없습니다",
+      "noChangesYet": "아직 변경 사항이 없습니다",
+      "noCleanupRuns": "아직 정리 실행 기록이 없습니다",
+      "noDiscoveredMcp": "발견된 MCP 서버가 아직 없습니다",
+      "noExternalAgents": "아직 외부 에이전트가 없습니다",
+      "noMcpServers": "아직 MCP 서버가 없습니다",
+      "noProjectsYet": "아직 프로젝트가 없습니다",
+      "noWslHosts": "아직 WSL 호스트가 없습니다",
+      "removedHostsLoadFailed": "제거된 호스트를 불러올 수 없습니다",
+      "savedPasswordsLoadFailed": "저장된 비밀번호를 불러올 수 없습니다",
+      "savedPasswordsNoun": "저장된 비밀번호",
+      "savedPasswordsRefreshFailed": "저장된 비밀번호를 새로고침하지 못했습니다. 마지막으로 읽은 내용을 표시합니다.",
+      "settingsNoun": "설정",
+      "sharedMcpLoadFailed": "공유 MCP 서버를 불러올 수 없습니다",
+      "sharedMcpNoun": "공유 MCP 서버",
+      "skillsLoadFailed": "스킬을 불러올 수 없습니다",
+      "sparsePresetsLoadFailed": "스파스 사전 설정을 불러올 수 없습니다",
+      "sparsePresetsNoun": "스파스 사전 설정",
+      "sshHostsAndMovesLoadFailed": "SSH 호스트와 미완료 이동을 불러올 수 없습니다",
+      "warpThemesLoadFailed": "Warp 테마를 불러올 수 없습니다",
+      "chooseFileAgain": "손실된 데이터는 없습니다. 파일을 다시 선택해 주세요.",
+      "chooseFolderAgain": "손실된 데이터는 없습니다. 폴더를 다시 선택해 주세요.",
+      "warpThemesNoun": "Warp 테마",
+      "cliStatusRefreshFailed": "CLI 상태를 새로 고칠 수 없습니다",
+      "skillsNoun": "스킬",
+      "attachAgentNoun": "이 에이전트",
+      "cleanupPreviewNoun": "정리 미리보기"
+    },
+    "start": {
+      "loadingBots": "봇 불러오는 중",
+      "noBots": "아직 봇이 없습니다"
+    },
+    "tryAgainLater": "잠시 후 다시 시도하세요."
   },
   "web": {
     "connect": {

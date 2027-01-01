@@ -80,6 +80,7 @@ export function SavedAccountList<T extends { id: string }>({
   getSearchText,
   renderAccount,
   emptyState,
+  failure,
   resetKey,
   t = translate,
   searchPlaceholder,
@@ -98,6 +99,8 @@ export function SavedAccountList<T extends { id: string }>({
   renderAccount: (account: T, orderHandle?: React.ReactNode) => React.ReactNode
   /** Also holds the place of a first load that is expected to find no accounts. */
   emptyState?: React.ReactNode
+  /** The read answered without these accounts: shown over the place the first load held. */
+  failure?: React.ReactNode
   resetKey?: string
   t?: Translate
   searchPlaceholder?: string
@@ -108,6 +111,25 @@ export function SavedAccountList<T extends { id: string }>({
   const cards = useRef<HTMLDivElement>(null)
   const placeholderCount = useRememberedRowCount(list, loaded, accounts.length) ?? 0
   const cardLines = useRememberedRowShapes(list, loaded, accounts.length, cards, accountCardLines)
+  if (failure) {
+    // An unseen copy of the placeholders keeps their height, so the failed answer moves nothing.
+    return (
+      <div className="grid">
+        <div aria-hidden className="invisible col-start-1 row-start-1">
+          {placeholderCount > 0 ? (
+            <SavedAccountListSkeleton
+              rowCount={placeholderCount}
+              cardLines={cardLines}
+              className={className}
+            />
+          ) : (
+            emptyState
+          )}
+        </div>
+        <div className="col-start-1 row-start-1 self-center">{failure}</div>
+      </div>
+    )
+  }
   if (loading && placeholderCount > 0) {
     return (
       <SavedAccountListSkeleton

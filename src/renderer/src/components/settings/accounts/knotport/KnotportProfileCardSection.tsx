@@ -7,9 +7,11 @@ import {
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
 import { BusyButtonLabel } from '@/components/ui/BusyButtonLabel'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Textarea } from '@/components/ui/textarea'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   LOCAL_PROFILE_CARD_MAX_BIO,
@@ -29,7 +31,9 @@ export function KnotportProfileCardSection(): React.JSX.Element {
     editor.isBuilding ||
     editor.isScanning ||
     editor.isSaving ||
-    (editor.sources !== null && editor.selectedIds.size === 0)
+    (editor.sources !== null && editor.selectedIds.size === 0) ||
+    // Sync would scan first while no list is known; a failed first scan's Try again is the one way.
+    (editor.sources === null && Boolean(editor.scanError))
 
   return (
     <SettingsGroup
@@ -42,26 +46,29 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       wrapAction
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-scan-agent-markdown=""
-            disabled={editor.isScanning || editor.isBuilding}
-            onClick={() => void editor.handleScan()}
-          >
-            <BusyButtonLabel
-              busy={editor.isScanning}
-              busyLabel={t('settings.profileCard.scanningButton', 'Scanning…')}
+          {/* While the failed scan offers Try again, that is the one way to scan again. */}
+          <span className={editor.scanError ? 'invisible contents' : 'contents'}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-scan-agent-markdown=""
+              disabled={editor.isScanning || editor.isBuilding}
+              onClick={() => void editor.handleScan()}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <FolderSearch className="size-3.5" />{' '}
-                {editor.sources === null
-                  ? t('settings.profileCard.scanButton', 'Scan local agent files')
-                  : t('settings.profileCard.rescanButton', 'Rescan local files')}
-              </span>
-            </BusyButtonLabel>
-          </Button>
+              <BusyButtonLabel
+                busy={editor.isScanning}
+                busyLabel={t('settings.profileCard.scanningButton', 'Scanning…')}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <FolderSearch className="size-3.5" />{' '}
+                  {editor.sources === null
+                    ? t('settings.profileCard.scanButton', 'Scan local agent files')
+                    : t('settings.profileCard.rescanButton', 'Rescan local files')}
+                </span>
+              </BusyButtonLabel>
+            </Button>
+          </span>
           <Button
             variant="outline"
             type="button"
@@ -134,16 +141,43 @@ export function KnotportProfileCardSection(): React.JSX.Element {
       </div>
 
       <NoticeSlot open={Boolean(editor.scanError)}>
-        {editor.scanError ? (
-          <div data-settings-row="" className="py-3">
-            <p role="alert" className="text-xs text-destructive">
-              {editor.scanError}
-            </p>
-          </div>
-        ) : null}
+        {editor.scanError
+          ? (() => {
+              const failure = describeLoadFailure(
+                editor.scanError,
+                t('emptyState.settings.agentMarkdownNoun', 'agent markdown files'),
+                t,
+                {
+                  title: t(
+                    'emptyState.settings.agentMarkdownLoadFailed',
+                    'Couldn’t load agent markdown files'
+                  )
+                }
+              )
+              return (
+                <div data-settings-row="">
+                  <EmptyState
+                    size="row"
+                    kind={failure.kind}
+                    title={failure.title}
+                    description={failure.description}
+                    details={failure.details}
+                    primaryAction={{
+                      retry: true,
+                      busy: editor.isScanning,
+                      onClick: () => void editor.handleScan()
+                    }}
+                  />
+                </div>
+              )
+            })()
+          : null}
       </NoticeSlot>
 
-      <NoticeSlot open={editor.sources !== null}>
+      {/* A failed scan keeps the files an earlier one found, but can't say none were found. */}
+      <NoticeSlot
+        open={editor.sources !== null && !(editor.scanError && editor.sources.length === 0)}
+      >
         {editor.sources !== null ? (
           <div data-settings-row="" className="space-y-3 py-4">
             {editor.sources.length === 0 ? (

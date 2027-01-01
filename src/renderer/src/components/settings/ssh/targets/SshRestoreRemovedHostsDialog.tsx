@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog,
   DialogContent,
@@ -78,10 +79,19 @@ export function SshRestoreRemovedHostsDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        {removed.status === 'unavailable' ? null : (
+        {removed.status === 'unavailable' ? (
+          <EmptyState
+            size="row"
+            kind="failed"
+            title={t('emptyState.settings.removedHostsLoadFailed', 'Couldn’t load removed hosts')}
+          />
+        ) : (
           <div className="scrollbar-sleek max-h-32 overflow-y-auto rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
             {removed.status === 'loading' ? (
-              <Loader2 className="size-3 animate-spin" />
+              <Skeleton
+                className="h-3.5 w-40"
+                aria-label={t('emptyState.settings.loadingRemovedHosts', 'Loading removed hosts')}
+              />
             ) : aliases.length > 0 ? (
               <span className="break-all">{aliases.join(', ')}</span>
             ) : (

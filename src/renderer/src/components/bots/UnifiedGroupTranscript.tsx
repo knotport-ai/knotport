@@ -2,7 +2,11 @@ import { NativeChatLinkPeekProvider } from '../native-chat/links/previews/native
 import { useBurstMotionMessages } from '../people/burst/use-burst-motion-messages'
 import { useTranscriptMessageMotion } from '../people/message-motion/use-transcript-message-motion'
 import { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
+import { DuotoneMessages } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ConversationTranscriptControl } from '@/lib/list-interaction/chat-transcript-window'
@@ -57,6 +61,9 @@ export function UnifiedGroupTranscript({
   delegations,
   nowMs,
   hasMore = false,
+  loadingInitial = false,
+  loadError = null,
+  onRetryLoad,
   loadingEarlier = false,
   onLoadEarlier,
   highlightedMessageId = null,
@@ -89,6 +96,9 @@ export function UnifiedGroupTranscript({
   delegations: readonly DelegationView[]
   nowMs?: number
   hasMore?: boolean
+  loadingInitial?: boolean
+  loadError?: unknown
+  onRetryLoad?: () => void
   loadingEarlier?: boolean
   onLoadEarlier?: () => void
   highlightedMessageId?: string | null
@@ -286,33 +296,79 @@ export function UnifiedGroupTranscript({
                 </Button>
               </div>
             ) : null}
-            <UnifiedGroupVirtualizedList
-              slots={virt.slots}
-              virtualized={virt.transcriptWindow.virtualized}
-              virtualItems={virt.transcriptWindow.virtualItems}
-              totalSize={virt.transcriptWindow.totalSize}
-              measureElement={virt.transcriptWindow.measureElement}
-              group={group}
-              accountId={accountId}
-              localBots={localBots}
-              visibleMessages={virt.visibleMessages}
-              delegations={delegations}
-              byTriggerMessageKey={virt.byTriggerMessageKey}
-              bottomRuns={virt.bottomRuns}
-              allActiveRunIds={virt.allActiveRunIds}
-              workingOrderByRunId={virt.workingOrderByRunId}
-              resolvedResetKey={virt.resolvedResetKey}
-              latestMessageKey={virt.latestMessageKey}
-              latestMessageBotId={virt.latestMessageBotId}
-              forwardAvatarDirectory={forwardAvatarDirectory}
-              mentionHints={mentionHints}
-              nowMs={nowMs}
-              highlightedMessageId={highlightedMessageId}
-              anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              rowHandlers={rowHandlers}
-            />
+            {virt.slots.length === 0 && !hasMore ? (
+              loadingInitial ? (
+                <div
+                  role="status"
+                  aria-label={t('bots.groups.loadingMessages', 'Loading messages…')}
+                  className="space-y-3 py-8"
+                >
+                  <Skeleton shape="control" className="h-12 w-3/5" />
+                  <Skeleton shape="control" className="h-12 w-2/3" />
+                  <Skeleton shape="control" className="h-10 w-1/2" />
+                </div>
+              ) : loadError ? (
+                (() => {
+                  const failure = describeLoadFailure(
+                    loadError,
+                    t('emptyState.bots.messagesNoun', 'messages'),
+                    t,
+                    { title: t('emptyState.bots.messagesLoadFailed', 'Couldn’t load messages') }
+                  )
+                  return (
+                    <EmptyState
+                      size="page"
+                      kind={failure.kind}
+                      title={failure.title}
+                      description={failure.description}
+                      details={failure.details}
+                      secondaryAction={
+                        onRetryLoad ? { retry: true, onClick: onRetryLoad } : undefined
+                      }
+                    />
+                  )
+                })()
+              ) : (
+                <EmptyState
+                  size="page"
+                  kind="first-use"
+                  picture={<DuotoneMessages size={48} />}
+                  title={t('emptyState.bots.noMessagesYet', 'No messages yet')}
+                  description={t(
+                    'emptyState.bots.noMessagesGroupDescription',
+                    'Mention bots with @Name or @everyone to start.'
+                  )}
+                />
+              )
+            ) : (
+              <UnifiedGroupVirtualizedList
+                slots={virt.slots}
+                virtualized={virt.transcriptWindow.virtualized}
+                virtualItems={virt.transcriptWindow.virtualItems}
+                totalSize={virt.transcriptWindow.totalSize}
+                measureElement={virt.transcriptWindow.measureElement}
+                group={group}
+                accountId={accountId}
+                localBots={localBots}
+                visibleMessages={virt.visibleMessages}
+                delegations={delegations}
+                byTriggerMessageKey={virt.byTriggerMessageKey}
+                bottomRuns={virt.bottomRuns}
+                allActiveRunIds={virt.allActiveRunIds}
+                workingOrderByRunId={virt.workingOrderByRunId}
+                resolvedResetKey={virt.resolvedResetKey}
+                latestMessageKey={virt.latestMessageKey}
+                latestMessageBotId={virt.latestMessageBotId}
+                forwardAvatarDirectory={forwardAvatarDirectory}
+                mentionHints={mentionHints}
+                nowMs={nowMs}
+                highlightedMessageId={highlightedMessageId}
+                anchoredDiscussionsByMessageId={anchoredDiscussionsByMessageId}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                rowHandlers={rowHandlers}
+              />
+            )}
           </div>
         </div>
       </div>

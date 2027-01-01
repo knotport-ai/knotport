@@ -6,9 +6,14 @@ import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSet
 import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslate } from '@/i18n/use-translate'
-import { useHostBots } from '@/lib/bot-catalog'
+import { refreshBots, useHostBots } from '@/lib/bot-catalog'
+import { useHostBotsListed, useHostBotsListFailed } from '@/lib/bot-known-no-bot'
 import { useBotHostKnotportAccount } from '@/lib/bot-host-knotport-account'
+import { useBotHostListReadRefused } from '@/lib/bot-host-link-read'
 import { useBotHostNeedsBot } from '@/lib/bot-host-page'
 import { botHostNeedsBotMessage } from '@/components/bots/bot-host-copy'
 import { useAppStore } from '@/store'
@@ -106,30 +111,92 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
 }
 
 /** The computer's bots, each opening its settings in place of this list. */
-function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JSX.Element | null {
+function ComputerBots({
+  computer,
+  needsBot = false
+}: {
+  computer: BotSettingsComputer
+  needsBot?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const bots = useHostBots(computer.hostId)
-  if (bots.length === 0) {
-    return null
-  }
-  return (
-    <SettingsInsetGroup>
-      {bots.map((bot) => (
-        <SettingsInsetRow
-          key={bot.id}
-          icon={<BotAvatar bot={bot} className="size-6 rounded-md text-xs" />}
-          title={bot.name}
-          className="[--row-icon-width:24px]"
-          detail={[
-            botAgentLabel(bot.agent),
-            bot.paused
-              ? t('bots.settingsPage.paused', 'Paused')
-              : t('bots.settingsPage.active', 'Active')
-          ].join(' · ')}
-          onOpen={() => openBotSettingsPage(bot.id)}
+  const listed = useHostBotsListed(computer.hostId)
+  const listFailed = useHostBotsListFailed(computer.hostId)
+  const refreshRefused = useBotHostListReadRefused(computer.hostId)
+  const [retrying, setRetrying] = useState(false)
+  // "No bots yet" waits for a list that answered with none, on this computer as on a server.
+  if (listFailed && bots.length === 0) {
+    return (
+      <SettingsInsetGroup>
+        <EmptyState
+          size="row"
+          kind="failed"
+          title={t('emptyState.startPage.loadFailed', 'Couldn’t load bots')}
+          primaryAction={{
+            retry: true,
+            busy: retrying,
+            onClick: () => {
+              setRetrying(true)
+              void refreshBots().finally(() => setRetrying(false))
+            }
+          }}
         />
-      ))}
-    </SettingsInsetGroup>
+      </SettingsInsetGroup>
+    )
+  }
+  if (!listed && bots.length === 0) {
+    return (
+      <SettingsInsetGroup>
+        <div
+          role="status"
+          aria-label={t('emptyState.start.loadingBots', 'Loading bots')}
+          className="space-y-2 p-3"
+        >
+          <Skeleton shape="control" className="h-8 w-full" />
+        </div>
+      </SettingsInsetGroup>
+    )
+  }
+  // A refused read keeps what the list last read, its bots or none, and says so once, under it.
+  return (
+    <div>
+      {bots.length === 0 ? (
+        <SettingsInsetGroup>
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.start.noBots', 'No bots yet')}
+            description={needsBot ? botHostNeedsBotMessage(computer.name) : undefined}
+          />
+        </SettingsInsetGroup>
+      ) : (
+        <SettingsInsetGroup>
+          {bots.map((bot) => (
+            <SettingsInsetRow
+              key={bot.id}
+              icon={<BotAvatar bot={bot} className="size-6 rounded-md text-xs" />}
+              title={bot.name}
+              className="[--row-icon-width:24px]"
+              detail={[
+                botAgentLabel(bot.agent),
+                bot.paused
+                  ? t('bots.settingsPage.paused', 'Paused')
+                  : t('bots.settingsPage.active', 'Active')
+              ].join(' · ')}
+              onOpen={() => openBotSettingsPage(bot.id)}
+            />
+          ))}
+        </SettingsInsetGroup>
+      )}
+      <NoticeSlot open={refreshRefused}>
+        <p role="status" className="pt-2 text-xs text-muted-foreground">
+          {t(
+            'emptyState.settings.botsRefreshFailed',
+            'Couldn’t refresh bots. Showing the last read.'
+          )}
+        </p>
+      </NoticeSlot>
+    </div>
   )
 }
 
@@ -209,13 +276,8 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
   const needsBot = useBotHostNeedsBot(computer.hostId)
   return (
     <SettingsGroup icon={Server} title={host} detail={useServerAccountLine(computer)}>
-      {needsBot ? (
-        <p role="status" className="text-settings-detail text-muted-foreground">
-          {botHostNeedsBotMessage(host)}
-        </p>
-      ) : null}
       <ServerEnableRow hostId={computer.hostId} host={host} />
-      <ComputerBots computer={computer} />
+      <ComputerBots computer={computer} needsBot={needsBot} />
       <PairedHostServerAccessSwitches hostId={computer.hostId} />
     </SettingsGroup>
   )
@@ -226,7 +288,7 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
 function LocalPairedServers(): React.JSX.Element | null {
   const environments = useAppStore((state) => state.runtimeEnvironments)
   const sharedIds = useSharedBotHosts().map((host) => host.environmentId)
-  const { servers, setAccess } = usePairedServerAgentAccess([
+  const { servers, refreshFailed, setAccess } = usePairedServerAgentAccess([
     ...environments.map((environment) => environment.id),
     ...sharedIds
   ])
@@ -244,6 +306,7 @@ function LocalPairedServers(): React.JSX.Element | null {
           ? { ...server, serverName: labelOf.get(server.environmentId)! }
           : server
       )}
+      refreshFailed={refreshFailed}
       onChange={(server, allowed) => setAccess(server.environmentId, allowed)}
     />
   )
@@ -251,17 +314,10 @@ function LocalPairedServers(): React.JSX.Element | null {
 
 /** This computer's group: its bots and paired server access; app connections live in Integrations. */
 function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.Element {
-  const t = useTranslate()
-  const bots = useHostBots(computer.hostId)
   const email = useAppStore((state) => state.knotportProfileAuthStatus?.cloud?.email ?? null)
   return (
     <SettingsGroup icon={Laptop} title={computer.name} detail={email}>
       <ComputerBots computer={computer} />
-      {bots.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t('settings.bots.noBotsOnComputer', 'No bots on this computer yet.')}
-        </p>
-      ) : null}
       <LocalPairedServers />
     </SettingsGroup>
   )

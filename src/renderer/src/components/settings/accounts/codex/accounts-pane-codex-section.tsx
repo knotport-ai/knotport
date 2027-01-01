@@ -11,6 +11,7 @@ import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { ACCOUNTS_SECTION_IDS, getAccountsCodexSearchEntries } from '../accounts-search'
 import { renderCodexSystemDefaultButton } from './accounts-pane-codex-system-default'
 import { AccountCardPlaceholder } from '../account-card'
+import { AccountsRosterFailure } from '../accounts-roster-failure'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import { renderCodexAccountRow } from './accounts-pane-codex-account-row'
 import { signInCodexAccountOnHost } from '@/runtime/provider-accounts/sign-in/runtime-host-account-sign-in-client'
@@ -238,6 +239,13 @@ export function renderCodexAccountsSection(
               list="accounts:codex"
               loaded={model.codexAccountsLoaded}
               loading={model.codexAccountsLoading}
+              failure={
+                model.codexAccountsUnknown ? (
+                  <AccountsRosterFailure
+                    retry={model.rosterRetry?.provider === 'codex' ? model.rosterRetry : null}
+                  />
+                ) : null
+              }
               {...orderedAccountList(
                 model.accountOrder,
                 'codex',

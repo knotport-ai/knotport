@@ -1,6 +1,7 @@
 import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Cable, Loader2, Server, ShieldAlert, Trash2 } from 'lucide-react'
+import { DuotoneLockKeyhole, DuotoneWifiOff } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
@@ -224,6 +225,13 @@ export default function WebConnect({
           <EmptyState
             size="card"
             kind={connectFailure.kind}
+            picture={
+              connectFailure.kind === 'no-access' ? (
+                <DuotoneLockKeyhole size={22} />
+              ) : (
+                <DuotoneWifiOff size={22} />
+              )
+            }
             title={connectFailure.title}
             description={connectFailure.description}
             details={connectFailure.details}

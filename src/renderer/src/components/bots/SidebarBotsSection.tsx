@@ -4,8 +4,13 @@ import { usePublishSidebarBotSignals } from '@/components/sidebar/pages/sidebar-
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
-import { useKnownNoBot } from '@/lib/bot-known-no-bot'
+import { refreshBots, useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
+import {
+  useBotCatalogLoadFailed,
+  useBotCatalogRefused,
+  useBotCountKnown,
+  useKnownNoBot
+} from '@/lib/bot-known-no-bot'
 import { useAppStore } from '@/store'
 import { cn } from '@/lib/class-names'
 import { keepClickedRowWhole } from './reveal-bot-sidebar-row'
@@ -39,6 +44,8 @@ import { pruneBotSidebarOlderChats } from './use-bot-sidebar-older-chats'
 import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 
@@ -127,6 +134,12 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
   const knownNoBot = useKnownNoBot(!hasEntries)
+  const botCatalogFailed = useBotCatalogLoadFailed(!hasEntries)
+  // Only a refused read says so with Try again, which reads connected computers; one away stays blank.
+  const botCatalogRefused = useBotCatalogRefused(!hasEntries)
+  // The page's count waits until every host's bots are known, so it never counts only those read so far.
+  const countKnown = useBotCountKnown(hasEntries)
+  const [retryingBots, setRetryingBots] = useState(false)
   const facts = useMemo(() => {
     const factById = new Map(savedFacts.map((fact) => [botSidebarEntryKey(fact.bot), fact]))
     return entries.flatMap((entry) => factById.get(entry.id) ?? [])
@@ -144,11 +157,22 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
     total === 1
       ? t('sidebar.pages.oneBot', '1 bot')
       : t('sidebar.pages.bots', '{{count}} bots', { count: total })
+  const loadingRows = (
+    <div
+      role="status"
+      aria-label={t('emptyState.start.loadingBots', 'Loading bots')}
+      className="space-y-1.5 px-2 py-1"
+    >
+      <Skeleton shape="control" className="h-9 w-full" />
+      <Skeleton shape="control" className="h-9 w-full" />
+      <Skeleton shape="control" className="h-9 w-full" />
+    </div>
+  )
   return (
     <div data-sidebar-bots-pane="" className="flex min-h-0 flex-1 flex-col">
       <SidebarPageHeader
         summary={
-          !hasEntries
+          !hasEntries || !countKnown
             ? null
             : preview.working > 0
               ? t('sidebar.pages.botsWorking', '{{bots}} · {{working}} working', {
@@ -186,11 +210,32 @@ export function SidebarBotsSection({ onOpenBot }: { onOpenBot: () => void }): Re
           <SharedBotRequestRows />
           {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
           {savedRows.length > 0 && rows.length === 0 ? (
-            <div className="px-4 text-xs text-muted-foreground">
-              {t('bots.options.noneMatch', 'No bots match these filters.')}
-            </div>
+            // A computer still listing may bring a bot that matches: no "none match" until all have.
+            countKnown ? (
+              <div className="px-4 text-xs text-muted-foreground">
+                {t('bots.options.noneMatch', 'No bots match these filters.')}
+              </div>
+            ) : (
+              loadingRows
+            )
           ) : rows.length === 0 ? (
-            hasRequests || !knownNoBot ? null : (
+            hasRequests ? null : botCatalogRefused ? (
+              <EmptyState
+                size="row"
+                kind="failed"
+                title={t('emptyState.startPage.loadFailed', 'Couldn’t load bots')}
+                primaryAction={{
+                  retry: true,
+                  busy: retryingBots,
+                  onClick: () => {
+                    setRetryingBots(true)
+                    void refreshBots().finally(() => setRetryingBots(false))
+                  }
+                }}
+              />
+            ) : botCatalogFailed ? null : !knownNoBot ? (
+              loadingRows
+            ) : (
               <SidebarBotsEmptyState onNewBot={openNewBot} />
             )
           ) : (

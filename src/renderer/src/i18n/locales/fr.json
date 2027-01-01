@@ -822,7 +822,8 @@
         "optionNative": "Indigène",
         "optionNativeTooltip": "Conserve l'identité intégrée d'Electron pour les sites qui rejettent l'identité nettoyée.",
         "restartRequired": "Redémarrage requis",
-        "unavailable": "L'identité du navigateur n'est pas disponible."
+        "unavailable": "L'identité du navigateur n'est pas disponible.",
+        "changeFailed": "Impossible de modifier l’identité du navigateur. Réessayez."
       },
       "sitePermissions": {
         "allow": "Autoriser",
@@ -871,7 +872,6 @@
         "removeDescription": "Elle est supprimée de tous les profils de navigateur Knotport, avec ses données enregistrées.",
         "heldUpdate": "La version {{version}} attend un accès supplémentaire.",
         "reviewAccess": "Examiner l'accès",
-        "loadError": "Impossible de démarrer : {{error}}",
         "profileDescription": "Les extensions activées ici s'exécutent dans les onglets qui utilisent le profil {{profile}}.",
         "loadUnpacked": "Charger l'extension non empaquetée…",
         "empty": "Aucune extension installée. Ajoutez-en une depuis le Chrome Web Store ci-dessus.",
@@ -897,7 +897,8 @@
           "profileUnavailable": "Le profil du navigateur n'est pas disponible pour les extensions",
           "alreadyAdded": "L’extension {{name}} a déjà été ajoutée"
         },
-        "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur"
+        "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur",
+        "startFailed": "Impossible de démarrer {{name}}"
       },
       "passwords": {
         "searchKeywords": {
@@ -1476,8 +1477,7 @@
         "yesterday": "Hier",
         "secret": "{{author}} · Annulation impossible : une ligne contenait un secret",
         "undoAction": "Annuler",
-        "nothingToUndo": "Plus rien à annuler : ces lignes ont changé depuis.",
-        "empty": "Aucune modification pour l’instant."
+        "nothingToUndo": "Plus rien à annuler : ces lignes ont changé depuis."
       },
       "tidyUp": {
         "readChats_one": "{{count}} chat lu",
@@ -1701,14 +1701,14 @@
           "unconfirmed": "Non confirmé",
           "checkAgain": "Revérifier",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "La commande s'exécute dans le dossier personnel de ce bot sur {{host}}. L'ajout ou l'enregistrement peut la lancer pendant la vérification native. N'ajoutez que des logiciels de confiance."
+          "commandWarningOnHost": "La commande s'exécute dans le dossier personnel de ce bot sur {{host}}. L'ajout ou l'enregistrement peut la lancer pendant la vérification native. N'ajoutez que des logiciels de confiance.",
+          "loadFailed": "Impossible de charger les détails de l’outil",
+          "noun": "les détails de l’outil"
         },
-        "hostMcpNone": "Aucun sur cet hôte pour l’instant",
         "hostMcp": "Vos serveurs MCP",
         "hostMcpAndMore": "Vos serveurs MCP, {{rest}}"
       },
       "editPicture": "Modifier l'image du bot",
-      "retry": "Réessayer",
       "edit": "Modifier",
       "composioKeyDescription": "Une clé pour tous les bots de cet ordinateur, pour les applications que vous connectez via Composio. Vos connexions aux applications sont conservées par Composio.",
       "fallbacks": {
@@ -2313,6 +2313,11 @@
     },
     "taskSources": {
       "stepsDone": "{{completed}} étapes sur {{total}} terminées"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Impossible d’ajouter Knotport à {{agent}}."
+      }
     }
   },
   "menu": {
@@ -9135,7 +9140,6 @@
           "af5540930c": "`{{value0}}` supprimé de PATH.",
           "a2b13efa94": "Échec de l'enregistrement de `{{value0}}` dans PATH.",
           "9cbcd31338": "`{{value0}}` enregistré dans PATH.",
-          "7baec27029": "Échec du chargement de l'état de la CLI.",
           "d00df2e397": "Enregistrer",
           "9a5f8a4568": "Supprimer",
           "b0fca411a0": "Enregistrement…",
@@ -9568,9 +9572,7 @@
           "9e24c0e858": "Ouvrir dans Cursor",
           "1637f64033": "Ouvrir dans VS Code",
           "400397a10d": "Ouvrir le menu du fichier de raccourcis clavier",
-          "c5886a31cc": "Échec de l'ouverture de l'éditeur externe.",
           "cdf794f46d": "Le fichier de raccourcis clavier n'est pas disponible.",
-          "dd532a01ce": "Échec de l'ouverture des raccourcis clavier dans Knotport.",
           "ad58206841": "Modifier le fichier dans Knotport",
           "c322555264": "Révéler dans le gestionnaire de fichiers",
           "5b639aea5c": "Recharger depuis le disque",
@@ -10059,7 +10061,6 @@
           "b18d1764ef": "Dernière utilisation {{value0}}",
           "linkName": "Lien · {{value0}}",
           "activeLinks": "Liens actifs",
-          "noActiveLinks": "Aucun lien actif.",
           "createdAt": "Créé le {{value0}}",
           "revoke": "Révoquer",
           "legacyEncryption": "Utilisé la dernière fois avec un ancien chiffrement. Mettez à jour Knotport là où ce lien est utilisé."
@@ -10320,7 +10321,6 @@
           "d7b3f0bdc3": "{{value0}} répertoires",
           "9d3c087fc0": "1 répertoire",
           "8deb7024ab": "Chargement des préréglages sparse...",
-          "92c08ccae3": "Impossible de charger les préréglages sparse.",
           "2ef2b2674b": "Supprimer {{value0}}",
           "124ff6ea6c": "Préréglages de sparse checkout",
           "683e781027": "Nouveau préréglage"
@@ -10737,7 +10737,6 @@
           "89c7414cf5": "`{{value0}}` supprimé de WSL.",
           "6f91ad1333": "Échec de l'enregistrement de `{{value0}}` dans WSL.",
           "951536dda5": "`{{value0}}` enregistré dans WSL.",
-          "26b4b3b00f": "Échec du chargement de l'état de la CLI WSL.",
           "290bfff3ab": "Enregistrer",
           "f951f85196": "Supprimer",
           "4c4a9178a3": "Enregistrement...",
@@ -13474,10 +13473,11 @@
           "accessHint": "Autorisez l'accès au microphone pour lister les périphériques d'entrée.",
           "allowAccess": "Autoriser l'accès",
           "noMicrophoneFound": "Aucun microphone n'a été trouvé. Connectez-en un, puis réessayez.",
-          "openFailedDetail": "Impossible d'ouvrir le micro. {{value0}}",
-          "openFailed": "Impossible d'ouvrir le micro.",
           "openedSystemSettings": "Ouverture de la confidentialité et de la sécurité de macOS. Accordez l’accès au microphone, puis réessayez.",
-          "permissionDenied": "L'accès au microphone est bloqué. Accordez-le dans les paramètres de votre système, puis réessayez."
+          "permissionDenied": "L'accès au microphone est bloqué. Accordez-le dans les paramètres de votre système, puis réessayez.",
+          "inUse": "Une autre application utilise peut-être ce micro. Fermez-la, puis réessayez.",
+          "unavailableNow": "Ce micro n’est plus disponible. Choisissez-en un autre, puis réessayez.",
+          "couldNotUse": "Knotport n’a pas pu utiliser ce micro. Vérifiez qu’il est connecté et libre, puis réessayez."
         },
         "TerminalTccAttributionNotice": {
           "body": "Le daemon du terminal a été démarré par une installation d'Knotport qui n'existe plus, donc macOS ne peut pas attribuer ses commandes à Knotport — les autorisations Accessibilité et Automatisation sont ignorées silencieusement (osascript échoue avec l'erreur -25211). Redémarrer le daemon corrige le problème ; les sessions de terminal en cours seront fermées.",
@@ -14802,8 +14802,7 @@
             "openInApp": "Ouvrir dans {{app}}"
           },
           "FileExplorerTreeStatus": {
-            "ce03835e1f": "Aucun fichier dans cet espace de travail",
-            "c76693e456": "Impossible de charger les fichiers de cet espace de travail :"
+            "ce03835e1f": "Aucun fichier dans cet espace de travail"
           },
           "GitHistoryPanel": {
             "6d1e0a7c3b": "Échec du chargement des fichiers du commit"
@@ -14880,7 +14879,6 @@
             "792baeb7ed": "Copier l'adresse",
             "d41a8241ec": "Port",
             "a2a9fc6899": "Aucun port local détecté",
-            "f59c783b7a": "Scan des ports indisponible sur {{value0}} : {{value1}}",
             "7822e3edc6": "Actualiser les ports",
             "c1b115c375": "Aucun espace de travail sélectionné",
             "98e9a414f8": "Échec de l'ouverture du navigateur",
@@ -15025,9 +15023,7 @@
             "d7a5942e41": "{{value0}} : {{value1}} non résolus",
             "c56ba7fa06": "Diff",
             "94c42b252e": "MD",
-            "b6922abb13": "Impossible de charger la comparaison de branches.",
             "715d229c86": "Comparaison de branches indisponible",
-            "97d8b03cdf": "Échec de la comparaison de branches",
             "834cb3f23d": "Corriger avec l'IA",
             "60bd988f0b": "Correction IA",
             "461575b9bc": "Générer le message de commit avec l'IA",
@@ -15205,7 +15201,6 @@
             "scopeCompareTo": "Comparer à {{ref}}",
             "scopeFilterCommits": "Filtrer les commits",
             "scopeCommitsFailed": "Impossible de charger les commits.",
-            "scopeFilesFailed": "Impossible de charger les fichiers.",
             "scopeLoadingFiles": "Chargement des fichiers…",
             "scopeNoSharedHistory": "Aucun historique commun avec {{ref}}",
             "scopeRetryCommits": "Réessayer",
@@ -15281,7 +15276,6 @@
           "checks": {
             "panel": {
               "content": {
-                "755be805f6": "Aucun commentaire",
                 "751f7c6e5c": "Affichage des 100 premiers commentaires par source",
                 "94557d68e2": "Commentaires",
                 "3fff651d32": "Ajouter un commentaire de PR",
@@ -16268,9 +16262,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "Impossible de démarrer : {{value0}}",
-                  "4c119f5e2a": "Pas encore démarré",
-                  "b817a96fcf": "Arrêté : {{value0}}"
+                  "4c119f5e2a": "Pas encore démarré"
                 }
               }
             }
@@ -23363,8 +23355,6 @@
           "alwaysKeptList": "Espaces de travail épinglés, agents ou terminaux en cours d'exécution, modifications non enregistrées dans l'éditeur, modifications non validées, commits non poussés."
         },
         "activity": {
-          "loadFailed": "Impossible de charger l'activité : {{error}}",
-          "empty": "Le nettoyage n'a pas encore été exécuté.",
           "unfinished": "Inachevé",
           "nothingRemoved": "Rien à nettoyer",
           "removedCount": "{{count}} supprimés",
@@ -23486,7 +23476,6 @@
           "description_many": "Avec cette modification, {{count}} espaces de travail de plus correspondent en ce moment. Ils seront supprimés quelques secondes après l'application.",
           "apply": "Appliquer"
         },
-        "rulesLoadFailed": "Impossible de charger les règles de nettoyage de cet hôte : {{error}}",
         "retry": "Réessayer",
         "listSeparator": ", ",
         "summary": {
@@ -24959,6 +24948,12 @@
       "switchedIn": "Dans {{workspace}}",
       "thisComputer": "cet ordinateur",
       "updateHost": "Mettez à jour Knotport sur {{host}} pour changer de branche d’ici."
+    },
+    "multiRepo": {
+      "commitFailed": "Impossible de valider {{name}}",
+      "pushFailed": "Impossible de pousser {{name}}",
+      "batchCommitFailed": "Impossible de valider certains dépôts",
+      "batchPushFailed": "Impossible de pousser certains dépôts"
     }
   },
   "agentsSidebarIntro": {
@@ -25141,18 +25136,17 @@
     "cancel": "Annuler",
     "unassigned": "Non assigné",
     "copy": "Copier",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "back": "Retour"
   },
   "fileExplorer": {
     "root": {
       "label": "Racine de l’explorateur",
       "full": "Racine du dépôt",
       "back": "Revenir à {{path}}",
-      "retry": "Réessayer",
       "sparseStatus": "Extraction partielle",
       "scopeDetails": "À propos de la portée de l’extraction partielle",
       "scopeExplanation": "Le sélecteur de dossiers change l’affichage, pas les fichiers extraits. La racine du dépôt inclut les fichiers extraits à la racine et dans les dossiers parents.",
-      "folderLoadError": "Impossible de charger ce dossier :",
       "emptyFolder": "Aucun fichier dans ce dossier",
       "combinedSearchExplanation": "La recherche porte sur les fichiers présents sur le disque."
     },
@@ -25210,7 +25204,6 @@
     "loading": "Chargement des préréglages...",
     "details": "Quels fichiers sont extraits ?",
     "pathInstructions": "Un dossier par ligne, avec un chemin relatif à la racine du dépôt.",
-    "retryLoad": "Réessayer de charger les préréglages",
     "fullCheckout": "Extraction complète",
     "checkoutPreset": "Préréglage d’extraction",
     "search": "Rechercher un préréglage…",
@@ -25258,7 +25251,6 @@
       "chatExpired": "La connexion a expiré. Réessayez.",
       "chatFailed": "La connexion a échoué. Réessayez.",
       "chatReadFailed": "Impossible de vérifier la connexion sur {{host}}.",
-      "retry": "Réessayer",
       "changed": "Le compte natif a changé. Sélectionnez à nouveau un compte enregistré avant de lancer agy.",
       "refresh": "Actualiser les comptes",
       "saved": "Compte Google enregistré",
@@ -25305,7 +25297,6 @@
       "apiKeyGet": "Obtenir la clé API",
       "location": "Emplacement",
       "signInEllipsis": "Se connecter…",
-      "loadFailed": "Impossible de charger les comptes agy",
       "loading": "Chargement des comptes…",
       "notSignedIn": "Non connecté",
       "runAgy": "Exécutez agy sur cet hôte pour vous connecter",
@@ -28126,8 +28117,6 @@
         "findingAgents": "Recherche d’agents dans {{distro}}",
         "installingHint": "La première fois, son runtime Node pour Linux est aussi téléchargé.",
         "failedTitle": "Impossible de configurer {{distro}}",
-        "details": "Détails",
-        "retry": "Réessayer",
         "chooseAnother": "Choisir un autre ordinateur",
         "title": "Configuration de la distribution {{distro}} comme hôte",
         "subtitle": "Environ une minute la première fois. Vos fichiers Windows et les autres distributions ne sont pas modifiés.",
@@ -28925,7 +28914,6 @@
       "title": "Bots",
       "newBot": "Nouveau bot",
       "startFromScratch": "Partir de zéro",
-      "emptyCardTitle": "Votre coéquipier IA",
       "expand": "Déplier la section Bots",
       "collapse": "Replier la section Bots",
       "summary": "{{action}} · bots : {{total}} · à traiter : {{attention}} · non lus : {{unread}} · en activité : {{working}}",
@@ -29509,8 +29497,6 @@
       "remoteMayAnswer": "Peut encore répondre sur {{computer}}.",
       "remoteShortened": "Réponse abrégée. La réponse complète est sur {{computer}}.",
       "homeUnavailable": "L’espace de travail principal de « {{name}} » sur {{host}} est indisponible.",
-      "createdNotOpened": "« {{name}} » a été créé, mais n’a pas pu être ouvert.",
-      "retryOpen": "Réessayer",
       "nameIt": "Nommer le groupe",
       "suggestTwo": "{{a}} et {{b}}",
       "suggestThree": "{{a}}, {{b}} et {{c}}",
@@ -29543,7 +29529,8 @@
       "renameThreadNeedsHostUpdate": "Mettez à jour Knotport sur {{host}} pour renommer les fils.",
       "peerReadItems": "{{bot}} a lu une mise à jour de ses éléments",
       "pickLocalBot": "Choisissez un bot sur cet ordinateur",
-      "queuePosition": "File d’attente : {{position}}"
+      "queuePosition": "File d’attente : {{position}}",
+      "loadingMessages": "Chargement des messages…"
     },
     "import": {
       "nudgeOne": "Nous avons trouvé un bot dans {{app}}.",
@@ -29565,7 +29552,6 @@
       "defaultProfile": "profil par défaut",
       "profile": "profil",
       "agent": "agent",
-      "noneFoundNote": "Aucun bot trouvé dans OpenClaw (~/.openclaw), Hermes (~/.hermes) ou OpenBot.",
       "menu": "Importer depuis une autre app…",
       "exportNotOnServer": "Les dossiers d’export de cet ordinateur ne peuvent pas encore être envoyés vers {{host}}. Copiez le dossier sur {{host}}, ou créez le bot ici.",
       "nameAnother": "Nommer un nouveau bot",
@@ -29737,7 +29723,12 @@
       "shareBot": "Partager le bot…",
       "manageSharing": "Gérer le partage…",
       "isShared": "{{name}} est partagé",
-      "manageLinks": "Gérer les liens"
+      "manageLinks": "Gérer les liens",
+      "part": {
+        "loadFailed": "Impossible de charger ces fichiers",
+        "filesNoun": "ces fichiers",
+        "loadingFiles": "Chargement des fichiers"
+      }
     },
     "host": {
       "errors": {
@@ -29760,9 +29751,7 @@
         "start": "Se connecter sur {{host}}",
         "trust": "Toute personne appairée à {{host}} peut utiliser les connecteurs de son compte.",
         "updateFirst": "Mettez à jour Knotport sur {{host}}, puis connectez-le depuis ici.",
-        "unconfigured": "Knotport sur {{host}} a été compilé sans connexion à Knotport Cloud. Installez-y la version publiée d’Knotport pour le connecter.",
-        "unread": "Impossible de lire la connexion Knotport de {{host}}.",
-        "readAgain": "Réessayer"
+        "unconfigured": "Knotport sur {{host}} a été compilé sans connexion à Knotport Cloud. Installez-y la version publiée d’Knotport pour le connecter."
       },
       "notice": {
         "notReachingHost": "Les bots sur {{host}} ne reçoivent rien de Slack, de Linear ni de GitHub.",
@@ -30036,7 +30025,6 @@
       "title": "Google",
       "description": "Permettez à vos bots d’utiliser Gmail, Agenda et Drive en votre nom. Votre connexion Google reste sur {{host}}.",
       "updateServer": "Mettez à jour ce serveur pour connecter Google.",
-      "retry": "Réessayer",
       "onFor": "Activé pour {{bots}}.",
       "turnOnForBot": "Activez Google pour un bot depuis les Connecteurs du bot.",
       "add": {
@@ -30703,9 +30691,8 @@
       "remove": "Supprimer",
       "filterAll": "Toutes",
       "filterConnected": "Connectées {{count}}",
-      "signInsUnread": "Impossible de lire les connexions de {{bot}}. {{error}}",
+      "filterConnectedUnread": "Connectées",
       "loading": "Lecture des apps de Composio…",
-      "unread": "Impossible de charger les apps de Composio. {{error}}",
       "checkAgain": "Revérifier",
       "noMatch": "Composio n’a aucune app nommée « {{query}} ».",
       "noneConnected": "{{bot}} n’a encore aucune app connectée.",
@@ -32615,7 +32602,51 @@
       "noAppsDescription": "Les applications que vous ajoutez à {{bot}} apparaissent ici.",
       "webhooksLoadFailed": "Impossible de charger les webhooks",
       "goalsRefreshFailed": "Impossible d’actualiser les objectifs. Affichage de la dernière lecture.",
-      "loadingGoals": "Chargement des objectifs"
+      "loadingGoals": "Chargement des objectifs",
+      "botLinksLoadFailed": "Impossible de charger les liens de bots",
+      "botLinksNoun": "les liens de bots",
+      "botLinksRefreshFailed": "Impossible d’actualiser les liens de bots. Affichage de la dernière lecture.",
+      "botSignInsLoadFailed": "Impossible de charger les connexions de {{bot}}",
+      "botSignInsNoun": "les connexions de {{bot}}",
+      "chatsLoadFailed": "Impossible de charger les discussions",
+      "composioAppsLoadFailed": "Impossible de charger les applications Composio",
+      "composioAppsNoun": "les applications Composio",
+      "couldNotOpenGroup": "Impossible d’ouvrir ce groupe",
+      "couldNotOpenNamedGroup": "Impossible d’ouvrir {{name}}",
+      "eventSettingsLoadFailed": "Impossible de charger les paramètres d’événements",
+      "eventSettingsNoun": "les paramètres d’événements",
+      "githubLoadFailed": "Impossible de charger GitHub",
+      "googleLoadFailed": "Impossible de charger Google",
+      "groupDeleted": "Ce groupe a été supprimé",
+      "groupDeletedDescription": "Vous avez peut-être été retiré ou le groupe a été fermé.",
+      "groupLoadFailed": "Impossible de charger ce groupe",
+      "groupNoun": "ce groupe",
+      "hostSignInLoadFailed": "Impossible de charger la connexion Knotport de {{host}}",
+      "importScanFailed": "Impossible de rechercher des bots sur cet ordinateur",
+      "importScanNoun": "les bots de cet ordinateur",
+      "linearLoadFailed": "Impossible de charger Linear",
+      "loadingGitHub": "Chargement de GitHub",
+      "loadingGoogle": "Chargement de Google",
+      "loadingLinear": "Chargement de Linear",
+      "loadingSharedBot": "Chargement du bot partagé",
+      "noBotsInGroup": "Aucun bot dans ce groupe pour le moment",
+      "noBotsToImport": "Aucun bot à importer pour le moment",
+      "noChatsMatchFilters": "Aucune discussion ne correspond à ces filtres",
+      "noChatsYet": "Aucune discussion pour le moment",
+      "noMessagesGroupDescription": "Mentionnez des bots avec @Nom ou @everyone pour commencer.",
+      "noMessagesYet": "Aucun message pour le moment",
+      "noRepositoriesYet": "Aucun dépôt pour le moment",
+      "orderLoadFailed": "Impossible de charger la commande",
+      "orderNoun": "la commande",
+      "prepareShareFailed": "Impossible de préparer le partage",
+      "scanningImportBots": "Recherche de bots sur cet ordinateur",
+      "shareLinkNoun": "le lien de partage",
+      "shareNoun": "le partage",
+      "sharedBotLoadFailed": "Impossible de charger ce bot partagé",
+      "sharedBotLoadFailedDescription": "Vérifiez le lien, puis réessayez.",
+      "sharedBotNoun": "ce bot partagé",
+      "messagesLoadFailed": "Impossible de charger les messages",
+      "messagesNoun": "les messages"
     },
     "chat": {
       "conversationNoun": "la conversation",
@@ -32638,7 +32669,9 @@
       "noVersions": "Aucune version pour le moment",
       "versionsLoadFailed": "Impossible de charger les versions",
       "commentPostFailed": "Impossible de publier le commentaire. Réessayez.",
-      "loadingVersions": "Chargement des versions"
+      "loadingVersions": "Chargement des versions",
+      "commentsNoun": "les commentaires",
+      "noCommentsYet": "Aucun commentaire pour le moment"
     },
     "failed": {
       "forbidden": "Vérifiez les autorisations de votre compte et réessayez.",
@@ -32668,7 +32701,8 @@
       "itemUnidentified": "Impossible d’identifier cet élément GitHub. Rouvrez-le depuis Tâches.",
       "loadingWork": "Chargement des éléments GitHub",
       "workNoMatchFilters": "Aucun élément GitHub ne correspond à ces filtres",
-      "workNoMatchFiltersDescription": "Effacez les filtres pour afficher les éléments ouverts."
+      "workNoMatchFiltersDescription": "Effacez les filtres pour afficher les éléments ouverts.",
+      "issuesNoun": "issues"
     },
     "goals": {
       "loadGoalFailed": "Impossible de charger cet objectif",
@@ -32712,7 +32746,7 @@
     "noAccess": {
       "forbidden": "Vous n’avez pas accès à {{thing}}",
       "signIn": "Connectez-vous pour voir {{thing}}",
-      "tooLarge": "{{thing}} est trop volumineux pour être affiché"
+      "tooLarge": "Impossible d’afficher {{thing}} : taille trop élevée"
     },
     "nothingLost": "Rien n’a été perdu.",
     "people": {
@@ -32765,7 +32799,128 @@
       "tooLarge": "Ce message est trop volumineux pour être envoyé."
     },
     "loadingPage": "Chargement de la page",
-    "clearSearchAndFilters": "Effacer la recherche et les filtres"
+    "clearSearchAndFilters": "Effacer la recherche et les filtres",
+    "rightSidebar": {
+      "checksLoadFailed": "Impossible de charger les vérifications",
+      "checksNoun": "les vérifications",
+      "compareFailed": "Impossible de comparer avec {{ref}}",
+      "filesLoadFailed": "Impossible de charger les fichiers",
+      "filesNoun": "les fichiers",
+      "loadingFiles": "Chargement des fichiers",
+      "portForwardFailed": "Impossible de démarrer cette redirection",
+      "portForwardNoun": "cette redirection",
+      "portsNoun": "les ports",
+      "portsScanFailed": "Impossible d’analyser les ports sur {{host}}",
+      "repoReadFailed": "Impossible de lire {{repo}}",
+      "sessionsLoadFailed": "Impossible de charger les sessions",
+      "sessionsLoadFailedDescription": "Vos sessions enregistrées n’ont pas été modifiées.",
+      "sessionsNoun": "les sessions",
+      "workspaceNoun": "cet espace de travail",
+      "workspaceReadFailed": "Impossible de lire cet espace de travail",
+      "reposRefreshFailed": "Impossible d’actualiser les dépôts. Affichage de la dernière lecture.",
+      "compareInvalidBase": "La référence de base {{ref}} est introuvable",
+      "compareInvalidBaseDescription": "Choisissez une autre référence de base pour comparer.",
+      "compareNoMergeBase": "Aucun historique commun avec {{ref}}",
+      "compareNoMergeBaseDescription": "Choisissez une branche de base partageant un historique avec celle-ci.",
+      "compareUnbornHead": "Aucun commit sur cette branche pour l’instant",
+      "compareUnbornHeadDescription": "Effectuez un premier commit pour comparer les modifications à {{ref}}.",
+      "panelError": "Impossible de charger ce panneau",
+      "portForwardStopped": "Cette redirection s’est arrêtée",
+      "portsScanUnavailable": "L’analyse des ports n’est pas disponible sur {{host}}",
+      "portsScanUnsupportedSsh": "La détection des ports n’est pas encore disponible pour les hôtes SSH directs. Déplacez ce projet vers un serveur Knotport sur cet hôte pour voir ses ports.",
+      "portsScanUnsupportedServerUpdate": "Mettez à jour Knotport sur ce serveur pour vérifier les ports de l’hôte SSH.",
+      "portsScanUnsupportedRuntime": "Cet environnement Knotport ne prend pas encore en charge l’analyse des ports.",
+      "thisHost": "cet hôte",
+      "stopPortFailed": "Impossible d’arrêter le processus sur :{{port}}.",
+      "portForwardRetryFailed": "Impossible de redémarrer cette redirection de port.",
+      "portForwardRemoveFailed": "Impossible de supprimer cette redirection de port enregistrée.",
+      "diffNoun": "ce diff",
+      "diffLoadFailed": "Impossible de charger ce diff",
+      "thisComputer": "cet ordinateur"
+    },
+    "settings": {
+      "accountsLoadFailed": "Impossible de charger les comptes",
+      "activityLoadFailed": "Impossible de charger l’activité",
+      "activityNoun": "l’activité",
+      "agentMarkdownLoadFailed": "Impossible de charger les fichiers Markdown d’agents",
+      "agentMarkdownNoun": "les fichiers Markdown d’agents",
+      "agyAccountsLoadFailed": "Impossible de charger les comptes agy",
+      "attachPlanLoadFailed": "Impossible de charger le plan d’association",
+      "attachPlanNoun": "le plan d’association",
+      "browserIdentityLoadFailed": "Impossible de charger l’identité du navigateur",
+      "browserIdentityNoun": "l’identité du navigateur",
+      "cantReachDistro": "Impossible de joindre {{distro}}",
+      "cantReachHost": "Impossible de joindre {{host}}",
+      "cleanupRulesLoadFailed": "Impossible de charger les règles de nettoyage",
+      "cleanupRulesNoun": "les règles de nettoyage",
+      "cliStatusLoadFailed": "Impossible de charger l’état de la CLI",
+      "cloudVmRuntimesLoadFailed": "Impossible de charger les environnements Cloud VM",
+      "cloudVmRuntimesNoun": "les environnements Cloud VM",
+      "computerUsePermissionsLoadFailed": "Impossible de charger les autorisations Computer Use",
+      "computerUsePermissionsNoun": "les autorisations Computer Use",
+      "cursorSignInLoadFailed": "Impossible de charger la connexion Cursor",
+      "cursorSignInNoun": "la connexion Cursor",
+      "fileLoadFailed": "Impossible de charger {{file}}",
+      "grokSignInLoadFailed": "Impossible de charger la connexion Grok",
+      "grokSignInNoun": "la connexion Grok",
+      "historyLoadFailed": "Impossible de charger l’historique",
+      "historyNoun": "l’historique",
+      "importSettingsFailed": "Impossible d’importer les paramètres",
+      "keybindingsLaunchFailed": "Impossible de lancer cet éditeur pour le fichier de raccourcis.",
+      "keybindingsNotAbsolute": "Impossible d’ouvrir le fichier de raccourcis car son chemin n’est pas absolu.",
+      "keybindingsNotFound": "Impossible d’ouvrir le fichier de raccourcis car il est introuvable.",
+      "keybindingsOpenFailed": "Impossible d’ouvrir le fichier de raccourcis clavier.",
+      "loadingActiveLinks": "Chargement des liens actifs",
+      "loadingActivity": "Chargement de l’activité",
+      "loadingAttachPlan": "Chargement du plan d’association",
+      "loadingDiscoveredMcp": "Recherche de serveurs MCP locaux",
+      "loadingExternalAgents": "Chargement des agents externes",
+      "loadingHistory": "Chargement de l’historique",
+      "loadingRemovedHosts": "Chargement des hôtes supprimés",
+      "loadingSavedPasswords": "Chargement des mots de passe enregistrés",
+      "mcpLoadFailed": "Impossible de charger les serveurs MCP",
+      "mcpRefreshFailed": "Impossible d’actualiser les serveurs MCP. Affichage de la dernière lecture.",
+      "externalAgentsRefreshFailed": "Impossible d’actualiser les agents externes. Affichage de la dernière lecture.",
+      "extensionsRefreshFailed": "Impossible d’actualiser les extensions. Affichage de la dernière lecture.",
+      "botsRefreshFailed": "Impossible d’actualiser les bots. Affichage de la dernière lecture.",
+      "pairedServerAccessRefreshFailed": "Impossible d’actualiser les ordinateurs autorisés à envoyer des messages ici. Affichage de la dernière lecture.",
+      "mcpPluginsLoadWithYours": "Se charge avec vos serveurs ci-dessus",
+      "mcpNoun": "les serveurs MCP",
+      "mcpServerLoadFailed": "Impossible de charger ce serveur MCP",
+      "mcpServerNoun": "ce serveur MCP",
+      "noActiveLinks": "Aucun lien actif pour le moment",
+      "noChangesYet": "Aucune modification pour le moment",
+      "noCleanupRuns": "Aucun nettoyage effectué pour le moment",
+      "noDiscoveredMcp": "Aucun serveur MCP trouvé pour le moment",
+      "noExternalAgents": "Aucun agent externe pour le moment",
+      "noMcpServers": "Aucun serveur MCP pour le moment",
+      "noProjectsYet": "Aucun projet pour le moment",
+      "noWslHosts": "Aucun hôte WSL pour le moment",
+      "removedHostsLoadFailed": "Impossible de charger les hôtes supprimés",
+      "savedPasswordsLoadFailed": "Impossible de charger les mots de passe enregistrés",
+      "savedPasswordsNoun": "les mots de passe enregistrés",
+      "savedPasswordsRefreshFailed": "Impossible d’actualiser les mots de passe enregistrés. Affichage de la dernière lecture.",
+      "settingsNoun": "les paramètres",
+      "sharedMcpLoadFailed": "Impossible de charger les serveurs MCP partagés",
+      "sharedMcpNoun": "les serveurs MCP partagés",
+      "skillsLoadFailed": "Impossible de charger les compétences",
+      "sparsePresetsLoadFailed": "Impossible de charger les préréglages sparse",
+      "sparsePresetsNoun": "les préréglages sparse",
+      "sshHostsAndMovesLoadFailed": "Impossible de charger les hôtes SSH et les déplacements inachevés",
+      "warpThemesLoadFailed": "Impossible de charger les thèmes Warp",
+      "chooseFileAgain": "Rien n’a été perdu. Choisissez à nouveau le fichier.",
+      "chooseFolderAgain": "Rien n’a été perdu. Choisissez à nouveau le dossier.",
+      "warpThemesNoun": "les thèmes Warp",
+      "cliStatusRefreshFailed": "Impossible d’actualiser l’état de la CLI",
+      "skillsNoun": "les compétences",
+      "attachAgentNoun": "cet agent",
+      "cleanupPreviewNoun": "l’aperçu du nettoyage"
+    },
+    "start": {
+      "loadingBots": "Chargement des bots",
+      "noBots": "Aucun bot pour le moment"
+    },
+    "tryAgainLater": "Réessayez dans un instant."
   },
   "web": {
     "connect": {

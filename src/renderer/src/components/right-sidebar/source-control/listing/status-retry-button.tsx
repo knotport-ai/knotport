@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryIcon } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -70,16 +71,18 @@ export function StatusRetryButton({
     )
   }
 
+  // The empty states' Try again, on this button's timing: off at once, turning only after a second.
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="xs"
       disabled={isRetrying}
+      aria-busy={showSpinner || undefined}
       onClick={() => void handleRetry()}
-      busy={showSpinner}
     >
-      {t('auto.components.right.sidebar.SourceControl.286dbda4d6', 'Retry')}
+      <EmptyStateRetryIcon busy={showSpinner} />
+      <span>{t('emptyState.retry', 'Try again')}</span>
     </Button>
   )
 }

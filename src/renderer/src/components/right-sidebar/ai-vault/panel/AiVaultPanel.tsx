@@ -21,6 +21,7 @@ import { useAiVaultSessionLaunchActions } from '../session-actions/ai-vault-sess
 import { useAiVaultOriginalPaneActions } from '../session-actions/ai-vault-original-pane-actions'
 import { useAiVaultSessionRowHandlers } from '../session-actions/use-ai-vault-session-row-handlers'
 import { useTranslate } from '@/i18n/use-translate'
+import { AiVaultLoadErrorState } from './AiVaultLoadErrorState'
 import { AiVaultPanelHeader } from './AiVaultPanelHeader'
 import {
   aiVaultResultCountLabel,
@@ -311,82 +312,89 @@ export default function AiVaultPanel({
       {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
       {!searching && error ? (
-        <div className="border-b border-sidebar-border px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
+        <AiVaultLoadErrorState
+          error={error}
+          hasSessions={sessions.length > 0}
+          loading={loading}
+          onRetry={() => void refresh({ force: true })}
+        />
       ) : null}
 
-      {!searching && <AiVaultScanIssueBanners scanResult={scanResult} />}
-      <AiVaultPanelSearch
-        search={search}
-        noAgents={agents.length === 0}
-        listed={filteredSessions.length > 0}
-      >
-        {searching
-          ? filteredSessions.length > 0 && (
-              <AiVaultSessionListBar
-                label={aiVaultResultCountLabel(filteredSessions.length, t)}
-                value={searchSort}
-                menu={aiVaultSearchSortMenu(t)}
-                onChange={setSearchSort}
-              />
-            )
-          : sessions.length > 0 && (
-              <AiVaultSessionListBar
-                label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
-                value={sort}
-                menu={aiVaultBrowseSortMenu(t)}
-                onChange={setSort}
+      {!searching && error && sessions.length === 0 ? null : (
+        <>
+          {!searching && <AiVaultScanIssueBanners scanResult={scanResult} />}
+          <AiVaultPanelSearch
+            search={search}
+            noAgents={agents.length === 0}
+            listed={filteredSessions.length > 0}
+          >
+            {searching
+              ? filteredSessions.length > 0 && (
+                  <AiVaultSessionListBar
+                    label={aiVaultResultCountLabel(filteredSessions.length, t)}
+                    value={searchSort}
+                    menu={aiVaultSearchSortMenu(t)}
+                    onChange={setSearchSort}
+                  />
+                )
+              : sessions.length > 0 && (
+                  <AiVaultSessionListBar
+                    label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
+                    value={sort}
+                    menu={aiVaultBrowseSortMenu(t)}
+                    onChange={setSort}
+                  />
+                )}
+            {(!searching || filteredSessions.length > 0 || search.loading) && (
+              <AiVaultSessionVirtualList
+                key={searching ? 'search' : 'history'}
+                // Title matches stay put when an empty reply lands, so only hits reset scroll and selection.
+                resultsKey={listMode === 'search-hits' ? search.resultsKey : undefined}
+                stale={stale}
+                searchHits={searching ? searchHits : undefined}
+                searchHitHostLabels={searchHitHostLabels}
+                groups={groups}
+                collapsedGroups={collapsedGroups}
+                loading={searching ? search.loading : loading}
+                scopePending={!searching && scopePending}
+                scanProgressShown={stripProgress !== null}
+                sessionsCount={searching ? filteredSessions.length : sessions.length}
+                filteredSessionsCount={filteredSessions.length}
+                noAgentsSelected={agents.length === 0}
+                error={error}
+                vaultScope={scope}
+                buildResumeStartup={launchActions.buildResumeStartup}
+                getSessionResumeState={getSessionResumeState}
+                getSessionResumeActions={getSessionResumeActions}
+                getOriginalPaneTarget={paneActions.getOriginalPaneTarget}
+                isStructuredSessionOpen={paneActions.isStructuredSessionOpen}
+                getSessionLiveState={paneActions.getSessionLiveState}
+                getWorktreeInfo={getSessionWorktreeInfo}
+                onToggleGroup={toggleGroup}
+                keyboardRef={keyboardRows ? listKeyboardRef : undefined}
+                query={query}
+                resumeHere={resumeHere}
+                onJumpToWorktree={paneActions.jumpToWorktree}
+                onResume={launchActions.handleResume}
+                getSessionResumeInChat={getSessionResumeInChat}
+                onContinueInNewSession={launchActions.handleContinueInNewSession}
+                onResumeInNewChat={launchActions.handleResumeInNewChat}
+                onResumeInNewCli={launchActions.handleResumeInNewCli}
+                {...rowHandlers}
               />
             )}
-        {(!searching || filteredSessions.length > 0 || search.loading) && (
-          <AiVaultSessionVirtualList
-            key={searching ? 'search' : 'history'}
-            // Title matches stay put when an empty reply lands, so only hits reset scroll and selection.
-            resultsKey={listMode === 'search-hits' ? search.resultsKey : undefined}
-            stale={stale}
-            searchHits={searching ? searchHits : undefined}
-            searchHitHostLabels={searchHitHostLabels}
-            groups={groups}
-            collapsedGroups={collapsedGroups}
-            loading={searching ? search.loading : loading}
-            scopePending={!searching && scopePending}
-            scanProgressShown={stripProgress !== null}
-            sessionsCount={searching ? filteredSessions.length : sessions.length}
-            filteredSessionsCount={filteredSessions.length}
-            noAgentsSelected={agents.length === 0}
-            error={error}
-            vaultScope={scope}
-            buildResumeStartup={launchActions.buildResumeStartup}
-            getSessionResumeState={getSessionResumeState}
-            getSessionResumeActions={getSessionResumeActions}
-            getOriginalPaneTarget={paneActions.getOriginalPaneTarget}
-            isStructuredSessionOpen={paneActions.isStructuredSessionOpen}
-            getSessionLiveState={paneActions.getSessionLiveState}
-            getWorktreeInfo={getSessionWorktreeInfo}
-            onToggleGroup={toggleGroup}
-            keyboardRef={keyboardRows ? listKeyboardRef : undefined}
-            query={query}
-            resumeHere={resumeHere}
-            onJumpToWorktree={paneActions.jumpToWorktree}
-            onResume={launchActions.handleResume}
-            getSessionResumeInChat={getSessionResumeInChat}
-            onContinueInNewSession={launchActions.handleContinueInNewSession}
-            onResumeInNewChat={launchActions.handleResumeInNewChat}
-            onResumeInNewCli={launchActions.handleResumeInNewCli}
-            {...rowHandlers}
-          />
-        )}
-        {!searching && (
-          <AiVaultShowMoreSessionsRow
-            loaded={sessions.length + (scanResult?.hiddenRowCount ?? 0)}
-            loadedSessionLimit={loadedSessionLimit}
-            loading={loading}
-            sessionLimit={sessionLimit}
-            onSessionLimitChange={setSessionLimit}
-          />
-        )}
-      </AiVaultPanelSearch>
+            {!searching && (
+              <AiVaultShowMoreSessionsRow
+                loaded={sessions.length + (scanResult?.hiddenRowCount ?? 0)}
+                loadedSessionLimit={loadedSessionLimit}
+                loading={loading}
+                sessionLimit={sessionLimit}
+                onSessionLimitChange={setSessionLimit}
+              />
+            )}
+          </AiVaultPanelSearch>
+        </>
+      )}
       {launchActions.continuationOpen && (
         <AgentSessionContinuationDialog
           open

@@ -1,6 +1,7 @@
 import type React from 'react'
 import { getExplorerDisplayDepth } from '../navigation/file-explorer-display-root'
-import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { dirname } from '@/lib/path'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/class-names'
@@ -148,22 +149,34 @@ export function FileExplorerFilesTreePane({
         onDoubleClick: handleExplorerBackgroundDoubleClick
       }}
     >
-      {treeError !== null &&
-        !isLoading &&
-        displayRootPath &&
-        !wslHostsTurnedOff &&
-        !wslHostStopped && (
-          <div className="px-2 py-1 text-xs text-muted-foreground" role="status">
-            {showTree && <p>{treeError}</p>}
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => void tree.refreshDir(displayRootPath, { wakeWslDistro: true })}
-            >
-              {t('fileExplorer.root.retry', 'Retry')}
-            </Button>
-          </div>
-        )}
+      {showTree &&
+      treeError !== null &&
+      !isLoading &&
+      displayRootPath &&
+      !wslHostsTurnedOff &&
+      !wslHostStopped
+        ? (() => {
+            const failure = describeLoadFailure(
+              treeError,
+              t('emptyState.rightSidebar.filesNoun', 'files'),
+              t,
+              { title: t('emptyState.rightSidebar.filesLoadFailed', 'Couldn’t load files') }
+            )
+            return (
+              <EmptyState
+                size="row"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  onClick: () => void tree.refreshDir(displayRootPath, { wakeWslDistro: true })
+                }}
+              />
+            )
+          })()
+        : null}
       {!showTree && (
         <FileExplorerTreeStatus
           isLoading={isLoading}
@@ -177,6 +190,11 @@ export function FileExplorerFilesTreePane({
               void tree.refreshDir(displayRootPath)
             }
           }}
+          onRetry={
+            displayRootPath
+              ? () => void tree.refreshDir(displayRootPath, { wakeWslDistro: true })
+              : undefined
+          }
         />
       )}
       {showTree && (

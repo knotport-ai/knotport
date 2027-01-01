@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, GitBranch } from 'lucide-react'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../../../shared/project/source-control/multi-repo-source-control-types'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { Badge } from '@/components/ui/badge'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
@@ -17,7 +20,13 @@ export function FolderWorkspaceNestedReposSection({
   refreshTick
 }: FolderWorkspaceNestedReposSectionProps): React.JSX.Element | null {
   const t = useTranslate()
-  const [snapshot, setSnapshot] = useState<MultiRepoWorkspaceStatusSnapshot | null>(null)
+  // Kept with the folder it was read for, so another folder never shows it.
+  const [shown, setShown] = useState<{
+    folder: string
+    snapshot: MultiRepoWorkspaceStatusSnapshot
+  } | null>(null)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const latestRead = useRef(0)
   const [collapsedByRoot, setCollapsedByRoot] = useState<Record<string, boolean>>({})
 
   const isLocalFolder =
@@ -25,22 +34,33 @@ export function FolderWorkspaceNestedReposSection({
     (!folderWorkspace.executionHostId ||
       folderWorkspace.executionHostId === LOCAL_EXECUTION_HOST_ID)
 
+  const folder = folderWorkspace.folderPath
   const loadStatus = useCallback(async (): Promise<void> => {
+    // Only the newest read speaks, so a slow older answer or refusal can't undo a newer one.
+    const read = ++latestRead.current
     if (!isLocalFolder) {
-      setSnapshot(null)
+      setShown(null)
+      setRefreshFailed(false)
       return
     }
     try {
       const next = await window.api.projects.getMultiRepoStatus({
-        workspaceRoot: folderWorkspace.folderPath,
+        workspaceRoot: folder,
         explicitMembers: folderWorkspace.taskFolderMembers,
         discoverNested: true
       })
-      setSnapshot(next)
+      if (read === latestRead.current) {
+        setShown({ folder, snapshot: next })
+        setRefreshFailed(false)
+      }
     } catch {
-      setSnapshot(null)
+      // A refused read keeps the repositories already shown and says so once.
+      if (read === latestRead.current) {
+        setRefreshFailed(true)
+      }
     }
-  }, [isLocalFolder, folderWorkspace.folderPath, folderWorkspace.taskFolderMembers])
+  }, [isLocalFolder, folder, folderWorkspace.taskFolderMembers])
+  const snapshot = shown?.folder === folder ? shown.snapshot : null
 
   useEffect(() => {
     void loadStatus()
@@ -52,6 +72,14 @@ export function FolderWorkspaceNestedReposSection({
 
   return (
     <div className="space-y-2">
+      <NoticeSlot open={refreshFailed}>
+        <p role="status" className="px-1 text-2xs text-muted-foreground">
+          {t(
+            'emptyState.rightSidebar.reposRefreshFailed',
+            'Couldn’t refresh repositories. Showing the last read.'
+          )}
+        </p>
+      </NoticeSlot>
       <div className="px-1 text-2xs font-semibold text-muted-foreground">
         {t('sourceControl.multiRepo.heading', 'Workspace repositories ({{count}})', {
           count: snapshot.repositories.length
@@ -83,14 +111,32 @@ export function FolderWorkspaceNestedReposSection({
                   <SmartTruncate mode="path" text={repo.branch} />
                 </span>
               ) : null}
-              <Badge variant="secondary" className="ml-auto shrink-0">
-                {repo.changes.length}
-              </Badge>
+              {!(repo.error && repo.changes.length === 0) ? (
+                <Badge variant="secondary" className="ml-auto shrink-0">
+                  {repo.changes.length}
+                </Badge>
+              ) : null}
             </button>
             {!isCollapsed ? (
               <div className="border-t border-border px-3 py-2">
                 {repo.error ? (
-                  <p className="text-2xs text-destructive">{repo.error}</p>
+                  (() => {
+                    const failure = describeLoadFailure(repo.error, repo.displayName, t, {
+                      title: t('emptyState.rightSidebar.repoReadFailed', 'Couldn’t read {{repo}}', {
+                        repo: repo.displayName
+                      })
+                    })
+                    return (
+                      <EmptyState
+                        size="row"
+                        kind={failure.kind}
+                        title={failure.title}
+                        description={failure.description}
+                        details={failure.details}
+                        primaryAction={{ retry: true, onClick: () => void loadStatus() }}
+                      />
+                    )
+                  })()
                 ) : repo.changes.length === 0 ? (
                   <p className="text-2xs text-muted-foreground">
                     {t('sourceControl.multiRepo.clean', 'Working tree clean')}

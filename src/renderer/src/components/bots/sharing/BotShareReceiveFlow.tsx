@@ -1,8 +1,10 @@
 // Receiving a shared bot: a link (opened, or pasted in New bot → From a link), its review, then New bot.
 // A link this computer already made a bot from offers that bot first.
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Dialog,
   DialogContent,
@@ -18,7 +20,6 @@ import { openBotHomeTab, useBots } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotShareReview } from '../../../../../shared/bots/bot-share-received'
 import { parseBotShareId } from '../../../../../shared/skills/sharing/skill-share-link'
-import { botShareErrorMessage } from './bot-share-error-copy'
 import { BotAvatar } from '../BotAvatar'
 import { closeBotShareLink, type BotShareReceiveRequest } from './bot-share-receive-open'
 import { reviewBotShare } from './bot-share-rpc'
@@ -29,10 +30,76 @@ import type { NewBotShareSource } from './new-bot-from-share'
 type Step =
   | { kind: 'paste' }
   | { kind: 'loading'; shareId: string; again: boolean }
+  | { kind: 'failed'; shareId: string; again: boolean; error: unknown }
   | { kind: 'have'; shareId: string; bot: Bot }
   | { kind: 'stopped' }
   | { kind: 'review'; review: BotShareReview; updated: boolean }
   | { kind: 'create'; review: BotShareReview }
+
+function ReceiveLoadingDialog(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <Dialog open onOpenChange={(open) => !open && closeBotShareLink()}>
+      <DialogContent className="max-w-md sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('emptyState.bots.loadingSharedBot', 'Loading shared bot')}</DialogTitle>
+        </DialogHeader>
+        <div
+          role="status"
+          aria-label={t('emptyState.bots.loadingSharedBot', 'Loading shared bot')}
+          className="space-y-3 py-2"
+        >
+          <Skeleton shape="control" className="h-12 w-full" />
+          <Skeleton shape="control" className="h-20 w-full" />
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ReceiveFailedDialog({
+  error,
+  onRetry
+}: {
+  error: unknown
+  onRetry: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const failure = describeLoadFailure(
+    error,
+    t('emptyState.bots.sharedBotNoun', 'this shared bot'),
+    t,
+    {
+      title: t('emptyState.bots.sharedBotLoadFailed', 'Couldn’t load this shared bot'),
+      genericDescription: t(
+        'emptyState.bots.sharedBotLoadFailedDescription',
+        'Check the link, then try again.'
+      )
+    }
+  )
+  return (
+    <Dialog open onOpenChange={(open) => !open && closeBotShareLink()}>
+      <DialogContent className="max-w-md sm:max-w-md">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{failure.title}</DialogTitle>
+        </DialogHeader>
+        <EmptyState
+          size="page"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, tone: 'secondary', onClick: onRetry }}
+          secondaryAction={{
+            label: t('bots.apps.close', 'Close'),
+            tone: 'ghost',
+            onClick: closeBotShareLink
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 function PasteLink({ onLink }: { onLink: (shareId: string) => void }): React.JSX.Element {
   const t = useTranslate()
@@ -192,8 +259,7 @@ export function BotShareReceiveFlow({
       },
       (cause: unknown) => {
         if (current) {
-          toast.error(botShareErrorMessage(cause))
-          closeBotShareLink()
+          setStep({ kind: 'failed', shareId: step.shareId, again: step.again, error: cause })
         }
       }
     )
@@ -208,7 +274,14 @@ export function BotShareReceiveFlow({
     case 'paste':
       return <PasteLink onLink={(shareId) => setStep({ kind: 'loading', shareId, again: false })} />
     case 'loading':
-      return null
+      return <ReceiveLoadingDialog />
+    case 'failed':
+      return (
+        <ReceiveFailedDialog
+          error={step.error}
+          onRetry={() => setStep({ kind: 'loading', shareId: step.shareId, again: step.again })}
+        />
+      )
     case 'have':
       return <AlreadyHave bot={step.bot} onReviewAgain={reviewAgain(step.shareId)} />
     case 'stopped':

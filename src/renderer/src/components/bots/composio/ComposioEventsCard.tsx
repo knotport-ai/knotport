@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react'
 import { Webhook } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   NativeChatCardActions,
   NativeChatCardAvatar,
@@ -35,6 +37,7 @@ export function ComposioEventsCardView({
   view,
   busy,
   error,
+  onRetry,
   byHandSteps,
   onSetUp,
   onByHand,
@@ -45,6 +48,7 @@ export function ComposioEventsCardView({
   view: ComposioEventsView
   busy: boolean
   error: string | null
+  onRetry?: () => void
   /** The by-hand steps, once the owner chose them. */
   byHandSteps: React.ReactNode
   onSetUp: (replace: boolean) => void
@@ -101,11 +105,32 @@ export function ComposioEventsCardView({
                 { trigger: triggerName }
               )}
         </p>
-        {shownError ? (
-          <p role="alert" className="mt-1 text-xs text-destructive">
-            {shownError}
-          </p>
-        ) : null}
+        {shownError
+          ? (() => {
+              const failure = describeLoadFailure(
+                shownError,
+                t('emptyState.bots.eventSettingsNoun', 'event settings'),
+                t,
+                {
+                  title: t(
+                    'emptyState.bots.eventSettingsLoadFailed',
+                    'Couldn’t load event settings'
+                  )
+                }
+              )
+              return (
+                <EmptyState
+                  size="row"
+                  kind={failure.kind}
+                  title={failure.title}
+                  description={failure.description}
+                  details={failure.details}
+                  primaryAction={onRetry ? { retry: true, onClick: onRetry } : undefined}
+                  className="mt-1"
+                />
+              )
+            })()
+          : null}
         {done || !byHand ? null : byHandSteps}
       </NativeChatCardFrame>
       {done ? (
@@ -130,6 +155,7 @@ export function ComposioEventsCard({
   botName: string
 }): React.JSX.Element | null {
   const [view, setView] = useState<ComposioEventsView>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The owner's pick in this window; unpicked, an unsigned events hook means by hand was chosen
@@ -155,7 +181,7 @@ export function ComposioEventsCard({
       live = false
       stopListening()
     }
-  }, [hostId, botId, hookId, slug])
+  }, [hostId, botId, hookId, slug, attempt])
   if (!hookId || !trigger) {
     return null
   }
@@ -177,6 +203,11 @@ export function ComposioEventsCard({
       view={view}
       busy={busy}
       error={error}
+      onRetry={() => {
+        setError(null)
+        setView({ status: 'loading' })
+        setAttempt((count) => count + 1)
+      }}
       byHandSteps={
         byHandHookId ? (
           <ComposioEventsByHandSteps

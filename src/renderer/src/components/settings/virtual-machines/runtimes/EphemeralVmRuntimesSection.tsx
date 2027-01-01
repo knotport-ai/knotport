@@ -2,6 +2,8 @@ import { RefreshCw } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { EphemeralVmRuntimeRecord } from '../../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { EPHEMERAL_VM_CLEANUP_STOPPED_ERROR } from '../../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-destroy-result'
 import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
@@ -90,16 +92,15 @@ async function readVisibleRuntimes(): Promise<EphemeralVmRuntimeRecord[]> {
 export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   const t = useTranslate()
   const list = useCachedAsync(visibleRuntimes, { host: 'local' }, readVisibleRuntimes)
-  const loadFailure = (error: unknown): string =>
-    error instanceof Error
-      ? error.message
-      : t(
-          'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
-          'Couldn’t load Cloud VM runtimes.'
-        )
-  useLoadFailureToast(list.error, loadFailure)
+  const loadFailure = (): string =>
+    t(
+      'auto.components.settings.EphemeralVmRuntimesSection.cloudVmLoadFailed',
+      'Couldn’t load Cloud VM runtimes.'
+    )
   const { refresh, recheck, reads } = list
   const runtimes = list.data ?? NO_RUNTIMES
+  // With no runtimes to show, the failed row below says it instead.
+  useLoadFailureToast(runtimes.length > 0 ? list.error : null, loadFailure)
   const isLoading = list.loading || list.refreshing
   // The read after which a quiet recheck failed; any later one that succeeds makes up for it.
   const [failedAfterRead, setFailedAfterRead] = useState<number | null>(null)
@@ -138,9 +139,9 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
     }
     try {
       await reread()
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
-        toast.error(loadFailure(error))
+        toast.error(loadFailure())
       }
     }
   }
@@ -201,15 +202,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         )
         await refresh()
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.cloudVmCleanupFailedToast',
-                'Couldn’t clean up Cloud VM runtime.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.cloudVmCleanupFailedToast',
+            'Couldn’t clean up Cloud VM runtime.'
+          )
         )
         await refresh()
       }
@@ -240,15 +239,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
               )
         )
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.copyCleanupFailed',
-                'Couldn’t copy cleanup command.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.copyCleanupFailed',
+            'Couldn’t copy cleanup command.'
+          )
         )
       }
     }
@@ -257,15 +254,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
   const forgetRuntime = async (runtime: EphemeralVmRuntimeRecord): Promise<void> => {
     try {
       await window.api.ephemeralVm.forgetRuntime({ runtimeId: runtime.id })
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.removeFromListFailed',
-                'Couldn’t remove Cloud VM runtime from the list.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.removeFromListFailed',
+            'Couldn’t remove Cloud VM runtime from the list.'
+          )
         )
       }
     }
@@ -280,15 +275,13 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
         setPendingStopId(null)
         await rereadOrSay()
       }
-    } catch (error) {
+    } catch {
       if (mountedRef.current) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : t(
-                'auto.components.settings.EphemeralVmRuntimesSection.stopCleanupFailed',
-                'Couldn’t stop Cloud VM cleanup.'
-              )
+          t(
+            'auto.components.settings.EphemeralVmRuntimesSection.stopCleanupFailed',
+            'Couldn’t stop Cloud VM cleanup.'
+          )
         )
         await rereadOrSay()
       }
@@ -301,11 +294,39 @@ export function EphemeralVmRuntimesSection(): React.JSX.Element | null {
 
   const hasRuntimes = runtimes.length > 0
   if (!hasRuntimes) {
-    return null
+    if (list.error === null) {
+      return null
+    }
+    const failure = describeLoadFailure(
+      list.error,
+      t('emptyState.settings.cloudVmRuntimesNoun', 'Cloud VM runtimes'),
+      t,
+      {
+        title: t('emptyState.settings.cloudVmRuntimesLoadFailed', 'Couldn’t load Cloud VM runtimes')
+      }
+    )
+    return (
+      <section
+        className="scroll-mt-8 overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised"
+        data-settings-section="temporary-vm-runtimes"
+      >
+        <CloudVmSetupGuide />
+        <div className="border-t border-settings-divider">
+          <EmptyState
+            size="row"
+            kind={failure.kind}
+            title={failure.title}
+            description={failure.description}
+            details={failure.details}
+            primaryAction={{ retry: true, busy: isLoading, onClick: () => void refresh() }}
+          />
+        </div>
+      </section>
+    )
   }
   return (
     <section
-      className="scroll-mt-8 overflow-hidden rounded-settings-group border border-border bg-settings-surface"
+      className="scroll-mt-8 overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised"
       data-settings-section="temporary-vm-runtimes"
     >
       <CloudVmSetupGuide

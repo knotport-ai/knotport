@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { KeyRound, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { DuotoneKeyRound } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useMountedRef } from '@/hooks/useMountedRef'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
@@ -25,6 +28,7 @@ import {
 } from './BrowserPasswordImportMenu'
 import { BrowserPasswordList } from './BrowserPasswordList'
 import { BrowserPasswordNeverList } from './BrowserPasswordNeverList'
+import { BrowserPasswordsReadState } from './BrowserPasswordsReadState'
 import { toastBrowserPasswordImportResult } from './browser-password-import-toast'
 import { browserPasswordHostOf, getBrowserPasswordsSearchEntry } from './browser-passwords-copy'
 
@@ -80,23 +84,46 @@ function BrowserPasswordsProfile({
     neverOrigins: [],
     loadedAt: null
   })
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const loading = refreshing || (view.loadedAt === null && loadError === null)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<BrowserPasswordEntryFormStart | null>(null)
   const editRequest = useRef(0)
+  const latestRead = useRef(0)
+  const mountedRef = useMountedRef()
 
+  // Imports, edits and deletes each read the vault again; only the newest read speaks.
+  // Why no `finally`: React Compiler skips a component that has one, and this read must stay
+  // memoized, since `window.api` can hand out a new object on every render.
   const refresh = useCallback(async () => {
-    const [status, entries, neverOrigins] = await Promise.all([
-      api.getStatus({ browserProfileId }),
-      api.list({ browserProfileId }),
-      api.listNever({ browserProfileId })
-    ])
-    setView({
-      status,
-      entries: entries ?? [],
-      neverOrigins: neverOrigins ?? [],
-      loadedAt: Date.now()
-    })
-  }, [api, browserProfileId])
+    const request = ++latestRead.current
+    const speaks = (): boolean => mountedRef.current && request === latestRead.current
+    setRefreshing(true)
+    try {
+      const [status, entries, neverOrigins] = await Promise.all([
+        api.getStatus({ browserProfileId }),
+        api.list({ browserProfileId }),
+        api.listNever({ browserProfileId })
+      ])
+      if (speaks()) {
+        setView({
+          status,
+          entries: entries ?? [],
+          neverOrigins: neverOrigins ?? [],
+          loadedAt: Date.now()
+        })
+        setLoadError(null)
+        setRefreshing(false)
+      }
+    } catch (error) {
+      console.error('[browser-passwords] saved passwords read failed', error)
+      if (speaks()) {
+        setLoadError(error)
+        setRefreshing(false)
+      }
+    }
+  }, [api, browserProfileId, mountedRef])
 
   useEffect(() => {
     void refresh()
@@ -234,6 +261,10 @@ function BrowserPasswordsProfile({
               'settings.browser.passwords.profileDescription',
               'Saved logins for the {{profile}} profile. Knotport fills one only when you pick it under a sign-in field.',
               { profile: profileLabel }
+            )}{' '}
+            {t(
+              'settings.browser.passwords.empty',
+              'Knotport offers to save a login after you sign in. You can also bring them from another browser or a CSV file.'
             )}
           </p>
         </div>
@@ -274,21 +305,21 @@ function BrowserPasswordsProfile({
         reauthMethod={view.status?.reauthMethod ?? null}
       />
 
+      <BrowserPasswordsReadState
+        loaded={view.loadedAt !== null}
+        loadError={loadError}
+        unavailable={Boolean(unavailableReason)}
+        busy={loading}
+        onRetry={() => void refresh()}
+      />
+
       {ready && view.entries.length === 0 ? (
-        <div className="flex items-start gap-3 py-2">
-          <KeyRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <div className="space-y-0.5">
-            <p className="text-sm">
-              {t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'settings.browser.passwords.empty',
-                'Knotport offers to save a login after you sign in. You can also bring them from another browser or a CSV file.'
-              )}
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          size="card"
+          kind="first-use"
+          picture={<DuotoneKeyRound size={22} />}
+          title={t('settings.browser.passwords.emptyTitle', 'No saved passwords yet')}
+        />
       ) : null}
 
       {ready && view.entries.length > 0 ? (

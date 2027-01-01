@@ -544,11 +544,9 @@ src/components/right-sidebar/source-control/commit/pull-policy-error-notice.tsx 
 src/components/right-sidebar/source-control/commit/recovery-notice.tsx border 10d64c70e53f
 src/components/right-sidebar/source-control/commit/recovery-notice.tsx border a04f450b2156
 src/components/right-sidebar/source-control/listing/conflict-status-cards.tsx border 7b2efaca5de6
-src/components/right-sidebar/source-control/listing/content-status.tsx border ad1ad371505b
 src/components/right-sidebar/source-control/listing/too-many-changes-banner.tsx border 5de4cd07c5e2
 src/components/right-sidebar/source-control/panel/ProjectSecretsMissingBanner.tsx border 44e4882493d9
 src/components/right-sidebar/source-control/panel/TaskFolderRepoCard.tsx border 4fade3e15020
-src/components/right-sidebar/source-control/sync/compare-summary.tsx border ec9f966d9afe
 src/components/runtime-access/RuntimeHostAccessFailureAlert.tsx border 24e4108b07b8
 src/components/runtime-access/RuntimeHostAccessForm.tsx border 135b09f2a88c
 src/components/runtime-access/RuntimeHostAccessForm.tsx border bbeb40e8bc99
@@ -620,7 +618,6 @@ src/components/settings/updates/RemoteServerAboutRow.tsx border beb41e6976bc
 src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 42b5f2db6cb4
 src/components/settings/virtual-machines/recipes/EphemeralVmsPane.tsx border 7322b29cf741
 src/components/settings/virtual-machines/runtimes/EphemeralVmCleanupStopDialog.tsx border 904121ba24e1
-src/components/settings/virtual-machines/runtimes/EphemeralVmRuntimesSection.tsx border f608b83323c7
 src/components/settings/workspace-cleanup/workspace-cleanup-rule-change-dialog.tsx border 8c779aa8803a
 src/components/settings/wsl/hosts/WslHostsSection.tsx border b67f9db6f57e
 src/components/setup-guide/QuickTipsTour.tsx border 656e8801bbe9

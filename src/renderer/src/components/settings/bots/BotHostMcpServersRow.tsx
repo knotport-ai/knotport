@@ -4,6 +4,9 @@ import React, { useState } from 'react'
 import { Plug } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -17,13 +20,18 @@ import {
   normalizeMcpAgentId
 } from '../../../../../shared/mcp-servers/mcp-servers'
 import { openMcpServersSettings } from '../navigation/open-mcp-servers-settings'
-import { useMcpServers, useStableMcpTarget } from '../mcp-servers/use-mcp-servers'
+import { logMcpRead } from '../mcp-servers/use-mcp-read-failures'
+import {
+  useMcpServers,
+  useStableMcpTarget,
+  type McpServersState
+} from '../mcp-servers/use-mcp-servers'
 import { mcpAgentLabel, mcpAgentProblemText, mcpServerTitle } from '../mcp-servers/mcp-server-words'
 
-function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
+/** What the last read of the host's servers says for this bot: a restriction of its agent, or names. */
+function HostServerNames({ bot, read }: { bot: Bot; read: McpServersState }): React.JSX.Element {
   const t = useTranslate()
-  const target = useStableMcpTarget(botTarget(bot))
-  const { list } = useMcpServers(target)
+  const { list, error, refreshing, refresh } = read
   const agentId = normalizeMcpAgentId(bot.agent)
   const agentProblem = list?.agentProblems?.[agentId] ?? list?.agentProblems?.[bot.agent]
 
@@ -45,8 +53,33 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
     )
   }
 
+  if (!list && error) {
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span role="status">
+          {t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')}
+        </span>
+        <EmptyStateRetryButton
+          variant="link-quiet"
+          size="inlineText"
+          busy={refreshing}
+          onClick={refresh}
+        />
+      </span>
+    )
+  }
+
   if (!list) {
-    return <span className="block truncate text-xs text-muted-foreground" />
+    return (
+      <span
+        role="status"
+        aria-busy="true"
+        aria-label={t('settings.mcpServers.loading', 'Reading MCP servers…')}
+        className="block"
+      >
+        <Skeleton className="mt-1 h-3 w-36" />
+      </span>
+    )
   }
 
   // Only servers enabled for this bot's agent AND enabled outside specific workspaces (later === true).
@@ -62,7 +95,7 @@ function HostServerNames({ bot }: { bot: Bot }): React.JSX.Element {
   if (names.length > 0) {
     text = names.join(', ')
   } else if (list.servers.length === 0) {
-    text = t('settings.bots.tools.hostMcpNone', 'None on this host yet')
+    text = t('emptyState.settings.noMcpServers', 'No MCP servers yet')
   } else if (agentAllowed.length === 0) {
     text = t('settings.bots.tools.hostMcpOffForAgent', 'All host servers are off for {{agent}}', {
       agent: mcpAgentLabel(agentId)
@@ -90,6 +123,7 @@ export function BotHostMcpServersRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const target = useStableMcpTarget(botTarget(bot))
+  const read = useMcpServers(target, false, logMcpRead)
   const [saving, setSaving] = useState(false)
   const title = t('settings.bots.tools.hostMcp', 'Your MCP servers')
   const set = (next: boolean): void => {
@@ -100,30 +134,45 @@ export function BotHostMcpServersRow({
       .finally(() => setSaving(false))
   }
   return (
-    <div className="flex items-center gap-3 px-3 py-[9px]">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-        <Plug className="size-4 text-muted-foreground" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{title}</span>
-        <HostServerNames bot={bot} />
-      </span>
-      <Button
-        type="button"
-        variant="link-muted"
-        size="inlineText"
-        className="shrink-0"
-        onClick={() => openMcpServersSettings(target)}
-      >
-        {t('settings.bots.tools.hostMcpManage', 'Manage')}
-      </Button>
-      <Switch
-        checked={bot.allowedMcpServers ? bot.allowedMcpServers.length > 0 : enabled}
-        disabled={saving}
-        pending={saving ? 'saving' : undefined}
-        aria-label={title}
-        onCheckedChange={set}
-      />
+    <div className="px-3 py-[9px]">
+      <div className="flex items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+          <Plug className="size-4 text-muted-foreground" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{title}</span>
+          <HostServerNames bot={bot} read={read} />
+        </span>
+        <Button
+          type="button"
+          variant="link-muted"
+          size="inlineText"
+          className="shrink-0"
+          onClick={() => openMcpServersSettings(target)}
+        >
+          {t('settings.bots.tools.hostMcpManage', 'Manage')}
+        </Button>
+        <Switch
+          checked={bot.allowedMcpServers ? bot.allowedMcpServers.length > 0 : enabled}
+          disabled={saving}
+          pending={saving ? 'saving' : undefined}
+          aria-label={title}
+          onCheckedChange={set}
+        />
+      </div>
+      {/* A refused read after one that answered keeps what it answered, names or the agent's
+          restriction, and says so once, across the row right under them, so the row's controls stay
+          put and the line has the row's width to fold in. */}
+      <NoticeSlot open={Boolean(read.list && read.error)}>
+        {read.list && read.error ? (
+          <p role="status" className="pl-11 text-xs text-muted-foreground">
+            {t(
+              'emptyState.settings.mcpRefreshFailed',
+              'Couldn’t refresh MCP servers. Showing the last read.'
+            )}
+          </p>
+        ) : null}
+      </NoticeSlot>
     </div>
   )
 }

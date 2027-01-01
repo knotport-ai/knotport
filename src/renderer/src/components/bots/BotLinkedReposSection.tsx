@@ -11,6 +11,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { refreshBotGroups } from '@/lib/bot-group-list'
@@ -31,7 +32,7 @@ import {
   toggleDirectLinkedRepoId
 } from '../../../../shared/bots/bot-linked-repos'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { botFailureMessage } from './bot-presentation'
+import { botErrorMessage } from './bot-presentation'
 import { updateBotReporting } from './bot-update-reporting'
 import {
   BotLinkedRepoPickerPopover,
@@ -44,7 +45,7 @@ async function runThenSettle(run: () => Promise<void>, settle: () => void): Prom
   try {
     await run()
   } catch (error) {
-    toast.error(botFailureMessage(error) ?? String(error))
+    toast.error(botErrorMessage(error))
   } finally {
     settle()
   }
@@ -187,15 +188,31 @@ export function BotLinkedReposSection({
   )
 
   const count = resolved.entries.length
+  // Links the repository list can't name yet (still being read, or kept on another host), or a project
+  // not read yet, leave the total unknown: the header then has no count, and only a bot or group that
+  // links nothing says so.
+  const projectId = bot?.projectId?.trim()
+  const linkedIds = new Set([...resolved.projectRepoIds, ...resolved.directRepoIds])
+  const known =
+    (!projectId || projects.some((project) => project.id === projectId)) && count === linkedIds.size
+  const linksNothing = known && count === 0
+  const summary = known ? count : undefined
   if (count === 0) {
     return (
       <section data-bot-linked-repos="" className="flex flex-col">
         <BotPanelSectionHeader
           title={t('bots.repositories.title', 'Repositories')}
-          summary={count}
+          summary={summary}
           actions={linkPopover}
           actionsShown
         />
+        {linksNothing ? (
+          <EmptyState
+            size="row"
+            kind="first-use"
+            title={t('emptyState.bots.noRepositoriesYet', 'No repositories yet')}
+          />
+        ) : null}
       </section>
     )
   }
@@ -204,7 +221,7 @@ export function BotLinkedReposSection({
     <BotPanelSection
       title={t('bots.repositories.title', 'Repositories')}
       fold={fold}
-      summary={count}
+      summary={summary}
       actions={linkPopover}
       actionsShown={pickerOpen}
     >

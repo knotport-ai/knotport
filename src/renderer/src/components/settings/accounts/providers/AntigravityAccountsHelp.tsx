@@ -7,12 +7,15 @@ import { useRememberedRowCount } from '../../section-layout/use-remembered-row-c
  *  it showed last time. */
 export function AntigravityAccountsHelp({
   loading,
+  unanswered = false,
   answered,
   addsAccount,
   signIn,
   alert
 }: {
   loading: boolean
+  /** Their first read failed, so the line keeps the place its bars held, unseen. */
+  unanswered?: boolean
   /** The accounts are read, and no running sign-in stands in for them. */
   answered: boolean
   addsAccount: boolean
@@ -22,7 +25,7 @@ export function AntigravityAccountsHelp({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const places = useRememberedRowCount('accounts:antigravity:help', answered, addsAccount ? 1 : 0)
-  if (!addsAccount && !(loading && places === 1)) {
+  if (!addsAccount && !((loading || unanswered) && places === 1)) {
     return null
   }
   const help = signIn
@@ -34,6 +37,13 @@ export function AntigravityAccountsHelp({
         'accounts.antigravity.addAccountHelp',
         'To add an account, run /logout in agy, sign in again, then Save it here.'
       )
+  if (unanswered && !addsAccount) {
+    return (
+      <p aria-hidden className="invisible text-xs">
+        {help}
+      </p>
+    )
+  }
   return (
     <p className="text-xs text-muted-foreground">
       {loading ? <SkeletonText>{help}</SkeletonText> : (alert ?? help)}

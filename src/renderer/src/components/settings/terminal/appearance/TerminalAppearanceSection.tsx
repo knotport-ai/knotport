@@ -320,6 +320,8 @@ export function TerminalAppearanceSection({
             choosingFile={terminalConfigImport.choosingFile}
             onApply={terminalConfigImport.handleApply}
             onChooseFile={terminalConfigImport.handleChooseFile}
+            onRetryPreview={terminalConfigImport.handleRetryPreview}
+            retrySource={terminalConfigImport.retrySource}
             applied={terminalConfigImport.applied}
             applyError={terminalConfigImport.applyError}
           />
@@ -330,8 +332,11 @@ export function TerminalAppearanceSection({
             loading={warpThemes.loading}
             desktopOnly={warpThemes.desktopOnly}
             applyError={warpThemes.applyError}
+            previewFailed={warpThemes.previewFailed}
             selectedThemeIds={warpThemes.selectedThemeIds}
             handlePreviewSource={warpThemes.handlePreviewSource}
+            handleRetryPreview={warpThemes.handleRetryPreview}
+            retrySource={warpThemes.retrySource}
             handleToggleTheme={warpThemes.handleToggleTheme}
             handleToggleAll={warpThemes.handleToggleAll}
             handleApply={warpThemes.handleApply}

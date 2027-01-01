@@ -13,6 +13,7 @@ import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../../ui/button'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { Label } from '../../../ui/label'
 import { SkeletonText } from '../../../ui/skeleton'
 import { Switch } from '../../../ui/switch'
@@ -76,6 +77,15 @@ export function CliSection({
   )
   const [checking, setChecking] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  // A failed check beside a known status keeps it on screen and says so in a toast.
+  const statusShown = useRef(status !== null)
+  useEffect(() => {
+    statusShown.current = status !== null
+  }, [status])
+  // Nothing is known after a failed check: the failed line is the one way to check again, and the
+  // switch and refresh keep their places unseen rather than show "off".
+  const statusFailed = status === null && loadError !== null
   const [dialogOpen, setDialogOpen] = useState(false)
   const mountedRef = useMountedRef()
   const lastRead = useRef(0)
@@ -127,22 +137,24 @@ export function CliSection({
   const refreshStatus = useCallback(async (): Promise<void> => {
     setChecking(true)
     clearInstallFailure()
+    const read = ++lastRead.current
     try {
-      const read = ++lastRead.current
       const nextStatus = await window.api.cli.getInstallStatus()
       if (read === lastRead.current) {
         handleStatusChange(nextStatus)
+        if (mountedRef.current) {
+          setLoadError(null)
+        }
       }
     } catch (error) {
-      if (mountedRef.current) {
-        toast.error(
-          error instanceof Error
-            ? formatCliUserFacingDetail(error.message) || error.message
-            : translate(
-                'auto.components.settings.CliSection.7baec27029',
-                'Failed to load CLI status.'
-              )
-        )
+      console.error('[cli] install status read failed', error)
+      if (mountedRef.current && read === lastRead.current) {
+        setLoadError(error)
+        if (statusShown.current) {
+          toast.error(
+            translate('emptyState.settings.cliStatusRefreshFailed', 'Couldn’t refresh CLI status')
+          )
+        }
       }
     } finally {
       if (mountedRef.current) {
@@ -187,13 +199,21 @@ export function CliSection({
     <div data-settings-section="cli">
       <SettingsGroup title={t('settings.general.cli.title', 'Command line')}>
         <div data-settings-row="" className="space-y-3 py-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <Label>{shellCommandLabel}</Label>
+          {/* The text beside its controls. A failed first check runs under the controls too, which keep
+              their places unseen, so its words have the row's whole width. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5">
+            <Label className="col-start-1 row-start-1">{shellCommandLabel}</Label>
+            <div className="col-start-1 row-start-2">
               <p
                 className={`text-xs ${pathStatusUnknown ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
               >
-                {loading ? (
+                {statusFailed ? (
+                  // The first check failed. An unseen copy of the sentence the bars stood for keeps the
+                  // lines the row had at every width; the failed line is drawn over it.
+                  <span aria-hidden className="invisible">
+                    {usualDescription}
+                  </span>
+                ) : loading ? (
                   <>
                     <SkeletonText>{usualDescription}</SkeletonText>
                     <span role="status" className="sr-only">
@@ -211,7 +231,22 @@ export function CliSection({
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            {statusFailed ? (
+              // Where its words don't fit even so, the title is cut short and Try again stays inside the page.
+              <span className="col-span-2 col-start-1 row-start-2 min-w-0 self-start text-xs text-muted-foreground">
+                <EmptyStateFailedLine
+                  title={t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')}
+                  busy={checking}
+                  onRetry={() => void refreshStatus()}
+                />
+              </span>
+            ) : null}
+            <div
+              className={cn(
+                'col-start-2 row-span-2 row-start-1 flex items-center gap-2',
+                statusFailed && 'invisible'
+              )}
+            >
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>

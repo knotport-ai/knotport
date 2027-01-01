@@ -1,6 +1,9 @@
 import { useAppStore } from '@/store/index'
 import { Suspense } from 'react'
+import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import { DelayedPageFallback } from '@/components/ui/DelayedPageFallback'
+import { useTranslate } from '@/i18n/use-translate'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
@@ -43,6 +46,7 @@ export function RightSidebarPanelContent({
   focusVaultSearch,
   onVaultSearchFocusHandled
 }: RightSidebarPanelContentProps): React.JSX.Element {
+  const t = useTranslate()
   const activeView = useAppStore((state) => state.activeView)
   const isConversationChat = activeView === 'contact-chat' || activeView === 'group-chat'
   const isFolderWorkspace = useAppStore((state) =>
@@ -57,49 +61,65 @@ export function RightSidebarPanelContent({
       // Bot panel rows open their hover cards outside this rect's left edge, covering nothing in it.
       data-right-sidebar-panel=""
     >
-      <Suspense fallback={effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : null}>
-        {effectiveTab === 'explorer' &&
-          (isConversationChat ? (
-            <ConversationFilesSidebarPanel />
-          ) : (
-            <>
-              <ListeningFiles />
-              <FileExplorer />
-            </>
-          ))}
-        {effectiveTab === 'source-control' &&
-          (isFolderWorkspace ? (
-            rightSidebarOpen && <FolderWorkspaceSourceControl />
-          ) : (
-            <SourceControl />
-          ))}
-        {effectiveTab === 'checks' && <ChecksPanel />}
-        {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}
-        {effectiveTab === 'ports' && (
-          <PortsPanel isVisible={rightSidebarOpen && effectiveTab === 'ports'} />
-        )}
-        {effectiveTab === 'vault' && (
-          <AiVaultSidebarPanel
-            focusSearch={focusVaultSearch}
-            onFocusSearchHandled={onVaultSearchFocusHandled}
-          />
-        )}
-        {effectiveTab === 'workspaces' && <FolderWorkspaceWorktreesPanel />}
-        {effectiveTab === 'pr-checks' && (
-          <FolderWorkspacePrChecksPanel
-            isVisible={rightSidebarOpen && effectiveTab === 'pr-checks'}
-          />
-        )}
-        {effectiveTab === 'bot-activity' &&
-          (isConversationChat ? <ConversationHomeSidebarPanel /> : <BotActivityPanel />)}
-        {effectiveTab === 'bot-connectors' && <BotConnectorsPanel />}
-        {effectiveTab === 'bot-chats' && <BotChatsPanel />}
-        {effectiveTab === 'bot-people' && <BotPeoplePanel />}
-        {effectiveTab === 'conversation-bots' && isConversationChat && (
-          <ConversationBotsSidebarPanel />
-        )}
-        {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
-      </Suspense>
+      <RecoverableRenderErrorBoundary
+        boundaryId={`right-sidebar.${effectiveTab}`}
+        surface="right-sidebar"
+        resetKey={effectiveTab}
+        title={t('emptyState.rightSidebar.panelError', 'Couldn’t load this panel')}
+        description={t('emptyState.nothingLost', 'Nothing was lost.')}
+      >
+        <Suspense
+          fallback={
+            effectiveTab === 'bot-chats' ? (
+              <BotChatsSkeleton toolbar />
+            ) : (
+              <DelayedPageFallback className="[--rail-page-gutter:12px]" />
+            )
+          }
+        >
+          {effectiveTab === 'explorer' &&
+            (isConversationChat ? (
+              <ConversationFilesSidebarPanel />
+            ) : (
+              <>
+                <ListeningFiles />
+                <FileExplorer />
+              </>
+            ))}
+          {effectiveTab === 'source-control' &&
+            (isFolderWorkspace ? (
+              rightSidebarOpen && <FolderWorkspaceSourceControl />
+            ) : (
+              <SourceControl />
+            ))}
+          {effectiveTab === 'checks' && <ChecksPanel />}
+          {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}
+          {effectiveTab === 'ports' && (
+            <PortsPanel isVisible={rightSidebarOpen && effectiveTab === 'ports'} />
+          )}
+          {effectiveTab === 'vault' && (
+            <AiVaultSidebarPanel
+              focusSearch={focusVaultSearch}
+              onFocusSearchHandled={onVaultSearchFocusHandled}
+            />
+          )}
+          {effectiveTab === 'workspaces' && <FolderWorkspaceWorktreesPanel />}
+          {effectiveTab === 'pr-checks' && (
+            <FolderWorkspacePrChecksPanel
+              isVisible={rightSidebarOpen && effectiveTab === 'pr-checks'}
+            />
+          )}
+          {effectiveTab === 'bot-activity' &&
+            (isConversationChat ? <ConversationHomeSidebarPanel /> : <BotActivityPanel />)}
+          {effectiveTab === 'bot-connectors' && <BotConnectorsPanel />}
+          {effectiveTab === 'bot-chats' && <BotChatsPanel />}
+          {effectiveTab === 'bot-people' && <BotPeoplePanel />}
+          {effectiveTab === 'conversation-bots' && isConversationChat && (
+            <ConversationBotsSidebarPanel />
+          )}
+          {/* Plugin panels render in RetainedPluginPanels, which can keep one alive while hidden. */}
+        </Suspense>
+      </RecoverableRenderErrorBoundary>
     </div>
   )
 }

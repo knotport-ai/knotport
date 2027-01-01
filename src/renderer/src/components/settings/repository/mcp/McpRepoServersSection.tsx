@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
@@ -17,7 +18,11 @@ import {
   type McpServerView
 } from '@/runtime/mcp-servers/mcp-servers-client'
 import { SettingsGroup, SettingsGroupSubsection } from '../../section-layout/SettingsGroup'
-import { useMcpServers, useStableMcpTarget } from '../../mcp-servers/use-mcp-servers'
+import {
+  useMcpServers,
+  useStableMcpTarget,
+  type McpReadOutcome
+} from '../../mcp-servers/use-mcp-servers'
 import { isMcpWorkspaceOn, withMcpWorkspace } from '../../mcp-servers/mcp-server-workspace-choice'
 import {
   mcpServerLine,
@@ -93,6 +98,13 @@ function ServerRow({
   )
 }
 
+/** The screen says a failed read in the person's words; its reason goes to the log, once for each read. */
+function logRepoServersRead({ listed }: McpReadOutcome): void {
+  if (listed.status === 'rejected') {
+    console.error('[mcp-servers] repository list read failed', listed.reason)
+  }
+}
+
 export function McpRepoServersSection({
   repo,
   target: given
@@ -104,7 +116,7 @@ export function McpRepoServersSection({
   const isFolder = isFolderRepo(repo)
   const target = useStableMcpTarget(given)
   const hostName = useSettingsHostLabel(target)
-  const { list, error, refreshing, refresh } = useMcpServers(target)
+  const { list, error, refreshing, refresh } = useMcpServers(target, false, logRepoServersRead)
   const files = useRepoMcpConfigs(repo)
   const [adding, setAdding] = useState(false)
   const [signingIn, setSigningIn] = useState<McpSignInServer | null>(null)
@@ -159,6 +171,16 @@ export function McpRepoServersSection({
     void files.loadConfigs()
   }
   const isBusyRefreshing = refreshing || files.loading
+  const failedTitle = t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')
+  // While the failure offers Try again it is the one way to read again, so it reads what Refresh reads.
+  const failed = (
+    <EmptyState
+      size="row"
+      kind="failed"
+      title={failedTitle}
+      primaryAction={{ retry: true, busy: isBusyRefreshing, onClick: handleRefresh }}
+    />
+  )
 
   return (
     <SettingsGroup
@@ -174,10 +196,12 @@ export function McpRepoServersSection({
             <ExternalLink className="size-3.5" />
             {t('settings.mcpServers.repo.manageGlobal', 'Manage global')}
           </Button>
-          <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={handleRefresh}>
-            <RefreshCw className={isBusyRefreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
-            {t('settings.mcpServers.refresh', 'Refresh')}
-          </Button>
+          <span className={error ? 'invisible contents' : 'contents'}>
+            <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={handleRefresh}>
+              <RefreshCw className={isBusyRefreshing ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {t('settings.mcpServers.refresh', 'Refresh')}
+            </Button>
+          </span>
         </span>
       }
     >
@@ -188,23 +212,21 @@ export function McpRepoServersSection({
             : t('settings.mcpServers.repo.on', 'On in this repo')
         }
       >
-        <NoticeSlot open={Boolean(error)}>
-          {error ? (
-            <div
-              data-settings-row=""
-              className="flex flex-wrap items-center justify-between gap-2 py-2"
-            >
-              <p className="min-w-0 flex-1 text-xs text-destructive" role="alert">
-                {error}
-              </p>
-              <Button variant="outline" size="xs" onClick={refresh}>
-                <RefreshCw />
-                {t('settings.mcpServers.retry', 'Retry')}
-              </Button>
-            </div>
-          ) : null}
+        {/* A read that fails with servers listed keeps them, with the notice above them. */}
+        <NoticeSlot open={Boolean(error) && list !== null}>
+          <div data-settings-row="">{failed}</div>
         </NoticeSlot>
-        {list === null && !error ? <McpRepoServersPlaceholder /> : null}
+        {list !== null ? null : error ? (
+          // A first read that fails stands where its placeholder stood, over an unseen copy of it.
+          <div className="grid">
+            <div aria-hidden className="invisible col-start-1 row-start-1">
+              <McpRepoServersPlaceholder />
+            </div>
+            <div className="col-start-1 row-start-1 self-center">{failed}</div>
+          </div>
+        ) : (
+          <McpRepoServersPlaceholder />
+        )}
         {servers.map((server) => {
           const title = mcpServerTitle(server.name)
           const status = mcpServerStatus(server, undefined, hostName, t)

@@ -1,10 +1,15 @@
 import './empty-state.css'
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, Hourglass, RotateCw } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { DuotoneAlertTriangle, DuotoneLockKeyhole } from '@/components/icons/duotone-icons'
 import { Button } from '@/components/ui/button'
+import { EmptyStateRetryButton, EmptyStateRetryIcon } from './EmptyStateRetryButton'
 import { ErrorDetailsBlock } from '@/components/ui/ErrorDetailsBlock'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+
+export { EmptyStateRetryButton, EmptyStateRetryIcon }
+export { EmptyStateFailedLine } from './EmptyStateFailedLine'
 
 export type EmptyStateSize = 'page' | 'card' | 'row' | 'menu'
 export type EmptyStateKind = 'first-use' | 'no-results' | 'all-done' | 'failed' | 'no-access'
@@ -38,6 +43,8 @@ export type EmptyStateProps = {
   animate?: boolean
   /** Optional surface CSS variable so the 38% duotone body blends cleanly over non-background containers. */
   surfaceVar?: string
+  /** False where another copy of the same state on screen already says it, so it is heard once. */
+  announce?: boolean
   /** Row size only: no side padding, so the title and action sit on the edges of list rows that pad their own content. */
   flush?: boolean
   className?: string
@@ -54,56 +61,6 @@ function pictureToneForKind(kind: EmptyStateKind): 'accent' | 'neutral' | 'faile
     case 'no-results':
       return 'accent'
   }
-}
-
-export function EmptyStateRetryIcon({ busy }: { busy?: boolean }): React.JSX.Element {
-  if (!busy) {
-    return <RotateCw aria-hidden className="size-3.5" />
-  }
-  return (
-    <>
-      <span
-        aria-hidden
-        className="empty-state-retry-spinning inline-flex shrink-0 motion-reduce:hidden"
-      >
-        <RotateCw className="size-3.5" />
-      </span>
-      <Hourglass aria-hidden className="size-3.5 motion-safe:hidden" />
-    </>
-  )
-}
-
-/** Shared retry button ("Try again") with turning reload icon (hourglass under reduced motion). */
-export function EmptyStateRetryButton({
-  busy,
-  onClick,
-  variant = 'secondary-pill',
-  size = 'sm',
-  label,
-  className
-}: {
-  busy?: boolean
-  onClick?: () => void
-  variant?: 'default' | 'secondary-pill' | 'ghost' | 'link-quiet' | 'outline'
-  size?: 'sm' | 'xs' | 'inlineText'
-  label?: string
-  className?: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      disabled={busy}
-      aria-busy={busy || undefined}
-      onClick={onClick}
-      className={className}
-    >
-      <EmptyStateRetryIcon busy={busy} />
-      <span>{label ?? t('emptyState.retry', 'Try again')}</span>
-    </Button>
-  )
 }
 
 function ActionButton({
@@ -222,12 +179,26 @@ function NoResultsKindAnnouncer(): React.JSX.Element {
   )
 }
 
+function defaultPictureForKind(kind: EmptyStateKind, size: EmptyStateSize): React.ReactNode {
+  if (size !== 'page' && size !== 'card') {
+    return undefined
+  }
+  const iconSize = size === 'page' ? 48 : 22
+  if (kind === 'no-access') {
+    return <DuotoneLockKeyhole size={iconSize} />
+  }
+  if (kind === 'failed') {
+    return <DuotoneAlertTriangle size={iconSize} />
+  }
+  return undefined
+}
+
 /**
  * Shared empty, no-results, all-done, failed, and no-access state grown from RailPageEmptyState.
  *
  * - page: picture, title, description, up to two actions, optically centred near 40% height
- * - card: 40×40 tonal tile with 22px icon, title, optional ghost action at the end
- * - row: muted title at list row height, optional link at the end
+ * - card: 40×40 tonal tile with 22px icon, title, up to two actions (main + one other) at the end
+ * - row: muted title at list row height, optional single link at the end
  * - menu: one muted line (with optional inline Try again for failed pickers)
  *
  * Live regions cover only the title and description (never controls, Details, or Copy), and
@@ -246,11 +217,14 @@ export function EmptyState({
   defaultDetailsOpen = false,
   animate = true,
   surfaceVar,
+  announce = true,
   flush = false,
   className
 }: EmptyStateProps): React.JSX.Element {
   const tone = pictureToneForKind(kind)
+  const resolvedPicture = picture !== undefined ? picture : defaultPictureForKind(kind, size)
   const isNoResults = kind === 'no-results'
+  const liveRole = isNoResults || !announce ? undefined : 'status'
   const showDetails = kind === 'failed' && Boolean(details)
   const surfaceStyle = surfaceVar
     ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React.CSSProperties accepts CSS custom properties at runtime
@@ -270,11 +244,8 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
-        <span
-          role={isNoResults ? undefined : 'status'}
-          className="min-w-0 leading-4 [overflow-wrap:anywhere]"
-        >
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
+        <span role={liveRole} className="min-w-0 leading-4 [overflow-wrap:anywhere]">
           {title}
         </span>
         {inlineAction ? (
@@ -298,9 +269,9 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
         <div className="flex items-center justify-between gap-3">
-          <div role={isNoResults ? undefined : 'status'} className="min-w-0">
+          <div role={liveRole} className="min-w-0">
             <span className="leading-4 [overflow-wrap:anywhere]">{title}</span>
             {description ? (
               <p className="mt-0.5 text-xs leading-4 text-muted-foreground [overflow-wrap:anywhere]">
@@ -322,7 +293,7 @@ export function EmptyState({
   }
 
   if (size === 'card') {
-    const cardAction = primaryAction ?? secondaryAction
+    const hasActions = Boolean(primaryAction || secondaryAction || actions)
     return (
       <div
         data-empty-state=""
@@ -335,19 +306,19 @@ export function EmptyState({
           className
         )}
       >
-        {isNoResults ? <NoResultsKindAnnouncer /> : null}
+        {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {picture ? (
+          {resolvedPicture ? (
             <div
               data-empty-state-tile=""
               data-empty-state-picture={tone}
               aria-hidden
               className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-inner [&_svg]:size-[22px]"
             >
-              {picture}
+              {resolvedPicture}
             </div>
           ) : null}
-          <div role={isNoResults ? undefined : 'status'} className="min-w-[140px] flex-1">
+          <div role={liveRole} className="min-w-[140px] flex-1">
             <p className="text-[13px] leading-[18px] font-medium text-foreground [overflow-wrap:anywhere]">
               {title}
             </p>
@@ -357,9 +328,15 @@ export function EmptyState({
               </p>
             ) : null}
           </div>
-          {cardAction ? (
-            <div className="ml-auto shrink-0">
-              <ActionButton action={cardAction} emphasis="secondary" size="card" />
+          {hasActions ? (
+            <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+              {primaryAction ? (
+                <ActionButton action={primaryAction} emphasis="primary" size="card" />
+              ) : null}
+              {secondaryAction ? (
+                <ActionButton action={secondaryAction} emphasis="secondary" size="card" />
+              ) : null}
+              {actions}
             </div>
           ) : null}
         </div>
@@ -387,19 +364,19 @@ export function EmptyState({
         className
       )}
     >
-      {isNoResults ? <NoResultsKindAnnouncer /> : null}
+      {isNoResults && announce ? <NoResultsKindAnnouncer /> : null}
       <div className="min-h-4 flex-[2]" aria-hidden />
       <div className="flex w-full max-w-sm flex-col items-center">
-        {picture ? (
+        {resolvedPicture ? (
           <div
             data-empty-state-picture={tone}
             aria-hidden
             className="mb-3.5 flex items-center justify-center"
           >
-            {picture}
+            {resolvedPicture}
           </div>
         ) : null}
-        <div role={isNoResults ? undefined : 'status'} className="flex flex-col items-center">
+        <div role={liveRole} className="flex flex-col items-center">
           <p className="text-sm font-medium text-foreground text-balance [overflow-wrap:anywhere]">
             {title}
           </p>

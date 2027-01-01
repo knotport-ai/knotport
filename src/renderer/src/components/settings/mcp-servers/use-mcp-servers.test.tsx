@@ -80,3 +80,40 @@ it('keeps the list when only reading it fails', async () => {
     error: expect.any(String)
   })
 })
+
+it('tells onRead how each read settled, with its reasons, and keeps what it kept', async () => {
+  const onRead = vi.fn()
+  const view = renderHook(() => useMcpServers(LOCAL, true, onRead))
+  await act(async () => {})
+  expect(onRead).toHaveBeenCalledTimes(1)
+  expect(onRead).toHaveBeenLastCalledWith({
+    listed: { status: 'fulfilled', value: list('docs') },
+    looked: { status: 'fulfilled', value: [found] },
+    landed: true
+  })
+
+  const reason = new Error('agent files are locked')
+  client.discoverMcpServers.mockRejectedValueOnce(reason)
+  await act(async () => view.result.current.refresh())
+  expect(onRead).toHaveBeenCalledTimes(2)
+  expect(onRead).toHaveBeenLastCalledWith({
+    listed: { status: 'fulfilled', value: list('docs') },
+    looked: { status: 'rejected', reason },
+    landed: true
+  })
+  expect(view.result.current.discovered).toEqual([found])
+  expect(view.result.current.error).toEqual(expect.any(String))
+})
+
+it('says a read that a newer one overtook did not land', async () => {
+  const onRead = vi.fn()
+  let answerFirst: (value: ReturnType<typeof list>) => void = () => {}
+  client.readMcpServerList.mockImplementationOnce(
+    () => new Promise((resolve) => (answerFirst = resolve))
+  )
+  const view = renderHook(() => useMcpServers(LOCAL, true, onRead))
+  await act(async () => view.result.current.reload())
+  await act(async () => answerFirst(list('stale')))
+  expect(onRead.mock.calls.map(([{ landed }]) => landed)).toEqual([true, false])
+  expect(view.result.current.list?.servers.map(({ id }) => id)).toEqual(['docs'])
+})

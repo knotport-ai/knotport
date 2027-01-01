@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { PLAN } from './connections-pane.test-fixture'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { CLIENTS, PLAN } from './connections-pane.test-fixture'
 import {
   dialog,
   fakeHost,
@@ -9,6 +10,7 @@ import {
   pickFromMenu,
   renderConnections
 } from './connections-page-test-harness'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 import { setupEntryText } from './SetupEntry'
 
 let host = fakeHost()
@@ -56,18 +58,65 @@ describe('attaching an agent', () => {
     )
   })
 
-  it('shows why the host cannot attach it', async () => {
+  it('keeps raw attach-plan errors and secrets behind Details', async () => {
+    const fakeSecret = 'sk-reviewfake0123456789abcdefXYZ'
     host = fakeHost({
       'mcpHub.clients.attach': () => {
-        throw new Error('Cursor’s settings are not valid JSON.')
+        throw new Error(`hub refused attach plan: ${fakeSecret}`)
       }
     })
     renderConnections()
     fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
     const steps = await dialog()
     fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
-    expect(await steps.findByText('Cursor’s settings are not valid JSON.')).toBeTruthy()
+    expect(await steps.findByText('Couldn’t load the attach plan')).toBeTruthy()
+    expect(steps.getByText('Nothing was lost; try again in a moment.')).toBeTruthy()
+    expect(steps.queryByText(/hub refused attach plan/i)).toBeNull()
+    expect(steps.queryByText(new RegExp(fakeSecret))).toBeNull()
+    fireEvent.click(steps.getByRole('button', { name: 'Details' }))
+    expect(steps.queryByText(new RegExp(fakeSecret))).toBeNull()
+    expect(steps.getByText(/hub refused attach plan/i)).toBeTruthy()
     expect(steps.getByRole('button', { name: 'Add to Cursor' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('shows HubAttachRefusal sentences directly and uses curated copy with redacted Details for other attach errors', async () => {
+    const refusalText =
+      "You changed Knotport's entry in ~/.cursor/mcp.json, so it was left as it is."
+    let attachAttempt = 0
+    host = fakeHost({
+      'mcpHub.clients.attach': (params) => {
+        if (params?.dryRun) {
+          return PLAN
+        }
+        attachAttempt += 1
+        if (attachAttempt === 1) {
+          throw new RuntimeRpcCallError({
+            id: 'req-attach-1',
+            ok: false,
+            error: { code: 'invalid_argument', message: refusalText }
+          })
+        }
+        throw new Error('ENOSPC: disk full token=sk-reviewfake0123456789abcdefXYZ')
+      }
+    })
+    renderConnections()
+    fireEvent.click(await screen.findByRole('button', { name: 'Attach an agent' }))
+    const steps = await dialog()
+    fireEvent.click(steps.getByRole('button', { name: 'Cursor' }))
+    expect(await steps.findByText('~/.cursor/mcp.json')).toBeTruthy()
+
+    // First attempt: structured invalid_argument (HubAttachRefusal) keeps the hub's refusal sentence visible.
+    fireEvent.click(steps.getByRole('button', { name: 'Add to Cursor' }))
+    expect(await steps.findByText(refusalText)).toBeTruthy()
+    expect(steps.queryByRole('button', { name: 'Details' })).toBeNull()
+
+    // Second attempt: non-refusal error shows curated copy with redacted Details.
+    fireEvent.click(steps.getByRole('button', { name: 'Add to Cursor' }))
+    expect(await steps.findByText('Couldn’t add Knotport to Cursor.')).toBeTruthy()
+    expect(steps.queryByText(/ENOSPC|sk-reviewfake/)).toBeNull()
+    fireEvent.click(steps.getByRole('button', { name: 'Details' }))
+    expect(steps.getByText(/ENOSPC: disk full/)).toBeTruthy()
+    expect(steps.queryByText(/sk-reviewfake0123456789abcdefXYZ/)).toBeNull()
   })
 })
 
@@ -131,5 +180,55 @@ describe('an attached agent', () => {
     fireEvent.click(await screen.findByRole('button', { name: choice }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(host.calls('mcpHub.clients.detach')).toEqual(expected)
+  })
+})
+
+describe('the external agents list', () => {
+  const NOTICE = 'Couldn’t refresh external agents. Showing the last read.'
+  it.each([
+    ['agents', CLIENTS, 'Claude Code'],
+    ['none', [], 'No external agents yet']
+  ])('keeps a list of %s through a refused refresh and says so once', async (_, clients, kept) => {
+    let refuse = false
+    host = fakeHost({
+      'mcpHub.clients.list': () => {
+        if (refuse) {
+          throw new Error('list refused')
+        }
+        return { clients }
+      }
+    })
+    renderConnections()
+    const group = within(
+      await waitFor(() => {
+        const found = document.getElementById(INTEGRATION_SETTING_TARGET_IDS.externalAgents)
+        if (!found) {
+          throw new Error('No external agents group')
+        }
+        return found
+      })
+    )
+    expect((await group.findAllByText(kept)).length).toBeGreaterThan(0)
+    expect(group.queryByText(NOTICE)).toBeNull()
+    const reads = host.calls('mcpHub.clients.list').length
+
+    refuse = true
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    const notice = await group.findByText(NOTICE)
+    expect(host.calls('mcpHub.clients.list')).toHaveLength(reads + 1)
+    expect(notice.getAttribute('role')).toBe('status')
+    expect(group.getAllByText(NOTICE)).toHaveLength(1)
+    expect(group.getAllByText(kept).length).toBeGreaterThan(0)
+
+    refuse = false
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => {
+      const left = group.queryByText(NOTICE)
+      expect(left === null || left.closest('[hidden], [inert]') !== null).toBe(true)
+    })
   })
 })

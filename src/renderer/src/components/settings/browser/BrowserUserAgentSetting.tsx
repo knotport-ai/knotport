@@ -5,8 +5,10 @@ import type {
 } from '../../../../../shared/browser/identity/browser-user-agent-mode'
 import { BROWSER_USER_AGENT_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useTranslate } from '@/i18n/use-translate'
 import { createAsyncCache, useCachedAsync } from '@/hooks/use-cached-async'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useAppStore } from '@/store'
 import { FieldHintRow } from '../../ui/field-hint-row'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -15,8 +17,13 @@ import { getBrowserUserAgentDescription } from './browser-user-agent-search'
 
 const identityStatus = createAsyncCache<BrowserIdentityModeStatus | null>()
 
-function reasonText(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason)
+async function readIdentity(): Promise<BrowserIdentityModeStatus | null> {
+  try {
+    return await window.api.browser.identityGet()
+  } catch (error) {
+    console.error('[browser-identity] read failed', error)
+    throw error
+  }
 }
 
 export function BrowserUserAgentSetting(): React.JSX.Element {
@@ -29,11 +36,29 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
   const {
     data: status = null,
     error: loadError,
+    refreshing,
+    refresh,
     update
-  } = useCachedAsync(identityStatus, { host: 'local' }, () => window.api.browser.identityGet(), {
+  } = useCachedAsync(identityStatus, { host: 'local' }, readIdentity, {
     enabled: hostsPages
   })
-  const error = saveError ?? (loadError === null ? null : reasonText(loadError))
+  const loadFailure =
+    loadError === null
+      ? null
+      : describeLoadFailure(
+          loadError,
+          t('emptyState.settings.browserIdentityNoun', 'browser identity'),
+          t,
+          {
+            title: t(
+              'emptyState.settings.browserIdentityLoadFailed',
+              'Couldn’t load browser identity'
+            )
+          }
+        )
+  // With nothing read yet the failed state takes the control's place; otherwise the line under the
+  // label says what went wrong in the person's words, and the reason goes to the log.
+  const error = saveError ?? (status === null ? null : (loadFailure?.title ?? null))
   const hasServers = useAppStore((s) => s.runtimeEnvironments.length > 0)
   const description =
     hostsPages && hasServers
@@ -42,6 +67,16 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
           "Server (streamed) pages use that server's identity; set it there with knotport browser identity set."
         )}`
       : getBrowserUserAgentDescription(t)
+
+  const changeFailed = (reason: unknown): void => {
+    console.error('[browser-identity] change failed', reason)
+    setSaveError(
+      t(
+        'settings.browser.userAgent.changeFailed',
+        'Couldn’t change the browser identity. Try again.'
+      )
+    )
+  }
 
   const setMode = (mode: BrowserUserAgentMode): void => {
     setSaving(true)
@@ -54,12 +89,12 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
             t('settings.browser.userAgent.unavailable', 'Browser identity is unavailable.')
           )
         } else if (!result.ok) {
-          setSaveError(result.error.message)
+          changeFailed(result.error)
         } else {
           update({ identity: result.identity, migrationNotice: null })
         }
       })
-      .catch((reason: unknown) => setSaveError(reasonText(reason)))
+      .catch(changeFailed)
       .finally(() => setSaving(false))
   }
 
@@ -72,6 +107,17 @@ export function BrowserUserAgentSetting(): React.JSX.Element {
           'Manage browser identity on the remote host with the Knotport CLI.'
         )}
       </span>
+    )
+  } else if (status === null && loadFailure) {
+    control = (
+      <EmptyState
+        size="row"
+        kind={loadFailure.kind}
+        title={loadFailure.title}
+        description={loadFailure.description}
+        details={loadFailure.details}
+        primaryAction={{ retry: true, busy: refreshing, onClick: () => void refresh() }}
+      />
     )
   } else if (status?.identity.configuredMode === null) {
     // Name the CLI escape: UI reset could overwrite newer Knotport data, but refusal still needs an actionable recovery route.

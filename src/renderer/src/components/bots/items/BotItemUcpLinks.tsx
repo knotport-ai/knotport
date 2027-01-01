@@ -1,17 +1,17 @@
 // The Knotport Network side of a Bot Item: an order waiting on the owner draws its approval card,
 // read fresh from the seller's checkout, and a negotiation a quiet row.
-import { cn } from '@/lib/class-names'
-import { useCallback, useEffect, useState } from 'react'
-import { Handshake, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Handshake } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotItemLinkView } from '../../../../../shared/bots/bot-items'
 import { botItemUcpLinkRows } from '../../../../../shared/bots/bot-item-ucp-links'
 import type { NetworkResource } from '../../../../../shared/ucp/ucp-wire'
 import { InlineUcpActivityBlock } from '../../ucp/InlineUcpActivityBlock'
 import { checkoutActivityView } from '../../ucp/ucp-checkout-activity'
-import { formatKnotportNetworkError } from '../../ucp/ucp-error-message'
 import { ucpRpc, type UcpCheckoutView } from '../../ucp/ucp-rpc'
 
 export type BotItemUcpPorts = {
@@ -33,7 +33,7 @@ const ORDER_MIN_HEIGHT = 'min-h-22'
 
 type OrderState =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; error: unknown }
   | { kind: 'ready'; view: UcpCheckoutView; resource: NetworkResource | null }
 
 function BotItemUcpOrder({
@@ -45,46 +45,63 @@ function BotItemUcpOrder({
 }): React.JSX.Element {
   const t = useTranslate()
   const [state, setState] = useState<OrderState>({ kind: 'loading' })
+  const [retrying, setRetrying] = useState(false)
+  const latest = useRef(0)
 
   const load = useCallback(async (): Promise<void> => {
+    // Try again, approving and declining each read the order again; only the newest read speaks.
+    // No `finally`: React Compiler skips a component that has one.
+    const request = ++latest.current
+    setRetrying(true)
     try {
       const view = await ports.getCheckout({ checkoutId })
       const resource = await ports.getResource(view.resourceId).catch(() => null)
-      setState({ kind: 'ready', view, resource })
+      if (request === latest.current) {
+        setState({ kind: 'ready', view, resource })
+        setRetrying(false)
+      }
     } catch (err) {
-      setState({ kind: 'error', message: formatKnotportNetworkError(err, 'checkout', t) })
+      if (request === latest.current) {
+        setState({ kind: 'error', error: err })
+        setRetrying(false)
+      }
     }
-  }, [checkoutId, ports, t])
+  }, [checkoutId, ports])
 
+  // The order is read again when the language changes.
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, t])
 
   if (state.kind === 'loading') {
     return (
       <div
-        className={cn(
-          'flex items-start gap-1.5 py-1 text-2xs text-muted-foreground',
-          ORDER_MIN_HEIGHT
-        )}
+        className={ORDER_MIN_HEIGHT}
+        role="status"
+        aria-busy="true"
+        aria-label={t('bots.items.ucp.loadingOrder', 'Loading the order…')}
       >
-        <Loader2 className="size-3 animate-spin" aria-hidden />
-        {t('bots.items.ucp.loadingOrder', 'Loading the order…')}
+        <Skeleton shape="control" className="my-1 h-6 w-44" />
       </div>
     )
   }
   if (state.kind === 'error') {
+    const failure = describeLoadFailure(
+      state.error,
+      t('emptyState.bots.orderNoun', 'the order'),
+      t,
+      { title: t('emptyState.bots.orderLoadFailed', 'Couldn’t load the order') }
+    )
     return (
-      <div
-        className={cn(
-          'flex items-start gap-2 py-1 text-2xs text-muted-foreground',
-          ORDER_MIN_HEIGHT
-        )}
-      >
-        <span className="min-w-0 flex-1">{state.message}</span>
-        <Button type="button" variant="ghost" size="xs" onClick={() => void load()}>
-          {t('auto.components.artifacts.ArtifactsPage.retry', 'Retry')}
-        </Button>
+      <div className={ORDER_MIN_HEIGHT}>
+        <EmptyState
+          size="row"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, busy: retrying, onClick: () => void load() }}
+        />
       </div>
     )
   }

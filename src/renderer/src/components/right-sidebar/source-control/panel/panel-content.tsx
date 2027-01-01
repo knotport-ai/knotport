@@ -44,6 +44,7 @@ export function SourceControlPanelContent({
     filterExpanded,
     filterQuery,
     filteredBranchEntries,
+    gitStatusLoaded,
     handleContextMenu,
     handleOpenDiff,
     handleResolveConflictsWithAI,
@@ -102,6 +103,12 @@ export function SourceControlPanelContent({
       : null
   // A commit's files still loading must not read as "No matching files" under a filter.
   const commitFilesPending = scopeKind === 'commit' && currentCommitFiles?.status !== 'ready'
+  // Nor may rows a status or branch compare read hasn't answered: those lists aren't known to be empty.
+  const listsPending =
+    !gitStatusLoaded ||
+    (scopeKind === 'all' &&
+      (branchSummary?.status === 'loading' || branchSummary?.status === 'error'))
+  const filesPending = commitFilesPending || listsPending
   const stickyFileListHeader = fileListHeader !== null && !embedded
   const stickyFilterActive = stickyFileListHeader && Boolean(normalizedFilter || filterExpanded)
   const filterSpacerRef = useStickyFilterScroll(
@@ -115,6 +122,7 @@ export function SourceControlPanelContent({
     shouldRenderCommitArea(unresolvedConflicts.length, conflictOperation, recovery.supported)
   const showGenericEmptyState =
     scopeKind === 'all' &&
+    gitStatusLoaded &&
     statusReadError === undefined &&
     !hasUncommittedEntries &&
     branchSummary?.status === 'ready' &&
@@ -147,7 +155,7 @@ export function SourceControlPanelContent({
         branchBaseRef={branchSummary?.baseRef ?? null}
         filterTooLarge={fileFilterState.tooLarge}
         hasFilteredUncommittedEntries={hasFilteredUncommittedEntries}
-        hasFilteredBranchEntries={hasFilteredBranchEntries || commitFilesPending}
+        hasFilteredBranchEntries={hasFilteredBranchEntries || filesPending}
         filterQuery={filterQuery}
         filterFeedbackInline={!fileListHeader}
       />
@@ -179,7 +187,7 @@ export function SourceControlPanelContent({
           normalizedFilter={normalizedFilter}
           filterTooLarge={fileFilterState.tooLarge}
           hasFilteredUncommittedEntries={hasFilteredUncommittedEntries}
-          hasFilteredBranchEntries={hasFilteredBranchEntries || commitFilesPending}
+          hasFilteredBranchEntries={hasFilteredBranchEntries || filesPending}
           filterQuery={filterQuery}
         />
       ) : null}
@@ -241,6 +249,7 @@ export function SourceControlPanelContent({
       )}
 
       {scopeKind === 'uncommitted' &&
+      gitStatusLoaded &&
       !hasUncommittedEntries &&
       !normalizedFilter &&
       statusReadError === undefined ? (

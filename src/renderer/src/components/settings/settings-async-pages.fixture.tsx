@@ -2,9 +2,7 @@
 // switching tabs does. tests/component-fixtures/settings-async.spec.ts holds their calls back.
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
-import type { Bot } from '../../../../shared/bot-types'
 import { getDefaultSettings } from '../../../../shared/knotport-profiles/constants'
-import type { McpServer } from '../../../../shared/mcp-servers/mcp-servers'
 import type { ContextAuditRecord } from '../../../../shared/context-adapters/types'
 import type { PublicKnownRuntimeEnvironment } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { StatsPane } from '../stats/StatsPane'
@@ -20,6 +18,12 @@ import { SecurityAuditLogSection } from './privacy/SecurityAuditLogSection'
 import { QuickCommandsPane } from './quick-commands/QuickCommandsPane'
 import { SettingsGroup } from './section-layout/SettingsGroup'
 import { FIXTURE_TIME, page, stubApi, WithSettings } from './settings-async-page-fixtures'
+import {
+  skillsBot,
+  stubBotSkills,
+  stubInstalledCli,
+  stubMcpServers
+} from './settings-async-page-stubs'
 import { ManageSessionsSection } from './terminal/session-management/ManageSessionsSection'
 import { GeneralRemoteServerUpdates } from './updates/GeneralRemoteServerUpdates'
 import { ReleaseChannelSection } from './updates/ReleaseChannelSection'
@@ -51,43 +55,9 @@ export const agents = page(
     })
 )
 
-const mcpServer = {
-  transport: 'http',
-  remote: true,
-  agentsOff: [],
-  workspaces: { later: true, on: [], off: [] },
-  sharedProcess: false
-} satisfies Omit<McpServer, 'id' | 'name' | 'detail'>
-
 export const mcpServers = page(
   () => <McpServersPane target={LOCAL} hostName="This computer" onOpenServer={() => {}} />,
-  () =>
-    stubBots([], undefined, {
-      results: {
-        'mcpServers.list': {
-          servers: [
-            { ...mcpServer, id: 's1', name: 'Docs', detail: 'https://docs.example.test/mcp' },
-            { ...mcpServer, id: 's2', name: 'Tracker', detail: 'https://tracker.example.test/mcp' }
-          ],
-          agentFiles: {}
-        },
-        'mcpServers.discover': {
-          servers: [
-            {
-              key: 'd1',
-              name: 'Files',
-              detail: 'npx files-mcp',
-              transport: 'command',
-              agents: ['claude'],
-              files: ['/home/fixture/.claude.json'],
-              projectNames: [],
-              movable: true
-            }
-          ]
-        },
-        'mcpServers.problems': { problems: {} }
-      }
-    })
+  stubMcpServers
 )
 
 export const cli = page(
@@ -96,23 +66,7 @@ export const cli = page(
       {(settings) => <CliSection currentPlatform="darwin" settings={settings} />}
     </WithSettings>
   ),
-  () =>
-    stubApi('cli', {
-      getInstallStatus: async () => ({
-        platform: 'darwin',
-        commandName: 'knotport',
-        commandPath: '/usr/local/bin/knotport',
-        pathDirectory: '/usr/local/bin',
-        pathConfigured: true,
-        launcherPath: '/Applications/Knotport.app/Contents/Resources/bin/knotport',
-        installMethod: 'symlink',
-        supported: true,
-        state: 'installed',
-        currentTarget: '/Applications/Knotport.app/Contents/Resources/bin/knotport',
-        unsupportedReason: null,
-        detail: null
-      })
-    })
+  stubInstalledCli
 )
 
 export const releaseChannel = page(
@@ -186,42 +140,9 @@ export const stats = page(
     })
 )
 
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a fixture bot with only the fields the skills page reads.
-const bot = {
-  id: 'bot-1',
-  hostId: 'local',
-  name: 'Mara',
-  agent: 'claude',
-  folderWorkspaceId: 'bot-1',
-  skillProjects: ['repo-1']
-} as unknown as Bot & { hostId: 'local' }
-
 export const botSkills = page(
-  () => <BotSkillsSection bot={bot} onChange={() => {}} />,
-  () =>
-    stubBots([bot], undefined, {
-      results: {
-        'bots.skillProjects.scan': {
-          projects: [
-            {
-              repoId: 'repo-1',
-              name: 'website',
-              status: 'local',
-              skillsDir: '/home/fixture/website/.claude/skills',
-              skills: [
-                { name: 'release', description: 'Cut a release.' },
-                { name: 'review', description: null }
-              ]
-            }
-          ],
-          own: {
-            skillsDir: '/home/fixture/bots/mara/skills',
-            skills: [{ name: 'notes', description: 'Keep notes.', folder: 'notes' }],
-            agentOnly: []
-          }
-        }
-      }
-    })
+  () => <BotSkillsSection bot={skillsBot} onChange={() => {}} />,
+  stubBotSkills
 )
 
 const auditRow = {

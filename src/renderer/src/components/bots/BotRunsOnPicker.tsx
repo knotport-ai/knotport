@@ -1,5 +1,6 @@
 // Where a new bot runs: Computer and Agent side by side, in New bot and Import from another app.
 import React, { useEffect, useId, useRef } from 'react'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { Label } from '@/components/ui/label'
 import { botCreateDefaultUnavailableHint } from './bot-create-default-host'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -95,7 +96,10 @@ export function BotRunsOnPicker({
           }
         )
       : null)
-  const noAgents = model.state === 'settled' && choices.length === 0
+  // A probe that couldn't answer isn't "no agents": the field says so, with Try again.
+  const detectionFailed =
+    model.state === 'settled' && model.detection.detectionFailed && choices.length === 0
+  const noAgents = model.state === 'settled' && !detectionFailed && choices.length === 0
   const computerRef = useRef<HTMLDivElement>(null)
   const wslSetup = hostChoice.wslSetup
   const setupState = wslSetup.state
@@ -149,26 +153,41 @@ export function BotRunsOnPicker({
           aria-describedby={agentInvalid ? agentErrorId : undefined}
           className="group/agent rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:aria-invalid:ring-destructive/20 dark:focus-visible:aria-invalid:ring-destructive/40"
         >
-          {settingUp || noAgents || (hostWaking && wslDistro) ? (
+          {settingUp || noAgents || detectionFailed || (hostWaking && wslDistro) ? (
             <div
               className={cn(
                 COMBOBOX_FIELD_SHELL,
                 'text-sm text-muted-foreground group-aria-invalid/agent:border-destructive'
               )}
             >
-              <span className="truncate">
-                {settingUp
-                  ? t('bots.new.wslSetup.waiting', 'Waiting for {{distro}}…', {
-                      distro: setupState.distro.name
-                    })
-                  : hostWaking && wslDistro
-                    ? t('bots.new.wslWaking', 'Waking {{distro}}…', { distro: wslDistro })
-                    : wslDistro
-                      ? t('bots.new.wslNoAgent.field', 'No agent in {{distro}}', {
-                          distro: wslDistro
-                        })
-                      : t('bots.new.validation.noAgents', 'No agents')}
-              </span>
+              {detectionFailed && !settingUp && !(hostWaking && wslDistro) ? (
+                <EmptyStateFailedLine
+                  title={t(
+                    'auto.components.settings.AgentsPane.remoteDetectionFailed',
+                    'Couldn’t detect installed agents. Check the host connection and try again.'
+                  )}
+                  busy={model.state === 'settled' && model.detection.isRefreshing}
+                  onRetry={() => {
+                    if (model.state === 'settled') {
+                      void model.detection.refresh()
+                    }
+                  }}
+                />
+              ) : (
+                <span className="truncate">
+                  {settingUp
+                    ? t('bots.new.wslSetup.waiting', 'Waiting for {{distro}}…', {
+                        distro: setupState.distro.name
+                      })
+                    : hostWaking && wslDistro
+                      ? t('bots.new.wslWaking', 'Waking {{distro}}…', { distro: wslDistro })
+                      : wslDistro
+                        ? t('bots.new.wslNoAgent.field', 'No agent in {{distro}}', {
+                            distro: wslDistro
+                          })
+                        : t('bots.new.validation.noAgents', 'No agents')}
+                </span>
+              )}
             </div>
           ) : (
             <BotAgentLaunchPicker

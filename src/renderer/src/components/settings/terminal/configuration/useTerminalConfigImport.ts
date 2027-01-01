@@ -18,6 +18,9 @@ export type UseTerminalConfigImportReturn = {
   applied: boolean
   applyError: string | null
   handleClick: (format: TerminalConfigImportFormat) => Promise<void>
+  handleRetryPreview?: () => Promise<void>
+  /** The place Try again reads: a chosen file means the file picker opens again. */
+  retrySource: TerminalConfigImportSource['kind']
   handleChooseFile: () => Promise<void>
   handleApply: () => Promise<void>
   handleOpenChange: (open: boolean) => void
@@ -38,6 +41,8 @@ export function useTerminalConfigImport(
   const mountedRef = useMountedRef()
   // Results from a superseded request (closed modal, newer pick) must not overwrite current state.
   const requestIdRef = useRef(0)
+  // Where the preview showing came from, so Try again reads the same place, picking the file again.
+  const [retrySource, setRetrySource] = useState<TerminalConfigImportSource['kind']>('auto')
 
   async function loadPreview(
     previewFormat: TerminalConfigImportFormat,
@@ -56,6 +61,7 @@ export function useTerminalConfigImport(
           : await window.api.settings.previewGhosttyImport(source)
       // A dismissed picker keeps the preview that was already showing.
       if (isCurrent() && !result.canceled) {
+        setRetrySource(source.kind)
         setPreview(result)
         setApplied(false)
         setApplyError(null)
@@ -63,6 +69,7 @@ export function useTerminalConfigImport(
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error'
       if (isCurrent()) {
+        setRetrySource(source.kind)
         setPreview({ found: false, diff: {}, unsupportedKeys: [], error: message })
       }
     } finally {
@@ -77,6 +84,12 @@ export function useTerminalConfigImport(
     setPreview(null)
     setOpen(true)
     await loadPreview(nextFormat, { kind: 'auto' })
+  }
+
+  async function handleRetryPreview(): Promise<void> {
+    await (retrySource === 'chooseFile'
+      ? handleChooseFile()
+      : loadPreview(format, { kind: 'auto' }))
   }
 
   async function handleChooseFile(): Promise<void> {
@@ -121,6 +134,7 @@ export function useTerminalConfigImport(
     setOpen(newOpen)
     if (!newOpen) {
       requestIdRef.current++
+      setRetrySource('auto')
       setPreview(null)
       setLoading(false)
       setApplied(false)
@@ -137,6 +151,8 @@ export function useTerminalConfigImport(
     applied,
     applyError,
     handleClick,
+    handleRetryPreview,
+    retrySource,
     handleChooseFile,
     handleApply,
     handleOpenChange

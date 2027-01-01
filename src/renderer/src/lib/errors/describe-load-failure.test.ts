@@ -47,7 +47,10 @@ describe('describeLoadFailure', () => {
         'GitHub work is too large to show'
       ],
       [{ status: 429, message: 'Too Many Requests' }, 'rate-limited', 'Couldn’t load GitHub work'],
-      [{ status: 503, message: 'Service Unavailable' }, 'unreachable', 'Couldn’t load GitHub work'],
+      [{ status: 500, message: 'Internal Server Error' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 502, message: 'Bad Gateway' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 503, message: 'Service Unavailable' }, 'generic', 'Couldn’t load GitHub work'],
+      [{ status: 504, message: 'Gateway Timeout' }, 'timeout', 'Couldn’t load GitHub work'],
       [new Error('Unexpected JSON token at position 4'), 'generic', 'Couldn’t load GitHub work']
     ]
 
@@ -142,14 +145,151 @@ describe('describeLoadFailure', () => {
     ).toBe('unreachable')
   })
 
-  it('capitalises sentence-initial nouns on too-large, preserves caller titles for send/connect/start, and redacts secrets', () => {
+  it('never advises checking the connection on 5xx server errors and keeps plain 403 as forbidden', () => {
+    for (const status of [500, 502, 503, 505]) {
+      const result = describeLoadFailure({ status, message: `HTTP ${status}` }, 'GitHub work', t)
+      expect(result.failureClass).toBe('generic')
+      expect(result.description).not.toMatch(/connection/i)
+    }
+
+    expect(
+      describeLoadFailure({ status: 408, message: 'Request Timeout' }, 'GitHub work', t)
+        .failureClass
+    ).toBe('timeout')
+    expect(
+      describeLoadFailure({ status: 504, message: 'Gateway Timeout' }, 'GitHub work', t)
+        .failureClass
+    ).toBe('timeout')
+
+    const plain403 = describeLoadFailure(
+      { status: 403, message: 'API rate limit exceeded' },
+      'GitHub work',
+      t
+    )
+    expect(plain403.failureClass).toBe('forbidden')
+  })
+
+  it('never puts raw error text or token-like strings into title or description even if passed as an override', () => {
+    const rawMsg = 'hub refused attach plan: sk-reviewfake0123456789abcdefXYZ'
+    const result = describeLoadFailure(new Error(rawMsg), 'the attach plan', t, {
+      title: rawMsg,
+      genericDescription: rawMsg
+    })
+    expect(result.title).toBe('Couldn’t load the attach plan')
+    expect(result.description).toBe('Nothing was lost; try again in a moment.')
+    expect(result.title).not.toContain('sk-reviewfake')
+    expect(result.description).not.toContain('sk-reviewfake')
+    expect(result.description).not.toContain('hub refused')
+    expect(result.details).not.toContain('sk-reviewfake0123456789abcdefXYZ')
+  })
+
+  it('maps ChatError.kind to curated copy without putting bare JSON into Details', () => {
+    const unreachable = describeLoadFailure({ kind: 'unreachable' }, 'messages', t)
+    expect(unreachable.failureClass).toBe('unreachable')
+    expect(unreachable.description).toMatch(/connection/i)
+    expect(unreachable.details).toBeNull()
+
+    const rateLimited = describeLoadFailure(
+      { kind: 'rate-limited', retryAfterSeconds: 30 },
+      'messages',
+      t
+    )
+    expect(rateLimited.failureClass).toBe('rate-limited')
+    expect(rateLimited.description).toMatch(/too many requests/i)
+    expect(rateLimited.details).toBeNull()
+
+    const signedOut = describeLoadFailure({ kind: 'off' }, 'messages', t)
+    expect(signedOut.failureClass).toBe('unauthenticated')
+    expect(signedOut.kind).toBe('no-access')
+    expect(signedOut.details).toBeNull()
+
+    const notFound = describeLoadFailure({ kind: 'not-found' }, 'this group', t)
+    expect(notFound.failureClass).toBe('not-found')
+    expect(notFound.details).toBeNull()
+
+    const refused = describeLoadFailure(
+      { kind: 'refused', reason: 'peer-unavailable' },
+      'this group',
+      t
+    )
+    expect(refused.failureClass).toBe('forbidden')
+    expect(refused.kind).toBe('no-access')
+    expect(refused.details).toBe('refused: peer-unavailable')
+
+    const refusedTooLarge = describeLoadFailure(
+      { kind: 'refused', reason: 'too-large' },
+      'this message',
+      t
+    )
+    expect(refusedTooLarge.failureClass).toBe('too-large')
+    expect(refusedTooLarge.kind).toBe('no-access')
+    expect(refusedTooLarge.details).toBe('refused: too-large')
+  })
+
+  it('capitalises only sentence-initial translated nouns with the active locale and never alters caller titles or identifiers', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub simulating Turkish noun-first templates
+    const trT = ((key: string, _fallback: string, vars?: Record<string, unknown>) => {
+      const thing = String(vars?.thing ?? '')
+      if (key === 'emptyState.noAccess.forbidden') {
+        return `${thing} için erişiminiz yok`
+      }
+      if (key === 'emptyState.noAccess.signIn') {
+        return `${thing} görmek için oturum açın`
+      }
+      if (key === 'emptyState.noAccess.tooLarge') {
+        return `${thing} burada gösterilemeyecek kadar büyük`
+      }
+      return `${thing} yüklenemedi`
+    }) as Translate
+
+    expect(describeLoadFailure({ status: 403 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
+      'Bu konuşma için erişiminiz yok'
+    )
+    expect(describeLoadFailure({ status: 401 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
+      'Bu konuşma görmek için oturum açın'
+    )
+    expect(describeLoadFailure({ status: 413 }, 'bu konuşma', trT, { locale: 'tr' }).title).toBe(
+      'Bu konuşma burada gösterilemeyecek kadar büyük'
+    )
+    // Turkish dotted i must capitalise to İ, never ASCII I.
+    expect(describeLoadFailure(new Error('boom'), 'iletişim', trT, { locale: 'tr' }).title).toBe(
+      'İletişim yüklenemedi'
+    )
+    // Caller-supplied titles starting with identifiers (refs, hosts) must never be altered.
+    expect(
+      describeLoadFailure(new Error('boom'), 'origin/main', trT, {
+        title: 'origin/main ile karşılaştırılamadı',
+        preserveTitle: true,
+        locale: 'tr'
+      }).title
+    ).toBe('origin/main ile karşılaştırılamadı')
+    expect(
+      describeLoadFailure(new Error('boom'), 'ports', t, {
+        title: 'devbox のポートをスキャンできませんでした',
+        preserveTitle: true,
+        locale: 'ja'
+      }).title
+    ).toBe('devbox のポートをスキャンできませんでした')
+  })
+
+  it('capitalises sentence-initial nouns on too-large without capitalising mid-sentence nouns', () => {
     const itemTooLarge = describeLoadFailure(
       { status: 413, message: 'Payload too large' },
-      'this item',
+      'this conversation',
       t,
-      { title: 'Couldn’t load this item' }
+      { title: 'Couldn’t load conversation' }
     )
-    expect(itemTooLarge.title).toBe('This item is too large to show')
+    expect(itemTooLarge.title).toBe('This conversation is too large to show')
+
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub implementing Translate for non-English mid-sentence template
+    const ruT = ((_key: string, _fallback: string, vars?: Record<string, unknown>) =>
+      `Слишком большой размер, чтобы показать ${String(vars?.thing ?? '')}`) as Translate
+    const midSentenceTooLarge = describeLoadFailure(
+      { status: 413, message: 'Payload too large' },
+      'эту беседу',
+      ruT
+    )
+    expect(midSentenceTooLarge.title).toBe('Слишком большой размер, чтобы показать эту беседу')
 
     const sendUnauth = describeLoadFailure({ status: 401, message: 'Unauthorized' }, 'message', t, {
       title: 'Couldn’t send message',

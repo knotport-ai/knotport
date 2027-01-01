@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { DISCOVERED } from './connections-pane.test-fixture'
 import { fakeHost, pickFromMenu, renderConnections } from './connections-page-test-harness'
+import { INTEGRATION_SETTING_TARGET_IDS } from './integration-setting-targets'
 
 let host = fakeHost()
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
@@ -75,4 +77,67 @@ describe('discovered MCP servers', () => {
     renderConnections()
     expect(await screen.findByText(/couldn’t read the MCP settings of Cursor/)).toBeTruthy()
   })
+
+  it('says only that some agents could not be read when a scan finds none, with one Rescan', async () => {
+    host = fakeHost({
+      'mcpHub.discovered.list': { servers: [], claudeCloud: [], unreadable: ['cursor'] }
+    })
+    renderConnections()
+    const group = within(await discoveredGroup())
+    expect(await group.findByText(/couldn’t read the MCP settings of Cursor/)).toBeTruthy()
+    expect(group.queryByText('No MCP servers found yet')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Rescan' })).toHaveLength(1)
+  })
+
+  it.each([
+    ['servers', DISCOVERED, 'weather'],
+    ['none', { servers: [], claudeCloud: [], unreadable: [] }, 'No MCP servers found yet']
+  ])('keeps a scan of %s through a refused Rescan and says so once', async (_, answer, kept) => {
+    let refuse = false
+    host = fakeHost({
+      'mcpHub.discovered.list': () => {
+        if (refuse) {
+          throw new Error('scan refused')
+        }
+        return answer
+      }
+    })
+    renderConnections()
+    const group = within(await discoveredGroup())
+    expect((await group.findAllByText(kept)).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Rescan' })).toHaveLength(1)
+    const scans = host.calls('mcpHub.discovered.list').length
+
+    refuse = true
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan' }))
+    const notice = await group.findByText('Couldn’t refresh MCP servers. Showing the last read.')
+    expect(host.calls('mcpHub.discovered.list')).toHaveLength(scans + 1)
+    expect(notice.getAttribute('role')).toBe('status')
+    expect(group.getAllByText('Couldn’t refresh MCP servers. Showing the last read.')).toHaveLength(
+      1
+    )
+    expect(group.getAllByText(kept).length).toBeGreaterThan(0)
+
+    refuse = false
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan' }))
+    await waitFor(() => expect(host.calls('mcpHub.discovered.list')).toHaveLength(scans + 2))
+    await waitFor(() =>
+      expect(
+        shownText(group.queryByText('Couldn’t refresh MCP servers. Showing the last read.'))
+      ).toBe(false)
+    )
+  })
 })
+
+const discoveredGroup = (): Promise<HTMLElement> =>
+  waitFor(() => {
+    const group = document.getElementById(INTEGRATION_SETTING_TARGET_IDS.discoveredMcp)
+    if (!group) {
+      throw new Error('No discovered MCP group')
+    }
+    return group
+  })
+
+/** Whether the text is on screen: there, and not in a closed notice slot. */
+const shownText = (element: HTMLElement | null): boolean =>
+  element !== null && element.closest('[hidden], [inert]') === null

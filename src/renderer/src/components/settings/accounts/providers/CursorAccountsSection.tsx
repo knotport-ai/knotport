@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { isLinuxUserAgent } from '@/app-shell/platform/user-agent-platform'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { createAsyncCache } from '@/hooks/use-cached-async'
@@ -10,11 +11,13 @@ import { useAppStore } from '../../../../store/index'
 import { Button } from '../../../ui/button'
 import { SmartTruncate } from '@/components/ui/smart-truncate'
 import type { CursorAccountStatus } from '../../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { formatRateLimitUserFacingError } from '../../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
 import { CliSignInPlaceholder, CliUsagePlaceholder } from './CliSignInPlaceholder'
+import { CliSignInFailedRow } from './CliSignInFailedRow'
 import { useCliSignIn, type CliSignIn } from './use-cli-sign-in'
 
 const CURSOR_USAGE_DASHBOARD_URL = 'https://cursor.com/dashboard/spending'
@@ -83,7 +86,8 @@ export function CursorAccountsSection({
     status: signIn,
     usage: cursorUsage,
     outgoingUsage,
-    error: loadError
+    error: loadError,
+    refresh: refreshStatus
   } = useCliSignIn(cursorStatuses, {
     host,
     provider: 'cursor',
@@ -92,12 +96,30 @@ export function CursorAccountsSection({
     accountOf: cursorAccount
   })
   const status = signIn ?? (loadError === null ? null : SIGNED_OUT)
-  const statusError =
-    loadError === null
-      ? (status?.error ?? null)
-      : loadError instanceof Error
-        ? loadError.message
-        : 'Unable to read Cursor sign-in'
+  // A failed read, or an error the sign-in reports, leaves no account known: the failed row takes the
+  // sign-in line's place, and its Try again reads the sign-in again. The read logs the reason.
+  const statusFailure: unknown = loadError !== null ? loadError : status?.error || null
+  const failure =
+    statusFailure === null
+      ? null
+      : describeLoadFailure(
+          statusFailure,
+          t('emptyState.settings.cursorSignInNoun', 'Cursor sign-in'),
+          t,
+          {
+            title: t('emptyState.settings.cursorSignInLoadFailed', 'Couldn’t load Cursor sign-in')
+          }
+        )
+
+  // Try again asks for the sign-in itself; a usage refresh reads it only when it brings new usage.
+  const handleReadSignIn = async (): Promise<void> => {
+    setRefreshing(true)
+    try {
+      await refreshStatus()
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   // Let the snapshot effect reload status once; each extra read touches an externally owned keychain item.
   const handleRefreshUsage = async (): Promise<void> => {
@@ -123,13 +145,13 @@ export function CursorAccountsSection({
   const unavailableReason =
     signedIn && pools.length === 0 && !monthly
       ? cursorUsage?.status === 'unavailable' || cursorUsage?.status === 'error'
-        ? (cursorUsage.error ?? null)
+        ? formatRateLimitUserFacingError(cursorUsage.error, t) || null
         : null
       : null
   // Stale snapshots retain numbers; show their refresh failure beside them.
   const staleUsageError =
     signedIn && cursorUsage?.status === 'error' && (pools.length > 0 || monthly)
-      ? (cursorUsage.error ?? null)
+      ? formatRateLimitUserFacingError(cursorUsage.error, t) || null
       : null
 
   return (
@@ -158,88 +180,95 @@ export function CursorAccountsSection({
           </a>
         }
       >
-        <div className="flex items-start gap-3 py-3">
-          <ShieldCheck
-            className={cn(
-              'mt-0.5 size-4 shrink-0',
-              signedIn && tokenFresh ? 'text-foreground' : 'text-muted-foreground'
-            )}
+        {failure ? (
+          <CliSignInFailedRow
+            failure={failure}
+            busy={refreshing}
+            onRetry={() => void handleReadSignIn()}
           />
-          <div className="min-w-0 flex-1 space-y-1">
-            {status === null ? (
-              <CliSignInPlaceholder
-                title={t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')}
-                detail={t(
-                  'auto.components.settings.CursorAccountsSection.signedInGeneric',
-                  'Signed in. Knotport reads the Cursor session stored on this computer.'
-                )}
-                loadingLabel={t(
-                  'auto.components.settings.CursorAccountsSection.loading',
-                  'Loading…'
-                )}
-              />
-            ) : signedIn ? (
-              <>
-                <SmartTruncate
-                  mode="email"
-                  text={
-                    status?.email ??
-                    status?.displayName ??
-                    t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')
-                  }
-                  className="text-xs font-medium"
+        ) : (
+          <div className="flex items-start gap-3 py-3">
+            <ShieldCheck
+              className={cn(
+                'mt-0.5 size-4 shrink-0',
+                signedIn && tokenFresh ? 'text-foreground' : 'text-muted-foreground'
+              )}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              {status === null ? (
+                <CliSignInPlaceholder
+                  title={t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')}
+                  detail={t(
+                    'auto.components.settings.CursorAccountsSection.signedInGeneric',
+                    'Signed in. Knotport reads the Cursor session stored on this computer.'
+                  )}
+                  loadingLabel={t(
+                    'auto.components.settings.CursorAccountsSection.loading',
+                    'Loading…'
+                  )}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {tokenFresh
-                    ? sourceLabel
-                      ? t(
-                          'auto.components.settings.CursorAccountsSection.signedInFrom',
-                          'Signed in. Knotport reads the session stored in {{source}}.',
-                          { source: sourceLabel }
-                        )
+              ) : signedIn ? (
+                <>
+                  <SmartTruncate
+                    mode="email"
+                    text={
+                      status?.email ??
+                      status?.displayName ??
+                      t('auto.components.settings.CursorAccountsSection.signedIn', 'Signed in')
+                    }
+                    className="text-xs font-medium"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {tokenFresh
+                      ? sourceLabel
+                        ? t(
+                            'auto.components.settings.CursorAccountsSection.signedInFrom',
+                            'Signed in. Knotport reads the session stored in {{source}}.',
+                            { source: sourceLabel }
+                          )
+                        : t(
+                            'auto.components.settings.CursorAccountsSection.signedInGeneric',
+                            'Signed in. Knotport reads the Cursor session stored on this computer.'
+                          )
                       : t(
-                          'auto.components.settings.CursorAccountsSection.signedInGeneric',
-                          'Signed in. Knotport reads the Cursor session stored on this computer.'
-                        )
-                    : t(
-                        'auto.components.settings.CursorAccountsSection.expired',
-                        'Sign-in expired — run cursor-agent login on the computer running Knotport, then click Refresh usage.'
-                      )}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xs font-medium">
-                  {t(
-                    'auto.components.settings.CursorAccountsSection.signedOut',
-                    'No Cursor sign-in found on this computer'
-                  )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.CursorAccountsSection.signedOutHelp',
-                    'Sign in with Cursor IDE, or run cursor-agent login in a terminal, then click Refresh usage here.'
-                  )}
-                </p>
-              </>
-            )}
-            {statusError ? <p className="text-xs text-destructive">{statusError}</p> : null}
+                          'auto.components.settings.CursorAccountsSection.expired',
+                          'Sign-in expired — run cursor-agent login on the computer running Knotport, then click Refresh usage.'
+                        )}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-medium">
+                    {t(
+                      'auto.components.settings.CursorAccountsSection.signedOut',
+                      'No Cursor sign-in found on this computer'
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      'auto.components.settings.CursorAccountsSection.signedOutHelp',
+                      'Sign in with Cursor IDE, or run cursor-agent login in a terminal, then click Refresh usage here.'
+                    )}
+                  </p>
+                </>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={reading}
+              onClick={() => void handleRefreshUsage()}
+              className="shrink-0"
+            >
+              {reading ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <RefreshCw className="size-3" />
+              )}
+              {t('auto.components.settings.CursorAccountsSection.refreshUsage', 'Refresh usage')}
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={reading}
-            onClick={() => void handleRefreshUsage()}
-            className="shrink-0"
-          >
-            {reading ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3" />
-            )}
-            {t('auto.components.settings.CursorAccountsSection.refreshUsage', 'Refresh usage')}
-          </Button>
-        </div>
+        )}
 
         {outgoingUsage || pools.length > 0 || monthly ? (
           <SearchableSetting

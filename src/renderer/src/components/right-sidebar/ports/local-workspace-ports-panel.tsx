@@ -25,8 +25,12 @@ import {
   shouldShowLocalWorkspacePortSections
 } from './local-workspace-port-sections'
 import { useQuietPortScan } from '@/lib/workspace-ports/use-quiet-port-scan'
+import { startWorkspacePortScanTurn } from '@/lib/workspace-ports/workspace-port-scan-turns'
 import { LocalPortSection } from './local-port-section'
 import { LocalPortDetailsDialog } from './local-port-details-dialog'
+import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { PortScanErrorCard } from './PortScanErrorCard'
 import { SshForwardedPortsSection } from './ssh-forwarded-ports-section'
 import { SshPortForwardDialog, type PortForwardDialogState } from './ssh-port-forward-dialog'
 import { portForwardKey, portForwardRemoteHost } from './port-forward-remote-host'
@@ -55,6 +59,20 @@ export function LocalWorkspacePortsPanel({
   const activeWorktree = useActiveWorktree()
   // Use workspace repoId directly because folder workspaces have only a synthetic ID, not a repo row.
   const activeRepoId = activeWorktree?.repoId ?? null
+  const hostId = runtimeTarget ? getRuntimeTargetHostId(runtimeTarget) : null
+  const resolvedHostLabel = useAppStore((s) => {
+    const label = hostId ? selectExecutionHostDisplayLabel(s, hostId, { t }) : ''
+    if (!label || label === hostId) {
+      return null
+    }
+    return label
+  })
+  const hostDisplayLabel =
+    resolvedHostLabel ??
+    (hostId
+      ? t('emptyState.rightSidebar.thisHost', 'this host')
+      : t('emptyState.rightSidebar.thisComputer', 'this computer'))
+  const hostLabelIsFallback = resolvedHostLabel === null
   const settings = useAppStore((s) => s.settings)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const setRemoteBrowserPageHandle = useAppStore((s) => s.setRemoteBrowserPageHandle)
@@ -107,8 +125,12 @@ export function LocalWorkspacePortsPanel({
       return Promise.resolve()
     }
     setWorkspacePortScanRefreshing(true)
+    const latest = startWorkspacePortScanTurn(scanKey)
     const promise = scanWorkspacePortsForTarget(runtimeTarget)
       .then((nextScan) => {
+        if (!latest()) {
+          return
+        }
         publishWorkspacePortScanForHost({
           scanKey,
           scan: nextScan,
@@ -116,20 +138,18 @@ export function LocalWorkspacePortsPanel({
           getWorkspacePortScansByKey: () => useAppStore.getState().workspacePortScansByKey
         })
       })
-      .catch((error) => {
-        const message = error instanceof Error ? error.message : String(error)
+      .catch(() => {
+        // A newer scan already answered: this one's failure says nothing about what is shown.
+        if (!latest()) {
+          return
+        }
         toast.error(
           translate(
             'auto.components.right.sidebar.PortsPanel.a00f3a2840',
             'Failed to refresh ports'
           ),
           {
-            description:
-              message ||
-              translate(
-                'auto.components.right.sidebar.PortsPanel.740aca88ab',
-                'Workspace port scan failed.'
-              )
+            description: translate('emptyState.tryAgainLater', 'Try again in a moment.')
           }
         )
       })
@@ -148,6 +168,8 @@ export function LocalWorkspacePortsPanel({
   // Scope WorkspacePortScanner's shared 30s results instead of starting another poll loop.
   const displayScan = isVisible && scanKey ? (scansByKey[scanKey] ?? null) : null
   const hasDisplayScan = displayScan !== null
+  // While the failed scan's card offers Try again, Refresh Ports steps aside in its place: one way to scan.
+  const cardRetries = Boolean(displayScan?.unavailableReason && !displayScan.unsupportedCode)
   const firstScanRequestedKeyRef = useRef<string | null>(null)
   const { pending: firstScanPending, scan: scanFirstView } = useQuietPortScan()
 
@@ -292,14 +314,15 @@ export function LocalWorkspacePortsPanel({
           {t('auto.components.right.sidebar.PortsPanel.6bc058dbe1', 'Ports')}
         </span>
         <Tooltip>
-          <TooltipTrigger asChild>
+          <TooltipTrigger asChild className={cardRetries ? 'invisible' : undefined}>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-foreground"
               onClick={() => void refresh()}
-              disabled={refreshing || !runtimeTarget}
+              disabled={refreshing || !runtimeTarget || cardRetries}
+              aria-hidden={cardRetries || undefined}
               aria-label={t('auto.components.right.sidebar.PortsPanel.7822e3edc6', 'Refresh Ports')}
             >
               <RefreshCw size={14} className={cn(refreshing && 'animate-spin')} />
@@ -320,16 +343,16 @@ export function LocalWorkspacePortsPanel({
       )}
 
       {displayScan?.unavailableReason && (
-        <div className="px-3 py-2 text-xs text-muted-foreground border-b border-border">
-          {t(
-            'auto.components.right.sidebar.PortsPanel.f59c783b7a',
-            'Port scan unavailable on {{value0}}: {{value1}}',
-            {
-              value0: displayScan.platform,
-              value1: displayScan.unavailableReason
-            }
-          )}
-        </div>
+        <PortScanErrorCard
+          hostLabel={hostDisplayLabel}
+          hostLabelIsFallback={hostLabelIsFallback}
+          reason={displayScan.unavailableReason}
+          unsupportedCode={displayScan.unsupportedCode}
+          // Try again scans as the first view does: a refused scan's reason replaces this card's,
+          // the last good rows stay, and no toast repeats it.
+          refreshing={refreshing || firstScanPending}
+          onRetry={() => runtimeTarget && scanFirstView(runtimeTarget)}
+        />
       )}
 
       {showPortSections && (
@@ -339,7 +362,8 @@ export function LocalWorkspacePortsPanel({
             title={t('auto.components.right.sidebar.PortsPanel.935dda7718', 'Active workspace')}
             ports={activePorts}
             emptyText={
-              (refreshing || firstScanPending) && !displayScan
+              // Only a scan's answer says no ports: before it lands, even before it starts, it scans.
+              !displayScan
                 ? t('auto.components.right.sidebar.PortsPanel.0d63d94db3', 'Scanning...')
                 : t('auto.components.right.sidebar.PortsPanel.38b16cfbef', 'No ports detected')
             }

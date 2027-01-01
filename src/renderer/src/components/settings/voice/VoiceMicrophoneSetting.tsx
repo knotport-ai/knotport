@@ -21,7 +21,6 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { cn } from '@/lib/class-names'
-import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { useVoiceMicrophoneDevices } from './use-voice-microphone-devices'
 import {
   isMicrophonePermissionDenied,
@@ -76,15 +75,13 @@ export function VoiceMicrophoneSetting({
       try {
         result = await window.api.developerPermissions.request({ id: 'microphone' })
       } catch (error) {
-        // Strip this IPC error's wrapper; microphone reopen never happened, so do not report an open failure.
+        // The microphone was never reopened, so this is not an open failure.
+        console.error('[voice] microphone permission request failed', error)
         if (mountedRef.current) {
           setAccessError(
-            extractIpcErrorMessage(
-              error,
-              translate(
-                'auto.components.settings.VoicePane.ad5d036ecc',
-                'Could not request microphone permission. Voice dictation was not enabled.'
-              )
+            translate(
+              'auto.components.settings.VoicePane.ad5d036ecc',
+              'Could not request microphone permission. Voice dictation was not enabled.'
             )
           )
         }
@@ -94,6 +91,8 @@ export function VoiceMicrophoneSetting({
         return
       }
       if (result.status !== 'granted') {
+        // The page says it in plain words; the log keeps what the system answered, and only that.
+        console.error('[voice] microphone access was not granted', result.status)
         setAccessError(
           result.openedSystemSettings
             ? translate(
@@ -117,6 +116,8 @@ export function VoiceMicrophoneSetting({
         )
       }
     } catch (error) {
+      // The page says it in plain words; the reason goes to the log.
+      console.error('[voice] microphone access failed', error)
       if (mountedRef.current) {
         setAccessError(microphoneAccessErrorMessage(error))
       }

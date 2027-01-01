@@ -1,4 +1,5 @@
 import { Info, Laptop, Server } from 'lucide-react'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -70,9 +71,12 @@ export function PairedServerAgentAccessSwitch({
  *  is paired to none. */
 export function PairedServerAgentAccessSection({
   servers,
+  refreshFailed = false,
   onChange
 }: {
   servers: readonly PairedServerListItem[]
+  /** The latest read of these switches was refused: they are the last read, and say so once. */
+  refreshFailed?: boolean
   onChange: (server: PairedServerListItem, allowed: boolean) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -84,38 +88,51 @@ export function PairedServerAgentAccessSection({
     'Agents on allowed computers can send messages and requests to bots here.'
   )
   return (
-    <SettingsInsetGroup
-      title={
-        <>
-          {t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={tooltip}
-                className="grid size-4 place-items-center rounded text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <Info className="size-3" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={6} className="max-w-xs">
-              {tooltip}
-            </TooltipContent>
-          </Tooltip>
-        </>
-      }
-    >
-      {servers.map((server) => (
-        <PairedServerAgentAccessSwitch
-          key={server.environmentId}
-          serverName={server.serverName}
-          platform={server.platform}
-          checked={server.access === 'allowed'}
-          unsupported={server.supported === false}
-          sharedAgentName={server.sharedAgentName}
-          onCheckedChange={(allowed) => onChange(server, allowed)}
-        />
-      ))}
-    </SettingsInsetGroup>
+    <>
+      <SettingsInsetGroup
+        title={
+          <>
+            {t('settings.pairedServerAccess.sectionTitle', 'Messages from other computers')}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={tooltip}
+                  className="grid size-4 place-items-center rounded text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <Info className="size-3" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6} className="max-w-xs">
+                {tooltip}
+              </TooltipContent>
+            </Tooltip>
+          </>
+        }
+      >
+        {servers.map((server) => (
+          <PairedServerAgentAccessSwitch
+            key={server.environmentId}
+            serverName={server.serverName}
+            platform={server.platform}
+            checked={server.access === 'allowed'}
+            unsupported={server.supported === false}
+            sharedAgentName={server.sharedAgentName}
+            onCheckedChange={(allowed) => onChange(server, allowed)}
+          />
+        ))}
+      </SettingsInsetGroup>
+      <NoticeSlot open={refreshFailed}>
+        <p
+          role="status"
+          className="px-3 pt-1.5 text-xs text-muted-foreground in-[.settings-view-shell]:px-0"
+        >
+          {t(
+            'emptyState.settings.pairedServerAccessRefreshFailed',
+            'Couldn’t refresh which computers may send messages here. Showing the last read.'
+          )}
+        </p>
+      </NoticeSlot>
+    </>
   )
 }

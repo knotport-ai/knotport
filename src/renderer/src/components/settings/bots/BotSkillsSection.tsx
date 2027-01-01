@@ -1,13 +1,17 @@
-import React from 'react'
+import React, { useEffect, useEffectEvent, useRef } from 'react'
+import { toast } from 'sonner'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { Folder, Info, Server, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import { SkeletonLine, SkeletonText } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BotConnectorRowFrame } from '@/components/bots/BotConnectorRow'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { cn } from '@/lib/class-names'
 import { namesLine } from '@/components/bots/bot-settings-row-states'
 import { botAgentLabel } from '@/components/bots/bot-presentation'
 import {
@@ -30,7 +34,6 @@ import {
   PlainRow,
   ReadingSkills,
   SkillList,
-  SkillsUnread,
   skillCount,
   type ListedSkill
 } from './BotSkillRowParts'
@@ -89,7 +92,7 @@ function ProjectRow(props: {
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        description={unread ? undefined : <ReadingSkills />}
         trailing={unread ? <RemoveButton onRemove={onRemove} /> : null}
       />
     )
@@ -189,7 +192,7 @@ function OwnSkillsRow({
       <PlainRow
         icon={folderIcon}
         name={name}
-        description={unread ? <SkillsUnread /> : <ReadingSkills />}
+        description={unread ? undefined : <ReadingSkills />}
         trailing={null}
       />
     )
@@ -247,6 +250,32 @@ export function BotSkillsSection({
   const { views, ...projects } = useBotSkillProjects(bot, `linked to ${bot.id}`, linked)
   const { own, ...ownRead } = useBotOwnSkills(bot)
   const failed = projects.failed || ownRead.failed
+  const failure = failed
+    ? describeLoadFailure(
+        projects.failed ? projects.error : ownRead.error,
+        t('emptyState.settings.skillsNoun', 'skills'),
+        t,
+        { title: t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills') }
+      )
+    : null
+  // A read that never answered says so in the line above the rows; one that fails again with its
+  // skills on screen keeps them and says so in a toast.
+  const neverRead = (projects.failed && views === null) || (ownRead.failed && own === undefined)
+  // Failures remembered from an earlier visit stay quiet; both reads failing together say it once.
+  const toasted = useRef([projects.error, ownRead.error])
+  const sayFailedAgain = useEffectEvent(() =>
+    toast.error(t('emptyState.settings.skillsLoadFailed', 'Couldn’t load skills'), {
+      id: 'bot-skills-read-failed'
+    })
+  )
+  useEffect(() => {
+    const errors = [projects.error, ownRead.error]
+    const fresh = errors.some((error, index) => error !== null && error !== toasted.current[index])
+    toasted.current = errors
+    if (fresh && !neverRead) {
+      sayFailedAgain()
+    }
+  }, [projects.error, ownRead.error, neverRead])
   const retry = (): void => {
     if (projects.failed) {
       projects.retry()
@@ -258,10 +287,13 @@ export function BotSkillsSection({
   const agent = botAgentLabel(bot.agent)
   const projectSkills = linked.map((id) => views?.get(id)?.skills.length)
   const hasProjectSkills = projectSkills.some((count) => count !== undefined && count > 0)
-  // A project still being read keeps the note's place, since most linked projects have skills.
+  // A project still being read keeps the note's place, since most linked projects have skills; one
+  // that couldn't be read keeps it unseen.
+  const listingAgent = BOT_AGENTS_LISTING_LINKED_SKILLS.includes(bot.agent)
   const listsSkills =
-    BOT_AGENTS_LISTING_LINKED_SKILLS.includes(bot.agent) &&
-    (hasProjectSkills || (!projects.failed && projectSkills.includes(undefined)))
+    listingAgent && (hasProjectSkills || (!projects.failed && projectSkills.includes(undefined)))
+  const noteHeld =
+    listingAgent && !hasProjectSkills && projects.failed && projectSkills.includes(undefined)
   const noteText = (text: string): React.ReactNode =>
     hasProjectSkills ? text : <SkeletonText>{text}</SkeletonText>
   const sources = botSkillSourceNames(
@@ -272,7 +304,17 @@ export function BotSkillsSection({
     <section className="space-y-3">
       <SettingsSubsectionHeader
         description={
-          own === undefined && !ownRead.failed && sources.length === 0 ? (
+          failure && neverRead ? (
+            // The line may be narrower than its words, so it shortens the title and keeps Try again
+            // inside the page, on the one line its loading bar held.
+            <span className="grid grid-cols-[minmax(0,1fr)]">
+              <EmptyStateFailedLine
+                title={failure.title}
+                busy={projects.refreshing || ownRead.refreshing}
+                onRetry={retry}
+              />
+            </span>
+          ) : own === undefined && sources.length === 0 ? (
             <SkeletonLine width={96} />
           ) : (
             namesLine(sources, intlLocale)
@@ -280,18 +322,14 @@ export function BotSkillsSection({
         }
       />
       <div className="divide-y divide-settings-divider overflow-hidden rounded-settings-group bg-surface-raised shadow-surface-raised">
-        {failed ? (
-          <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
-            <p className="text-xs text-destructive">
-              {t('components.native-chat.composer.skillsLoadFailed', "Couldn't load skills")}
-            </p>
-            <Button variant="outline" size="xs" onClick={retry}>
-              {t('settings.bots.retry', 'Retry')}
-            </Button>
-          </div>
-        ) : null}
-        {listsSkills ? (
-          <p className="flex gap-2 px-4 py-3 text-xs text-muted-foreground">
+        {listsSkills || noteHeld ? (
+          <p
+            aria-hidden={noteHeld || undefined}
+            className={cn(
+              'flex gap-2 px-4 py-3 text-xs text-muted-foreground',
+              noteHeld && 'invisible'
+            )}
+          >
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               <span className="font-medium text-foreground">

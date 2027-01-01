@@ -18,6 +18,7 @@ import type {
   WorkspacePortScanResult
 } from '../../../../shared/workspace/ports/workspace-ports'
 import type { LocalhostWorktreeLabelRoute } from '../../../../shared/workspace/ports/localhost-worktree-labels'
+import { startWorkspacePortScanTurn } from './workspace-port-scan-turns'
 
 const WORKSPACE_PORT_STOP_SETTLE_MS = 500
 const WORKSPACE_PORT_TARGET_UNAVAILABLE_REASON =
@@ -186,8 +187,11 @@ export async function refreshWorkspacePortScanAfterStop(
     return { ok: false, reason: WORKSPACE_PORT_TARGET_UNAVAILABLE_REASON }
   }
   const scanKey = workspacePortScanKeyForTarget(args.runtimeTarget)
+  let latest = startWorkspacePortScanTurn(scanKey)
   const publishScan = (scan: WorkspacePortScanResult): void => {
-    publishWorkspacePortScanForHost({ ...args, scanKey, scan })
+    if (latest()) {
+      publishWorkspacePortScanForHost({ ...args, scanKey, scan })
+    }
   }
   args.setWorkspacePortScanRefreshing(true)
   try {
@@ -211,6 +215,7 @@ export async function refreshWorkspacePortScanAfterStop(
     // SIGTERM can leave listeners briefly visible; rescan after settling. Ignore refresh failure because the first scan already updated UI and stop succeeded.
     await delay(WORKSPACE_PORT_STOP_SETTLE_MS)
     try {
+      latest = startWorkspacePortScanTurn(scanKey)
       const settledScan = await scanWorkspacePortsForTarget(args.runtimeTarget)
       publishScan(settledScan)
     } catch {

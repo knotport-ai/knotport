@@ -54,6 +54,7 @@ import {
   type AntigravityAccountError
 } from './AntigravityAgyAccountRows'
 import { AntigravityAgyCliRow } from './AntigravityAgyCliRow'
+import { sayReadFailed } from './antigravity-accounts-read-failed'
 
 const accountStates = createAsyncCache<AntigravityAccountState | null>()
 
@@ -96,6 +97,11 @@ export function AntigravityAccountsSection({
   const committedRenames = useRef<Map<string, CommittedAntigravityRename>>(new Map())
   // The error a failed read of the rows showed, which a later read that loads them answers.
   const loadError = useRef<AntigravityAccountError | null>(null)
+  // Whether cards are on screen, for a failed read of them: it keeps them and says so in a toast.
+  const cardsShown = useRef(state !== null)
+  useEffect(() => {
+    cardsShown.current = state !== null
+  }, [state])
   const { busy, run } = useAntigravityAccountRun(perform, mounted)
   const ownerKind = owner.kind
   const environmentId = owner.kind === 'environment' ? owner.environmentId : null
@@ -150,7 +156,11 @@ export function AntigravityAccountsSection({
       },
       (cause: unknown) => {
         // A newer read already showed the accounts; this older failure describes nothing on screen.
-        if (!cancelled && read > reads.current.applied) {
+        if (
+          !cancelled &&
+          read > reads.current.applied &&
+          !sayReadFailed(cause, cardsShown.current)
+        ) {
           loadError.current = {
             message:
               cause instanceof Error ? cause.message : 'Antigravity accounts could not be loaded.',
@@ -252,7 +262,11 @@ export function AntigravityAccountsSection({
           apply(reread, null)
         }
       }
-      // A background re-read fails quietly, and a failed switch says why in its toast.
+      // A read of the cards on screen, asked for or in the background, says it failed in a toast.
+      if (action === 'List' && mounted.current && sayReadFailed(cause, cardsShown.current)) {
+        return
+      }
+      // A background re-read with no cards fails quietly, and a failed switch says why in its toast.
       if (mounted.current && !keepShown && action !== 'Select') {
         const shown = {
           message: cause instanceof Error ? cause.message : 'Antigravity account action failed.',
@@ -333,26 +347,29 @@ export function AntigravityAccountsSection({
         title={logoTitle(t('accounts.antigravity.title', 'Antigravity'))}
         description={description}
         action={
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t('accounts.antigravity.refresh', 'Refresh accounts')}
-                disabled={busy}
-                onClick={() => void run('List')}
-              >
-                {busy ? (
-                  <Loader2 className="animate-spin text-muted-foreground" />
-                ) : (
-                  <RefreshCw className="text-muted-foreground" />
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {t('accounts.antigravity.refresh', 'Refresh accounts')}
-            </TooltipContent>
-          </Tooltip>
+          // While a first read's failure offers Try again, it is the one way to read again.
+          <span className={state === null && error ? 'invisible contents' : 'contents'}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t('accounts.antigravity.refresh', 'Refresh accounts')}
+                  disabled={busy}
+                  onClick={() => void run('List')}
+                >
+                  {busy ? (
+                    <Loader2 className="animate-spin text-muted-foreground" />
+                  ) : (
+                    <RefreshCw className="text-muted-foreground" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {t('accounts.antigravity.refresh', 'Refresh accounts')}
+              </TooltipContent>
+            </Tooltip>
+          </span>
         }
       >
         {chatsHere ? <AntigravityChatAuthRows owner={owner} onSaved={reread} /> : null}

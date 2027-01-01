@@ -4,9 +4,9 @@ import React, { useRef, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { isLocalDesktopHost } from '@/app-shell/platform/web-client-location'
 import { botToolErrorMessage } from '@/components/bots/bot-tools-client'
 import type { BotToolInput } from '../../../../../shared/bot-tools'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -36,11 +36,19 @@ import {
   mcpServerTitle,
   mcpWorkspacesSummaryText
 } from './mcp-server-words'
-import { McpAddServerRow, McpDiscoveredRow, McpServerListRow } from './McpServerRows'
+import { McpAddServerRow, McpServerListRow } from './McpServerRows'
+import { McpFoundGroup } from './McpFoundGroup'
 import { McpServerSignInDialog, type McpSignInServer } from './McpServerSignInDialog'
 import { McpServersAddDialog } from './McpServersAddDialog'
 import { McpEmptyHost } from './McpEmptyHost'
-import { McpServersPlaceholder, useRememberMcpServerCounts } from './McpServersPlaceholder'
+import {
+  McpPlaceholderRows,
+  McpServersPlaceholder,
+  rememberedMcpServerCounts,
+  useRememberMcpServerCounts
+} from './McpServersPlaceholder'
+import { McpRowsFailed, McpServersFailed, McpYoursFailed } from './McpServersFailed'
+import { useMcpReadFailures, useMcpReadFailureToast } from './use-mcp-read-failures'
 import { showMcpServerChangeToast } from './mcp-server-change-toast'
 import { useMountedRef } from '@/hooks/useMountedRef'
 
@@ -69,8 +77,9 @@ export function McpServersPane({
   const confirm = useConfirmationDialog()
   const target = useStableMcpTarget(given)
   const mountedRef = useMountedRef()
+  const reads = useMcpReadFailures(getRuntimeTargetHostId(target))
   const { list, discovered, problems, error, refreshing, checkingProblems, refresh } =
-    useMcpServers(target, true)
+    useMcpServers(target, true, reads.onRead)
   const agents = useMcpServerAgents(target)
   const workspaces = useMcpHostWorkspaces(target)
   const [adding, setAdding] = useState(false)
@@ -80,22 +89,47 @@ export function McpServersPane({
   const copyingRef = useRef(false)
   const own = (list?.servers ?? []).filter((server) => !server.plugin)
   const fromPlugins = (list?.servers ?? []).filter((server) => server.plugin)
+  const [openingCounts] = useState(rememberedMcpServerCounts)
+  // The agents' servers failed to be read and none of them is known; with bars held for them, the failure
+  // stands there, and their count isn't remembered as none.
+  const foundUnknown = error !== null && reads.halves.lookFailed && discovered.length === 0
+  const foundHeld = foundUnknown && openingCounts.found > 0
   useRememberMcpServerCounts(
-    list && { own: own.length, plugins: fromPlugins.length, found: discovered.length }
+    list && {
+      own: own.length,
+      plugins: fromPlugins.length,
+      found: foundUnknown ? null : discovered.length
+    }
+  )
+  const failedTitle = t('emptyState.settings.mcpLoadFailed', 'Couldn’t load MCP servers')
+  // A read that failed in part keeps the half that answered; with no rows from either it stands alone.
+  const rowsShown = own.length + fromPlugins.length + discovered.length > 0
+  // A half that failed says so in its own place when nothing of it is known and a place was held for it:
+  // Yours without its list, or a held group. That failure in place offers the one Try again, and while
+  // it is on the page a toast would only repeat it. Otherwise, where rows stay or nothing held a place, a
+  // toast says so, once for each read.
+  const saidInPlace = !list || foundHeld
+  useMcpReadFailureToast(
+    reads.seq,
+    rowsShown && !saidInPlace && (reads.halves.listFailed || reads.halves.lookFailed),
+    failedTitle
   )
 
-  if (!list) {
-    return error ? (
-      <div className="space-y-3 px-1" role="status">
-        <p className="text-sm text-destructive">{error}</p>
-        <Button variant="secondary-pill" size="sm" busy={refreshing} onClick={refresh}>
-          <RefreshCw />
-          {t('settings.mcpServers.retry', 'Retry')}
-        </Button>
-      </div>
-    ) : (
-      <McpServersPlaceholder hostName={hostName} />
+  if (error && !rowsShown) {
+    return (
+      <McpServersFailed
+        hostName={hostName}
+        counts={openingCounts}
+        failure={describeLoadFailure(error, t('emptyState.settings.mcpNoun', 'MCP servers'), t, {
+          title: failedTitle
+        })}
+        busy={refreshing}
+        onRetry={refresh}
+      />
     )
+  }
+  if (!list && discovered.length === 0) {
+    return <McpServersPlaceholder hostName={hostName} counts={openingCounts} />
   }
 
   const summary = (server: McpServerView): string => {
@@ -250,15 +284,9 @@ export function McpServersPane({
     }
   }
 
-  const movable = discovered.filter(
-    (server) => server.movable && mcpMoveRemovesFrom(server).length > 0
-  )
-  const foundAgents = mcpAgentNames(
-    [...new Set(discovered.flatMap((server) => server.agents))],
-    locale
-  )
-  const canOpenLocalFile = target.kind === 'local' && isLocalDesktopHost()
-  const firstRun = own.length === 0 && discovered.length > 0
+  // With the list unread, the groups keep the order the placeholder gave them.
+  const firstRun =
+    (discovered.length > 0 || foundHeld) && (list ? own.length === 0 : openingCounts.own === 0)
   const isBusyRefreshing = refreshing || checkingProblems
   const refreshButton = (
     <Button variant="ghost" size="xs" disabled={isBusyRefreshing} onClick={refresh}>
@@ -266,48 +294,21 @@ export function McpServersPane({
       {t('settings.mcpServers.refresh', 'Refresh')}
     </Button>
   )
-  const foundGroup =
-    discovered.length > 0 ? (
-      <SettingsGroup
-        title={t('settings.mcpServers.found.title', 'In your agents')}
-        description={
-          firstRun
-            ? t('settings.mcpServers.found.summary', 'Found {{count}} servers in {{agents}}', {
-                count: discovered.length,
-                agents: foundAgents,
-                defaultValue_one: 'Found {{count}} server in {{agents}}'
-              })
-            : undefined
-        }
-        action={
-          firstRun && movable.length > 1 ? (
-            <Button
-              variant="secondary-pill"
-              size="sm"
-              disabled={moving.size > 0}
-              onClick={() => void move(movable)}
-            >
-              {t('settings.mcpServers.found.moveAll', 'Move all to Knotport')}
-            </Button>
-          ) : undefined
-        }
-      >
-        {discovered.map((server) => (
-          <McpDiscoveredRow
-            key={server.key}
-            server={server}
-            busy={moving.has(server.key)}
-            onMove={() => void move([server])}
-            onCopy={() => runImport([server], 'copy')}
-            onOpenFile={
-              canOpenLocalFile
-                ? (path) => void window.api.shell.openFilePath(path, getRuntimeTargetHostId(target))
-                : undefined
-            }
-          />
-        ))}
-      </SettingsGroup>
-    ) : null
+  const foundGroup = (
+    <McpFoundGroup
+      target={target}
+      discovered={discovered}
+      firstRun={firstRun}
+      held={
+        foundHeld
+          ? { count: openingCounts.found, title: failedTitle, busy: refreshing, onRetry: refresh }
+          : null
+      }
+      moving={moving}
+      onMove={(servers) => void move(servers)}
+      onCopy={(server) => runImport([server], 'copy')}
+    />
+  )
   const addRow = (
     <McpAddServerRow
       label={t('settings.mcpServers.addServer', 'Add a server')}
@@ -318,15 +319,6 @@ export function McpServersPane({
 
   return (
     <>
-      {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3" role="alert">
-          <p className="min-w-0 flex-1 text-sm text-destructive">{error}</p>
-          <Button variant="secondary-pill" size="sm" onClick={refresh}>
-            <RefreshCw />
-            {t('settings.mcpServers.retry', 'Retry')}
-          </Button>
-        </div>
-      ) : null}
       {copyProgress ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 className="size-4 shrink-0 animate-spin" />
@@ -356,13 +348,46 @@ export function McpServersPane({
       ) : (
         <>
           {firstRun ? foundGroup : null}
-          <SettingsGroup title={t('settings.mcpServers.yours', 'Yours')} action={refreshButton}>
-            {own.map((server) => row(server, mcpServerLine(server)))}
-            {addRow}
+          <SettingsGroup
+            title={t('settings.mcpServers.yours', 'Yours')}
+            action={
+              // Refresh keeps its place unseen while a Try again in place is offered.
+              saidInPlace ? (
+                <span className="invisible contents">{refreshButton}</span>
+              ) : (
+                refreshButton
+              )
+            }
+          >
+            {list ? (
+              <>
+                {own.map((server) => row(server, mcpServerLine(server)))}
+                {addRow}
+              </>
+            ) : (
+              <McpYoursFailed
+                count={openingCounts.own}
+                title={failedTitle}
+                busy={refreshing}
+                onRetry={refresh}
+              />
+            )}
           </SettingsGroup>
           {fromPlugins.length > 0 ? (
             <SettingsGroup title={t('settings.mcpServers.fromPlugins', 'From plugins')}>
               {fromPlugins.map((server) => row(server, server.plugin?.name ?? ''))}
+            </SettingsGroup>
+          ) : !list && openingCounts.plugins > 0 ? (
+            // The plugins' servers come with the list, so Try again in Yours reads them too: their place
+            // holds and says so, without a second retry.
+            <SettingsGroup title={t('settings.mcpServers.fromPlugins', 'From plugins')}>
+              <McpRowsFailed
+                bars={<McpPlaceholderRows count={openingCounts.plugins} group="plugins" />}
+                title={t(
+                  'emptyState.settings.mcpPluginsLoadWithYours',
+                  'Loads with your servers above'
+                )}
+              />
             </SettingsGroup>
           ) : null}
           {firstRun ? null : foundGroup}
@@ -370,7 +395,7 @@ export function McpServersPane({
       )}
       <McpServersAddDialog
         target={target}
-        servers={list.servers}
+        servers={list?.servers ?? []}
         open={adding}
         onOpenChange={setAdding}
         onSignIn={setSigningIn}

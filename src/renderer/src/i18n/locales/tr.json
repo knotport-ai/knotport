@@ -1197,7 +1197,8 @@
         "optionNative": "Yerel",
         "optionNativeTooltip": "Temizlenmiş kimliği reddeden siteler için Electron'un yerleşik kimliğini korur.",
         "restartRequired": "Yeniden başlatma gerekli",
-        "unavailable": "Tarayıcı kimliği kullanılamıyor."
+        "unavailable": "Tarayıcı kimliği kullanılamıyor.",
+        "changeFailed": "Tarayıcı kimliği değiştirilemedi. Tekrar deneyin."
       },
       "sitePermissions": {
         "allow": "İzin ver",
@@ -1246,7 +1247,6 @@
         "removeDescription": "Kaydedilmiş verileriyle birlikte tüm Knotport tarayıcı profillerinden kaldırılır.",
         "heldUpdate": "{{version}} sürümü ek erişim izni bekliyor.",
         "reviewAccess": "Erişimi incele",
-        "loadError": "Başlatılamadı: {{error}}",
         "profileDescription": "Burada etkinleştirilen eklentiler, {{profile}} profilini kullanan sekmelerde çalışır.",
         "loadUnpacked": "Paketlenmemiş eklenti yükle…",
         "empty": "Yüklü eklenti yok. Yukarıdaki Chrome Web Store'dan bir eklenti ekleyin.",
@@ -1272,7 +1272,8 @@
           "profileUnavailable": "Tarayıcı profili uzantılar için kullanılamıyor",
           "alreadyAdded": "{{name}} zaten eklendi"
         },
-        "enabledToggleLabel": "Tarayıcı uzantılarını aç veya kapat"
+        "enabledToggleLabel": "Tarayıcı uzantılarını aç veya kapat",
+        "startFailed": "{{name}} başlatılamadı"
       },
       "passwords": {
         "searchKeywords": {
@@ -2048,8 +2049,7 @@
         "yesterday": "Dün",
         "secret": "{{author}} · Gizli bilgi içerdiği için geri alınamaz",
         "undoAction": "Geri al",
-        "nothingToUndo": "Geri alınacak bir şey kalmadı: O satırlar bu arada değişti.",
-        "empty": "Henüz değişiklik yok."
+        "nothingToUndo": "Geri alınacak bir şey kalmadı: O satırlar bu arada değişti."
       },
       "muteNotifications": "Bildirimleri sessize al",
       "notifyNeedsPermission": "İzin gerekiyor",
@@ -2157,14 +2157,14 @@
           "unconfirmed": "Onaylanmadı",
           "checkAgain": "Yeniden kontrol et",
           "executionContextOnHost": "{{agent}} · {{host}}",
-          "commandWarningOnHost": "Komut, {{host}} üzerinde bu botun ana klasöründe çalışır. Eklemek veya kaydetmek, yerel kontrol sırasında onu başlatabilir. Yalnızca güvendiğiniz yazılımları ekleyin."
+          "commandWarningOnHost": "Komut, {{host}} üzerinde bu botun ana klasöründe çalışır. Eklemek veya kaydetmek, yerel kontrol sırasında onu başlatabilir. Yalnızca güvendiğiniz yazılımları ekleyin.",
+          "loadFailed": "Araç ayrıntıları yüklenemedi",
+          "noun": "araç ayrıntıları"
         },
-        "hostMcpNone": "Bu ana makinede henüz yok",
         "hostMcp": "MCP sunucularınız",
         "hostMcpAndMore": "MCP sunucularınız, {{rest}}"
       },
       "editPicture": "Bot görselini düzenle",
-      "retry": "Yeniden dene",
       "edit": "Düzenle",
       "composioKeyDescription": "Composio’dan bağladığınız uygulamalar için bu bilgisayardaki tüm botlar tek anahtar kullanır. Uygulamaların oturum bilgilerini Composio saklar.",
       "askNewHomeChat": "Yeni ana sohbet açmadan önce sor",
@@ -2666,6 +2666,11 @@
     },
     "taskSources": {
       "stepsDone": "{{total}} adımdan {{completed}} tamamlandı"
+    },
+    "connections": {
+      "attach": {
+        "failed": "Knotport, {{agent}} içine eklenemedi."
+      }
     }
   },
   "menu": {
@@ -9387,7 +9392,6 @@
           "af5540930c": "`{{value0}}` PATH'ten kaldırıldı.",
           "a2b13efa94": "`{{value0}}` PATH'e kaydedilemedi.",
           "9cbcd31338": "`{{value0}}` PATH'e kaydedildi.",
-          "7baec27029": "CLI durumu yüklenemedi.",
           "d00df2e397": "Kaydet",
           "9a5f8a4568": "Kaldır",
           "b0fca411a0": "Kaydediliyor…",
@@ -9821,9 +9825,7 @@
           "9e24c0e858": "Cursor'da Aç",
           "1637f64033": "VS Code'da Aç",
           "400397a10d": "Tuş atamaları dosyası menüsünü aç",
-          "c5886a31cc": "Harici düzenleyici açılamadı.",
           "cdf794f46d": "Tuş atamaları dosyası kullanılamıyor.",
-          "dd532a01ce": "Tuş atamaları Knotport'da açılamadı.",
           "ad58206841": "Dosyayı Knotport'da Düzenle",
           "c322555264": "Dosya Yöneticisinde Göster",
           "5b639aea5c": "Diskten Yeniden Yükle",
@@ -10310,7 +10312,6 @@
           "b18d1764ef": "Son kullanım: {{value0}}",
           "linkName": "Bağlantı · {{value0}}",
           "activeLinks": "Etkin bağlantılar",
-          "noActiveLinks": "Etkin bağlantı yok.",
           "createdAt": "Oluşturulma: {{value0}}",
           "revoke": "İptal et",
           "legacyEncryption": "En son eski şifrelemeyle kullanıldı. Bu bağlantının kullanıldığı yerde Knotport'yı güncelleyin."
@@ -10571,7 +10572,6 @@
           "d7b3f0bdc3": "{{value0}} dizin",
           "9d3c087fc0": "1 dizin",
           "8deb7024ab": "Sparse ön ayarları yükleniyor...",
-          "92c08ccae3": "Sparse ön ayarları yüklenemedi.",
           "2ef2b2674b": "{{value0}} öğesini sil",
           "124ff6ea6c": "Sparse Checkout Ön Ayarları",
           "683e781027": "Yeni Ön Ayar"
@@ -10988,7 +10988,6 @@
           "89c7414cf5": "`{{value0}}` WSL'den kaldırıldı.",
           "6f91ad1333": "`{{value0}}` WSL'e kaydedilemedi.",
           "951536dda5": "`{{value0}}` WSL'e kaydedildi.",
-          "26b4b3b00f": "WSL CLI durumu yüklenemedi.",
           "290bfff3ab": "Kaydet",
           "f951f85196": "Kaldır",
           "4c4a9178a3": "Kaydediliyor...",
@@ -13671,10 +13670,11 @@
           "accessHint": "Giriş cihazlarını listelemek için mikrofon erişimine izin verin.",
           "allowAccess": "Erişime izin ver",
           "noMicrophoneFound": "Mikrofon bulunamadı. Bir tane bağlayıp tekrar deneyin.",
-          "openFailedDetail": "Mikrofon açılamadı. {{value0}}",
-          "openFailed": "Mikrofon açılamadı.",
           "openedSystemSettings": "macOS Gizlilik ve Güvenlik açıldı. Mikrofon erişimi verip tekrar deneyin.",
-          "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin."
+          "permissionDenied": "Mikrofon erişimi engellendi. Sistem ayarlarınızdan izin verip tekrar deneyin.",
+          "inUse": "Bu mikrofonu başka bir uygulama kullanıyor olabilir. Uygulamayı kapatıp tekrar deneyin.",
+          "unavailableNow": "Bu mikrofon artık kullanılamıyor. Başka bir mikrofon seçip tekrar deneyin.",
+          "couldNotUse": "Knotport bu mikrofonu kullanamadı. Bağlı ve kullanımda olmadığını kontrol edip tekrar deneyin."
         },
         "TerminalTccAttributionNotice": {
           "body": "Terminal daemon'u artık var olmayan bir Knotport kurulumu tarafından başlatıldı, bu yüzden macOS komutlarını Knotport'ya atfedemiyor; Erişilebilirlik ve Otomasyon izinleri sessizce yok sayılıyor (osascript -25211 hatasıyla başarısız oluyor). Daemon'u yeniden başlatmak bunu düzeltir; çalışan terminal oturumları kapanacaktır.",
@@ -15016,8 +15016,7 @@
             "openInApp": "{{app}} ile aç"
           },
           "FileExplorerTreeStatus": {
-            "ce03835e1f": "Bu çalışma alanında dosya yok",
-            "c76693e456": "Bu çalışma alanı için dosyalar yüklenemedi:"
+            "ce03835e1f": "Bu çalışma alanında dosya yok"
           },
           "GitHistoryPanel": {
             "6d1e0a7c3b": "Commit dosyaları yüklenemedi"
@@ -15094,7 +15093,6 @@
             "792baeb7ed": "Adresi Kopyala",
             "d41a8241ec": "Port",
             "a2a9fc6899": "Yerel port algılanmadı",
-            "f59c783b7a": "{{value0}} üzerinde port taraması kullanılamıyor: {{value1}}",
             "7822e3edc6": "Portları Yenile",
             "c1b115c375": "Çalışma alanı seçilmedi",
             "98e9a414f8": "Tarayıcı açılamadı",
@@ -15239,9 +15237,7 @@
             "d7a5942e41": "{{value0}}: {{value1}} çözülmedi",
             "c56ba7fa06": "Diff",
             "94c42b252e": "MD",
-            "b6922abb13": "Branch karşılaştırması yüklenemedi.",
             "715d229c86": "Branch karşılaştırması kullanılamıyor",
-            "97d8b03cdf": "Branch karşılaştırması başarısız oldu",
             "834cb3f23d": "AI ile düzelt",
             "60bd988f0b": "AI Düzeltmesi",
             "461575b9bc": "Commit mesajını AI ile oluştur",
@@ -15407,7 +15403,6 @@
             "scopeCompareTo": "{{ref}} ile karşılaştır",
             "scopeFilterCommits": "Commitleri filtrele",
             "scopeCommitsFailed": "Commitler yüklenemedi.",
-            "scopeFilesFailed": "Dosyalar yüklenemedi.",
             "scopeLoadingFiles": "Dosyalar yükleniyor…",
             "scopeNoSharedHistory": "{{ref}} ile ortak geçmiş yok",
             "scopeRetryCommits": "Yeniden dene",
@@ -15484,7 +15479,6 @@
             "panel": {
               "loadFailedOnMachine": "{{machine}} üzerinden yüklenemedi: {{detail}}",
               "content": {
-                "755be805f6": "Yorum yok",
                 "751f7c6e5c": "Kaynak başına ilk 100 yorum gösteriliyor",
                 "94557d68e2": "Yorumlar",
                 "3fff651d32": "PR yorumu ekle",
@@ -16454,9 +16448,7 @@
             "unrestored": {
               "port": {
                 "row": {
-                  "04adb5f5e7": "Başlatılamadı: {{value0}}",
-                  "4c119f5e2a": "Henüz başlatılmadı",
-                  "b817a96fcf": "Durduruldu: {{value0}}"
+                  "4c119f5e2a": "Henüz başlatılmadı"
                 }
               }
             }
@@ -23417,8 +23409,6 @@
           "alwaysKeptList": "Sabitlenmiş çalışma alanları, çalışan ajan veya terminaller, düzenleyicide kaydedilmemiş değişiklikler, commit edilmemiş değişiklikler ve push edilmemiş commit’ler."
         },
         "activity": {
-          "loadFailed": "Etkinlik yüklenemedi: {{error}}",
-          "empty": "Temizleme henüz çalıştırılmadı.",
           "unfinished": "Tamamlanamadı",
           "nothingRemoved": "Temizlenecek bir şey yok",
           "removedCount": "{{count}} kaldırıldı",
@@ -23531,7 +23521,6 @@
           "description_other": "Bu değişiklikle {{count}} çalışma alanı daha kuralla eşleşiyor. Değişikliği uyguladıktan birkaç saniye sonra bu alanlar silinecek.",
           "apply": "Uygula"
         },
-        "rulesLoadFailed": "Bu bilgisayarın temizleme kuralları yüklenemedi: {{error}}",
         "retry": "Yeniden deneyin",
         "listSeparator": ", ",
         "summary": {
@@ -24595,6 +24584,12 @@
       "switchedIn": "{{workspace}} içinde",
       "thisComputer": "bu bilgisayar",
       "updateHost": "Buradan dal değiştirmek için {{host}} üzerindeki Knotport'yı güncelleyin."
+    },
+    "multiRepo": {
+      "commitFailed": "{{name}} işlenemedi",
+      "pushFailed": "{{name}} gönderilemedi",
+      "batchCommitFailed": "Bazı depolar işlenemedi",
+      "batchPushFailed": "Bazı depolar gönderilemedi"
     }
   },
   "agentsSidebarIntro": {
@@ -24805,7 +24800,8 @@
     "cancel": "İptal",
     "delete": "Sil",
     "unassigned": "Atanmamış",
-    "copy": "Kopyala"
+    "copy": "Kopyala",
+    "back": "Geri"
   },
   "terminal": {
     "sessionSaveFailure": {
@@ -24943,11 +24939,9 @@
       "label": "Dosya Gezgini kökü",
       "full": "Repo kökü",
       "back": "{{path}} yoluna dön",
-      "retry": "Tekrar dene",
       "sparseStatus": "Sparse checkout",
       "scopeDetails": "Sparse checkout kapsamı hakkında",
       "scopeExplanation": "Klasör seçici, çalışma alanına alınan dosyaları değil, gördüklerinizi değiştirir. Repo kökü, çalışma alanına alınan kök ve üst klasörlerdeki dosyaları içerir.",
-      "folderLoadError": "Bu klasör yüklenemedi:",
       "emptyFolder": "Bu klasörde dosya yok",
       "combinedSearchExplanation": "Arama diskteki dosyaları kapsar."
     },
@@ -24999,7 +24993,6 @@
     "loading": "Ön ayarlar yükleniyor...",
     "details": "Hangi dosyalar çalışma alanına alınır?",
     "pathInstructions": "Repo içinden klasör seçin veya repo köküne göre bir yol yazın.",
-    "retryLoad": "Ön ayarları yüklemeyi yeniden dene",
     "fullCheckout": "Tam checkout",
     "checkoutPreset": "Checkout ön ayarı",
     "search": "Ön ayar bul…",
@@ -25036,7 +25029,6 @@
       "chatExpired": "Oturum açma zaman aşımına uğradı. Yeniden deneyin.",
       "chatFailed": "Oturum açılamadı. Yeniden deneyin.",
       "chatReadFailed": "{{host}} üzerindeki oturum durumu kontrol edilemedi.",
-      "retry": "Tekrar dene",
       "changed": "agy'nin kendi hesabı değişti. agy'yi başlatmadan önce kayıtlı bir hesabı yeniden seçin.",
       "refresh": "Hesapları yenile",
       "windowsChanged": "Ana bilgisayarın varsayılan hesabı değişti. Kayıtlı bir hesabı yeniden kullanmak için seçin.",
@@ -25083,7 +25075,6 @@
       "apiKeyGet": "API anahtarı al",
       "location": "Konum",
       "signInEllipsis": "Oturum aç…",
-      "loadFailed": "agy hesapları yüklenemedi",
       "loading": "Hesaplar yükleniyor…",
       "notSignedIn": "Oturum açılmadı",
       "runAgy": "Oturum açmak için bu sunucuda agy'yi çalıştırın",
@@ -27729,8 +27720,6 @@
         "findingAgents": "{{distro}} içinde ajanlar aranıyor",
         "installingHint": "İlk seferde Linux Node çalışma zamanı da indirilir.",
         "failedTitle": "{{distro}} kurulamadı",
-        "details": "Ayrıntılar",
-        "retry": "Tekrar dene",
         "chooseAnother": "Başka bir bilgisayar seç",
         "title": "{{distro}} ana makine olarak kuruluyor",
         "subtitle": "İlk seferde yaklaşık bir dakika sürer. Windows dosyalarınıza ve diğer dağıtımlara dokunulmaz.",
@@ -28724,8 +28713,6 @@
       "pickTwo": "En az 2 bot seçin",
       "sameComputer": "Bir gruptaki botların aynı bilgisayarda olması gerekir.",
       "homeUnavailable": "{{host}} üzerinde “{{name}}” için tanımlanan ana çalışma alanına erişilemiyor.",
-      "createdNotOpened": "“{{name}}” oluşturuldu ancak açılamadı.",
-      "retryOpen": "Yeniden dene",
       "nameIt": "Gruba ad verin",
       "suggestTwo": "{{a}} ve {{b}}",
       "suggestThree": "{{a}}, {{b}} ve {{c}}",
@@ -28753,14 +28740,13 @@
         "noMembers": "Bu grupta bot yok"
       },
       "renameThreadNeedsHostUpdate": "İleti dizilerini yeniden adlandırmak için {{host}} üzerindeki Knotport'yı güncelleyin.",
-      "queuePosition": "Sıra {{position}}"
+      "queuePosition": "Sıra {{position}}",
+      "loadingMessages": "Mesajlar yükleniyor…"
     },
     "host": {
       "botWorkspaceUnavailable": "Bu ajanın çalışma alanı şu anda burada kullanılamıyor, bu yüzden sayfa orada açılamıyor.",
       "signIn": {
-        "readAgain": "Tekrar dene",
         "unconfigured": "{{host}} üzerindeki Knotport, Knotport Cloud oturum açma desteği olmadan derlenmiş. Oturum açmak için oraya Knotport'nın yayın sürümünü yükleyin.",
-        "unread": "{{host}} üzerindeki Knotport oturumu okunamadı.",
         "updateFirst": "{{host}} üzerindeki Knotport'yı güncelleyin, ardından buradan oturum açın.",
         "waitingFirst": "{{host}} için Knotport tarayıcısını açın ve {{host}} üzerinde kullanılacak Knotport hesabıyla oturum açın. Sayfada {{code}} kodunu gördüğünüzden emin olun.",
         "waiting": "{{host}} için Knotport tarayıcısında sayfanın {{code}} kodunu gösterdiğini kontrol edip onaylayın.",
@@ -28817,7 +28803,6 @@
       "defaultProfile": "varsayılan profil",
       "profile": "profil",
       "agent": "ajan",
-      "noneFoundNote": "OpenClaw (~/.openclaw), Hermes (~/.hermes) veya OpenBot'ta bot bulunamadı.",
       "exportNotOnServer": "Bu bilgisayardaki dışa aktarım klasörleri henüz {{host}} üzerine aktarılamıyor. Klasörü {{host}} üzerine kopyalayın veya botu burada oluşturun.",
       "nameAnother": "Yeni bota ad verin",
       "removePath": "{{name}} öğesini kaldır",
@@ -28838,7 +28823,6 @@
       "startFromScratch": "Sıfırdan başla",
       "title": "Bots",
       "newBot": "Yeni bot",
-      "emptyCardTitle": "Yapay zekâ takım arkadaşınız",
       "expand": "Botları genişlet",
       "collapse": "Botları daralt",
       "summary": "{{action}}: {{total}} bot; {{attention}} bot sizden işlem bekliyor, {{unread}} okunmamış, {{working}} bot çalışıyor",
@@ -29072,7 +29056,12 @@
       "shareBot": "Botu paylaş…",
       "manageSharing": "Paylaşımı yönet…",
       "isShared": "{{name}} paylaşılıyor",
-      "manageLinks": "Bağlantıları yönet"
+      "manageLinks": "Bağlantıları yönet",
+      "part": {
+        "loadFailed": "Bu dosyalar yüklenemedi",
+        "filesNoun": "bu dosyalar",
+        "loadingFiles": "Dosyalar yükleniyor"
+      }
     },
     "upNext": {
       "lookNow": "Şimdi göz at",
@@ -29443,7 +29432,6 @@
       "title": "Google",
       "description": "Botlarınızın Gmail, Takvim ve Drive’ı sizin adınıza kullanmasına izin verin. Google oturum bilgileriniz {{host}} üzerinde kalır.",
       "updateServer": "Google’ı bağlamak için bu sunucuyu güncelleyin.",
-      "retry": "Yeniden deneyin",
       "onFor": "Şu botlar için açık: {{bots}}.",
       "turnOnForBot": "Bir bota Google erişimi vermek için botun Bağlayıcılar bölümünü kullanın.",
       "add": {
@@ -30329,9 +30317,8 @@
       "remove": "Kaldır",
       "filterAll": "Tümü",
       "filterConnected": "{{count}} bağlandı",
-      "signInsUnread": "{{bot}} botunun oturum bilgileri okunamadı. {{error}}",
+      "filterConnectedUnread": "Bağlı",
       "loading": "Composio uygulamaları okunuyor…",
-      "unread": "Composio uygulamaları yüklenemedi. {{error}}",
       "checkAgain": "Yeniden kontrol et",
       "noMatch": "Composio’da “{{query}}” adlı bir uygulama yok.",
       "noneConnected": "{{bot}} botuna henüz uygulama bağlanmadı.",
@@ -32534,10 +32521,54 @@
       "noAppsDescription": "{{bot}} için eklediğiniz uygulamalar burada görünür.",
       "webhooksLoadFailed": "Webhook’lar yüklenemedi",
       "goalsRefreshFailed": "Hedefler yenilenemedi. Son okunan durum gösteriliyor.",
-      "loadingGoals": "Hedefler yükleniyor"
+      "loadingGoals": "Hedefler yükleniyor",
+      "botLinksLoadFailed": "Bot bağlantıları yüklenemedi",
+      "botLinksNoun": "bot bağlantıları",
+      "botLinksRefreshFailed": "Bot bağlantıları yenilenemedi. Son okunan durum gösteriliyor.",
+      "botSignInsLoadFailed": "{{bot}} oturum açmaları yüklenemedi",
+      "botSignInsNoun": "{{bot}} oturum açmaları",
+      "chatsLoadFailed": "Sohbetler yüklenemedi",
+      "composioAppsLoadFailed": "Composio uygulamaları yüklenemedi",
+      "composioAppsNoun": "Composio uygulamaları",
+      "couldNotOpenGroup": "Bu grup açılamadı",
+      "couldNotOpenNamedGroup": "{{name}} açılamadı",
+      "eventSettingsLoadFailed": "Olay ayarları yüklenemedi",
+      "eventSettingsNoun": "olay ayarları",
+      "githubLoadFailed": "GitHub yüklenemedi",
+      "googleLoadFailed": "Google yüklenemedi",
+      "groupDeleted": "Bu grup silindi",
+      "groupDeletedDescription": "Gruptan çıkarılmış olabilirsiniz veya grup kapatılmış olabilir.",
+      "groupLoadFailed": "Bu grup yüklenemedi",
+      "groupNoun": "bu grup",
+      "hostSignInLoadFailed": "{{host}} Knotport oturumu yüklenemedi",
+      "importScanFailed": "Bu bilgisayarda bot kontrolü yapılamadı",
+      "importScanNoun": "bu bilgisayardaki botlar",
+      "linearLoadFailed": "Linear yüklenemedi",
+      "loadingGitHub": "GitHub yükleniyor",
+      "loadingGoogle": "Google yükleniyor",
+      "loadingLinear": "Linear yükleniyor",
+      "loadingSharedBot": "Paylaşılan bot yükleniyor",
+      "noBotsInGroup": "Bu grupta henüz bot yok",
+      "noBotsToImport": "Henüz içe aktarılacak bot yok",
+      "noChatsMatchFilters": "Bu filtrelere uyan sohbet yok",
+      "noChatsYet": "Henüz sohbet yok",
+      "noMessagesGroupDescription": "Başlamak için @Ad veya @everyone ile botlardan bahsedin.",
+      "noMessagesYet": "Henüz mesaj yok",
+      "noRepositoriesYet": "Henüz depo yok",
+      "orderLoadFailed": "Sipariş yüklenemedi",
+      "orderNoun": "sipariş",
+      "prepareShareFailed": "Paylaşım hazırlanamadı",
+      "scanningImportBots": "Bu bilgisayarda botlar aranıyor",
+      "shareLinkNoun": "paylaşım bağlantısı",
+      "shareNoun": "paylaşım",
+      "sharedBotLoadFailed": "Bu paylaşılan bot yüklenemedi",
+      "sharedBotLoadFailedDescription": "Bağlantıyı kontrol edip tekrar deneyin.",
+      "sharedBotNoun": "bu paylaşılan bot",
+      "messagesLoadFailed": "Mesajlar yüklenemedi",
+      "messagesNoun": "mesajlar"
     },
     "chat": {
-      "conversationNoun": "konuşmayı",
+      "conversationNoun": "bu konuşma",
       "loadFailed": "Konuşma yüklenemedi",
       "loadFailedDescription": "Konuşma dökümü okunamadı; hiçbir veri kaybolmadı.",
       "openTerminal": "Terminali aç"
@@ -32557,7 +32588,9 @@
       "noVersions": "Henüz sürüm yok",
       "versionsLoadFailed": "Sürümler yüklenemedi",
       "commentPostFailed": "Yorum gönderilemedi. Tekrar deneyin.",
-      "loadingVersions": "Sürümler yükleniyor"
+      "loadingVersions": "Sürümler yükleniyor",
+      "commentsNoun": "yorumlar",
+      "noCommentsYet": "Henüz yorum yok"
     },
     "failed": {
       "forbidden": "Hesap izinlerinizi kontrol edip tekrar deneyin.",
@@ -32572,9 +32605,9 @@
     },
     "github": {
       "itemLoadFailed": "Bu öğe yüklenemedi",
-      "itemNoun": "bu öğeyi",
+      "itemNoun": "bu öğe",
       "prLoadFailed": "Bu pull request yüklenemedi",
-      "prNoun": "bu pull request’i",
+      "prNoun": "bu pull request",
       "repoIssuesLoadFailed": "{{owner}}/{{repo}} sorunları yüklenemedi",
       "sourceNotFound": "{{label}} için GitHub kaynağı bulunamadı",
       "unreachable": "GitHub’a ulaşılamadı",
@@ -32583,11 +32616,12 @@
       "workLoadFailed": "GitHub işleri yüklenemedi",
       "workNoMatch": "“{{query}}” ile eşleşen GitHub işi yok",
       "workNoMatchDescription": "Sorguyu değiştirin veya temizleyin.",
-      "workNoun": "GitHub işlerini",
+      "workNoun": "GitHub işleri",
       "itemUnidentified": "Bu GitHub öğesi tanımlanamadı. Görevler bölümünden tekrar açın.",
       "loadingWork": "GitHub öğeleri yükleniyor",
       "workNoMatchFilters": "Bu filtrelerle eşleşen GitHub öğesi yok",
-      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin."
+      "workNoMatchFiltersDescription": "Açık öğeleri görmek için filtreleri temizleyin.",
+      "issuesNoun": "sorunlar"
     },
     "goals": {
       "loadGoalFailed": "Bu hedef yüklenemedi",
@@ -32670,7 +32704,7 @@
     },
     "web": {
       "connectFailed": "Bu Knotport sunucusuna bağlanılamadı",
-      "serverNoun": "bu Knotport sunucusunu"
+      "serverNoun": "bu Knotport sunucusu"
     },
     "webhooks": {
       "callsLoadFailed": "Son çağrılar yüklenemedi",
@@ -32678,13 +32712,134 @@
       "noCalls": "Henüz çağrı yok"
     },
     "privateChat": {
-      "messageNoun": "mesajı",
+      "messageNoun": "mesaj",
       "sendFailed": "Mesaj gönderilemedi",
       "sendFailedDescription": "Mesaj gönderilemedi. Tekrar deneyin.",
       "tooLarge": "Bu mesaj gönderilemeyecek kadar büyük."
     },
     "loadingPage": "Sayfa yükleniyor",
-    "clearSearchAndFilters": "Aramayı ve filtreleri temizle"
+    "clearSearchAndFilters": "Aramayı ve filtreleri temizle",
+    "rightSidebar": {
+      "checksLoadFailed": "Kontroller yüklenemedi",
+      "checksNoun": "kontroller",
+      "compareFailed": "{{ref}} ile karşılaştırılamadı",
+      "filesLoadFailed": "Dosyalar yüklenemedi",
+      "filesNoun": "dosyalar",
+      "loadingFiles": "Dosyalar yükleniyor",
+      "portForwardFailed": "Bu yönlendirme başlatılamadı",
+      "portForwardNoun": "bu yönlendirme",
+      "portsNoun": "portlar",
+      "portsScanFailed": "{{host}} üzerindeki portlar taranamadı",
+      "repoReadFailed": "{{repo}} okunamadı",
+      "sessionsLoadFailed": "Oturumlar yüklenemedi",
+      "sessionsLoadFailedDescription": "Kaydedilmiş oturumlarınız değiştirilmedi.",
+      "sessionsNoun": "oturumlar",
+      "workspaceNoun": "bu çalışma alanı",
+      "workspaceReadFailed": "Bu çalışma alanı okunamadı",
+      "reposRefreshFailed": "Repository'ler yenilenemedi. Son okunan durum gösteriliyor.",
+      "compareInvalidBase": "{{ref}} temel başvurusu bulunamadı",
+      "compareInvalidBaseDescription": "Karşılaştırmak için başka bir temel başvuru seçin.",
+      "compareNoMergeBase": "{{ref}} ile ortak geçmiş yok",
+      "compareNoMergeBaseDescription": "Bu dalla ortak geçmişe sahip bir temel dal seçin.",
+      "compareUnbornHead": "Bu dalda henüz commit yok",
+      "compareUnbornHeadDescription": "Değişiklikleri {{ref}} ile karşılaştırmak için ilk commit’i oluşturun.",
+      "panelError": "Bu panel yüklenemedi",
+      "portForwardStopped": "Bu yönlendirme durdu",
+      "portsScanUnavailable": "{{host}} üzerinde port taraması kullanılamıyor",
+      "portsScanUnsupportedSsh": "Doğrudan SSH ana bilgisayarları için bağlantı noktası algılama henüz kullanılamıyor. Bağlantı noktalarını görmek için bu projeyi bu ana bilgisayardaki bir Knotport sunucusuna taşıyın.",
+      "portsScanUnsupportedServerUpdate": "SSH ana bilgisayar bağlantı noktalarını denetlemek için bu sunucudaki Knotport’u güncelleyin.",
+      "portsScanUnsupportedRuntime": "Bu Knotport çalışma zamanı henüz bağlantı noktası taramasını desteklemiyor.",
+      "thisHost": "bu ana bilgisayar",
+      "stopPortFailed": ":{{port}} üzerindeki işlem durdurulamadı.",
+      "portForwardRetryFailed": "Bu bağlantı noktası yönlendirmesi yeniden başlatılamadı.",
+      "portForwardRemoveFailed": "Bu kayıtlı bağlantı noktası yönlendirmesi kaldırılamadı.",
+      "diffNoun": "bu fark",
+      "diffLoadFailed": "Bu fark yüklenemedi",
+      "thisComputer": "bu bilgisayar"
+    },
+    "settings": {
+      "accountsLoadFailed": "Hesaplar yüklenemedi",
+      "activityLoadFailed": "Etkinlik yüklenemedi",
+      "activityNoun": "etkinlik",
+      "agentMarkdownLoadFailed": "Aracı Markdown dosyaları yüklenemedi",
+      "agentMarkdownNoun": "aracı Markdown dosyaları",
+      "agyAccountsLoadFailed": "agy hesapları yüklenemedi",
+      "attachPlanLoadFailed": "Bağlama planı yüklenemedi",
+      "attachPlanNoun": "bağlama planı",
+      "browserIdentityLoadFailed": "Tarayıcı kimliği yüklenemedi",
+      "browserIdentityNoun": "tarayıcı kimliği",
+      "cantReachDistro": "{{distro}} dağıtımına ulaşılamadı",
+      "cantReachHost": "{{host}} ana bilgisayarına ulaşılamadı",
+      "cleanupRulesLoadFailed": "Temizleme kuralları yüklenemedi",
+      "cleanupRulesNoun": "temizleme kuralları",
+      "cliStatusLoadFailed": "CLI durumu yüklenemedi",
+      "cloudVmRuntimesLoadFailed": "Cloud VM çalışma zamanları yüklenemedi",
+      "cloudVmRuntimesNoun": "Cloud VM çalışma zamanları",
+      "computerUsePermissionsLoadFailed": "Computer Use izinleri yüklenemedi",
+      "computerUsePermissionsNoun": "Computer Use izinleri",
+      "cursorSignInLoadFailed": "Cursor oturumu yüklenemedi",
+      "cursorSignInNoun": "Cursor oturumu",
+      "fileLoadFailed": "{{file}} yüklenemedi",
+      "grokSignInLoadFailed": "Grok oturumu yüklenemedi",
+      "grokSignInNoun": "Grok oturumu",
+      "historyLoadFailed": "Geçmiş yüklenemedi",
+      "historyNoun": "geçmiş",
+      "importSettingsFailed": "Ayarlar içe aktarılamadı",
+      "keybindingsLaunchFailed": "Tuş atamaları dosyası için bu düzenleyici başlatılamadı.",
+      "keybindingsNotAbsolute": "Yolu mutlak olmadığı için tuş atamaları dosyası açılamadı.",
+      "keybindingsNotFound": "Tuş atamaları dosyası bulunamadığı için açılamadı.",
+      "keybindingsOpenFailed": "Klavye kısayolları dosyası açılamadı.",
+      "loadingActiveLinks": "Etkin bağlantılar yükleniyor",
+      "loadingActivity": "Etkinlik yükleniyor",
+      "loadingAttachPlan": "Bağlama planı yükleniyor",
+      "loadingDiscoveredMcp": "Yerel MCP sunucuları taranıyor",
+      "loadingExternalAgents": "Harici aracılar yükleniyor",
+      "loadingHistory": "Geçmiş yükleniyor",
+      "loadingRemovedHosts": "Kaldırılan ana bilgisayarlar yükleniyor",
+      "loadingSavedPasswords": "Kayıtlı parolalar yükleniyor",
+      "mcpLoadFailed": "MCP sunucuları yüklenemedi",
+      "mcpRefreshFailed": "MCP sunucuları yenilenemedi. Son okunan durum gösteriliyor.",
+      "externalAgentsRefreshFailed": "Harici aracılar yenilenemedi. Son okunan durum gösteriliyor.",
+      "extensionsRefreshFailed": "Eklentiler yenilenemedi. Son okunan durum gösteriliyor.",
+      "botsRefreshFailed": "Botlar yenilenemedi. Son okunan durum gösteriliyor.",
+      "pairedServerAccessRefreshFailed": "Buraya mesaj gönderebilecek bilgisayarlar yenilenemedi. Son okunan durum gösteriliyor.",
+      "mcpPluginsLoadWithYours": "Yukarıdaki sunucularınızla birlikte yüklenir",
+      "mcpNoun": "MCP sunucuları",
+      "mcpServerLoadFailed": "Bu MCP sunucusu yüklenemedi",
+      "mcpServerNoun": "bu MCP sunucusu",
+      "noActiveLinks": "Henüz etkin bağlantı yok",
+      "noChangesYet": "Henüz değişiklik yok",
+      "noCleanupRuns": "Henüz temizleme çalıştırması yok",
+      "noDiscoveredMcp": "Henüz MCP sunucusu bulunamadı",
+      "noExternalAgents": "Henüz harici aracı yok",
+      "noMcpServers": "Henüz MCP sunucusu yok",
+      "noProjectsYet": "Henüz proje yok",
+      "noWslHosts": "Henüz WSL ana bilgisayarı yok",
+      "removedHostsLoadFailed": "Kaldırılan ana bilgisayarlar yüklenemedi",
+      "savedPasswordsLoadFailed": "Kayıtlı parolalar yüklenemedi",
+      "savedPasswordsNoun": "kayıtlı parolalar",
+      "savedPasswordsRefreshFailed": "Kayıtlı parolalar yenilenemedi. Son okunan durum gösteriliyor.",
+      "settingsNoun": "ayarlar",
+      "sharedMcpLoadFailed": "Paylaşılan MCP sunucuları yüklenemedi",
+      "sharedMcpNoun": "paylaşılan MCP sunucuları",
+      "skillsLoadFailed": "Beceriler yüklenemedi",
+      "sparsePresetsLoadFailed": "Sparse ön ayarları yüklenemedi",
+      "sparsePresetsNoun": "sparse ön ayarları",
+      "sshHostsAndMovesLoadFailed": "SSH ana bilgisayarları ve tamamlanmamış taşıma işlemleri yüklenemedi",
+      "warpThemesLoadFailed": "Warp temaları yüklenemedi",
+      "chooseFileAgain": "Hiçbir veri kaybolmadı. Dosyayı yeniden seçin.",
+      "chooseFolderAgain": "Hiçbir veri kaybolmadı. Klasörü yeniden seçin.",
+      "warpThemesNoun": "Warp temaları",
+      "cliStatusRefreshFailed": "CLI durumu yenilenemedi",
+      "skillsNoun": "beceriler",
+      "attachAgentNoun": "bu aracı",
+      "cleanupPreviewNoun": "temizlik önizlemesi"
+    },
+    "start": {
+      "loadingBots": "Botlar yükleniyor",
+      "noBots": "Henüz bot yok"
+    },
+    "tryAgainLater": "Biraz sonra tekrar deneyin."
   },
   "web": {
     "connect": {

@@ -14,19 +14,28 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '../../ui/dropdown-menu'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { floatingWorkspaceUnavailableReason } from '@/components/floating-terminal/workspace/floating-workspace-availability'
 
-function openFailureMessage(reason: string): string {
+function openFailureMessage(reason: string, t: Translate): string {
   switch (reason) {
     case 'not-absolute':
-      return 'Keybindings path is not absolute.'
+      return t(
+        'emptyState.settings.keybindingsNotAbsolute',
+        'Couldn’t open the keybindings file because its path isn’t absolute.'
+      )
     case 'not-found':
-      return 'Keybindings file was not found.'
+      return t(
+        'emptyState.settings.keybindingsNotFound',
+        'Couldn’t open the keybindings file because it wasn’t found.'
+      )
     case 'launch-failed':
-      return 'Could not launch that editor.'
+      return t(
+        'emptyState.settings.keybindingsLaunchFailed',
+        'Couldn’t launch that editor for the keybindings file.'
+      )
     default:
-      return 'Could not open keybindings file.'
+      return t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.')
   }
 }
 
@@ -113,14 +122,15 @@ export function KeybindingsFileActions(): React.JSX.Element {
         floatingTerminalToggleFrameRef.current = null
         revealFloatingWorkspacePanel(useAppStore.getState())
       })
-    } catch (error) {
+    } catch {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : t(
-              'auto.components.settings.KeybindingsFileActions.dd532a01ce',
-              'Failed to open keybindings in Knotport.'
-            )
+        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.'),
+        {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void editKeybindingsInKnotport()
+          }
+        }
       )
     }
   }
@@ -143,16 +153,22 @@ export function KeybindingsFileActions(): React.JSX.Element {
         ownerHostId: LOCAL_EXECUTION_HOST_ID
       })
       if (!result.ok) {
-        toast.error(openFailureMessage(result.reason))
+        toast.error(openFailureMessage(result.reason, t), {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void openKeybindingsInExternalEditor(editorId)
+          }
+        })
       }
-    } catch (error) {
+    } catch {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : t(
-              'auto.components.settings.KeybindingsFileActions.c5886a31cc',
-              'Failed to open external editor.'
-            )
+        t('emptyState.settings.keybindingsOpenFailed', 'Couldn’t open the keybindings file.'),
+        {
+          action: {
+            label: t('emptyState.retry', 'Try again'),
+            onClick: () => void openKeybindingsInExternalEditor(editorId)
+          }
+        }
       )
     }
   }

@@ -11,7 +11,8 @@ import type {
   WorkspacePortKillResult,
   WorkspacePortPageProbeRequest,
   WorkspacePortPageProbeResult,
-  WorkspacePortScanResult
+  WorkspacePortScanResult,
+  WorkspacePortScanUnsupportedCode
 } from '../../../../shared/workspace/ports/workspace-ports'
 import { normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { WORKSPACE_PORTS_HOST_SCOPED_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/workspace-ports-runtime-capabilities'
@@ -88,6 +89,13 @@ function isWorkspacePort(value: unknown): value is WorkspacePort {
   return value.kind === 'container' || value.kind === 'external'
 }
 
+const WORKSPACE_PORT_UNSUPPORTED_CODES: ReadonlySet<string> =
+  new Set<WorkspacePortScanUnsupportedCode>([
+    'ssh-direct-host',
+    'server-update-required',
+    'runtime-unsupported'
+  ])
+
 function requireWorkspacePortScanResult(value: unknown): WorkspacePortScanResult {
   if (
     !isRecord(value) ||
@@ -98,11 +106,24 @@ function requireWorkspacePortScanResult(value: unknown): WorkspacePortScanResult
     !Number.isFinite(value.scannedAt) ||
     ('unavailableReason' in value &&
       value.unavailableReason !== undefined &&
-      typeof value.unavailableReason !== 'string')
+      typeof value.unavailableReason !== 'string') ||
+    ('unsupportedCode' in value &&
+      value.unsupportedCode !== undefined &&
+      typeof value.unsupportedCode !== 'string')
   ) {
     throw new Error('Workspace port scan returned an invalid response.')
   }
-  return value as unknown as WorkspacePortScanResult
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every field of WorkspacePortScanResult is validated above.
+  const scan = value as unknown as WorkspacePortScanResult
+  // Drop unknown unsupportedCode values from newer servers rather than rejecting the whole scan.
+  if (
+    typeof value.unsupportedCode === 'string' &&
+    !WORKSPACE_PORT_UNSUPPORTED_CODES.has(value.unsupportedCode)
+  ) {
+    const { unsupportedCode: _ignored, ...rest } = scan
+    return rest
+  }
+  return scan
 }
 
 export async function runWorkspacePortScanForTarget(
@@ -128,7 +149,8 @@ export async function runWorkspacePortScanForTarget(
         platform: 'unknown',
         scannedAt: Date.now(),
         ports: [],
-        unavailableReason: 'The connected runtime does not support workspace port management yet.'
+        unavailableReason: 'The connected runtime does not support workspace port management yet.',
+        unsupportedCode: 'runtime-unsupported'
       }
     }
     throw error
@@ -142,13 +164,18 @@ export type HostScopedPortHost = {
   worktreeId: string
 }
 
-function unavailableHostScan(executionHostId: string, reason: string): WorkspacePortHostScanResult {
+function unavailableHostScan(
+  executionHostId: string,
+  reason: string,
+  unsupportedCode?: WorkspacePortScanUnsupportedCode
+): WorkspacePortHostScanResult {
   return {
     executionHostId,
     platform: 'unknown',
     scannedAt: Date.now(),
     ports: [],
-    unavailableReason: reason
+    unavailableReason: reason,
+    ...(unsupportedCode ? { unsupportedCode } : {})
   }
 }
 
@@ -168,7 +195,11 @@ export async function scanWorkspacePortsOnExecutionHost(
       WORKSPACE_PORTS_HOST_SCOPED_RUNTIME_CAPABILITY
     ))
   ) {
-    return unavailableHostScan(host.executionHostId, workspacePortsServerSshUpdateReason())
+    return unavailableHostScan(
+      host.executionHostId,
+      workspacePortsServerSshUpdateReason(),
+      'server-update-required'
+    )
   }
   let response: unknown
   try {
@@ -180,7 +211,11 @@ export async function scanWorkspacePortsOnExecutionHost(
     )
   } catch (error) {
     if (isMethodNotFound(error)) {
-      return unavailableHostScan(host.executionHostId, workspacePortsServerSshUpdateReason())
+      return unavailableHostScan(
+        host.executionHostId,
+        workspacePortsServerSshUpdateReason(),
+        'server-update-required'
+      )
     }
     throw error
   }

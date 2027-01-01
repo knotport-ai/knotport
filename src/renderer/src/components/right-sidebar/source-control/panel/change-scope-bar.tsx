@@ -97,6 +97,7 @@ export function SourceControlChangeScopeBar({
     entries,
     gitHistoryContextKey,
     gitHistoryState,
+    gitStatusLoaded,
     refreshGitHistory,
     resolveSplitTargetGroupId,
     setBaseRefDialogOpen,
@@ -105,6 +106,10 @@ export function SourceControlChangeScopeBar({
   } = model
 
   const branchReady = branchSummary?.status === 'ready'
+  // A count waits for the reads that decide it: this workspace's status, and for all changes the branch compare too.
+  const uncommittedKnown = gitStatusLoaded
+  const allKnown =
+    gitStatusLoaded && branchSummary?.status !== 'loading' && branchSummary?.status !== 'error'
   // Each summary walks every row: build only what the shown scope or the open menu reads.
   const uncommitted =
     changeScopeMenuOpen || changeScope.kind === 'uncommitted'
@@ -146,7 +151,14 @@ export function SourceControlChangeScopeBar({
   const scopeLabel = scopeTriggerLabel(t, changeScope)
   const commitMeta =
     changeScope.kind === 'commit' ? commitMetaLine(changeScope.commit, intlLocale) : null
-  const countTitle = scoped ? scopeCountTitle(t, scoped.files, scoped.lines, intlLocale) : null
+  const scopedKnown =
+    changeScope.kind === 'all'
+      ? allKnown
+      : changeScope.kind === 'uncommitted'
+        ? uncommittedKnown
+        : true
+  const countTitle =
+    scoped && scopedKnown ? scopeCountTitle(t, scoped.files, scoped.lines, intlLocale) : null
   return (
     <DropdownMenu open={changeScopeMenuOpen} onOpenChange={setChangeScopeMenuOpen}>
       <div
@@ -245,9 +257,13 @@ export function SourceControlChangeScopeBar({
                   'No shared history with {{ref}}',
                   { ref: formatSourceControlRefLabel(branchSummary.baseRef) }
                 )
-              : allScopeDetail(t, all.files, commitsAhead)
+              : allKnown
+                ? allScopeDetail(t, all.files, commitsAhead)
+                : undefined
           }
-          uncommittedDetail={uncommittedScopeDetail(t, uncommitted.files)}
+          uncommittedDetail={
+            uncommittedKnown ? uncommittedScopeDetail(t, uncommitted.files) : undefined
+          }
           historyContextKey={gitHistoryContextKey}
           historyState={gitHistoryState}
           graphSupported={graphSupported}

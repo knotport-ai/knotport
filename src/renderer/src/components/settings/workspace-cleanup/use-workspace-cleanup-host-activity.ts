@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { createAsyncCache, useCachedState } from '@/hooks/use-cached-async'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
   runtimeTargetEnvironmentId,
@@ -68,6 +69,10 @@ export function useWorkspaceCleanupHostActivity(
   previewRules: (rules: WorkspaceCleanupRules) => Promise<WorkspaceCleanupPreview>
   /** Makes a preview of rules that were just saved the page's matches, instead of scanning them again. */
   adoptPreview: (rules: WorkspaceCleanupRules, preview: WorkspaceCleanupPreview) => void
+  /** Reads the runner's report again, leaving what the rules match as it is. */
+  reloadActivity: () => void
+  /** That read again is on its way. */
+  activityRereading: boolean
 } {
   const t = useTranslate()
   const environmentId = runtimeTargetEnvironmentId(owner)
@@ -87,6 +92,9 @@ export function useWorkspaceCleanupHostActivity(
   const asked = useRef(0)
   const mountedRef = useMountedRef()
   const [revision, setRevision] = useState(0)
+  // A Try again on the report reads it alone; a new revision would scan the workspaces again too.
+  const [reportRead, setReportRead] = useState(0)
+  const [rereadingReport, setRereadingReport] = useState(false)
 
   useEffect(
     () =>
@@ -110,11 +118,13 @@ export function useWorkspaceCleanupHostActivity(
     }).then(
       (report) => {
         if (current) {
+          setRereadingReport(false)
           setHostReport({ state: 'ready', report, readAt: Date.now() })
         }
       },
       (error: unknown) => {
         if (current) {
+          setRereadingReport(false)
           setHostReport(
             hasRuntimeRpcErrorCode(error, 'method_not_found')
               ? { state: 'unsupported' }
@@ -127,7 +137,7 @@ export function useWorkspaceCleanupHostActivity(
       current = false
     }
     // A rule change reschedules the next run, so the report is read again with the rules.
-  }, [environmentId, rulesKey, revision, setHostReport])
+  }, [environmentId, rulesKey, revision, reportRead, setHostReport])
 
   const current =
     answer?.ownerKey === ownerKey && answer.rulesKey === rulesKey && answer.revision === revision
@@ -193,7 +203,11 @@ export function useWorkspaceCleanupHostActivity(
       )
     } catch (error) {
       toast.error(t('components.settings.workspaceCleanup.runFailed', "Couldn't run cleanup."), {
-        description: errorMessage(error)
+        description: describeLoadFailure(
+          error,
+          t('emptyState.settings.activityNoun', 'activity'),
+          t
+        ).description
       })
     }
     // The host's finished-run event refreshes the report and the matches.
@@ -223,6 +237,11 @@ export function useWorkspaceCleanupHostActivity(
       asked.current += 1
       setAnswer({ ownerKey, rulesKey: JSON.stringify(savedRules), revision, preview })
       setLastPreview(preview)
-    }
+    },
+    reloadActivity: () => {
+      setRereadingReport(true)
+      setReportRead((value) => value + 1)
+    },
+    activityRereading: rereadingReport
   }
 }

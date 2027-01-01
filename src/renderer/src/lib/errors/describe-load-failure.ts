@@ -1,3 +1,4 @@
+import * as i18nModule from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { redactSecretLike } from '../../../../shared/crash-reporting/crash-report-redaction'
 import type { EmptyStateKind } from '@/components/ui/EmptyState'
@@ -18,12 +19,77 @@ export type DescribedLoadFailure = {
   details: string | null
 }
 
-function capitalizeSentenceStart(value: string): string {
+const THING_START_PROBE = '__KNOTPORT_THING_START__'
+
+function readActiveLocale(): string {
+  try {
+    const lang = i18nModule.i18n?.resolvedLanguage ?? i18nModule.i18n?.language
+    if (typeof lang === 'string' && lang.trim().length > 0) {
+      return lang
+    }
+  } catch {
+    // Tests may partially mock `@/i18n/i18n` with only `translate`.
+  }
+  if (typeof document !== 'undefined' && document.documentElement?.lang) {
+    return document.documentElement.lang
+  }
+  return 'en'
+}
+
+function capitalizeLocaleStart(value: string, locale: string): string {
   const trimmed = value.trim()
   if (trimmed.length === 0) {
     return value
   }
-  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  const [first, ...rest] = Array.from(trimmed)
+  return `${first.toLocaleUpperCase(locale)}${rest.join('')}`
+}
+
+/**
+ * Formats a default `{{thing}}` title template, capitalising only the translated `{{thing}}` noun
+ * with the active locale when the template places it at sentence start. Caller-supplied titles and
+ * interpolated identifiers (refs, hosts, repos, files, distros) are never altered.
+ */
+function formatDefaultThingTitle(
+  key: string,
+  fallback: string,
+  thing: string,
+  t: Translate,
+  locale: string
+): string {
+  const probed = t(key, fallback, { thing: THING_START_PROBE })
+  const formattedThing = probed.trimStart().startsWith(THING_START_PROBE)
+    ? capitalizeLocaleStart(thing, locale)
+    : thing
+  return t(key, fallback, { thing: formattedThing })
+}
+
+/**
+ * Ensures caller-supplied title or description overrides never carry raw error text or secrets
+ * outside the collapsible Details disclosure.
+ */
+function curatedOverrideOrFallback(
+  candidate: string | undefined,
+  fallback: string,
+  rawDetails: string | null
+): string {
+  const trimmed = candidate?.trim()
+  if (!trimmed) {
+    return fallback
+  }
+  if (redactSecretLike(trimmed) !== trimmed) {
+    return fallback
+  }
+  if (rawDetails) {
+    const normalizedRaw = rawDetails.trim()
+    if (
+      normalizedRaw.length > 0 &&
+      (trimmed === normalizedRaw || (normalizedRaw.length >= 6 && trimmed.includes(normalizedRaw)))
+    ) {
+      return fallback
+    }
+  }
+  return trimmed
 }
 
 /**
@@ -36,22 +102,31 @@ export function describeLoadFailure(
   thing: string,
   t: Translate,
   options?: {
-    /** Custom title override (e.g. "Couldn’t start Knotport"). */
+    /** Custom curated title override (e.g. "Couldn’t start Knotport"). Must never carry raw error text. */
     title?: string
     /** Keeps `options.title` for non-load contexts (send, connect, start) across all failure classes. */
     preserveTitle?: boolean
-    /** Custom generic description override (e.g. "Nothing was lost."). */
+    /** Custom curated description override (e.g. "Nothing was lost."). Must never carry raw error text. */
     genericDescription?: string
-    /** Custom description when `failureClass === 'too-large'` (e.g. send contexts). */
+    /** Custom curated description when `failureClass === 'too-large'` (e.g. send contexts). */
     tooLargeDescription?: string
+    /** Active BCP 47 language for sentence-start noun capitalisation; defaults to i18n's active language. */
+    locale?: string
   }
 ): DescribedLoadFailure {
   const failureClass = classifyLoadFailure(error)
   const rawDetails = extractRawErrorText(error)
   const details = rawDetails ? redactSecretLike(rawDetails) : null
+  const activeLocale = options?.locale ?? readActiveLocale()
 
-  const defaultTitle =
-    options?.title ?? t('emptyState.failed.title', 'Couldn’t load {{thing}}', { thing })
+  const fallbackTitle = formatDefaultThingTitle(
+    'emptyState.failed.title',
+    'Couldn’t load {{thing}}',
+    thing,
+    t,
+    activeLocale
+  )
+  const defaultTitle = curatedOverrideOrFallback(options?.title, fallbackTitle, rawDetails)
   const keepTitle = Boolean(options?.preserveTitle && options?.title)
 
   switch (failureClass) {
@@ -94,7 +169,13 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.signIn', 'Sign in to see {{thing}}', { thing }),
+          : formatDefaultThingTitle(
+              'emptyState.noAccess.signIn',
+              'Sign in to see {{thing}}',
+              thing,
+              t,
+              activeLocale
+            ),
         description: t(
           'emptyState.failed.unauthenticated',
           'Sign in again to continue. Nothing was lost.'
@@ -107,7 +188,13 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.forbidden', 'You don’t have access to {{thing}}', { thing }),
+          : formatDefaultThingTitle(
+              'emptyState.noAccess.forbidden',
+              'You don’t have access to {{thing}}',
+              thing,
+              t,
+              activeLocale
+            ),
         description: t(
           'emptyState.failed.forbidden',
           'Check your account permissions and try again.'
@@ -131,12 +218,18 @@ export function describeLoadFailure(
         kind: 'no-access',
         title: keepTitle
           ? defaultTitle
-          : t('emptyState.noAccess.tooLarge', '{{thing}} is too large to show', {
-              thing: capitalizeSentenceStart(thing)
-            }),
-        description:
-          options?.tooLargeDescription ??
+          : formatDefaultThingTitle(
+              'emptyState.noAccess.tooLarge',
+              '{{thing}} is too large to show',
+              thing,
+              t,
+              activeLocale
+            ),
+        description: curatedOverrideOrFallback(
+          options?.tooLargeDescription,
           t('emptyState.failed.tooLarge', 'It exceeds the size limit Knotport can display here.'),
+          rawDetails
+        ),
         details
       }
     case 'generic':
@@ -144,9 +237,11 @@ export function describeLoadFailure(
         failureClass,
         kind: 'failed',
         title: defaultTitle,
-        description:
-          options?.genericDescription ??
+        description: curatedOverrideOrFallback(
+          options?.genericDescription,
           t('emptyState.failed.generic', 'Nothing was lost; try again in a moment.'),
+          rawDetails
+        ),
         details
       }
   }

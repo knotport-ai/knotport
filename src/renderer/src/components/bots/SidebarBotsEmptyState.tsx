@@ -24,11 +24,11 @@ export function SidebarBotsEmptyState({ onNewBot }: { onNewBot: () => void }): J
           ))}
         </span>
         <div className="max-w-full grow basis-16 text-[13px] leading-tight font-semibold break-words text-foreground">
-          {t('bots.section.emptyCardTitle', 'Your AI teammate')}
+          {t('emptyState.start.noBots', 'No bots yet')}
         </div>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Button type="button" size="xs" onClick={onNewBot}>
+        <Button type="button" variant="ghost" size="xs" onClick={onNewBot}>
           <Plus />
           {t('bots.section.newBot', 'New bot')}
         </Button>

@@ -13,10 +13,14 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { redactSecretLike } from '../../../../../shared/crash-reporting/crash-report-redaction'
 import { errorMessage } from '../../../../../shared/errors/error-message'
+import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import type { HubAttachAnswer } from '../../../../../shared/mcp-hub/hub-client-views'
 import type { HubToolGroup } from '../../../../../shared/mcp-hub/hub-tool-groups'
 import { MCP_CONFIG_AGENTS } from '../../../../../shared/mcp-servers/mcp-config-agents'
@@ -142,7 +146,14 @@ export function AttachAgentDialog({
   const [agent, setAgent] = useState(initialAgent)
   const [plan, setPlan] = useState<HubAttachAnswer | null>(null)
   const [managed, setManaged] = useState<ReadonlySet<HubToolGroup>>(() => new Set())
-  const [error, setError] = useState<string | null>(null)
+  const [planError, setPlanError] = useState<unknown>(null)
+  const [loadingPlan, setLoadingPlan] = useState(false)
+  const [planRetryCount, setPlanRetryCount] = useState(0)
+  const [attachError, setAttachError] = useState<{
+    message: string
+    details: string | null
+    refusal: boolean
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const agentName = agent ? mcpAgentLabel(agent) : ''
   const { plan: readPlan } = agents
@@ -150,7 +161,8 @@ export function AttachAgentDialog({
   const showPlan = (next: string): void => {
     setAgent(next)
     setPlan(null)
-    setError(null)
+    setPlanError(null)
+    setAttachError(null)
     setManaged(new Set())
   }
   // The plan is read once per agent; the page's own refreshes hand down a new reader each time.
@@ -160,29 +172,37 @@ export function AttachAgentDialog({
       return undefined
     }
     let current = true
-    read({ agent }).then(
-      (answer) => {
-        if (current) {
-          setPlan(answer)
+    setLoadingPlan(true)
+    read({ agent })
+      .then(
+        (answer) => {
+          if (current) {
+            setPlan(answer)
+            setPlanError(null)
+          }
+        },
+        (reason: unknown) => {
+          if (current) {
+            setPlanError(reason)
+          }
         }
-      },
-      (reason: unknown) => {
+      )
+      .finally(() => {
         if (current) {
-          setError(errorMessage(reason))
+          setLoadingPlan(false)
         }
-      }
-    )
+      })
     return () => {
       current = false
     }
-  }, [agent, read])
+  }, [agent, read, planRetryCount])
 
   const attach = (): void => {
     if (!agent) {
       return
     }
     setBusy(true)
-    setError(null)
+    setAttachError(null)
     void agents
       .attach({ agent, ...(managed.size > 0 ? { manage: [...managed] } : {}) })
       .then(
@@ -196,7 +216,33 @@ export function AttachAgentDialog({
           )
           onClose()
         },
-        (reason: unknown) => setError(errorMessage(reason))
+        (reason: unknown) => {
+          const isRefusal =
+            hasRuntimeRpcErrorCode(reason, 'invalid_argument') ||
+            (reason instanceof Error && reason.name === 'HubAttachRefusal')
+          if (isRefusal) {
+            setAttachError({
+              message: redactSecretLike(errorMessage(reason)),
+              details: null,
+              refusal: true
+            })
+            return
+          }
+          const failure = describeLoadFailure(
+            reason,
+            t('emptyState.settings.attachAgentNoun', 'this agent'),
+            t
+          )
+          setAttachError({
+            message: t(
+              'settings.connections.attach.failed',
+              'Couldn’t add Knotport to {{agent}}.',
+              { agent: agentName }
+            ),
+            details: failure.details,
+            refusal: false
+          })
+        }
       )
       .finally(() => setBusy(false))
   }
@@ -249,10 +295,56 @@ export function AttachAgentDialog({
               }
             />
           )
-        ) : error ? null : (
-          <LoadingSpinner className="mx-auto my-6 size-5" />
+        ) : planError ? (
+          (() => {
+            const failure = describeLoadFailure(
+              planError,
+              t('emptyState.settings.attachPlanNoun', 'the attach plan'),
+              t,
+              {
+                title: t(
+                  'emptyState.settings.attachPlanLoadFailed',
+                  'Couldn’t load the attach plan'
+                )
+              }
+            )
+            return (
+              <EmptyState
+                size="card"
+                kind={failure.kind}
+                title={failure.title}
+                description={failure.description}
+                details={failure.details}
+                primaryAction={{
+                  retry: true,
+                  busy: loadingPlan,
+                  onClick: () => setPlanRetryCount((count) => count + 1)
+                }}
+              />
+            )
+          })()
+        ) : (
+          <div
+            role="status"
+            aria-label={t('emptyState.settings.loadingAttachPlan', 'Loading attach plan')}
+            className="space-y-2 py-2"
+          >
+            <Skeleton shape="control" className="h-9 w-full" />
+            <Skeleton shape="control" className="h-9 w-full" />
+          </div>
         )}
-        {error ? <DialogError>{error}</DialogError> : null}
+        {attachError ? (
+          attachError.refusal ? (
+            <DialogError>{attachError.message}</DialogError>
+          ) : (
+            <EmptyState
+              size="row"
+              kind="failed"
+              title={attachError.message}
+              details={attachError.details}
+            />
+          )
+        ) : null}
         <DialogFooter>
           <DialogCancel />
           {agent && plan?.status !== 'already_attached' ? (

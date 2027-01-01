@@ -251,6 +251,7 @@ export function ChecksPanelActiveContent({
           checksLoading={checksLoading}
           loadingSkeleton={coldChecks}
           checksRead={checksLoaded}
+          onRetryChecks={() => void handleRefresh()}
           checkDetailsContextKey={stateRequestKey}
           onLoadCheckDetails={handleLoadCheckDetails}
           githubRepository={pr?.prRepo ?? null}
@@ -258,6 +259,7 @@ export function ChecksPanelActiveContent({
         />
       )}
       <PRCommentsList
+        onRetryComments={() => void handleRefresh()}
         imageUploadAddress={
           pr && model.repo
             ? () => ({

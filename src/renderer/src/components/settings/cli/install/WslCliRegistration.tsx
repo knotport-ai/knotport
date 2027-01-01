@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { CliInstallStatus } from '../../../../../../shared/cli/cli-install-types'
 import { useWindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '../../../ui/button'
+import { EmptyStateFailedLine } from '@/components/ui/EmptyState'
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatCliUserFacingDetail } from '@/lib/cli/cli-user-facing-detail'
+import { cn } from '@/lib/class-names'
 
 type WslCliRegistrationProps = {
   currentPlatform: string
@@ -29,37 +31,46 @@ export function WslCliRegistration({
 }: WslCliRegistrationProps): React.JSX.Element | null {
   const t = useTranslate()
   const [status, setStatus] = useState<CliInstallStatus | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
   const [loading, setLoading] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [busyAction, setBusyAction] = useState<'install' | 'remove' | null>(null)
   const mountedRef = useMountedRef()
+  const statusShown = useRef(status !== null)
+  // Only the newest read speaks, so an older one can't put back what a later one replaced.
+  const lastRead = useRef(0)
+  useEffect(() => {
+    statusShown.current = status !== null
+  }, [status])
   const { wslAvailable } = useWindowsTerminalCapabilities(currentPlatform === 'win32')
   const showWslCli = currentPlatform === 'win32' && wslAvailable
 
   // Mount reads must not start a stopped distro; the refresh button is a user act that may.
   const refreshStatus = useCallback(
     async (wakeWslDistro = false): Promise<void> => {
+      const read = ++lastRead.current
       setLoading(true)
       try {
         const next = await window.api.cli.getWslInstallStatus(
           wakeWslDistro ? { wakeWslDistro: true } : undefined
         )
-        if (mountedRef.current) {
+        if (mountedRef.current && read === lastRead.current) {
           setStatus(next)
+          setLoadError(null)
         }
       } catch (error) {
-        if (mountedRef.current) {
-          toast.error(
-            error instanceof Error
-              ? formatCliUserFacingDetail(error.message)
-              : translate(
-                  'auto.components.settings.WslCliRegistration.26b4b3b00f',
-                  'Failed to load WSL CLI status.'
-                )
-          )
+        console.error('[cli] WSL install status read failed', error)
+        if (mountedRef.current && read === lastRead.current) {
+          setLoadError(error)
+          // A known status stays on screen and Refresh stays the one way to check again.
+          if (statusShown.current) {
+            toast.error(
+              translate('emptyState.settings.cliStatusRefreshFailed', 'Couldn’t refresh CLI status')
+            )
+          }
         }
       } finally {
-        if (mountedRef.current) {
+        if (mountedRef.current && read === lastRead.current) {
           setLoading(false)
         }
       }
@@ -80,6 +91,9 @@ export function WslCliRegistration({
   const isEnabled = status?.state === 'installed'
   const isSupported = status?.supported ?? false
   const commandName = status?.commandName ?? 'knotport-ide'
+  // Nothing is known after a failed first check: the failed line is the one way to check again, and
+  // the switch and refresh keep their places unseen rather than show "off".
+  const statusFailed = status === null && loadError !== null
 
   const handleInstall = async (): Promise<void> => {
     setBusyAction('install')
@@ -151,6 +165,10 @@ export function WslCliRegistration({
     }
   }
 
+  const checkingSentence = t(
+    'auto.components.settings.WslCliRegistration.0307677bb9',
+    'Checking WSL CLI registration...'
+  )
   const wslShellCommandLabel = t(
     'auto.components.settings.WslCliRegistration.d9c6880dbd',
     'WSL shell command'
@@ -159,23 +177,43 @@ export function WslCliRegistration({
   return (
     <>
       <div data-settings-row="" className="space-y-3 py-3">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <Label>{wslShellCommandLabel}</Label>
-            <p className="text-xs text-muted-foreground">
-              {loading
-                ? t(
-                    'auto.components.settings.WslCliRegistration.0307677bb9',
-                    'Checking WSL CLI registration...'
-                  )
-                : formatCliUserFacingDetail(status?.detail) ||
-                  t(
-                    'auto.components.settings.WslCliRegistration.7aa456a460',
-                    'Register `knotport-ide` in ~/.local/bin inside WSL.'
-                  )}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+        {/* The text beside its controls. A failed first check runs under the controls too, which keep
+            their places unseen, so its words have the row's whole width. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5">
+          <Label className="col-start-1 row-start-1">{wslShellCommandLabel}</Label>
+          <p className="col-start-1 row-start-2 text-xs text-muted-foreground">
+            {statusFailed ? (
+              // The first check failed. An unseen copy of the sentence it was checking with keeps the
+              // lines the row had at every width; the failed line is drawn over it.
+              <span aria-hidden className="invisible">
+                {checkingSentence}
+              </span>
+            ) : loading ? (
+              checkingSentence
+            ) : (
+              formatCliUserFacingDetail(status?.detail) ||
+              t(
+                'auto.components.settings.WslCliRegistration.7aa456a460',
+                'Register `knotport-ide` in ~/.local/bin inside WSL.'
+              )
+            )}
+          </p>
+          {statusFailed ? (
+            // Where its words don't fit even so, the title is cut short and Try again stays inside the page.
+            <span className="col-span-2 col-start-1 row-start-2 min-w-0 self-start text-xs text-muted-foreground">
+              <EmptyStateFailedLine
+                title={t('emptyState.settings.cliStatusLoadFailed', 'Couldn’t load CLI status')}
+                busy={loading}
+                onRetry={() => void refreshStatus(true)}
+              />
+            </span>
+          ) : null}
+          <div
+            className={cn(
+              'col-start-2 row-span-2 row-start-1 flex items-center gap-2',
+              statusFailed && 'invisible'
+            )}
+          >
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>

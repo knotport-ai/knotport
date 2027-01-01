@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, RefreshCcw } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SkeletonText } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import type { SparsePreset } from '../../../../../../shared/worktree/create-types'
 import { useAppStore } from '../../../../store/index'
 import {
@@ -37,6 +40,9 @@ export function SparsePresetSettingsSection({
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const [deletingPresetId, setDeletingPresetId] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string | null>(null)
+  // The failure a Try again is reading past. The store clears its error as the read starts, so this keeps
+  // the failed row in place, busy, until the read answers instead of swapping it for the placeholder.
+  const [retriedFailure, setRetriedFailure] = useState<string | null>(null)
   const mountedRef = useMountedRef()
   const sectionRef = useRef<HTMLElement | null>(null)
   const returnPresetIdRef = useRef<string | null>(null)
@@ -89,7 +95,10 @@ export function SparsePresetSettingsSection({
     !nameError &&
     parsedDirectories !== null &&
     !parsedDirectories.error
-  const visibleError = (draft ? null : operationError) ?? loadError ?? null
+  // A first read that failed says so in its own row below, so the alert only carries what came after.
+  const visibleError =
+    (draft ? null : operationError) ?? (presets === undefined ? null : loadError) ?? null
+  const shownFailure = loadError ?? retriedFailure
 
   const startNewPreset = (): void => {
     if (draft || presets === undefined || deletingPresetId) {
@@ -250,43 +259,81 @@ export function SparsePresetSettingsSection({
         ) : null}
 
         {presets === undefined ? (
-          <div data-settings-row="" className="py-4 text-sm text-muted-foreground">
-            {loadError
-              ? t(
-                  'auto.components.settings.SparsePresetSettingsSection.92c08ccae3',
-                  'Sparse presets could not be loaded.'
-                )
-              : t(
-                  'auto.components.settings.SparsePresetSettingsSection.8deb7024ab',
-                  'Loading sparse presets...'
-                )}
-            {loadError ? (
-              <div className="mt-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={loadStatus === 'loading'}
-                  onClick={() => {
-                    setOperationError(null)
-                    void fetchSparsePresets(repoId).catch((error: unknown) => {
-                      if (mountedRef.current) {
-                        setOperationError(
-                          getSparsePresetOperationErrorMessage(
-                            error,
-                            'Failed to load sparse presets.'
-                          )
-                        )
+          shownFailure ? (
+            (() => {
+              const failure = describeLoadFailure(
+                shownFailure,
+                t('emptyState.settings.sparsePresetsNoun', 'sparse presets'),
+                t,
+                {
+                  title: t(
+                    'emptyState.settings.sparsePresetsLoadFailed',
+                    'Couldn’t load sparse presets'
+                  )
+                }
+              )
+              // A row of the card like the draft and the empty sentence, so its divider is drawn the same.
+              return (
+                <div data-settings-row="">
+                  <EmptyState
+                    size="row"
+                    kind={failure.kind}
+                    title={failure.title}
+                    description={failure.description}
+                    details={failure.details}
+                    primaryAction={{
+                      retry: true,
+                      busy: retriedFailure !== null,
+                      onClick: () => {
+                        if (retriedFailure !== null) {
+                          return
+                        }
+                        setOperationError(null)
+                        setRetriedFailure(shownFailure)
+                        void fetchSparsePresets(repoId)
+                          .catch((error: unknown) => {
+                            if (mountedRef.current) {
+                              setOperationError(
+                                getSparsePresetOperationErrorMessage(
+                                  error,
+                                  t(
+                                    'emptyState.settings.sparsePresetsLoadFailed',
+                                    'Couldn’t load sparse presets'
+                                  )
+                                )
+                              )
+                            }
+                          })
+                          .finally(() => {
+                            if (mountedRef.current) {
+                              setRetriedFailure(null)
+                            }
+                          })
                       }
-                    })
-                  }}
-                >
-                  <RefreshCcw />
-                  {t('sparsePreset.retryLoad', 'Retry loading presets')}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+                    }}
+                  />
+                </div>
+              )
+            })()
+          ) : (
+            // Shaped like the sentence an empty answer brings, in its spacing, so that answer moves nothing.
+            <div
+              data-settings-row=""
+              role="status"
+              aria-label={t(
+                'auto.components.settings.SparsePresetSettingsSection.8deb7024ab',
+                'Loading sparse presets...'
+              )}
+              className="py-4 text-sm text-muted-foreground"
+            >
+              <SkeletonText>
+                {t(
+                  'auto.components.settings.SparsePresetSettingsSection.88bfbf1a9c',
+                  'No sparse presets saved for this repository.'
+                )}
+              </SkeletonText>
+            </div>
+          )
         ) : sortedPresets.length === 0 && !draft ? (
           <div data-settings-row="" className="py-4 text-sm text-muted-foreground">
             {t(

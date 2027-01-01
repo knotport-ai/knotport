@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
+import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { conversationOriginKey } from '@/store/slices/ui/conversation-associated-tabs'
@@ -25,7 +29,7 @@ const groupDrafts = createBoundedDraftsMap()
 
 export default function UnifiedGroupChatPage(): React.JSX.Element | null {
   const target = useAppStore((s) => s.activeGroupChat)
-  const { accountId, groups } = useUnifiedGroups()
+  const { accountId, reachable, groupsLoaded, groups } = useUnifiedGroups()
   const accountMatches = accountId !== null && accountId === target?.accountId
   const group = accountMatches
     ? groups.find((entry) => entry.id === target?.conversationId)
@@ -89,6 +93,8 @@ export default function UnifiedGroupChatPage(): React.JSX.Element | null {
           accountId={target.accountId}
           conversationId={target.conversationId}
           initialGroup={group ?? null}
+          groupsLoaded={groupsLoaded}
+          reachable={reachable}
           visible={!activeFileTab}
         />
       </PaneCard>
@@ -107,15 +113,20 @@ function UnifiedGroupChatRoom({
   accountId,
   conversationId,
   initialGroup,
+  groupsLoaded,
+  reachable,
   visible
 }: {
   draftKey: string
   accountId: AccountId
   conversationId: GroupConversationView['id']
   initialGroup: GroupConversationView | null
+  groupsLoaded: boolean
+  reachable: boolean
   visible: boolean
 }): React.JSX.Element | null {
   const chat = useUnifiedGroupChat(accountId, conversationId, visible)
+  const t = useTranslate()
   const localBots = useBots()
   const activeRuns = useChatAgentRuns(conversationId)
   const endedRuns = useChatEndedAgentRuns(conversationId)
@@ -133,6 +144,30 @@ function UnifiedGroupChatRoom({
     [draftKey]
   )
   const liveGroup = initialGroup ? (chat.group ?? initialGroup) : null
+  const selfLeftRef = useRef(false)
+  const selfLeft =
+    liveGroup?.members.some(
+      (member) => member.accountId === accountId && member.membershipState === 'left'
+    ) ?? false
+  // Set in an effect, not while rendering, so React Compiler keeps this component compiled.
+  useEffect(() => {
+    if (selfLeft) {
+      selfLeftRef.current = true
+    }
+  }, [selfLeft])
+
+  useEffect(() => {
+    if (!liveGroup && !chat.loadingInitial && selfLeftRef.current) {
+      const state = useAppStore.getState()
+      if (
+        state.activeView === 'group-chat' &&
+        state.activeGroupChat?.accountId === accountId &&
+        state.activeGroupChat.conversationId === conversationId
+      ) {
+        state.closeGroupChatTab({ accountId, conversationId })
+      }
+    }
+  }, [accountId, chat.loadingInitial, conversationId, liveGroup])
 
   useEffect(() => {
     if (!liveGroup) {
@@ -155,21 +190,61 @@ function UnifiedGroupChatRoom({
     })
   }, [accountId, chat.messages, conversationId, liveGroup])
 
-  useEffect(() => {
-    if (!liveGroup && !chat.loadingInitial) {
-      const state = useAppStore.getState()
-      if (
-        state.activeView === 'group-chat' &&
-        state.activeGroupChat?.accountId === accountId &&
-        state.activeGroupChat.conversationId === conversationId
-      ) {
-        state.closeGroupChatTab({ accountId, conversationId })
-      }
-    }
-  }, [accountId, chat.loadingInitial, conversationId, liveGroup])
-
   if (!liveGroup) {
-    return null
+    if (chat.loadingInitial || !groupsLoaded) {
+      return (
+        <div
+          role="status"
+          aria-label={t('bots.groups.loadingGroup', 'Loading group…')}
+          className="flex h-full min-h-0 flex-1 flex-col justify-end gap-3 px-6 py-8"
+        >
+          <Skeleton shape="control" className="h-12 w-3/5" />
+          <Skeleton shape="control" className="h-12 w-2/3" />
+          <Skeleton shape="control" className="h-10 w-full" />
+        </div>
+      )
+    }
+    const loadErrorKind =
+      typeof chat.loadError === 'object' && chat.loadError !== null && 'kind' in chat.loadError
+        ? chat.loadError.kind
+        : null
+    const isDeleted =
+      groupsLoaded &&
+      reachable &&
+      (!chat.loadError || loadErrorKind === 'not-found' || loadErrorKind === 'refused')
+    if (isDeleted) {
+      return (
+        <EmptyState
+          size="page"
+          kind="no-access"
+          title={t('emptyState.bots.groupDeleted', 'This group was deleted')}
+          description={t(
+            'emptyState.bots.groupDeletedDescription',
+            'You may have been removed, or the group was closed.'
+          )}
+          secondaryAction={{
+            label: t('common.back', 'Back'),
+            onClick: () => useAppStore.getState().closeGroupChatTab({ accountId, conversationId })
+          }}
+        />
+      )
+    }
+    const failure = describeLoadFailure(
+      chat.loadError ?? (!reachable ? { code: 'UNAVAILABLE' } : null),
+      t('emptyState.bots.groupNoun', 'this group'),
+      t,
+      { title: t('emptyState.bots.groupLoadFailed', 'Couldn’t load this group') }
+    )
+    return (
+      <EmptyState
+        size="page"
+        kind={failure.kind}
+        title={failure.title}
+        description={failure.description}
+        details={failure.details}
+        secondaryAction={{ retry: true, onClick: chat.reloadHistory }}
+      />
+    )
   }
 
   return (
@@ -185,6 +260,9 @@ function UnifiedGroupChatRoom({
         endedRuns={endedRuns}
         delegations={delegations}
         hasMore={chat.hasMore}
+        loadingInitial={chat.loadingInitial}
+        loadError={chat.loadError}
+        onRetryLoad={chat.reloadHistory}
         loadingEarlier={chat.loadingEarlier}
         onLoadEarlier={chat.loadEarlier}
         hasOlderLoaded={chat.hasOlderLoaded}

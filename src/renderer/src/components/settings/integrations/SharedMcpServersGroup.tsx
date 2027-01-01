@@ -6,7 +6,10 @@ import { BotToolLogo } from '@/components/bots/apps/BotToolAppRow'
 import { BotLogoBare } from '@/components/bots/apps/BotAppRow'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { NoticeSlot } from '@/components/ui/notice-slot'
 import { Switch } from '@/components/ui/switch'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -46,7 +49,37 @@ export function SharedMcpServersGroup({
     [all, hostId]
   )
   if (shared.servers === null) {
-    return null
+    if (!shared.error) {
+      return null
+    }
+    const failure = describeLoadFailure(
+      shared.error,
+      t('emptyState.settings.sharedMcpNoun', 'shared MCP servers'),
+      t,
+      { title: t('emptyState.settings.sharedMcpLoadFailed', 'Couldn’t load shared MCP servers') }
+    )
+    return (
+      <SettingsGroup
+        id={INTEGRATION_SETTING_TARGET_IDS.sharedMcp}
+        wrapAction
+        title={t('settings.connections.shared.title', 'Shared MCP servers')}
+        description={t(
+          'settings.connections.shared.description',
+          'Added here or from any bot, and on for every bot until you turn one off. A bot that others can ask starts with them off.'
+        )}
+      >
+        <div className="py-2">
+          <EmptyState
+            size="card"
+            kind={failure.kind}
+            title={failure.title}
+            description={failure.description}
+            details={failure.details}
+            primaryAction={{ retry: true, busy: shared.refreshing, onClick: shared.refresh }}
+          />
+        </div>
+      </SettingsGroup>
+    )
   }
   const takes = (bot: Bot, server: McpServerView): boolean =>
     botTakesMcpServer(bot, server.name) && mcpServerKeptFromBot(server, bot, t) === null
@@ -148,6 +181,17 @@ export function SharedMcpServersGroup({
           </Button>
         }
       >
+        {/* A refused read after one that answered keeps the servers it answered and says so once. */}
+        <NoticeSlot open={Boolean(shared.error)}>
+          {shared.error ? (
+            <p data-settings-row="" role="status" className="py-2.5 text-xs text-muted-foreground">
+              {t(
+                'emptyState.settings.mcpRefreshFailed',
+                'Couldn’t refresh MCP servers. Showing the last read.'
+              )}
+            </p>
+          ) : null}
+        </NoticeSlot>
         {shared.servers.length === 0 ? (
           <p data-settings-row="" className="content-center py-3.5 text-sm text-badge-neutral">
             {t('settings.connections.shared.empty', 'No shared MCP servers yet.')}

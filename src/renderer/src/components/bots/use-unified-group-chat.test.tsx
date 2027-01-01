@@ -532,6 +532,44 @@ describe('UnifiedGroupChatPage instant hydration & parallel loading', () => {
     expect(screen.queryByText('Riya Patel is now the group owner')).toBeNull()
   })
 
+  it('shows the no-access deleted state with Back and no retry when a member is removed (refused)', async () => {
+    const groupHistory = vi.fn(async (): Promise<ChatResult<GroupHistoryPage>> => ({
+      ok: false,
+      error: { kind: 'refused', reason: 'forbidden' }
+    }))
+    const { emitChanged } = installFakeChatApi({
+      groupHistory,
+      listDelegations: vi.fn(async () => ({ ok: true as const, value: [] }))
+    })
+
+    act(() => {
+      useAppStore.setState({
+        activeView: 'group-chat',
+        activeGroupChat: { accountId: ME_ID, conversationId: GROUP_ID },
+        groupChatTabs: { accountId: ME_ID, conversationIds: [GROUP_ID] }
+      })
+    })
+
+    render(
+      <TooltipProvider>
+        <UnifiedGroupChatPage />
+      </TooltipProvider>
+    )
+
+    await act(async () => {
+      emitChanged({
+        snapshot: makeReadySnapshot(1, []),
+        touchedConversationIds: [GROUP_ID]
+      })
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText('This group was deleted')).toBeTruthy()
+    expect(screen.getByText('You may have been removed, or the group was closed.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('renders owner_transferred event preview in UnifiedGroupRow sidebar subtitle', () => {
     const ownerTransferredGroup: GroupConversationView = {
       ...SAMPLE_GROUP,

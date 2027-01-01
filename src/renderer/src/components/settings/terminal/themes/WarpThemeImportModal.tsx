@@ -1,6 +1,7 @@
 import { FileUp, FolderOpen, Loader2 } from 'lucide-react'
 import type { WarpThemeImportPreviewTheme } from '../../../../../../shared/terminal-themes/terminal-custom-themes'
 import { Button } from '../../../ui/button'
+import { EmptyStateRetryButton } from '@/components/ui/EmptyState'
 import {
   Dialog,
   DialogContent,
@@ -13,6 +14,7 @@ import { ScrollArea } from '../../../ui/scroll-area'
 import { Skeleton, SkeletonLine } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/status-badge'
 import type { UseWarpThemeImportReturn } from './useWarpThemeImport'
+import { ThemeImportFailure } from './WarpThemeImportFailure'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
@@ -27,8 +29,11 @@ type WarpThemeImportModalProps = Pick<
   | 'loading'
   | 'desktopOnly'
   | 'applyError'
+  | 'previewFailed'
   | 'selectedThemeIds'
   | 'handlePreviewSource'
+  | 'handleRetryPreview'
+  | 'retrySource'
   | 'handleToggleTheme'
   | 'handleToggleAll'
   | 'handleApply'
@@ -86,8 +91,11 @@ export function WarpThemeImportModal({
   loading,
   desktopOnly,
   applyError,
+  previewFailed,
   selectedThemeIds,
   handlePreviewSource,
+  handleRetryPreview,
+  retrySource,
   handleToggleTheme,
   handleToggleAll,
   handleApply,
@@ -124,6 +132,7 @@ export function WarpThemeImportModal({
 
         <div className="space-y-3">
           {!desktopOnly ? (
+            // A chosen file or folder that failed is chosen again here, with its own button.
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
@@ -161,9 +170,22 @@ export function WarpThemeImportModal({
                     )}
                   </span>
                 ) : null}
+                {!loading && preview?.found && previewFailed ? (
+                  // The themes its source gave before stay; this line says the read again failed.
+                  <span className="flex items-center gap-2">
+                    <span role="status">
+                      {t('emptyState.settings.warpThemesLoadFailed', 'Couldn’t load Warp themes')}
+                    </span>
+                    <EmptyStateRetryButton
+                      variant="link-quiet"
+                      size="inlineText"
+                      onClick={() => void handleRetryPreview()}
+                    />
+                  </span>
+                ) : null}
                 {!loading && preview?.found ? (
                   <>
-                    <span>
+                    <span className={previewFailed ? 'hidden' : undefined}>
                       {t(
                         'auto.components.settings.WarpThemeImportModal.found_theme',
                         'Found {{value0}} themes',
@@ -255,21 +277,26 @@ export function WarpThemeImportModal({
                 </ScrollArea>
               </div>
             </div>
-          ) : preview == null ? null : (
+          ) : preview == null ? null : preview.error ? (
+            <ThemeImportFailure
+              error={preview.error}
+              source={retrySource}
+              onRetry={() => void handleRetryPreview()}
+            />
+          ) : (
             <div className="space-y-2 text-xs text-muted-foreground">
               <p>
-                {preview.error ??
-                  (mode === 'yaml'
-                    ? t(
-                        'auto.components.settings.WarpThemeImportModal.yaml_no_themes_found',
-                        'No themes found in the selected files.'
-                      )
-                    : t(
-                        'auto.components.settings.WarpThemeImportModal.no_themes_found',
-                        'No custom Warp themes found.'
-                      ))}
+                {mode === 'yaml'
+                  ? t(
+                      'auto.components.settings.WarpThemeImportModal.yaml_no_themes_found',
+                      'No themes found in the selected files.'
+                    )
+                  : t(
+                      'auto.components.settings.WarpThemeImportModal.no_themes_found',
+                      'No custom Warp themes found.'
+                    )}
               </p>
-              {!preview.error && mode !== 'yaml' ? (
+              {mode !== 'yaml' ? (
                 <p>
                   {t(
                     'auto.components.settings.WarpThemeImportModal.builtin_themes_hint',
@@ -277,7 +304,7 @@ export function WarpThemeImportModal({
                   )}
                 </p>
               ) : null}
-              {!preview.error && mode !== 'yaml' ? (
+              {mode !== 'yaml' ? (
                 <p>
                   {t(
                     'auto.components.settings.WarpThemeImportModal.custom_theme_yaml_hint',

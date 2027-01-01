@@ -1,6 +1,9 @@
 import React from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Skeleton } from '@/components/ui/skeleton'
+import { describeLoadFailure } from '@/lib/errors/describe-load-failure'
 import {
   Select,
   SelectContent,
@@ -109,7 +112,7 @@ export function LinearAccountSettings({
     )
 
   // Until the cloud has Linear, the Connectors list says "Coming soon".
-  if (view.status === 'off' || view.status === 'loading') {
+  if (view.status === 'off') {
     return null
   }
   const header = (
@@ -129,18 +132,36 @@ export function LinearAccountSettings({
       }
     />
   )
-  if (view.status === 'failed') {
+  if (view.status === 'loading') {
     return (
       <section className="space-y-3">
         {header}
-        <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {botLinearErrorMessage(view.error, hostName)}
-          </p>
-          <Button size="sm" variant="outline" onClick={() => void refreshBotLinear(hostId)}>
-            {t('bots.linear.setup.retry', 'Try again')}
-          </Button>
+        <div
+          role="status"
+          aria-label={t('emptyState.bots.loadingLinear', 'Loading Linear')}
+          className="space-y-2"
+        >
+          <Skeleton shape="control" className="h-11 w-full" />
         </div>
+      </section>
+    )
+  }
+  if (view.status === 'failed') {
+    const failure = describeLoadFailure(view.error, t('bots.linear.account.title', 'Linear'), t, {
+      title: t('emptyState.bots.linearLoadFailed', 'Couldn’t load Linear'),
+      genericDescription: botLinearErrorMessage(view.error, hostName)
+    })
+    return (
+      <section className="space-y-3">
+        {header}
+        <EmptyState
+          size="card"
+          kind={failure.kind}
+          title={failure.title}
+          description={failure.description}
+          details={failure.details}
+          primaryAction={{ retry: true, onClick: () => void refreshBotLinear(hostId) }}
+        />
       </section>
     )
   }
