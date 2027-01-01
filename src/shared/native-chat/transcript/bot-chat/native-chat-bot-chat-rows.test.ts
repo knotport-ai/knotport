@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { NativeChatMessage } from '../../native-chat-types'
+import type { NativeChatMessage, NativeChatTextBlock } from '../../native-chat-types'
 import type { BotAutomationFacts } from '../../../bots/bot-automation-rows'
 import type { AutomationRunMessage } from '../../../automations/automation-run-message'
 import { nativeChatBotChatRowKind } from './native-chat-bot-chat-rows'
@@ -115,4 +115,59 @@ it("never folds an item's move to Needs you, and hides the owner's own moves", (
     )
   expect(['ask', 'kept']).toContain(nativeChatBotChatRowKind(move('bot', 'needs_you')))
   expect(nativeChatBotChatRowKind(move('owner', 'done'))).toBe('hidden')
+})
+
+const REQUEST = {
+  toBotId: 'bot-pip',
+  toBotName: 'Pip',
+  purpose: 'question',
+  subject: 'Which list is newest?'
+} as const
+const notice = (fields: Partial<NativeChatTextBlock>) =>
+  row(
+    { blocks: [{ type: 'text', text: 'A line for older clients.', tone: 'notice', ...fields }] },
+    'system'
+  )
+
+it('folds an edited soul or memory taking effect as an update', () => {
+  expect(
+    nativeChatBotChatRowKind(notice({ botContext: { botId: 'b', changed: ['soul', 'memory'] } }))
+  ).toBe('update')
+  // A plain notice still stands on its own.
+  expect(nativeChatBotChatRowKind(notice({}))).toBe('kept')
+})
+
+it('folds a finished import and a request that went out as updates', () => {
+  const importDone = {
+    botId: 'b',
+    app: 'Fernlog',
+    name: 'Moss',
+    created: [],
+    stayed: [],
+    paused: 0
+  }
+  const sentSessionRequest = {
+    purpose: 'handoff',
+    recipient: 'Greenhouse plan',
+    subject: 'Sort the seed list'
+  } as const
+  expect(nativeChatBotChatRowKind(notice({ botImportDone: importDone }))).toBe('update')
+  expect(nativeChatBotChatRowKind(notice({ sentSessionRequest }))).toBe('update')
+  expect(
+    nativeChatBotChatRowKind(notice({ botRequest: { ...REQUEST, messageId: 'mail-1' } }))
+  ).toBe('update')
+})
+
+it('keeps a request that was not sent, and a card that asks, on its own row', () => {
+  expect(nativeChatBotChatRowKind(notice({ botRequest: REQUEST }))).toBe('kept')
+  expect(
+    nativeChatBotChatRowKind(
+      notice({ botRequest: { ...REQUEST, messageId: 'mail-1', refusal: 'bot_paused' } })
+    )
+  ).toBe('kept')
+  expect(
+    nativeChatBotChatRowKind(
+      notice({ botImportPlan: { botId: 'b', app: 'Fernlog', name: 'Moss', items: [] } })
+    )
+  ).toBe('kept')
 })

@@ -180,7 +180,8 @@ describe('a run of thoughts alone', () => {
   const asides = (thinking: boolean) => ({
     before: new Map(),
     after: [<p key="thought:1">Sort the rows first.</p>],
-    thinking
+    thinking,
+    thoughtIds: ['1']
   })
 
   it('is one Thinking line that settles to Thought', () => {

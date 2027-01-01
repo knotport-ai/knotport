@@ -20068,6 +20068,7 @@
         "queueAfterStop": "停止後に実行するメッセージをキューに追加",
         "sendAfterStop": "停止後に実行するメッセージを送信",
         "thinking": "思考中",
+        "thinkingFor": "{{duration}} 思考中",
         "workingFor": "{{value0}} 処理中",
         "workedFor": "{{value0}} で完了",
         "interruptedAfter": "{{value0}} 後に中断",
@@ -20580,6 +20581,7 @@
         "sendAll": "すべて送信"
       },
       "thought": "考えました",
+      "thoughtForDuration": "{{duration}} 考えました",
       "structuredSessionHostDeclined": "{{value0}} をターミナルで開きました",
       "structuredSessionHostDeclinedDescription": "このサーバーはこのワークスペースで {{value0}} チャットを実行できません。",
       "structuredSessionHostUnreachable": "{{value0}} に接続できませんでした",
@@ -21055,7 +21057,8 @@
       },
       "botFold": {
         "answered": "回答済み：{{question}}",
-        "count": "更新 {{count}} 件"
+        "count": "更新 {{count}} 件",
+        "importDone": "インポートが完了しました"
       },
       "usage": {
         "description": "このチャットの Codex アカウントの使用量を表示",

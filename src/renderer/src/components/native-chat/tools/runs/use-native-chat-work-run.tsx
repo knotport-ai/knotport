@@ -29,19 +29,22 @@ export const NativeChatWorkRunStreamedContext = createContext<ReadonlyMap<
   NativeChatMessage
 > | null>(null)
 
-/** A thought among a run's calls, drawn with its newest streamed text. */
+/** The thoughts between two of a run's calls as one line, drawn with their newest streamed text. */
 function NativeChatWorkRunThought({
-  message,
+  thoughts,
   turnIsWorking
 }: {
-  message: NativeChatMessage
+  thoughts: readonly NativeChatMessage[]
   turnIsWorking: boolean | undefined
 }): React.JSX.Element | null {
-  const current = useContext(NativeChatWorkRunStreamedContext)?.get(message.id) ?? message
+  const streamed = useContext(NativeChatWorkRunStreamedContext)
+  const current = streamed ? thoughts.map((row) => streamed.get(row.id) ?? row) : thoughts
+  const newest = current.at(-1)!
   return (
     <NativeChatReasoningRow
-      message={current}
-      markdown={deriveNativeChatRowContent(current.blocks).markdown}
+      message={newest}
+      markdown={deriveNativeChatRowContent(newest.blocks).markdown}
+      earlier={current.slice(0, -1)}
       turnIsWorking={turnIsWorking}
       asStep
     />
@@ -99,25 +102,29 @@ export function useNativeChatWorkRun(
       return undefined
     }
     const { blocks, thoughtsBefore, thoughtsAfter } = nativeChatWorkRunEntries(members)
-    const thought = (message: NativeChatMessage): React.JSX.Element => (
-      // Keyed by the thought, so it stays mounted as calls arrive after it.
-      <NativeChatWorkRunThought
-        key={`thought:${message.id}`}
-        message={message}
-        turnIsWorking={activeTurnIsWorking}
-      />
-    )
+    const pause = (thoughts: readonly NativeChatMessage[]): React.JSX.Element[] =>
+      thoughts.length > 0
+        ? [
+            // Keyed by the first thought, so it stays mounted as more, or calls, arrive after it.
+            <NativeChatWorkRunThought
+              key={`thought:${thoughts[0]!.id}`}
+              thoughts={thoughts}
+              turnIsWorking={activeTurnIsWorking}
+            />
+          ]
+        : []
     const before = new Map<NativeChatBlock, React.JSX.Element[]>()
     for (const [block, thoughts] of thoughtsBefore) {
-      before.set(block, thoughts.map(thought))
+      before.set(block, pause(thoughts))
     }
     return {
       blocks,
       asides: {
         before,
-        after: thoughtsAfter.map(thought),
+        after: pause(thoughtsAfter),
         thinking:
-          activeTurnIsWorking === true && thoughtsAfter.some(({ state }) => state !== 'completed')
+          activeTurnIsWorking === true && thoughtsAfter.some(({ state }) => state !== 'completed'),
+        thoughtIds: [...thoughtsBefore.values(), thoughtsAfter].flat().map(({ id }) => id)
       }
     }
   }, [members, activeTurnIsWorking])

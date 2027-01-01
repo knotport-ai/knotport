@@ -2,6 +2,7 @@
 
 import { agentJournalItemSubagentId } from '../../../../../../shared/agent-session/journal/agent-session-journal-producer'
 import {
+  nativeChatRunIsPause,
   nativeChatWorkRunMember,
   nativeChatWorkRunSpans,
   type NativeChatWorkRunRow
@@ -39,21 +40,27 @@ function workRunSlot(
   const head = members[0]!
   // A turn's bar sits on its first row and its rollup on its last, so the run takes each from there.
   const { turnDiff, openedPullRequests } = members.at(-1)!
+  const workRun = members.map((member) => member.message)
+  const headMetrics = nativeChatRowContentMetrics(head.message, typography)
   return {
     ...head,
-    workRun: members.map((member) => member.message),
+    workRun,
     trailingRun: members.some((member) => member.trailingRun),
     turnDiff,
     openedPullRequests,
     estimatedHeight: estimateNativeChatRowHeight(
-      nativeChatWorkRunContentMetrics(
-        nativeChatRowContentMetrics(head.message, typography),
-        headIsLead,
-        members.reduce((steps, { message }) => {
-          const { role, toolCount } = nativeChatRowContentMetrics(message, typography)
-          return steps + (role === 'reasoning' ? 1 : toolCount)
-        }, 0)
-      ),
+      nativeChatRunIsPause(workRun)
+        ? headMetrics
+        : nativeChatWorkRunContentMetrics(
+            headMetrics,
+            headIsLead,
+            workRun.reduce((steps, message, index) => {
+              const { role, toolCount } = nativeChatRowContentMetrics(message, typography)
+              // Thoughts that follow each other share one step.
+              const joinsStep = role === 'reasoning' && workRun[index - 1]?.role === 'reasoning'
+              return steps + (role === 'reasoning' ? (joinsStep ? 0 : 1) : toolCount)
+            }, 0)
+          ),
       {
         hasReceipt: false,
         hasStatus: head.status !== undefined,

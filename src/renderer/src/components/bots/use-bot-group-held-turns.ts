@@ -6,6 +6,7 @@ import type { BotGroupRoomRow } from '../../../../shared/bots/bot-group-room-ord
 import { nativeChatStepDensity } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { useNativeChatEndedTurnFold } from '../native-chat/conversation/turns/use-native-chat-ended-turn-fold'
 import { useNativeChatHeldTurns } from '../native-chat/conversation/turns/use-native-chat-held-turns'
+import type { NativeChatRunToggled } from '../native-chat/tools/runs/native-chat-run-toggle-context'
 import type { BotGroupSession } from './BotGroupSessionReader'
 import type { BotGroupTranscriptRows } from './bot-group-transcript-rows'
 
@@ -46,7 +47,7 @@ export function useBotGroupHeldTurns({
 }): {
   expandedTurnIds: ReadonlySet<string>
   toggleTurn: (operationId: string) => void
-  onRunToggled: (messageId: string, open: boolean) => void
+  onRunToggled: NativeChatRunToggled
 } {
   const density = useAppStore((state) => nativeChatStepDensity(state.settings))
   const running = useMemo(

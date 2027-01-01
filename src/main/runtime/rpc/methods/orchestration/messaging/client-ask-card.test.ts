@@ -50,12 +50,17 @@ describe('a paired-computer ask card', () => {
     )
     const answer = JSON.stringify({ botAnswer: true, requestId: 'msg_ask' })
     insert.run('msg_accept', 'on it', answer)
+    expect(readClientAskOutcome(db, 'msg_ask')).toMatchObject({
+      answer: 'on it',
+      answerId: 'msg_accept'
+    })
     insert.run('msg_note', 'unrelated', null)
     insert.run('msg_result', 'done: PR #42 is ready', answer)
 
     expect(readClientAskOutcome(db, 'msg_ask')).toMatchObject({
       outcome: 'answered',
-      answer: 'done: PR #42 is ready'
+      answer: 'done: PR #42 is ready',
+      answerId: 'msg_result'
     })
   })
 

@@ -77,6 +77,8 @@ export function nativeChatFootLabelText(
       return t('components.native-chat.status.compacting', 'Compacting context…')
     case 'stopping':
       return t('components.native-chat.status.stopping', 'Stopping…')
+    case 'thinking':
+      return t('components.native-chat.status.thinking', 'Thinking')
     case 'working':
       return t('components.native-chat.status.working', 'Working…')
     case 'awaiting':

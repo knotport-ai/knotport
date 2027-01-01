@@ -20297,6 +20297,7 @@
         "queueAfterStop": "중지 후에 실행할 메시지를 대기열에 추가",
         "sendAfterStop": "중지 후에 실행할 메시지 보내기",
         "thinking": "생각 중",
+        "thinkingFor": "{{duration}} 동안 생각 중",
         "workingFor": "{{value0}} 작업 중",
         "workedFor": "{{value0}} 작업 완료",
         "interruptedAfter": "{{value0}} 후 중단됨",
@@ -20835,6 +20836,7 @@
         "sendAll": "모두 보내기"
       },
       "thought": "생각함",
+      "thoughtForDuration": "{{duration}} 동안 생각함",
       "structuredSessionHostDeclined": "{{value0}}을(를) 터미널에서 열었습니다",
       "structuredSessionHostDeclinedDescription": "이 서버는 이 워크스페이스에서 {{value0}} 채팅을 실행할 수 없습니다.",
       "structuredSessionHostUnreachable": "{{value0}}에 연결할 수 없습니다",
@@ -21311,7 +21313,8 @@
       },
       "botFold": {
         "answered": "답변함: {{question}}",
-        "count": "업데이트 {{count}}개"
+        "count": "업데이트 {{count}}개",
+        "importDone": "가져오기 완료"
       },
       "usage": {
         "description": "이 채팅의 Codex 계정 사용량 표시",

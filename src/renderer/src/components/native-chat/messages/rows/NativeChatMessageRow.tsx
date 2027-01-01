@@ -17,6 +17,7 @@ import { isNativeChatKnotportCard } from '../../../../../../shared/native-chat/n
 import { nativeChatBotMessageCardOf } from '../../../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import { nativeChatMessageBotCard } from '../../native-chat-bot-cards'
 import { deriveNativeChatRowContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatRunIsPause } from '../../../../../../shared/native-chat/transcript/folding/native-chat-work-run'
 import { NativeChatReasoningRow } from '../reasoning/NativeChatReasoningRow'
 import { NativeChatAutomationResultRow } from '../../automation-run/NativeChatAutomationResultRow'
 import { NativeChatWaitEndedRow, NativeChatWaitRow } from '../../automation-run/NativeChatWaitRow'
@@ -403,13 +404,17 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
     )
   }
 
-  if (isReasoning && run === undefined) {
+  if (isReasoning && (workRun === undefined || nativeChatRunIsPause(workRun))) {
+    const newest = workRun?.at(-1) ?? message
     return (
       <div ref={rowRef}>
         <NativeChatReasoningRow
-          message={message}
+          message={newest}
+          earlier={workRun?.slice(0, -1)}
           turnIsWorking={activeTurnIsWorking}
-          markdown={markdown}
+          markdown={
+            newest === message ? markdown : deriveNativeChatRowContent(newest.blocks).markdown
+          }
         />
       </div>
     )

@@ -20954,6 +20954,7 @@
         "queueAfterStop": "Mettez un message en file d'attente pour l'exécuter après l'arrêt",
         "sendAfterStop": "Envoyez un message pour l'exécuter après l'arrêt",
         "thinking": "Réflexion en cours",
+        "thinkingFor": "Réflexion depuis {{duration}}",
         "workingFor": "En cours depuis {{value0}}",
         "workedFor": "A travaillé pendant {{value0}}",
         "interruptedAfter": "Interrompu après {{value0}}",
@@ -21519,6 +21520,7 @@
         "sendAll": "Tout envoyer"
       },
       "thought": "A réfléchi",
+      "thoughtForDuration": "A réfléchi pendant {{duration}}",
       "structuredSessionHostDeclined": "{{value0}} ouvert dans un terminal",
       "structuredSessionHostDeclinedDescription": "Ce serveur ne peut pas exécuter de discussion {{value0}} dans cet espace de travail.",
       "structuredSessionHostUnreachable": "Impossible de joindre {{value0}}",
@@ -21980,7 +21982,8 @@
       },
       "botFold": {
         "answered": "Répondue : {{question}}",
-        "count": "{{count}} mises à jour"
+        "count": "{{count}} mises à jour",
+        "importDone": "Importation terminée"
       },
       "usage": {
         "description": "Afficher l’utilisation du compte Codex de ce chat",

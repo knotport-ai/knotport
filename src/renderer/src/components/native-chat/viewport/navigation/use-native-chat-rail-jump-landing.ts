@@ -12,10 +12,10 @@ export type NativeChatRailJump = {
 }
 
 const MAX_FOLD_LANDING_FRAMES = 12
-const FOLDED_RAIL_TOP_CLEARANCE_PX = 4
+export const FOLDED_RAIL_TOP_CLEARANCE_PX = 4
 
 /** Keep the target pinned through both the transcript and the expanded fold's measurements. */
-function settleFoldLanding(
+export function settleFoldLanding(
   root: HTMLDivElement,
   member: () => HTMLElement | null,
   align: (target: HTMLElement) => void,

@@ -270,7 +270,7 @@ it('keeps the row and its place as an answered card joins the strip above it', (
   expect(answeredIn(third)).toBe(answeredIn(second))
 })
 
-it('is a decision in the timeline until known answered, then settled alone and no stop in a strip', () => {
+it('is a decision in the timeline until known answered, then settled, alone or in a strip', () => {
   const answered = note('answer', 'owner', [said('CSV'), moved('working')])
   const senders = { you: 'You', agent: 'Harbor', other: () => null, imageOnly: '', empty: '' }
   const ticks = (messages: NativeChatMessage[], known = proven('q-a')) =>
@@ -283,7 +283,10 @@ it('is a decision in the timeline until known answered, then settled alone and n
   expect(ticks([ask('a'), answered])).toMatchObject([
     { id: 'a', text: 'CSV or JSON for the export?', decision: 'settled' }
   ])
-  expect(ticks([mail('m1'), ask('a'), answered])).toEqual([])
+  // The strip's other updates get none.
+  expect(ticks([mail('m1'), ask('a'), answered])).toMatchObject([
+    { id: 'a', slotIndex: 0, decision: 'settled', inUpdates: true }
+  ])
   const [slot] = slotsOf([ask('a'), answered], proven('q-a'))
   expect(
     slot?.kind === 'message' && nativeChatBotUpdateLine(slot.message, englishTranslate)

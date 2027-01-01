@@ -44,8 +44,9 @@ export class TimelineDrumController {
     this.motion = new TimelineTranscriptMotion(transcript, (item, rowTop) => {
       this.holdLanding(performance.now())
       // At its end the chat keeps following new messages; anywhere else the landing pins the row.
-      if (rowTop !== null) {
-        transcript().land(item, rowTop)
+      // Updates still open there for the one picked.
+      if (rowTop !== null || item.inUpdates) {
+        transcript().land(item, rowTop ?? 0)
       }
     })
   }

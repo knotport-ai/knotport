@@ -51,11 +51,20 @@ export type BotRequestCardOutcome = 'answered' | 'posted' | 'unanswered' | 'drop
 export type BotRequestCardReading = {
   outcome: BotRequestCardOutcome
   answer: string | null
+  /** The mail that answer came by: an acceptance's, then its result's. Absent from hosts before it. */
+  answerId?: string
   mailIds: string[]
   /** The receiving bot's chat the request was mailed to; absent from hosts before it. */
   chatId?: string | null
   /** An ask to a paired computer's agent: that agent's name as its answer gave it. */
   botName?: string
+}
+
+/** Which reply the reading's answer is, so a result is told from the acceptance before it. */
+export function botRequestReplyOf(
+  reading: Pick<BotRequestCardReading, 'answer' | 'answerId'>
+): string | null {
+  return reading.answer ? (reading.answerId ?? reading.answer) : null
 }
 
 /** The line a client that can't draw the card shows instead. */

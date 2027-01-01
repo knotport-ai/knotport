@@ -38,6 +38,8 @@ let readerLeft = vi.fn()
 const SCROLL = {
   canAdjustToolRunScroll: () => false,
   adjustToolRunScroll: () => {},
+  isFollowingEnd: () => false,
+  scrollMessageToTop: () => {},
   readerLeavesEnd: () => readerLeft()
 }
 

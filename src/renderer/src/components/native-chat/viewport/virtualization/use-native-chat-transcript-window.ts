@@ -7,11 +7,12 @@ import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualize
 import {
   estimatedNativeChatVirtualRowHeight,
   NATIVE_CHAT_ROW_GAP_PX,
+  nativeChatSlotHoldsUpdates,
   type NativeChatRowTypography,
   DEFAULT_ROW_TYPOGRAPHY
 } from './native-chat-row-height-estimate'
 import { nativeChatPinnedRowIndexes, nativeChatTranscriptRange } from './native-chat-pinned-rows'
-import { useNativeChatRowMeasure, useNativeChatRowStartReader } from './use-native-chat-row-measure'
+import { useNativeChatRowMeasure, useNativeChatRowReads } from './use-native-chat-row-measure'
 import { nativeChatSlotKey } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import { useNativeChatRestoreFindAnchor } from '../find/NativeChatFindLayoutAnchor'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
@@ -189,23 +190,22 @@ export function useNativeChatTranscriptWindow({
     noteDrawnRowSizes(virtualizer)
   })
 
-  // Compensate rows above the reader, excluding visible/first jump-target measurements, unseen scroll writes and backward-reader scrolling (except a diagram swapping with its source); preserve landed jumps.
+  // Compensate rows above the reader, excluding visible/first jump-target measurements, unseen scroll writes and backward-reader scrolling (except a diagram swapping with its source, and folded updates, which open on an answer wherever the reader is); preserve landed jumps.
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
     const offset = instance.scrollOffset ?? 0
     const written = scrollRef.current?.scrollTop ?? offset
     if (Math.abs(written - offset) > UNSEEN_SCROLL_PX) {
       return false
     }
-    if (pinsEndGrowth(item.index, instance.measurementsCache)) {
-      return true
-    }
     return (
-      !(item.index === revealIndex && !instance.itemSizeCache.has(item.key)) &&
-      item.end <= offset &&
-      (instance.scrollDirection !== 'backward' ||
-        !instance.itemSizeCache.has(item.key) ||
-        isAlignHeld() ||
-        mermaidDiagramCountChanged(instance, item.key))
+      pinsEndGrowth(item.index, instance.measurementsCache) ||
+      (!(item.index === revealIndex && !instance.itemSizeCache.has(item.key)) &&
+        item.end <= offset &&
+        (instance.scrollDirection !== 'backward' ||
+          !instance.itemSizeCache.has(item.key) ||
+          isAlignHeld() ||
+          nativeChatSlotHoldsUpdates(slots[item.index]) ||
+          mermaidDiagramCountChanged(instance, item.key)))
     )
   }
 
@@ -312,7 +312,7 @@ export function useNativeChatTranscriptWindow({
 
   return {
     virtualItems,
-    readRowStart: useNativeChatRowStartReader(virtualizer),
+    ...useNativeChatRowReads(virtualizer),
     totalSize: virtualizer.getTotalSize(),
     scrollMargin,
     sizerRef,

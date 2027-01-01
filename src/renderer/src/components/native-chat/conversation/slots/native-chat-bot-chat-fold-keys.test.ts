@@ -4,7 +4,7 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { OrchestrationSessionWorker } from '../../../../../../shared/orchestration-session-workers'
 import { buildNativeChatTranscriptSlots } from './native-chat-transcript-slots'
-import { nativeChatSlotKey } from './native-chat-transcript-slot-selection'
+import { nativeChatSlotIndexOf, nativeChatSlotKey } from './native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import { createNativeChatStreamedTranscript } from './native-chat-transcript-streamed-slots'
@@ -117,25 +117,18 @@ it('gives every slot its own virtualizer key after a live timed row splits a fol
   expect(keys).toEqual([...new Set(keys)])
 })
 
-it('reserves each row its own drawn height and never re-adjusts scroll for settled rows', () => {
-  const { after } = liveFoldHeadSplit()
-  const keys = after.map(nativeChatSlotKey)
-  const drawn = after.map((slot) =>
-    slot.kind === 'message' && slot.updates
-      ? 188
-      : slot.kind === 'message' && slot.message.id === 'a'
-        ? 28
-        : 300
-  )
+/** The slots as the window lays them out once each row has measured `drawn` pixels, and measured again. */
+function layOut(slots: readonly NativeChatTranscriptSlot[], drawn: readonly number[]) {
+  const keys = slots.map(nativeChatSlotKey)
   const writes: number[] = []
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Virtualizer only checks scrollElement identity because rect, offset, and scrollToFn callbacks are provided.
   const scroller = { scrollTop: 2600 } as unknown as Element
   const virtualizer = new Virtualizer<Element, Element>({
-    count: after.length,
+    count: slots.length,
     getScrollElement: () => scroller,
-    estimateSize: (index) => after[index]!.estimatedHeight,
+    estimateSize: (index) => slots[index]!.estimatedHeight,
     getItemKey: (index) => keys[index]!,
-    overscan: after.length,
+    overscan: slots.length,
     gap: 20,
     initialOffset: 2600,
     observeElementRect: (_instance, cb) => {
@@ -152,7 +145,6 @@ it('reserves each row its own drawn height and never re-adjusts scroll for settl
   virtualizer._willUpdate()
   drawn.forEach((height, index) => virtualizer.resizeItem(index, height))
   const items = virtualizer.getVirtualItems()
-  const reserved = items.map((item) => item.size)
   const blankBelow = items
     .slice(1)
     .map((item, i) => item.start - (items[i]!.start + drawn[i]!) - 20)
@@ -160,15 +152,73 @@ it('reserves each row its own drawn height and never re-adjusts scroll for settl
   for (let tick = 0; tick < 3; tick++) {
     drawn.forEach((height, index) => virtualizer.resizeItem(index, height))
   }
-  expect({
-    reserved,
+  return {
+    starts: items.map((item) => item.start),
+    reserved: items.map((item) => item.size),
     blankBelow: Math.max(...blankBelow),
     tickWrites: writes.slice(firstWrite)
-  }).toEqual({
-    reserved: drawn,
-    blankBelow: 0,
-    tickWrites: []
-  })
+  }
+}
+
+it('reserves each row its own drawn height and never re-adjusts scroll for settled rows', () => {
+  const { after } = liveFoldHeadSplit()
+  const drawn = after.map((slot) =>
+    slot.kind === 'message' && slot.updates
+      ? 188
+      : slot.kind === 'message' && slot.message.id === 'a'
+        ? 28
+        : 300
+  )
+  expect(layOut(after, drawn)).toMatchObject({ reserved: drawn, blankBelow: 0, tickWrites: [] })
+})
+
+it('keeps the rows below where they are measured as a turn first drawn folded opens and folds', () => {
+  const stream = createNativeChatStreamedTranscript()
+  const you = row('you', 'user', 'Watch the release.')
+  const updates = [mail('b'), mail('c')]
+  const reply = row('reply', 'assistant', 'It is out.')
+  const later = Array.from({ length: 10 }, (_, i) => row(`later-${i}`, 'user', 'Next.'))
+  const messages = [you, ...updates, reply, ...later]
+  const draw = (expandedTurnKeys: ReadonlySet<string>) => {
+    const { slots } = stream(
+      {
+        ...slotInput(messages),
+        turnKeys: messages.map(({ id }) => (id.startsWith('later') ? id : 'you')),
+        turnStatuses: { active: null, completedByTurn: { you: WORKED_STATUS } },
+        // A subagent no roster names, whose first row came before the updates.
+        subagentHeads: [
+          {
+            agentId: 'scout',
+            entry: { id: 'scout', label: 'Scout', state: 'completed' },
+            first: {
+              message: row('scouted', 'assistant', 'Found it.', {
+                timestamp: you.timestamp! + 0.5
+              }),
+              turnKey: 'you'
+            }
+          }
+        ],
+        expandedTurnKeys
+      },
+      messages,
+      messages
+    )
+    const drawn = slots.map((slot) => (slot.kind === 'subagent' ? 28 : slot.updates ? 24 : 300))
+    const { starts, ...rest } = layOut(slots, drawn)
+    expect(rest).toEqual({ reserved: drawn, blankBelow: 0, tickWrites: [] })
+    // The row the reader holds on to, found by its key, and what is above it.
+    const at = nativeChatSlotIndexOf(slots, 'later-3')
+    const above = drawn.slice(0, at).reduce((sum, height) => sum + height + 20, 0)
+    expect(starts[at]).toBe(above)
+    return { shape: shape(slots).slice(0, 4), above }
+  }
+  const folded = draw(new Set())
+  expect(folded.shape.slice(0, 3)).toEqual(['you', 'fold:subagent-head:scout,b,c', 'reply'])
+  const opened = draw(new Set(['you']))
+  // The head, whose row `shape` leaves out, stands apart from the two updates after it.
+  expect(opened.shape.slice(0, 3)).toEqual(['you', 'fold:b,c', 'reply'])
+  expect(opened.above - folded.above).toBe(28 + 20)
+  expect(draw(new Set())).toEqual(folded)
 })
 
 it("keeps each update's own key where a turn bar or a person's words split one worker's rows", () => {
@@ -180,7 +230,9 @@ it("keeps each update's own key where a turn bar or a person's words split one w
     turnStatuses: {
       active: null,
       completedByTurn: { T: { ...WORKED_STATUS, verdict: 'failure' } }
-    }
+    },
+    // A turn that folds its steps draws both under its bar, as one.
+    expandedTurnKeys: new Set(['T'])
   })
   expect(barSlots.map(nativeChatSlotKey)).toEqual(['you', 'x', 'h'])
   const splitSlots = buildNativeChatTranscriptSlots(slotInput([messages[0]!, you, messages[1]!]))

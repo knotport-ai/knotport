@@ -1,23 +1,18 @@
 // The row Knotport leaves in the chat that asked or handed work to a bot: who it went
 // to, which kind, and its answer or why it wasn't sent, read from Knotport's record as that bot's chat changes.
-import { useListening } from '../listening/listening-store'
 import { cn } from '@/lib/class-names'
-import { callBotRpc } from '@/lib/bot-hosts'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { translate } from '@/i18n/i18n'
 import { openBotHomeTab, useBots } from '@/lib/bot-catalog'
 import { openBotSession } from '../bots/bot-session-open'
-import { useWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { Bot } from '../../../../shared/bot-types'
+import type { BotRequestCard } from '../../../../shared/bots/bot-request-card'
 import {
-  botRequestCardRereads,
-  type BotRequestCard,
-  type BotRequestCardReading
-} from '../../../../shared/bots/bot-request-card'
-import { botRequestAnswerOpener } from '../../../../shared/bots/bot-request-answer-opener'
-import { foldBotRequestMail } from './bot-request-folded-mail'
+  botRequestDisclosureKey,
+  useBotRequestReading,
+  useHasListeningReceipt,
+  useShowsBotRequestReply
+} from './use-bot-request-reading'
 import {
   BOT_REQUEST_CARD_COPY,
   botRequestCardView,
@@ -44,46 +39,6 @@ const PIECES: Record<keyof typeof COPY, (values?: BotCardCopyValues) => string> 
     translate('components.native-chat.botRequest.couldNotTake', COPY.couldNotTake, values)
 }
 const say: BotRequestCardSay = (id, values) => PIECES[id](values)
-const answerOpens = botRequestAnswerOpener()
-
-/** Nothing to read for a request Knotport refused to send. `opens`: its answer landed in view. */
-function useOutcome(
-  bot: Bot,
-  messageId: string | undefined,
-  status: string,
-  sentAt: number | null
-): BotRequestCardReading & { opens: boolean } {
-  const [reading, setReading] = useState<BotRequestCardReading & { opens: boolean }>({
-    outcome: null,
-    answer: null,
-    mailIds: [],
-    opens: false
-  })
-  const { hostId } = bot
-  // An answer or a dropped request lands as that bot's chat changes, so each change rereads it.
-  const settled = reading.outcome !== null
-  useEffect(() => {
-    if (!messageId || !botRequestCardRereads(settled, sentAt, Date.now())) {
-      return
-    }
-    let live = true
-    void callBotRpc<BotRequestCardReading>({ hostId }, 'bots.request.outcome', {
-      messageId
-    })
-      .then((result) => {
-        foldBotRequestMail(result.mailIds ?? [])
-        const opens = answerOpens(messageId, result)
-        if (live) {
-          setReading({ ...result, opens })
-        }
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [hostId, messageId, settled, sentAt, status, bot.paused, bot.chatSessionId])
-  return reading
-}
 
 export function NativeChatBotRequestCard({
   card,
@@ -136,8 +91,7 @@ function KnownBotRequestCard({
   cardId: string
   timestamp: number | null
 }): React.JSX.Element {
-  const status = useWorktreeActivityStatus(folderWorkspaceKey(bot.folderWorkspaceId))
-  const reading = useOutcome(bot, card.messageId, status, timestamp)
+  const { reading, status } = useBotRequestReading(bot, card.messageId, timestamp)
   // The chat the request went to, unless that is Home now; Home until it's known.
   const { chatId } = reading
   const openChat = () =>
@@ -145,21 +99,9 @@ function KnownBotRequestCard({
   const view = botRequestCardView(card, reading, status, say)
   // The owner thread appends its reviewed Item takeaway at the live tail.
   // Keep the receipt as navigation and fold its mail only once.
-  const hasListeningReceipt = useListening(
-    (state) =>
-      !!card.messageId?.startsWith('msg_item_') &&
-      Object.values(state.threads).some((thread) =>
-        thread.rows.some((row) => {
-          const receipt = row.answer?.delegation
-          return (
-            receipt &&
-            receipt !== 'pending' &&
-            receipt.uid &&
-            `msg_item_${receipt.uid.replaceAll('-', '')}` === card.messageId
-          )
-        })
-      )
-  )
+  const hasListeningReceipt = useHasListeningReceipt(card.messageId)
+  const opens = !hasListeningReceipt && reading.opens
+  useShowsBotRequestReply(card.messageId, reading.reply, opens)
   const subject = view.sent ? card.subject : ''
   return (
     <NativeChatEventRow
@@ -167,8 +109,8 @@ function KnownBotRequestCard({
       badge={view.badge}
       label={[`${view.heading} ${bot.name}`, subject].filter(Boolean).join(' · ')}
       timestamp={timestamp}
-      disclosureKey={cardId ? `bot-request:${cardId}` : undefined}
-      defaultOpen={!hasListeningReceipt && reading.opens}
+      disclosureKey={botRequestDisclosureKey(cardId, reading)}
+      defaultOpen={opens}
       details={
         view.sent ? (
           view.answer && !hasListeningReceipt ? (

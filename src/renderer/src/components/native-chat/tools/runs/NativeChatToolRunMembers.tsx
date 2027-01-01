@@ -111,7 +111,8 @@ export function NativeChatToolRunMembers<Member extends KeyedMember>({
       membersRef.current?.closest<HTMLDivElement>('[data-native-chat-scroll]') ?? null,
     transcript: transcriptScroll
       ? {
-          ...transcriptScroll,
+          adjustToolRunScroll: transcriptScroll.adjustToolRunScroll,
+          canAdjustToolRunScroll: () => transcriptScroll.canAdjustToolRunScroll(membersRef.current),
           observeOffset: (instance, onOffset) =>
             observeNativeChatToolRunOffset(membersRef.current, instance, onOffset)
         }

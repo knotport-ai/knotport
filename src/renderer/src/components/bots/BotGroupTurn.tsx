@@ -185,7 +185,16 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   })
   const subagentOpen = scope.agentId !== null
   const scopeMessages = scope.messages
-  const subagentHeads = scope.heads
+  const scopeHeads = scope.heads
+  // The room's turn is the one its rows stand in, so a head there names it too, not its journal's.
+  const subagentHeads = useMemo(
+    () =>
+      scopeHeads.map((head) => ({
+        ...head,
+        first: { ...head.first, turnKey: subagentOpen ? undefined : turn.operationId }
+      })),
+    [scopeHeads, subagentOpen, turn.operationId]
+  )
   const expandedKeys = useMemo(
     () => (expanded ? new Set([turn.operationId]) : new Set<string>()),
     [expanded, turn.operationId]

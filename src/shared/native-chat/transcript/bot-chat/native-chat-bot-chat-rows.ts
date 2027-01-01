@@ -1,8 +1,8 @@
 // What a bot's chat does with each row: item bookkeeping leaves it (the item page keeps it), an item
 // the bot asked the owner about draws as its Needs you card, background updates (items an agent added
-// or moved, other agents' mail, worker reports and starts, automation runs and notices, terse cards)
-// fold together by item, and the rest (the owner's words, the bot's turns, prompts, failures) draws as
-// it always has and ends a fold.
+// or moved, other agents' mail, worker reports and starts, automation runs and notices, terse cards,
+// an edited soul or memory taking effect) fold together by item, and the rest (the owner's words, the
+// bot's turns, prompts, failures) draws as it always has and ends a fold.
 // Mail carries no recipient, so no bot mail counts as addressed to the owner: it all folds.
 import type { SharedTaskView } from '../../../bots/shared-task-approval'
 import type { NativeChatMessage } from '../../native-chat-types'
@@ -22,7 +22,13 @@ import { nativeChatNoticeBlock } from '../notices/native-chat-notice'
 export type NativeChatBotChatRowKind = 'hidden' | 'ask' | 'update' | 'kept'
 
 /** Terse cards that report rather than ask: they fold as updates. */
-const UPDATE_CARDS: ReadonlySet<NativeChatBotCardKind> = new Set(['memoryUpdated', 'toolAdded'])
+const UPDATE_CARDS: ReadonlySet<NativeChatBotCardKind> = new Set([
+  'memoryUpdated',
+  'toolAdded',
+  'importDone',
+  'botRequest',
+  'sentSessionRequest'
+])
 
 function byItem(entries: readonly BotItemNoteEntry[]): BotItemNoteEntry[][] {
   const items = new Map<string, BotItemNoteEntry[]>()
@@ -146,7 +152,14 @@ export function nativeChatBotChatRowKind(message: NativeChatMessage): NativeChat
   }
   const noticeCard = nativeChatBotCardOf(notice)
   if (noticeCard) {
-    return UPDATE_CARDS.has(noticeCard.kind) ? 'update' : 'kept'
+    // A request that never went out is a failure, which stays on its own row.
+    const notSent =
+      noticeCard.kind === 'botRequest' &&
+      (!noticeCard.value.messageId || noticeCard.value.refusal !== undefined)
+    return UPDATE_CARDS.has(noticeCard.kind) && !notSent ? 'update' : 'kept'
+  }
+  if (notice.botContext) {
+    return 'update'
   }
   // A run that couldn't finish is a failure, which stays on its own row.
   return notice.automationResult?.outcome === 'finished' ? 'update' : 'kept'

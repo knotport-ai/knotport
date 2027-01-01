@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeChatLiveLine } from '../row-content/native-chat-live-line'
 import { nativeChatLoaderState } from './native-chat-loader-state'
-import { describeNativeChatTurnFoot } from './native-chat-turn-foot-status'
+import { NATIVE_CHAT_COMPACTING_ACTIVITY } from './native-chat-turn-status'
+import { describeNativeChatTurnFoot, nativeChatFootThought } from './native-chat-turn-foot-status'
 
 const working: NativeChatLiveLine = {
   thinking: false,
@@ -42,9 +43,12 @@ describe('nativeChatLoaderState', () => {
 })
 
 describe('describeNativeChatTurnFoot', () => {
-  it('says only that the agent works, whatever its steps and thoughts are', () => {
+  it('says that the agent thinks, else only that it works, whatever its steps are', () => {
     expect(foot({})).toEqual({ source: 'working' })
-    expect(foot({ thinking: true })).toEqual({ source: 'working' })
+    expect(foot({ thinking: true })).toEqual({ source: 'thinking' })
+    expect(foot({ thinking: true, activityText: 'Reading the list' })).toEqual({
+      source: 'thinking'
+    })
     expect(foot({ activityText: 'Finding where the delay is set' })).toEqual({ source: 'working' })
   })
 
@@ -66,5 +70,28 @@ describe('describeNativeChatTurnFoot', () => {
     expect(foot({ waitingFor: 'Helper' })).toEqual({ source: 'waiting', agentName: 'Helper' })
     expect(foot({ retry })).toEqual({ source: 'retry', retry })
     expect(foot({ stopping: true })).toEqual({ source: 'stopping' })
+    expect(foot({ stopping: true, thinking: true })).toEqual({ source: 'stopping' })
+    expect(foot({ retry, thinking: true })).toEqual({ source: 'retry', retry })
+    expect(foot({ thinking: true, activityText: NATIVE_CHAT_COMPACTING_ACTIVITY })).toEqual({
+      source: 'compacting'
+    })
+  })
+
+  it('stands for the open thought only while it says so', () => {
+    const reasoning = {
+      message: { id: 't', role: 'reasoning', blocks: [], timestamp: 1, source: 'transcript' },
+      markdown: 'Sort by date first.'
+    } as const satisfies NativeChatLiveLine['reasoning']
+    const line = { ...working, thinking: true, reasoning }
+    expect(nativeChatFootThought({ line, awaiting: null })).toBe(reasoning)
+    // The line says something else, so the thought keeps its row.
+    expect(nativeChatFootThought({ line, awaiting: 'approval' })).toBeNull()
+    expect(
+      nativeChatFootThought({
+        line: { ...line, activityText: NATIVE_CHAT_COMPACTING_ACTIVITY },
+        awaiting: null
+      })
+    ).toBeNull()
+    expect(nativeChatFootThought({ line: null, awaiting: null })).toBeNull()
   })
 })

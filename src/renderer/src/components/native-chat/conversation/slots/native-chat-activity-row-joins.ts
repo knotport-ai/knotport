@@ -37,11 +37,14 @@ function activityEdges(slot: NativeChatTranscriptSlot | undefined): NativeChatAc
   ) {
     return NO_EDGES
   }
-  const members = slot.itemNotes ?? slot.updates ?? [slot.message]
-  const edges = {
-    top: nativeChatActivityEdges(members[0]!).top,
-    bottom: nativeChatActivityEdges(members.at(-1)!).bottom
-  }
+  const members = slot.itemNotes ?? [slot.message]
+  // A strip is one line whatever it holds.
+  const edges = slot.updates
+    ? { top: true, bottom: true }
+    : {
+        top: nativeChatActivityEdges(members[0]!).top,
+        bottom: nativeChatActivityEdges(members.at(-1)!).bottom
+      }
   const bar = slot.status !== undefined
   return {
     top: edges.top && !(bar && slot.statusAbove),

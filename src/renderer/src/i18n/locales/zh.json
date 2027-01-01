@@ -20624,6 +20624,7 @@
         "queueAfterStop": "将消息加入队列，在停止后运行",
         "sendAfterStop": "发送消息，在停止后运行",
         "thinking": "思考中",
+        "thinkingFor": "思考中 {{duration}}",
         "workingFor": "已工作 {{value0}}",
         "workedFor": "工作了 {{value0}}",
         "interruptedAfter": "{{value0}} 后中断",
@@ -21147,6 +21148,7 @@
         "tooLongToSaveQuoted": "内容太长，无法保存。请缩短内容或移除引用。"
       },
       "thought": "已思考",
+      "thoughtForDuration": "思考了 {{duration}}",
       "structuredSessionHostDeclined": "已在终端中打开 {{value0}}",
       "structuredSessionHostDeclinedDescription": "此服务器无法在此工作区中运行 {{value0}} 聊天",
       "structuredSessionHostUnreachable": "无法连接到 {{value0}}",
@@ -21574,7 +21576,8 @@
       },
       "botFold": {
         "answered": "已回答 {{question}}",
-        "count": "{{count}} 条更新"
+        "count": "{{count}} 条更新",
+        "importDone": "导入完成"
       },
       "cardKindHidden": {
         "description": "你可以随时在此处更改",

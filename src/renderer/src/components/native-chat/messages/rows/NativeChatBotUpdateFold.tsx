@@ -2,21 +2,31 @@
 // updates" and the newest one's line. Clicking opens the updates in place on a rail, in the order they
 // came, where they stay until clicked again. The row is one line whatever arrives, and changes calmly:
 // at most once every 1.5s, latest wins, its words only fading.
-import { memo, useCallback, useContext, useId, useLayoutEffect, useMemo, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { useAnimatedCollapseOpen } from '@/hooks/useAnimatedCollapseOpen'
 import { NativeChatBotFoldContext } from './native-chat-bot-fold-context'
-import {
-  NativeChatDisclosureContext,
-  useNativeChatDisclosure
-} from '../disclosure/native-chat-disclosure-store'
+import { useNativeChatMergedDisclosure } from '../disclosure/use-native-chat-merged-disclosure'
 import { NativeChatToolRunMembers } from '../../tools/runs/NativeChatToolRunMembers'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import { nativeChatBotUpdateLine } from './native-chat-bot-update-line'
+import { nativeChatNoticeBlock } from '../../../../../../shared/native-chat/transcript/notices/native-chat-notice'
+import { NativeChatFoldedBotRequest } from '../../NativeChatFoldedBotRequest'
+import { NativeChatFollowedRequestsContext } from '../../use-bot-request-reading'
 import { NativeChatUpdateStripMarks } from './NativeChatUpdateStripMarks'
+import { isNativeChatFoldInView, useNativeChatAnswerInView } from './use-native-chat-answer-in-view'
 import { useNativeChatCalmFoldHead } from './use-native-chat-calm-fold-head'
 
 /** How long the fold takes to close, after which its updates unmount; the opening matches. */
@@ -34,37 +44,16 @@ function memberOf(message: NativeChatMessage): FoldMember {
   return member
 }
 
+/** The requests among the updates that went out, each of which can still be answered. */
+function sentRequests(updates: readonly NativeChatMessage[]) {
+  return updates.flatMap((message) => {
+    const card = nativeChatNoticeBlock(message.blocks)?.botRequest
+    return card?.messageId ? [{ id: message.id, card, sentAt: message.timestamp }] : []
+  })
+}
+
 const foldDisclosureKey = (foldKey: string): string => `bot-fold:${foldKey}`
 const NO_FOLD_KEYS: readonly string[] = []
-
-/** The fold's open state, kept by its key. One that took in others is open while any of them was left
- *  open; the reader's next click on it speaks for them all. */
-function useFoldDisclosure(
-  key: string,
-  mergedKeys: readonly string[]
-): { open: boolean; setOpen: (next: boolean) => void } {
-  const store = useContext(NativeChatDisclosureContext)
-  const own = useNativeChatDisclosure(key, false)
-  const write = store?.write
-  const setOwn = own.setOpen
-  const setOpen = useCallback(
-    (next: boolean) => {
-      for (const merged of mergedKeys) {
-        write?.(foldDisclosureKey(merged), false)
-      }
-      setOwn(next)
-    },
-    [mergedKeys, setOwn, write]
-  )
-  const mergedOpen = mergedKeys.some((merged) => store?.read(foldDisclosureKey(merged)) === true)
-  // Its own from here on, so it stays open where nothing recalls what it took in.
-  useLayoutEffect(() => {
-    if (mergedOpen) {
-      setOpen(true)
-    }
-  }, [mergedOpen, setOpen])
-  return { open: own.open || mergedOpen, setOpen }
-}
 
 export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   updates,
@@ -89,7 +78,8 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   const t = useTranslate()
   const detailsId = useId()
   const disclosureKey = foldDisclosureKey(foldKey)
-  const { open: disclosed, setOpen } = useFoldDisclosure(disclosureKey, mergedFoldKeys)
+  const mergedKeys = useMemo(() => mergedFoldKeys.map(foldDisclosureKey), [mergedFoldKeys])
+  const { open: disclosed, setOpen } = useNativeChatMergedDisclosure(disclosureKey, mergedKeys)
   const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   const head = useNativeChatCalmFoldHead(updates.length, updates.at(-1)!)
   const [shownMember, setShownMember] = useState<string>()
@@ -104,6 +94,18 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   }, [revealedMember, revealKey, setOpen])
   const open = disclosed || revealKey !== undefined
   const { mounted, expanded } = useAnimatedCollapseOpen(open, NATIVE_CHAT_BOT_FOLD_MS)
+  const requests = useMemo(() => sentRequests(updates), [updates])
+  const foldRef = useRef<HTMLDivElement | null>(null)
+  const [answeredInView, setAnsweredInView] = useState<string>()
+  useNativeChatAnswerInView(foldRef, answeredInView, transcriptScroll)
+  const showAnswer = (id: string): void => {
+    // The reader who can see the closed updates is taken to the answer; one reading elsewhere stays there.
+    if (!open && isNativeChatFoldInView(foldRef.current)) {
+      setAnsweredInView(id)
+    }
+    setShownMember(id)
+    setOpen(true)
+  }
   const members = useMemo(() => (mounted ? updates.map(memberOf) : []), [mounted, updates])
   const fold = useMemo(() => ({ workerEndIds }), [workerEndIds])
   // The marks wait with the words: none stands for an update the line has not come to.
@@ -132,7 +134,7 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   const previousLine =
     previous && (previous.sender ? `${previous.sender}: ${previous.line}` : previous.line)
   return (
-    <div data-native-chat-bot-fold="" className="@container/agent-row w-full">
+    <div ref={foldRef} data-native-chat-bot-fold="" className="@container/agent-row w-full">
       {/* An `h-7` target in the room a lone update takes, so a second one arriving moves nothing. */}
       <div
         data-native-chat-find-skip=""
@@ -150,6 +152,7 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
               transcriptScroll?.readerLeavesEnd()
             } else {
               setShownMember(undefined)
+              setAnsweredInView(undefined)
             }
             setOpen(!open)
           }}
@@ -198,6 +201,16 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
           )}
         />
       </div>
+      {/* Followed here, open or closed, as a long run draws only the cards near the view. An answer opens
+          the updates on it, as it opens a card. */}
+      {requests.map((request) => (
+        <NativeChatFoldedBotRequest
+          key={request.id}
+          card={request.card}
+          sentAt={request.sentAt}
+          onAnswered={() => showAnswer(request.id)}
+        />
+      ))}
       {mounted ? (
         <div
           id={detailsId}
@@ -208,13 +221,15 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
         >
           <div>
             <NativeChatBotFoldContext.Provider value={fold}>
-              <NativeChatToolRunMembers
-                rows={members}
-                renderRow={renderMember}
-                measurementKey={disclosureKey}
-                revealRowKey={revealKey}
-                botUpdates
-              />
+              <NativeChatFollowedRequestsContext.Provider value={open}>
+                <NativeChatToolRunMembers
+                  rows={members}
+                  renderRow={renderMember}
+                  measurementKey={disclosureKey}
+                  revealRowKey={revealKey}
+                  botUpdates
+                />
+              </NativeChatFollowedRequestsContext.Provider>
             </NativeChatBotFoldContext.Provider>
           </div>
         </div>

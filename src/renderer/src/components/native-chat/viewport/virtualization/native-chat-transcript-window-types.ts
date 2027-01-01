@@ -6,6 +6,9 @@ export type NativeChatTranscriptWindow = {
   virtualItems: VirtualItem[]
   /** Where any row starts now, drawn or not, in scroll coordinates. */
   readRowStart: (index: number) => number | null
+  /** Whether the row this element is in still ends above the view by its last measured height. What it
+   *  grows by is then made up for as a whole, once it is measured. */
+  isRowAboveReader: (element: Element) => boolean
   totalSize: number
   scrollMargin: number
   sizerRef: (node: HTMLDivElement | null) => void

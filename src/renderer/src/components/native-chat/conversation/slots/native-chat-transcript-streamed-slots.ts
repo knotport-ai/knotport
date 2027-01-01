@@ -263,7 +263,7 @@ export function createNativeChatStreamedTranscript(): (
       grouped.delete(transcript)
       grouped.set(
         transcript,
-        built.slots.filter((slot) => slot.kind === 'message' && slot.botUpdateKey !== undefined)
+        built.slots.filter((slot) => slot.kind === 'subagent' || slot.botUpdateKey !== undefined)
       )
       const oldest = grouped.keys().next().value
       if (grouped.size > KEPT_TRANSCRIPTS_PER_TAB && oldest !== undefined) {

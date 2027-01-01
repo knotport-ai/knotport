@@ -1,11 +1,7 @@
 // The bot-request card for an ask to an agent on a computer paired to the chat's host: the same row,
 // naming that computer, its state read from the chat's host as its mail lands.
-import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
-import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import { onPeerMailReturned } from '@/lib/peer-mail-returned-window-event'
 import { usePairedServerHosts } from '@/components/bots/use-paired-server-client-mentions'
 import { useBotHostLabel } from '@/components/bots/use-bot-host-label'
 import { useBots } from '@/lib/bot-catalog'
@@ -13,7 +9,6 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execu
 import { useHeldPairedServerAsk } from '@/components/bots/use-paired-server-asks'
 import { BotMentionHostText } from '@/components/bots/BotMentionHostBadge'
 import { useNativeChatVisualOwner } from './media/visuals/native-chat-visual-owner'
-import { foldBotRequestMail } from './bot-request-folded-mail'
 import { clientAskCardTarget } from './client-ask-card-target'
 import { NativeChatAgentMessageBody } from './messages/rows/NativeChatAgentMessageBody'
 import { NativeChatEventRow } from './messages/events/NativeChatEventRow'
@@ -22,50 +17,12 @@ import {
   NATIVE_CHAT_INLINE_NAME,
   NATIVE_CHAT_ROW_SHARE
 } from './messages/events/native-chat-inline-chip'
+import type { BotRequestCard } from '../../../../shared/bots/bot-request-card'
 import {
-  botRequestCardRereads,
-  type BotRequestCard,
-  type BotRequestCardReading
-} from '../../../../shared/bots/bot-request-card'
-
-const NOT_READ: BotRequestCardReading = { outcome: null, answer: null, mailIds: [] }
-
-/** Read from the chat's host while it is still open; each bot change there may be its answer. */
-function useClientAskReading(
-  messageId: string | undefined,
-  sentAt: number | null
-): BotRequestCardReading {
-  const target = useNativeChatVisualOwner()?.target ?? null
-  const [reading, setReading] = useState<BotRequestCardReading>(NOT_READ)
-  const settled = reading.outcome !== null
-  useEffect(() => {
-    if (!target || !messageId || !botRequestCardRereads(settled, sentAt, Date.now())) {
-      return
-    }
-    let live = true
-    const read = () =>
-      void callRuntimeRpc<BotRequestCardReading>(target, 'bots.request.outcome', {
-        messageId,
-        onClient: true
-      })
-        .then((result) => {
-          foldBotRequestMail(result.mailIds ?? [])
-          if (live) {
-            setReading(result)
-          }
-        })
-        .catch(() => {})
-    read()
-    const hostId = getRuntimeTargetHostId(target)
-    // Its answer comes back as peer mail, also on a host with no bots to announce a change.
-    const stops = [onBotsChanged(read, hostId), onPeerMailReturned(read, hostId)]
-    return () => {
-      live = false
-      stops.forEach((stop) => stop())
-    }
-  }, [target, messageId, settled, sentAt])
-  return reading
-}
+  botRequestDisclosureKey,
+  useClientAskReading,
+  useShowsBotRequestReply
+} from './use-bot-request-reading'
 
 export function NativeChatClientAskRequestCard({
   card,
@@ -80,6 +37,7 @@ export function NativeChatClientAskRequestCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const reading = useClientAskReading(card.messageId, timestamp)
+  useShowsBotRequestReply(card.messageId, reading.reply, reading.opens)
   const chatTarget = useNativeChatVisualOwner()?.target ?? null
   const { hostId, name, sameComputer } = clientAskCardTarget({
     card,
@@ -129,7 +87,8 @@ export function NativeChatClientAskRequestCard({
       badge={!sent || reading.outcome === 'dropped' ? 'failed' : reading.outcome ? null : 'running'}
       label={[`${heading} ${name}`, card.subject, state].filter(Boolean).join(' · ')}
       timestamp={timestamp}
-      disclosureKey={cardId ? `bot-request:${cardId}` : undefined}
+      disclosureKey={botRequestDisclosureKey(cardId, reading)}
+      defaultOpen={reading.opens}
       details={
         reading.answer ? (
           <NativeChatAgentMessageBody rowKey={cardId} content={reading.answer} />

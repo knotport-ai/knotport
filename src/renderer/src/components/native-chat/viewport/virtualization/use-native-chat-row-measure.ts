@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import { observeOffscreenRow } from '@/lib/window-activity/offscreen-animation-pause'
+import type { NativeChatTranscriptWindow } from './native-chat-transcript-window-types'
 
 /**
  * Row ref for the transcript virtualizer. Overscan rows sit outside the scroller's clip, so their loops
@@ -43,12 +44,22 @@ export function useNativeChatRowMeasure(
   )
 }
 
-/** Reads where any row starts now, drawn or not, in scroll coordinates. */
-export function useNativeChatRowStartReader(
+/** Reads rows by their last measured heights, drawn or not, in scroll coordinates. */
+export function useNativeChatRowReads(
   virtualizer: Virtualizer<HTMLDivElement, Element>
-): (index: number) => number | null {
-  return useCallback(
+): Pick<NativeChatTranscriptWindow, 'readRowStart' | 'isRowAboveReader'> {
+  const readRowStart = useCallback(
     (index: number) => virtualizer.measurementsCache[index]?.start ?? null,
     [virtualizer]
   )
+  const isRowAboveReader = useCallback(
+    (element: Element) => {
+      // A run's own rows carry `data-index` too.
+      const row = element.closest('[data-native-chat-window] > [data-index]')
+      const item = row && virtualizer.measurementsCache[virtualizer.indexFromElement(row)]
+      return item ? item.end <= (virtualizer.scrollOffset ?? 0) : false
+    },
+    [virtualizer]
+  )
+  return { readRowStart, isRowAboveReader }
 }

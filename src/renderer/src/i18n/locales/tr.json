@@ -21213,6 +21213,7 @@
         "queueAfterStop": "Durduktan sonra işlenecek bir mesajı sıraya alın",
         "sendAfterStop": "Durduktan sonra işlenecek bir mesaj gönderin",
         "thinking": "Düşünüyor",
+        "thinkingFor": "{{duration}} boyunca düşünüyor",
         "workingFor": "{{value0}} süredir çalışıyor",
         "workedFor": "{{value0}} boyunca çalıştı",
         "interruptedAfter": "{{value0}} sonra kesildi",
@@ -21706,6 +21707,7 @@
         "sendAll": "Tümünü gönder"
       },
       "thought": "Düşündü",
+      "thoughtForDuration": "{{duration}} boyunca düşündü",
       "explicitChatWsl": "Sohbet WSL'de kullanılamıyor. Ajanı bir terminalde açın.",
       "explicitChatSsh": "Sohbet SSH üzerinden kullanılamıyor. Ajanı bir terminalde açın.",
       "explicitChatWorkspaceAccess": "Knotport'nın bu çalışma alanı klasörünü açma izni yok. Klasörün izinlerini kontrol edip yeniden deneyin.",
@@ -22091,7 +22093,8 @@
       },
       "botFold": {
         "answered": "Yanıtlandı: {{question}}",
-        "count": "{{count}} güncelleme"
+        "count": "{{count}} güncelleme",
+        "importDone": "İçe aktarma tamamlandı"
       },
       "usage": {
         "description": "Bu sohbette kullanılan Codex hesabının kullanım bilgilerini göster",
