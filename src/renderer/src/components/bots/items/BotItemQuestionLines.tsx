@@ -15,7 +15,8 @@ import {
 } from '../../../../../shared/bots/bot-item-question-answers'
 import type { BotItemEvent } from '../../../../../shared/bots/bot-items'
 import { BotItemDismissButton } from './BotItemDismissButton'
-import { BotItemMarkdown } from './BotItemMarkdown'
+import { BOT_ITEM_TEXT, BotItemMarkdown } from './BotItemMarkdown'
+import { BotItemNumberedQuestion } from './BotItemNumberedQuestion'
 import { BotItemAnswerLine, BotItemQuestionStep } from './BotItemQuestionStep'
 import { BOT_ITEM_OPEN_QUESTION_BLOCK, BOT_ITEM_OPEN_QUESTION_TEXT } from './BotItemQuickReplyRows'
 import { BotItemHeldAnswerAttachments, botItemShownAnswer } from './BotItemFoldedAnswer'
@@ -152,8 +153,11 @@ export function BotItemQuestionLines({
           return (
             // A decision's question is unique within its ask.
             <div key={decision.question}>
-              <div
+              <BotItemNumberedQuestion
+                number={several ? index + 1 : null}
                 className={cn(
+                  // The Markdown sizes only its own words; the number beside them needs the same.
+                  BOT_ITEM_TEXT,
                   open
                     ? showControls
                       ? BOT_ITEM_OPEN_QUESTION_TEXT
@@ -161,9 +165,8 @@ export function BotItemQuestionLines({
                     : 'font-medium text-muted-foreground [&_*]:text-muted-foreground [&_p]:font-medium'
                 )}
               >
-                {several ? <span className="float-left mr-1">{index + 1}.</span> : null}
                 <BotItemMarkdown text={decision.question} />
-              </div>
+              </BotItemNumberedQuestion>
               {index === 0 && attachments ? (
                 <div className={showControls ? 'mt-2 mb-3.5' : undefined}>{attachments}</div>
               ) : null}
