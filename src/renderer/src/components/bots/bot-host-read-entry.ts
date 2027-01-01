@@ -1,5 +1,6 @@
 // A bot's entry in a shared host read (bot-host-read-store): its value, listeners and read scheduling.
 import { botRefKey, type BotRef } from '@/lib/bot-hosts'
+import type { BotEntryAnswer } from './bot-host-read-answer'
 import type { BotReadAsk } from './bot-host-read-asks'
 import type { BotSettledWaiter } from './bot-read-settled'
 
@@ -8,6 +9,8 @@ export type BotReadEntry<T> = {
   value: T | null
   /** The last read failed. */
   failure: 'failed' | null
+  /** What `read` is told, in a store that has one. */
+  answer?: BotEntryAnswer<T>
   listeners: Set<() => void>
   /** Only the latest read lands, so an older one finishing late cannot overwrite it. */
   latest: number
@@ -46,6 +49,22 @@ export function tellBotReadPending<T>(
   if (isBotReadPending(entry) !== before) {
     listeners.forEach((listener) => listener())
   }
+  entry.answer?.moved()
+}
+
+/** Keeps a bot's newest value last, and drops the oldest past a bound: however many bots a session opens or deletes. */
+export function keepLastBotValue<T>(
+  lastValues: Map<string, T>,
+  key: string,
+  value: T,
+  bound: number
+): void {
+  lastValues.delete(key)
+  lastValues.set(key, value)
+  const oldest = lastValues.size > bound ? lastValues.keys().next().value : undefined
+  if (oldest !== undefined) {
+    lastValues.delete(oldest)
+  }
 }
 
 /** A read store's `pending`, `subscribePending` and `noteMissed` over its entries. */
@@ -70,7 +89,8 @@ export function botReadPendingApi<T>(
 
 export function botReadEntryLookup<T>(
   entries: Map<string, BotReadEntry<T>>,
-  lastValues: ReadonlyMap<string, T>
+  lastValues: ReadonlyMap<string, T>,
+  openAnswer?: (key: string) => BotEntryAnswer<T>
 ) {
   const entryFor = (bot: BotRef): BotReadEntry<T> => {
     const key = botRefKey(bot)
@@ -93,6 +113,9 @@ export function botReadEntryLookup<T>(
         parts: null,
         more: [],
         settled: new Set()
+      }
+      if (openAnswer) {
+        entry.answer = openAnswer(key)
       }
       entries.set(key, entry)
     }

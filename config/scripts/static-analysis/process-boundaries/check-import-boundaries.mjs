@@ -5,6 +5,7 @@ import {
   main as checkProcessHostImports
 } from './check-process-host-imports.mjs'
 import { main as checkCompatBoundaryImports } from './check-compat-boundary-imports.mjs'
+import { main as checkReadStateImports } from './check-read-state-imports.mjs'
 import { collectModuleSpecifiers } from '../module-requests/static-module-specifiers.mjs'
 
 export function main(
@@ -22,7 +23,8 @@ export function main(
   }
   const processHost = checkProcessHostImports(root, sources, specifiersFor)
   const compatibility = checkCompatBoundaryImports(root, sources, specifiersFor)
-  return Math.max(processHost, compatibility)
+  const readState = checkReadStateImports(root, sources, specifiersFor)
+  return Math.max(processHost, compatibility, readState)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

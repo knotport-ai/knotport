@@ -101,7 +101,8 @@ export function useBotItems(
   retry: () => void
 } {
   const read = useBotHostRead(itemsRead, bot, undefined, kinds, rereadHeld)
-  return { read, ...useBotHostReadState(itemsRead, bot) }
+  // The list itself, not the state's `read`.
+  return { ...useBotHostReadState(itemsRead, bot), read }
 }
 
 /**

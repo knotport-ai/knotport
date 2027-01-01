@@ -1,5 +1,6 @@
 import type { BotRef } from '@/lib/bot-hosts'
 import type { BotChangeKind, BotChangeScope } from '../../../../shared/bots/bot-change-scope'
+import type { BotReadAnswer } from './bot-host-read-answer'
 import type { BotReadSettled } from './bot-read-settled'
 
 /** One host read about a bot (its Activity, its chats tree), shared by every surface showing that bot. */
@@ -36,6 +37,12 @@ export type BotHostRead<T> = {
   subscribePending: (listener: () => void) => () => void
   /** A notice the window deferred while hidden; pending until the next read starts. */
   noteMissed: (bot: BotRef) => void
+  /** What `useBotHostReadState` makes its `read` of. */
+  answer: (key: string) => BotReadAnswer<T>
+  /** Told whenever some bot's `answer` changes; a value's listeners are not. */
+  subscribeAnswer: (listener: () => void) => () => void
+  /** For `useReadOwner`: a failure's retry asks only while someone shows the bot. */
+  claimAnswer: (key: string, isShown: () => boolean) => () => void
 }
 
 export type BotHostReadState = 'loading' | 'ready' | 'failed'

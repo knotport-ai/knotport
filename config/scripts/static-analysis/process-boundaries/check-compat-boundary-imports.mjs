@@ -32,7 +32,7 @@ export const COMPAT_FOLDERS = [
 
 const RENDERER_ALIASES = ['@/', '@renderer/']
 
-function importTarget(file, specifier) {
+export function importTarget(file, specifier) {
   const normalized = specifier.replaceAll('\\', '/')
   if (normalized.startsWith('.')) {
     return path.posix.normalize(path.posix.join(path.posix.dirname(file), normalized))
