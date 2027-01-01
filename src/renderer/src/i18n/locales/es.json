@@ -32779,7 +32779,6 @@
     },
     "nothingLost": "No se perdió nada.",
     "people": {
-      "unreachable": "No se pudo conectar con Knotport",
       "loading": "Cargando personas"
     },
     "prPicker": {

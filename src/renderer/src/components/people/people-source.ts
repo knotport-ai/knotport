@@ -25,8 +25,11 @@ export type PeopleSource = {
   subscribe: (listener: () => void) => () => void
   /** The same object until something changes. */
   getSnapshot: () => PeopleSnapshot
-  /** Reads contacts, requests and presence now instead of at the next poll. */
-  refresh: () => void
+  /**
+   * Reads contacts, requests and presence now instead of at the next poll. Settles when that read does,
+   * so a Try again can show it is reading.
+   */
+  refresh: () => void | Promise<void>
   /** Null when no account has that Knotport ID. */
   findPerson: (handle: string) => Promise<FoundPerson | null>
   /** `contacts` when they had already asked you, or you already were contacts. */
@@ -104,7 +107,7 @@ export function clientPeopleSource(api: PeopleApi, chatApi?: ChatApi): PeopleSou
       return () => listeners.delete(listener)
     },
     getSnapshot: () => view,
-    refresh: () => void api.refresh(),
+    refresh: () => api.refresh(),
     findPerson: async (handle) => {
       const found = await api.lookUp({ knotportId: handle })
       if (!found.ok && found.error.kind === 'not-found') {
