@@ -195,6 +195,14 @@ export class BotItemLinkJoin {
     return prsByUrl(this.githubCache().pr).get(url) ?? null
   }
 
+  /** The head commit and branch the cache read for a pull request; null when it has not read it. */
+  prHead(url: string): { sha: string | null; branch: string | null } | null {
+    const entry = this.cacheEntryByUrl(url)
+    return entry
+      ? { sha: entry.data.headSha ?? null, branch: entry.data.headRefName ?? null }
+      : null
+  }
+
   /** A `pr:` link with no worker, matched against the cache by URL; no match shows a plain link. */
   private explicitPr(ref: string): BotItemPullRequest | null {
     const url = botItemPrUrl(ref)

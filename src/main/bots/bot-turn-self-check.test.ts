@@ -6,7 +6,6 @@ import type { BotItemLinkView } from '../../shared/bots/bot-items'
 import lifecycleCases from '../../shared/i18n/locales/bot-item-lifecycle-cases-zh.json'
 import {
   botTurnSelfCheckNote,
-  botTurnUncoveredAsk,
   botTurnUncoveredAsks,
   type BotTurnSelfCheckItem
 } from './bot-turn-self-check'
@@ -45,7 +44,6 @@ describe('plan or research, no PR', () => {
     expect(note).toContain(zh.decisionQuote)
     expect(note).toContain('--status needs-you --intent decision')
     expect(note).toContain(BOT_QUIET_MARKER)
-    expect(note).not.toContain('reversible local work')
   })
 
   it('stays quiet once the turn put the question on an item about it', () => {
@@ -155,23 +153,63 @@ describe('waits on the outside world', () => {
   })
 })
 
-describe('a failing test on main the bot can just fix', () => {
-  it('says to start the reversible fix now instead of waiting for leave', () => {
-    const reply = 'Your change is fine; an unrelated test on main fails too. Should I fix it?'
-    const note = check(reply)
-    expect(note).toContain('This is reversible local work: start it now; ask only before pushing.')
-    expect(
-      botTurnUncoveredAsk({ chatId: CHAT, turnStartedAt: STARTED, reply, items: [] })
-    ).toMatchObject({ startPermission: true })
-    expect(check(zh.askFixUnrelated)).toContain('start it now; ask only before pushing')
+/** Words that would have a bot start work the host never saw its owner allow. */
+const START_NOW =
+  /start (?:it|them|the work|this|working) now|start now|reversible local work|ask only before pushing/i
+
+describe('an item in progress with nothing running', () => {
+  const idle = item(5, 'working')
+
+  it('says only that nothing runs, and that work without approval waits in Needs you', () => {
+    const note = check('The new load balancer is up.', [idle])
+    expect(note).toContain(
+      'Item 5 is In progress with nothing running. Judge the next step by your'
+    )
+    expect(note).toContain('leave the work alone, put it in Needs you with that question and wait')
+    expect(note).not.toMatch(START_NOW)
   })
 
-  it('never calls a destructive or outside step reversible local work', () => {
-    for (const reply of ['Want me to delete your repository?', zh.askIssue]) {
-      const note = check(reply)
-      expect(note).not.toContain('reversible local work')
-      expect(note).toContain('--status needs-you --intent decision')
-    }
+  it('never says to start it beside the question about the same production change', () => {
+    const note = check('Want me to update the production DNS records?', [idle])
+    expect(note).toContain('You asked your owner "Want me to update the production DNS records?"')
+    expect(note).toContain('is not yours to start')
+    expect(note).toContain('Item 5 is In progress with nothing running.')
+    expect(note).not.toMatch(START_NOW)
+  })
+
+  it('says the same of several items at once', () => {
+    const note = check('Both are planned.', [idle, item(6, 'working')])
+    expect(note).toContain('Items 5, 6 are In progress with nothing running.')
+    expect(note).not.toMatch(START_NOW)
+  })
+})
+
+describe('an offer to do work, asked in chat alone', () => {
+  it.each([
+    'Want me to update the production DNS records?',
+    'Should I fix it by restarting the prod server?',
+    'Want me to rewrite the git history on main?',
+    'Do you want me to test the payment flow with the live card?',
+    'Want me to delete your repository?',
+    'An unrelated test on main fails too. Should I fix it?',
+    'Say the word and I will send it.',
+    zh.askProductionConfig,
+    zh.askReplyFix,
+    zh.askFixUnrelated,
+    zh.askIssue
+  ])('states the ask and leaves the judgement to the bot, never telling it to start: %s', (ask) => {
+    const note = check(ask)
+    expect(note).toContain('in chat only: no Needs you item asks it. Judge it by your own rules')
+    expect(note).toContain('is not yours to start')
+    expect(note).toContain('--status needs-you --intent decision')
+    expect(note).not.toMatch(START_NOW)
+  })
+
+  it('leaves each of several asks to the bot the same way', () => {
+    const note = check('Want me to update the production DNS records? Should I fix the flaky test?')
+    expect(note).toContain('You asked your owner 2 things in chat that no Needs you item asks')
+    expect(note).toContain('Judge each on its own, by your own rules')
+    expect(note).not.toMatch(START_NOW)
   })
 
   it('says nothing after a turn that left nothing behind', () => {

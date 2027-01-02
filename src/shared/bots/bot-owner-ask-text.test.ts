@@ -1,7 +1,7 @@
 // What a bot's own words ask its owner, read from a reply or a delivery summary.
 import { describe, expect, it } from 'vitest'
 import lifecycleCases from '../i18n/locales/bot-item-lifecycle-cases-zh.json'
-import { botOwnerAskOf, botOwnerAsksOf, botTextSaysPushed } from './bot-owner-ask-text'
+import { botOwnerAskOf, botOwnerAsksOf } from './bot-owner-ask-text'
 
 const zh = lifecycleCases.botItemLifecycleCases
 
@@ -21,31 +21,20 @@ describe('botOwnerAskOf', () => {
     zh.acceptance,
     zh.choiceAB,
     zh.askIssue,
-    'Want me to delete your repository?'
-  ])('reads a decision, a review or a gated offer as an ask, never a start: %s', (text) => {
-    expect(botOwnerAskOf(text)).toMatchObject({ startPermission: false })
-  })
-
-  it.each([
-    'The unrelated test on main fails too. Should I fix it?',
     zh.askFixUnrelated,
+    zh.askProductionConfig,
     zh.askReplyFix,
+    'Say the word and I will send it.',
+    'The unrelated test on main fails too. Should I fix it?',
     'Want me to start on the refactor?',
-    'Should I fix it locally and show you before pushing?'
-  ])('reads leave to start reversible local work as start permission: %s', (text) => {
-    expect(botOwnerAskOf(text)).toMatchObject({ startPermission: true })
-  })
-
-  it.each([
     'Want me to push the fix?',
-    'Want me to merge it?',
-    'Should I deploy it now?',
-    'Want me to email the vendor?',
-    'Want me to open a PR for it?',
-    'Want me to reset --hard to main?',
-    'Want me to take care of it?'
-  ])('never offers a gated or unnamed step as reversible local work: %s', (text) => {
-    expect(botOwnerAskOf(text)).toMatchObject({ startPermission: false })
+    'Want me to delete your repository?',
+    'Want me to update the production DNS records?',
+    'Should I fix it by restarting the prod server?',
+    'Want me to rewrite the git history on main?',
+    'Do you want me to test the payment flow with the live card?'
+  ])('reads an ask, and says nothing of whether the work is safe to start: %s', (text) => {
+    expect(botOwnerAskOf(text)).toEqual({ quote: expect.any(String), items: [], hashes: [] })
   })
 
   it.each([
@@ -76,10 +65,10 @@ describe('botOwnerAsksOf', () => {
   it('reads each choice of a decision list as an ask of its own, with the items it names', () => {
     const asks = botOwnerAsksOf(zh.replyDecisionList)
     expect(asks).toHaveLength(3)
-    expect(asks[0]).toMatchObject({ startPermission: true, items: [], hashes: [] })
+    expect(asks[0]).toMatchObject({ items: [], hashes: [] })
     expect(asks[0]!.quote).toContain(zh.terminalQuoteFragment)
-    expect(asks[1]).toMatchObject({ startPermission: false, items: [42] })
-    expect(asks[2]).toMatchObject({ startPermission: false, hashes: [77] })
+    expect(asks[1]).toMatchObject({ items: [42] })
+    expect(asks[2]).toMatchObject({ hashes: [77] })
   })
 
   it('reads separate decision sentences apart', () => {
@@ -92,39 +81,10 @@ describe('botOwnerAsksOf', () => {
     const asks = botOwnerAsksOf(
       'All four runs failed on one test. Your call on these:\n\n1. Fix the terminal test first. Should I start?\n2. Push [the phone details](item:42)?\n3. Merge #77 now?'
     )
-    expect(asks.map((ask) => [ask.startPermission, ask.items, ask.hashes])).toEqual([
-      [true, [], []],
-      [false, [42], []],
-      [false, [], [77]]
+    expect(asks.map((ask) => [ask.items, ask.hashes])).toEqual([
+      [[], []],
+      [[42], []],
+      [[], [77]]
     ])
-  })
-})
-
-describe('botTextSaysPushed', () => {
-  it.each([
-    'Fixed and pushed to fix/upload-retry.',
-    'PR #79 is open.',
-    zh.pushedTo,
-    zh.prOpened,
-    zh.mobileDelivery
-  ])('reads a push: %s', (text) => {
-    expect(botTextSaysPushed(text)).toBe(true)
-  })
-
-  it.each([
-    'Plan written; nothing to push.',
-    'Local changes only, not pushed.',
-    'I have never pushed this branch.',
-    "I haven't pushed it yet.",
-    'The branch is unpushed.',
-    'If pushed, CI runs the full suite.',
-    'Once pushed, the preview updates.',
-    'Run `git push` when you are ready.',
-    zh.reviewLocal,
-    zh.notPushedRemote,
-    zh.notPushedShort,
-    zh.reviewThenPush
-  ])('reads no push in a denial, a plan or an example: %s', (text) => {
-    expect(botTextSaysPushed(text)).toBe(false)
   })
 })

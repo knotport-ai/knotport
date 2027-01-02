@@ -228,7 +228,7 @@ export function serveDeliveries(
     }
     if (
       params.needsAcceptance !== true &&
-      maturity !== 'local-only' &&
+      (maturity === 'none' || maturity === 'merged') &&
       state.bots[0]!.deliveries !== 'ask'
     ) {
       return {

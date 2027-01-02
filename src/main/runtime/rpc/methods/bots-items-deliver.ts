@@ -4,10 +4,12 @@
 // their word (on the bot or the item) or the bot's (`needsAcceptance`, with why); the host writes that ask,
 // so its Accept (which closes the item) and Request changes are never a bot's to grant or skip. The owner's
 // own leave to close it once its work clears keeps the quiet path, but never over a question, asked with
-// `--ask` or in the summary's words (a review, an acceptance, a choice). Every check runs before anything is
+// `--ask` or in the summary's words (a review, an acceptance, a choice), nor for work that is pushed with no
+// pull request or whose state nobody stated. Every check runs before anything is
 // written; the PRs the summary names are linked in the delivery's own write, and watched once it is in. The
 // store numbers the revision (bot-item-delivery-ledger.ts). How far the work got is what the bot says, else
-// what the item's linked PRs say, else unstated.
+// what this delivery's own linked PRs say, else unstated: never guessed from the summary's words, and the owner's
+// to check.
 import { BOT_ITEM_DELIVERY_MATURITY_ADVICE } from '../../../../shared/bots/bot-item-ask-advice'
 import { botItemDeliveryAsk } from '../../../../shared/bots/bot-item-delivery'
 import {
@@ -18,7 +20,7 @@ import {
   hasBotItemOpenWork,
   type BotItemOpenWork
 } from '../../../../shared/bots/bot-item-open-work'
-import { botOwnerAsksOf, botTextSaysPushed } from '../../../../shared/bots/bot-owner-ask-text'
+import { botOwnerAsksOf } from '../../../../shared/bots/bot-owner-ask-text'
 import {
   deliveryOpenQuestionAdvice,
   deliveryOpenWorkAdvice,
@@ -29,7 +31,7 @@ import type {
   BotItemsDeliverParams,
   BotItemsSetParams
 } from '../../../../shared/rpc-contract/bots-items-params'
-import { botItemClosesItself, botItemHoldsLocalWork } from '../../../bots/bot-item-acceptance'
+import { botItemClosesItself, botItemDeliveryAsksOwner } from '../../../bots/bot-item-acceptance'
 import { botItemOpenWorkLines } from '../../../bots/bot-item-close-guard'
 import { quietDeliveryReopens } from '../../../bots/bot-item-quiet-delivery'
 import { assertBotItemVersion } from '../../../bots/bot-item-edit-validation'
@@ -43,7 +45,7 @@ import type { BotItemWriter } from './bots-items-caller'
 import { closingChatActsFor } from './bots-items-close-acts-for'
 import { readBotItemOpenWork } from './bots-items-close-guard'
 import { resolveSupersedes } from './bots-items-supersedes'
-import { armBotItemPrWatches, planDeliveryPrs } from './bots-items-delivery-prs'
+import { armBotItemPrWatches, deliveredPrStates, planDeliveryPrs } from './bots-items-delivery-prs'
 import {
   resolveItem,
   writeResult,
@@ -119,7 +121,19 @@ export async function deliverBotItem(
       `--maturity pr-open needs its pull request: name it in --summary (owner/repo#n or its link) or run \`knotport bot item link ${item.number} pr:<owner/repo#n>\` first. Nothing was delivered.`
     )
   }
-  const stated = maturity ?? inferBotItemDeliveryMaturity(prStates(links))
+  const facts = await store.closeFacts(item.uid)
+  const stated =
+    maturity ??
+    inferBotItemDeliveryMaturity(
+      deliveredPrStates({
+        ...prs,
+        views: links,
+        roundEnded: facts.roundEnded,
+        commit,
+        branch,
+        headOf: (url) => botItems.join.prHead(url)
+      })
+    )
   const revision: RevisionFacts = {
     ...(stated ? { maturity: stated } : {}),
     ...(commit ? { commit } : {}),
@@ -130,21 +144,21 @@ export async function deliverBotItem(
     ...replaced.write,
     ...(prs.fresh.length > 0 ? { linkPrs: prs.fresh } : {})
   }
-  const facts = await store.closeFacts(item.uid)
   // A question for the owner, asked or in the summary's own words, always waits for their answer: the
   // owner's leave to close the item is for work that needs nothing more from them.
   const asksOwner = Boolean(ask?.trim()) || botOwnerAsksOf(summary).length > 0
   const mayClose =
     why === null &&
     !asksOwner &&
-    !botItemHoldsLocalWork(facts, stated) &&
+    !botItemDeliveryAsksOwner(facts, stated) &&
     botItemClosesItself(facts, botItems.deliveriesClose(item.ownerBotId))
   const openWork = mayClose ? await readBotItemOpenWork(context, links) : null
+  // Only work with nothing to ship, or already merged, leaves the owner nothing to check: unstated, it may
+  // be pushed and waiting on their merge.
+  const settled = stated === 'none' || stated === 'merged'
   // The owner's own leave to close it once its work clears waits for that work instead of asking.
   const quiet =
-    mayClose &&
-    (facts.autoClose === true ||
-      (!deliveryLeavesOwnerWork(params, stated) && !hasBotItemOpenWork(openWork!)))
+    mayClose && (facts.autoClose === true || (settled && !hasBotItemOpenWork(openWork!)))
   const result = quiet
     ? await deliverQuietly({
         params,
@@ -181,9 +195,8 @@ export async function deliverBotItem(
     const written = (await store.get(item.uid)) ?? item
     await armBotItemPrWatches(store, written, watched)
   }
-  // Work a worker did may be anywhere from this machine to merged: the owner should see which.
-  const unstated =
-    !stated && rawLinks.some((link) => link.kind === 'dispatch') && result.eventId !== null
+  // The work may be anywhere from this machine to merged: the owner should see which.
+  const unstated = !stated && result.eventId !== null
   const advice = joinBotItemAdvice([
     result.advice ?? null,
     replaced.advice,
@@ -191,21 +204,6 @@ export async function deliverBotItem(
     unstated ? BOT_ITEM_DELIVERY_MATURITY_ADVICE : null
   ])
   return advice ? { ...result, advice } : result
-}
-
-/** Something in the delivery is still the owner's to check or settle: it asks them, says the work was pushed
- *  or sits on a branch, or the work is somewhere short of merged. */
-function deliveryLeavesOwnerWork(
-  { summary, ask, branch }: BotItemsDeliverParams,
-  stated: BotItemDeliveryRevisionMark['maturity'] | null
-): boolean {
-  if (ask?.trim() || botOwnerAsksOf(summary).length > 0) {
-    return true
-  }
-  if (stated === 'none' || stated === 'merged') {
-    return false
-  }
-  return stated !== null || Boolean(branch?.trim()) || botTextSaysPushed(summary)
 }
 
 /** Records the delivery and closes the item, unless its work or a question of the bot's is still open: then

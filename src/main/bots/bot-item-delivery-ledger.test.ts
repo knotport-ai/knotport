@@ -68,6 +68,10 @@ function open() {
   return { db, store, add, deliver, reply, lastStatus, now: () => at++ }
 }
 
+/** The owner's latest comment on the item. */
+const commentId = (store: BotItemsStore, uid: string) =>
+  store.events(uid, 0, 200).findLast((e) => e.kind === 'commented' && e.actor.kind === 'owner')!.id
+
 function refusal(run: () => unknown): BotItemError {
   try {
     run()
@@ -163,6 +167,18 @@ it('reads the owner’s own words on a delivery as handing it back, not as an ac
   expect(store.closeFacts(uid).revisions).toEqual([
     expect.objectContaining({ rev: 1, outcome: 'changes-requested', decision: 'answer' })
   ])
+  // That answer ends the round: what was linked before it is not the next delivery's.
+  expect(store.closeFacts(uid).roundEnded).toBe(commentId(store, uid))
+})
+
+it('ends no round on the owner’s answer to a question that is no delivery', () => {
+  const { store, add, reply, now } = open()
+  const uid = add()
+  const ask = { questions: [{ prompt: 'Which port?', options: [] }] }
+  store.set(uid, { status: 'needs_you', ask }, BOT, now())
+  reply(uid, store.get(uid)!.questionEvent!, '8080')
+  expect(store.getStatus(uid)).toBe('working')
+  expect(store.closeFacts(uid).roundEnded).toBeNull()
 })
 
 it('supersedes a waiting revision when the bot delivers a newer one', () => {
@@ -247,6 +263,7 @@ it('binds an acceptance to its revision: one naming an older delivery never clos
     acceptance: { id: 9, at: NOW + 9, delivery: 4 },
     autoClose: false,
     pendingAsk: false,
+    roundEnded: null,
     revisions: [revision(1, 4), revision(2, 6)]
   }
   expect(isBotItemAcceptedCurrent(facts)).toBe(false)

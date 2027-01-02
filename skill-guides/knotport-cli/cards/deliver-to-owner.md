@@ -20,8 +20,8 @@ knotport bot item deliver <n> --summary '<what changed, where, how to verify>' -
 
 `--help` lists `--commit`, `--branch`, `--file`; `--supersedes <n>` closes the item it replaces.
 
-- Set `--maturity` honestly (`none` for non-code); PRs the summary names get linked.
-- It closes quietly only at `none` or `merged`, with no open PR, worker, wait or question and nothing asked; else it waits in Needs you. Each delivery is a revision (`v1`, `v2`, ...); on Request changes, deliver again.
+- Always pass an honest `--maturity` (`none` if no code); PRs the summary names get linked.
+- It closes quietly only at `none` or `merged`, with no open PR, worker, wait or question and no ask; else it waits in Needs you. Each delivery is a revision (`v1`, `v2`, ...); on Request changes, deliver again.
 - Never use `done` for `deliver`, or while code awaits push, PR or merge approval.
 
 ## When to ask for acceptance

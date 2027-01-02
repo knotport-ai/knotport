@@ -5,6 +5,7 @@ import {
   BOT_ITEM_DELIVERY_REQUEST_CHANGES,
   botItemDeliveryAsk
 } from '../../shared/bots/bot-item-delivery'
+import type { BotItemDeliveryMaturity } from '../../shared/bots/bot-item-delivery-revision'
 import SyncDatabase from '../sqlite/sync-database'
 import type { BotItemActor } from '../../shared/bots/bot-items'
 import { BotItemError } from './bot-item-error'
@@ -368,3 +369,103 @@ it('takes Needs you only with a question for the owner', () => {
   }
   expect(store.getStatus(uid)).toBe('working')
 })
+
+type Maturity = BotItemDeliveryMaturity | null
+
+/** A delivery the bot then moves back to In progress without an answer, and each way to close it. */
+function movedOn(maturity: Maturity, fields: { selfClosing?: boolean; autoClose?: boolean } = {}) {
+  const box = open()
+  const { store, add, now } = box
+  const uid = add([], { selfClosing: fields.selfClosing })
+  if (fields.autoClose) {
+    store.ownerAutoClose(uid, true, OWNER, now())
+  }
+  const deliver = (next: Maturity) => {
+    const revision = next ? { maturity: next } : {}
+    store.set(uid, { status: 'needs_you', ask: botItemDeliveryAsk('Fixed.'), revision }, BOT, now())
+    return store.get(uid)!.questionEvent!
+  }
+  const askId = deliver(maturity)
+  const moveOn = () => store.set(uid, { status: 'working' }, BOT, now())
+  const force = { force: true, reason: 'Trust me' }
+  const close = (forced = false) =>
+    store.close(uid, 'done', undefined, BOT, undefined, now(), {
+      deliveriesClose: true,
+      ...(forced ? force : {})
+    })
+  const set = (forced = false) =>
+    store.set(uid, { status: 'done', deliveriesClose: true, ...(forced ? force : {}) }, BOT, now())
+  return { ...box, uid, askId, deliver, moveOn, close, set }
+}
+
+it.each([
+  [null, {}],
+  ['pushed', {}],
+  [null, { autoClose: true }],
+  ['pushed', { autoClose: true }],
+  [null, { selfClosing: true }],
+  ['pushed', { selfClosing: true }],
+  ['local-only', { selfClosing: true }]
+] as const)(
+  'never lets a bot close a %s delivery its owner has not answered by moving the item on: %j',
+  (maturity, fields) => {
+    const { store, uid, moveOn, close, set } = movedOn(maturity, fields)
+    // Still in Needs you, where force closes a self-closing item over an ordinary question.
+    for (const write of [() => close(true), () => set(true)]) {
+      expect(refusal(write).message).toMatch(/--force does not close it: its latest delivery waits/)
+    }
+    moveOn()
+    expect(store.closeFacts(uid)).toMatchObject({
+      pendingAsk: false,
+      revisions: [{ rev: 1, outcome: 'pending' }]
+    })
+    for (const write of [close, set, () => close(true), () => set(true)]) {
+      const refused = refusal(write)
+      expect(refused.code).toBe('owner_acceptance_required')
+      expect(refused.message).toContain(
+        maturity ? `is ${maturity}` : 'does not say how far its work got'
+      )
+      expect(refused.message).toMatch(/Delivery v1 \(e\d+\) waits on their acceptance/)
+      expect(refused.data).toMatchObject({ acceptance: { autoClose: false } })
+    }
+    expect(store.getStatus(uid)).toBe('working')
+  }
+)
+
+it.each(['close', 'set'] as const)(
+  'lets a bot close by %s what was never delivered, was answered, or was delivered again',
+  (entry) => {
+    for (const maturity of [null, 'pushed'] as const) {
+      const again = movedOn(maturity)
+      again.deliver('merged')
+      again.moveOn()
+      again[entry]()
+      expect(again.store.getStatus(again.uid)).toBe('done')
+
+      const answered = movedOn(maturity)
+      answered.reply(answered.uid, answered.askId, 'I merged it, thanks.')
+      answered[entry]()
+      expect(answered.store.getStatus(answered.uid)).toBe('done')
+
+      const accepted = movedOn(maturity)
+      accepted.reply(accepted.uid, accepted.askId, BOT_ITEM_DELIVERY_ACCEPT)
+      accepted.moveOn()
+      accepted[entry]()
+      expect(accepted.store.getStatus(accepted.uid)).toBe('done')
+    }
+    // Its pull request merged since: the RPC guard reads that before this gate lets it through.
+    const open = movedOn('pr-open', { autoClose: true })
+    open.moveOn()
+    open[entry]()
+    expect(open.store.getStatus(open.uid)).toBe('done')
+
+    const { store, add, now } = open
+    const lookup = add([], { selfClosing: true })
+    if (entry === 'close') {
+      store.close(lookup, 'done', undefined, BOT, undefined, now())
+    } else {
+      store.set(lookup, { status: 'done' }, BOT, now())
+    }
+    expect(store.getStatus(lookup)).toBe('done')
+  }
+)

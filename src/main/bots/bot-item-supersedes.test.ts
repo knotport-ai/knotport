@@ -98,7 +98,13 @@ it.each(['quiet', 'accepted'] as const)('closes the items a %s delivery replaces
     kind === 'quiet'
       ? store.deliverQuietly(
           merged,
-          { summary: 'Both in one.', deliveriesClose: true, checkedLinks: [], supersedes },
+          {
+            summary: 'Both in one.',
+            revision: { maturity: 'none' },
+            deliveriesClose: true,
+            checkedLinks: [],
+            supersedes
+          },
           BOT,
           now()
         )
@@ -142,7 +148,12 @@ it('names this chat’s delivered or waiting items to an add, and no others', ()
   const waiting = add('Waits on you').uid
   deliver(waiting)
   const delivered = add('Delivered, PR still open').uid
-  store.deliverQuietly(delivered, { summary: 'PR is up.', deliveriesClose: true }, BOT, now())
+  store.deliverQuietly(
+    delivered,
+    { summary: 'PR is up.', revision: { maturity: 'pr-open' }, deliveriesClose: true },
+    BOT,
+    now()
+  )
   add('Just in progress')
   const elsewhere = add('Another chat', { chatId: 'thread' }).uid
   deliver(elsewhere)

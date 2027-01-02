@@ -1,4 +1,4 @@
-// What a bot's words say in its own voice, before a reader looks for asks, pushes, waits or pull requests
+// What a bot's words say in its own voice, before a reader looks for asks, waits or pull requests
 // in them: code blocks, inline code and quoted lines are someone else's words or examples, never its own.
 
 /** `text` without fenced code, inline code and quoted lines. */

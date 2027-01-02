@@ -102,27 +102,30 @@ export class BotItemDeliveryLedgerScan {
   }
 
   /** The owner's comment answering a delivery. Accept is left to the status event it writes, which
-   *  closes the item; Request changes and their own words hand the revision back. */
-  answered(event: BotItemEventRecord): void {
+   *  closes the item; Request changes and their own words hand the revision back. True when this answer
+   *  is what sent it back, so never for an answer to another question or to a revision already overtaken. */
+  answered(event: BotItemEventRecord): boolean {
     const answers = typeof event.data.answers === 'string' ? event.data.answers : null
     const id = answers === null ? null : parseBotItemEventId(answers)
     const entry = id === null ? undefined : this.byId.get(id)
     if (!entry || event.actor.kind !== 'owner') {
-      return
+      return false
     }
     const line = typeof event.data.questionLine === 'number' ? event.data.questionLine : undefined
     const text = typeof event.data.text === 'string' ? event.data.text : ''
     const effect = botItemAnswerEffect(entry.ask, line, text)
     if (effect === 'accept') {
-      return
+      return false
     }
     const { revision } = entry
     revision.decision = effect === 'request_changes' ? 'request_changes' : 'answer'
     revision.decidedAt = event.createdAt
     revision.decidedBy = decidedBy(event)
-    if (revision.outcome !== 'superseded') {
-      revision.outcome = 'changes-requested'
+    if (revision.outcome === 'superseded' || revision.outcome === 'changes-requested') {
+      return false
     }
+    revision.outcome = 'changes-requested'
+    return true
   }
 
   /** The owner dismissed the delivery it names: closed without their acceptance. */

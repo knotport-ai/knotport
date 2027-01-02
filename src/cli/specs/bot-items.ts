@@ -132,7 +132,7 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     summary: "Hand over an item's result, closing it unless your owner must accept it",
     searchKeywords: ['acceptance', 'irreversible', 'finished'],
     usage:
-      'knotport bot item deliver <id> --summary <text> [--maturity local-only|pushed|pr-open|merged|none] [--commit <sha>] [--branch <name>] [--file <path>]... [--needs-acceptance --why <text>] [--supersedes <n>]... [--ask <question>] [--expected-version <n>] [--json]',
+      'knotport bot item deliver <id> --summary <text> --maturity local-only|pushed|pr-open|merged|none [--commit <sha>] [--branch <name>] [--file <path>]... [--needs-acceptance --why <text>] [--supersedes <n>]... [--ask <question>] [--expected-version <n>] [--json]',
     allowedFlags: [
       ...WRITE_FLAGS,
       'id',
@@ -153,11 +153,11 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
     positionalArgs: ['id'],
     notes: [
       ...ITEM_NOTES,
-      'Posts your summary (what changed, where it is, how to check it against done means) with any --file attached, and closes the item without asking your owner anything; they can still send it back with Request changes, which reopens it. A local-only delivery never closes quietly: it waits in Needs you, where they have it pushed, accept it as it is or send it back, unless they let you close that item yourself. While a PR, worker or wait on it is open, the delivery is recorded and the item stays open: the write says what is open, and `done` closes it once that clears.',
+      'Posts your summary (what changed, where it is, how to check it against done means) with any --file attached. At --maturity none or merged, with nothing asked, it closes the item without asking your owner anything; they can still send it back with Request changes, which reopens it. Any other delivery waits in Needs you, and pushed or unstated work does so even where they let you close the item. On a local-only one they have it pushed, accept it as it is or send it back, unless they let you close that item yourself. While a PR, worker or wait on it is open, the delivery is recorded and the item stays open: the write says what is open, and `done` closes it once that clears.',
       'Pass --needs-acceptance --why \'<why>\' only for a result that is irreversible or reaches people outside: the item then goes to Needs you with Accept, which closes it, and Request changes, which returns it to In progress with their notes. The same happens on every delivery where your owner asked to accept them. --ask replaces that question line ("Accept this delivery?") and is not posted on a delivery that asks nothing.',
       "Each delivery is the item's next revision (v1, v2, ...), printed after the write and listed by `show`. An acceptance names the revision it accepted: once a newer revision, worker, PR or attachment lands on the item, that acceptance no longer closes it, and you deliver again for a fresh one.",
       SUPERSEDES_NOTE,
-      '--maturity says how far the work got, shown to your owner beside the delivery: local-only (nothing pushed yet; say so rather than leave it out, and it waits for your owner), pushed (on a remote branch, no PR), pr-open (an open or draft PR), merged, or none (no code change: a document, an answer, a release). Without it, Knotport reads it from the PRs linked to the item. --commit <sha> and --branch <name> name what you hand over.'
+      'Pass --maturity on every delivery. It says how far the work got, shown to your owner beside the delivery: local-only (nothing pushed yet), pushed (on a remote branch, no PR), pr-open (an open or draft PR), merged, or none (no code change: a document, an answer, a release). Without it, Knotport reads only the PRs linked to the item, never your summary; with no PR to read, the delivery waits for your owner to check. Once an item is reopened or sent back, a merged PR linked before then no longer counts, unless --commit is its head. --commit <sha> and --branch <name> name what you hand over.'
     ]
   },
   {
@@ -173,7 +173,7 @@ export const BOT_ITEM_COMMAND_SPECS: CommandSpec[] = [
       ...ITEM_NOTES,
       'For a --self-closing item, or one already delivered whose PR, worker or wait has since cleared. Hand a finished result over with `knotport bot item deliver <id> --summary ...` instead: that leaves its summary and revision on the item, and closes it. Refused while the latest delivery is local-only and your owner has not accepted it.',
       'Where your owner accepts deliveries, refuses (owner_acceptance_required) on a deliverable item: one with a worker, PR or attachment, or one not declared --self-closing. Their Accept closes it.',
-      "Refuses while an open/draft PR, live worker, or active wait is linked (refreshing linked PRs once first). Pass --force --reason '...' only when closing with open work is intentional; --force never stands in for your owner's acceptance."
+      "Refuses while an open/draft PR, live worker, or active wait is linked (refreshing linked PRs once first). Pass --force --reason '...' only when closing with open work is intentional; --force never stands in for your owner's acceptance. A delivery that is pushed, or whose maturity nobody stated, waits for your owner's answer: moving the item to another status does not free it, delivering it again does."
     ]
   },
   {

@@ -11,7 +11,7 @@ export type BotItemAskAdviceCode =
   | 'long_question'
   | 'long_context'
   | 'jargon'
-  /** A delivery on an item with workers that says nowhere how far its work got. */
+  /** A delivery that says nowhere how far its work got. */
   | 'no_maturity'
 
 export type BotItemAskAdvice = {
@@ -38,7 +38,7 @@ const TIPS: Record<BotItemAskAdviceCode, string> = {
     'Keep --comment short or link to details; longer context fits in the same call with --comment-file instead.',
   jargon: 'Say in plain words what each hash or ID is, or link it instead.',
   no_maturity:
-    'Say how far the work got with --maturity local-only|pushed|pr-open|merged|none on your next deliver, so your owner sees whether it is pushed.'
+    'Pass --maturity local-only|pushed|pr-open|merged|none on every deliver: without it your owner cannot see how far the work got, and the delivery waits for their check.'
 }
 
 /** The tip a delivery gets when its work's maturity is neither stated nor read from a linked PR. */

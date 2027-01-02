@@ -186,7 +186,7 @@ describe('an In progress item nothing runs for', () => {
     expect(section.text).toContain('#7 in progress, owner dismissed your question')
     const note = botIdleItemsNote(memo, 'chat', section.idle!, (id) => id)
     expect(note?.text).toContain(
-      '#7: Owner dismissed your question: proceed with your recommendation or drop it; do not ask again unless facts change.'
+      '#7: Owner dismissed your question. That approves nothing: go on only with work you may already do without their answer, or drop it; do not ask again unless facts change.'
     )
     expect(note?.text).toContain('Item 8 is In progress but nothing is running')
     expect(note?.text).not.toContain('owner answered')

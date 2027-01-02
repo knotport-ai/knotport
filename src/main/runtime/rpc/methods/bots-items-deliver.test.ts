@@ -264,8 +264,10 @@ const LEDGER_HOST = [
   BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY
 ]
 
+const PR_12 = 'fixture-labs/workbench#12'
+
 function pullRequest(state: 'open' | 'merged'): BotItemLinkView {
-  const ref = 'fixture-labs/workbench#12'
+  const ref = PR_12
   return {
     kind: 'pr',
     ref,
@@ -324,6 +326,7 @@ it('numbers each delivery and records how far its work got: stated, else read fr
     expect(output()).not.toHaveProperty('result.delivery.maturity')
 
     // A linked open PR says it for the bot; a merged one says merged.
+    store.link(uid, [{ kind: 'pr', ref: PR_12 }], bot)
     linked.views = [pullRequest('open')]
     await run('bot', 'item', 'deliver', '1', '--summary', 'Opened the PR.')
     expect(output()).toMatchObject({ result: { delivery: { rev: 3, maturity: 'pr-open' } } })
@@ -466,8 +469,9 @@ it('closes on delivery by default: one revision, no question and nothing for the
 })
 
 it('puts the owner’s word on one item over the bot’s setting, both ways', async () => {
-  const { store, add, run, policy } = harness({ deliveries: 'close' })
+  const { store, add, run, host, policy } = harness({ deliveries: 'close' })
   try {
+    host.capabilities = QUIET_HOST
     const held = add('Rotate the keys', [{ kind: 'dispatch', ref: 'ctx_1' }])
     store.ownerAutoClose(held, false, OWNER, NOW, true)
     await run('bot', 'item', 'deliver', '1', '--summary', 'Rotated.')
@@ -475,7 +479,7 @@ it('puts the owner’s word on one item over the bot’s setting, both ways', as
     policy.deliveries = 'ask'
     const free = add('Tidy the docs', [{ kind: 'dispatch', ref: 'ctx_2' }])
     store.ownerAutoClose(free, true, OWNER, NOW, false)
-    await run('bot', 'item', 'deliver', '2', '--summary', 'Tidied.')
+    await run('bot', 'item', 'deliver', '2', '--summary', 'Tidied.', '--maturity', 'none')
     expect(store.getStatus(free)).toBe('done')
   } finally {
     store.dispose()
@@ -584,7 +588,13 @@ it.each([
     ['--summary', 'Local changes ready for your review.', '--maturity', 'none']
   ],
   ['a choice between two', ['--summary', zh.choiceAB, '--maturity', 'none']],
+  [
+    'an offer waiting for their word',
+    ['--summary', 'Say the word and I will send it.', '--maturity', 'none']
+  ],
+  ['the same offer in Chinese', ['--summary', zh.askReplyFix, '--maturity', 'none']],
   ['work on a branch', ['--summary', 'Done.', '--branch', 'fix/flaky']],
+  ['a summary that says nothing of a push', ['--summary', 'Fixed the flaky test.']],
   ['pushed work', ['--summary', 'Pushed the fix.', '--maturity', 'pushed']]
 ])('waits in Needs you (verify) for %s instead of closing', async (_label, flags) => {
   const { store, add, run, host } = harness({ deliveries: 'close' })
@@ -602,9 +612,46 @@ it.each([
 })
 
 it.each([
+  'The branch is on the remote now.',
+  'Uploaded the commits to GitHub.',
+  'PR is up: #12',
+  'Plan written; nothing to push.',
+  ...zh.pushedUnstated
+])(
+  'never closes a delivery with no --maturity on its words, and says to pass it: %s',
+  async (summary) => {
+    const { store, add, run, host, output } = harness({ deliveries: 'close' })
+    try {
+      host.capabilities = QUIET_HOST
+      const uid = add('Fix the flaky test', [])
+      await run('bot', 'item', 'deliver', '1', '--summary', summary)
+      expect(store.getStatus(uid)).toBe('needs_you')
+      expect(output()).toMatchObject({
+        result: { advice: { codes: expect.arrayContaining(['no_maturity']) } }
+      })
+      expect(output()).not.toHaveProperty('result.delivery.maturity')
+      // Said outright, the same words close it or hold it as the maturity says.
+      await run('bot', 'item', 'deliver', '1', '--summary', summary, '--maturity', 'pushed')
+      expect(store.getStatus(uid)).toBe('needs_you')
+      await run('bot', 'item', 'deliver', '1', '--summary', summary, '--maturity', 'merged')
+      expect(store.getStatus(uid)).toBe('done')
+    } finally {
+      store.dispose()
+    }
+  }
+)
+
+it.each([
   ['a review asked in the summary', ['--summary', zh.reviewLocal]],
   ['a choice asked in the summary', ['--summary', zh.choiceAB, '--maturity', 'none']],
-  ['an explicit ask', ['--summary', 'Report written.', '--maturity', 'none', '--ask', 'Keep it?']]
+  ['an explicit ask', ['--summary', 'Report written.', '--maturity', 'none', '--ask', 'Keep it?']],
+  [
+    'an offer waiting for their word',
+    ['--summary', 'Say the word and I will send it.', '--maturity', 'none']
+  ],
+  ['the same offer in Chinese', ['--summary', zh.askReplyFix, '--maturity', 'none']],
+  ['pushed work', ['--summary', 'The branch is on the remote now.', '--maturity', 'pushed']],
+  ['work of no stated maturity', ['--summary', 'The branch is on the remote now.']]
 ])('asks before closing an item the owner let the bot close, for %s', async (_label, flags) => {
   const { store, add, run, host } = harness({ deliveries: 'close' })
   try {
@@ -785,6 +832,7 @@ it('holds a local-only delivery in Needs you whatever the bot’s policy, and Do
     await expect(run('bot', 'item', 'set', '1', '--status', 'done')).rejects.toMatchObject(refused)
 
     // Pushed and merged, the next revision closes quietly as before.
+    store.link(uid, [{ kind: 'pr', ref: PR_12 }], bot)
     linked.views = [pullRequest('merged')]
     await run('bot', 'item', 'deliver', '1', '--summary', 'Merged as #12.')
     expect(store.getStatus(uid)).toBe('done')

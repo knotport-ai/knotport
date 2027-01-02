@@ -12,7 +12,7 @@ import {
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
 import { assertBotItemVersion } from './bot-item-edit-validation'
-import { botItemClosesItself, botItemHoldsLocalWork } from './bot-item-acceptance'
+import { botItemClosesItself, botItemDeliveryAsksOwner } from './bot-item-acceptance'
 import { nextBotItemDeliveryRevision } from './bot-item-delivery-ledger'
 import { BotItemsEdits } from './bot-items-edits'
 import { itemRef } from './bot-item-supersedes'
@@ -79,10 +79,11 @@ export class BotItemQuietDelivery extends BotItemsEdits {
     assertBotItemVersion(item, input.expectedVersion)
     this.linkDeliveredPrs(item, input.linkPrs, actor, now)
     const facts = this.closeFacts(uid, item)
-    if (botItemHoldsLocalWork(facts, input.revision?.maturity)) {
+    const maturity = input.revision?.maturity
+    if (botItemDeliveryAsksOwner(facts, maturity)) {
       throw new BotItemError(
         'owner_acceptance_required',
-        `Item ${item.number} is delivered local-only, so it waits for your owner instead of closing quietly.`
+        `Item ${item.number} is delivered ${maturity ?? 'without its maturity'}, so it waits for your owner instead of closing quietly.`
       )
     }
     if (!botItemClosesItself(facts, input.deliveriesClose)) {

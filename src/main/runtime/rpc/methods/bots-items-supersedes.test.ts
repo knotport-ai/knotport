@@ -8,6 +8,7 @@ import { BOT_ITEM_HANDLERS } from '../../../../cli/bots/bot-items'
 import type { HandlerContext } from '../../../../cli/dispatch/dispatch'
 import { BOT_ITEM_COMMAND_SPECS as specs } from '../../../../cli/specs/bot-items'
 import {
+  BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
   BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
   BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
 } from '../../../../shared/bot-runtime-capabilities'
@@ -82,7 +83,11 @@ function harness() {
     }
   } as unknown as Parameters<(typeof BOT_ITEMS_WRITE_METHODS)[number]['handler']>[1]
   const host = {
-    capabilities: [BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY, BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY]
+    capabilities: [
+      BOTS_ITEM_ACCEPTANCE_RUNTIME_CAPABILITY,
+      BOTS_ITEM_ACCEPTANCE_LEDGER_RUNTIME_CAPABILITY,
+      BOTS_ITEM_SUPERSEDES_RUNTIME_CAPABILITY
+    ]
   }
   const call = async (
     name: string,
@@ -158,6 +163,8 @@ it('delivers a result that replaces another item', async () => {
     '2',
     '--summary',
     'Works now.',
+    '--maturity',
+    'none',
     '--supersedes',
     '1'
   )
