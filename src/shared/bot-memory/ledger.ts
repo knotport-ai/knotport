@@ -57,6 +57,9 @@ type EvBase = {
   source: Opt
   prev?: string
 }
+/** All up to `through` is read. When one moment held more than a Dream could read, `within` says how
+ *  far into it the reading got, by time and then by id. */
+export type DreamCheckpoint = { through: number; within?: { at: number; after: string } }
 export type LedgerEvent =
   | (EvBase & { op: 'add' } & EntryFields)
   | (EvBase & { op: 'supersede'; oldId: string; new: EntryFields; reason?: string })
@@ -67,7 +70,7 @@ export type LedgerEvent =
       runId: string
       trigger: 'night' | 'day' | 'manual'
       model?: string
-      dream?: { through: number; chats: number; items: number }
+      dream?: DreamCheckpoint & { chats: number; items: number }
       ops: ConsolidateOp[]
     })
   | (EvBase & { op: 'revert'; targetSeq: number })
@@ -77,6 +80,7 @@ export type FoldedLedger = {
   lastSeq: number
   revertedSeqs: Set<number>
   dreamThrough?: number
+  dreamWithin?: DreamCheckpoint['within']
 }
 export type BotMemoryFact = { id: Opt; line: number; date: Opt; text: string; source: Opt }
 export type BotMemoryLine = { line: string; after: Opt }
@@ -164,7 +168,7 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
     }
   }
   let lastSeq = 0
-  let dreamThrough: number | undefined
+  let dream: DreamCheckpoint | undefined
   const set = (id: string, at: string, p: Partial<MemoryEntry>, act = false) => {
     const e = entries.get(id)
     if (e && (!act || e.status === 'active')) {
@@ -218,8 +222,8 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
   }
   for (const ev of events) {
     lastSeq = Math.max(lastSeq, ev.seq)
-    if (ev.op === 'consolidate' && ev.dream) {
-      dreamThrough = Math.max(dreamThrough ?? 0, ev.dream.through)
+    if (ev.op === 'consolidate' && ev.dream && ev.dream.through >= (dream?.through ?? 0)) {
+      dream = ev.dream
     }
     if (revertedSeqs.has(ev.seq) || ev.op === 'revert') {
       continue
@@ -249,6 +253,7 @@ export function foldLedger(events: readonly LedgerEvent[]): FoldedLedger {
     active,
     lastSeq,
     revertedSeqs,
-    ...(dreamThrough !== undefined && { dreamThrough })
+    ...(dream && { dreamThrough: dream.through }),
+    ...(dream?.within && { dreamWithin: dream.within })
   }
 }

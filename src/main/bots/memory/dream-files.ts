@@ -10,6 +10,9 @@ import {
 
 export const DREAM_TOPIC_NAME = '_dream-lessons.md'
 const NOTE = `memory/${DREAM_TOPIC_NAME}`
+const NOTE_TITLE = 'Dream lessons'
+/** How MEMORY.md points to the lessons it has no room for. */
+export const DREAM_NOTE_LINE = `${NOTE} — ${NOTE_TITLE}`
 const NOTE_MARKER = '<!-- Rendered from Dream lessons in memory/ledger.jsonl -->'
 const MARKER = '<!-- Dream ledger archive -->'
 const END = '<!-- End Dream ledger archive -->'
@@ -105,7 +108,7 @@ export function renderDreamFiles(
   if (!hasGeneratedTopic && fs.existsSync(topic)) {
     return initial
   }
-  const notes = [{ path: NOTE, title: 'Dream lessons' }, ...(options.notes ?? [])]
+  const notes = [{ path: NOTE, title: NOTE_TITLE }, ...(options.notes ?? [])]
   const rendered = renderMemoryMarkdown(state, { ...options, notes })
   const included = new Set(rendered.shownIds)
   const details = state.active.filter((e) => !included.has(e.id) && e.source?.startsWith('dream:'))

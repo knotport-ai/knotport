@@ -20,6 +20,7 @@ import { botHomeFolder } from '../bot-home'
 import type { BotTidyUpState } from '../bot-look-around-state'
 import { consolidateGoalFeedback } from '../goals/goal-feedback-memory'
 import { CONSOLIDATION_IDLE_MS, runDreamConsolidation } from './consolidator'
+import { readyForDream } from './dream-ready'
 import { dreamBotSessions, gatherDreamSignals } from './dream-sources'
 import { BotMemoryError } from './ledger-io'
 import { assessDreamLessons } from './dream-assessment'
@@ -109,6 +110,7 @@ export async function runBotDream(
       gather: (window: { since: number; through: number }) =>
         gatherDreamSignals(runtime, bot, window)
     }
+    await readyForDream(options)
     // What the owner's answers to proposals taught joins the memory this Dream then reads. Goals that
     // can't be read never hold it up.
     await consolidateGoalFeedback(runtime, bot).catch((error: unknown) =>
@@ -128,7 +130,10 @@ export async function runBotDream(
     })
     update((state) => ({
       ...state,
-      runs: finish(state),
+      runs: finish(
+        state,
+        useAgent && result.unread ? BOT_FAILURE_COPY.tidyUpUnfinished : undefined
+      ),
       ...(trigger === 'night' && { lastScheduledAt: startedAt }),
       ...(result.committed || !state.last ? { last: result.summary } : {})
     }))

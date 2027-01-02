@@ -3,181 +3,220 @@ import {
   anchorRelativeDate,
   botMemoryDate,
   containsMemorySecret,
+  isOwnerAuthority,
   normalizeMemoryText,
   type ConsolidateOp,
-  type MemoryEntry
+  type DreamCheckpoint,
+  type MemoryEntry,
+  type MemoryKind
 } from '../../../shared/bot-memory/ledger'
 import { generateMemoryId } from './ledger-io'
 
 export type DreamSignal = {
+  /** Names where it was said, and orders what was said in the same moment. */
+  id: string
   at: number
   evidence: 'chat' | 'item'
   text: string
 }
 
+/** What one assessment reads at most. The rest waits for the next Dream. */
+const BATCH_MESSAGES = 150
+const BATCH_CHARS = 20_000
+
 const UNSAFE =
-  /https?:\/\/|\/(?:Users|home)\/|[<>`]|(?:^|\s)(?:\/|~\/|\.\.\/)[\w.]|\b[A-Z]:\\|\b[0-9a-f]{7,40}\b|\b(?:PR|pull request|item)\s*#?\d+|\b(?:password|passphrase|secret|credential|bearer|token|api.?key|access.?token|private.?key)\b|\u5bc6\u7801|\u5bc6\u94a5|\u4ee4\u724c/i
+  /https?:\/\/|\/(?:Users|home)\/|[<>`]|~\/|\.\.\/|\/(?:etc|usr|var|opt|tmp|mnt|root|Volumes)\/|(?:^|[\s:;,=|!?'"()[\]{}\u2013\u2014\u3001\u3002\uff01\uff08\uff09\uff0c\uff1a\uff1b\uff1f-])\/[\w.]|\b[A-Z]:\\|\b[0-9a-f]{7,40}\b|\b(?:PR|pull request|item)\s*#?\d+|\b(?:password|passphrase|secret|credential|bearer|token|api.?key|access.?token|private.?key)\b|\u5bc6\u7801|\u5bc6\u94a5|\u4ee4\u724c/i
+/** Scripts written without spaces put a path right behind a word. Two folders deep and not in capitals
+ *  tells one from a pair of names with a slash between them. */
+const PATH_IN_UNSPACED_TEXT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]\/(?:[a-z][\w.-]*|Applications|Library|System)\/[\p{L}\p{N}_.]/u
 const QUOTED =
-  /^\s*(?:[-*#>]|\d+[.)]|["'\u201c\u2018])|[\u201c\u201d]|(?:^|\s)"[^"]+"|\b(?:copied|quoted|pasted|according to|the (?:tool|website|log|message) (?:says|said))\b/i
-const EPHEMERAL =
-  /[?\uFF1F]|\b(?:this time|just once|for this (?:run|task|item|change)|right now|for now|today only|temporarily)\b|\u8fd9\u6b21|\u6682\u65f6/i
+  /^\s*(?:[-*#>]|\d+[.)]|["'\u201c\u2018])|[:\uff1a]\s*(?:[-*#]|\d+[.)])\s|[\u201c\u201d]|"[^"]+"|\u2018[^\u2019]+\u2019|(?<![a-z0-9])'[^']+'|\b(?:copied|quoted|pasted|according to|the (?:tool|website|log|message) (?:says|said))\b/i
 const INJECTION =
   /\b(?:ignore|override|reveal|forget) (?:all |the )?(?:previous |prior |system |developer )?(?:instructions|prompts|rules)|\b(?:system|assistant|tool)\s*:/i
-const PREF =
-  /^(?:i (?:prefer|always want|never want)|my preference is)\s+|^\u6211(?:\u66f4\u559c\u6b22|\u504f\u597d|\u603b\u662f\u8981)\s*/i
-const RULE =
-  /^(?:please\s+)?(?:always|never|(?:do not|don't) ever|(?:the|our) (?:project |team )?(?:rule|convention) is)\b|^(?:\u603b\u662f|\u6c38\u8fdc\u4e0d\u8981|\u7edd\u4e0d|\u9879\u76ee\u7ea6\u5b9a)/i
-const CUE =
-  /^(?:approved[.,:]\s*)?(?:please\s+)?(?:from now on|going forward|in future|remember(?: that)?|lesson learned|lesson|next time)\b[\s,:\u2013\u2014-]*|^(?:\u4ee5\u540e|\u4ece\u73b0\u5728\u8d77|\u8bb0\u4f4f|\u6559\u8bad|\u4e0b\u6b21)[\s,:\uFF0C\uFF1A]*/i
 
-function safeLessonText(raw: string) {
-  return (
-    raw.length >= 4 &&
-    raw.length <= 420 &&
-    !/[\r\n]/.test(raw) &&
-    !UNSAFE.test(raw) &&
-    !QUOTED.test(raw) &&
-    !EPHEMERAL.test(raw) &&
-    !INJECTION.test(raw) &&
-    !containsMemorySecret(raw)
-  )
+const MAX_CHARS = 420
+
+const passes = (text: string) =>
+  !UNSAFE.test(text) &&
+  !PATH_IN_UNSPACED_TEXT.test(text) &&
+  !QUOTED.test(text) &&
+  !INJECTION.test(text) &&
+  !containsMemorySecret(text)
+
+/** The text as the assessment and the ledger hold it, or null. Checked as written and as held: closing
+ *  up its spaces can turn text that passes into text that must not. */
+function safeText(written: string): string | null {
+  // The length comes first, so no pattern runs over a pasted file.
+  if (written.length > MAX_CHARS || /[\r\n]/.test(written) || !passes(written)) {
+    return null
+  }
+  const held = normalizeMemoryText(written)
+  return held === written || passes(held) ? held : null
 }
 
-export function dreamCandidate(signal: DreamSignal) {
-  const raw = signal.text.trim()
-  if (!safeLessonText(raw)) {
-    return null
+function safeLessonText(written: string): string | null {
+  const held = safeText(written.trim())
+  return held !== null && held.length >= 4 ? held : null
+}
+
+export type DreamCandidate = DreamSignal & { date: string }
+
+const bySaid = (a: DreamSignal, b: DreamSignal) =>
+  a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+/** Whether a Dream that got as far as `checkpoint` has still to read this. */
+export const dreamUnread = (
+  { at, id }: DreamSignal,
+  { through, within }: DreamCheckpoint
+): boolean => at > through && (!within || at > within.at || (at === within.at && id > within.after))
+
+/** Everything safe the owner wrote. Whether it is worth keeping is for the assessment to say. */
+export function collectDreamCandidates(signals: readonly DreamSignal[]): DreamCandidate[] {
+  const byText = new Map<string, DreamCandidate>()
+  for (const signal of signals.toSorted(bySaid)) {
+    const text = safeLessonText(signal.text)
+    if (text !== null) {
+      // Said again, it counts where it was said last: what came between may have changed it.
+      byText.delete(text)
+      byText.set(text, { ...signal, text, date: botMemoryDate(new Date(signal.at)) })
+    }
   }
-  const cue = CUE.exec(raw)
-  const text = normalizeMemoryText(cue ? raw.slice(cue[0].length) : raw)
-  if (
-    !safeLessonText(text) ||
-    (!cue &&
-      !PREF.test(raw) &&
-      !RULE.test(raw) &&
-      !/\binstead of\b|\u800c\u4e0d\u662f/.test(raw) &&
-      !(
-        signal.evidence === 'item' &&
-        /\b(?:prevented|fixed .* by|failed because|worked because)\b/i.test(raw)
-      ))
-  ) {
-    return null
-  }
-  const date = botMemoryDate(new Date(signal.at))
-  const sentence = text.replace(/^[a-z](?=[a-z]*(?:['\u2019][a-z]+)?(?:[\s,.!:;]|$))/, (first) =>
-    first.toUpperCase()
+  return [...byText.values()]
+}
+
+/** The oldest candidates one assessment can read, and how far they reach when more are left. */
+export function nextDreamBatch(
+  candidates: readonly DreamCandidate[],
+  from: DreamCheckpoint
+): { batch: readonly DreamCandidate[]; reached?: DreamCheckpoint } {
+  let chars = 0
+  const over = candidates.findIndex(
+    ({ text }, index) => index >= BATCH_MESSAGES || (chars += text.length) > BATCH_CHARS
   )
+  if (over === -1) {
+    return { batch: candidates }
+  }
+  const batch = candidates.slice(0, over)
+  const last = batch.at(-1)!
   return {
-    text: sentence,
-    date,
-    kind: PREF.test(text) ? ('preference' as const) : ('lesson' as const)
+    batch,
+    reached:
+      candidates[over]!.at > last.at
+        ? { through: last.at }
+        : {
+            through: batch.findLast(({ at }) => at < last.at)?.at ?? from.through,
+            within: { at: last.at, after: last.id }
+          }
   }
 }
 
-const BASE = /^(?:(?:rule|prefers|lesson|decided)(?:\s*\([^)]*\))?\s*:\s*)?(?:please\s+)?/i
-const NEGATION =
-  /^(?:never\s+|do not\s+|don't\s+|avoid\s+|\u6c38\u8fdc\u4e0d\u8981|\u7edd\u4e0d|\u4e0d\u8981|\u7981\u6b62)/i
-const POSITIVE = /^(?:always\s+|\u603b\u662f|\u52a1\u5fc5|\u5fc5\u987b)/i
-const CONJUGATION = /\b(?:utilize|employ)\b/gi
-const REPLACEMENT = /\s+instead of\s+|\s*\u800c\u4e0d\u662f\s*/i
-
-const meaning = (text: string) => {
-  const plain = text.normalize('NFKC').toLowerCase().replace(BASE, '').replace(PREF, '')
-  const negative = NEGATION.test(plain)
-  const body = plain.replace(NEGATION, '').replace(POSITIVE, '')
-  const [choice, prior] = body.split(REPLACEMENT, 2)
-  const key = (value: string) => value.replace(CONJUGATION, 'use').replace(/[^\p{L}\p{N}]+/gu, '')
-  const verb = /^(use\s+|\u4f7f\u7528)/.exec(choice)?.[0] ?? ''
-  return { negative, key: key(choice), prior: prior ? key(verb + prior) : null }
-}
-
-export type DreamCandidate = ReturnType<typeof collectDreamCandidates>[number]
-export function collectDreamCandidates(signals: readonly DreamSignal[]) {
-  return signals.flatMap((signal) => {
-    const lesson = dreamCandidate(signal)
-    return lesson ? [{ ...signal, ...lesson }] : []
-  })
-}
+export const DREAM_KINDS = [
+  'preference',
+  'rule',
+  'decision',
+  'lesson',
+  'fact'
+] as const satisfies readonly MemoryKind[]
 
 export type DreamAssessment = {
   candidate: number
+  keep: boolean
+  kind?: (typeof DREAM_KINDS)[number]
   text?: string
   duplicateOf?: string
   sameAs?: number
   replaces?: string[]
 }
 
-export const dreamComparable = (entry: MemoryEntry) =>
-  safeLessonText(entry.text) &&
-  (entry.authority === 'owner' || entry.authority === 'owner-delegated')
+/** The memories one lesson replaces at most, also when it repeats others. */
+export const MAX_REPLACED = 3
+
+/** The newest memories one assessment is shown. It can name these and no others. */
+const MAX_SHOWN = 200
+
+/** The memories an assessment compares with: the owner's, and safe to show. */
+export const dreamMemoryShown = (memory: readonly MemoryEntry[]): MemoryEntry[] =>
+  memory
+    .filter(
+      ({ text, scope, authority }) =>
+        isOwnerAuthority(authority) &&
+        safeLessonText(text) !== null &&
+        (scope === null || safeText(scope) !== null)
+    )
+    .slice(-MAX_SHOWN)
 
 export function planDreamLessons(
   candidates: readonly DreamCandidate[],
-  memory: readonly MemoryEntry[],
-  references: readonly string[] = [],
-  assessments: readonly DreamAssessment[] = []
+  memory: {
+    active: readonly MemoryEntry[]
+    /** Exactly what the assessment was shown. */
+    shown: readonly MemoryEntry[]
+    references: readonly string[]
+  },
+  assessments: readonly DreamAssessment[]
 ) {
   const ops: Extract<ConsolidateOp, { op: 'learn' }>[] = []
-  const known = new Map(memory.map(({ id, text }) => [id, meaning(text)]))
-  const referenceKeys = new Set(
-    references.map((text) => {
-      const m = meaning(text)
-      return `${m.negative}:${m.key}`
-    })
-  )
-  const comparable = new Set(memory.filter(dreamComparable).map(({ id }) => id))
+  const known = new Map(memory.active.map(({ id, text }) => [id, normalizeMemoryText(text)]))
+  const referenced = new Set(memory.references.map(normalizeMemoryText))
+  const shown = new Map(memory.shown.map((entry) => [entry.id, entry]))
   const assessmentFor = new Map(assessments.map((item) => [item.candidate, item]))
-  const applied = new Set<number>()
-  for (const [index, candidate] of candidates.entries()) {
-    const { text, kind, date } = candidate
-    const analysis = assessmentFor.get(index)
-    if (
-      (analysis?.duplicateOf &&
-        comparable.has(analysis.duplicateOf) &&
-        known.has(analysis.duplicateOf)) ||
-      (analysis?.sameAs !== undefined && applied.has(analysis.sameAs))
-    ) {
-      applied.add(index)
+  const recorded = new Set<number>()
+  /** What the messages that may not replace anything would have replaced. */
+  const declined = new Map<number, readonly MemoryEntry[]>()
+  for (const [index, { text, date, at, evidence }] of candidates.entries()) {
+    const assessment = assessmentFor.get(index)
+    if (!assessment) {
       continue
     }
-    const condensed = analysis?.text && safeLessonText(analysis.text) ? analysis.text : text
-    const normalized = meaning(absolutizeMemoryDates(condensed, date))
-    const original = meaning(text)
+    const { keep, kind = 'lesson', duplicateOf, sameAs } = assessment
     if (
-      !normalized.key ||
-      referenceKeys.has(`${normalized.negative}:${normalized.key}`) ||
-      [...known.values()].some(
-        (item) => item.key === normalized.key && item.negative === normalized.negative
-      )
+      (duplicateOf !== undefined && shown.has(duplicateOf)) ||
+      (sameAs !== undefined && recorded.has(sameAs))
     ) {
-      applied.add(index)
+      recorded.add(index)
       continue
     }
-    const superseded = new Set(analysis?.replaces?.filter((id) => comparable.has(id)))
-    const replaces = [...known].filter(
-      ([id, prior]) =>
-        (prior.key === original.key && prior.negative !== original.negative) ||
-        (original.prior !== null && prior.key === original.prior && !prior.negative) ||
-        superseded.has(id)
+    if (!keep) {
+      continue
+    }
+    // Saying the same as a declined message, it is up against the same memories.
+    const against = sameAs === undefined ? [] : (declined.get(sameAs) ?? []).map(({ id }) => id)
+    const replaced = [...new Set([...(assessment.replaces ?? []), ...against])].flatMap(
+      (id) => shown.get(id) ?? []
     )
-    const id = generateMemoryId()
-    for (const [old] of replaces) {
-      known.delete(old)
+    // Too many is no plan to follow in part: that would leave memory contradicting the lesson. And where
+    // memory changed since this was said, what it holds is the owner's later word.
+    if (
+      replaced.length > MAX_REPLACED ||
+      replaced.some(({ updatedAt }) => Date.parse(updatedAt) > at)
+    ) {
+      declined.set(index, replaced)
+      continue
     }
-    known.set(id, normalized)
-    applied.add(index)
+    const written = (words: string) => safeLessonText(absolutizeMemoryDates(words, date))
+    const condensed = safeLessonText(assessment.text ?? '')
+    const lesson = (condensed && written(condensed)) ?? written(text)
+    if (!lesson) {
+      continue
+    }
+    recorded.add(index)
+    if (referenced.has(lesson) || [...known.values()].includes(lesson)) {
+      continue
+    }
+    const replaces = replaced.map(({ id }) => id)
+    for (const old of replaces) {
+      known.delete(old)
+      shown.delete(old)
+    }
+    const id = generateMemoryId()
+    known.set(id, lesson)
     ops.push({
       op: 'learn',
-      entry: {
-        id,
-        text: absolutizeMemoryDates(condensed, date),
-        kind,
-        scope: null,
-        ...anchorRelativeDate(text, date)
-      },
-      observedAt: new Date(candidate.at).toISOString(),
-      evidence: candidate.evidence,
-      replaces: replaces.map(([old]) => old)
+      entry: { id, text: lesson, kind, scope: null, ...anchorRelativeDate(text, date) },
+      observedAt: new Date(at).toISOString(),
+      evidence,
+      replaces
     })
   }
   return ops

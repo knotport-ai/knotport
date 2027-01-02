@@ -7,8 +7,12 @@ import type { ResourceTelemetrySnapshot } from '../../../shared/orchestration/re
 import { classifyResourceTelemetry } from '../../runtime/orchestration/scheduler/concurrency-governor'
 import * as S from './ledger-store'
 import { readDreamReferences } from './dream-files'
+import { type DreamTarget, mustBeAllowed, readyForDream } from './dream-ready'
 import {
   collectDreamCandidates,
+  dreamMemoryShown,
+  dreamUnread,
+  nextDreamBatch,
   planDreamLessons,
   type DreamAssessment,
   type DreamCandidate,
@@ -200,62 +204,70 @@ export async function runBotMemoryConsolidation(
 }
 
 /** Learn and compact as a single ledger event. Empty checkpoints do not create History diffs. */
-export async function runDreamConsolidation(input: {
-  botId: string
-  folder: string
-  store: S.BotMemoryLedgerStore
-  through: number
-  firstFrom: number
-  trigger: 'manual' | 'night'
-  gather: (window: { since: number; through: number }) => Promise<{
-    signals: DreamSignal[]
-    chats: number
-    items: number
-  }>
-  assess?: (
-    candidates: readonly DreamCandidate[],
-    memory: readonly L.MemoryEntry[]
-  ) => Promise<DreamAssessment[]>
-  mayCommit?: () => boolean
-}) {
+export async function runDreamConsolidation(
+  input: DreamTarget & {
+    through: number
+    firstFrom: number
+    trigger: 'manual' | 'night'
+    gather: (window: { since: number; through: number }) => Promise<{
+      signals: DreamSignal[]
+      chats: number
+      items: number
+    }>
+    assess?: (
+      candidates: readonly DreamCandidate[],
+      shown: readonly L.MemoryEntry[]
+    ) => Promise<DreamAssessment[] | null>
+  }
+) {
   const { botId, folder, store, trigger, through } = input
   const started = Date.now()
-  const state = await store.ensureReady(botId, folder)
+  const runId = S.generateMemoryId()
+  const commit = (
+    ops: L.ConsolidateOp[],
+    basedOn: number,
+    dream: L.DreamCheckpoint & { chats: number; items: number }
+  ) =>
+    store.commitConsolidation(
+      botId,
+      folder,
+      { runId, trigger, ops, basedOn, dream },
+      { authority: 'bot', source: `dream:${runId}` }
+    )
+  let state = await readyForDream(input)
+  if (state.dreamThrough === undefined) {
+    // Written before anything can put the reading off: `firstFrom` moves with the clock, and what it
+    // passed would never be read.
+    const first = { through: input.firstFrom, chats: 0, items: 0 }
+    state = (await commit([], state.lastSeq, first)).state
+  }
   const references = readDreamReferences(folder)
   const since = state.dreamThrough ?? input.firstFrom
+  const from: L.DreamCheckpoint = {
+    through: since,
+    ...(state.dreamWithin && { within: state.dreamWithin })
+  }
   const { signals, chats, items } =
     through > since ? await input.gather({ since, through }) : { signals: [], chats: 0, items: 0 }
-  const fresh = signals.filter(({ at }) => at > since && at <= through)
+  const fresh = signals.filter((signal) => signal.at <= through && dreamUnread(signal, from))
   const det = planDeterministicHygiene(state.active, L.botMemoryDate(new Date(through)))
   const removed = new Set(
     det.ops.flatMap((o) => (o.op === 'merge' ? [o.dropId] : o.op === 'archive' ? [o.targetId] : []))
   )
   const active = state.active.filter((e) => !removed.has(e.id))
-  const candidates = collectDreamCandidates(fresh)
-  const assessments =
-    candidates.length && input.assess ? await input.assess(candidates, active) : []
-  const learned = planDreamLessons(candidates, active, references, assessments)
+  const shown = dreamMemoryShown(active)
+  const next = nextDreamBatch(collectDreamCandidates(fresh), from)
+  const assessments = next.batch.length ? ((await input.assess?.(next.batch, shown)) ?? null) : []
+  // Only an assessment can tell a lesson from chat. Without one the messages wait for the next Dream.
+  const unread = assessments === null
+  const reached = unread || through <= since ? from : (next.reached ?? { through })
+  const learned = planDreamLessons(next.batch, { active, shown, references }, assessments ?? [])
   const ops = [...det.ops, ...learned]
-  if (input.mayCommit?.() === false) {
-    S.failMemory('tidy_now_paused', 'tidy_now_paused')
-  }
-  const runId = S.generateMemoryId()
+  mustBeAllowed(input)
+  const read = unread ? { chats: 0, items: 0 } : { chats, items }
   const seq =
-    through > since || ops.length
-      ? (
-          await store.commitConsolidation(
-            botId,
-            folder,
-            {
-              runId,
-              trigger,
-              ops,
-              basedOn: state.lastSeq,
-              dream: { through: Math.max(since, through), chats, items }
-            },
-            { authority: 'bot', source: `dream:${runId}` }
-          )
-        ).seq
+    reached !== from || ops.length
+      ? (await commit(ops, state.lastSeq, { ...reached, ...read })).seq
       : null
   const texts = new Map([...state.entries.values()].map((e) => [e.id, e.text]))
   learned.forEach((o) => texts.set(o.entry.id, o.entry.text))
@@ -264,7 +276,7 @@ export async function runDreamConsolidation(input: {
     at: started,
     trigger,
     tookMs: Date.now() - started,
-    chats,
+    chats: read.chats,
     rowId: ops.length && seq !== null ? String(seq) : null,
     learned: learned.map((o) => o.entry.text),
     replaced,
@@ -272,5 +284,10 @@ export async function runDreamConsolidation(input: {
     moved: det.ops.filter((o) => o.op === 'archive').length,
     merged: det.ops.filter((o) => o.op === 'merge').length
   }
-  return { committed: summary.rowId !== null, seq: summary.rowId === null ? null : seq, summary }
+  return {
+    committed: summary.rowId !== null,
+    seq: summary.rowId === null ? null : seq,
+    summary,
+    unread
+  }
 }

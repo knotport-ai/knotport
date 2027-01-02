@@ -15,10 +15,11 @@ type Window = { since: number; through: number }
 const inWindow = (at: number, window: Window) => at > window.since && at <= window.through
 
 export function dreamChatSignals(
+  sessionId: string,
   items: readonly AgentJournalRenderItem[],
   window: Window
 ): DreamSignal[] {
-  return items.flatMap(({ observedAt, body, recovered }) => {
+  return items.flatMap(({ itemId, observedAt, body, recovered }) => {
     if (
       body.kind !== 'message' ||
       body.role !== 'user' ||
@@ -44,23 +45,23 @@ export function dreamChatSignals(
       return []
     }
     const text = body.blocks.map((block) => (block.type === 'text' ? block.text : '')).join('\n')
-    return text ? [{ at: observedAt, evidence: 'chat', text }] : []
+    return text ? [{ id: `${sessionId} ${itemId}`, at: observedAt, evidence: 'chat', text }] : []
   })
 }
 
 export function dreamItemSignal(
-  item: Pick<BotItemRecord, 'closedAt' | 'closeNote'>,
+  work: Pick<BotItemRecord, 'uid' | 'closedAt' | 'closeNote'>,
   close: BotItemClose | undefined,
   window: Window
 ): DreamSignal | null {
   // An agent's own outcome can contain quoted tool output. Only the human owner's close note is evidence.
-  return item.closedAt !== null &&
-    inWindow(item.closedAt, window) &&
-    item.closeNote &&
+  return work.closedAt !== null &&
+    inWindow(work.closedAt, window) &&
+    work.closeNote &&
     close?.actor.kind === 'owner' &&
     !close.actor.person &&
     localOwnerOrigin(close.actsFor) !== 'restricted'
-    ? { at: item.closedAt, evidence: 'item', text: item.closeNote }
+    ? { id: work.uid, at: work.closedAt, evidence: 'item', text: work.closeNote }
     : null
 }
 
@@ -138,7 +139,7 @@ export async function gatherDreamSignals(
       withoutToolOutput: true,
       anchorsOnly: true
     })
-    const signals = dreamChatSignals(snapshot.items, window)
+    const signals = dreamChatSignals(record.sessionId, snapshot.items, window)
     if (signals.length) {
       chats++
       chatSignals.push(...signals)

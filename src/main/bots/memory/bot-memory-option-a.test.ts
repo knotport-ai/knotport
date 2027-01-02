@@ -157,6 +157,28 @@ describe('Option A first-principles bot memory', () => {
     expect(repaired.events.length).toBeGreaterThanOrEqual(2)
   })
 
+  it('takes in only the lines the owner changed or deleted', async () => {
+    const dir = makeBotDir()
+    const store = new BotMemoryLedgerStore()
+    const own = { authority: 'owner' as const, source: 'owner-settings' }
+    for (const text of ['Keep logs structured', 'Ship on Fridays', 'Name branches after work']) {
+      await store.add('b1', dir, { kind: 'rule', text }, own)
+    }
+    const before = (await store.ensureReady('b1', dir)).active
+    const mdPath = path.join(dir, 'MEMORY.md')
+    const lines = fs.readFileSync(mdPath, 'utf8').split('\n')
+    const edited = lines
+      .filter((line) => !line.includes('Name branches'))
+      .map((line) => line.replace('Fridays', 'Mondays'))
+    fs.writeFileSync(mdPath, edited.join('\n'))
+
+    expect(await store.reconcileIdleOwnerEdit('b1', dir)).toEqual({ reconciled: 2 })
+    const { active } = await store.ensureReady('b1', dir)
+    expect(active).toHaveLength(2)
+    expect(active[0]).toEqual(before[0])
+    expect(active[1]?.text).toContain('Ship on Mondays')
+  })
+
   it('blocks writes outside memory paths and rejects secrets before append', async () => {
     const dir = makeBotDir()
     expect(() => assertAllowedMemoryPath(dir, path.join(dir, 'SOUL.md'))).toThrow(BotMemoryError)
