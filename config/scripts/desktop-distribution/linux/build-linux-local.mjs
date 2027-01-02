@@ -3,10 +3,10 @@
 // floor with config/docker/linux-desktop-build/build-in-container.sh; a newer host fails the floor
 // check unless its compilers stay below Ubuntu 20.04's symbol versions.
 import { execFileSync } from 'node:child_process'
-import { createRequire } from 'node:module'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { assertReleaseBuildStamp } from '../../release/publication/verify-release-build-stamp.cjs'
 import { LINUX_BUILDER_CONFIG, packageLinuxFormats } from './package-linux-formats.mjs'
 import { stageLinuxPackageInputs } from './stage-linux-package-inputs.mjs'
 import { verifyLinuxPackages } from './verify-linux-packages.mjs'
@@ -49,6 +49,11 @@ export function assertLinuxBuildHost(platform = process.platform, arch = process
   }
 }
 
+/** Only the Mac release is signed by an Apple team, so these packages have to be compiled without one. */
+export function assertLinuxReleaseStamp(mainDirectory, identity) {
+  assertReleaseBuildStamp(mainDirectory, identity, 'null')
+}
+
 export async function runLinuxBuild({ skipCompile = false } = {}) {
   assertLinuxBuildHost()
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -59,10 +64,7 @@ export async function runLinuxBuild({ skipCompile = false } = {}) {
     linuxBuildCommands().forEach(run)
   }
   if (identity) {
-    const { assertReleaseBuildStamp } = createRequire(import.meta.url)(
-      '../../release/publication/verify-release-build-stamp.cjs'
-    )
-    assertReleaseBuildStamp(join(root, 'out/main'), identity)
+    assertLinuxReleaseStamp(join(root, 'out/main'), identity)
   }
   const dist = join(root, 'dist')
   const outputs = [

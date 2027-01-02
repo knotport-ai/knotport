@@ -53,6 +53,7 @@ import type {
   JournalAcpHistoryRow,
   JournalAcpHistoryRowsRead
 } from './journal-domain-acp-history'
+import type { JournalTurnEntries } from './journal-domain-turn-entries'
 
 export type JournalSqlPointRead = {
   sessionId: string
@@ -75,6 +76,7 @@ export type JournalSqlPointRead = {
     | { kind: 'provider-turn-in-namespace'; namespace: string; sinceFence?: number }
     | { kind: 'saved-item-ids'; itemIds: readonly string[] }
     | { kind: 'item-revisions'; itemIds: readonly string[] }
+    | { kind: 'turn-entries'; turnItemIds: readonly string[] }
     | JournalAcpHistoryRead
     | JournalAcpHistoryItemsRead
     | JournalAcpHistoryRowsRead
@@ -128,6 +130,7 @@ export type JournalSqlPointReadResult =
   | { kind: 'provider-turn-in-namespace'; present: boolean }
   | { kind: 'saved-item-ids'; itemIds: string[] }
   | { kind: 'item-revisions'; items: JournalItemRevision[] }
+  | { kind: 'turn-entries'; entries: JournalTurnEntries }
   | { kind: 'acp-history'; history: JournalAcpHistory }
   | ({ kind: 'acp-history-items' } & JournalAcpHistoryItems)
   | { kind: 'acp-history-rows'; rows: JournalAcpHistoryRow[] }

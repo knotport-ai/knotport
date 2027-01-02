@@ -55,17 +55,16 @@ class PageRows {
     }
   }
 
-  /** The rows as `messages` has them, less the work of silent turns. */
+  /** The rows as `messages` has them, less the work of silent turns. A helper's words don't keep such a
+   *  turn, but the phone may have them in its work row alone: that one stays. */
   drawn(own: readonly Row[]): Placed {
     const rows: GatewayPresentationRow[] = []
     const omitted: string[] = []
     for (const { id, kind } of own) {
-      if (kind !== 'work') {
-        rows.push({ id, type: 'row', sourceIds: [id], ref: id })
-      } else if (this.page.silentTurns.has(id)) {
+      const progress = this.progress.get(id) ?? []
+      if (kind === 'work' && progress.length === 0 && this.page.silentTurns.has(id)) {
         omitted.push(id)
       } else {
-        const progress = this.progress.get(id) ?? []
         rows.push({ id, type: 'row', sourceIds: [id, ...progress], ref: id })
       }
     }

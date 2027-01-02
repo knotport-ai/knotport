@@ -18,7 +18,7 @@ import type * as SharedTaskViews from '../rpc/methods/shared-task-views'
 import { OrchestrationDb } from '../orchestration/db/orchestration-db'
 import { planEntry, rollupEntry } from './gateway-goal-cards.test-fixture'
 import { GatewayNetworkRefusal } from './gateway-network-error'
-import { above, cursor, pageOf } from './gateway-history-page.test-fixture'
+import { above, cursor, journalOf, pageOf } from './gateway-history-page.test-fixture'
 import { presentationThread } from './gateway-presentation-thread.test-fixture'
 import {
   answers,
@@ -58,7 +58,7 @@ const host = vi.hoisted(() => ({
   olderWorkers: vi.fn(),
   handoffs: vi.fn((): SharedTaskHandoffSeed[] => []),
   revision: vi.fn(),
-  journalReads: async () => ({ historyRevision: host.revision })
+  journalReads: async () => journalOf(entries, host.revision)
 }))
 vi.mock('../rpc/dispatcher', () => ({
   RpcDispatcher: class {

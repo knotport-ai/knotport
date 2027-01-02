@@ -244,21 +244,25 @@ export function tellGatewayPageAsks(
   return sources
 }
 
-/** A call tells the asks as they stand at that moment, without waiting for anything. */
+/** A call tells the asks of any of these cards as they stand at that moment, without waiting for
+ *  anything. Only so many are looked up: those of the page first, then those `beyond` it. */
 export async function readGatewayPageAsks(
   runtime: KnotportRuntimeService,
   botId: string,
   cards: GatewayPageCards,
+  beyond: GatewayPageCards,
   mayRead: () => void
-): Promise<() => GatewayPageAsks> {
-  // The newest asks of the page, in its own order, before anything is read of any of them.
-  const newestFirst = askedOnPage(cards.shown, botId)
-    .toReversed()
-    .flatMap((each) => refOf(each) ?? [])
+): Promise<(of: GatewayPageCards) => GatewayPageAsks> {
+  // The newest asks of each, in its own order, before anything is read of any of them.
+  const newestFirst = [cards, beyond].flatMap(({ shown }) =>
+    askedOnPage(shown, botId)
+      .toReversed()
+      .flatMap((each) => refOf(each) ?? [])
+  )
   const lookedUp = [...new Map(newestFirst.map((ask) => [keyOf(ask), ask])).values()].slice(
     0,
     BOT_ITEM_ASK_PROOF_LIMITS.asks
   )
   const proofs = await proofsOf(runtime, lookedUp, mayRead)
-  return () => tellGatewayPageAsks(cards, botId, proofs())
+  return (of) => tellGatewayPageAsks(of, botId, proofs())
 }

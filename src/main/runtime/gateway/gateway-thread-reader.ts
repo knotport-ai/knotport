@@ -14,7 +14,8 @@ import { botOfHomeWorkspace } from '../../../shared/bots/bot-homes'
 import type { KnotportRuntimeService } from '../knotport-runtime'
 import { readAgentSessionRecordStore } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { gatewayMayMessageBotChat } from './gateway-bot-chat-access'
-import { gatewayRowAsksOwner, readGatewayPageAsks } from './gateway-answered-asks'
+import { readGatewayPageAsks } from './gateway-answered-asks'
+import { readGatewayPageTurns } from './gateway-edge-turns'
 import { gatewayGrantRefusal } from './gateway-network-error'
 import { inheritedRowIds } from './gateway-inherited-rows'
 import { gatewayPageCards } from './gateway-page-cards'
@@ -22,7 +23,6 @@ import { gatewaySplitTurn } from './gateway-page-turns'
 import { readGatewayPageWorkers, readGatewayRecentWorkers } from './gateway-page-workers'
 import { gatewayPresentation } from './gateway-presentation'
 import type { GatewayPresentation } from './gateway-presentation-types'
-import { gatewaySilentTurns } from './gateway-silent-turns'
 import { withGatewayStatusGroups } from './gateway-status-groups'
 import {
   gatewayCursorExpired,
@@ -212,20 +212,24 @@ async function readDrawnFrom(
   mayRead: () => void
 ) {
   const cards = gatewayPageCards(page.items)
-  const told = await readGatewayPageWorkers(
-    runtime,
-    conversationId,
-    page.items,
-    cards.messages,
-    before !== undefined
-  )
+  const [told, turns] = await Promise.all([
+    readGatewayPageWorkers(
+      runtime,
+      conversationId,
+      page.items,
+      cards.messages,
+      before !== undefined
+    ),
+    readGatewayPageTurns(conversationId, page, cards)
+  ])
   mayRead()
-  const asks = await readGatewayPageAsks(runtime, botId, cards, mayRead)
-  const asTold = () => {
-    const now = asks()
-    const silentTurns = gatewaySilentTurns(page, (rowId) => gatewayRowAsksOwner(now, rowId))
-    return { ...told, cards, asks: now, silentTurns }
-  }
+  const asks = await readGatewayPageAsks(runtime, botId, cards, turns.cards, mayRead)
+  const asTold = () => ({
+    ...told,
+    cards,
+    asks: asks(cards),
+    silentTurns: turns.silentTurns(asks)
+  })
   return { workers: told.workers, cards, asTold }
 }
 
