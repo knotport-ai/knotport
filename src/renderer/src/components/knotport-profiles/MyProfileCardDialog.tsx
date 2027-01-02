@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link2, Loader2, Pencil, RefreshCw, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { copyAccountInviteLink } from '@/components/app-rail/account-invite-link'
+import { openPersonalInvites } from '@/components/invites/invite-dialog-store'
+import { invitesOffered } from '@/components/invites/invites-offered'
 import { usePeople } from '@/components/people/use-people'
 import {
   notifyLocalProfileCardChanged,
@@ -95,7 +96,6 @@ export function MyProfileCardDialog({
     readyPeople?.myHandle?.replace(/^@/, '') ||
     profile?.accountNumber ||
     null
-  const inviteIdentifier = publicHandle || cloud?.userId || null
   const avatar = profile?.avatar ?? cloud?.self?.avatar
   const headline = localCard?.headline?.trim() || null
   const bio = localCard?.bio?.trim() || profile?.about?.trim() || null
@@ -217,16 +217,21 @@ export function MyProfileCardDialog({
           onSyncNow={() => void handleSync()}
           headerActions={
             <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="toolbar"
-                disabled={!inviteIdentifier}
-                onClick={() => void copyAccountInviteLink(inviteIdentifier, t)}
-              >
-                <Link2 className="size-3.5" />
-                {t('settings.profileCard.inviteShortButton', 'Invite')}
-              </Button>
+              {invitesOffered() ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="toolbar"
+                  disabled={!cloud?.userId}
+                  onClick={() => {
+                    onOpenChange(false)
+                    openPersonalInvites()
+                  }}
+                >
+                  <Link2 className="size-3.5" />
+                  {t('settings.profileCard.inviteShortButton', 'Invite')}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"

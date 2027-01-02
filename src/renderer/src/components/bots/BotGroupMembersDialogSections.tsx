@@ -1,5 +1,5 @@
 // Presentational picker sections and footer actions for `BotGroupMembersDialog`.
-import { Check, Link2, Lock, LogOut, Trash2 } from 'lucide-react'
+import { Check, Lock, LogOut, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import type {
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
 import type { ContactView } from '../people/people-view-model'
+import { invitesOffered } from '../invites/invites-offered'
 import { OnlinePresenceDot, PersonAvatar } from '../people/PersonAvatar'
 import { BotAvatarTile } from './BotAvatar'
 import {
@@ -27,6 +28,7 @@ import {
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
 import { filterByName } from './BotPickList'
 import { closeUnifiedGroupAction, leaveUnifiedGroupAction } from './BotGroupMembersDialogUnified'
+import { GroupPeopleInviteActions } from './GroupPeopleInviteActions'
 import { useGroupLeaveCloseConfirm } from './use-group-leave-close-confirm'
 
 export function BotGroupFilterStatus({
@@ -74,18 +76,23 @@ export function UnifiedGroupPeoplePicker({
         (m) => m.membershipState === 'active' && m.accountId !== selfAccountId
       )
     : []
-  if (contacts.length === 0 && activeOtherMembers.length === 0) {
+  // The service lets only the owner and admins make links.
+  const self = unifiedGroup?.members.find((m) => m.accountId === selfAccountId)
+  const canInvite =
+    invitesOffered() &&
+    !unifiedGroup?.closedAt &&
+    self?.membershipState === 'active' &&
+    (self.role === 'owner' || self.role === 'admin')
+  // The first person can come through a link, so its place shows before anyone is in the list.
+  if (contacts.length === 0 && activeOtherMembers.length === 0 && !canInvite) {
     return null
   }
   return (
     <div className="mb-3 flex flex-col gap-1">
       <div className="flex items-center justify-between px-2 py-0.5 text-xs font-medium text-muted-foreground">
         <span>{t('bots.groups.peopleSection', 'People')}</span>
-        {unifiedGroup && !unifiedGroup.closedAt ? (
-          <Button type="button" variant="ghost-muted" size="xs" onClick={onCopyInvite}>
-            <Link2 className="size-3" />
-            {t('bots.groups.copyInviteLink', 'Copy invite link')}
-          </Button>
+        {canInvite && unifiedGroup ? (
+          <GroupPeopleInviteActions conversationId={unifiedGroup.id} onCopy={onCopyInvite} />
         ) : null}
       </div>
       {contacts.map((contact) => {

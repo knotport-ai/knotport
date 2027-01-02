@@ -137,6 +137,8 @@ const FAILURE_REASONS = new Map<string, MessageFailureReason>([
   ['INVITE_REVOKED', 'invite-invalid'],
   ['INVITE_EXPIRED', 'invite-invalid'],
   ['INVITE_EXHAUSTED', 'invite-invalid'],
+  ['JOIN_REQUEST_DECIDED', 'join-request-decided'],
+  ['JOIN_REQUEST_UNAVAILABLE', 'join-request-unavailable'],
   ['DELEGATION_FORBIDDEN', 'delegation-forbidden'],
   ['DELEGATION_CONTACTS_ONLY', 'delegation-contacts-only'],
   ['DELEGATION_DISABLED', 'delegation-disabled'],

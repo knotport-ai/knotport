@@ -29992,7 +29992,9 @@
       "notStarted": "Sin iniciar",
       "renameThreadNeedsHostUpdate": "Actualiza Knotport en {{host}} para renombrar hilos.",
       "queuePosition": "En cola: {{position}}",
-      "loadingMessages": "Cargando mensajes…"
+      "loadingMessages": "Cargando mensajes…",
+      "copyInviteLink": "Copiar enlace de invitación",
+      "inviteCopied": "Enlace de invitación copiado"
     },
     "import": {
       "nudgeOne": "Hemos encontrado un bot en {{app}}.",
@@ -31347,7 +31349,9 @@
     "navigationLabel": "Navegación de la app",
     "pageRegion": "Página",
     "toolsLabel": "Herramientas de la app",
-    "signInOrCreateAccount": "Inicia sesión o crea una cuenta"
+    "signInOrCreateAccount": "Inicia sesión o crea una cuenta",
+    "inviteLink": "Enlace de invitación",
+    "inviteLinkCopyFailed": "No se pudo copiar el enlace de invitación."
   },
   "chats": {
     "delete": {
@@ -31456,7 +31460,8 @@
       "sending": "Enviando…",
       "sent": "Solicitud enviada",
       "signInRequired": "Inicia sesión para añadir a una persona",
-      "title": "Añadir a una persona"
+      "title": "Añadir a una persona",
+      "useAsInvite": "Usarlo como código de invitación"
     },
     "card": {
       "useMyAgents": "Usar mis agentes",
@@ -32954,6 +32959,175 @@
     "connect": {
       "invalidPairingInput": "Ingresa una URL o un código de vinculación de Knotport válido.",
       "mixedContentWebSocket": "Esta página HTTPS no puede conectarse a un servidor Knotport ws:// sin cifrar. Abre el cliente web por HTTP o vincúlalo con un extremo wss://."
+    }
+  },
+  "invites": {
+    "accept": "Aceptar",
+    "active": "Enlaces activos",
+    "approvalNeeded": "El propietario o un administrador tiene que dejarte entrar.",
+    "askToJoin": "Solicitar unirse",
+    "connected": {
+      "title": "{{name}} y tú ya sois contactos",
+      "titleUnnamed": "Ya sois contactos"
+    },
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "copyFailed": "No se pudo copiar",
+    "create": "Crear y copiar enlace",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "done": "Listo",
+    "ended": {
+      "askForNew": "Pide una nueva a quien te la envió.",
+      "closed": {
+        "detail": "Ya no puede unirse nadie más.",
+        "title": "Este grupo está cerrado"
+      },
+      "code": {
+        "detail": "Los códigos duran 10 minutos y cada persona puede usarlos una vez. Consigue uno nuevo en la página de la invitación.",
+        "title": "Este código no funciona"
+      },
+      "exhausted": {
+        "title": "Esta invitación ya se ha agotado"
+      },
+      "expired": {
+        "title": "Esta invitación ha caducado"
+      },
+      "invalid": {
+        "detail": "Comprueba que tienes el enlace completo o pide uno nuevo.",
+        "title": "Esta invitación no funciona"
+      },
+      "revoked": {
+        "title": "Esta invitación se ha desactivado"
+      },
+      "unable": {
+        "detail": "No funciona con la cuenta que estás usando.",
+        "title": "No puedes usar esta invitación"
+      }
+    },
+    "enterAnother": "Introducir otra",
+    "error": {
+      "adminsOnly": "Solo el propietario y los administradores del grupo pueden hacer esto.",
+      "alreadyAnswered": "Alguien ya respondió a esta solicitud.",
+      "cannotLetIn": "No se puede admitir a esta persona.",
+      "devicePending": "Confirma primero este dispositivo y vuelve a intentarlo.",
+      "linkGone": "Este enlace ya no existe.",
+      "other": "No ha funcionado. Inténtalo de nuevo.",
+      "rateLimited_one": "Demasiados intentos. Vuelve a probar en {{count}} minuto.",
+      "rateLimited_other": "Demasiados intentos. Vuelve a probar en {{count}} minutos.",
+      "signedOut": "Inicia sesión para usar invitaciones.",
+      "tooMany": "Tienes demasiados enlaces activos. Desactiva uno para crear otro.",
+      "unreachable": "No se pudo conectar con Knotport. Comprueba tu conexión.",
+      "unsupported": "Tu servidor todavía no admite invitaciones."
+    },
+    "expires": "Caduca {{when}}",
+    "expiresAfter": "Caduca en",
+    "group": {
+      "approve": "Aprobar a cada persona",
+      "approveOff": "Se unen en cuanto aceptan.",
+      "approveOn": "El propietario o un administrador les deja entrar.",
+      "edit": "Editar",
+      "manageDetail": "Quien tenga un enlace puede usarlo mientras esté activo.",
+      "manageMenu": "Invitaciones y solicitudes…",
+      "manageTitle": "Invitar a {{group}}",
+      "manageTitleUnnamed": "Enlaces de invitación del grupo",
+      "nameHidden": "Nombre oculto",
+      "needsApproval": "Requiere aprobación",
+      "showName": "Mostrar el nombre del grupo",
+      "showNameOff": "Verán «Grupo privado» hasta que entren.",
+      "showNameOn": "Lo ve cualquiera que abra el enlace.",
+      "title": "¿Unirte a {{group}}?",
+      "titlePrivate": "¿Unirte a este grupo privado?"
+    },
+    "invitedBy": "Invitación de {{name}}",
+    "join": {
+      "continue": "Continuar",
+      "detail": "Pega un enlace de invitación o escribe el código de su página.",
+      "fieldLabel": "Enlace o código de invitación",
+      "haveOne": "¿Tienes un enlace o código de invitación?",
+      "placeholder": "Enlace o código",
+      "title": "Unirse con una invitación",
+      "unreadable": "Eso no es un enlace ni un código de invitación."
+    },
+    "joinGroup": "Unirse al grupo",
+    "makeAnother": "Crear otro",
+    "manage": "Gestionar enlaces",
+    "member": {
+      "title": "Ya estás en {{group}}",
+      "titleUnnamed": "Ya estás en este grupo"
+    },
+    "nearby": {
+      "detail": "Ya tenéis una solicitud abierta. Comparad los códigos en Personas para conectar.",
+      "open": "Abrir Personas",
+      "title": "Termina primero tu solicitud de Nearby"
+    },
+    "noLimit": "Sin límite",
+    "notNow": "Ahora no",
+    "openChat": "Abrir chat",
+    "own": {
+      "detail": "Envíalo a la persona con la que quieres conectar.",
+      "ended": {
+        "detail": "Crea uno nuevo para invitar a otra persona.",
+        "exhausted": "Tu enlace de invitación ya se ha agotado",
+        "expired": "Tu enlace de invitación ha caducado",
+        "invalid": "Tu enlace de invitación no funciona",
+        "revoked": "Tu enlace de invitación se ha desactivado"
+      },
+      "title": "Este es tu propio enlace de invitación"
+    },
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} personas",
+    "personal": {
+      "detail": "Pasáis a ser contactos al instante.",
+      "manageDetail": "Quien acepte tu enlace será tu contacto al instante.",
+      "manageTitle": "Invitar a personas",
+      "notePlaceholder": "Añade una nota que verán (opcional)",
+      "title": "¿Conectar con {{name}}?"
+    },
+    "privateGroup": "Grupo privado",
+    "profile": {
+      "detail": "Tu página pública. Desde ahí pueden enviarte una solicitud."
+    },
+    "reading": "Abriendo invitación…",
+    "requests": {
+      "answered": "Alguien ya ha respondido a la solicitud de {{name}}.",
+      "approve": "Aprobar",
+      "arrived": "Alguien ha pedido unirse a {{group}}",
+      "arrivedUnnamed": "Alguien ha pedido unirse a tu grupo",
+      "decline": "Rechazar",
+      "review": "Revisar",
+      "title_one": "{{count}} persona ha pedido unirse",
+      "title_other": "{{count}} personas han pedido unirse"
+    },
+    "shownOnce": "Guárdalo ahora: el enlace completo solo se muestra una vez.",
+    "signIn": {
+      "detail": "Está guardada en este ordenador y se abrirá cuando inicies sesión.",
+      "detailTyped": "Después verás de quién es antes de aceptar.",
+      "title": "Inicia sesión para abrir esta invitación"
+    },
+    "turnOff": {
+      "confirm": "Desactivar",
+      "detail": "Dejará de funcionar para todos los que lo tengan. Quienes ya lo usaron se quedan.",
+      "title": "¿Desactivar este enlace?"
+    },
+    "unread": {
+      "detail": "No se ha aceptado nada. Puedes intentarlo de nuevo.",
+      "title": "No se pudo abrir esta invitación"
+    },
+    "unused": "Sin usar",
+    "used_one": "Usado {{count}} vez",
+    "used_other": "Usado {{count}} veces",
+    "usedOf": "{{used}} de {{limit}} usos",
+    "waiting": {
+      "detail": "El propietario o un administrador tiene que aprobarte. Después el grupo aparecerá en Grupos.",
+      "title": "Esperando aprobación"
+    },
+    "worksFor": "Válido para",
+    "forget": "Olvidar esta invitación",
+    "notOpened": {
+      "detail": "Has aceptado la invitación. Solo falta cargar el chat.",
+      "retry": "Volver a abrir",
+      "title": "No se pudo abrir el chat"
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   registerPrivateCopilotHandlers
 } from '../ipc/private-copilot'
 import { broadcastPeopleChanged, registerPeopleHandlers } from '../ipc/people'
+import { registerInviteHandlers } from '../ipc/invites'
 import { registerNearbyPeopleHandlers } from '../ipc/nearby-people'
 import { desktopSocialWindowIpc } from '../ipc/desktop-social-window-ipc'
 import { registerSharedBotApprovalHandlers } from '../ipc/shared-bot-approvals'
@@ -25,6 +26,7 @@ import { activePrivateBotApprovalAllowed } from '../p2p/p2p-runtime'
 import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { ChatService } from './chat/chat-service'
 import type { PeopleService } from './people-service'
+import type { InviteLinkService } from './invites/invite-link-service'
 import type { NearbyPeopleService } from './nearby/nearby-people-service'
 import type { GroupPrivateCopilotService } from './private-copilot/private-copilot-service'
 
@@ -32,6 +34,7 @@ export function registerDesktopPeopleIpc(
   people: PeopleService,
   chat: ChatService,
   nearby: NearbyPeopleService,
+  invites: InviteLinkService,
   canonicalBotHost: boolean,
   accountService?: KnotportAccountService | null,
   privateCopilot?: GroupPrivateCopilotService | null,
@@ -41,6 +44,7 @@ export function registerDesktopPeopleIpc(
   registerPeopleHandlers(people, windowIpc)
   registerChatHandlers(chat, windowIpc)
   registerNearbyPeopleHandlers(nearby, windowIpc)
+  registerInviteHandlers(invites, windowIpc)
   if (privateCopilot) {
     registerPrivateCopilotHandlers(privateCopilot, windowIpc)
   }

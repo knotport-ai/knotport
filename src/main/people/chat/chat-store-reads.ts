@@ -88,7 +88,10 @@ function readUnreadAndLastMessageInDb(
     .get(conv.id)
   const sMsg = newestServer ? parseMessageRow(newestServer) : null
   const lMsg = newestLocal ? parseMessageRow(newestLocal) : null
-  const lastRow = lMsg && (!sMsg || lMsg.createdAt >= sMsg.createdAt) ? lMsg : (sMsg ?? lMsg)
+  // Archived messages come before every message of this chat, whatever their times say.
+  const localIsLast =
+    lMsg && (!sMsg || (lMsg.state !== 'local' && lMsg.createdAt >= sMsg.createdAt))
+  const lastRow = localIsLast ? lMsg : sMsg
   return { unreadCount, lastRow }
 }
 
@@ -173,6 +176,23 @@ export function hasUndeliveredOutgoingInDb(db: SyncDatabase, accountId: AccountI
   return Boolean(row)
 }
 
+/** Newest first. */
+function readArchivedRowsInDb(
+  db: SyncDatabase,
+  conversationId: ConversationId,
+  before: number | null,
+  limit: number
+): StoredMessageRow[] {
+  return db
+    .prepare(
+      `SELECT ${MESSAGE_COLUMNS} FROM message
+       WHERE conv_id = ? AND local_order < ? AND server_seq IS NULL AND state = 'local'
+       ORDER BY local_order DESC LIMIT ?`
+    )
+    .all(conversationId, Math.min(before ?? 0, 0), limit)
+    .map(parseMessageRow)
+}
+
 function readPagedMessagesInDb(
   db: SyncDatabase,
   accountId: AccountId,
@@ -201,40 +221,49 @@ function readPagedMessagesInDb(
 
   const hasMoreLocal = serverRows.length > limit
   const slice = serverRows.slice(0, limit).toReversed()
+  // A cursor inside the archive has passed everything this chat has on the service.
+  const floorSeq = before !== null && before < 0 ? 1 : conv.historyFloorSeq
   const oldestReturnedSeq = slice[0]?.serverSeq ?? before ?? conv.lastSeq + 1
-  const hasUnfetchedServerGap =
-    conv.historyFloorSeq > 1 && oldestReturnedSeq <= conv.historyFloorSeq
+  const hasUnfetchedServerGap = floorSeq > 1 && oldestReturnedSeq <= floorSeq
   const needsServerFetch =
     conv.syncState === 'synced' &&
     conv.lastSeq > 0 &&
-    conv.historyFloorSeq > 1 &&
+    floorSeq > 1 &&
     !hasMoreLocal &&
-    (before === null || before <= conv.historyFloorSeq)
+    (before === null || before <= floorSeq)
+
+  // An older chat with the same person continues where this one's messages end.
+  const room = limit - slice.length
+  const archivedRows =
+    hasMoreLocal || floorSeq > 1 ? [] : readArchivedRowsInDb(db, conv.id, before, room + 1)
+  const archive = archivedRows.slice(0, room).toReversed()
+  const hasMoreArchived = archivedRows.length > room
 
   const pendingRows =
     before === null
       ? db
           .prepare(
             `SELECT ${MESSAGE_COLUMNS} FROM message
-             WHERE conv_id = ? AND server_seq IS NULL
+             WHERE conv_id = ? AND server_seq IS NULL AND state != 'local'
              ORDER BY local_order ASC`
           )
           .all(conv.id)
           .map(parseMessageRow)
       : []
 
-  const hasMore =
-    hasMoreLocal || (conv.historyFloorSeq > 1 && oldestReturnedSeq >= conv.historyFloorSeq)
-  const nextBeforeSequence = hasMore
-    ? (slice[0]?.serverSeq ?? (conv.historyFloorSeq > 1 ? conv.historyFloorSeq : null))
-    : null
+  const hasMore = hasMoreLocal || (floorSeq > 1 && oldestReturnedSeq >= floorSeq)
+  const nextBeforeSequence = hasMoreArchived
+    ? (archive[0]?.localOrder ?? slice[0]?.serverSeq ?? before)
+    : hasMore
+      ? (slice[0]?.serverSeq ?? (floorSeq > 1 ? floorSeq : null))
+      : null
 
   return {
-    messages: interleaveUnsentBySendTime(slice, pendingRows).map((m) =>
+    messages: interleaveUnsentBySendTime([...archive, ...slice], pendingRows).map((m) =>
       projectMessageView(m, conv, accountId)
     ),
     nextBeforeSequence,
-    hasMore: hasMore && nextBeforeSequence !== null && nextBeforeSequence > 1,
+    hasMore: hasMoreArchived || (hasMore && nextBeforeSequence !== null && nextBeforeSequence > 1),
     needsServerFetch: needsServerFetch || (slice.length === 0 && hasUnfetchedServerGap),
     fetchBeforeSequence: before !== null ? before : (slice[0]?.serverSeq ?? null)
   }

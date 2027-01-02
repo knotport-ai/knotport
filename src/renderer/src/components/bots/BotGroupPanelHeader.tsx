@@ -2,7 +2,7 @@
 // faces) opening its member list, its name, a counts-only line, then the filter, gear and more.
 import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import { Link2, Lock, LogOut, MoreHorizontal, Trash2, Users } from 'lucide-react'
+import { Link2, Lock, LogOut, MoreHorizontal, Trash2, UserCheck, Users } from 'lucide-react'
 import { Settings } from '@/components/icons/motion-line-icons'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,9 @@ import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-wo
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { GroupConversationView } from '../../../../shared/conversations/chat-view'
+import { copyNewGroupInvite } from '../invites/copy-invite-link'
+import { openGroupInvites } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 import { chatErrorSentence, getChatClientStore } from '../people/chat-client-store'
 import { BotAvatar } from './BotAvatar'
 import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from './BotGroupMosaic'
@@ -103,19 +106,22 @@ export function BotGroupPanelHeader({
   const peopleTiles = unifiedGroup ? groupMosaicPeople(unifiedGroup.members) : []
   const mosaicBots = unifiedGroup ? groupMosaicBots(unifiedGroup.botMembers, members) : members
   const isClosed = Boolean(unifiedGroup?.closedAt)
+  const selfId = useAppStore((s) => s.knotportProfileAuthStatus?.cloud?.userId)
+  const isAdmin = Boolean(
+    unifiedGroup?.members.some(
+      (member) =>
+        member.accountId === selfId &&
+        member.membershipState === 'active' &&
+        (member.role === 'owner' || member.role === 'admin')
+    )
+  )
+  const canInvite = isAdmin && !isClosed && invitesOffered()
   const { confirmLeave, confirmClose } = useGroupLeaveCloseConfirm()
   const copyInviteLink = async (): Promise<void> => {
-    const api = getChatClientStore().api
-    if (!api || !unifiedGroup) {
-      return
+    const error = unifiedGroup ? await copyNewGroupInvite(unifiedGroup.id) : null
+    if (error) {
+      toast.error(error)
     }
-    const res = await api.createGroupInvite({ conversationId: unifiedGroup.id })
-    if (!res.ok) {
-      toast.error(chatErrorSentence(res.error))
-      return
-    }
-    await navigator.clipboard?.writeText(`knotport://join/${res.value.token}`)
-    toast.success(t('bots.groups.inviteCopied', 'Invite link copied'))
   }
   const leaveUnifiedGroup = async (): Promise<void> => {
     const api = getChatClientStore().api
@@ -308,10 +314,16 @@ export function BotGroupPanelHeader({
             <Users />
             {t('bots.groups.manageMembersMenu', 'Manage members…')}
           </DropdownMenuItem>
-          {unifiedGroup && !isClosed ? (
+          {unifiedGroup && canInvite ? (
             <DropdownMenuItem onSelect={() => void copyInviteLink()}>
               <Link2 />
               {t('bots.groups.copyInviteLink', 'Copy invite link')}
+            </DropdownMenuItem>
+          ) : null}
+          {unifiedGroup && canInvite ? (
+            <DropdownMenuItem onSelect={() => openGroupInvites(unifiedGroup.id)}>
+              <UserCheck />
+              {t('invites.group.manageMenu', 'Invites and requests…')}
             </DropdownMenuItem>
           ) : null}
           {unifiedGroup && !isClosed ? (

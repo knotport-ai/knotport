@@ -3,6 +3,7 @@
 import type { AccountId } from '../../../shared/conversations/people'
 import {
   ServerMessageIdSchema,
+  type ConversationId,
   type DirectConversationView,
   type GroupBotMemberView,
   type GroupConversationView,
@@ -43,6 +44,9 @@ export function projectMessageView(
     serverId: msg.serverId ? ServerMessageIdSchema.parse(msg.serverId) : null,
     conversationId: msg.convId,
     serverSeq: msg.serverSeq,
+    ...(msg.serverSeq === null && msg.state === 'local'
+      ? { archivedSequence: msg.localOrder }
+      : {}),
     senderId: msg.sender,
     senderKind: msg.senderKind,
     senderBotId: msg.senderBotId,
@@ -66,11 +70,14 @@ export function projectMessageView(
 }
 
 /** What a transcript needs to drop a message the server deleted for everyone. */
-export function projectDeletedMessageView(snapshot: MessageSnapshot): MessageView {
+export function projectDeletedMessageView(
+  snapshot: MessageSnapshot,
+  conversationId: ConversationId = snapshot.conversation_id
+): MessageView {
   return {
     clientId: snapshot.client_message_id,
     serverId: snapshot.id,
-    conversationId: snapshot.conversation_id,
+    conversationId,
     serverSeq: snapshot.conversation_sequence,
     senderId: snapshot.sender_account_id,
     body: '',

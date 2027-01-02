@@ -41,6 +41,7 @@ import { KnotportCloudRequestError } from '../knotport-profiles/cloud-auth/profi
 import { parseRetryAfterHeaderMs } from '../../shared/network/retry-after-header'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { deviceConfirmationRoutes } from './people-device-confirmation-client'
+import { inviteCloudRoutes } from './invites/invite-cloud-routes'
 import { nearbyCloudRoutes } from './nearby/nearby-cloud'
 import { visualSearchRoutes } from './visual-search-client'
 
@@ -118,6 +119,7 @@ export function peopleSyncClient(fetch: typeof globalThis.fetch) {
 
   return {
     nearby: nearbyCloudRoutes(call),
+    invites: inviteCloudRoutes(call),
     visuals: visualSearchRoutes(call),
     me: async (auth: SyncAuth): Promise<Person> =>
       parseAccount(await call(auth, 'GET', '/v1/cloud/auth/me')),

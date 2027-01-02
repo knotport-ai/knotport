@@ -29,6 +29,7 @@ import { configureSqliteDefaults } from '../../sqlite/incremental-auto-vacuum'
 import SyncDatabase from '../../sqlite/sync-database'
 import * as botSessionOps from './chat-store-bot-session-ops'
 import * as delegationOps from './chat-store-delegation-ops'
+import type { DirectChatAnswer } from './chat-store-direct-replacement'
 import * as groupOps from './chat-store-group-ops'
 import {
   chatStoreDatabasePath,
@@ -131,9 +132,9 @@ export class ChatStore {
     )
   }
 
-  upsertConversation(snapshot: ConversationSnapshot): DirectConversationView | null {
+  upsertConversation(snapshot: ConversationSnapshot, how?: DirectChatAnswer) {
     return this.tx(() => {
-      const u = upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, snapshot)
+      const u = upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, snapshot, how)
       return u && u.row.kind === 'direct'
         ? readOps.buildConversationViewInDb(this.db, this.accountId, u.row)
         : null
@@ -154,15 +155,13 @@ export class ChatStore {
   }
 
   refreshConversationSnapshots(conversations: readonly ConversationSnapshot[]): ConversationId[] {
-    return this.tx(() => {
-      const changed: ConversationId[] = []
-      for (const s of conversations) {
-        if (upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, s)?.changed) {
-          changed.push(s.id)
-        }
-      }
-      return changed
-    })
+    return this.tx(() =>
+      conversations
+        .filter(
+          (s) => upsertOps.upsertConversationSnapshotInDb(this.db, this.accountId, s)?.changed
+        )
+        .map((s) => s.id)
+    )
   }
 
   applyHistoryPage(
@@ -199,10 +198,11 @@ export class ChatStore {
   markOutboxTerminalFailed(
     id: ClientMessageId,
     reason: MessageFailureReason,
-    failedBots?: readonly MessageFailedBotView[]
+    bots?: readonly MessageFailedBotView[],
+    sentTo?: ConversationId
   ) {
     return this.tx(() =>
-      outboxOps.markOutboxTerminalFailedInDb(this.db, this.accountId, id, reason, failedBots)
+      outboxOps.markOutboxTerminalFailedInDb(this.db, this.accountId, id, reason, bots, sentTo)
     )
   }
   retryFailedMessage(id: ClientMessageId, withoutBotIds?: readonly BotId[]) {

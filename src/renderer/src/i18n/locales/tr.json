@@ -28751,7 +28751,9 @@
       },
       "renameThreadNeedsHostUpdate": "İleti dizilerini yeniden adlandırmak için {{host}} üzerindeki Knotport'yı güncelleyin.",
       "queuePosition": "Sıra {{position}}",
-      "loadingMessages": "Mesajlar yükleniyor…"
+      "loadingMessages": "Mesajlar yükleniyor…",
+      "copyInviteLink": "Davet bağlantısını kopyala",
+      "inviteCopied": "Davet bağlantısı kopyalandı"
     },
     "host": {
       "botWorkspaceUnavailable": "Bu ajanın çalışma alanı şu anda burada kullanılamıyor, bu yüzden sayfa orada açılamıyor.",
@@ -31143,7 +31145,9 @@
     "navigationLabel": "Uygulamada gezinme",
     "pageRegion": "Sayfa",
     "toolsLabel": "Uygulama araçları",
-    "signInOrCreateAccount": "Oturum açın veya hesap oluşturun"
+    "signInOrCreateAccount": "Oturum açın veya hesap oluşturun",
+    "inviteLink": "Davet bağlantısı",
+    "inviteLinkCopyFailed": "Davet bağlantısı kopyalanamadı."
   },
   "chats": {
     "delete": {
@@ -31375,7 +31379,8 @@
       "sending": "Gönderiliyor…",
       "sent": "İstek gönderildi",
       "signInRequired": "Kişi eklemek için oturum açın",
-      "title": "Kişi ekle"
+      "title": "Kişi ekle",
+      "useAsInvite": "Davet kodu olarak kullan"
     },
     "card": {
       "useMyAgents": "Ajanlarımı kullanabilir",
@@ -32863,6 +32868,175 @@
     "connect": {
       "invalidPairingInput": "Geçerli bir Knotport eşleştirme URL’si veya eşleştirme kodu girin.",
       "mixedContentWebSocket": "Bu HTTPS sayfası düz bir ws:// Knotport sunucusuna bağlanamaz. Web istemcisini HTTP üzerinden açın veya bir wss:// uç noktasıyla eşleştirin."
+    }
+  },
+  "invites": {
+    "accept": "Kabul et",
+    "active": "Etkin bağlantılar",
+    "approvalNeeded": "Sahibin veya bir yöneticinin sizi içeri alması gerekir.",
+    "askToJoin": "Katılma isteği gönder",
+    "connected": {
+      "title": "{{name}} ile zaten kişisiniz",
+      "titleUnnamed": "Zaten birbirinizin kişilerindesiniz"
+    },
+    "copied": "Kopyalandı",
+    "copy": "Kopyala",
+    "copyFailed": "Kopyalanamadı",
+    "create": "Bağlantı oluştur ve kopyala",
+    "days_one": "{{count}} gün",
+    "days_other": "{{count}} gün",
+    "done": "Bitti",
+    "ended": {
+      "askForNew": "Gönderen kişiden yenisini isteyin.",
+      "closed": {
+        "detail": "Artık yeni kimse katılamaz.",
+        "title": "Bu grup kapalı"
+      },
+      "code": {
+        "detail": "Kodlar 10 dakika geçerlidir ve kişi başına bir kez çalışır. Davet sayfasından yenisini alın.",
+        "title": "Bu kod çalışmıyor"
+      },
+      "exhausted": {
+        "title": "Bu davetin kullanım hakkı doldu"
+      },
+      "expired": {
+        "title": "Bu davetin süresi doldu"
+      },
+      "invalid": {
+        "detail": "Bağlantının tamamını aldığınızdan emin olun veya yenisini isteyin.",
+        "title": "Bu davet çalışmıyor"
+      },
+      "revoked": {
+        "title": "Bu davet kapatıldı"
+      },
+      "unable": {
+        "detail": "Kullandığınız hesapla çalışmıyor.",
+        "title": "Bu daveti kullanamazsınız"
+      }
+    },
+    "enterAnother": "Başka bir tane gir",
+    "error": {
+      "adminsOnly": "Bunu yalnızca grubun sahibi ve yöneticileri yapabilir.",
+      "alreadyAnswered": "Bu isteği zaten biri yanıtladı.",
+      "cannotLetIn": "Bu kişi içeri alınamıyor.",
+      "devicePending": "Önce bu cihazı onaylayın, sonra yeniden deneyin.",
+      "linkGone": "Bu bağlantı artık yok.",
+      "other": "Olmadı. Yeniden deneyin.",
+      "rateLimited_one": "Çok fazla deneme. {{count}} dakika sonra yeniden deneyin.",
+      "rateLimited_other": "Çok fazla deneme. {{count}} dakika sonra yeniden deneyin.",
+      "signedOut": "Davetleri kullanmak için oturum açın.",
+      "tooMany": "Çok fazla etkin bağlantınız var. Yenisini oluşturmak için birini kapatın.",
+      "unreachable": "Knotport’a ulaşılamadı. Bağlantınızı kontrol edin.",
+      "unsupported": "Sunucunuz henüz davetleri desteklemiyor."
+    },
+    "expires": "Süresi {{when}} doluyor",
+    "expiresAfter": "Geçerlilik süresi",
+    "group": {
+      "approve": "Her kişiyi onayla",
+      "approveOff": "Kabul eder etmez katılırlar.",
+      "approveOn": "Sahip veya bir yönetici onları içeri alır.",
+      "edit": "Düzenle",
+      "manageDetail": "Bağlantıya sahip olan herkes, geçerli olduğu sürece kullanabilir.",
+      "manageMenu": "Davetler ve istekler…",
+      "manageTitle": "{{group}} grubuna davet et",
+      "manageTitleUnnamed": "Grup davet bağlantıları",
+      "nameHidden": "Ad gizli",
+      "needsApproval": "Onay gerekir",
+      "showName": "Grubun adını göster",
+      "showNameOff": "Katılana kadar “Özel grup” görürler.",
+      "showNameOn": "Bağlantıyı açan herkes görür.",
+      "title": "{{group}} grubuna katılınsın mı?",
+      "titlePrivate": "Bu özel gruba katılınsın mı?"
+    },
+    "invitedBy": "Davet eden: {{name}}",
+    "join": {
+      "continue": "Devam",
+      "detail": "Bir davet bağlantısı yapıştırın veya sayfasındaki kodu yazın.",
+      "fieldLabel": "Davet bağlantısı veya kodu",
+      "haveOne": "Davet bağlantınız veya kodunuz mu var?",
+      "placeholder": "Bağlantı veya kod",
+      "title": "Davetle katıl",
+      "unreadable": "Bu bir davet bağlantısı veya kodu değil."
+    },
+    "joinGroup": "Gruba katıl",
+    "makeAnother": "Bir tane daha oluştur",
+    "manage": "Bağlantıları yönet",
+    "member": {
+      "title": "Zaten {{group}} grubundasınız",
+      "titleUnnamed": "Zaten bu gruptasınız"
+    },
+    "nearby": {
+      "detail": "Aranızda zaten açık bir istek var. Bağlanmak için Kişiler’de kodları karşılaştırın.",
+      "open": "Kişiler’i aç",
+      "title": "Önce Nearby isteğinizi tamamlayın"
+    },
+    "noLimit": "Sınırsız",
+    "notNow": "Şimdi değil",
+    "openChat": "Sohbeti aç",
+    "own": {
+      "detail": "Bağlanmak istediğiniz kişiye gönderin.",
+      "ended": {
+        "detail": "Başka birini davet etmek için yeni bir bağlantı oluşturun.",
+        "exhausted": "Davet bağlantınızın kullanım hakkı doldu",
+        "expired": "Davet bağlantınızın süresi doldu",
+        "invalid": "Davet bağlantınız çalışmıyor",
+        "revoked": "Davet bağlantınız kapatıldı"
+      },
+      "title": "Bu sizin kendi davet bağlantınız"
+    },
+    "people_one": "{{count}} kişi",
+    "people_other": "{{count}} kişi",
+    "personal": {
+      "detail": "Hemen birbirinizin kişisi olursunuz.",
+      "manageDetail": "Bağlantınızı kabul eden herkes hemen kişiniz olur.",
+      "manageTitle": "Kişileri davet et",
+      "notePlaceholder": "Görecekleri bir not ekleyin (isteğe bağlı)",
+      "title": "{{name}} ile bağlantı kurulsun mu?"
+    },
+    "privateGroup": "Özel grup",
+    "profile": {
+      "detail": "Herkese açık sayfanız. Oradan size istek gönderilebilir."
+    },
+    "reading": "Davet açılıyor…",
+    "requests": {
+      "answered": "{{name}} adlı kişinin isteği zaten yanıtlandı.",
+      "approve": "Onayla",
+      "arrived": "Biri {{group}} grubuna katılmak istiyor",
+      "arrivedUnnamed": "Biri grubunuza katılmak istiyor",
+      "decline": "Reddet",
+      "review": "İncele",
+      "title_one": "{{count}} kişi katılmak istiyor",
+      "title_other": "{{count}} kişi katılmak istiyor"
+    },
+    "shownOnce": "Şimdi saklayın: bağlantının tamamı yalnızca bir kez gösterilir.",
+    "signIn": {
+      "detail": "Bu bilgisayara kaydedildi ve oturum açtığınızda açılacak.",
+      "detailTyped": "Sonra, kabul etmeden önce kimden geldiğini görürsünüz.",
+      "title": "Bu daveti açmak için oturum açın"
+    },
+    "turnOff": {
+      "confirm": "Kapat",
+      "detail": "Bağlantıya sahip olan hiç kimsede çalışmaz. Daha önce kullananlar kalır.",
+      "title": "Bu bağlantı kapatılsın mı?"
+    },
+    "unread": {
+      "detail": "Hiçbir şey kabul edilmedi. Yeniden deneyebilirsiniz.",
+      "title": "Bu davet açılamadı"
+    },
+    "unused": "Henüz kullanılmadı",
+    "used_one": "{{count}} kez kullanıldı",
+    "used_other": "{{count}} kez kullanıldı",
+    "usedOf": "{{limit}} kullanımdan {{used}}",
+    "waiting": {
+      "detail": "Sahibin veya bir yöneticinin sizi onaylaması gerekir. Grup daha sonra Gruplar’da görünür.",
+      "title": "Onay bekleniyor"
+    },
+    "worksFor": "Kaç kişi için",
+    "forget": "Bu daveti unut",
+    "notOpened": {
+      "detail": "Daveti kabul ettiniz. Yalnızca sohbet yüklenmedi.",
+      "retry": "Yeniden aç",
+      "title": "Sohbet açılamadı"
     }
   }
 }

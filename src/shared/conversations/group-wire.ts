@@ -107,20 +107,50 @@ export const BotPicturesWire = lazyZodSchema(() =>
 )
 export type BotPicturesCapability = z.infer<typeof BotPicturesWire>
 
-export const GroupInviteSnapshotWire = lazyZodSchema(() =>
+const GroupInviteFieldsWire = lazyZodSchema(() =>
   z.object({
-    invite_id: z.string().min(1),
+    // Services differ in which of the two names they send.
+    id: z.string().min(1).optional(),
+    invite_id: z.string().min(1).optional(),
     conversation_id: ConversationIdSchema,
-    token: z.string().min(1),
+    // Only the answer that creates a link carries it; every other one has the hint.
+    token: z.string().min(1).nullish(),
+    token_hint: z.string().nullish(),
     created_by_account_id: AccountIdSchema,
     expires_at: z.string().nullable().optional().default(null),
     max_uses: z.number().int().positive().nullable().optional().default(null),
     use_count: z.number().int().min(0).optional().default(0),
     revoked_at: z.string().nullable().optional().default(null),
-    created_at: z.string()
+    created_at: z.string(),
+    show_name_in_preview: z.boolean().optional().default(true),
+    requires_approval: z.boolean().optional().default(false)
+  })
+)
+export const GroupInviteSnapshotWire = lazyZodSchema(() =>
+  GroupInviteFieldsWire.transform(({ id, invite_id, token, token_hint, ...rest }, context) => {
+    const inviteId = invite_id ?? id
+    if (!inviteId) {
+      context.addIssue({ code: 'custom', message: 'A group invite needs an id.' })
+      return z.NEVER
+    }
+    return { ...rest, invite_id: inviteId, token: token ?? null, token_hint: token_hint ?? null }
   })
 )
 export type GroupInviteSnapshot = z.infer<typeof GroupInviteSnapshotWire>
+
+const GroupJoinRequestWire = lazyZodSchema(() =>
+  z.object({
+    request_id: z.string().min(1),
+    conversation_id: ConversationIdSchema,
+    account_id: AccountIdSchema,
+    display_name: z.string(),
+    handle: z.string().nullish(),
+    avatar_url: z.string().nullish(),
+    status: z.string(),
+    created_at: z.string()
+  })
+)
+export type GroupJoinRequestSnapshot = z.infer<typeof GroupJoinRequestWire>
 
 export const GroupInvitePreviewSnapshotWire = lazyZodSchema(() =>
   z.object({
@@ -161,6 +191,16 @@ const GroupInviteResponseWire = lazyZodSchema(() => z.object({ invite: GroupInvi
 const GroupInvitesListResponseWire = lazyZodSchema(() =>
   z.object({ invites: z.array(GroupInviteSnapshotWire) })
 )
+const GroupJoinRequestResponseWire = lazyZodSchema(() =>
+  z.object({ join_request: GroupJoinRequestWire })
+)
+const GroupJoinRequestsResponseWire = lazyZodSchema(() =>
+  z.object({ join_requests: z.array(GroupJoinRequestWire) })
+)
+// A link that asks an admin first answers 202 without a conversation.
+const GroupInvitePendingWire = lazyZodSchema(() =>
+  z.object({ status: z.literal('pending_approval'), join_request_id: z.string().min(1) })
+)
 const GroupInvitePreviewResponseWire = lazyZodSchema(() =>
   z.object({ invite: GroupInvitePreviewSnapshotWire })
 )
@@ -187,6 +227,12 @@ export const parseGroupInviteResponse = (v: unknown): GroupInviteSnapshot =>
   GroupInviteResponseWire.parse(v).invite
 export const parseGroupInvitesListResponse = (v: unknown): GroupInviteSnapshot[] =>
   GroupInvitesListResponseWire.parse(v).invites
+export const parseGroupJoinRequestResponse = (v: unknown): GroupJoinRequestSnapshot =>
+  GroupJoinRequestResponseWire.parse(v).join_request
+export const parseGroupJoinRequestsResponse = (v: unknown): GroupJoinRequestSnapshot[] =>
+  GroupJoinRequestsResponseWire.parse(v).join_requests
+export const isGroupInvitePendingApproval = (v: unknown): boolean =>
+  GroupInvitePendingWire.safeParse(v).success
 export const parseGroupInvitePreviewResponse = (v: unknown): GroupInvitePreviewSnapshot =>
   GroupInvitePreviewResponseWire.parse(v).invite
 export const parseGroupBotsListResponse = (v: unknown): BotMemberSnapshot[] =>

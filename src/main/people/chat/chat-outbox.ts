@@ -45,7 +45,7 @@ export class ChatOutbox extends ChatOutboxDelivery {
       metadata: args.metadata
     })
     if (!this.stopped) {
-      this.ports.onTouched([args.conversationId])
+      this.ports.onTouched([view.conversationId])
       this.drain()
     }
     return view
@@ -137,7 +137,10 @@ export class ChatOutbox extends ChatOutboxDelivery {
         }
 
         for (const head of heads) {
-          if (this.inFlightConversations.has(head.convId)) {
+          if (
+            this.inFlightConversations.has(head.convId) ||
+            this.inFlightMessages.has(head.clientId)
+          ) {
             continue
           }
           if (head.nextAt > now) {
@@ -145,6 +148,7 @@ export class ChatOutbox extends ChatOutboxDelivery {
             continue
           }
           this.inFlightConversations.add(head.convId)
+          this.inFlightMessages.add(head.clientId)
           void this.sendHead(head)
         }
 

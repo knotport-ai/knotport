@@ -1,5 +1,5 @@
 import { NoticeSlot } from '@/components/ui/notice-slot'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { UserPlus } from '@/components/icons/motion-line-icons'
 import { Button } from '@/components/ui/button'
 import { EmptyStateRetryButton } from '@/components/ui/EmptyStateRetryButton'
@@ -17,6 +17,7 @@ import { PeopleSectionHeader } from './PeopleSectionHeader'
 import { ContactDetailsCard } from './ContactDetailsPopover'
 import { PeopleDevicePendingReviewNotice } from './PeopleDevicePendingReviewNotice'
 import { PeopleEmptyCard } from './PeopleEmptyCard'
+import { closePeopleRequests, useWantedPeopleRequests } from './people-requests-opening'
 import { PeopleUnreachableLine } from './PeopleUnreachableLine'
 import { PersonRowMenu } from './PersonRowMenu'
 import { PersonSidebarRow } from './PersonSidebarRow'
@@ -84,7 +85,15 @@ function PeopleSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
-  const [opened, setOpened] = useState<Opened>(null)
+  const wantedRequests = useWantedPeopleRequests()
+  const [openedHere, setOpened] = useState<Opened>(null)
+  const opened = wantedRequests ? 'requests' : openedHere
+  const { refresh } = people.actions
+  useEffect(() => {
+    if (wantedRequests) {
+      void refresh()
+    }
+  }, [refresh, wantedRequests])
   const [detailsContactId, setDetailsContactId] = useState<PersonId | null>(null)
   const [frozenOrderIds, setFrozenOrderIds] = useState<readonly PersonId[] | null>(null)
   const ready = snapshot.kind === 'ready' ? snapshot : null
@@ -117,6 +126,7 @@ function PeopleSection({
     setFrozenOrderIds(null)
   }
   const openChange = (which: Exclude<Opened, null>) => (open: boolean) => {
+    closePeopleRequests()
     setOpened((current) => (open ? which : current === which ? null : current))
     if (which === 'requests' && open) {
       people.actions.refresh()
@@ -133,6 +143,7 @@ function PeopleSection({
       <PeopleSectionHeader
         people={people}
         opened={opened}
+        wantedRequests={wantedRequests}
         onRequestsChange={openChange('requests')}
         onAddChange={openChange('add')}
       />

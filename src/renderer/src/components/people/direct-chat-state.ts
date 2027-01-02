@@ -13,19 +13,6 @@ import type {
   RetryUnsentMessage
 } from '../../../../shared/conversations/chat-view'
 
-export function mergeOlderMessagesBySeq(
-  prev: ReadonlyMap<number, MessageView>,
-  messages: readonly MessageView[]
-): ReadonlyMap<number, MessageView> {
-  const next = new Map(prev)
-  for (const msg of messages) {
-    if (msg.serverSeq !== null) {
-      next.set(msg.serverSeq, msg)
-    }
-  }
-  return next
-}
-
 export function useConversationReadCursor(
   api: ChatApi | null,
   conversationId: ConversationId | null,

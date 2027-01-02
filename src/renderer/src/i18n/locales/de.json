@@ -29255,7 +29255,9 @@
       "notStarted": "Nicht gestartet",
       "renameThreadNeedsHostUpdate": "Aktualisiere Knotport auf {{host}}, um Threads umzubenennen.",
       "queuePosition": "Warteschlange {{position}}",
-      "loadingMessages": "Nachrichten werden geladen…"
+      "loadingMessages": "Nachrichten werden geladen…",
+      "copyInviteLink": "Einladungslink kopieren",
+      "inviteCopied": "Einladungslink kopiert"
     },
     "googleSetup": {
       "receipt": {
@@ -30820,7 +30822,9 @@
     "navigationLabel": "App-Navigation",
     "pageRegion": "Seite",
     "toolsLabel": "App-Werkzeuge",
-    "signInOrCreateAccount": "Anmelden oder Konto erstellen"
+    "signInOrCreateAccount": "Anmelden oder Konto erstellen",
+    "inviteLink": "Einladungslink",
+    "inviteLinkCopyFailed": "Einladungslink konnte nicht kopiert werden."
   },
   "perfNotices": {
     "hiddenTabs": {
@@ -30944,7 +30948,8 @@
       "sending": "Wird gesendet…",
       "sent": "Anfrage gesendet",
       "signInRequired": "Anmelden, um eine Person hinzuzufügen",
-      "title": "Person hinzufügen"
+      "title": "Person hinzufügen",
+      "useAsInvite": "Als Einladungscode verwenden"
     },
     "card": {
       "useMyAgents": "Meine Agenten nutzen",
@@ -32432,6 +32437,175 @@
     "connect": {
       "invalidPairingInput": "Gib eine gültige Knotport-Kopplungs-URL oder einen Kopplungscode ein.",
       "mixedContentWebSocket": "Diese HTTPS-Seite kann keine Verbindung zu einem unverschlüsselten ws://-Knotport-Server herstellen. Öffne den Web-Client über HTTP oder kopple einen wss://-Endpunkt."
+    }
+  },
+  "invites": {
+    "accept": "Annehmen",
+    "active": "Aktive Links",
+    "approvalNeeded": "Inhaber oder Admins müssen dich aufnehmen.",
+    "askToJoin": "Beitritt anfragen",
+    "connected": {
+      "title": "Du und {{name}} seid schon Kontakte",
+      "titleUnnamed": "Ihr seid schon Kontakte"
+    },
+    "copied": "Kopiert",
+    "copy": "Kopieren",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "create": "Link erstellen und kopieren",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "done": "Fertig",
+    "ended": {
+      "askForNew": "Bitte die Person, die sie geschickt hat, um eine neue.",
+      "closed": {
+        "detail": "Niemand kann mehr beitreten.",
+        "title": "Diese Gruppe ist geschlossen"
+      },
+      "code": {
+        "detail": "Codes gelten 10 Minuten und pro Person einmal. Hol dir auf der Einladungsseite einen neuen.",
+        "title": "Dieser Code funktioniert nicht"
+      },
+      "exhausted": {
+        "title": "Diese Einladung ist aufgebraucht"
+      },
+      "expired": {
+        "title": "Diese Einladung ist abgelaufen"
+      },
+      "invalid": {
+        "detail": "Prüfe, ob der Link vollständig ist, oder bitte um einen neuen.",
+        "title": "Diese Einladung funktioniert nicht"
+      },
+      "revoked": {
+        "title": "Diese Einladung wurde deaktiviert"
+      },
+      "unable": {
+        "detail": "Sie funktioniert nicht mit dem Konto, das du verwendest.",
+        "title": "Du kannst diese Einladung nicht nutzen"
+      }
+    },
+    "enterAnother": "Andere eingeben",
+    "error": {
+      "adminsOnly": "Das können nur Inhaber und Admins der Gruppe.",
+      "alreadyAnswered": "Diese Anfrage wurde schon beantwortet.",
+      "cannotLetIn": "Diese Person kann nicht aufgenommen werden.",
+      "devicePending": "Bestätige zuerst dieses Gerät und versuche es dann noch einmal.",
+      "linkGone": "Diesen Link gibt es nicht mehr.",
+      "other": "Das hat nicht geklappt. Versuche es noch einmal.",
+      "rateLimited_one": "Zu viele Versuche. Versuche es in {{count}} Minute noch einmal.",
+      "rateLimited_other": "Zu viele Versuche. Versuche es in {{count}} Minuten noch einmal.",
+      "signedOut": "Melde dich an, um Einladungen zu nutzen.",
+      "tooMany": "Du hast zu viele aktive Links. Deaktiviere einen, um einen neuen zu erstellen.",
+      "unreachable": "Knotport ist nicht erreichbar. Prüfe deine Verbindung.",
+      "unsupported": "Dein Server unterstützt Einladungen noch nicht."
+    },
+    "expires": "Läuft {{when}} ab",
+    "expiresAfter": "Läuft ab nach",
+    "group": {
+      "approve": "Jede Person bestätigen",
+      "approveOff": "Sie treten bei, sobald sie annehmen.",
+      "approveOn": "Inhaber oder Admins nehmen sie auf.",
+      "edit": "Bearbeiten",
+      "manageDetail": "Wer einen Link hat, kann ihn nutzen, solange er gilt.",
+      "manageMenu": "Einladungen und Anfragen…",
+      "manageTitle": "Zu {{group}} einladen",
+      "manageTitleUnnamed": "Einladungslinks der Gruppe",
+      "nameHidden": "Name verborgen",
+      "needsApproval": "Mit Bestätigung",
+      "showName": "Gruppennamen zeigen",
+      "showNameOff": "Bis zum Beitritt sehen sie „Private Gruppe“.",
+      "showNameOn": "Alle, die den Link öffnen, sehen ihn.",
+      "title": "{{group}} beitreten?",
+      "titlePrivate": "Dieser privaten Gruppe beitreten?"
+    },
+    "invitedBy": "Eingeladen von {{name}}",
+    "join": {
+      "continue": "Weiter",
+      "detail": "Füge einen Einladungslink ein oder gib den Code von der Einladungsseite ein.",
+      "fieldLabel": "Einladungslink oder Code",
+      "haveOne": "Hast du einen Einladungslink oder Code?",
+      "placeholder": "Link oder Code",
+      "title": "Mit Einladung beitreten",
+      "unreadable": "Das ist kein Einladungslink oder Code."
+    },
+    "joinGroup": "Gruppe beitreten",
+    "makeAnother": "Weiteren erstellen",
+    "manage": "Links verwalten",
+    "member": {
+      "title": "Du bist schon in {{group}}",
+      "titleUnnamed": "Du bist schon in dieser Gruppe"
+    },
+    "nearby": {
+      "detail": "Zwischen euch ist schon eine Anfrage offen. Vergleicht die Codes unter „Personen“, um euch zu verbinden.",
+      "open": "Personen öffnen",
+      "title": "Schließe zuerst deine Nearby-Anfrage ab"
+    },
+    "noLimit": "Unbegrenzt",
+    "notNow": "Nicht jetzt",
+    "openChat": "Chat öffnen",
+    "own": {
+      "detail": "Schicke ihn der Person, mit der du dich verbinden möchtest.",
+      "ended": {
+        "detail": "Erstelle einen neuen, um jemand anderen einzuladen.",
+        "exhausted": "Dein Einladungslink ist aufgebraucht",
+        "expired": "Dein Einladungslink ist abgelaufen",
+        "invalid": "Dein Einladungslink funktioniert nicht",
+        "revoked": "Dein Einladungslink wurde deaktiviert"
+      },
+      "title": "Das ist dein eigener Einladungslink"
+    },
+    "people_one": "{{count}} Person",
+    "people_other": "{{count}} Personen",
+    "personal": {
+      "detail": "Ihr werdet sofort gegenseitig Kontakte.",
+      "manageDetail": "Wer deinen Link annimmt, wird sofort dein Kontakt.",
+      "manageTitle": "Personen einladen",
+      "notePlaceholder": "Notiz für die Eingeladenen (optional)",
+      "title": "Mit {{name}} verbinden?"
+    },
+    "privateGroup": "Private Gruppe",
+    "profile": {
+      "detail": "Deine öffentliche Seite. Dort kann man dir eine Anfrage schicken."
+    },
+    "reading": "Einladung wird geöffnet…",
+    "requests": {
+      "answered": "Die Anfrage von {{name}} wurde bereits beantwortet.",
+      "approve": "Aufnehmen",
+      "arrived": "Jemand möchte {{group}} beitreten",
+      "arrivedUnnamed": "Jemand möchte deiner Gruppe beitreten",
+      "decline": "Ablehnen",
+      "review": "Ansehen",
+      "title_one": "{{count}} Person möchte beitreten",
+      "title_other": "{{count}} Personen möchten beitreten"
+    },
+    "shownOnce": "Sichere ihn jetzt: Der ganze Link wird nur einmal gezeigt.",
+    "signIn": {
+      "detail": "Sie ist auf diesem Computer gespeichert und öffnet sich, sobald du angemeldet bist.",
+      "detailTyped": "Danach siehst du, von wem sie ist, bevor du annimmst.",
+      "title": "Melde dich an, um diese Einladung zu öffnen"
+    },
+    "turnOff": {
+      "confirm": "Deaktivieren",
+      "detail": "Er funktioniert dann für niemanden mehr. Wer ihn schon genutzt hat, bleibt.",
+      "title": "Diesen Link deaktivieren?"
+    },
+    "unread": {
+      "detail": "Es wurde nichts angenommen. Du kannst es noch einmal versuchen.",
+      "title": "Diese Einladung konnte nicht geöffnet werden"
+    },
+    "unused": "Noch nicht genutzt",
+    "used_one": "{{count}}-mal genutzt",
+    "used_other": "{{count}}-mal genutzt",
+    "usedOf": "{{used}} von {{limit}} Nutzungen",
+    "waiting": {
+      "detail": "Inhaber oder Admins müssen dich bestätigen. Danach erscheint die Gruppe unter „Gruppen“.",
+      "title": "Warten auf Aufnahme"
+    },
+    "worksFor": "Gilt für",
+    "forget": "Diese Einladung vergessen",
+    "notOpened": {
+      "detail": "Du hast die Einladung angenommen. Nur der Chat wurde nicht geladen.",
+      "retry": "Erneut öffnen",
+      "title": "Der Chat konnte nicht geöffnet werden"
     }
   }
 }

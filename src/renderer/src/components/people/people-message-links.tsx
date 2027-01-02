@@ -1,7 +1,10 @@
 import { NativeChatLinkPeek } from '../native-chat/links/previews/NativeChatLinkPeek'
 import { defaultUrlTransform } from 'react-markdown'
 import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/native-chat-href-routing'
+import { readInviteAddress } from '../../../../shared/invites/invite-link'
 import { isPlainMailto } from '../../../../shared/shell/opening/plain-mailto'
+import { openJoinInvite } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 import {
   handleMarkdownAnchorAuxClick,
   handleMarkdownAnchorClick,
@@ -76,7 +79,13 @@ function safeHref(value: string): string | null {
 
 const openPeopleLink: CommentMarkdownLinkClickHandler = (event, href) => {
   event.preventDefault()
-  if (href) {
+  if (!href) {
+    return
+  }
+  const invite = invitesOffered() ? readInviteAddress(href) : null
+  if (invite) {
+    openJoinInvite(invite.invite)
+  } else {
     void window.api.shell.openUrl(href)
   }
 }

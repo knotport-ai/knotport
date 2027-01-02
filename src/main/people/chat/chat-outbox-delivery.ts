@@ -1,4 +1,4 @@
-import type { ConversationId } from '../../../shared/conversations/chat-view'
+import type { ClientMessageId, ConversationId } from '../../../shared/conversations/chat-view'
 import {
   isTerminalChatSendStatus,
   messageFailureReasonOf,
@@ -41,6 +41,8 @@ export type ChatOutboxPorts = {
 }
 export abstract class ChatOutboxDelivery {
   protected readonly inFlightConversations = new Set<ConversationId>()
+  /** A message can move to a newer chat during its send, where the chat alone would not hold it back. */
+  protected readonly inFlightMessages = new Set<ClientMessageId>()
   protected readonly inFlightGroupCreates = new Set<ConversationId>()
   protected timer: ReturnType<typeof setTimeout> | null = null
   protected stopped = false
@@ -124,15 +126,13 @@ export abstract class ChatOutboxDelivery {
       }
       if (result.status === 'off') {
         const nextAt = this.now() + RETRY_MAX_MS
-        await this.ports.store.recordOutboxRetry(
+        const convId = await this.ports.store.recordOutboxRetry(
           head.clientId,
           head.attempts,
           nextAt,
           recovered ? RECOVERY_USED : 'signed_out'
         )
-        if (!this.stopped) {
-          this.ports.onTouched([head.convId])
-        }
+        this.touch(head, convId)
         return
       }
 
@@ -140,10 +140,8 @@ export abstract class ChatOutboxDelivery {
         throw result.value
       }
       this.ports.onReachable(true)
-      await this.ports.store.acknowledgeSentMessage(result.value)
-      if (!this.stopped) {
-        this.ports.onTouched([head.convId])
-      }
+      const sent = await this.ports.store.acknowledgeSentMessage(result.value)
+      this.touch(head, sent?.conversationId)
     } catch (error) {
       if (this.stopped) {
         return
@@ -156,17 +154,15 @@ export abstract class ChatOutboxDelivery {
           isTerminalChatSendStatus(error.statusCode) ||
           (error.statusCode === 401 && reason === 'bot-signature-rejected')
         ) {
-          await this.ports.store
-            .markOutboxTerminalFailed(head.clientId, reason, error.failedBots)
+          const failed = await this.ports.store
+            .markOutboxTerminalFailed(head.clientId, reason, error.failedBots, head.convId)
             .catch(() => null)
-          if (!this.stopped) {
-            this.ports.onTouched([head.convId])
-          }
+          this.touch(head, failed?.conversationId)
           return
         }
         const attempts = head.attempts + 1
         const delay = chatRetryDelayMs(attempts, error.retryAfterSeconds, this.random)
-        await this.ports.store
+        const convId = await this.ports.store
           .recordOutboxRetry(
             head.clientId,
             attempts,
@@ -174,16 +170,14 @@ export abstract class ChatOutboxDelivery {
             recovered ? RECOVERY_USED : reason
           )
           .catch(() => null)
-        if (!this.stopped) {
-          this.ports.onTouched([head.convId])
-        }
+        this.touch(head, convId)
         return
       }
 
       this.ports.onReachable(false)
       const attempts = head.attempts + 1
       const delay = chatRetryDelayMs(attempts, null, this.random)
-      await this.ports.store
+      const convId = await this.ports.store
         .recordOutboxRetry(
           head.clientId,
           attempts,
@@ -191,14 +185,19 @@ export abstract class ChatOutboxDelivery {
           recovered ? RECOVERY_USED : 'network_error'
         )
         .catch(() => null)
-      if (!this.stopped) {
-        this.ports.onTouched([head.convId])
-      }
+      this.touch(head, convId)
     } finally {
       this.inFlightConversations.delete(head.convId)
+      this.inFlightMessages.delete(head.clientId)
       if (!this.stopped) {
         this.drain()
       }
+    }
+  }
+
+  private touch(head: StoredOutboxRow, movedTo: ConversationId | null | undefined): void {
+    if (!this.stopped) {
+      this.ports.onTouched([movedTo ?? head.convId])
     }
   }
 

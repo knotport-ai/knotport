@@ -23,6 +23,7 @@ import {
   type DiscussionView
 } from '../../../shared/conversations/discussion'
 import type SyncDatabase from '../../sqlite/sync-database'
+import { currentChatIdInDb } from './chat-store-direct-replacement'
 
 function parseAttachmentIds(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw) {
@@ -134,7 +135,7 @@ export function upsertDelegationInDb(
      WHERE excluded.version >= delegation.version`
   ).run(
     snapshot.delegation_id,
-    snapshot.conversation_id,
+    currentChatIdInDb(db, snapshot.conversation_id),
     snapshot.origin_message_id,
     snapshot.client_operation_id,
     snapshot.from_kind,

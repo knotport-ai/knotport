@@ -12,11 +12,13 @@ import {
   botShareIdFromArguments,
   skillShareIdFromArguments
 } from '../../shared/skills/sharing/skill-share-link'
+import { readInviteAddress } from '../../shared/invites/invite-link'
 import { formatUcpAddress, parseUcpAddress } from '../../shared/ucp/ucp-address'
 import { formatConnectorLinkDeepLink, parseConnectorLinkDeepLink } from './connector-link-deep-link'
 import { PendingDeepLinkState } from './open-routing/skill-share-deep-link-state'
 
 export type DeepLink =
+  | { kind: 'invite'; invite: string }
   | { kind: 'skill-share'; shareId: string }
   | { kind: 'bot-share'; shareId: string }
   | { kind: 'bot'; link: BotDeepLink }
@@ -25,6 +27,11 @@ export type DeepLink =
   | { kind: 'ucp-resource'; uri: string }
 
 function deepLinkOf(value: string): DeepLink | null {
+  // First: an invite must never be read as the address of an account called `invite`.
+  const invite = readInviteAddress(value)?.invite
+  if (invite) {
+    return { kind: 'invite', invite }
+  }
   const accessRequest = parseBotAccessRequestDeepLink(value)
   if (accessRequest) {
     return { kind: 'access-request', link: accessRequest }
@@ -64,6 +71,8 @@ export class DeepLinkState {
   private readonly pendingConnectorLinks = new Map<ConnectorLinkSource, ConnectorLinkDeepLink>()
   private pendingAccessRequest: BotAccessRequestDeepLink | null = null
   private pendingUcpUri: string | null = null
+  // Outlives a sign-out: people open an invite first and sign in, or switch accounts, to accept it.
+  private pendingInvite: string | null = null
 
   // Startup can deliver links before the profile loads. Initial binding adopts those links.
   private account: string | null | undefined
@@ -109,7 +118,9 @@ export class DeepLinkState {
         this.botShares.capture([link.shareId], () => publish?.(link))
         continue
       }
-      if (link.kind === 'bot') {
+      if (link.kind === 'invite') {
+        this.pendingInvite = link.invite
+      } else if (link.kind === 'bot') {
         this.pendingBotLink = link.link
       } else if (link.kind === 'access-request') {
         this.pendingAccessRequest = link.link
@@ -159,6 +170,12 @@ export class DeepLinkState {
     return uri
   }
 
+  consumeInvite(): string | null {
+    const invite = this.pendingInvite
+    this.pendingInvite = null
+    return invite
+  }
+
   /** Bots off: links that act on the account's bots are dropped. */
   discardConnectorLinks(): void {
     this.pendingConnectorLinks.clear()
@@ -175,13 +192,15 @@ export class DeepLinkState {
     const accessRequest = this.consumeAccessRequest()
     const botShareId = this.consumeBotShare()
     const ucpUri = this.consumeUcpUri()
+    const invite = this.consumeInvite()
     return [
       ...(shareId ? [`knotport://skills/share/${shareId}`] : []),
       ...(bot ? [formatBotDeepLink(bot)] : []),
       ...connectorLinks.map(formatConnectorLinkDeepLink),
       ...(accessRequest ? [formatBotAccessRequestDeepLink(accessRequest)] : []),
       ...(botShareId ? [`knotport://bots/share/${botShareId}`] : []),
-      ...(ucpUri ? [ucpUri] : [])
+      ...(ucpUri ? [ucpUri] : []),
+      ...(invite ? [invite] : [])
     ]
   }
 }

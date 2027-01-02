@@ -73,6 +73,7 @@ import type { SlackHandOffApi } from './api/slack-hand-off-api'
 import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
 import type { SharedBotApprovalsApi } from './api/shared-bot-approvals-api'
 import type { PeopleApi } from './api/people/people-api'
+import type { InvitesApi } from '../shared/invites/invite-view'
 import type { P2pApi } from './api/p2p/p2p-api'
 import type { ChatApi } from './api/chat/chat-api'
 import type { ConversationSummaryApi } from '../shared/conversations/conversation-summary'
@@ -171,6 +172,7 @@ export type PreloadApi = {
   slackHandOff: SlackHandOffApi
   sharedBotHosts: SharedBotHostsApi
   sharedBotApprovals?: SharedBotApprovalsApi
+  invites: InvitesApi
   people: PeopleApi
   p2p?: P2pApi
   chat: ChatApi & ConversationSummaryApi

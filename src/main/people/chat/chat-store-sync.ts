@@ -12,6 +12,12 @@ import {
 } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
 import { upsertDelegationInDb } from './chat-store-delegation-ops'
+import {
+  currentChatIdInDb,
+  replacedDirectChatInDb,
+  unsettledDirectChatInDb,
+  type UnsettledDirectChat
+} from './chat-store-direct-replacement'
 import { deleteLocalConversationInDb } from './chat-store-group-ops'
 import { getStoredMessageInDb } from './chat-store-outbox-ops'
 import { projectDeletedMessageView } from './chat-store-projectors'
@@ -31,6 +37,8 @@ export type SyncApplyOutcome = {
   conversationsNeedingHistoryFill: ConversationId[]
   historyFloors?: Record<string, number>
   requiresBootstrap: boolean
+  /** Settling which chat exists now lets the same batch apply, with nothing in it lost to a bootstrap. */
+  unsettledChat?: UnsettledDirectChat
 }
 
 // A sync head says nothing about history downloads that failed after it was committed.
@@ -66,7 +74,8 @@ export function applyBootstrapInDb(
 
   for (const snapshot of bootstrap.conversations) {
     const upserted = upsertConversationSnapshotInDb(db, viewerAccountId, snapshot, {
-      allowHistoryGapReset: true
+      allowHistoryGapReset: true,
+      isCurrent: true
     })
     if (!upserted) {
       continue
@@ -96,7 +105,28 @@ export function applyBootstrapInDb(
   }
 }
 
+const BOOTSTRAP_REQUIRED: SyncApplyOutcome = {
+  touchedConversationIds: [],
+  incomingDeliveries: [],
+  conversationsNeedingHistoryFill: [],
+  requiresBootstrap: true
+}
+
+/** Applies all of the events and moves the cursor past them, or changes nothing and asks for a bootstrap. */
 export function applySyncBatchInDb(
+  ...args: Parameters<typeof applySyncEventsInDb>
+): SyncApplyOutcome {
+  const [db] = args
+  db.exec('SAVEPOINT chat_sync_batch')
+  const outcome = applySyncEventsInDb(...args)
+  if (outcome.requiresBootstrap) {
+    db.exec('ROLLBACK TO chat_sync_batch')
+  }
+  db.exec('RELEASE chat_sync_batch')
+  return outcome
+}
+
+function applySyncEventsInDb(
   db: SyncDatabase,
   viewerAccountId: AccountId,
   events: readonly SyncEventSnapshot[],
@@ -113,14 +143,16 @@ export function applySyncBatchInDb(
     )
     if (parsed.kind === 'unknown') {
       if (parsed.critical) {
-        return {
-          touchedConversationIds: [],
-          incomingDeliveries: [],
-          conversationsNeedingHistoryFill: [],
-          requiresBootstrap: true
-        }
+        return BOOTSTRAP_REQUIRED
       }
       continue
+    }
+    const unsettledChat =
+      'conversation' in parsed
+        ? unsettledDirectChatInDb(db, viewerAccountId, parsed.conversation)
+        : null
+    if (unsettledChat) {
+      return { ...BOOTSTRAP_REQUIRED, unsettledChat }
     }
     if (parsed.kind === 'conversation.created' || parsed.kind === 'conversation.updated') {
       if (upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)) {
@@ -128,30 +160,34 @@ export function applySyncBatchInDb(
       }
     } else if (parsed.kind === 'message.edited') {
       const message = parsed.message
-      const conv = getStoredConversationInDb(db, message.conversation_id)
+      const conv = getStoredConversationInDb(db, currentChatIdInDb(db, message.conversation_id))
       if (conv && upsertServerMessageInDb(db, message)) {
-        touched.add(message.conversation_id)
+        touched.add(conv.id)
         const stored = getStoredMessageInDb(db, message.client_message_id)
         if (stored) {
           appliedMessages.push(projectMessageView(stored, conv, viewerAccountId))
         } else if (message.deleted_at) {
-          appliedMessages.push(projectDeletedMessageView(message))
+          appliedMessages.push(projectDeletedMessageView(message, conv.id))
         }
       }
     } else if (parsed.kind === 'message.created') {
-      const conv = upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)
+      const replacedBy = replacedDirectChatInDb(db, parsed.message.conversation_id)
+      const conv = replacedBy
+        ? getStoredConversationInDb(db, replacedBy.id)
+        : (upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)?.row ?? null)
       upsertServerMessageInDb(db, parsed.message)
-      touched.add(parsed.message.conversation_id)
+      touched.add(replacedBy?.id ?? parsed.message.conversation_id)
       if (parsed.message.deleted_at === null && conv) {
         const storedMsg = getStoredMessageInDb(db, parsed.message.client_message_id)
         if (storedMsg) {
-          appliedMessages.push(projectMessageView(storedMsg, conv.row, viewerAccountId))
+          appliedMessages.push(projectMessageView(storedMsg, conv, viewerAccountId))
         }
       }
       if (
+        !replacedBy &&
         (parsed.message.sender_account_id !== viewerAccountId ||
           parsed.message.sender_kind !== 'person') &&
-        parsed.message.conversation_sequence > (conv?.row.ackedDeliveredSeq ?? 0)
+        parsed.message.conversation_sequence > (conv?.ackedDeliveredSeq ?? 0)
       ) {
         const prev = deliveries.get(parsed.message.conversation_id) ?? 0
         deliveries.set(
@@ -162,8 +198,12 @@ export function applySyncBatchInDb(
     } else if (parsed.kind === 'message.deleted') {
       upsertConversationSnapshotInDb(db, viewerAccountId, parsed.conversation)
       upsertServerMessageInDb(db, parsed.message)
-      touched.add(parsed.message.conversation_id)
-      appliedMessages.push(projectDeletedMessageView(parsed.message))
+      const chatId = currentChatIdInDb(db, parsed.message.conversation_id)
+      touched.add(chatId)
+      // Windows know a message by its client ID, which a copy in the newer chat shares.
+      if (!getStoredMessageInDb(db, parsed.message.client_message_id)) {
+        appliedMessages.push(projectDeletedMessageView(parsed.message, chatId))
+      }
     } else if (parsed.kind === 'conversation.preferences_updated') {
       if (
         parsed.preferences.account_id === viewerAccountId &&
@@ -191,8 +231,7 @@ export function applySyncBatchInDb(
       parsed.kind === 'delegation.updated' ||
       parsed.kind === 'discussion.updated'
     ) {
-      upsertDelegationInDb(db, parsed.delegation)
-      touched.add(parsed.delegation.conversation_id)
+      touched.add(upsertDelegationInDb(db, parsed.delegation).conversationId)
     } else if (parsed.kind === 'membership.left' || parsed.kind === 'membership.removed') {
       const existing = getStoredConversationInDb(db, parsed.conversation_id)
       if (existing?.kind === 'group') {

@@ -150,7 +150,7 @@ export class ChatStoreWorkerClient {
       applyBootstrap: (bootstrap) => call('applyBootstrap', bootstrap),
       applySyncBatch: (events, nextCursor, lastStreamSeq) =>
         call('applySyncBatch', events, nextCursor, lastStreamSeq),
-      upsertConversation: (snapshot) => call('upsertConversation', snapshot),
+      upsertConversation: (snapshot, how) => call('upsertConversation', snapshot, how),
       applyConversationPreferences: (preferences) =>
         call('applyConversationPreferences', preferences),
       upsertGroupConversation: (snapshot) => call('upsertGroupConversation', snapshot),
@@ -163,8 +163,8 @@ export class ChatStoreWorkerClient {
       acknowledgeSentMessage: (snapshot) => call('acknowledgeSentMessage', snapshot),
       recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
         call('recordOutboxRetry', clientId, attempts, nextAt, lastError),
-      markOutboxTerminalFailed: (clientId, reason, failedBots) =>
-        call('markOutboxTerminalFailed', clientId, reason, failedBots),
+      markOutboxTerminalFailed: (clientId, reason, failedBots, sentTo) =>
+        call('markOutboxTerminalFailed', clientId, reason, failedBots, sentTo),
       retryFailedMessage: (clientId, withoutBotIds) =>
         call('retryFailedMessage', clientId, withoutBotIds),
       discardUnsentMessage: (clientId) => call('discardUnsentMessage', clientId),

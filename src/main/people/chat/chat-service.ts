@@ -86,6 +86,7 @@ export class ChatService {
       onAccountDeleted: ports.onAccountDeleted,
       onCollaborationChanged: ports.onCollaborationChanged,
       onContactRemarkUpdated: ports.onContactRemarkUpdated,
+      onJoinRequestsChanged: ports.onJoinRequestsChanged,
       onConversationsSynced: (touchedIds, opts) => {
         this.agentRuns.reconcileStore(touchedIds, opts)
         if (opts?.isBootstrap) {

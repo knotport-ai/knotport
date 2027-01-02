@@ -6,43 +6,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function findServerMessageId(
+function findServerMessage(
   db: SyncDatabase,
   conversationId: ConversationId,
   messageId: unknown
-): string | null {
+): { id: string; archived: boolean } | null {
   if (typeof messageId !== 'string' || !messageId) {
     return null
   }
   const row = db
     .prepare(
-      `SELECT server_id FROM message
+      `SELECT server_id, state FROM message
        WHERE conv_id = ? AND server_id IS NOT NULL AND (client_id = ? OR server_id = ?)
        LIMIT 1`
     )
     .get(conversationId, messageId, messageId)
-  return row ? String(row.server_id) : null
+  return row ? { id: String(row.server_id), archived: row.state === 'local' } : null
 }
 
 /** Runs once, at enqueue: the server fingerprints a send, so every retry has to carry the same payload.
- *  A target that is not synced yet keeps its client ID. */
+ *  A target that is not synced yet keeps its client ID. An archived one was sent in an older chat, and the
+ *  service refuses a reply across chats: only the quoted text goes along. */
 export function resolveOutboundReferencesInDb(
   db: SyncDatabase,
   conversationId: ConversationId,
   metadata: Record<string, unknown>
 ): { metadata: Record<string, unknown>; replyToMessageId: string | null } {
-  const replyToMessageId = findServerMessageId(
+  const target = findServerMessage(
     db,
     conversationId,
     isRecord(metadata.quote) ? metadata.quote.message_id : null
   )
+  const { reply_to_message_id: _archived, ...quotedOnly } = metadata
+  const sent = target?.archived ? quotedOnly : metadata
   const thread = isRecord(metadata.thread) ? metadata.thread : null
-  const anchorId = findServerMessageId(db, conversationId, thread?.anchor_message_id)
+  const anchor = findServerMessage(db, conversationId, thread?.anchor_message_id)
   return {
     metadata:
-      thread && anchorId
-        ? { ...metadata, thread: { ...thread, anchor_message_id: anchorId } }
-        : metadata,
-    replyToMessageId
+      thread && anchor ? { ...sent, thread: { ...thread, anchor_message_id: anchor.id } } : sent,
+    replyToMessageId: target && !target.archived ? target.id : null
   }
 }

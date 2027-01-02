@@ -178,12 +178,29 @@ export function createGroupInviteBody(args: {
   clientOperationId?: string
   expiresInSeconds?: number
   maxUses?: number
+  showNameInPreview?: boolean
+  requiresApproval?: boolean
 }): Record<string, unknown> {
   return {
     ...(args.clientOperationId
       ? { client_operation_id: UuidStringSchema.parse(args.clientOperationId) }
       : {}),
     ...(args.expiresInSeconds !== undefined ? { expires_in_seconds: args.expiresInSeconds } : {}),
-    ...(args.maxUses !== undefined ? { max_uses: args.maxUses } : {})
+    ...(args.maxUses !== undefined ? { max_uses: args.maxUses } : {}),
+    // Sent only when they differ from the defaults: a service from before them refuses unknown fields.
+    ...(args.showNameInPreview === false ? { show_name_in_preview: false } : {}),
+    ...(args.requiresApproval ? { requires_approval: true } : {})
+  }
+}
+
+export function updateGroupInviteBody(args: {
+  showNameInPreview?: boolean
+  requiresApproval?: boolean
+}): Record<string, unknown> {
+  return {
+    ...(args.showNameInPreview === undefined
+      ? {}
+      : { show_name_in_preview: args.showNameInPreview }),
+    ...(args.requiresApproval === undefined ? {} : { requires_approval: args.requiresApproval })
   }
 }

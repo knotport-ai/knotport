@@ -764,7 +764,6 @@
     "chat": "Chat",
     "customize": "Customize",
     "inviteLink": "Invite link",
-    "inviteLinkCopied": "Invite link copied",
     "inviteLinkCopyFailed": "Could not copy invite link.",
     "more": "More",
     "myCard": "My Card",
@@ -29495,7 +29494,8 @@
       "sending": "Sending…",
       "sent": "Request sent",
       "signInRequired": "Sign in to add a person",
-      "title": "Add a person"
+      "title": "Add a person",
+      "useAsInvite": "Use it as an invite code"
     },
     "card": {
       "cancel": "Cancel",
@@ -37349,6 +37349,175 @@
     "connect": {
       "invalidPairingInput": "Enter a valid Knotport pairing URL or pairing code.",
       "mixedContentWebSocket": "This HTTPS page cannot connect to a plain ws:// Knotport server. Open the web client over HTTP or pair with a wss:// endpoint."
+    }
+  },
+  "invites": {
+    "accept": "Accept",
+    "active": "Active links",
+    "approvalNeeded": "An owner or admin has to let you in.",
+    "askToJoin": "Request to join",
+    "connected": {
+      "title": "You and {{name}} are already contacts",
+      "titleUnnamed": "You’re already contacts"
+    },
+    "copied": "Copied",
+    "copy": "Copy",
+    "copyFailed": "Couldn’t copy",
+    "create": "Create and copy link",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "done": "Done",
+    "ended": {
+      "askForNew": "Ask the person who sent it for a new one.",
+      "closed": {
+        "detail": "No one new can join it.",
+        "title": "This group is closed"
+      },
+      "code": {
+        "detail": "Codes last 10 minutes and work once for each person. Get a new one from the invite page.",
+        "title": "This code doesn’t work"
+      },
+      "exhausted": {
+        "title": "This invite is used up"
+      },
+      "expired": {
+        "title": "This invite has expired"
+      },
+      "invalid": {
+        "detail": "Check that you have the whole link, or ask for a new one.",
+        "title": "This invite doesn’t work"
+      },
+      "revoked": {
+        "title": "This invite was turned off"
+      },
+      "unable": {
+        "detail": "It doesn’t work with the account you’re using.",
+        "title": "You can’t use this invite"
+      }
+    },
+    "enterAnother": "Enter another",
+    "error": {
+      "adminsOnly": "Only the group’s owner and admins can do this.",
+      "alreadyAnswered": "Someone already answered this request.",
+      "cannotLetIn": "This person can’t be let in.",
+      "devicePending": "Confirm this device first, then try again.",
+      "linkGone": "This link is no longer there.",
+      "other": "That didn’t work. Try again.",
+      "rateLimited_one": "Too many tries. Try again in {{count}} minute.",
+      "rateLimited_other": "Too many tries. Try again in {{count}} minutes.",
+      "signedOut": "Sign in to use invites.",
+      "tooMany": "You have too many active links. Turn one off to make another.",
+      "unreachable": "Couldn’t reach Knotport. Check your connection.",
+      "unsupported": "Invites aren’t available on your server yet."
+    },
+    "expires": "Expires {{when}}",
+    "expiresAfter": "Expires after",
+    "group": {
+      "approve": "Approve each person",
+      "approveOff": "They join as soon as they accept.",
+      "approveOn": "An owner or admin lets them in.",
+      "edit": "Edit",
+      "manageDetail": "Anyone with a link can use it until it ends.",
+      "manageMenu": "Invites and requests…",
+      "manageTitle": "Invite to {{group}}",
+      "manageTitleUnnamed": "Group invite links",
+      "nameHidden": "Name hidden",
+      "needsApproval": "Needs approval",
+      "showName": "Show the group’s name",
+      "showNameOff": "They see “Private group” until they’re in.",
+      "showNameOn": "Anyone who opens the link sees it.",
+      "title": "Join {{group}}?",
+      "titlePrivate": "Join this private group?"
+    },
+    "invitedBy": "Invited by {{name}}",
+    "join": {
+      "continue": "Continue",
+      "detail": "Paste an invite link, or type the code from its page.",
+      "fieldLabel": "Invite link or code",
+      "haveOne": "Have an invite link or code?",
+      "placeholder": "Link or code",
+      "title": "Join with an invite",
+      "unreadable": "That’s not an invite link or code."
+    },
+    "joinGroup": "Join group",
+    "makeAnother": "Make another",
+    "manage": "Manage links",
+    "member": {
+      "title": "You’re already in {{group}}",
+      "titleUnnamed": "You’re already in this group"
+    },
+    "nearby": {
+      "detail": "You two already have an open request. Compare the codes in People to connect.",
+      "open": "Open People",
+      "title": "Finish your Nearby request first"
+    },
+    "noLimit": "No limit",
+    "notNow": "Not now",
+    "openChat": "Open chat",
+    "own": {
+      "detail": "Send it to the person you want to connect with.",
+      "ended": {
+        "detail": "Make a new one to invite someone else.",
+        "exhausted": "Your invite link is used up",
+        "expired": "Your invite link has expired",
+        "invalid": "Your invite link doesn’t work",
+        "revoked": "Your invite link was turned off"
+      },
+      "title": "This is your own invite link"
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "personal": {
+      "detail": "You become each other’s contacts right away.",
+      "manageDetail": "Whoever accepts your link becomes your contact right away.",
+      "manageTitle": "Invite people",
+      "notePlaceholder": "Add a note they’ll see (optional)",
+      "title": "Connect with {{name}}?"
+    },
+    "privateGroup": "Private group",
+    "profile": {
+      "detail": "Your public page. People there can send a request."
+    },
+    "reading": "Opening invite…",
+    "requests": {
+      "answered": "Someone already answered {{name}}’s request.",
+      "approve": "Approve",
+      "arrived": "Someone asked to join {{group}}",
+      "arrivedUnnamed": "Someone asked to join your group",
+      "decline": "Decline",
+      "review": "Review",
+      "title_one": "{{count}} person asked to join",
+      "title_other": "{{count}} people asked to join"
+    },
+    "shownOnce": "Keep it now: the whole link is shown only once.",
+    "signIn": {
+      "detail": "It’s saved on this computer and opens once you’re signed in.",
+      "detailTyped": "Then you’ll see who it’s from before you accept.",
+      "title": "Sign in to open this invite"
+    },
+    "turnOff": {
+      "confirm": "Turn off",
+      "detail": "It stops working for everyone who has it. People who already used it stay.",
+      "title": "Turn off this link?"
+    },
+    "unread": {
+      "detail": "Nothing was accepted. You can try again.",
+      "title": "Couldn’t open this invite"
+    },
+    "unused": "Not used yet",
+    "used_one": "Used {{count}} time",
+    "used_other": "Used {{count}} times",
+    "usedOf": "{{used}} of {{limit}} uses",
+    "waiting": {
+      "detail": "An owner or admin has to approve you. The group then appears in Groups.",
+      "title": "Waiting to be let in"
+    },
+    "worksFor": "Works for",
+    "forget": "Forget this invite",
+    "notOpened": {
+      "detail": "You accepted the invite. Only its chat didn’t load.",
+      "retry": "Retry open",
+      "title": "Couldn’t open the chat"
     }
   }
 }

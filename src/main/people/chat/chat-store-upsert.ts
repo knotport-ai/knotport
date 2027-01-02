@@ -7,6 +7,7 @@ import type {
   ConversationSnapshot
 } from '../../../shared/conversations/chat-wire'
 import type SyncDatabase from '../../sqlite/sync-database'
+import { takeDirectChatInDb, type DirectChatAnswer } from './chat-store-direct-replacement'
 import {
   replaceConversationBotMembersInDb,
   replaceConversationMembersInDb
@@ -18,7 +19,7 @@ import {
 } from './chat-store-schema'
 
 export const CONVERSATION_COLUMNS =
-  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version, marked_unread_at'
+  'id, kind, peer_account_id, peer_active, version, last_seq, delivered_seq, read_seq, acked_delivered_seq, acked_read_seq, peer_delivered_seq, peer_read_seq, read_outbox_seq, history_floor_seq, updated_at, group_title, group_avatar_asset, speaking_mode, origin, sync_state, client_operation_id, folder_workspace_id, closed_at, closed_by_account_id, sidebar_order, muted_until, preferences_version, marked_unread_at, created_at'
 
 export { MESSAGE_COLUMNS, nextLocalOrderInDb, upsertServerMessageInDb } from './chat-store-message'
 
@@ -36,7 +37,7 @@ export function upsertConversationSnapshotInDb(
   db: SyncDatabase,
   viewerAccountId: AccountId,
   snapshot: ConversationSnapshot,
-  options: { allowHistoryGapReset?: boolean } = {}
+  options: DirectChatAnswer & { allowHistoryGapReset?: boolean } = {}
 ): { row: StoredConversationRow; changed: boolean } | null {
   const self = snapshot.members.find((m) => m.account_id === viewerAccountId)
   const peer =
@@ -44,6 +45,9 @@ export function upsertConversationSnapshotInDb(
       ? snapshot.members.find((m) => m.account_id !== viewerAccountId)
       : undefined
   if (snapshot.kind === 'direct' && !peer) {
+    return null
+  }
+  if (peer && !takeDirectChatInDb(db, peer.account_id, snapshot, options)) {
     return null
   }
   const existing = getStoredConversationInDb(db, snapshot.id)
@@ -119,7 +123,7 @@ export function upsertConversationSnapshotInDb(
 
   db.prepare(
     `INSERT INTO conversation (${CONVERSATION_COLUMNS})
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        muted_until = excluded.muted_until,
        preferences_version = excluded.preferences_version,
@@ -144,7 +148,8 @@ export function upsertConversationSnapshotInDb(
        origin = excluded.origin,
        sync_state = 'synced',
        closed_at = excluded.closed_at,
-       closed_by_account_id = excluded.closed_by_account_id`
+       closed_by_account_id = excluded.closed_by_account_id,
+       created_at = excluded.created_at`
   ).run(
     snapshot.id,
     snapshot.kind,
@@ -172,7 +177,8 @@ export function upsertConversationSnapshotInDb(
     existing?.sidebarOrder ?? null,
     prefs.mutedUntil,
     prefs.preferencesVersion,
-    prefs.markedUnreadAt
+    prefs.markedUnreadAt,
+    snapshot.created_at
   )
 
   replaceConversationMembersInDb(db, snapshot.id, snapshot.members)

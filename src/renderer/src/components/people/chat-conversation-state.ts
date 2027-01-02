@@ -8,7 +8,10 @@ import type {
   MessageView
 } from '../../../../shared/conversations/chat-view'
 import type { AccountId } from '../../../../shared/conversations/people'
-import { interleaveUnsentBySendTime } from '../../../../shared/conversations/message-send-order'
+import {
+  interleaveUnsentBySendTime,
+  messagePlace
+} from '../../../../shared/conversations/message-send-order'
 
 export function chatErrorSentence(error: ChatError): string {
   switch (error.kind) {
@@ -76,32 +79,67 @@ export function chatErrorSentence(error: ChatError): string {
   }
 }
 
+/** Keyed by place, so archived messages keep theirs below the chat's own. */
+export function mergeOlderMessages(
+  older: ReadonlyMap<number, MessageView>,
+  messages: readonly MessageView[]
+): ReadonlyMap<number, MessageView> {
+  const next = new Map(older)
+  for (const msg of messages) {
+    const place = messagePlace(msg)
+    if (place !== null) {
+      next.set(place, msg)
+    }
+  }
+  return next
+}
+
+/** Each message once, in order: what the service has by place, and what is still unsent by send time. */
 export function mergeConversationMessages(
-  olderBySeq: ReadonlyMap<number, MessageView>,
+  olderByPlace: ReadonlyMap<number, MessageView>,
   tailMessages: readonly MessageView[],
   recentMessages: readonly MessageView[]
 ): MessageView[] {
-  const serverMap = new Map<number, MessageView>(olderBySeq)
-  const confirmedClientIds = new Set<ClientMessageId>(
-    [...serverMap.values()].map((m) => m.clientId)
-  )
+  const byPlace = new Map<number, MessageView>(olderByPlace)
+  const places = new Map<ClientMessageId, number>()
+  for (const [place, msg] of olderByPlace) {
+    places.set(msg.clientId, place)
+  }
+  const settle = (msg: MessageView, place: number): void => {
+    const previous = byPlace.get(place)
+    const known = places.get(msg.clientId)
+    // A message that reached this chat leaves the archive, and a late answer never puts it back there.
+    if (
+      (previous?.version && previous.version >= (msg.version ?? 0)) ||
+      (known !== undefined && known > place)
+    ) {
+      return
+    }
+    if (known !== undefined && known !== place) {
+      byPlace.delete(known)
+    }
+    byPlace.set(place, msg)
+    places.set(msg.clientId, place)
+  }
   const pending: MessageView[] = []
-  for (const msg of [...tailMessages, ...recentMessages]) {
-    if (msg.serverSeq !== null) {
-      const previous = serverMap.get(msg.serverSeq)
-      if (previous?.version && previous.version >= (msg.version ?? 0)) {
-        continue
-      }
-      serverMap.set(msg.serverSeq, msg)
-      confirmedClientIds.add(msg.clientId)
-    } else if (tailMessages.includes(msg)) {
+  for (const msg of tailMessages) {
+    const place = messagePlace(msg)
+    if (place === null) {
       pending.push(msg)
+    } else {
+      settle(msg, place)
     }
   }
-  const sorted = [...serverMap.values()].sort((a, b) => (a.serverSeq ?? 0) - (b.serverSeq ?? 0))
+  for (const msg of recentMessages) {
+    const place = messagePlace(msg)
+    if (place !== null) {
+      settle(msg, place)
+    }
+  }
+  const sorted = [...byPlace].sort(([a], [b]) => a - b).map(([, msg]) => msg)
   return interleaveUnsentBySendTime(
     sorted,
-    pending.filter((msg) => !confirmedClientIds.has(msg.clientId))
+    pending.filter((msg) => !places.has(msg.clientId))
   )
 }
 

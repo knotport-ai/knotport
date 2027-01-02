@@ -22,6 +22,7 @@ import {
   type StoredMessageRow,
   type StoredOutboxRow
 } from './chat-store-schema'
+import { currentChatIdInDb } from './chat-store-direct-replacement'
 import { resolveOutboundReferencesInDb } from './chat-store-outbound-references'
 import {
   getStoredConversationInDb,
@@ -36,6 +37,15 @@ export function getStoredMessageInDb(
 ): StoredMessageRow | null {
   const row = db.prepare(`SELECT ${MESSAGE_COLUMNS} FROM message WHERE client_id = ?`).get(clientId)
   return row ? parseMessageRow(row) : null
+}
+
+/** Null once the service has the message, in this chat or in one that was replaced since. */
+function getUnsentMessageInDb(
+  db: SyncDatabase,
+  clientId: ClientMessageId
+): StoredMessageRow | null {
+  const msg = getStoredMessageInDb(db, clientId)
+  return msg && msg.serverSeq === null && msg.state !== 'local' ? msg : null
 }
 
 export function enqueueOutboxMessageInDb(
@@ -53,7 +63,8 @@ export function enqueueOutboxMessageInDb(
     metadata?: Record<string, unknown>
   }
 ): MessageView {
-  const conv = getStoredConversationInDb(db, args.conversationId)
+  const conversationId = currentChatIdInDb(db, args.conversationId)
+  const conv = getStoredConversationInDb(db, conversationId)
   if (!conv) {
     throw new Error(`Unknown conversation: ${args.conversationId}`)
   }
@@ -62,12 +73,12 @@ export function enqueueOutboxMessageInDb(
     return projectMessageView(existing, conv, accountId)
   }
   const localOrder = nextLocalOrderInDb(db)
-  const outbound = resolveOutboundReferencesInDb(db, args.conversationId, args.metadata ?? {})
+  const outbound = resolveOutboundReferencesInDb(db, conversationId, args.metadata ?? {})
   db.prepare(
     `INSERT INTO message (${MESSAGE_COLUMNS})
      VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, 0, NULL, NULL, ?, NULL)`
   ).run(
-    args.conversationId,
+    conversationId,
     args.clientId,
     localOrder,
     accountId,
@@ -83,10 +94,10 @@ export function enqueueOutboxMessageInDb(
   db.prepare(
     `INSERT INTO outbox (client_id, conv_id, local_order, attempts, next_at, last_error)
      VALUES (?, ?, ?, 0, 0, NULL)`
-  ).run(args.clientId, args.conversationId, localOrder)
+  ).run(args.clientId, conversationId, localOrder)
   db.prepare(
     'UPDATE conversation SET updated_at = CASE WHEN updated_at > ? THEN updated_at ELSE ? END WHERE id = ?'
-  ).run(args.createdAt, args.createdAt, args.conversationId)
+  ).run(args.createdAt, args.createdAt, conversationId)
   return projectMessageView(getStoredMessageInDb(db, args.clientId)!, conv, accountId)
 }
 
@@ -95,8 +106,8 @@ export function markOutboxSendingInDb(
   clientId: ClientMessageId,
   mentions?: readonly MessageMentionView[]
 ): ConversationId | null {
-  const msg = getStoredMessageInDb(db, clientId)
-  if (!msg || msg.serverSeq !== null) {
+  const msg = getUnsentMessageInDb(db, clientId)
+  if (!msg) {
     return null
   }
   db.prepare(
@@ -112,8 +123,8 @@ export function acknowledgeSentMessageInDb(
   snapshot: MessageSnapshot
 ): MessageView | null {
   upsertServerMessageInDb(db, snapshot)
-  const conv = getStoredConversationInDb(db, snapshot.conversation_id)
   const msg = getStoredMessageInDb(db, snapshot.client_message_id)
+  const conv = msg && getStoredConversationInDb(db, msg.convId)
   return conv && msg ? projectMessageView(msg, conv, accountId) : null
 }
 
@@ -124,8 +135,8 @@ export function recordOutboxRetryInDb(
   nextAt: number,
   lastError: string
 ): ConversationId | null {
-  const msg = getStoredMessageInDb(db, clientId)
-  if (!msg || msg.serverSeq !== null) {
+  const msg = getUnsentMessageInDb(db, clientId)
+  if (!msg) {
     return null
   }
   db.prepare(`UPDATE message SET state = 'queued' WHERE client_id = ?`).run(clientId)
@@ -143,16 +154,22 @@ export function markOutboxTerminalFailedInDb(
   accountId: AccountId,
   clientId: ClientMessageId,
   reason: MessageFailureReason,
-  failedBots: readonly MessageFailedBotView[] = []
+  failedBots: readonly MessageFailedBotView[] = [],
+  sentTo?: ConversationId
 ): MessageView | null {
-  const msg = getStoredMessageInDb(db, clientId)
-  if (!msg || msg.serverSeq !== null) {
+  const msg = getUnsentMessageInDb(db, clientId)
+  if (!msg) {
     return null
   }
-  db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)
-  db.prepare(
-    `UPDATE message SET state = 'failed', failure_reason = ?, failed_bots_json = ? WHERE client_id = ?`
-  ).run(reason, failedBots.length > 0 ? JSON.stringify(failedBots) : null, clientId)
+  if (sentTo && sentTo !== msg.convId) {
+    // A newer chat took that one's place during the send, so the refusal says nothing about this message.
+    recordOutboxRetryInDb(db, clientId, 0, 0, 'chat_replaced')
+  } else {
+    db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)
+    db.prepare(
+      `UPDATE message SET state = 'failed', failure_reason = ?, failed_bots_json = ? WHERE client_id = ?`
+    ).run(reason, failedBots.length > 0 ? JSON.stringify(failedBots) : null, clientId)
+  }
   const conv = getStoredConversationInDb(db, msg.convId)
   const updated = getStoredMessageInDb(db, clientId)
   return conv && updated ? projectMessageView(updated, conv, accountId) : null
@@ -164,8 +181,8 @@ export function retryFailedMessageInDb(
   clientId: ClientMessageId,
   withoutBotIds: readonly BotId[] = []
 ): MessageView | null {
-  const msg = getStoredMessageInDb(db, clientId)
-  if (!msg || msg.serverSeq !== null) {
+  const msg = getUnsentMessageInDb(db, clientId)
+  if (!msg) {
     return null
   }
   // The server never stored a refused message, so its ID may carry the shorter one.
@@ -191,8 +208,8 @@ export function discardUnsentMessageInDb(
   db: SyncDatabase,
   clientId: ClientMessageId
 ): ConversationId | null {
-  const msg = getStoredMessageInDb(db, clientId)
-  if (!msg || msg.serverSeq !== null) {
+  const msg = getUnsentMessageInDb(db, clientId)
+  if (!msg) {
     return null
   }
   db.prepare('DELETE FROM outbox WHERE client_id = ?').run(clientId)

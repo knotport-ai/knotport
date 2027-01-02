@@ -118,6 +118,7 @@ export function createActiveChatSession(
     realtimeConnected: false,
     deviceId: null,
     pollFailures: 0,
+    syncUnfinished: false,
     pollTimer: null,
     syncChain: Promise.resolve(),
     hydratedFromStore: false,

@@ -29,6 +29,7 @@ import {
   composeDesktopCore,
   type DesktopCoreNative
 } from '../core-desktop/desktop-core-composition'
+import { installSavedInvites } from '../people/invites/saved-invites-slot'
 import type { Store } from '../persistence/loading-store/store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
@@ -217,6 +218,7 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     await refuseRealtimeSchedulingUnderZeroRtTime()
   }
   await codexRolloutReady
+  installSavedInvites(state.pendingInvite)
   await composeDesktopCore(state.core, {
     store,
     canonicalBotHost: state.canonicalBotHost,

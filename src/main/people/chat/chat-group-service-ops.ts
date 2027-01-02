@@ -275,13 +275,8 @@ export async function closeGroupOp(
 }
 
 export {
-  acceptGroupInviteOp,
   createChatGroupFacade,
-  createGroupInviteOp,
   groupHistoryOp,
-  listGroupInvitesOp,
   listMessageReadersOp,
-  mutateGroupBotOp,
-  previewGroupInviteOp,
-  revokeGroupInviteOp
+  mutateGroupBotOp
 } from './chat-group-invite-bot-ops'

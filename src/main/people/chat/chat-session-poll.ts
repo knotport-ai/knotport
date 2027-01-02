@@ -1,5 +1,5 @@
 // Demand-driven background polling with exponential backoff for an `ActiveChatSession`: runs only
-// while realtime push is disconnected, bootstrap head is absent, or outgoing messages await delivery.
+// while realtime push is disconnected, sync has no head or is unfinished, or outgoing messages await delivery.
 import {
   callChatApi,
   CHAT_POLL_MS,
@@ -12,8 +12,12 @@ import type { ChatSyncClient } from './chat-sync-client'
 
 const MAX_POLL_BACKOFF_MS = 120_000
 
+function needsSync(s: ActiveChatSession): boolean {
+  return !s.realtimeConnected || s.syncUnfinished || !s.store.getSyncHead()
+}
+
 function needsBackgroundPoll(s: ActiveChatSession): boolean {
-  return !s.realtimeConnected || !s.store.getSyncHead() || s.store.hasUndeliveredOutgoing()
+  return needsSync(s) || s.store.hasUndeliveredOutgoing()
 }
 
 export function scheduleChatSessionPollIfNeeded(
@@ -57,7 +61,7 @@ async function runPollTick(
   ports: { client: ChatSyncClient },
   cb: ChatSessionRunnerCallbacks
 ): Promise<void> {
-  if (!s.realtimeConnected || !s.store.getSyncHead()) {
+  if (needsSync(s)) {
     await enqueueChatSyncWork(s, cb, () => runChatSyncCycle(s, ports.client, s.withAuth, cb, false))
     return
   }

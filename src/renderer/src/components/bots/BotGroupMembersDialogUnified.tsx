@@ -260,23 +260,6 @@ export async function saveUnifiedGroupChanges(args: {
   return { handled: false, error: null }
 }
 
-export async function copyUnifiedGroupInvite(
-  unifiedGroup: GroupConversationView,
-  copiedLabel: string
-): Promise<string | null> {
-  const api = getChatClientStore().api
-  if (!api) {
-    return null
-  }
-  const res = await api.createGroupInvite({ conversationId: unifiedGroup.id })
-  if (!res.ok) {
-    return chatErrorSentence(res.error)
-  }
-  await navigator.clipboard?.writeText(`knotport://join/${res.value.token}`)
-  toast.success(copiedLabel)
-  return null
-}
-
 export function closeLeftGroupTab(conversationId: GroupConversationView['id']): void {
   const state = useAppStore.getState()
   const accountId = state.groupChatTabs?.accountId ?? state.activeGroupChat?.accountId ?? null

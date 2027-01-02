@@ -1,5 +1,6 @@
 import { onKnotportCloudSessionInvalidated } from '../knotport-profiles/cloud-session/profile-cloud-session-invalidation'
 import { ipcMain } from 'electron'
+import { registerPendingInviteHandlers } from '../ipc/pending-invite'
 import { KNOTPORT_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import { logStartupMilestone } from './diagnostics/startup-diagnostics'
 import { mainProcessState as state } from './main-process-state'
@@ -85,6 +86,7 @@ export function registerMainProcessIpcHandlers(): void {
     state.pendingOpenSettings.matches(event.sender.id, { consume: true })
   )
   onKnotportCloudSessionInvalidated(() => state.deepLinks.endSession())
+  registerPendingInviteHandlers(state.pendingInvite)
   ipcMain.handle('ui:consumePendingSkillShare', () => state.deepLinks.consumeSkillShare())
   ipcMain.handle('ui:consumePendingBotLink', async () => {
     const ucpUri = state.deepLinks.consumeUcpUri()

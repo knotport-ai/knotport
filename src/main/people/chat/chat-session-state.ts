@@ -4,6 +4,7 @@ import type {
   ChatResult,
   ConversationId,
   DirectConversationView,
+  GroupJoinRequestsChangedEvent,
   MessageView
 } from '../../../shared/conversations/chat-view'
 import {
@@ -37,6 +38,8 @@ export type ActiveChatSession = {
   realtimeConnected: boolean
   deviceId: string | null
   pollFailures: number
+  /** Sync stopped before events it could not apply yet; nothing else may ever ask for them again. */
+  syncUnfinished: boolean
   pollTimer: ReturnType<typeof setTimeout> | null
   syncChain: Promise<void>
   hydratedFromStore: boolean
@@ -51,6 +54,7 @@ export type ChatSessionRunnerCallbacks = {
   onCollaborationChanged?: (accountId: string, collections: unknown) => void
   /** One of this account's own contact remarks changed, possibly on another device. */
   onContactRemarkUpdated?: (accountId: string) => void
+  onJoinRequestsChanged?: (event: GroupJoinRequestsChangedEvent) => void
   onAgentRunEvent?: (event: ParsedChatSyncEvent) => void
   onDelegationEvent?: (event: ParsedChatSyncEvent) => void
   onRealtimeConnected?: (deviceId: string | null) => void

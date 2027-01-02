@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { generatedAvatar } from '../../../../shared/avatars/generated-avatar'
 import { BotAvatarTile } from '../bots/BotAvatar'
+import { openJoinInvite } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 
 // Three faces hint at people to add, as the Bots card's do for bots.
 const EMPTY_FACES = ['people-empty-1', 'people-empty-2', 'people-empty-3']
@@ -41,6 +43,11 @@ export function PeopleEmptyCard({ onAdd }: { onAdd: () => void }): React.JSX.Ele
           <UserPlus className="size-3.5" />
           {t('people.add.title', 'Add a person')}
         </Button>
+        {invitesOffered() ? (
+          <Button type="button" variant="ghost-muted" size="xs" onClick={() => openJoinInvite()}>
+            {t('invites.join.title', 'Join with an invite')}
+          </Button>
+        ) : null}
       </div>
     </div>
   )
