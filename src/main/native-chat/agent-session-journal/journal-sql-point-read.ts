@@ -1,3 +1,4 @@
+import { readJournalDomainTurnEntries } from './journal-domain-turn-entries'
 import { planJournalDomainRewindCut } from './journal-domain-rewind-cut'
 import { readJournalDomainMailObservation } from './journal-domain-mail-observation'
 import { readJournalDomainOutline } from './journal-domain-outline'
@@ -121,6 +122,11 @@ function read(
       return {
         kind: operation.kind,
         items: readJournalDomainSourceItems(scope, operation.clientMessageIds)
+      }
+    case 'turn-entries':
+      return {
+        kind: operation.kind,
+        entries: readJournalDomainTurnEntries(scope, operation.turnItemIds)
       }
     case 'fork-marker-group':
     case 'projected-stop-notes':

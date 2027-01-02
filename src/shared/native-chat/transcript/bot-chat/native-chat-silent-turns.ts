@@ -29,6 +29,8 @@ export type NativeChatSilentTurnsInput = {
   openedPullRequests?: ReadonlyMap<string, unknown>
   receipts: ReadonlyMap<string, NativeChatResolvedPrompt>
   turnStatuses: { completedByTurn: Readonly<Record<string, NativeChatTurnStatus>> }
+  /** Whether the rows are known to hold the oldest turn from its start. */
+  oldestTurnIsWhole?: boolean
 }
 
 export type NativeChatHiddenTurns = {
@@ -101,7 +103,8 @@ export function nativeChatSilentTurns(
     turnDiffs,
     openedPullRequests,
     receipts,
-    turnStatuses: { completedByTurn }
+    turnStatuses: { completedByTurn },
+    oldestTurnIsWhole = false
   }: NativeChatSilentTurnsInput,
   rows: readonly NativeChatMessage[],
   pending: (rowId: string) => boolean
@@ -117,7 +120,7 @@ export function nativeChatSilentTurns(
     const opens = !turns.has(key)
     if (
       // The oldest loaded turn may start on an earlier page, with a person's message.
-      (opens && key === firstTurn && message.id !== key) ||
+      (opens && !oldestTurnIsWhole && key === firstTurn && message.id !== key) ||
       (opens &&
         (!nativeChatTurnSettledQuietly(completedByTurn[key]) ||
           turnDiffs.has(key) ||

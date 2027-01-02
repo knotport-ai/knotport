@@ -9,11 +9,13 @@ const TEAM_STAMP = /knotport-signing-team:(\w+)/g
 /**
  * The environment at packaging time says nothing about how the bundle was compiled. An unstamped
  * bundle in a release treats itself as a local build and leaves the user's data folder behind. One
- * that does not name its signing team never updates itself.
+ * that does not name its signing team never updates itself. `expectedTeam` is 'null' for a release
+ * that no Apple team signs.
  */
 function assertReleaseBuildStamp(mainDirectory, expected, expectedTeam) {
   assertStamp(mainDirectory, STAMP, expected, `KNOTPORT_BUILD_IDENTITY=${expected}`)
-  assertStamp(mainDirectory, TEAM_STAMP, expectedTeam, 'the APPLE_TEAM_ID that signs it')
+  const team = expectedTeam === 'null' ? 'no APPLE_TEAM_ID' : 'the APPLE_TEAM_ID that signs it'
+  assertStamp(mainDirectory, TEAM_STAMP, expectedTeam, team)
 }
 
 function assertStamp(mainDirectory, stamp, expected, setting) {

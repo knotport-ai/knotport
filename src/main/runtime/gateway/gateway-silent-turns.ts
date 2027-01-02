@@ -1,6 +1,7 @@
 // The turns of a page that left nothing to see, told as the desktop chat tells them: nobody asked, they
 // went well, and there are no words, files, pull requests, failures or questions of theirs. A turn that
-// can't be read whole, on this page or in what this page was sent, is not one.
+// can't be read whole, on this page or in what this page was sent, is not one: what is beyond the page is
+// read for it by `readGatewayPageTurns`.
 import type { AgentSessionHistoryPage } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import { projectStructuredAgentSessionMessages } from '../../../shared/agent-session/view/structured-agent-session-message-projection'
@@ -20,6 +21,7 @@ import {
   nativeChatTurnMembership,
   structuredAgentTurnAnchors
 } from '../../../shared/native-chat/transcript/turns/native-chat-turn-membership'
+import { nativeChatTurnSettledQuietly } from '../../../shared/native-chat/transcript/turns/native-chat-quiet-turns'
 import { selectNativeChatTurnStatuses } from '../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import { projectStructuredKnotportCardItem } from '../../../shared/structured-automation-saved-projection'
 import { gatewayEntryIsCut } from './gateway-page-cards'
@@ -33,14 +35,18 @@ const asTurnMember = ({ itemId, body }: AgentJournalRenderItem): NativeChatTurnM
   blocks: []
 })
 
+/** Entries to tell silent turns from. `hasNewer`: the last turn may go on below them. `wholeTurn`: they
+ *  are all there is of this one turn, so none of it is above or below them. */
+export type GatewayTurnEntries = Pick<AgentSessionHistoryPage, 'items' | 'latestTurn'> &
+  Partial<Pick<AgentSessionHistoryPage, 'submissions' | 'hasNewer'>> & { wholeTurn?: string }
+
 /** The turn records of the page's silent turns, by id. `asksOwner`: whether a row asks the owner
  *  something not known to be answered. */
 export function gatewaySilentTurns(
-  page: Pick<AgentSessionHistoryPage, 'items' | 'latestTurn'> &
-    Partial<Pick<AgentSessionHistoryPage, 'submissions' | 'hasNewer'>>,
+  page: GatewayTurnEntries,
   asksOwner: (rowId: string) => boolean
 ): ReadonlySet<string> {
-  const { items, submissions = [], latestTurn } = page
+  const { items, submissions = [], latestTurn, wholeTurn } = page
   const journal = { items, submissions, latestTurn }
   const { transcript } = createStructuredQuestionProjection(projectStructuredKnotportCardItem)
   const { conversation, subagentRows } = projectNativeChatTranscript(
@@ -93,25 +99,39 @@ export function gatewaySilentTurns(
       unseen.set(last, true)
     }
   }
-  const { turns } = nativeChatSilentTurns(
+  const turnStatuses = selectNativeChatTurnStatuses(
+    {},
     {
-      turnKeys: drawnKeys,
-      turnDiffs: unseen,
-      receipts: transcript(items).receipts,
-      turnStatuses: selectNativeChatTurnStatuses(
-        {},
-        {
-          activeTurnKey: '',
-          isWorking: false,
-          thinking: false,
-          settledByTurn: selectStructuredAgentSettledTurns(items, submissions)
-        }
-      )
-    },
-    rows,
-    asksOwner
+      activeTurnKey: '',
+      isWorking: false,
+      thinking: false,
+      settledByTurn: selectStructuredAgentSettledTurns(items, submissions)
+    }
   )
-  const records = [...anchors].filter(([, anchor]) => turns.has(anchor))
+  const silent = new Set(
+    nativeChatSilentTurns(
+      {
+        turnKeys: drawnKeys,
+        turnDiffs: unseen,
+        receipts: transcript(items).receipts,
+        turnStatuses,
+        oldestTurnIsWhole: wholeTurn !== undefined
+      },
+      rows,
+      asksOwner
+    ).turns
+  )
+  const whole = wholeTurn === undefined ? undefined : anchors.get(wholeTurn)
+  if (
+    whole !== undefined &&
+    !drawnKeys.includes(whole) &&
+    !unseen.has(whole) &&
+    nativeChatTurnSettledQuietly(turnStatuses.completedByTurn[whole])
+  ) {
+    // The desktop shows a turn's work at the first of its rows, and this one has none.
+    silent.add(whole)
+  }
+  const records = [...anchors].filter(([, anchor]) => silent.has(anchor))
   // Two turns told as one are only known to have gone well by the last of them.
   const alone = (anchor: string): boolean =>
     records.filter(([, other]) => other === anchor).length === 1

@@ -1,5 +1,9 @@
 // The turns of a page that the page doesn't hold whole.
 import type { AgentSessionLatestTurn } from '../../../shared/agent-session/agent-session-wire'
+import {
+  AGENT_JOURNAL_THREAD_SCOPE,
+  type AgentJournalRenderItem
+} from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type { GatewayJournalItem } from './gateway-visible-thread'
 
 export function turnItemId(item: Pick<GatewayJournalItem, 'turnScope'>): string | undefined {
@@ -17,10 +21,10 @@ const isOnPage = (items: readonly GatewayJournalItem[], id: string): boolean =>
 
 /** `items` with the record of the chat's latest turn before the first of its entries, once it settled
  *  and when it began above the page. */
-export function withLatestTurn(
-  items: readonly GatewayJournalItem[],
+export function withLatestTurn<Item extends GatewayJournalItem>(
+  items: readonly Item[],
   latest: AgentSessionLatestTurn | null | undefined
-): readonly GatewayJournalItem[] {
+): readonly (Item | AgentJournalRenderItem)[] {
   if (!latest || latest.turn.state === 'running' || isOnPage(items, latest.itemId)) {
     return items
   }
@@ -31,7 +35,15 @@ export function withLatestTurn(
   const { itemId, observedAt, turn } = latest
   return [
     ...items.slice(0, index),
-    { itemId, observedAt, body: { kind: 'turn', ...turn } },
+    {
+      itemId,
+      observedAt,
+      // The host doesn't say where in the journal it stands.
+      revision: 0,
+      sequence: 0,
+      turnScope: AGENT_JOURNAL_THREAD_SCOPE,
+      body: { kind: 'turn', ...turn }
+    },
     ...items.slice(index)
   ]
 }
