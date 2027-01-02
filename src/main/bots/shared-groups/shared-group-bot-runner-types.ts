@@ -15,6 +15,7 @@ import type {
 } from '../../../shared/conversations/chat-view'
 import type { MessageThreadReference } from '../../../shared/conversations/message-thread'
 import type { AccountId } from '../../../shared/conversations/people'
+import type { ContactProfileRead } from '../../people/contact-visible-profile'
 import type { WithSyncAuth } from '../../people/people-service'
 import type { SyncAuth } from '../../people/people-sync-client'
 import type { NonOwnerPolicyOptions, ResolvedTurnToolPolicy } from './non-owner-tool-policy'
@@ -25,7 +26,6 @@ import type {
 } from './shared-group-bot-item-projector'
 import type {
   ConversationMemoryScopeContext,
-  DirectOwnerIntroduction,
   PermittedPeerBotSummary,
   SharedConversationHistoryEntry,
   CoMentionedBot
@@ -34,6 +34,7 @@ import type { SharedChatTurnContext } from '../../../shared/conversations/shared
 import type { SharedChatMemoryTurn } from './shared-chat-memory'
 import type { ConversationParticipant } from './conversation-participants'
 import type { DelegatedRequest } from './delegated-request'
+import type { OwnerProfileGuard } from './owner-profile-guard'
 import type { StepEventInput } from './step-label-sanitizer'
 import type { DiscussionsPort } from '../discussions/discussion-ports'
 import type { NonOwnerTrustStore } from './non-owner-trust-store'
@@ -192,10 +193,11 @@ export type SharedGroupBotRunnerDeps = {
   ) => boolean
   /** Waits for the rest of a request sent as several short messages; absent, every run starts at once. */
   triggerBursts?: TriggerBurstPorts
-  resolveDirectOwnerIntroduction?: (
+  /** Asks what the other person in the owner's 1:1 chat may read about them now; null on any other turn. */
+  resolveDirectOwnerProfile?: (
     claimed: ClaimedAgentRunSnapshot,
     context: SharedConversationContextSnapshot
-  ) => DirectOwnerIntroduction | null
+  ) => Promise<ContactProfileRead | null>
   resolveConversationScope?: (args: {
     conversationId: ConversationId
     conversationKind: SharedGroupItemConversationKind
@@ -212,8 +214,8 @@ export type SharedGroupBotRunnerDeps = {
   resolveModelPolicy?: (botId: string, conversationId: string) => BotConversationModelPolicy | null
   /** Owner-local notice of a failover; never part of what the conversation's members receive. */
   onProviderSwitched?: (info: BotProviderSwitchNotice) => void
-  /** Owner-local notice of a failed turn another requester saw only generically; resolves true once
-   *  the owner has it. */
+  /** Owner-local notice of a failed turn another requester saw only generically, or of a finished
+   *  reply that was kept back; resolves true once the owner has it. */
   onTurnFailed?: (info: BotTurnFailureNotice) => Promise<boolean> | void
   onReplyPublishFailed?: (run: ClaimedAgentRunSnapshot) => void
   stopSession?: (sessionId: string) => Promise<void>
@@ -265,6 +267,8 @@ export type ActiveClaimedRunHandle = {
   /** The server gave the run away, and this computer may claim it again. */
   leaseLost?: boolean
   heartbeat: RunHeartbeatController | null
+  /** What the owner's turn was given of their profile, held until the run is over. */
+  profileGuard?: OwnerProfileGuard | null
   triggerThread: MessageThreadReference | null
 }
 

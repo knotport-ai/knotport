@@ -15,7 +15,7 @@ import { getKnotportProfileIndexPath } from '../knotport-profiles/profile-storag
 import type { ContactRow } from '../../shared/conversations/people-wire'
 import type { ContactNotesPort } from './contact-remark-sync'
 import { patchWithResolvedAvatarVersion } from './people-avatar-mutation'
-import { OFF, type Attempt, type Run } from './people-run'
+import { OFF, OWN_PROFILE_WRITE, trackLocalWrite, type Attempt, type Run } from './people-run'
 import { PeopleRequestError, type PeopleSyncClient, type SyncAuth } from './people-sync-client'
 
 export type WithSyncAuth = <T>(
@@ -47,7 +47,6 @@ export function personFromAccountProfile(profile: PeopleAccountProfile): Person 
 }
 
 export function applyRunSelfProfile(run: Run, profile: PeopleAccountProfile): boolean {
-  run.profileAbout = profile.accountId === run.account ? profile.about : null
   if (!run.lists) {
     return false
   }
@@ -98,11 +97,6 @@ export async function readAndApplyRunLists(args: {
   )
   if (read.ok && args.isCurrent()) {
     const [selfResult, contacts, requests, permissions] = read.value
-    if (selfResult.profile?.accountId === args.run.account) {
-      args.run.profileAbout = selfResult.profile.about
-    } else if (!existingMe && selfResult.person.id === args.run.account) {
-      args.run.profileAbout = selfResult.person.about ?? null
-    }
     const hasCardAccess = Object.keys(permissions.cardAccess).length > 0
     args.run.devicePendingReview = false
     args.run.lists = {
@@ -158,6 +152,7 @@ export async function runPeopleAttempt<T>(args: {
 }
 
 export async function runAccountProfileUpdate(args: {
+  run: Run
   client: PeopleSyncClient
   withAuth: WithSyncAuth
   patch: PeopleAccountProfilePatch
@@ -167,8 +162,8 @@ export async function runAccountProfileUpdate(args: {
   onApplied: (profile: PeopleAccountProfile) => void
 }): Promise<PeopleProfileUpdateResult> {
   try {
-    const result = await args.withAuth((auth) =>
-      patchWithResolvedAvatarVersion(args.client, auth, args.patch)
+    const result = await trackLocalWrite(args.run, OWN_PROFILE_WRITE, () =>
+      args.withAuth((auth) => patchWithResolvedAvatarVersion(args.client, auth, args.patch))
     )
     if (!args.isCurrent()) {
       return OFF

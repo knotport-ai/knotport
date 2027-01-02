@@ -316,6 +316,7 @@ export class SharedGroupBotRunner {
       this.deps.onError?.(error)
     } finally {
       active.heartbeat?.stop()
+      active.profileGuard?.release()
       this.activeRuns.delete(runId)
     }
     // A discussion's reports and turns about the same message share one run ID, so the next one can

@@ -14,6 +14,7 @@ import type {
   BotTurnFailureNotice,
   SharedGroupBotRunnerDeps
 } from './shared-group-bot-runner-types'
+import { BotReplyWithheldError } from './shared-group-bot-reply-publication'
 import { deterministicRunReplyMessageId } from './shared-group-bot-turn-prompt'
 import { runFailureCodeOf } from './shared-turn-failure'
 
@@ -114,12 +115,14 @@ export async function settleClaimedRunFailure(args: {
         claimed.frozen_identity.is_owner_request === true)
     const settled = await completeFailedRun(deps, claimed, error, replyPublishFailed)
     if (claimed.trigger_kind !== 'join_in') {
-      const ownerNotified = isOwnerRequest
-        ? false
-        : await tellOwnerOfFailure(deps, active, claimed, error)
+      // Why a finished reply was kept back says what the owner shares, so the chat is told nothing.
+      const withheld = error instanceof BotReplyWithheldError
+      const ownerNotified =
+        withheld || !isOwnerRequest ? await tellOwnerOfFailure(deps, active, claimed, error) : false
       const posted =
         settled &&
         !replyPublishFailed &&
+        !withheld &&
         (await postFailureReply(
           deps,
           active,
@@ -129,7 +132,7 @@ export async function settleClaimedRunFailure(args: {
             isOwnerRequest ? 'owner' : ownerNotified ? 'member' : 'member-owner-unaware'
           )
         ))
-      if (isOwnerRequest && !posted && !replyPublishFailed) {
+      if (isOwnerRequest && !posted && !replyPublishFailed && !withheld) {
         await tellOwnerOfFailure(deps, active, claimed, error)
       }
     }

@@ -9,7 +9,16 @@ import {
   turnFailureOwnerNotice,
   writeBotOwnerNotice
 } from './bot-owner-failover-notice'
+import { AccountIdSchema } from '../../shared/conversations/people'
 import { makeTestBot } from './bot.test-fixture'
+import {
+  conversationNameForOwner,
+  UNKNOWN_PERSON_NAME
+} from './shared-groups/conversation-participants'
+import {
+  BotReplyWithheldError,
+  type ReplyWithheldReason
+} from './shared-groups/shared-group-bot-reply-publication'
 
 const home = vi.hoisted(() => {
   const written: { sessionId: string; id: string; text: string; tone: string }[] = []
@@ -38,6 +47,7 @@ const runtime = {
 } as unknown as KnotportRuntimeService
 const BOT_ID = BotIdSchema.parse('bot_1')
 const bot = makeTestBot({ id: BOT_ID, chatSessionId: 'home-1' })
+const PEER_ID = AccountIdSchema.parse('acct_bob')
 const CONV_ID = ConversationIdSchema.parse('0193a600-1122-7000-8abc-001122334499')
 const switched = {
   botId: BOT_ID,
@@ -159,5 +169,36 @@ describe('owner notices', () => {
         error: new Error('Cannot read properties of undefined')
       })
     ).toBe('Could not reply in the group chat "Design". The requester saw only that no reply came.')
+  })
+
+  it('calls a direct message by who is in it, when that name is known', () => {
+    const peer = { kind: 'person' as const, id: PEER_ID, role: 'other_person' as const }
+    const named = (name: string, kind: 'direct' | 'group' = 'direct') =>
+      conversationNameForOwner({
+        kind,
+        title: kind === 'direct' ? 'Direct message' : 'Design',
+        scopeId: PEER_ID,
+        participants: [{ ...peer, name }]
+      })
+    expect(named('Bob')).toBe('Bob')
+    expect(named(UNKNOWN_PERSON_NAME)).toBe('Direct message')
+    expect(named('Bob', 'group')).toBe('Design')
+  })
+
+  it.each<[ReplyWithheldReason, string]>([
+    ['profile_changed', 'what your profile shares with the other person changed'],
+    ['profile_unverified', 'Knotport could not check what your profile shares']
+  ])('says a finished reply was held back, and how to ask for it again: %s', (reason, why) => {
+    const text = turnFailureOwnerNotice({
+      botId: BOT_ID,
+      conversationId: CONV_ID,
+      conversationKind: 'direct',
+      conversationTitle: 'Bob',
+      error: new BotReplyWithheldError(reason)
+    })
+    expect(text).toContain('finished its reply in the direct message with Bob, but it was not sent')
+    expect(text).toContain(why)
+    expect(text).toContain('mention the bot there again and ask only for the reply')
+    expect(text).not.toContain('only that no reply came')
   })
 })

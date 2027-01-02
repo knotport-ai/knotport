@@ -19,6 +19,7 @@ import {
   personAvatarDescriptorOf
 } from './people-avatar-wire'
 import { peopleErrorOf } from './people-error-wire'
+import { parseOwnProfileCard } from './people-profile-wire'
 
 export { InlineAvatarWire, avatarDescriptorOf, personAvatarDescriptorOf }
 
@@ -58,12 +59,14 @@ const AccountProfileWire = lazyZodSchema(() =>
     website: z.string().nullish(),
     avatarUrl: z.string().nullish(),
     avatar: InlineAvatarWire.nullish(),
-    passwordSet: z.boolean().optional()
+    passwordSet: z.boolean().optional(),
+    profileCard: z.unknown().optional()
   })
 )
 
 export function parseAccountProfile(value: unknown): PeopleAccountProfile {
   const wire = AccountProfileWire.parse(value)
+  const profileCard = parseOwnProfileCard(wire.profileCard)
   return {
     accountId: wire.accountId,
     knotportId: (wire.knotportId ?? wire.kordiId)?.trim().replace(/^@/, '') || null,
@@ -80,7 +83,8 @@ export function parseAccountProfile(value: unknown): PeopleAccountProfile {
     timeZone: wire.timeZone?.trim() || null,
     website: wire.website?.trim() || null,
     avatar: avatarDescriptorOf(wire.avatarUrl, wire.accountId, wire.avatar),
-    ...(wire.passwordSet !== undefined ? { passwordSet: wire.passwordSet } : {})
+    ...(wire.passwordSet !== undefined ? { passwordSet: wire.passwordSet } : {}),
+    ...(profileCard ? { profileCard } : {})
   }
 }
 

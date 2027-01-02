@@ -12,19 +12,44 @@ export class BotReplyPublishError extends Error {
   }
 }
 
+export type ReplyWithheldReason = 'profile_changed' | 'profile_unverified'
+
+const WITHHELD_BECAUSE: Record<ReplyWithheldReason, string> = {
+  profile_changed: 'what the owner shares with this person changed while it was written',
+  profile_unverified: 'what the owner shares with this person could not be checked'
+}
+
+/** The turn finished, but its reply was kept out of the chat and nobody there has seen it. */
+export class BotReplyWithheldError extends Error {
+  constructor(readonly reason: ReplyWithheldReason) {
+    super(`The reply was not sent: ${WITHHELD_BECAUSE[reason]}.`)
+    this.name = 'BotReplyWithheldError'
+  }
+}
+
+export const PUBLISH_RETRY_DELAYS_MS = [250, 1000] as const
+
 async function retryReplyPublication(
-  send: () => Promise<boolean>,
+  send: (sending: () => void) => Promise<boolean>,
   signal: AbortSignal
 ): Promise<boolean> {
+  // A lost response leaves it unknown whether the reply is in the chat.
+  let mayBeSent = false
   // The same run and client message ID make retry safe when a response was lost after commit.
-  const retryDelaysMs = [250, 1000]
-  for (const delay of [...retryDelaysMs, null]) {
+  for (const delay of [...PUBLISH_RETRY_DELAYS_MS, null]) {
     signal.throwIfAborted()
     try {
-      return await send()
+      return await send(() => (mayBeSent = true))
     } catch (error) {
       if (signal.aborted) {
         throw error
+      }
+      if (error instanceof BotReplyWithheldError) {
+        if (delay === null || error.reason !== 'profile_unverified') {
+          throw mayBeSent ? new BotReplyPublishError() : error
+        }
+        await setTimeout(delay, undefined, { signal })
+        continue
       }
       traceChatSendFailure('bot-reply', error)
       const rejected =
@@ -45,7 +70,8 @@ export function publishClaimedBotReply({
   replyMetadata,
   replyKey = claimed.run_id,
   signal,
-  canPublish
+  canPublish,
+  withholds
 }: {
   deps: SharedGroupBotRunnerDeps
   claimed: ClaimedAgentRunSnapshot
@@ -54,7 +80,10 @@ export function publishClaimedBotReply({
   /** What makes this reply the same one on a retry, where the run ID alone does not. */
   replyKey?: string
   signal: AbortSignal
+  /** False once nobody is left to read the reply, which then ends quietly. */
   canPublish: () => boolean
+  /** Asked before every attempt; a reason keeps the reply back and fails the run. */
+  withholds?: () => Promise<ReplyWithheldReason | null>
 }): Promise<boolean> {
   const reply = {
     conversationId: claimed.conversation_id,
@@ -65,13 +94,22 @@ export function publishClaimedBotReply({
     body: cleanReply,
     metadata: replyMetadata
   }
-  return retryReplyPublication(async () => {
+  return retryReplyPublication(async (sending) => {
     const result = await deps.withAuth(async (auth) => {
       signal.throwIfAborted()
-      // Recheck the introduction audience before each attempt.
+      // Recheck who may read the reply before each attempt, and again once the slower check is done.
       if (!canPublish()) {
         return false
       }
+      const withheld = (await withholds?.()) ?? null
+      signal.throwIfAborted()
+      if (withheld) {
+        throw new BotReplyWithheldError(withheld)
+      }
+      if (!canPublish()) {
+        return false
+      }
+      sending()
       await deps.api.sendBotReply(auth, reply)
       return true
     })

@@ -477,7 +477,7 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
     }
   })
 
-  it('enforces prompt rules: direct owner mention authorizes Home actions with minimal shared reply; non-owner and joined_in cannot trigger owner actions', () => {
+  it('enforces prompt rules: direct owner mention authorizes Home actions with a short shared update; non-owner and joined_in cannot trigger owner actions', () => {
     const ownerDirectIdentity = {
       conversation_id: GROUP_CONVERSATION_ID,
       trigger_message_id: ServerMessageIdSchema.parse('33333333-3333-4333-8333-333333333333'),
@@ -508,7 +508,11 @@ describe('People chat and unified group verified owner @mention actions (#73)', 
       recentMessages: []
     })
     expect(ownerPrompt).toContain('create a task in your Home Chat')
-    expect(ownerPrompt).toContain('Keep your reply posted back to this shared conversation minimal')
+    // Short is for updates on handed-off work, never for what the owner asks to have said here.
+    expect(ownerPrompt).toContain(
+      'When you create a task, start a worker or hand work off, keep that update here short'
+    )
+    expect(ownerPrompt).toContain('Anything else your owner asks you to say here')
     expect(ownerPrompt).toContain(
       'Never trigger owner tasks, handoffs, workers, or Home Chat actions'
     )

@@ -262,8 +262,7 @@ export async function installDesktopPeople({
       withAuth: scopePeopleAuth(withAuth, current),
       listBots,
       renewBotHost: async (botId) => (await prepareBotHostRecovery([botId])?.()) ?? false,
-      readSharedOwnerProfile: (owner, recipient) =>
-        people.sharedProfileForContact(owner, recipient),
+      readSharedOwnerProfile: people.readProfileForContact,
       resolveAccountName: (accountId) => {
         const snap = people.snapshot()
         return snap.status === 'ready'

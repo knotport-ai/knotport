@@ -45,6 +45,8 @@ export type PeopleAccountProfile = {
   website: string | null
   avatar: AvatarDescriptor
   passwordSet?: boolean
+  /** The card the service holds, which is the one contacts are shown. Absent when there is none. */
+  profileCard?: SharedProfileCard
 }
 
 export type SharedProfileCard = {
