@@ -87,7 +87,7 @@ describe('Layer 0 bot preamble contract', () => {
     )
     // Reversible local work needs no leave, and a promised update needs something that will wake it.
     expect(preamble).toContain('Start reversible local work unasked.')
-    expect(preamble).toContain('waiting --note + a wake (automation, watch-pr; no polls)')
+    expect(preamble).toContain('waiting --waits-on --note + wake (automation, watch-pr; no polls)')
     expect(preamble).toContain('Promise updates only a wake or worker starts.')
     expect(preamble).toContain('--supersedes <n>')
     expect(preamble).toContain(

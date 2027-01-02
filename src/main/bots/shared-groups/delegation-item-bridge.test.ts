@@ -312,11 +312,16 @@ describe('what the item of work sent away says while it is out', () => {
     const { makeBridge, step, offline, last, sets } = setUp()
     const bridge = makeBridge()
     await bridge.syncDelegation(makeDelegation())
-    expect(last()).toMatchObject({ status: 'waiting', note: 'Waiting on BobBot' })
+    expect(last()).toMatchObject({
+      status: 'waiting',
+      note: 'Waiting on BobBot',
+      waitsOn: 'dependency'
+    })
     await step(bridge, 'Waiting for owner approval')
     expect(last()).toMatchObject({
       status: 'waiting',
-      note: 'Waiting on BobBot · its owner has yet to approve'
+      note: 'Waiting on BobBot · its owner has yet to approve',
+      waitsOn: 'person'
     })
     await bridge.syncDelegation(makeDelegation({ state: 'accepted', version: 2 }))
     expect(last()).toMatchObject({ note: 'Waiting on BobBot · working on it' })
@@ -325,7 +330,10 @@ describe('what the item of work sent away says while it is out', () => {
     await step(bridge, 'Writing reply')
     expect(sets).toHaveLength(written)
     await offline(bridge)
-    expect(last()).toMatchObject({ note: 'Waiting on BobBot · its computer is offline' })
+    expect(last()).toMatchObject({
+      note: 'Waiting on BobBot · its computer is offline',
+      waitsOn: 'event'
+    })
   })
 
   it('goes on after a restart, from what the chat remembers', async () => {

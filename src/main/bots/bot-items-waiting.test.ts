@@ -236,6 +236,7 @@ describe('Waiting items', () => {
     const bots = addWorking(store)
     store.usageLimitWait(mine, 'Claude usage resets Nov 26, 9:00 AM')
     expect(waitText(store, mine)).toBe('Claude usage resets Nov 26, 9:00 AM')
+    expect(store.viewRows([mine]).waits[mine]!.data.waitsOn).toBe('time')
     store.set(bots, { status: 'waiting', note: 'Deploy of #9' }, BOT)
     store.usageLimitWait(mine, null)
     store.usageLimitWait(bots, null)

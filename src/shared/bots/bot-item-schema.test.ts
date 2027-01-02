@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BotItemSchema } from './bot-item-schema'
 import { makeTestBotItem } from './bot-item.test-fixture'
+import { botItemWaitOf } from './bot-item-wait-reason'
 
 function dispatchLink(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -70,5 +71,19 @@ describe('BotItemSchema delivery ledger', () => {
     expect(
       BotItemSchema.parse({ ...makeTestBotItem(1), deliveries: 'v1' }).deliveries
     ).toBeUndefined()
+  })
+})
+
+describe('BotItemSchema wait kind', () => {
+  it.each([
+    ['event', 'event', 'event'],
+    ['a-later-kind', undefined, 'other'],
+    [7, undefined, 'other'],
+    [undefined, undefined, 'other']
+  ])('reads %s as %s and groups it under %s, keeping the wait', (sent, waitsOn, group) => {
+    const wait = { text: 'The nightly build', at: 1, waitsOn: sent }
+    const parsed = BotItemSchema.parse({ ...makeTestBotItem(1), status: 'waiting', wait })
+    expect(parsed.wait).toEqual({ text: 'The nightly build', at: 1, waitsOn })
+    expect(botItemWaitOf(parsed).group).toBe(group)
   })
 })

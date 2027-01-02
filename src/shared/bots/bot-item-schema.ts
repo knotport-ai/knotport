@@ -20,6 +20,7 @@ import {
   type BotItemStatus,
   type BotItemWorkerState
 } from './bot-items'
+import { BOT_ITEM_WAITS_ON } from './bot-item-waits-on'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   BOT_ITEM_DELIVERY_DECISIONS,
@@ -217,8 +218,15 @@ export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
     ),
     question: z.looseObject({ eventId: z.string(), text: z.string() }).nullable(),
     closeNote: z.string().nullable(),
-    // Hosts before Waiting send none.
-    wait: z.looseObject({ text: z.string(), at: z.number() }).nullable().catch(null),
+    // Hosts before Waiting send none. A newer host's kind is dropped and its wait kept.
+    wait: z
+      .looseObject({
+        text: z.string(),
+        at: z.number(),
+        waitsOn: salvagedOptional('waitsOn', z.enum(BOT_ITEM_WAITS_ON))
+      })
+      .nullable()
+      .catch(null),
     links: salvagingArray(linkSchema),
     version: z.number(),
     lastEventId: z.string(),

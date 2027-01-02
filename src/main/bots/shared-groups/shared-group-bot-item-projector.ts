@@ -4,6 +4,7 @@
 import { BOT_ITEM_LIMITS } from '../../../shared/bots/bot-items'
 import type { BotItemLineage } from '../../../shared/bots/bot-item-lineage'
 import type { BotItemOwnerActionKind } from '../../../shared/bots/bot-item-owner-action'
+import type { BotItemWaitsOn } from '../../../shared/bots/bot-item-waits-on'
 import type { BotId, ConversationId } from '../../../shared/conversations/chat-view'
 import { formatPlainTextPreview } from '../../../shared/text/markdown-preview'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
@@ -297,10 +298,11 @@ export class SharedGroupBotItemProjector {
     botId: BotId
     sessionId: string
     waitNote: string
+    waitsOn?: BotItemWaitsOn
   }): Promise<void> {
     const actor = this.actorOf(args.botId, args.sessionId)
     const note = truncateLine(args.waitNote, BOT_ITEM_LIMITS.wait) || 'Waiting on reply'
-    await this.items.set(args.itemUid, { status: 'waiting', note }, actor)
+    await this.items.set(args.itemUid, { status: 'waiting', note, waitsOn: args.waitsOn }, actor)
   }
 
   /** Moves a `waiting` or `needs_you` Bot Item back to `working` (`In progress`). */

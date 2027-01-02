@@ -8,6 +8,7 @@ import {
 } from '../bots/bot-items'
 import { BotItemAskSchema } from '../bots/bot-item-ask'
 import { BOT_ITEM_OWNER_ACTION_KINDS } from '../bots/bot-item-owner-action'
+import { BOT_ITEM_WAITS_ON, BOT_ITEM_WAITS_ON_REFUSED } from '../bots/bot-item-waits-on'
 import {
   BOT_ITEM_DELIVERY_COMMIT_PATTERN,
   BOT_ITEM_DELIVERY_MATURITIES,
@@ -106,6 +107,8 @@ export const BotItemsSet = lazyZodSchema(() =>
     ask: BotItemAskSchema.optional(),
     /** With needs-you: explicit owner-action intent (`verify` | `decision`). */
     intent: z.enum(BOT_ITEM_OWNER_ACTION_KINDS).optional(),
+    /** With waiting: what kind of thing it waits on. Older hosts drop this field; older CLIs leave it out. */
+    waitsOn: z.enum(BOT_ITEM_WAITS_ON, BOT_ITEM_WAITS_ON_REFUSED).optional(),
     /** `--self-closing`: declares a lookup with nothing to hand over; refused once a worker, PR or
      *  attachment is on the item. */
     selfClosing: OptionalBoolean,

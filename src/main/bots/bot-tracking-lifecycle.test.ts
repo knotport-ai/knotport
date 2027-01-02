@@ -29,10 +29,9 @@ it.each(['guided', 'frontier-native'] as const)(
     for (const text of [launch, update?.text]) {
       for (const rule of [
         'reuse an item or `bot item add --title <title>`',
-        'planned',
         'in-progress',
         '--item <n>',
-        'waiting --note',
+        'waiting --waits-on --note + wake',
         'needs-you --intent decision --comment --ask',
         'never Done or chat alone: unapproved push/PR/merge',
         'Start reversible local work unasked',

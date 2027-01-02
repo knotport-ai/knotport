@@ -40,6 +40,8 @@ export const BOT_ITEM_SET_FLAG_HELP: Readonly<Record<string, string>> = {
   recommended: '--recommended <n>      The --option you recommend for the last --ask',
   multi: '--multi                Let your owner pick several options of the last --ask',
   'self-closing': SELF_CLOSING,
+  'waits-on':
+    '--waits-on <kind>      Required with waiting: person, event, dependency or time; your owner is needs-you',
   note: '--note <text>          With waiting: what wakes you, one line up to 200 characters',
   reason: '--reason <text>        Why, with --status canceled',
   force: FORCE_OPEN_WORK

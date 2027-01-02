@@ -105,7 +105,7 @@ describe('the Bot Item of an open discussion', () => {
       projector.markWaiting.mock.invocationCallOrder[0]!
     )
     expect(projector.markWaiting).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ waitNote: 'Waiting for Ann to approve' })
+      expect.objectContaining({ waitNote: 'Waiting for Ann to approve', waitsOn: 'person' })
     )
     await sync(INVITEE, paused([OPENER], 3))
     expect(projector.markNeedsOwner).toHaveBeenCalledTimes(2)
@@ -125,7 +125,7 @@ describe('the Bot Item of an open discussion', () => {
     )
     await sync(INITIATOR, paused)
     expect(projector.markWaiting).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ waitNote: 'Waiting for Ann to answer' })
+      expect.objectContaining({ waitNote: 'Waiting for Ann to answer', waitsOn: 'person' })
     )
   })
 

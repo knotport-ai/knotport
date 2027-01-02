@@ -62,6 +62,11 @@ function statusWord(value: unknown): string {
   return status ? STATUS_WORDS[status] : String(value ?? '')
 }
 
+/** What it waits on, with its kind where whoever set it said one. */
+function waitWords(wait: NonNullable<BotItem['wait']>): string {
+  return wait.waitsOn ? `${wait.text} (${wait.waitsOn})` : wait.text
+}
+
 /** A title on the header's one line, however it was written. */
 function titleLine(item: BotItem): string {
   return item.title.replace(/\s+/g, ' ').trim()
@@ -158,7 +163,7 @@ export function formatBotItemRow(item: BotItem, now: number): string {
   const until = snoozedUntil(item, now)
   const snoozed = until ? `\n    snoozed ${snoozedWords(until)}` : ''
   const question = item.question ? `\n    asks: ${item.question.text.split('\n')[0]}` : ''
-  const wait = item.wait ? `\n    waits on: ${item.wait.text}` : ''
+  const wait = item.wait ? `\n    waits on: ${waitWords(item.wait)}` : ''
   return `${item.number}  ${STATUS_WORDS[item.status]}  ${what}  ${chatWords(item)}  ${age(item.updatedAt, now)}${snoozed}${question}${wait}`
 }
 
@@ -279,7 +284,7 @@ export function formatBotItemShow(view: BotItemShowView, now = Date.now()): stri
     ...(item.doneMeans ? [`Done means: ${item.doneMeans}`] : []),
     ...(item.question ? [`Asks your owner: ${item.question.text}`] : []),
     ...deliveryLedgerLines(item.deliveries),
-    ...(item.wait ? [`Waits on: ${item.wait.text}`] : []),
+    ...(item.wait ? [`Waits on: ${waitWords(item.wait)}`] : []),
     ...(item.closeNote ? [`Closed: ${item.closeNote}`] : []),
     ...shownLinkLines(item.links),
     '',

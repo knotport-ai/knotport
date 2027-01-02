@@ -16,6 +16,7 @@ import {
 import { assertBotItemText, botItemWaitText, type BotItemOwnerActor } from './bot-items-input'
 import { eventRecordOf } from './bot-items-rows'
 import type { BotItemMail } from './bot-items-schema'
+import type { BotItemWait } from './bot-items-tables'
 import { BotItemStarts } from './bot-item-starts'
 import { botItemClosesItself } from './bot-item-acceptance'
 
@@ -50,10 +51,12 @@ export class BotItemsOwner extends BotItemStarts {
     assertBotItemText('text', input.comment)
     const wait =
       input.to === 'waiting'
-        ? botItemWaitText(input.note, {
-            missing: 'Say what it waits on.',
-            tooLong: `Keep what it waits on to one line, up to ${BOT_ITEM_LIMITS.wait} characters.`
-          })
+        ? {
+            note: botItemWaitText(input.note, {
+              missing: 'Say what it waits on.',
+              tooLong: `Keep what it waits on to one line, up to ${BOT_ITEM_LIMITS.wait} characters.`
+            })
+          }
         : null
     return this.transaction(() => ({
       items: input.uids.map((uid) => this.writeOwnerStatus(uid, input, wait, actor, now))
@@ -63,7 +66,7 @@ export class BotItemsOwner extends BotItemStarts {
   private writeOwnerStatus(
     uid: string,
     input: BotItemOwnerStatusInput,
-    wait: string | null,
+    wait: BotItemWait | null,
     actor: BotItemOwnerActor,
     now: number
   ): BotItemOwnerOutcome {
@@ -71,7 +74,7 @@ export class BotItemsOwner extends BotItemStarts {
     const comment = input.comment?.trim()
       ? this.writeOwnerComment(item, input.comment, actor, now)
       : null
-    if (item.status === input.to && (wait === null || wait === this.waitText(item))) {
+    if (item.status === input.to && (wait === null || this.waitsAlready(item, wait))) {
       if (comment !== null) {
         this.endSnooze(uid, actor, now)
       }

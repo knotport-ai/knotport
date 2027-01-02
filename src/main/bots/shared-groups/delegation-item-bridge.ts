@@ -170,7 +170,8 @@ export class DelegationItemBridge {
           sessionId,
           waitNote: requesterName
             ? `Waiting on ${requesterName}'s answer`
-            : 'Waiting on requester answer'
+            : 'Waiting on requester answer',
+          waitsOn: 'person'
         })
         break
       case 'done':

@@ -2,13 +2,13 @@
 # This is a RATCHET: byte counts may only go DOWN. Trim prompts, guides, or cards instead of growing them.
 # Prune after shrinking: pnpm check:prompt-budget-ratchet --prune
 2634 rendered:bot-preamble:frontier-native # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; who does longer work (worker, own folder, follow-ups, one-sentence hand-over) and the result a worker always owes its owner
-6820 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls; who does longer work and the result a worker always owes its owner
+6860 rendered:bot-preamble:guided # points to the kp-ui reference and goal suggestions; holds the reversible-work, ask-gate and wake rules; inlines the card's one-time wake in place of status polls; who does longer work and the result a worker always owes its owner; names the four --waits-on kinds
 1029 rendered:worker-dispatch-preamble:frontier-native
 1290 rendered:worker-dispatch-preamble:guided
 616 rendered:worker-protocol:frontier-native
 877 rendered:worker-protocol:guided
 17365 skill-guides/knotport-cli.md
-2200 skill-guides/knotport-cli/cards/deliver-to-owner.md # names an event or one-time wake for a wait, never a recurring status poll
+2240 skill-guides/knotport-cli/cards/deliver-to-owner.md # names an event or one-time wake for a wait, never a recurring status poll; names the four --waits-on kinds
 1539 skill-guides/knotport-cli/cards/report-status.md
 7727 skill-guides/knotport-orchestration.md # a bot's worker without a repo gets a folder of its own
 1926 skill-guides/knotport-orchestration/cards/ask-and-reply.md

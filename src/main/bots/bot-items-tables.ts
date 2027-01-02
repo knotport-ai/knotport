@@ -6,6 +6,7 @@ import {
   type BotItemActor,
   type BotItemStatus
 } from '../../shared/bots/bot-items'
+import type { BotItemWaitsOn } from '../../shared/bots/bot-item-waits-on'
 import { botFailure, botFailureEnglish } from '../../shared/bots/bot-failure-copy'
 import { BotItemError } from './bot-item-error'
 import { BOT_ITEM_OWNER_VIEWER, botItemAuthorViewer } from './bot-item-author'
@@ -25,6 +26,9 @@ import {
 } from './bot-items-storage-compatibility'
 import { assertBotItemOwnerWrite } from './bot-item-write-guards'
 export { assertBotItemOwnerWrite, assertBotItemAttach } from './bot-item-write-guards'
+
+/** What a move to Waiting says it waits on. */
+export type BotItemWait = { note: string; waitsOn?: BotItemWaitsOn }
 
 export class BotItemsTables {
   /** The current write's first event, while one runs. */
@@ -255,29 +259,33 @@ export class BotItemsTables {
       )
   }
 
-  /** A move to Waiting and its status event, whose note says what it waits on. */
+  /** A move to Waiting and its status event, which says what it waits on and, when known, its kind. */
   protected moveToWait(
     item: BotItemRecord,
-    note: string,
+    { note, waitsOn }: BotItemWait,
     actor: BotItemActor,
     mail: boolean,
     now: number
   ): number {
     this.writeStatus(item.uid, 'waiting', null, actor, now)
-    const data = { from: item.status, to: 'waiting', note }
+    const data = { from: item.status, to: 'waiting', note, ...(waitsOn ? { waitsOn } : {}) }
     const eventId = this.appendEvent(item.uid, 'status', actor, data, mail, now)
     this.db.prepare('UPDATE items SET wait_event = ? WHERE uid = ?').run(eventId, item.uid)
     return eventId
   }
 
-  /** What a Waiting item waits on, as its status event says; null for any other item. */
-  protected waitText(item: BotItemRecord): string | null {
+  /** Whether a Waiting item already waits on this; a wait that names no kind is the same as its note. */
+  protected waitsAlready(item: BotItemRecord, wait: BotItemWait): boolean {
     if (item.status !== 'waiting' || item.waitEvent === null) {
-      return null
+      return false
     }
     const row = this.db.prepare('SELECT * FROM item_events WHERE id = ?').get(item.waitEvent)
-    const note = row === undefined ? null : eventRecordOf(row).data.note
-    return typeof note === 'string' ? note : null
+    const data = row === undefined ? null : eventRecordOf(row).data
+    return (
+      data !== null &&
+      data.note === wait.note &&
+      (wait.waitsOn === undefined || data.waitsOn === wait.waitsOn)
+    )
   }
 
   /** The owner's snooze, or null to bring the item back. */
