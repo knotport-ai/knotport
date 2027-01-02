@@ -76,7 +76,8 @@ export class DiscussionItemStatus {
         await this.projector.markWorking(item)
         await this.projector.markWaiting({
           ...item,
-          waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`
+          waitNote: `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to approve`,
+          waitsOn: 'person'
         })
       }
     } else if (view.pauseReason === 'question' && awaitsAnswer) {
@@ -92,7 +93,8 @@ export class DiscussionItemStatus {
         waitNote:
           view.pauseReason === 'question'
             ? `Waiting for ${this.resolveAccountName?.(peerOwner) ?? 'the other owner'} to answer`
-            : 'Waiting for a bot to come online'
+            : 'Waiting for a bot to come online',
+        waitsOn: view.pauseReason === 'question' ? 'person' : 'event'
       })
     } else if (discussionWaitsOnBot(view) === botId) {
       await this.projector.markNeedsOwner({
@@ -102,7 +104,11 @@ export class DiscussionItemStatus {
         intent: 'decision'
       })
     } else {
-      await this.projector.markWaiting({ ...item, waitNote: 'The discussion is paused' })
+      await this.projector.markWaiting({
+        ...item,
+        waitNote: 'The discussion is paused',
+        waitsOn: 'person'
+      })
     }
     this.shown.set(key, state)
     return true

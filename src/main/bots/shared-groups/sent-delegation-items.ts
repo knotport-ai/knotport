@@ -2,6 +2,7 @@
 // the owner when the other side could not finish.
 import type { AccountId } from '../../../shared/conversations/people'
 import type { DelegationId } from '../../../shared/conversations/chat-view'
+import type { BotItemWaitsOn } from '../../../shared/bots/bot-item-waits-on'
 import type { DelegationSnapshot } from '../../../shared/conversations/delegation-wire'
 import type { DelegationItems } from './delegation-items'
 import { resolveTurnToolPolicy } from './non-owner-tool-policy'
@@ -33,6 +34,11 @@ function waitNoteFor(targetName: string, phase: SentDelegationRunPhase | null): 
     case null:
       return `Waiting on ${targetName}`
   }
+}
+
+/** The peer bot's work, unless its owner or its computer holds that up. */
+function waitsOnFor(phase: SentDelegationRunPhase | null): BotItemWaitsOn {
+  return phase === 'owner-approval' ? 'person' : phase === 'offline' ? 'event' : 'dependency'
 }
 
 export class SentDelegationItems {
@@ -106,7 +112,8 @@ export class SentDelegationItems {
 
   private async sayWaiting(delegation: SentDelegation, itemUid: string): Promise<void> {
     const entry = this.sent.get(delegation.delegation_id)
-    const waitNote = waitNoteFor(this.targetNameOf(delegation), entry?.phase ?? null)
+    const phase = entry?.phase ?? null
+    const waitNote = waitNoteFor(this.targetNameOf(delegation), phase)
     if (entry?.note === waitNote) {
       return
     }
@@ -115,7 +122,8 @@ export class SentDelegationItems {
       itemUid,
       botId,
       sessionId: await this.items.ports.resolveMemberSessionId(delegation.conversation_id, botId),
-      waitNote
+      waitNote,
+      waitsOn: waitsOnFor(phase)
     })
     if (entry) {
       entry.note = waitNote

@@ -12,6 +12,7 @@ import {
 import { BotItemAskSchema, botItemAskText, type BotItemAsk } from '../../shared/bots/bot-item-ask'
 import type { BotItemOwnerActionKind } from '../../shared/bots/bot-item-owner-action'
 import type { BotItemLineage } from '../../shared/bots/bot-item-lineage'
+import type { BotItemWaitsOn } from '../../shared/bots/bot-item-waits-on'
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { BotItemError } from './bot-item-error'
 import type { BotItemSibling, SupersededBotItem } from './bot-item-supersedes'
@@ -134,6 +135,8 @@ export type BotItemSetInput = {
   doneMeans?: string
   status?: BotItemStatus
   note?: string
+  /** With Waiting: what kind of thing it waits on (`--waits-on`). */
+  waitsOn?: BotItemWaitsOn
   /** With Canceled, or Done with `--force`: the reason. */
   reason?: string
   force?: boolean

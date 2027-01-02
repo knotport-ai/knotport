@@ -1,5 +1,4 @@
 import { BOT_ITEM_LIMITS } from '../../shared/bots/bot-items'
-import { botItemWaitsOnOwner } from '../../shared/bots/bot-item-wait-reason'
 import { BotItemError } from './bot-item-error'
 import {
   assertBotItemCloseForceArgs,
@@ -53,15 +52,10 @@ export function assertBotItemSetInput(changes: BotItemSetInput): void {
       '--reason goes with --status canceled, or with --status done --force.'
     )
   }
-  if (
-    changes.status === 'waiting' &&
-    botItemWaitsOnOwner(botItemWaitText(changes.note, WAIT_WORDS))
-  ) {
-    // Waiting is for others: a wait on the owner's word hides it from them, and nothing wakes it.
-    throw new BotItemError(
-      'invalid_argument',
-      "That waits on your owner, who only sees what is in Needs you. Ask instead: --status needs-you --intent decision|verify --ask '<question>'. Waiting is for another person, a reviewer, CI or a service."
-    )
+  if (changes.status === 'waiting') {
+    botItemWaitText(changes.note, WAIT_WORDS)
+  } else if (changes.waitsOn !== undefined) {
+    throw new BotItemError('invalid_argument', '--waits-on goes with --status waiting.')
   }
   // Needs you is only for what the owner must answer; something to read is a comment or a delivery.
   if (changes.status === 'needs_you' && changes.ask === undefined) {

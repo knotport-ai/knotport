@@ -45,6 +45,7 @@ import {
   type HostNeed
 } from './bot-item-deliver-flags'
 import { intentFlag } from './bot-item-intent-flag'
+import { waitsOnFlag } from './bot-item-waits-on-flag'
 
 type Flags = HandlerContext['flags']
 const ItemVersionHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
@@ -177,6 +178,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
     const ask = botItemAskFromFlags(ctx, BOT_ITEM_ASK_BOOLEAN_FLAGS)
     const to = status ? statusFlag(status) : undefined
     const intent = intentFlag(flags, to)
+    const waitsOn = waitsOnFlag(flags, to)
     const comment = await readTextOrFileFlag(flags, cwd, 'comment', false)
     await write(ctx, 'bots.items.set', {
       item: itemId(flags),
@@ -186,6 +188,7 @@ export const BOT_ITEM_HANDLERS: Record<string, CommandHandler> = {
       ...optional('doneMeans', await readTextOrFileFlag(flags, cwd, 'done-means', false)),
       ...(to ? { status: to } : {}),
       ...(intent ? { intent } : {}),
+      ...(waitsOn ? { waitsOn } : {}),
       ...optional('note', await readTextOrFileFlag(flags, cwd, 'note', false)),
       ...optional('reason', await readTextOrFileFlag(flags, cwd, 'reason', false)),
       ...(flags.has('force') ? { force: true } : {}),

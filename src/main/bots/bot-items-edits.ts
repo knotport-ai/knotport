@@ -176,10 +176,12 @@ export class BotItemsEdits extends BotItemDeliveryLinks {
     const item = this.requireItem(uid)
     this.requireOwnerWrite(item, actor, changes.status)
     assertBotItemVersion(item, changes.expectedVersion)
-    const waitNote =
-      changes.status === 'waiting' ? botItemWaitText(changes.note, WAIT_WORDS) : undefined
+    const wait =
+      changes.status === 'waiting'
+        ? { note: botItemWaitText(changes.note, WAIT_WORDS), waitsOn: changes.waitsOn }
+        : undefined
     // The owner's open question never hides behind a quieter status.
-    if (waitNote !== undefined && item.status === 'needs_you') {
+    if (wait && item.status === 'needs_you') {
       throw new BotItemError(
         'invalid_argument',
         `Item ${item.number} waits on your owner's answer. It stays Needs you; put the wait in a comment.`
@@ -241,7 +243,7 @@ export class BotItemsEdits extends BotItemDeliveryLinks {
       changes.status !== undefined &&
       (changes.status !== item.status ||
         (changes.status === 'needs_you' && commentData !== undefined) ||
-        (waitNote !== undefined && waitNote !== this.waitText(item)))
+        (wait !== undefined && !this.waitsAlready(item, wait)))
         ? changes.status
         : undefined
     if (!edited && status === undefined && commentData === undefined) {
@@ -270,8 +272,8 @@ export class BotItemsEdits extends BotItemDeliveryLinks {
       : { closeNote: null, forceReason: undefined }
     const moveNote = closing ? closeNote : edited ? null : (changes.note ?? null)
     const move = (question: number | null) => {
-      if (waitNote !== undefined) {
-        return this.moveToWait(item, waitNote, actor, mail, now)
+      if (wait) {
+        return this.moveToWait(item, wait, actor, mail, now)
       }
       this.writeStatus(uid, status!, question, actor, now, closing ? closeNote : null)
       const data = {
@@ -289,8 +291,7 @@ export class BotItemsEdits extends BotItemDeliveryLinks {
     let eventId: number | null = reopening ? move(null) : null
     if (edited) {
       this.writeFields(item, fields)
-      const note =
-        changes.note && status !== 'done' && waitNote === undefined ? { note: changes.note } : {}
+      const note = changes.note && status !== 'done' && !wait ? { note: changes.note } : {}
       const changed = { ...fields, ...(selfClosing ? { selfClosing } : {}) }
       eventId = this.appendEvent(uid, 'edited', actor, { fields: changed, ...note }, mail, now)
     }

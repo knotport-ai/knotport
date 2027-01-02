@@ -3,6 +3,7 @@ import { pendingItemReview } from './bot-item-review'
 import type { Bot } from '../../shared/bot-types'
 import { botItemEventId, type BotItem } from '../../shared/bots/bot-items'
 import { botItemQuestionView } from '../../shared/bots/bot-item-ask'
+import { parseBotItemWaitsOn } from '../../shared/bots/bot-item-waits-on'
 import type { BotItemLinkJoin } from './bot-items-link-join'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemRecord } from './bot-items-schema'
@@ -41,6 +42,7 @@ export async function botItemViewsFromRows(
     const question = rows.questions[item.uid]
     const wait = rows.waits[item.uid]
     const waitText = typeof wait?.data.note === 'string' ? wait.data.note : null
+    const waitsOn = parseBotItemWaitsOn(wait?.data.waitsOn)
     const links = (rows.links[item.uid] ?? []).map((link) =>
       deps.join.linkView(link, workers.get(link.ref))
     )
@@ -72,7 +74,10 @@ export async function botItemViewsFromRows(
         : null,
       ...(rows.waitingAsks[item.uid] ? { waitingAsk: rows.waitingAsks[item.uid] } : {}),
       closeNote: summary ? null : item.closeNote,
-      wait: wait && waitText !== null ? { text: waitText, at: wait.createdAt } : null,
+      wait:
+        wait && waitText !== null
+          ? { text: waitText, at: wait.createdAt, ...(waitsOn ? { waitsOn } : {}) }
+          : null,
       links,
       ...(review ? { review } : {}),
       ...(dismissed.has(item.uid) && !item.assigneeKind ? { dismissed: true as const } : {}),

@@ -3,6 +3,7 @@
 import type { AutomationWake } from '../automations/automation-wait-label'
 import type { BotItemQuestionView } from './bot-item-ask'
 import type { BotItemLineage } from './bot-item-lineage'
+import type { BotItemWaitsOn } from './bot-item-waits-on'
 import type { BotItemDeliveryRevision } from './bot-item-delivery-revision'
 import type { BotChatPerson } from './bot-chat-tree'
 export {
@@ -326,8 +327,9 @@ export type BotItem = {
    *  answer left it; on single-item views from hosts with `bots.item-acceptance.v2`. */
   deliveries?: BotItemDeliveryRevision[]
   closeNote: string | null
-  /** Waiting: what it waits on, and when that was set. */
-  wait: { text: string; at: number } | null
+  /** Waiting: what it waits on, and when that was set. `waitsOn`: its kind, when whoever set it said so;
+   *  absent from the owner's own waits, older ones and older hosts. */
+  wait: { text: string; at: number; waitsOn?: BotItemWaitsOn } | null
   links: BotItemLinkView[]
   version: number
   lastEventId: string

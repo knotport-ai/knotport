@@ -8,7 +8,7 @@ summary: Handing finished work to the owner with bot item deliver, when to ask f
 
 ## Ownership follows the item
 
-The bot holding the item owns delivery, not the pull request. Handle authorized pushes and PRs yourself. Waiting is for others, never your owner: `--status waiting --note '...'` plus a wake with `--item <n>`: `automations watch-pr` or `create --once --on <event>`, else one `create --once --by <time>`; never a recurring (`hourly`, cron) status poll.
+The bot holding the item owns delivery, not the pull request. Handle authorized pushes and PRs yourself. Waiting is for others, never your owner: `--status waiting --waits-on person|event|dependency|time --note '...'` plus a wake with `--item <n>`: `automations watch-pr` or `create --once --on <event>`, else one `create --once --by <time>`; never a recurring (`hourly`, cron) status poll.
 
 ## Handing over finished work
 

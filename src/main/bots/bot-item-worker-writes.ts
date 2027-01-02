@@ -2,7 +2,7 @@ import { isOpenBotItemStatus, type BotItemActor } from '../../shared/bots/bot-it
 import type { BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import { rememberWorkerReviews, type WorkerReview } from './bot-item-review'
 import { BotItemsRequests } from './bot-items-requests'
-import { assertBotItemAttach } from './bot-items-tables'
+import { assertBotItemAttach, type BotItemWait } from './bot-items-tables'
 import {
   assertCheckedLinksUnchanged,
   linkWords,
@@ -160,8 +160,9 @@ export abstract class BotItemWorkerWrites extends BotItemsRequests {
         return 'stale'
       }
       const actor: BotItemActor = { kind: 'knotport', why: BOT_ITEM_USAGE_LIMIT_WAIT }
-      if (item?.status === 'working' && text !== null) {
-        return this.moveToWait(item, text, actor, false, now)
+      const wait: BotItemWait | null = text === null ? null : { note: text, waitsOn: 'time' }
+      if (item?.status === 'working' && wait) {
+        return this.moveToWait(item, wait, actor, false, now)
       }
       if (item?.status !== 'waiting' || item.waitEvent === null) {
         return null
@@ -171,8 +172,8 @@ export abstract class BotItemWorkerWrites extends BotItemsRequests {
       if (by?.kind !== 'knotport' || by.why !== BOT_ITEM_USAGE_LIMIT_WAIT) {
         return null
       }
-      if (text !== null) {
-        return text === this.waitText(item) ? null : this.moveToWait(item, text, actor, false, now)
+      if (wait) {
+        return this.waitsAlready(item, wait) ? null : this.moveToWait(item, wait, actor, false, now)
       }
       return this.moveToWorking(item, actor, false, now)
     })

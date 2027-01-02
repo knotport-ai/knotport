@@ -1,32 +1,37 @@
-// Waiting is for others: a wait on the owner's own word is refused toward Needs you, and any other wait
-// stands, whoever or whatever it waits on.
+// Waiting takes any note and never reads it: whom or what it waits on is `waitsOn`, which has no owner.
 import { expect, it } from 'vitest'
 import lifecycleCases from '../../shared/i18n/locales/bot-item-lifecycle-cases-zh.json'
+import { BotItemsSet } from '../../shared/rpc-contract/bots-items-params'
 import { assertBotItemSetInput } from './bot-item-edit-validation'
 
 const zh = lifecycleCases.botItemLifecycleCases
 
-const waiting = (note: string) => () => assertBotItemSetInput({ status: 'waiting', note })
-
 it.each([
-  'Owner review of the plan',
-  'waiting on owner to pick A or B',
-  'Awaiting your approval to merge',
-  'the owner must pick the plan before I go on',
-  'needs owner intervention on the failing runner',
-  ...zh.ownerWaits
-])('refuses a wait on the owner, pointing to Needs you: %s', (note) => {
-  expect(waiting(note)).toThrow(/--status needs-you --intent decision\|verify --ask/)
+  ['event', 'Waiting for CI; owner approval not needed'],
+  ['event', 'your review of the report was very helpful; waiting on CI'],
+  ['person', "Waiting on Nora's review"],
+  ['dependency', 'implementation, which also needs owner approval'],
+  ['time', 'Usage limit resets at 14:00'],
+  ['event', zh.waitOnEvent]
+] as const)('takes a wait on %s whatever its note says: %s', (waitsOn, note) => {
+  expect(() => assertBotItemSetInput({ status: 'waiting', waitsOn, note })).not.toThrow()
 })
 
-it.each([
-  "Waiting on Nora's review",
-  'waiting for CI on acme/app#12',
-  'CI finishes, then your approval will be requested',
-  'implementation, which also needs owner approval',
-  ...zh.otherWaits,
-  'Vendor reply on the quota ticket',
-  'Usage limit resets at 14:00'
-])('keeps a wait on another person, a reviewer, CI or a service: %s', (note) => {
-  expect(waiting(note)).not.toThrow()
+it('still needs a one-line note, and keeps the kind to Waiting', () => {
+  expect(() => assertBotItemSetInput({ status: 'waiting', waitsOn: 'event' })).toThrow(
+    /needs --note/
+  )
+  expect(() => assertBotItemSetInput({ status: 'working', waitsOn: 'event' })).toThrow(
+    /--waits-on goes with --status waiting/
+  )
+})
+
+it('refuses the owner as a kind on the wire, pointing to Needs you', () => {
+  const sent = { item: '1', status: 'waiting', note: 'CI on #9' }
+  expect(BotItemsSet.safeParse({ ...sent, waitsOn: 'person' }).success).toBe(true)
+  // A CLI from before the kind leaves it out.
+  expect(BotItemsSet.safeParse(sent).success).toBe(true)
+  expect(BotItemsSet.safeParse({ ...sent, waitsOn: 'owner' }).error?.issues[0]?.message).toMatch(
+    /--status needs-you --intent decision\|verify --ask/
+  )
 })

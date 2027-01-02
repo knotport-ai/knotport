@@ -195,7 +195,7 @@ it('uses the same hand for the live question and numbered owner-action rows belo
     }),
     makeTestBotItem(13, {
       status: 'waiting',
-      wait: { at: NOW, text: 'Waiting for the CI build to pass' },
+      wait: { at: NOW, text: 'The nightly build', waitsOn: 'event' },
       lastActivityAt: NOW
     })
   ]
