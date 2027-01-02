@@ -13,7 +13,8 @@ import type { Nearby } from './nearby/use-nearby'
 import { PeopleUnreachableLine } from './PeopleUnreachableLine'
 import { FriendRequestActions } from './FriendRequestActions'
 import { PersonAvatar } from './PersonAvatar'
-import type { ContactRequestView, PersonView } from './people-view-model'
+import type { WantedPeopleRequests } from './people-requests-opening'
+import type { ContactRequestView, PersonId, PersonView } from './people-view-model'
 import type { People } from './use-people'
 
 const NO_LANES: readonly NearbyLaneView[] = []
@@ -25,6 +26,7 @@ export function PeopleRequestsPanel({
   incoming,
   outgoing,
   nearby = null,
+  wanted = null,
   onClose,
   onAdd
 }: {
@@ -32,6 +34,8 @@ export function PeopleRequestsPanel({
   incoming: readonly ContactRequestView[]
   outgoing: readonly ContactRequestView[]
   nearby?: Nearby | null
+  /** Focuses this person's Nearby request, once it is there. */
+  wanted?: WantedPeopleRequests | null
   onClose?: () => void
   onAdd?: () => void
 }): React.JSX.Element {
@@ -42,10 +46,7 @@ export function PeopleRequestsPanel({
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (returnTo && !reviewing) {
-      const row = listRef.current?.querySelector<HTMLButtonElement>(
-        `[data-nearby-person="${returnTo.id}"] button`
-      )
-      ;(row ?? listRef.current)?.focus()
+      focusNearbyRequest(listRef.current, returnTo.id)
     }
   }, [returnTo, reviewing])
   const open = nearby?.view?.lanes.filter((lane) => isOpenNearbyStatus(lane.status)) ?? NO_LANES
@@ -53,6 +54,12 @@ export function PeopleRequestsPanel({
     ...open.filter((lane) => lane.direction === 'incoming'),
     ...open.filter((lane) => lane.direction === 'outgoing')
   ]
+  const wantedPerson = wanted ? onlyNearbyPersonOf(lanes, wanted.name) : null
+  useEffect(() => {
+    if (wanted) {
+      focusNearbyRequest(listRef.current, wantedPerson)
+    }
+  }, [wanted, wantedPerson])
   if (nearby && reviewing) {
     const accountId = people.snapshot.kind === 'ready' ? people.snapshot.accountId : null
     return (
@@ -148,6 +155,23 @@ export function PeopleRequestsPanel({
       </div>
     </div>
   )
+}
+
+/** Null when the one request meant cannot be told from the others. */
+function onlyNearbyPersonOf(
+  lanes: readonly NearbyLaneView[],
+  name: string | null
+): PersonId | null {
+  // Nearby carries no Knotport ID, only the name the account goes by.
+  const named = lanes.filter((lane) => lane.person.name === name)
+  return named.length === 1 ? (named[0]?.person.id ?? null) : null
+}
+
+function focusNearbyRequest(list: HTMLElement | null, person: PersonId | null): void {
+  const row = person
+    ? list?.querySelector<HTMLElement>(`[data-nearby-person="${person}"] button`)
+    : null
+  ;(row ?? list)?.focus()
 }
 
 function NearbyRequestRow({

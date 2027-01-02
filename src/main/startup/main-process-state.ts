@@ -12,7 +12,10 @@ import type { ensureActiveKnotportProfile } from '../knotport-profiles/profile-i
 import type { createWindowsShellPathHydration } from './shell-environment/windows-shell-path-hydration'
 import type { ServeOptions } from './serve-launch/serve-options'
 import type { HangDetectionMarker } from '../hang-watchdog/hang-detection-marker'
+import { join } from 'node:path'
+import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { DeepLinkState } from './deep-link-state'
+import { PendingInviteStore } from './pending-invite-store'
 import { DesktopCore } from '../core-desktop/desktop-core'
 import { PluginInstallLinkState } from './open-routing/skill-share-deep-link-state'
 import { OsOpenedDocumentState } from './open-routing/os-opened-documents'
@@ -78,6 +81,9 @@ export const mainProcessState = {
   // Why: a confirmed Quit Completely can open the window; its renderer pulls this one-shot on mount.
   pendingQuitAndStopAllSessions: createWebContentsTimedFlag(),
   deepLinks: new DeepLinkState(),
+  pendingInvite: new PendingInviteStore(() =>
+    join(getCanonicalUserDataPath(), 'pending-invite.json')
+  ),
   pluginInstallLinks: new PluginInstallLinkState(),
   // Buffer OS Open With before any renderer listener exists.
   osOpenedDocuments: new OsOpenedDocumentState(),

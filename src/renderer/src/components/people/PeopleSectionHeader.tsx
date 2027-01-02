@@ -9,16 +9,20 @@ import { AddPersonPanel } from './AddPersonPanel'
 import { peopleWaitingCount } from './nearby/nearby-view-model'
 import { useNearby } from './nearby/use-nearby'
 import { PeopleRequestsPanel } from './PeopleRequestsPanel'
+import type { WantedPeopleRequests } from './people-requests-opening'
 import type { People } from './use-people'
 
 export function PeopleSectionHeader({
   people,
   opened,
+  wantedRequests,
   onRequestsChange,
   onAddChange
 }: {
   people: People
   opened: 'requests' | 'add' | null
+  /** Requests was opened for one person's Nearby request. */
+  wantedRequests?: WantedPeopleRequests | null
   onRequestsChange: (open: boolean) => void
   onAddChange: (open: boolean) => void
 }): React.JSX.Element {
@@ -133,6 +137,7 @@ export function PeopleSectionHeader({
           incoming={ready?.incoming ?? []}
           outgoing={ready?.outgoing ?? []}
           nearby={nearby}
+          wanted={wantedRequests}
           onClose={() => onRequestsChange(false)}
           onAdd={() => onAddChange(true)}
         />

@@ -13,6 +13,7 @@ import { installDesktopCollaboration } from './desktop-collaboration'
 import type { DesktopPeoplePorts } from './desktop-people-ports'
 import { scopePeopleAuth } from './desktop-social-session-fence'
 import { desktopPeopleSignIn, desktopPeopleAuth } from './desktop-people-sign-in'
+import { broadcastJoinRequestsChanged } from '../ipc/chat-group-invites'
 import { broadcastNearbyChanged } from '../ipc/nearby-people'
 import { sharedBotPendingApprovals } from '../bots/shared-groups/shared-bot-pending-approvals'
 import {
@@ -44,6 +45,7 @@ import { readContactNotes, updateContactNotes } from './contact-notes-store'
 import { syncActiveSelfProfile } from './people-account-ops'
 import { PeopleService } from './people-service'
 import { peopleSyncClient } from './people-sync-client'
+import { desktopInvites } from './invites/desktop-invites'
 import { NearbyPeopleService } from './nearby/nearby-people-service'
 import { getDesktopOwnerCommandSigner } from '../security/owner-command-signer'
 import { connectP2pForAccount, disconnectP2pForAccount } from '../p2p/p2p-runtime'
@@ -100,6 +102,7 @@ export async function installDesktopPeople({
       void people.refresh().catch(() => {})
     }
   })
+  const invites = desktopInvites(peopleClient.invites, withAuth, () => ({ people, chat }))
   let sharedBotRunner: DesktopSharedGroupBotRunnerHandle | null = null
   const people = new PeopleService({
     client: peopleClient,
@@ -232,6 +235,7 @@ export async function installDesktopPeople({
       recovery.observeChat(event.snapshot)
     },
     onCollaborationChanged: collaboration.onSync,
+    onJoinRequestsChanged: broadcastJoinRequestsChanged,
     onContactRemarkUpdated: (accountId) => void people.refreshFor(accountId).catch(() => {}),
     botDirectory: directory.snapshot,
     refreshBotDirectory: (manual) => directory.refresh(manual),
@@ -288,6 +292,7 @@ export async function installDesktopPeople({
     people,
     chat,
     nearby,
+    invites,
     canonicalBotHost,
     accountService,
     privateCopilot,

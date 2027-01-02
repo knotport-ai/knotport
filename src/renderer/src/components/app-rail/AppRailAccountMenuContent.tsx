@@ -4,7 +4,6 @@ import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { AccountAvatar } from '@/components/knotport-profiles/AccountAvatar'
-import { usePeople } from '@/components/people/use-people'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -23,7 +22,8 @@ import {
   STATUS_POPOVER_ROW_TITLE
 } from '@/components/status-bar/popover/status-popover-parts'
 import { cn } from '@/lib/class-names'
-import { copyAccountInviteLink } from './account-invite-link'
+import { openPersonalInvites } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
 
@@ -59,16 +59,6 @@ export function AppRailAccountMenuContent({
   const reconnect = useAppStore((s) => s.knotportProfileAuthStatus?.state === 'reconnect-required')
   const signingIn = useAppStore((s) => Boolean(s.knotportProfileSignInProgress))
   const cloud = useAppStore((s) => s.knotportProfileAuthStatus?.cloud)
-  const { snapshot: peopleSnapshot } = usePeople()
-  const readyPeople =
-    peopleSnapshot.kind === 'ready' && peopleSnapshot.accountId === cloud?.userId
-      ? peopleSnapshot
-      : null
-  const inviteIdentifier =
-    cloud?.self?.knotportId?.trim().replace(/^@+/, '') ||
-    readyPeople?.myHandle?.replace(/^@/, '') ||
-    cloud?.userId ||
-    ''
   const settingsShortcut = useOptionalShortcutLabel('app.settings')
 
   const openAccountSettings = (sectionId?: 'knotport-account-profile'): void => {
@@ -154,8 +144,8 @@ export function AppRailAccountMenuContent({
             <IdCard className="size-3.5" />
             {t('appRail.myCard', 'My Card')}
           </DropdownMenuItem>
-          {inviteIdentifier ? (
-            <DropdownMenuItem onSelect={() => void copyAccountInviteLink(inviteIdentifier, t)}>
+          {cloud?.userId && invitesOffered() ? (
+            <DropdownMenuItem onSelect={openPersonalInvites}>
               <Link2 className="size-3.5" />
               {t('appRail.inviteLink', 'Invite link')}
             </DropdownMenuItem>

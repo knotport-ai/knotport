@@ -55,7 +55,7 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
     applyBootstrap: (bootstrap) => mutate(() => store.applyBootstrap(bootstrap)),
     applySyncBatch: (events, nextCursor, lastStreamSeq) =>
       mutate(() => store.applySyncBatch(events, nextCursor, lastStreamSeq)),
-    upsertConversation: (snapshot) => mutate(() => store.upsertConversation(snapshot)),
+    upsertConversation: (snapshot, how) => mutate(() => store.upsertConversation(snapshot, how)),
     applyConversationPreferences: (preferences) =>
       mutate(() => store.applyConversationPreferences(preferences)),
     upsertGroupConversation: (snapshot) => mutate(() => store.upsertGroupConversation(snapshot)),
@@ -71,8 +71,8 @@ export function wrapChatStoreAsSession(store: ChatStore): ChatStoreSession {
     acknowledgeSentMessage: (snapshot) => mutate(() => store.acknowledgeSentMessage(snapshot)),
     recordOutboxRetry: (clientId, attempts, nextAt, lastError) =>
       mutate(() => store.recordOutboxRetry(clientId, attempts, nextAt, lastError)),
-    markOutboxTerminalFailed: (clientId, reason, failedBots) =>
-      mutate(() => store.markOutboxTerminalFailed(clientId, reason, failedBots)),
+    markOutboxTerminalFailed: (clientId, reason, failedBots, sentTo) =>
+      mutate(() => store.markOutboxTerminalFailed(clientId, reason, failedBots, sentTo)),
     retryFailedMessage: (clientId, withoutBotIds) =>
       mutate(() => store.retryFailedMessage(clientId, withoutBotIds)),
     discardUnsentMessage: (clientId) => mutate(() => store.discardUnsentMessage(clientId)),

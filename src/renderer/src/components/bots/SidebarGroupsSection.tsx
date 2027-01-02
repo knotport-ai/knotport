@@ -1,9 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Link2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SignedOutAccountGuide } from '@/components/knotport-profiles/signed-out/SignedOutAccountGuide'
 import { useSignedOutAccountReason } from '@/components/knotport-profiles/signed-out/signed-out-account-state'
 import { SidebarPageHeader } from '@/components/sidebar/pages/SidebarPageHeader'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHomeWorkspaces, useBots } from '@/lib/bot-catalog'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
@@ -21,6 +22,8 @@ import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 import { getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
+import { openJoinInvite } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 import { LazyBotGroupMembersDialog } from './lazy-bot-dialogs'
 import { UnifiedGroupRow } from './UnifiedGroupRow'
 import { useBotGroupDelete } from './use-bot-group-delete'
@@ -114,6 +117,24 @@ export function SidebarGroupsSection({
                 : t('sidebar.pages.groups', '{{count}} groups', { count: total })
           }
         >
+          {invitesOffered() ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t('invites.join.title', 'Join with an invite')}
+                  onClick={() => openJoinInvite()}
+                >
+                  <Link2 className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                {t('invites.join.title', 'Join with an invite')}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
           <Button
             type="button"
             variant="ghost"
@@ -135,6 +156,17 @@ export function SidebarGroupsSection({
               <p className="text-xs text-muted-foreground">
                 {t('sidebar.groups.emptyHint', 'Create a group with people or bots')}
               </p>
+              {invitesOffered() ? (
+                <Button
+                  type="button"
+                  variant="link-muted"
+                  size="inlineText"
+                  className="mt-1"
+                  onClick={() => openJoinInvite()}
+                >
+                  {t('invites.join.haveOne', 'Have an invite link or code?')}
+                </Button>
+              ) : null}
               {signedOut ? (
                 <SignedOutAccountGuide
                   variant="secondary-pill"

@@ -3,7 +3,9 @@ import { CONVERSATION_SUMMARY_CHANNEL } from '../../../shared/conversations/conv
 import {
   CHAT_CHANGED_CHANNEL,
   CHAT_IPC_CHANNELS,
-  type ChatChangedEvent
+  JOIN_REQUESTS_CHANGED_CHANNEL,
+  type ChatChangedEvent,
+  type GroupJoinRequestsChangedEvent
 } from '../../../shared/conversations/chat-view'
 import {
   PRIVATE_COPILOT_CHANGED_CHANNEL,
@@ -41,6 +43,17 @@ export const chatApi = {
   closeGroup: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.closeGroup, args),
   createGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.createGroupInvite, args),
   listGroupInvites: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.listGroupInvites, args),
+  updateGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.updateGroupInvite, args),
+  listGroupJoinRequests: (args) =>
+    ipcRenderer.invoke(CHAT_IPC_CHANNELS.listGroupJoinRequests, args),
+  decideGroupJoinRequest: (args) =>
+    ipcRenderer.invoke(CHAT_IPC_CHANNELS.decideGroupJoinRequest, args),
+  onJoinRequestsChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, event: GroupJoinRequestsChangedEvent) =>
+      callback(event)
+    ipcRenderer.on(JOIN_REQUESTS_CHANGED_CHANNEL, listener)
+    return () => ipcRenderer.removeListener(JOIN_REQUESTS_CHANGED_CHANNEL, listener)
+  },
   revokeGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.revokeGroupInvite, args),
   previewGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.previewGroupInvite, args),
   acceptGroupInvite: (args) => ipcRenderer.invoke(CHAT_IPC_CHANNELS.acceptGroupInvite, args),

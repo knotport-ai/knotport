@@ -12,6 +12,7 @@ vi.mock('./chat-unread-history', () => ({ resumeUnreadHistory: vi.fn() }))
 
 async function receive(type: string, payload: Record<string, unknown>) {
   const onCollaborationChanged = vi.fn()
+  const onJoinRequestsChanged = vi.fn()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: one realtime event reads only these session fields.
   const session = {
     accountId: 'acct_test_1',
@@ -31,7 +32,8 @@ async function receive(type: string, payload: Record<string, unknown>) {
   const callbacks = {
     isCurrent: () => true,
     emit: vi.fn(),
-    onCollaborationChanged
+    onCollaborationChanged,
+    onJoinRequestsChanged
   } as unknown as ChatSessionRunnerCallbacks
   await applyRealtimeChatEvent(
     session,
@@ -44,7 +46,7 @@ async function receive(type: string, payload: Record<string, unknown>) {
     'cursor',
     2
   )
-  return onCollaborationChanged
+  return Object.assign(onCollaborationChanged, { onJoinRequestsChanged })
 }
 
 it.each(['membership.removed', 'membership.left'])(
@@ -63,4 +65,16 @@ it.each(['membership.removed', 'membership.left'])(
 
 it('changes nothing when someone else is removed', async () => {
   expect(await receive('membership.removed', { account_id: 'acct_test_2' })).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['conversation.join_request_created', true],
+  ['conversation.join_request_decided', false]
+])('passes on that the join requests of a group changed after %s', async (type, arrived) => {
+  const conversationId = '0190d1a0-0000-7000-8000-000000000001'
+  const { onJoinRequestsChanged } = await receive(type, {
+    conversation_id: conversationId,
+    request_id: 'r1'
+  })
+  expect(onJoinRequestsChanged.mock.calls).toEqual([[{ conversationId, arrived }]])
 })

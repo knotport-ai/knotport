@@ -29821,7 +29821,9 @@
       "notStarted": "시작하지 않음",
       "renameThreadNeedsHostUpdate": "스레드 이름을 바꾸려면 {{host}}의 Knotport를 업데이트하세요.",
       "queuePosition": "대기 순서 {{position}}",
-      "loadingMessages": "메시지 불러오는 중…"
+      "loadingMessages": "메시지 불러오는 중…",
+      "copyInviteLink": "초대 링크 복사",
+      "inviteCopied": "초대 링크가 복사됨"
     },
     "import": {
       "nudgeOne": "{{app}}에서 봇을 찾았습니다.",
@@ -31191,7 +31193,9 @@
     "navigationLabel": "앱 탐색",
     "pageRegion": "페이지",
     "toolsLabel": "앱 도구",
-    "signInOrCreateAccount": "로그인 또는 계정 만들기"
+    "signInOrCreateAccount": "로그인 또는 계정 만들기",
+    "inviteLink": "초대 링크",
+    "inviteLinkCopyFailed": "초대 링크를 복사하지 못했습니다."
   },
   "chats": {
     "delete": {
@@ -31299,7 +31303,8 @@
       "sending": "전송 중…",
       "sent": "요청을 보냈습니다",
       "signInRequired": "연락처를 추가하려면 로그인하세요",
-      "title": "연락처 추가"
+      "title": "연락처 추가",
+      "useAsInvite": "초대 코드로 사용"
     },
     "card": {
       "useMyAgents": "내 에이전트 사용 허용",
@@ -32777,6 +32782,170 @@
     "connect": {
       "invalidPairingInput": "올바른 Knotport 페어링 URL 또는 페어링 코드를 입력하세요.",
       "mixedContentWebSocket": "이 HTTPS 페이지에서는 일반 ws:// Knotport 서버에 연결할 수 없습니다. HTTP로 웹 클라이언트를 열거나 wss:// 엔드포인트와 페어링하세요."
+    }
+  },
+  "invites": {
+    "accept": "수락",
+    "active": "사용 중인 링크",
+    "approvalNeeded": "소유자나 관리자가 참여를 승인해야 합니다.",
+    "askToJoin": "참여 요청",
+    "connected": {
+      "title": "{{name}} 님과 이미 연락처로 연결되어 있습니다",
+      "titleUnnamed": "이미 연락처로 연결되어 있습니다"
+    },
+    "copied": "복사됨",
+    "copy": "복사",
+    "copyFailed": "복사하지 못했습니다",
+    "create": "링크 만들고 복사",
+    "days_other": "{{count}}일",
+    "done": "완료",
+    "ended": {
+      "askForNew": "보낸 사람에게 새 초대를 요청하세요.",
+      "closed": {
+        "detail": "새로 참여할 수 없습니다.",
+        "title": "닫힌 그룹입니다"
+      },
+      "code": {
+        "detail": "코드는 10분 동안 유효하며 한 사람이 한 번 쓸 수 있습니다. 초대 페이지에서 새 코드를 받으세요.",
+        "title": "사용할 수 없는 코드입니다"
+      },
+      "exhausted": {
+        "title": "사용 횟수가 모두 찬 초대입니다"
+      },
+      "expired": {
+        "title": "만료된 초대입니다"
+      },
+      "invalid": {
+        "detail": "링크가 모두 복사되었는지 확인하거나 새 링크를 요청하세요.",
+        "title": "작동하지 않는 초대입니다"
+      },
+      "revoked": {
+        "title": "사용 중지된 초대입니다"
+      },
+      "unable": {
+        "detail": "지금 사용 중인 계정으로는 쓸 수 없습니다.",
+        "title": "이 초대를 사용할 수 없습니다"
+      }
+    },
+    "enterAnother": "다른 초대 입력",
+    "error": {
+      "adminsOnly": "그룹 소유자와 관리자만 할 수 있습니다.",
+      "alreadyAnswered": "이미 다른 사람이 답한 요청입니다.",
+      "cannotLetIn": "이 사람은 참여시킬 수 없습니다.",
+      "devicePending": "먼저 이 기기를 확인한 뒤 다시 시도하세요.",
+      "linkGone": "더 이상 없는 링크입니다.",
+      "other": "처리하지 못했습니다. 다시 시도하세요.",
+      "rateLimited_other": "시도 횟수가 너무 많습니다. {{count}}분 후 다시 시도하세요.",
+      "signedOut": "초대를 사용하려면 로그인하세요.",
+      "tooMany": "사용 중인 링크가 너무 많습니다. 새로 만들려면 하나를 사용 중지하세요.",
+      "unreachable": "Knotport에 연결할 수 없습니다. 연결 상태를 확인하세요.",
+      "unsupported": "사용 중인 서버가 아직 초대를 지원하지 않습니다."
+    },
+    "expires": "{{when}} 만료",
+    "expiresAfter": "유효 기간",
+    "group": {
+      "approve": "한 명씩 승인",
+      "approveOff": "수락하면 바로 참여합니다.",
+      "approveOn": "소유자나 관리자가 참여를 승인합니다.",
+      "edit": "편집",
+      "manageDetail": "링크가 있는 사람은 유효한 동안 누구나 사용할 수 있습니다.",
+      "manageMenu": "초대 및 요청…",
+      "manageTitle": "{{group}}에 초대",
+      "manageTitleUnnamed": "그룹 초대 링크",
+      "nameHidden": "이름 숨김",
+      "needsApproval": "승인 필요",
+      "showName": "그룹 이름 표시",
+      "showNameOff": "참여하기 전까지 ‘비공개 그룹’으로 보입니다.",
+      "showNameOn": "링크를 여는 사람 모두에게 보입니다.",
+      "title": "{{group}}에 참여할까요?",
+      "titlePrivate": "이 비공개 그룹에 참여할까요?"
+    },
+    "invitedBy": "{{name}} 님의 초대",
+    "join": {
+      "continue": "계속",
+      "detail": "초대 링크를 붙여넣거나 초대 페이지의 코드를 입력하세요.",
+      "fieldLabel": "초대 링크 또는 코드",
+      "haveOne": "초대 링크나 코드가 있나요?",
+      "placeholder": "링크 또는 코드",
+      "title": "초대로 참여",
+      "unreadable": "초대 링크나 코드가 아닙니다."
+    },
+    "joinGroup": "그룹 참여",
+    "makeAnother": "하나 더 만들기",
+    "manage": "링크 관리",
+    "member": {
+      "title": "이미 {{group}}에 참여 중입니다",
+      "titleUnnamed": "이미 이 그룹에 참여 중입니다"
+    },
+    "nearby": {
+      "detail": "두 사람 사이에 이미 진행 중인 요청이 있습니다. ‘연락처’에서 코드를 비교하면 연결됩니다.",
+      "open": "‘연락처’ 열기",
+      "title": "먼저 Nearby 요청을 완료하세요"
+    },
+    "noLimit": "제한 없음",
+    "notNow": "나중에",
+    "openChat": "채팅 열기",
+    "own": {
+      "detail": "연결하고 싶은 사람에게 보내세요.",
+      "ended": {
+        "detail": "다른 사람을 초대하려면 새 링크를 만드세요.",
+        "exhausted": "내 초대 링크의 사용 횟수가 모두 찼습니다",
+        "expired": "내 초대 링크가 만료되었습니다",
+        "invalid": "내 초대 링크가 작동하지 않습니다",
+        "revoked": "내 초대 링크가 사용 중지되었습니다"
+      },
+      "title": "내 초대 링크입니다"
+    },
+    "people_other": "{{count}}명",
+    "personal": {
+      "detail": "바로 서로의 연락처가 됩니다.",
+      "manageDetail": "링크를 수락한 사람은 바로 내 연락처가 됩니다.",
+      "manageTitle": "사람 초대",
+      "notePlaceholder": "상대에게 보일 메모 추가(선택 사항)",
+      "title": "{{name}} 님과 연결할까요?"
+    },
+    "privateGroup": "비공개 그룹",
+    "profile": {
+      "detail": "내 공개 페이지입니다. 여기서 요청을 보낼 수 있습니다."
+    },
+    "reading": "초대를 여는 중…",
+    "requests": {
+      "answered": "{{name}} 님의 요청은 이미 다른 사람이 처리했습니다.",
+      "approve": "승인",
+      "arrived": "{{group}} 참여 요청이 있습니다",
+      "arrivedUnnamed": "내 그룹에 참여 요청이 있습니다",
+      "decline": "거절",
+      "review": "확인",
+      "title_other": "{{count}}명이 참여를 요청했습니다"
+    },
+    "shownOnce": "지금 보관하세요. 전체 링크는 한 번만 표시됩니다.",
+    "signIn": {
+      "detail": "이 컴퓨터에 저장되어 있으며 로그인하면 열립니다.",
+      "detailTyped": "로그인하면 수락하기 전에 누가 보냈는지 볼 수 있습니다.",
+      "title": "로그인하여 이 초대 열기"
+    },
+    "turnOff": {
+      "confirm": "사용 중지",
+      "detail": "링크가 있는 모든 사람이 더 이상 쓸 수 없습니다. 이미 사용한 사람은 그대로 남습니다.",
+      "title": "이 링크를 사용 중지할까요?"
+    },
+    "unread": {
+      "detail": "아무것도 수락되지 않았습니다. 다시 시도할 수 있습니다.",
+      "title": "이 초대를 열지 못했습니다"
+    },
+    "unused": "아직 사용 안 함",
+    "used_other": "{{count}}번 사용됨",
+    "usedOf": "{{limit}}회 중 {{used}}회 사용",
+    "waiting": {
+      "detail": "소유자나 관리자가 승인해야 합니다. 승인되면 ‘그룹’에 나타납니다.",
+      "title": "참여 승인 대기 중"
+    },
+    "worksFor": "사용 가능 인원",
+    "forget": "이 초대 지우기",
+    "notOpened": {
+      "detail": "초대는 수락되었습니다. 채팅만 불러오지 못했습니다.",
+      "retry": "다시 열기",
+      "title": "채팅을 열지 못했습니다"
     }
   }
 }

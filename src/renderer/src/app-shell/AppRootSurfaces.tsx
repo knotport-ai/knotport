@@ -21,6 +21,7 @@ import { ShareInNetworkDialogHost } from '../components/artifacts/scoped-shares/
 import { ZoomOverlay } from './chrome/ZoomOverlay'
 import { HistorySwipeOverlay } from './history-swipe/HistorySwipeOverlay'
 import { SharedBotSessionSheetHost } from '../components/bots/SharedBotSessionSheetHost'
+import { InviteDialogHost } from '../components/invites/InviteDialogHost'
 import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
 import { AgentCliUpdateFailedDialogHost } from '../components/agent-cli-update/AgentCliUpdateFailedDialogHost'
 import { MacosUpdateRequirementHost } from '../components/macos-update-requirement/MacosUpdateRequirementHost'
@@ -289,6 +290,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
       />
       <PluginInstallTrustDialogHost />
       <ShareInNetworkDialogHost />
+      <InviteDialogHost held={onboardingGate.onboarding === null || onboardingGate.shouldRender} />
       <OverlayBoundary boundaryId="overlay.zoom" resetKey={activeView}>
         <ZoomOverlay />
       </OverlayBoundary>

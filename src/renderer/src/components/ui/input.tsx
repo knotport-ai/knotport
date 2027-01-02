@@ -23,6 +23,8 @@ const inputVariants = cva('', {
       default: '',
       background:
         'bg-background text-foreground placeholder:text-muted-foreground dark:bg-background',
+      // Only a soft fill, without an outline: a little deeper under the pointer.
+      soft: 'rounded-[10px] border-0 bg-foreground/4 shadow-none hover:bg-foreground/6 dark:bg-foreground/6 dark:hover:bg-foreground/9',
       // A bare text run inside a field that draws its own fill, border and focus ring.
       embedded:
         'h-auto border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent',

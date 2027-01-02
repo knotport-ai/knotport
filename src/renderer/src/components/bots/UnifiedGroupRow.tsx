@@ -1,7 +1,17 @@
 // Sidebar row for a unified `GroupConversationView` (0+ other people, 0+ Bots, closed badge,
 // mixed person + bot mosaic, and leave/close/invite context menu).
 import React, { useMemo } from 'react'
-import { Link2, Lock, LogOut, MessageSquarePlus, Pin, PinOff, Trash2, Users } from 'lucide-react'
+import {
+  Link2,
+  Lock,
+  LogOut,
+  MessageSquarePlus,
+  Pin,
+  PinOff,
+  Trash2,
+  UserCheck,
+  Users
+} from 'lucide-react'
 import { toast } from 'sonner'
 import {
   ContextMenu,
@@ -41,6 +51,9 @@ import {
 } from '../conversations/ConversationSidebarTree'
 import { preloadGroupChatPage } from '../conversations/conversation-page-preload'
 import { useConversationSidebarTree } from '../conversations/use-conversation-sidebar-tree'
+import { copyNewGroupInvite } from '../invites/copy-invite-link'
+import { openGroupInvites } from '../invites/invite-dialog-store'
+import { invitesOffered } from '../invites/invites-offered'
 import { chatErrorSentence, getChatClientStore } from '../people/chat-client-store'
 import { useConversationMute } from '../people/use-conversation-mute'
 import { BotGroupMosaic, groupMosaicBots, groupMosaicPeople } from './BotGroupMosaic'
@@ -132,18 +145,12 @@ export function UnifiedGroupRow({
         ? lastMessageBody
         : formatUnifiedGroupMemberCount(t, activePeople.length, activeBots.length)))
 
+  const canInvite = isAdmin && !isClosed && invitesOffered()
   const handleCopyInvite = async (): Promise<void> => {
-    const api = getChatClientStore().api
-    if (!api) {
-      return
+    const error = await copyNewGroupInvite(group.id)
+    if (error) {
+      toast.error(error)
     }
-    const res = await api.createGroupInvite({ conversationId: group.id })
-    if (!res.ok) {
-      toast.error(chatErrorSentence(res.error))
-      return
-    }
-    await navigator.clipboard?.writeText(`knotport://join/${res.value.token}`)
-    toast.success(t('bots.groups.inviteCopied', 'Invite link copied'))
   }
 
   const handleLeave = async (): Promise<void> => {
@@ -305,10 +312,16 @@ export function UnifiedGroupRow({
             <Users className="size-3.5" />
             {t('bots.groups.manageMembersMenu', 'Manage members…')}
           </ContextMenuItem>
-          {isAdmin && !isClosed ? (
+          {canInvite ? (
             <ContextMenuItem onSelect={() => void handleCopyInvite()}>
               <Link2 className="size-3.5" />
               {t('bots.groups.copyInviteLink', 'Copy invite link')}
+            </ContextMenuItem>
+          ) : null}
+          {canInvite ? (
+            <ContextMenuItem onSelect={() => openGroupInvites(group.id)}>
+              <UserCheck className="size-3.5" />
+              {t('invites.group.manageMenu', 'Invites and requests…')}
             </ContextMenuItem>
           ) : null}
           <ContextMenuSeparator />

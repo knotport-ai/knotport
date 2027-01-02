@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useAppStore } from '@/store'
@@ -10,6 +9,7 @@ import type {
   KnotportProfileAuthStatus,
   KnotportProfileCloudSummary
 } from '../../../../shared/knotport-profiles/knotport-profiles'
+import { closeInviteDialog, getInviteDialogRequest } from '../invites/invite-dialog-store'
 import { AppRailAccountMenu, appRailAccount } from './AppRailAccountMenu'
 import { AppRailAccountMenuContent } from './AppRailAccountMenuContent'
 import { DropdownMenu } from '@/components/ui/dropdown-menu'
@@ -36,6 +36,8 @@ const AUTH_CONNECTED: KnotportProfileAuthStatus = {
 
 afterEach(() => {
   cleanup()
+  closeInviteDialog()
+  vi.unstubAllGlobals()
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
@@ -113,16 +115,7 @@ describe('appRailAccount and current account menu', () => {
   })
 
   it('renders the full help menu deterministically without Suspense disappearance and supports My Card and Invite link', async () => {
-    const writeClipboardText = vi.fn(async () => {})
-    const originalApi = window.api
-    Object.defineProperty(window, 'api', {
-      configurable: true,
-      value: {
-        ...originalApi,
-        ui: { ...originalApi?.ui, writeClipboardText }
-      }
-    })
-    const toastSuccess = vi.spyOn(toast, 'success')
+    vi.stubGlobal('api', { ...window.api })
     const onOpenMyCard = vi.fn()
 
     act(() => {
@@ -153,41 +146,32 @@ describe('appRailAccount and current account menu', () => {
       )
     }
 
-    try {
-      render(<Harness />)
+    render(<Harness />)
 
-      for (const label of [
-        'My Card',
-        'Invite link',
-        'Account settings',
-        'Quick tips',
-        '3/7',
-        'Settings',
-        'Keyboard Shortcuts',
-        'Check for Updates',
-        'Restart Knotport',
-        'Sign out'
-      ]) {
-        expect(screen.getByText(label)).toBeTruthy()
-      }
-      for (const omitted of ['Milestones', 'Onboarding', 'GitHub', 'Discord', 'X']) {
-        expect(screen.queryByText(omitted)).toBeNull()
-      }
-
-      fireEvent.click(screen.getByText('My Card'))
-      expect(onOpenMyCard).toHaveBeenCalledTimes(1)
-
-      fireEvent.click(screen.getByText('Invite link'))
-      await waitFor(() =>
-        expect(writeClipboardText).toHaveBeenCalledWith('https://knotport.com/invite/alexchen')
-      )
-      expect(toastSuccess).toHaveBeenCalledWith('Invite link copied', {
-        description: 'https://knotport.com/invite/alexchen'
-      })
-    } finally {
-      toastSuccess.mockRestore()
-      Object.defineProperty(window, 'api', { configurable: true, value: originalApi })
+    for (const label of [
+      'My Card',
+      'Invite link',
+      'Account settings',
+      'Quick tips',
+      '3/7',
+      'Settings',
+      'Keyboard Shortcuts',
+      'Check for Updates',
+      'Restart Knotport',
+      'Sign out'
+    ]) {
+      expect(screen.getByText(label)).toBeTruthy()
     }
+    for (const omitted of ['Milestones', 'Onboarding', 'GitHub', 'Discord', 'X']) {
+      expect(screen.queryByText(omitted)).toBeNull()
+    }
+
+    fireEvent.click(screen.getByText('My Card'))
+    expect(onOpenMyCard).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByText('Invite link'))
+    // No address to copy yet: the window makes a link that can be turned off again.
+    expect(getInviteDialogRequest()?.view).toEqual({ kind: 'personal' })
   })
 
   it('opens the My Card profile dialog when My Card is selected from AppRailAccountMenu', async () => {
@@ -213,7 +197,12 @@ describe('appRailAccount and current account menu', () => {
       configurable: true,
       value: {
         ...originalApi,
-        people: { ...originalApi?.people, accountProfile }
+        people: {
+          ...originalApi?.people,
+          snapshot: async () => ({ status: 'off' }),
+          onChanged: () => () => {},
+          accountProfile
+        }
       }
     })
 

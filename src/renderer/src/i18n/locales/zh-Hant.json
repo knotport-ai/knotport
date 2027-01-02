@@ -29798,7 +29798,9 @@
       "eventBotRemoved": "{{bot}} 退出了群組",
       "someone": "某位成員",
       "queuePosition": "佇列 {{position}}",
-      "loadingMessages": "正在載入訊息…"
+      "loadingMessages": "正在載入訊息…",
+      "copyInviteLink": "複製邀請連結",
+      "inviteCopied": "已複製邀請連結"
     },
     "googleSetup": {
       "receipt": {
@@ -31444,7 +31446,9 @@
     "navigationLabel": "應用程式導覽",
     "pageRegion": "頁面",
     "toolsLabel": "應用程式工具",
-    "signInOrCreateAccount": "登入或註冊"
+    "signInOrCreateAccount": "登入或註冊",
+    "inviteLink": "邀請連結",
+    "inviteLinkCopyFailed": "無法複製邀請連結。"
   },
   "chats": {
     "delete": {
@@ -31568,7 +31572,8 @@
       "sending": "傳送中…",
       "sent": "已傳送請求",
       "signInRequired": "登入以新增聯絡人",
-      "title": "新增聯絡人"
+      "title": "新增聯絡人",
+      "useAsInvite": "作為邀請碼使用"
     },
     "card": {
       "cancel": "取消",
@@ -33584,6 +33589,170 @@
     "connect": {
       "invalidPairingInput": "請輸入有效的 Knotport 配對 URL 或配對碼。",
       "mixedContentWebSocket": "此 HTTPS 頁面無法連線到未加密的 ws:// Knotport 伺服器。請透過 HTTP 開啟網頁端，或與 wss:// 端點配對。"
+    }
+  },
+  "invites": {
+    "accept": "接受",
+    "active": "有效連結",
+    "approvalNeeded": "需要群主或管理員同意你加入。",
+    "askToJoin": "申請加入",
+    "connected": {
+      "title": "你和{{name}}已經是聯絡人",
+      "titleUnnamed": "你們已經是聯絡人"
+    },
+    "copied": "已複製",
+    "copy": "複製",
+    "copyFailed": "複製失敗",
+    "create": "建立並複製連結",
+    "days_other": "{{count}} 天",
+    "done": "完成",
+    "ended": {
+      "askForNew": "請向傳送者索取新的邀請。",
+      "closed": {
+        "detail": "新成員無法再加入。",
+        "title": "此群組已關閉"
+      },
+      "code": {
+        "detail": "邀請碼 10 分鐘內有效，每人可用一次。請到邀請頁面取得新的邀請碼。",
+        "title": "此邀請碼無法使用"
+      },
+      "exhausted": {
+        "title": "此邀請的使用次數已用完"
+      },
+      "expired": {
+        "title": "此邀請已過期"
+      },
+      "invalid": {
+        "detail": "請檢查連結是否完整，或索取新的連結。",
+        "title": "此邀請無法使用"
+      },
+      "revoked": {
+        "title": "此邀請已停用"
+      },
+      "unable": {
+        "detail": "它不適用於你目前使用的帳號。",
+        "title": "你無法使用此邀請"
+      }
+    },
+    "enterAnother": "輸入其他邀請",
+    "error": {
+      "adminsOnly": "只有群主和管理員可以執行此操作。",
+      "alreadyAnswered": "已有人處理此申請。",
+      "cannotLetIn": "無法讓此人加入。",
+      "devicePending": "請先確認此裝置，然後再試一次。",
+      "linkGone": "此連結已不存在。",
+      "other": "操作失敗，請再試一次。",
+      "rateLimited_other": "嘗試次數過多，請在 {{count}} 分鐘後再試。",
+      "signedOut": "登入後才能使用邀請。",
+      "tooMany": "有效連結過多。停用一個後才能再建立。",
+      "unreachable": "無法連線到 Knotport，請檢查網路連線。",
+      "unsupported": "你的伺服器尚未支援邀請。"
+    },
+    "expires": "{{when}}過期",
+    "expiresAfter": "有效期限",
+    "group": {
+      "approve": "逐一審核",
+      "approveOff": "對方接受後立即加入。",
+      "approveOn": "由群主或管理員同意加入。",
+      "edit": "編輯",
+      "manageDetail": "連結有效期間，任何拿到它的人都能使用。",
+      "manageMenu": "邀請與申請…",
+      "manageTitle": "邀請加入{{group}}",
+      "manageTitleUnnamed": "群組邀請連結",
+      "nameHidden": "名稱已隱藏",
+      "needsApproval": "需要審核",
+      "showName": "顯示群組名稱",
+      "showNameOff": "加入前，對方看到的是「私密群組」。",
+      "showNameOn": "開啟連結的人都看得到。",
+      "title": "加入{{group}}？",
+      "titlePrivate": "加入這個私密群組？"
+    },
+    "invitedBy": "{{name}}邀請了你",
+    "join": {
+      "continue": "繼續",
+      "detail": "貼上邀請連結，或輸入邀請頁面上的邀請碼。",
+      "fieldLabel": "邀請連結或邀請碼",
+      "haveOne": "有邀請連結或邀請碼？",
+      "placeholder": "連結或邀請碼",
+      "title": "透過邀請加入",
+      "unreadable": "這不是邀請連結或邀請碼。"
+    },
+    "joinGroup": "加入群組",
+    "makeAnother": "再建立一個",
+    "manage": "管理連結",
+    "member": {
+      "title": "你已在{{group}}中",
+      "titleUnnamed": "你已在此群組中"
+    },
+    "nearby": {
+      "detail": "你們之間已有待完成的請求。請在「聯絡人」中核對代碼以建立聯繫。",
+      "open": "開啟「聯絡人」",
+      "title": "請先完成 Nearby 請求"
+    },
+    "noLimit": "不限",
+    "notNow": "暫時不要",
+    "openChat": "開啟聊天",
+    "own": {
+      "detail": "把它傳給你想建立聯繫的人。",
+      "ended": {
+        "detail": "如需邀請其他人，請建立新的連結。",
+        "exhausted": "你的邀請連結使用次數已用完",
+        "expired": "你的邀請連結已過期",
+        "invalid": "你的邀請連結無法使用",
+        "revoked": "你的邀請連結已停用"
+      },
+      "title": "這是你自己的邀請連結"
+    },
+    "people_other": "{{count}} 人",
+    "personal": {
+      "detail": "你們會立即成為彼此的聯絡人。",
+      "manageDetail": "接受連結的人會立即成為你的聯絡人。",
+      "manageTitle": "邀請聯絡人",
+      "notePlaceholder": "新增對方可見的備註（選填）",
+      "title": "與{{name}}建立聯繫？"
+    },
+    "privateGroup": "私密群組",
+    "profile": {
+      "detail": "你的公開頁面，對方可在那裡傳送請求。"
+    },
+    "reading": "正在開啟邀請…",
+    "requests": {
+      "answered": "已有人處理了 {{name}} 的申請。",
+      "approve": "同意",
+      "arrived": "有人申請加入{{group}}",
+      "arrivedUnnamed": "有人申請加入你的群組",
+      "decline": "拒絕",
+      "review": "查看",
+      "title_other": "{{count}} 人申請加入"
+    },
+    "shownOnce": "請立即儲存：完整連結只會顯示一次。",
+    "signIn": {
+      "detail": "邀請已儲存在這部電腦上，登入後會自動開啟。",
+      "detailTyped": "登入後，你可以先查看邀請來自誰，再決定是否接受。",
+      "title": "登入以開啟此邀請"
+    },
+    "turnOff": {
+      "confirm": "停用",
+      "detail": "所有持有此連結的人都將無法再使用。已經使用過的人不受影響。",
+      "title": "停用此連結？"
+    },
+    "unread": {
+      "detail": "尚未接受任何邀請，你可以再試一次。",
+      "title": "無法開啟此邀請"
+    },
+    "unused": "尚未使用",
+    "used_other": "已使用 {{count}} 次",
+    "usedOf": "已使用 {{used}}/{{limit}} 次",
+    "waiting": {
+      "detail": "需要群主或管理員核准。核准後，群組會出現在「群組」中。",
+      "title": "等待核准加入"
+    },
+    "worksFor": "可用人數",
+    "forget": "忘記此邀請",
+    "notOpened": {
+      "detail": "你已接受邀請，只是聊天未能載入。",
+      "retry": "重新開啟",
+      "title": "無法開啟聊天"
     }
   }
 }

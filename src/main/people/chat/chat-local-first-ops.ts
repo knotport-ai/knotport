@@ -211,7 +211,10 @@ export async function openDirectConversationOp(
     if (!opened.ok) {
       return opened
     }
-    const view = await s.store.upsertConversation(opened.value)
+    // Sync stored another chat with this person meanwhile, and settles which of the two exists now.
+    const view =
+      (await s.store.upsertConversation(opened.value)) ??
+      s.store.getConversationByPeer(peerAccountId)
     if (!cb.isCurrent(s)) {
       return CHAT_OFF_RESULT
     }

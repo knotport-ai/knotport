@@ -30,18 +30,27 @@ export function handOffToDesktopApp(
 
 function launchDesktopInstance(args: readonly string[], executablePath: string | undefined): void {
   const bundlePath = resolve(dirname(executablePath ?? app.getPath('exe')), '..', '..')
-  const child = spawnProcess({
-    program: '/usr/bin/open',
-    args: ['-n', bundlePath, ...(args.length > 0 ? ['--args', ...args] : [])],
-    // open inherits this environment into the app; empty matches a Dock launch.
-    env: {},
-    detached: true,
-    stdio: 'ignore'
-  })
-  child.on('error', (error) => {
-    console.warn('[window] Failed to hand activation to the desktop app', error)
-  })
-  child.unref()
+  try {
+    const child = spawnProcess({
+      program: '/usr/bin/open',
+      args: ['-n', bundlePath, ...(args.length > 0 ? ['--args', ...args] : [])],
+      // open inherits this environment into the app; empty matches a Dock launch.
+      env: {},
+      detached: true,
+      stdio: 'ignore'
+    })
+    child.on('error', warnHandoffFailed)
+    child.unref()
+  } catch (error) {
+    warnHandoffFailed(error)
+  }
+}
+
+/** Says only the error's code: the error itself repeats the launch arguments, which can hold an invite. */
+function warnHandoffFailed(error: unknown): void {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined
+  const known = typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,31}$/.test(code) ? code : 'unknown'
+  console.warn(`[window] Failed to hand activation to the desktop app (${known})`)
 }
 
 function isAutomatedLaunch(env: Readonly<Record<string, string | undefined>>): boolean {

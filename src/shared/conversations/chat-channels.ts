@@ -1,5 +1,7 @@
 export const CHAT_CHANGED_CHANNEL = 'chat:changed'
 
+export const JOIN_REQUESTS_CHANGED_CHANNEL = 'chat:joinRequestsChanged'
+
 export const CHAT_IPC_CHANNELS = {
   snapshot: 'chat:snapshot',
   refreshBotDirectory: 'chat:refreshBotDirectory',
@@ -23,7 +25,10 @@ export const CHAT_IPC_CHANNELS = {
   closeGroup: 'chat:closeGroup',
   createGroupInvite: 'chat:createGroupInvite',
   listGroupInvites: 'chat:listGroupInvites',
+  updateGroupInvite: 'chat:updateGroupInvite',
   revokeGroupInvite: 'chat:revokeGroupInvite',
+  listGroupJoinRequests: 'chat:listGroupJoinRequests',
+  decideGroupJoinRequest: 'chat:decideGroupJoinRequest',
   previewGroupInvite: 'chat:previewGroupInvite',
   acceptGroupInvite: 'chat:acceptGroupInvite',
   inviteGroupBot: 'chat:inviteGroupBot',

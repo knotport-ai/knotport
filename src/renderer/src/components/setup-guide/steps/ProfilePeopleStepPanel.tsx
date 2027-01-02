@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { FileText, IdCard, Link2, Lock, Settings2 } from 'lucide-react'
-import { copyAccountInviteLink } from '@/components/app-rail/account-invite-link'
+import { toast } from 'sonner'
+import { copyNewPersonalInvite } from '@/components/invites/copy-invite-link'
+import { invitesOffered } from '@/components/invites/invites-offered'
 import { MyProfileCardDialog } from '@/components/knotport-profiles/MyProfileCardDialog'
 import { usePeople } from '@/components/people/use-people'
 import { subscribeLocalProfileCardChanged } from '@/components/settings/accounts/knotport/local-profile-card-sync'
@@ -25,6 +27,7 @@ export function ProfilePeopleStepPanel(): React.JSX.Element {
       : null
   const [localCard, setLocalCard] = useState<LocalProfileCard | null>(null)
   const [myCardOpen, setMyCardOpen] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -49,13 +52,17 @@ export function ProfilePeopleStepPanel(): React.JSX.Element {
     }
   }, [])
 
-  const inviteIdentifier =
-    cloud?.self?.knotportId?.trim().replace(/^@+/, '') ||
-    readyPeople?.myHandle?.replace(/^@/, '') ||
-    cloud?.userId ||
-    ''
   const hasCard = hasLocalProfileCardContent(localCard)
   const contactsCount = readyPeople?.contacts.length ?? 0
+
+  const copyInvite = async (): Promise<void> => {
+    setCopying(true)
+    const error = await copyNewPersonalInvite()
+    setCopying(false)
+    if (error) {
+      toast.error(error)
+    }
+  }
 
   const openProfileCardSettings = (): void => {
     closeModal()
@@ -142,12 +149,13 @@ export function ProfilePeopleStepPanel(): React.JSX.Element {
           <IdCard className="size-3.5" />
           {t('appRail.myCard', 'My Card')}
         </Button>
-        {inviteIdentifier ? (
+        {cloud?.userId && invitesOffered() ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void copyAccountInviteLink(inviteIdentifier, t)}
+            busy={copying}
+            onClick={() => void copyInvite()}
           >
             <Link2 className="size-3.5" />
             {t('quickTips.profilePeople.copyInvite', 'Copy invite link')}

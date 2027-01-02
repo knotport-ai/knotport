@@ -5,6 +5,10 @@ export const KNOTPORT_CANONICAL_ORIGIN = 'https://knotport.com'
 export const RESERVED_AUTHORITY_LABELS = [
   'pair',
   'join',
+  'invite',
+  'contact',
+  'add-friend',
+  'claim',
   'bot',
   'bots',
   'plugins',

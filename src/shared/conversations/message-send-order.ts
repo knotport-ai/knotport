@@ -1,7 +1,11 @@
 // One order for chat transcripts everywhere: server rows by sequence, and rows the server has not
 // sequenced yet (queued, sending, failed) at their send time among them instead of after all of them.
 
-type OrderableMessage = { serverSeq?: number | null; createdAt: string }
+type OrderableMessage = {
+  serverSeq?: number | null
+  archivedSequence?: number
+  createdAt: string
+}
 
 function sendTimeMs(message: OrderableMessage): number {
   const ms = Date.parse(message.createdAt)
@@ -50,12 +54,14 @@ function compareSendTime(a: OrderableMessage, b: OrderableMessage): number {
   return Number.isNaN(delta) ? 0 : delta
 }
 
-function hasServerSeq(message: OrderableMessage): boolean {
-  return message.serverSeq !== undefined && message.serverSeq !== null
+/** Where a message stands in its chat for good, or null while it is unsent. Negative places belong to an
+ *  older chat with the same person. */
+export function messagePlace(message: Omit<OrderableMessage, 'createdAt'>): number | null {
+  return message.serverSeq ?? message.archivedSequence ?? null
 }
 
 /**
- * Orders any mix of transcript rows: sequenced rows by `serverSeq`, unsent rows by send time, and the
+ * Orders any mix of transcript rows: sequenced rows by place, unsent rows by send time, and the
  * unsent rows placed among the sequenced ones by send time. Returns `messages` itself when it is
  * already in that order, so memoized consumers keep their identity.
  */
@@ -68,9 +74,9 @@ export function orderTranscriptMessages<T extends OrderableMessage>(
   const sequenced: T[] = []
   const unsent: T[] = []
   for (const message of messages) {
-    ;(hasServerSeq(message) ? sequenced : unsent).push(message)
+    ;(messagePlace(message) === null ? unsent : sequenced).push(message)
   }
-  sequenced.sort((a, b) => a.serverSeq! - b.serverSeq! || compareSendTime(a, b))
+  sequenced.sort((a, b) => messagePlace(a)! - messagePlace(b)! || compareSendTime(a, b))
   unsent.sort(compareSendTime)
   const ordered = interleaveUnsentBySendTime(sequenced, unsent)
   return ordered.every((message, index) => message === messages[index]) ? messages : ordered

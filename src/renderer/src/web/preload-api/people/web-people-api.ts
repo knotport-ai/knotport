@@ -14,6 +14,17 @@ function desktopOnly() {
 
 export function createWebPeopleApi(): Partial<PreloadApi> {
   return {
+    invites: {
+      onPending: () => noopUnsubscribe,
+      peekPending: () => Promise.resolve(null),
+      clearPending: () => Promise.resolve(),
+      resolve: () => Promise.resolve(OFF),
+      redeem: () => Promise.resolve(OFF),
+      prepareChat: () => Promise.resolve(OFF),
+      createPersonal: () => Promise.resolve(OFF),
+      listPersonal: () => Promise.resolve(OFF),
+      revokePersonal: () => Promise.resolve(OFF)
+    },
     people: {
       snapshot: () => Promise.resolve({ status: 'off' }),
       onChanged: () => noopUnsubscribe,
@@ -61,6 +72,10 @@ export function createWebPeopleApi(): Partial<PreloadApi> {
       closeGroup: () => Promise.resolve(OFF),
       createGroupInvite: () => Promise.resolve(OFF),
       listGroupInvites: () => Promise.resolve(OFF),
+      updateGroupInvite: () => Promise.resolve(OFF),
+      listGroupJoinRequests: () => Promise.resolve(OFF),
+      decideGroupJoinRequest: () => Promise.resolve(OFF),
+      onJoinRequestsChanged: () => noopUnsubscribe,
       revokeGroupInvite: () => Promise.resolve(OFF),
       previewGroupInvite: () => Promise.resolve(OFF),
       acceptGroupInvite: () => Promise.resolve(OFF),

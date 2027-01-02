@@ -29141,7 +29141,9 @@
       "notStarted": "未開始",
       "renameThreadNeedsHostUpdate": "スレッド名を変更するには、{{host}} の Knotport を更新してください。",
       "queuePosition": "待ち順 {{position}}",
-      "loadingMessages": "メッセージを読み込み中…"
+      "loadingMessages": "メッセージを読み込み中…",
+      "copyInviteLink": "招待リンクをコピー",
+      "inviteCopied": "招待リンクをコピーしました"
     },
     "import": {
       "nudgeOne": "{{app}} にボットが見つかりました。",
@@ -30425,7 +30427,9 @@
     "navigationLabel": "アプリのナビゲーション",
     "pageRegion": "ページ",
     "toolsLabel": "アプリのツール",
-    "signInOrCreateAccount": "サインインまたはアカウント作成"
+    "signInOrCreateAccount": "サインインまたはアカウント作成",
+    "inviteLink": "招待リンク",
+    "inviteLinkCopyFailed": "招待リンクをコピーできませんでした。"
   },
   "chats": {
     "delete": {
@@ -30532,7 +30536,8 @@
       "sending": "送信中…",
       "sent": "リクエストを送信しました",
       "signInRequired": "連絡先を追加するにはサインインしてください",
-      "title": "連絡先を追加"
+      "title": "連絡先を追加",
+      "useAsInvite": "招待コードとして使う"
     },
     "card": {
       "useMyAgents": "Agent の利用を許可",
@@ -32010,6 +32015,170 @@
     "connect": {
       "invalidPairingInput": "有効な Knotport ペアリング URL またはペアリングコードを入力してください。",
       "mixedContentWebSocket": "この HTTPS ページからは暗号化されていない ws:// の Knotport サーバーに接続できません。HTTP で Web クライアントを開くか、wss:// エンドポイントとペアリングしてください。"
+    }
+  },
+  "invites": {
+    "accept": "承認する",
+    "active": "有効なリンク",
+    "approvalNeeded": "参加にはオーナーまたは管理者の承認が必要です。",
+    "askToJoin": "参加をリクエスト",
+    "connected": {
+      "title": "{{name}} さんとはすでに連絡先になっています",
+      "titleUnnamed": "すでに連絡先になっています"
+    },
+    "copied": "コピーしました",
+    "copy": "コピー",
+    "copyFailed": "コピーできませんでした",
+    "create": "リンクを作成してコピー",
+    "days_other": "{{count}} 日",
+    "done": "完了",
+    "ended": {
+      "askForNew": "送信した人に新しい招待を依頼してください。",
+      "closed": {
+        "detail": "新しく参加することはできません。",
+        "title": "このグループは終了しています"
+      },
+      "code": {
+        "detail": "コードの有効期限は 10 分で、1 人 1 回使えます。招待ページで新しいコードを取得してください。",
+        "title": "このコードは使えません"
+      },
+      "exhausted": {
+        "title": "この招待は使用回数の上限に達しました"
+      },
+      "expired": {
+        "title": "この招待は期限切れです"
+      },
+      "invalid": {
+        "detail": "リンク全体がコピーされているか確認するか、新しいリンクを依頼してください。",
+        "title": "この招待は使えません"
+      },
+      "revoked": {
+        "title": "この招待は無効にされました"
+      },
+      "unable": {
+        "detail": "現在のアカウントでは使えません。",
+        "title": "この招待は利用できません"
+      }
+    },
+    "enterAnother": "別の招待を入力",
+    "error": {
+      "adminsOnly": "この操作はグループのオーナーと管理者だけができます。",
+      "alreadyAnswered": "このリクエストにはすでに回答があります。",
+      "cannotLetIn": "この人を参加させることはできません。",
+      "devicePending": "先にこのデバイスを確認してから、もう一度お試しください。",
+      "linkGone": "このリンクはもうありません。",
+      "other": "うまくいきませんでした。もう一度お試しください。",
+      "rateLimited_other": "試行回数が多すぎます。{{count}} 分後にもう一度お試しください。",
+      "signedOut": "招待を使うにはサインインしてください。",
+      "tooMany": "有効なリンクが多すぎます。新しく作るには、どれかを無効にしてください。",
+      "unreachable": "Knotport に接続できません。接続を確認してください。",
+      "unsupported": "お使いのサーバーはまだ招待に対応していません。"
+    },
+    "expires": "期限: {{when}}",
+    "expiresAfter": "有効期間",
+    "group": {
+      "approve": "1 人ずつ承認する",
+      "approveOff": "承認するとすぐに参加できます。",
+      "approveOn": "オーナーまたは管理者が参加を承認します。",
+      "edit": "編集",
+      "manageDetail": "リンクを持っている人は、有効な間だれでも使えます。",
+      "manageMenu": "招待とリクエスト…",
+      "manageTitle": "{{group}} に招待",
+      "manageTitleUnnamed": "グループの招待リンク",
+      "nameHidden": "名前は非公開",
+      "needsApproval": "承認が必要",
+      "showName": "グループ名を表示",
+      "showNameOff": "参加するまで「非公開グループ」と表示されます。",
+      "showNameOn": "リンクを開いた人に表示されます。",
+      "title": "{{group}} に参加しますか？",
+      "titlePrivate": "この非公開グループに参加しますか？"
+    },
+    "invitedBy": "{{name}} さんからの招待",
+    "join": {
+      "continue": "続ける",
+      "detail": "招待リンクを貼り付けるか、招待ページのコードを入力してください。",
+      "fieldLabel": "招待リンクまたはコード",
+      "haveOne": "招待リンクやコードをお持ちですか？",
+      "placeholder": "リンクまたはコード",
+      "title": "招待で参加",
+      "unreadable": "招待リンクでもコードでもありません。"
+    },
+    "joinGroup": "グループに参加",
+    "makeAnother": "もう 1 つ作成",
+    "manage": "リンクを管理",
+    "member": {
+      "title": "すでに {{group}} に参加しています",
+      "titleUnnamed": "すでにこのグループに参加しています"
+    },
+    "nearby": {
+      "detail": "お二人の間に未完了のリクエストがあります。「連絡先」でコードを照合するとつながります。",
+      "open": "「連絡先」を開く",
+      "title": "先に Nearby のリクエストを完了してください"
+    },
+    "noLimit": "制限なし",
+    "notNow": "今はしない",
+    "openChat": "チャットを開く",
+    "own": {
+      "detail": "つながりたい相手に送ってください。",
+      "ended": {
+        "detail": "ほかの人を招待するには、新しいリンクを作成してください。",
+        "exhausted": "招待リンクは使用回数の上限に達しました",
+        "expired": "招待リンクは期限切れです",
+        "invalid": "この招待リンクは使えません",
+        "revoked": "招待リンクは無効にされました"
+      },
+      "title": "これは自分の招待リンクです"
+    },
+    "people_other": "{{count}} 人",
+    "personal": {
+      "detail": "すぐにお互いの連絡先になります。",
+      "manageDetail": "リンクを承認した人は、すぐにあなたの連絡先になります。",
+      "manageTitle": "人を招待",
+      "notePlaceholder": "相手に表示されるメモを追加（任意）",
+      "title": "{{name}} さんとつながりますか？"
+    },
+    "privateGroup": "非公開グループ",
+    "profile": {
+      "detail": "あなたの公開ページです。ここからリクエストを送れます。"
+    },
+    "reading": "招待を開いています…",
+    "requests": {
+      "answered": "{{name}} さんのリクエストには、ほかの人がすでに対応しました。",
+      "approve": "参加を承認",
+      "arrived": "{{group}} への参加リクエストがあります",
+      "arrivedUnnamed": "あなたのグループへの参加リクエストがあります",
+      "decline": "拒否",
+      "review": "確認",
+      "title_other": "{{count}} 人が参加をリクエストしています"
+    },
+    "shownOnce": "今すぐ保存してください。リンク全体は一度しか表示されません。",
+    "signIn": {
+      "detail": "このコンピュータに保存されています。サインインすると開きます。",
+      "detailTyped": "サインイン後、承認する前に送信者を確認できます。",
+      "title": "サインインしてこの招待を開く"
+    },
+    "turnOff": {
+      "confirm": "無効にする",
+      "detail": "リンクを持っている全員が使えなくなります。すでに使った人はそのまま残ります。",
+      "title": "このリンクを無効にしますか？"
+    },
+    "unread": {
+      "detail": "まだ何も承認していません。もう一度お試しください。",
+      "title": "この招待を開けませんでした"
+    },
+    "unused": "未使用",
+    "used_other": "{{count}} 回使用",
+    "usedOf": "{{limit}} 回中 {{used}} 回使用",
+    "waiting": {
+      "detail": "オーナーまたは管理者の承認が必要です。承認されると「グループ」に表示されます。",
+      "title": "参加の承認待ち"
+    },
+    "worksFor": "使える人数",
+    "forget": "この招待を破棄",
+    "notOpened": {
+      "detail": "招待は承認済みです。チャットだけ読み込めませんでした。",
+      "retry": "もう一度開く",
+      "title": "チャットを開けませんでした"
     }
   }
 }

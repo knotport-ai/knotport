@@ -29711,7 +29711,9 @@
         "noMembers": "Nenhum bot neste grupo"
       },
       "queuePosition": "Fila: {{position}}",
-      "loadingMessages": "Carregando mensagens…"
+      "loadingMessages": "Carregando mensagens…",
+      "copyInviteLink": "Copiar link de convite",
+      "inviteCopied": "Link de convite copiado"
     },
     "host": {
       "botWorkspaceUnavailable": "O espaço de trabalho deste agente não está disponível aqui agora, então a página não pode ser aberta nele.",
@@ -31768,7 +31770,9 @@
     "navigationLabel": "Navegação do app",
     "pageRegion": "Página",
     "toolsLabel": "Ferramentas do app",
-    "signInOrCreateAccount": "Entrar ou criar conta"
+    "signInOrCreateAccount": "Entrar ou criar conta",
+    "inviteLink": "Link de convite",
+    "inviteLinkCopyFailed": "Não foi possível copiar o link de convite."
   },
   "chats": {
     "delete": {
@@ -31877,7 +31881,8 @@
       "sending": "Enviando…",
       "sent": "Pedido enviado",
       "signInRequired": "Entre para adicionar uma pessoa",
-      "title": "Adicionar pessoa"
+      "title": "Adicionar pessoa",
+      "useAsInvite": "Usar como código de convite"
     },
     "card": {
       "useMyAgents": "Usar meus agentes",
@@ -33375,6 +33380,175 @@
     "connect": {
       "invalidPairingInput": "Digite uma URL ou um código de pareamento válido do Knotport.",
       "mixedContentWebSocket": "Esta página HTTPS não pode se conectar a um servidor Knotport ws:// sem criptografia. Abra o cliente web por HTTP ou pareie com um endpoint wss://."
+    }
+  },
+  "invites": {
+    "accept": "Aceitar",
+    "active": "Links ativos",
+    "approvalNeeded": "O proprietário ou um administrador precisa liberar sua entrada.",
+    "askToJoin": "Pedir para entrar",
+    "connected": {
+      "title": "Você e {{name}} já são contatos",
+      "titleUnnamed": "Vocês já são contatos"
+    },
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "copyFailed": "Não foi possível copiar",
+    "create": "Criar e copiar link",
+    "days_one": "{{count}} dia",
+    "days_other": "{{count}} dias",
+    "done": "Concluído",
+    "ended": {
+      "askForNew": "Peça um novo a quem enviou.",
+      "closed": {
+        "detail": "Ninguém mais pode entrar.",
+        "title": "Este grupo está fechado"
+      },
+      "code": {
+        "detail": "Os códigos duram 10 minutos e funcionam uma vez por pessoa. Pegue um novo na página do convite.",
+        "title": "Este código não funciona"
+      },
+      "exhausted": {
+        "title": "Este convite já foi todo usado"
+      },
+      "expired": {
+        "title": "Este convite expirou"
+      },
+      "invalid": {
+        "detail": "Confira se o link está completo ou peça um novo.",
+        "title": "Este convite não funciona"
+      },
+      "revoked": {
+        "title": "Este convite foi desativado"
+      },
+      "unable": {
+        "detail": "Ele não funciona com a conta que você está usando.",
+        "title": "Você não pode usar este convite"
+      }
+    },
+    "enterAnother": "Inserir outro",
+    "error": {
+      "adminsOnly": "Só o proprietário e os administradores do grupo podem fazer isso.",
+      "alreadyAnswered": "Alguém já respondeu a este pedido.",
+      "cannotLetIn": "Não é possível admitir esta pessoa.",
+      "devicePending": "Confirme este dispositivo primeiro e tente de novo.",
+      "linkGone": "Este link não existe mais.",
+      "other": "Não funcionou. Tente de novo.",
+      "rateLimited_one": "Muitas tentativas. Tente de novo em {{count}} minuto.",
+      "rateLimited_other": "Muitas tentativas. Tente de novo em {{count}} minutos.",
+      "signedOut": "Entre na sua conta para usar convites.",
+      "tooMany": "Você tem links ativos demais. Desative um para criar outro.",
+      "unreachable": "Não foi possível acessar o Knotport. Verifique sua conexão.",
+      "unsupported": "Seu servidor ainda não oferece convites."
+    },
+    "expires": "Expira {{when}}",
+    "expiresAfter": "Expira em",
+    "group": {
+      "approve": "Aprovar cada pessoa",
+      "approveOff": "Elas entram assim que aceitam.",
+      "approveOn": "O proprietário ou um administrador libera a entrada.",
+      "edit": "Editar",
+      "manageDetail": "Quem tiver um link pode usá-lo enquanto ele estiver ativo.",
+      "manageMenu": "Convites e pedidos…",
+      "manageTitle": "Convidar para {{group}}",
+      "manageTitleUnnamed": "Links de convite do grupo",
+      "nameHidden": "Nome oculto",
+      "needsApproval": "Exige aprovação",
+      "showName": "Mostrar o nome do grupo",
+      "showNameOff": "Elas veem “Grupo privado” até entrar.",
+      "showNameOn": "Quem abre o link vê o nome.",
+      "title": "Entrar em {{group}}?",
+      "titlePrivate": "Entrar neste grupo privado?"
+    },
+    "invitedBy": "Convite de {{name}}",
+    "join": {
+      "continue": "Continuar",
+      "detail": "Cole um link de convite ou digite o código da página dele.",
+      "fieldLabel": "Link ou código de convite",
+      "haveOne": "Tem um link ou código de convite?",
+      "placeholder": "Link ou código",
+      "title": "Entrar com um convite",
+      "unreadable": "Isso não é um link nem um código de convite."
+    },
+    "joinGroup": "Entrar no grupo",
+    "makeAnother": "Criar outro",
+    "manage": "Gerenciar links",
+    "member": {
+      "title": "Você já está em {{group}}",
+      "titleUnnamed": "Você já está neste grupo"
+    },
+    "nearby": {
+      "detail": "Vocês já têm um pedido aberto. Comparem os códigos em Pessoas para se conectar.",
+      "open": "Abrir Pessoas",
+      "title": "Conclua primeiro seu pedido do Nearby"
+    },
+    "noLimit": "Sem limite",
+    "notNow": "Agora não",
+    "openChat": "Abrir conversa",
+    "own": {
+      "detail": "Envie para a pessoa com quem você quer se conectar.",
+      "ended": {
+        "detail": "Crie um novo para convidar outra pessoa.",
+        "exhausted": "Seu link de convite já foi todo usado",
+        "expired": "Seu link de convite expirou",
+        "invalid": "Seu link de convite não funciona",
+        "revoked": "Seu link de convite foi desativado"
+      },
+      "title": "Este é o seu próprio link de convite"
+    },
+    "people_one": "{{count}} pessoa",
+    "people_other": "{{count}} pessoas",
+    "personal": {
+      "detail": "Vocês viram contatos um do outro na hora.",
+      "manageDetail": "Quem aceitar seu link vira seu contato na hora.",
+      "manageTitle": "Convidar pessoas",
+      "notePlaceholder": "Adicione uma nota que elas verão (opcional)",
+      "title": "Conectar-se com {{name}}?"
+    },
+    "privateGroup": "Grupo privado",
+    "profile": {
+      "detail": "Sua página pública. Por ela, podem enviar um pedido."
+    },
+    "reading": "Abrindo convite…",
+    "requests": {
+      "answered": "Alguém já respondeu ao pedido de {{name}}.",
+      "approve": "Aprovar",
+      "arrived": "Alguém pediu para entrar em {{group}}",
+      "arrivedUnnamed": "Alguém pediu para entrar no seu grupo",
+      "decline": "Recusar",
+      "review": "Ver",
+      "title_one": "{{count}} pessoa pediu para entrar",
+      "title_other": "{{count}} pessoas pediram para entrar"
+    },
+    "shownOnce": "Guarde agora: o link completo só aparece uma vez.",
+    "signIn": {
+      "detail": "Ele está salvo neste computador e abre quando você entrar na conta.",
+      "detailTyped": "Depois você verá de quem é antes de aceitar.",
+      "title": "Entre na sua conta para abrir este convite"
+    },
+    "turnOff": {
+      "confirm": "Desativar",
+      "detail": "Ele para de funcionar para todos que o têm. Quem já usou continua.",
+      "title": "Desativar este link?"
+    },
+    "unread": {
+      "detail": "Nada foi aceito. Você pode tentar de novo.",
+      "title": "Não foi possível abrir este convite"
+    },
+    "unused": "Ainda não usado",
+    "used_one": "Usado {{count}} vez",
+    "used_other": "Usado {{count}} vezes",
+    "usedOf": "{{used}} de {{limit}} usos",
+    "waiting": {
+      "detail": "O proprietário ou um administrador precisa aprovar você. Depois o grupo aparece em Grupos.",
+      "title": "Aguardando aprovação"
+    },
+    "worksFor": "Vale para",
+    "forget": "Esquecer este convite",
+    "notOpened": {
+      "detail": "Você aceitou o convite. Só a conversa não carregou.",
+      "retry": "Tentar abrir de novo",
+      "title": "Não foi possível abrir a conversa"
     }
   }
 }

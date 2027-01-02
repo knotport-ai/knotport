@@ -33,6 +33,7 @@ import { initializeMainProcessReady } from './startup/main-process-ready'
 import { installMainProcessQuitHandlers } from './startup/quit/main-process-quit'
 import { shouldActivateDesktopForSecondInstance } from './startup/profile-startup/single-instance-lock'
 import type { DeepLink } from './startup/deep-link-state'
+import { keepReceivedInvite } from './startup/keep-received-invite'
 import { resolveOsOpenedDocuments } from './startup/open-routing/os-opened-documents'
 import {
   formatProfileStateStartupFailure,
@@ -95,7 +96,8 @@ const requestDesktopHandoff = createDesktopHandoff({
 
 function publishDeepLink(link: DeepLink): void {
   const window = state.mainWindow
-  if (!window || window.isDestroyed()) {
+  // An invite is announced once it is kept.
+  if (!window || window.isDestroyed() || link.kind === 'invite') {
     return
   }
   if (link.kind === 'skill-share') {
@@ -121,6 +123,7 @@ function requestDesktopActivation(argv: readonly string[] = []): void {
     requestDesktopHandoff()
     return
   }
+  keepReceivedInvite(state)
   state.desktopActivationGate?.requestActivation({
     background: argvRequestsBackgroundOpen(argv)
   })
@@ -226,6 +229,9 @@ async function startDesktopProcess(): Promise<void> {
     desktopLaunch: !state.isServeMode && !isBackgroundLaunch() && !isKnotportdSidecarLaunch()
   })
   state.deepLinks.capture(process.argv)
+  if (!isKnotportdSidecarLaunch()) {
+    keepReceivedInvite(state)
+  }
   state.pluginInstallLinks.capture(process.argv)
   // The first renderer pulls on mount; nothing listens this early.
   state.osOpenedDocuments.capture(process.argv)

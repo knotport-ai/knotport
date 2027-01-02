@@ -59,6 +59,7 @@ import { googleSetupApi } from './api/google-setup-bridge'
 import { slackHandOffApi } from './api/slack-hand-off-bridge'
 import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { sharedBotApprovalsApi } from './api/shared-bot-approvals-bridge'
+import { invitesApi } from './api/people/invites-bridge'
 import { peopleApi } from './api/people/people-bridge'
 import { p2pApi } from './api/p2p/p2p-bridge'
 import { chatApi } from './api/chat/chat-bridge'
@@ -182,6 +183,7 @@ export const desktopApi = {
   slackHandOff: slackHandOffApi,
   sharedBotHosts: sharedBotHostsApi,
   sharedBotApprovals: sharedBotApprovalsApi,
+  invites: invitesApi,
   people: peopleApi,
   p2p: p2pApi,
   chat: chatApi,

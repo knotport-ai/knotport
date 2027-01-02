@@ -29,6 +29,7 @@ import type {
   SyncEventSnapshot
 } from '../../../shared/conversations/chat-wire'
 import type { ChatStore } from './chat-store'
+import type { DirectChatAnswer } from './chat-store-direct-replacement'
 import type { StoredGroupCreateOutboxRow, StoredOutboxRow } from './chat-store-schema'
 import type { SyncApplyOutcome } from './chat-store-sync'
 import type { ChatStoreProjection } from './chat-store-worker-protocol'
@@ -156,7 +157,10 @@ export type ChatStoreSession = {
     nextCursor: string,
     lastStreamSeq: number
   ): Promise<SyncApplyOutcome>
-  upsertConversation(snapshot: ConversationSnapshot): Promise<DirectConversationView | null>
+  upsertConversation(
+    snapshot: ConversationSnapshot,
+    how?: DirectChatAnswer
+  ): Promise<DirectConversationView | null>
   upsertGroupConversation(snapshot: ConversationSnapshot): Promise<GroupConversationView | null>
   applyConversationPreferences(preferences: ConversationPreferencesSnapshot): Promise<boolean>
   refreshConversationSnapshots(
@@ -193,7 +197,9 @@ export type ChatStoreSession = {
   markOutboxTerminalFailed(
     clientId: ClientMessageId,
     reason: MessageFailureReason,
-    failedBots?: readonly MessageFailedBotView[]
+    failedBots?: readonly MessageFailedBotView[],
+    /** The chat that refused it. A message that moved to a newer chat since stays queued there. */
+    sentTo?: ConversationId
   ): Promise<MessageView | null>
   retryFailedMessage(
     clientId: ClientMessageId,

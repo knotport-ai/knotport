@@ -224,6 +224,8 @@ function failureReasonLabel(
     case 'last-group-admin':
     case 'last-group-member':
     case 'invite-invalid':
+    case 'join-request-decided':
+    case 'join-request-unavailable':
     case 'delegation-forbidden':
     case 'delegation-contacts-only':
     case 'delegation-disabled':

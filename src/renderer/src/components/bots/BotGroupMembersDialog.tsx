@@ -17,6 +17,7 @@ import type { AccountId } from '../../../../shared/conversations/people'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { GroupBotAvailability } from './GroupBotAvailability'
 import { GroupBotDirectoryNotice } from '../people/BotDirectoryNotice'
+import { copyNewGroupInvite } from '../invites/copy-invite-link'
 import { mixable } from './bot-group-members-dialog-roster'
 import { groupMosaicBots } from './BotGroupMosaic'
 import { BotGroupMemberHostGroup, BotGroupMemberRow } from './BotGroupMemberRow'
@@ -33,7 +34,6 @@ import {
   botUnavailableInCloudGroup,
   buildGroupPeopleTiles,
   otherGroupBotMembers,
-  copyUnifiedGroupInvite,
   openCreatedGroup,
   resolveGroupDialogMissing,
   saveLegacyBotGroupChanges,
@@ -146,11 +146,7 @@ export function BotGroupMembersDialog({
     canMix ? !mixable(bot.hostId) : pickHost !== null && bot.hostId !== pickHost
   const onDeleteGroup = () =>
     group ? void deleteGroup(group).then((ok) => (ok ? onClose() : undefined)) : undefined
-  const onCopyInvite = () =>
-    unifiedGroup &&
-    runUnifiedNotice(
-      copyUnifiedGroupInvite(unifiedGroup, t('bots.groups.inviteCopied', 'Invite link copied'))
-    )
+  const onCopyInvite = () => unifiedGroup && runUnifiedNotice(copyNewGroupInvite(unifiedGroup.id))
   const toggle = (bot: Bot) => {
     const key = botRefKey(bot)
     const on = selected.includes(key)

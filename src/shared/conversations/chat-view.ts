@@ -7,6 +7,8 @@ import type { AccountId } from './people'
 import type { BotDirectoryView } from './bot-host-wire'
 import type { DiscussionRefusal } from './discussion-trigger'
 
+export type * from './group-invite-view'
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const UuidStringSchema = lazyZodSchema(() => z.string().trim().regex(UUID_PATTERN))
@@ -58,6 +60,8 @@ export type MessageFailureReason =
   | 'last-group-admin'
   | 'last-group-member'
   | 'invite-invalid'
+  | 'join-request-decided'
+  | 'join-request-unavailable'
   | 'delegation-forbidden'
   | 'delegation-contacts-only'
   | 'delegation-disabled'
@@ -156,6 +160,8 @@ export type MessageView = {
   serverId: ServerMessageId | null
   conversationId: ConversationId
   serverSeq: number | null
+  /** The place of a message from an older chat with the same person: negative, so below every sequence. */
+  archivedSequence?: number
   senderId: AccountId
   senderKind?: MessageSenderKindView
   senderBotId?: BotId | null
@@ -266,29 +272,6 @@ export type ChatHistoryPage<Conversation = DirectConversationView> = {
 
 export type GroupHistoryPage = ChatHistoryPage<GroupConversationView>
 
-export type GroupInviteView = {
-  inviteId: string
-  conversationId: ConversationId
-  token: string
-  createdByAccountId: AccountId
-  expiresAt: string | null
-  maxUses: number | null
-  useCount: number
-  revokedAt: string | null
-  createdAt: string
-}
-
-export type GroupInvitePreviewView = {
-  inviteId: string
-  conversationId: ConversationId
-  groupTitle: string
-  groupAvatarAsset: string | null
-  memberCount: number
-  botCount: number
-  expiresAt: string | null
-  revokedAt: string | null
-}
-
 export type MessageReaderView = {
   accountId: AccountId
   readAt: string | null
@@ -352,4 +335,8 @@ export type ChatChangedEvent = {
 }
 
 export type { EndedAgentRunView } from './ended-agent-run-view'
-export { CHAT_CHANGED_CHANNEL, CHAT_IPC_CHANNELS } from './chat-channels'
+export {
+  CHAT_CHANGED_CHANNEL,
+  CHAT_IPC_CHANNELS,
+  JOIN_REQUESTS_CHANGED_CHANNEL
+} from './chat-channels'

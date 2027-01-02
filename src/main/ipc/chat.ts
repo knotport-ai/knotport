@@ -18,6 +18,7 @@ import {
   type ChatChangedEvent
 } from '../../shared/conversations/chat-view'
 import { registerChatDelegationHandlers } from './chat-delegations'
+import { registerGroupInviteHandlers } from './chat-group-invites'
 import {
   BotMemberSpeakingModeWire,
   BotMentionableByWire,
@@ -40,7 +41,8 @@ const OpenArgs = lazyZodSchema(() =>
 const HistoryArgs = lazyZodSchema(() =>
   z.object({
     conversationId: ConversationIdSchema,
-    beforeSequence: z.number().int().positive().nullable().optional(),
+    // Negative within the archive of an older chat with the same person.
+    beforeSequence: z.number().int().nullable().optional(),
     limit: z.number().int().min(1).max(200).optional()
   })
 )
@@ -144,20 +146,6 @@ const TransferGroupOwnerArgs = lazyZodSchema(() =>
     role: z.enum(['owner', 'admin', 'member']).optional()
   })
 )
-const CreateGroupInviteArgs = lazyZodSchema(() =>
-  z.object({
-    conversationId: ConversationIdSchema,
-    expiresInSeconds: z.number().int().min(60).max(2_592_000).optional(),
-    maxUses: z.number().int().min(1).max(10_000).optional()
-  })
-)
-const RevokeGroupInviteArgs = lazyZodSchema(() =>
-  z.object({
-    conversationId: ConversationIdSchema,
-    inviteId: z.string().min(1)
-  })
-)
-const TokenArgs = lazyZodSchema(() => z.object({ token: z.string().min(1) }))
 const GroupBotArgs = lazyZodSchema(() =>
   z.object({
     conversationId: ConversationIdSchema,
@@ -262,21 +250,6 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
   ipc.handle(CHAT_IPC_CHANNELS.closeGroup, (_event, raw: unknown) =>
     chat.groups.closeGroup(ConversationIdArgs.parse(raw).conversationId)
   )
-  ipc.handle(CHAT_IPC_CHANNELS.createGroupInvite, (_event, raw: unknown) =>
-    chat.groups.createGroupInvite(CreateGroupInviteArgs.parse(raw))
-  )
-  ipc.handle(CHAT_IPC_CHANNELS.listGroupInvites, (_event, raw: unknown) =>
-    chat.groups.listGroupInvites(ConversationIdArgs.parse(raw).conversationId)
-  )
-  ipc.handle(CHAT_IPC_CHANNELS.revokeGroupInvite, (_event, raw: unknown) =>
-    chat.groups.revokeGroupInvite(RevokeGroupInviteArgs.parse(raw))
-  )
-  ipc.handle(CHAT_IPC_CHANNELS.previewGroupInvite, (_event, raw: unknown) =>
-    chat.groups.previewGroupInvite(TokenArgs.parse(raw).token)
-  )
-  ipc.handle(CHAT_IPC_CHANNELS.acceptGroupInvite, (_event, raw: unknown) =>
-    chat.groups.acceptGroupInvite(TokenArgs.parse(raw).token)
-  )
   ipc.handle(CHAT_IPC_CHANNELS.inviteGroupBot, (_event, raw: unknown) =>
     chat.groups.inviteGroupBot(GroupBotArgs.parse(raw))
   )
@@ -301,5 +274,6 @@ export function registerChatHandlers(chat: ChatService, ipc: IpcHandleRegistrar 
     }
     return ensureAccountConversationScope(accountId, scope)
   })
+  registerGroupInviteHandlers(chat, ipc)
   registerChatDelegationHandlers(chat, ipc)
 }

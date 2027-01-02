@@ -1,4 +1,4 @@
-// Group invite, explicit Bot membership, group history, and message readers operations.
+// Explicit Bot membership, group history, and message readers operations, and the group facade.
 import { randomUUID } from 'node:crypto'
 import type { AccountId } from '../../../shared/conversations/people'
 import type {
@@ -9,15 +9,20 @@ import type {
   ConversationId,
   GroupConversationView,
   GroupHistoryPage,
-  GroupInvitePreviewView,
-  GroupInviteView,
   MessageReaderView,
   ServerMessageId
 } from '../../../shared/conversations/chat-view'
-import type {
-  GroupInvitePreviewSnapshot,
-  GroupInviteSnapshot
-} from '../../../shared/conversations/chat-wire'
+import { readCurrentConversationOp } from './chat-current-conversation-op'
+import {
+  acceptGroupInviteOp,
+  createGroupInviteOp,
+  decideGroupJoinRequestOp,
+  listGroupInvitesOp,
+  listGroupJoinRequestsOp,
+  previewGroupInviteOp,
+  revokeGroupInviteOp,
+  updateGroupInviteOp
+} from './chat-group-invite-link-ops'
 import { loadHistoryPageLocalFirst } from './chat-local-first-ops'
 import { setConversationMutedOp } from './chat-preference-ops'
 import { callChatApi, CHAT_OFF_RESULT } from './chat-session-runner'
@@ -30,93 +35,6 @@ import type {
   transferGroupOwnerOp,
   updateGroupOp
 } from './chat-group-service-ops'
-
-function toInviteView(s: GroupInviteSnapshot): GroupInviteView {
-  return {
-    inviteId: s.invite_id,
-    conversationId: s.conversation_id,
-    token: s.token,
-    createdByAccountId: s.created_by_account_id,
-    expiresAt: s.expires_at ?? null,
-    maxUses: s.max_uses ?? null,
-    useCount: s.use_count ?? 0,
-    revokedAt: s.revoked_at ?? null,
-    createdAt: s.created_at
-  }
-}
-
-function toInvitePreviewView(s: GroupInvitePreviewSnapshot): GroupInvitePreviewView {
-  return {
-    inviteId: s.invite_id,
-    conversationId: s.conversation_id,
-    groupTitle: s.group_title,
-    groupAvatarAsset: s.group_avatar_asset ?? null,
-    memberCount: s.member_count,
-    botCount: s.bot_count ?? 0,
-    expiresAt: s.expires_at ?? null,
-    revokedAt: s.revoked_at ?? null
-  }
-}
-
-export async function createGroupInviteOp(
-  ctx: GroupServiceContext,
-  args: { conversationId: ConversationId; expiresInSeconds?: number; maxUses?: number }
-): Promise<ChatResult<GroupInviteView>> {
-  const res = await callChatApi(ctx.session, ctx.withAuth, ctx.cb, (auth) =>
-    ctx.client.createGroupInvite(auth, { ...args, clientOperationId: randomUUID() })
-  )
-  return res.ok ? { ok: true, value: toInviteView(res.value) } : res
-}
-
-export async function listGroupInvitesOp(
-  ctx: GroupServiceContext,
-  conversationId: ConversationId
-): Promise<ChatResult<GroupInviteView[]>> {
-  const res = await callChatApi(ctx.session, ctx.withAuth, ctx.cb, (auth) =>
-    ctx.client.listGroupInvites(auth, conversationId)
-  )
-  return res.ok ? { ok: true, value: res.value.map(toInviteView) } : res
-}
-
-export async function revokeGroupInviteOp(
-  ctx: GroupServiceContext,
-  args: { conversationId: ConversationId; inviteId: string }
-): Promise<ChatResult<GroupInviteView>> {
-  const res = await callChatApi(ctx.session, ctx.withAuth, ctx.cb, (auth) =>
-    ctx.client.revokeGroupInvite(auth, args)
-  )
-  return res.ok ? { ok: true, value: toInviteView(res.value) } : res
-}
-
-export async function previewGroupInviteOp(
-  ctx: GroupServiceContext,
-  token: string
-): Promise<ChatResult<GroupInvitePreviewView>> {
-  const res = await callChatApi(ctx.session, ctx.withAuth, ctx.cb, (auth) =>
-    ctx.client.previewGroupInvite(auth, token)
-  )
-  return res.ok ? { ok: true, value: toInvitePreviewView(res.value) } : res
-}
-
-export async function acceptGroupInviteOp(
-  ctx: GroupServiceContext,
-  token: string
-): Promise<ChatResult<GroupConversationView>> {
-  const { session: s, client, withAuth, cb } = ctx
-  const res = await callChatApi(s, withAuth, cb, (auth) => client.acceptGroupInvite(auth, token))
-  if (!cb.isCurrent(s)) {
-    return CHAT_OFF_RESULT
-  }
-  if (!res.ok) {
-    return res
-  }
-  const view = await s.store.upsertGroupConversation(res.value)
-  if (!view) {
-    return { ok: false, error: { kind: 'not-found' } }
-  }
-  cb.emit([view.id])
-  return { ok: true, value: view }
-}
 
 export async function mutateGroupBotOp(
   ctx: GroupServiceContext,
@@ -265,6 +183,14 @@ export function createChatGroupFacade(
       withCtx((c) => revokeGroupInviteOp(c, a)),
     previewGroupInvite: (token: string) => withCtx((c) => previewGroupInviteOp(c, token)),
     acceptGroupInvite: (token: string) => withCtx((c) => acceptGroupInviteOp(c, token)),
+    updateGroupInvite: (a: Parameters<typeof updateGroupInviteOp>[1]) =>
+      withCtx((c) => updateGroupInviteOp(c, a)),
+    listGroupJoinRequests: (id: ConversationId) => withCtx((c) => listGroupJoinRequestsOp(c, id)),
+    decideGroupJoinRequest: (a: Parameters<typeof decideGroupJoinRequestOp>[1]) =>
+      withCtx((c) => decideGroupJoinRequestOp(c, a)),
+    /** A group joined through another route; the chat list shows it before the next sync. */
+    readCurrent: (a: Parameters<typeof readCurrentConversationOp>[1]) =>
+      withCtx((c) => readCurrentConversationOp(c, a)),
     inviteGroupBot: (a: {
       conversationId: ConversationId
       botId: BotId

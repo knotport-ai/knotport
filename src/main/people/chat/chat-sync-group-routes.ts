@@ -8,15 +8,11 @@ import type {
 import {
   addGroupMembersBody,
   createGroupConversationBody,
-  createGroupInviteBody,
   importGroupHistoryBody,
   inviteGroupBotBody,
   parseConversationResponse,
   parseGroupBotMutationResponse,
   parseGroupBotsListResponse,
-  parseGroupInvitePreviewResponse,
-  parseGroupInviteResponse,
-  parseGroupInvitesListResponse,
   parseImportGroupHistoryResponse,
   parseRemoveGroupMemberResponse,
   transferGroupOwnerBody,
@@ -28,15 +24,14 @@ import {
   type ConversationSnapshot,
   type GroupBotMemberInput,
   type GroupBotMutationResponse,
-  type GroupInvitePreviewSnapshot,
-  type GroupInviteSnapshot,
   type GroupSpeakingMode,
   type ImportGroupHistoryResponse,
   type RemoveGroupMemberResponse
 } from '../../../shared/conversations/chat-wire'
 import type { SyncAuth } from '../people-sync-client'
+import { chatSyncGroupInviteRoutes } from './chat-sync-group-invite-routes'
 
-type HttpCall = (
+export type ChatGroupHttpCall = (
   auth: SyncAuth,
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
@@ -45,7 +40,7 @@ type HttpCall = (
 
 const enc = encodeURIComponent
 
-export function chatSyncGroupRoutes(call: HttpCall) {
+export function chatSyncGroupRoutes(call: ChatGroupHttpCall) {
   return {
     createGroupConversation: async (
       auth: SyncAuth,
@@ -188,52 +183,7 @@ export function chatSyncGroupRoutes(call: HttpCall) {
         )
       ),
 
-    createGroupInvite: async (
-      auth: SyncAuth,
-      args: {
-        conversationId: ConversationId
-        clientOperationId?: string
-        expiresInSeconds?: number
-        maxUses?: number
-      }
-    ): Promise<GroupInviteSnapshot> =>
-      parseGroupInviteResponse(
-        await call(
-          auth,
-          'POST',
-          `/v2/chat/conversations/${enc(args.conversationId)}/invites`,
-          createGroupInviteBody(args)
-        )
-      ),
-
-    listGroupInvites: async (
-      auth: SyncAuth,
-      conversationId: ConversationId
-    ): Promise<GroupInviteSnapshot[]> =>
-      parseGroupInvitesListResponse(
-        await call(auth, 'GET', `/v2/chat/conversations/${enc(conversationId)}/invites`)
-      ),
-
-    revokeGroupInvite: async (
-      auth: SyncAuth,
-      args: { conversationId: ConversationId; inviteId: string }
-    ): Promise<GroupInviteSnapshot> =>
-      parseGroupInviteResponse(
-        await call(
-          auth,
-          'DELETE',
-          `/v2/chat/conversations/${enc(args.conversationId)}/invites/${enc(args.inviteId)}`
-        )
-      ),
-
-    previewGroupInvite: async (
-      auth: SyncAuth,
-      token: string
-    ): Promise<GroupInvitePreviewSnapshot> =>
-      parseGroupInvitePreviewResponse(await call(auth, 'GET', `/v2/chat/invites/${enc(token)}`)),
-
-    acceptGroupInvite: async (auth: SyncAuth, token: string): Promise<ConversationSnapshot> =>
-      parseConversationResponse(await call(auth, 'POST', `/v2/chat/invites/${enc(token)}/accept`)),
+    ...chatSyncGroupInviteRoutes(call),
 
     listGroupBots: async (
       auth: SyncAuth,

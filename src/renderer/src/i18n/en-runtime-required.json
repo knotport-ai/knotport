@@ -3900,6 +3900,22 @@
       "label": "{{distro}} on {{machine}}"
     }
   },
+  "invites": {
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "error": {
+      "rateLimited_one": "Too many tries. Try again in {{count}} minute.",
+      "rateLimited_other": "Too many tries. Try again in {{count}} minutes."
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "requests": {
+      "title_one": "{{count}} person asked to join",
+      "title_other": "{{count}} people asked to join"
+    },
+    "used_one": "Used {{count}} time",
+    "used_other": "Used {{count}} times"
+  },
   "languages": {
     "pluginsDisabledCount_one": "{{count}} community translation needs plugins turned on.",
     "pluginsDisabledCount_other": "{{count}} community translations need plugins turned on."
