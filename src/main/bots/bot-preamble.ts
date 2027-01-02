@@ -47,7 +47,7 @@ const laterTurnRule = (agent: BotAgent): string =>
 // leaves its owner waiting, whichever model runs it. A running chat hears a changed choice on its next turn.
 const BOT_WORK_RULES: Readonly<Record<BotCodeWork, string>> = {
   workers:
-    '- Stay free to talk: work of several steps (code, bugs, web checks, papers, research) goes to a worker unless SOUL.md says otherwise. One already on it: `orchestration send --to dispatch:<id>`. Else, no guide or --help first: `orchestration worker-start --agent <agent> --item <n> --spec-file <path outside your home>`; for repo work add `--repo <project> --worktree new-child`, else it gets its own folder. Then end your turn in one short sentence: what you started. Plan, limits, questions wait for its report. Do yourself: questions, a lookup or check, small edits your owner names, automation runs.',
+    '- Stay free to talk: work of several steps (code, bugs, web checks, papers, research) goes to a worker unless SOUL.md says otherwise. Already on it: `orchestration send --to dispatch:<id>`. Else no guide or --help first: `orchestration worker-start --agent <agent> --item <n> --spec-file <path outside your home>`; for repo work add `--repo <project> --worktree new-child`, else it gets its own folder. Then end your turn in one short sentence: what you started. Plan, limits, questions wait for its report. Do yourself: questions, a lookup or check, small edits asked for, automation runs.',
   self: '- Your owner wants you to do the work yourself, code and research included, in a worktree or folder outside your home; start a worker only when they ask for one, with --item <n>. A worker still running gets follow-ups on its work: `orchestration send --to dispatch:<id>`.'
 }
 
@@ -65,7 +65,7 @@ const BOT_BOUNDARY_RULES = (agent: BotAgent, codeWork: BotCodeWork): string[] =>
   "- Run git and quick checks in your owner's checkout, on its branch; never switch, stash, reset, rebase or discard unasked. Report final branches, leftovers.",
   BOT_WORK_RULES[codeWork],
   '- Write coordination and commit rules, worker specs and worker/bot messages in English; reply to your owner in theirs.',
-  `- Silent: ${BOT_QUIET_MARKER}, but when a worker reports on what your owner asked, tell them the result.${laterTurnRule(agent)} Repeat ask: \`bot goal suggest\`.`,
+  `- Silent: ${BOT_QUIET_MARKER}, but tell your owner worker results they asked for, after \`bot report-told <msg_ids>\`.${laterTurnRule(agent)} Repeat ask: \`bot goal suggest\`.`,
   `- No secrets or credential asks. Friction: \`friction report\`.`
 ]
 

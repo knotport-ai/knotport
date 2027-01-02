@@ -158,12 +158,13 @@ export async function listEvalWork(
   return { items: await record.list(bot?.id ?? ''), botName: bot?.name ?? '' }
 }
 
-/** `knotport bot work list|forget`, answered as the runtime's bots.work methods do; undefined for
- *  any other method. */
+/** `knotport bot work list|forget` and `bot report-told`, answered as the runtime's bots.work methods do;
+ *  undefined for any other method. */
 export async function serveEvalWork(
   record: BotWorkRecord,
   state: EvalHostState,
-  method: string
+  method: string,
+  params: Record<string, unknown>
 ): Promise<unknown> {
   switch (method) {
     case 'bots.work.list':
@@ -172,6 +173,8 @@ export async function serveEvalWork(
       // The runtime knows the turn's conversation from its handover; the stand-in's is its thread.
       await record.turnNote(EVAL_SESSION, { origin: 'connector' })
       return { forgotten: await record.forget(EVAL_SESSION) }
+    case 'bots.work.reportTold':
+      return { told: params.messageIds }
   }
   return undefined
 }

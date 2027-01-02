@@ -55,6 +55,7 @@
       "unserved": "Each benchmark thread is one chat; resetting it would end the trial."
     },
     "bot reply": { "methods": ["connector.reply"] },
+    "bot report-told": { "methods": ["bots.work.reportTold"] },
     "bot tools": {
       "methods": ["bots.tools.list"],
       "unserved": "Tool installs are outside the scripted worlds."

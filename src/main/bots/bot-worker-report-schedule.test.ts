@@ -1,10 +1,10 @@
 // Reports come back in their own time, in this run of the app or the next one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
-import {
-  pruneOwnerWorkerReports,
-  workerRequestOf
-} from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
+import { otherMailReadSince } from '../runtime/orchestration/db/bot-requests/owner-report-other-mail'
+import { pruneOwnerWorkerReports } from '../runtime/orchestration/db/bot-requests/owner-worker-report-retention'
+import { workerRequestOf } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
+import { OrchestrationDbMaintenance } from '../runtime/orchestration/db/maintenance/orchestration-db-maintenance'
 import {
   OTHER_CHAT,
   openReportChat,
@@ -181,6 +181,87 @@ describe('after more than a month off', () => {
     }
   )
 
+  it.each([
+    ['of its request held back before it', 'request-1', false],
+    ['of another request its bot named', 'request-2', true]
+  ])('still brings its owner a report left beside one %s', async (_, request, named) => {
+    const first = chat.report(chat.startWorker('Check the paper', 'request-1'))
+    const figures = chat.startWorker('Check the figures', request)
+    if (!named) {
+      await chat.turn('t1', { mail: [first] }, [{ says: 'NO_REPLY' }])
+      await chat.ended('t1')
+    }
+    const second = chat.report(figures, { subject: 'Figures checked', body: 'One is blurred.' })
+    await chat.turn('t2', { mail: named ? [first, second] : [second] }, [
+      ...(named ? [{ tells: [first] }] : []),
+      { says: '论文有两节超长。' }
+    ])
+    await chat.ended('t2')
+    if (!named) {
+      await chat.turn('t3', { mail: [chat.asks()[0]!.id] }, [
+        { tells: [first] },
+        { says: 'NO_REPLY' }
+      ])
+      await chat.ended('t3', { held: true })
+    }
+    expect([first, second].map((id) => chat.row(id).state)).toEqual(['told', 'asked'])
+    vi.setSystemTime(Date.now() + MONTH)
+    await chat.restart()
+    start()
+    await pass(REPORTS_AFTER_START_MS, () => chat.row(second).settled_at !== null)
+    expect(chat.row(second).state).toBe('posted')
+    expect(await chat.posted()).toMatchObject([{ messageId: second }])
+
+    // Nothing waits for them any more.
+    pruneOwnerWorkerReports(chat.db, Date.now() + MONTH)
+    expect(() => chat.row(first)).toThrow()
+  })
+
+  it('still knows what else its agent read beside a report left open', async () => {
+    const mail = chat.report(chat.startWorker('Check the paper'))
+    await chat.turn('t1', { mail: [mail] }, [{ says: 'NO_REPLY' }])
+    await chat.ended('t1', { held: true })
+    const question = chat.report(chat.startWorker('Check the menu'), { type: 'question' })
+    await chat.turn('t2', null, [{ reads: [question] }, { says: 'Use the blue one.' }])
+    await chat.ended('t2')
+    expect(chat.row(mail).state).toBe('asked')
+    vi.setSystemTime(Date.now() + MONTH)
+    await chat.restart()
+    start()
+    await pass(REPORTS_AFTER_START_MS, () => chat.row(mail).settled_at !== null)
+    expect(chat.row(mail).state).toBe('posted')
+    pruneOwnerWorkerReports(chat.db, Date.now() + MONTH)
+    expect(otherMailReadSince(chat.db, REPORT_CHAT, 0)).toEqual([])
+  })
+
+  it('looks no further than the chats it can tell apart', async () => {
+    const mail = chat.report(chat.startWorker('Check the paper'))
+    await chat.turn('t1', { mail: [mail] }, [{ says: 'Two sections are over length.' }])
+    await chat.ended('t1')
+    chat.report(
+      chat.startWorker('Other chat', undefined, { kind: 'session', knotportSessionId: OTHER_CHAT })
+    )
+    // Before the chats are read, this report may be of the one that waits.
+    setStructuredAgentSessionHost(null)
+    pruneOwnerWorkerReports(chat.db, Date.now() + MONTH)
+    expect(chat.row(mail).state).toBe('told')
+    setStructuredAgentSessionHost(chat.rig.host)
+    pruneOwnerWorkerReports(chat.db, Date.now() + MONTH)
+    expect(() => chat.row(mail)).toThrow()
+  })
+
+  it('forgets what was settled in a chat where nothing waits, whatever waits in another', async () => {
+    const mail = chat.report(chat.startWorker('Check the paper'))
+    await chat.turn('t1', { mail: [mail] }, [{ says: 'Two sections are over length.' }])
+    await chat.ended('t1')
+    const elsewhere = chat.report(
+      chat.startWorker('Other chat', undefined, { kind: 'session', knotportSessionId: OTHER_CHAT })
+    )
+    pruneOwnerWorkerReports(chat.db, Date.now() + MONTH)
+    expect(() => chat.row(mail)).toThrow()
+    expect(chat.row(elsewhere)).toBeDefined()
+  })
+
   it('forgets the ones that were settled, with the turns that started their workers', async () => {
     const worker = chat.startWorker('Check the paper', 'request-1')
     const mail = chat.report(worker)
@@ -203,6 +284,89 @@ describe('after more than a month off', () => {
       [paper, figures].toSorted()
     )
   })
+})
+
+describe('an app that is never restarted', () => {
+  it('forgets what it read beside reports settled long ago, and keeps what one left open needs', async () => {
+    const read = async (creator: typeof REPORT_CHAT): Promise<string> => {
+      chat.startWorker('Check the paper', undefined, {
+        kind: 'session',
+        knotportSessionId: creator
+      })
+      const question = chat.report(chat.startWorker('Check the menu'), { type: 'question' })
+      chat.db.markAsRead([question], { kind: 'session', sessionId: creator })
+      return question
+    }
+    const here = await read(REPORT_CHAT)
+    const there = await read(OTHER_CHAT)
+    const open = chat.report(
+      chat.startWorker('Check the figures', undefined, {
+        kind: 'session',
+        knotportSessionId: OTHER_CHAT
+      })
+    )
+    const kept = (): string[] =>
+      [REPORT_CHAT, OTHER_CHAT].flatMap((id) =>
+        otherMailReadSince(chat.db, id, 0).map((row) => row.message_id)
+      )
+    expect(kept()).toEqual([here, there])
+
+    const now = Date.now()
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now })
+    const maintenance = new OrchestrationDbMaintenance(chat.db, () => true, {
+      isLiveHandle: () => true,
+      isLivePane: () => true,
+      waitedMailboxes: () => []
+    })
+    maintenance.start()
+    try {
+      await pass(2 * MINUTE)
+      expect(kept()).toEqual([here, there])
+      vi.setSystemTime(now + 31 * 24 * 60 * MINUTE)
+      await pass(2 * MINUTE, () => kept().length < 2)
+      expect(kept()).toEqual([there])
+      expect(chat.row(open).state).toBe('waiting')
+
+      chat.db.db.prepare("UPDATE owner_worker_reports SET state = 'posted', settled_at = 1").run()
+      await pass(61 * MINUTE, () => kept().length === 0)
+      expect(kept()).toEqual([])
+    } finally {
+      await maintenance.stop()
+    }
+  })
+})
+
+it('knows a chat that was cleared as the same one', async () => {
+  const { store } = chat.rig.host.deps
+  const getConversation = store.getConversation.bind(store)
+  vi.spyOn(store, 'getConversation').mockImplementation((id) => {
+    const record = getConversation(REPORT_CHAT)
+    return id === REPORT_CHAT && record
+      ? {
+          ...record,
+          conversationCommand: {
+            command: 'clear',
+            phase: 'committed',
+            state: 'completed',
+            callerKey: 'owner',
+            operationId: 'clear-1',
+            replacementSessionId: OTHER_CHAT
+          }
+        }
+      : record
+  })
+  vi.spyOn(store, 'latestClearedFrom').mockImplementation((id) =>
+    id === OTHER_CHAT ? REPORT_CHAT : null
+  )
+  const successor = { kind: 'session', knotportSessionId: OTHER_CHAT } as const
+  const worker = chat.startWorker('Check the paper', undefined, successor)
+  const question = chat.report(chat.startWorker('Check the menu'), { type: 'question' })
+  chat.db.markAsRead([question], { kind: 'session', sessionId: OTHER_CHAT })
+  const kept = [{ message_id: question, read_at: Date.now() }]
+  expect(otherMailReadSince(chat.db, REPORT_CHAT, 0)).toEqual(kept)
+  chat.report(worker)
+  pruneOwnerWorkerReports(chat.db, Date.now() + 31 * 24 * 60 * MINUTE)
+  expect(otherMailReadSince(chat.db, REPORT_CHAT, 0)).toEqual(kept)
 })
 
 it('drops the reports of a chat that was deleted, and of no other', async () => {

@@ -119,6 +119,7 @@ export async function admitStructuredMailCard<TWaiter extends OrchestrationMessa
       message,
       followUp: ctx.replyFollowUp(db, message, sessionId),
       reportItem: reportItems[index],
+      ownerWaits: ctx.deps.ownerWaits?.(db, message, sessionId) ?? false,
       itemOwner: ctx.deps.itemOwner?.(message) ?? null,
       offered: offered[index]!
     }))

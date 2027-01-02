@@ -4,6 +4,7 @@ import type { createStructuredMailboxPointerHost } from '../orchestration/mailbo
 import type {
   StructuredMailFollowUp,
   StructuredMailItemOwner,
+  StructuredMailOwnerWaits,
   StructuredMailReportItem
 } from '../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 import type { StructuredAgentSessionHostRequest } from '../agent-session/installation/structured-agent-session-runtime'
@@ -23,6 +24,9 @@ export abstract class RuntimeBotConstructionHooks extends RuntimeConstructionSer
 
   // The open item a finished worker's report was started for, from this host's item store.
   protected structuredMailReportItem?: StructuredMailReportItem
+
+  // Whether a bot's owner still waits for the worker's report a mail brings.
+  protected structuredMailOwnerWaits?: StructuredMailOwnerWaits
 
   // The owning bot of Knotport-authored item mail, read synchronously from persisted payload metadata.
   protected structuredMailItemOwner?: StructuredMailItemOwner

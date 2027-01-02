@@ -28,6 +28,7 @@ import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import type { MessageRow } from '../runtime/orchestration/db/orchestration-records'
 import {
   getOwnerWorkerReport,
+  recordOwnerReportTellings,
   recordWorkerRequestTurn,
   type OwnerWorkerReportRow
 } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
@@ -52,10 +53,18 @@ export const REPORT_BOT = {
   notifications: { taskComplete: true }
 } as unknown as Bot
 
+const text = (words: string) => [{ type: 'text' as const, text: words }]
+
 type TurnInput = { mail: readonly string[]; unread?: true } | { owner: string }
-/** What happens in a turn, in order: words of the agent, mail or the owner's words joining it. Mail the
- *  agent hasn't read yet as it joins is read once it `reads` it. */
-export type TurnStep = { says: string } | TurnInput | { reads: readonly string[] }
+/** What happens in a turn, in order: words of the agent, a command it `runs`, mail or the owner's words
+ *  joining it, the reports it says its reply `tells` (a command too; its host may not say which turn ran).
+ *  Mail the agent hasn't read yet as it joins, or that never shows in the chat, is read once it `reads` it. */
+export type TurnStep =
+  | { says: string }
+  | TurnInput
+  | { reads: readonly string[] }
+  | { runs: string }
+  | { tells: readonly string[]; turnUnknown?: true }
 export type TurnEnd = Pick<AgentJournalTurnItem, 'state' | 'outcome' | 'steered'>
 const DONE: TurnEnd = { state: 'completed', outcome: 'success' }
 
@@ -123,7 +132,7 @@ export async function openReportChat() {
   const userRow = (step: TurnInput): AgentJournalItemBody => ({
     kind: 'message',
     role: 'user',
-    blocks: [{ type: 'text', text: 'owner' in step ? step.owner : 'New mail.' }],
+    blocks: text('owner' in step ? step.owner : 'New mail.'),
     ...('mail' in step
       ? {
           from: {
@@ -161,16 +170,20 @@ export async function openReportChat() {
     const itemId = await write(key, { ...body, state: 'running' })
     running++
     const scope: AgentJournalTurnScope = { kind: 'turn', turnItemId: itemId }
+    const does = (did: AgentJournalItemBody) => write(identity(turnId), did, scope)
+    const run = (command: string) =>
+      does({ kind: 'tool-call', name: 'Bash', input: { command }, state: 'completed' })
     const happen = async (all: readonly TurnStep[]): Promise<void> => {
       for (const step of all) {
         if ('says' in step) {
-          await write(
-            identity(turnId),
-            { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text: step.says }] },
-            scope
-          )
+          await does({ kind: 'message', role: 'assistant', blocks: text(step.says) })
         } else if ('reads' in step) {
           take(step.reads)
+        } else if ('tells' in step) {
+          await run(`knotport bot report-told ${step.tells.join(' ')}`)
+          recordOwnerReportTellings(db, step.tells, step.turnUnknown ? null : itemId)
+        } else if ('runs' in step) {
+          await run(step.runs)
         } else {
           await write(identity(`${turnId}-joined`), userRow(step), scope)
           if ('mail' in step && !step.unread) {

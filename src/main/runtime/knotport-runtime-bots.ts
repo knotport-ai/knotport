@@ -43,6 +43,7 @@ import { pairedBotRosterCache } from '../bots/paired-bot-rosters'
 import type { DispatchRowChange } from './orchestration/db/worker-status-notice'
 import { runtimeBotItems } from '../bots/runtime-bot-items'
 import { botItemOfReport } from '../bots/bot-item-report-fact'
+import { ownerWaitsForReport } from '../bots/bot-worker-report-read'
 import { botItemOwnerOfMail } from '../bots/bot-item-owner-admission'
 import { getContextAdapterRuntime } from '../context-adapters/context-adapter-runtime'
 import {
@@ -302,6 +303,8 @@ export abstract class KnotportRuntimeWithBots extends KnotportRuntimeWithBotTeam
   })
 
   protected override structuredMailReportItem = botItemOfReport(this.botItems)
+
+  protected override structuredMailOwnerWaits = ownerWaitsForReport(this)
 
   protected override structuredMailItemOwner = botItemOwnerOfMail(() => this.bots.list())
 

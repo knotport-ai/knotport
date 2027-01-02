@@ -1,28 +1,37 @@
-// What became of a chat's reports, each on its own: read once from the journal for all of them, since what
-// one reply told depends on every report that turn had.
+// What became of a chat's reports, each on its own: read once from the journal for all of them. Which of them
+// a reply told is never read from its words, which may be in another language than the report: its bot names
+// them (`bot report-told`), unless that one report was all its reply could be about.
 import type { JournalSqlReads } from '../native-chat/agent-session-journal/journal-sql-reads'
+import { otherMailReadSince } from '../runtime/orchestration/db/bot-requests/owner-report-other-mail'
 import {
   getOwnerWorkerReport,
+  ownerReportTellingsSince,
   ownerWorkerReportsAskedIn,
+  ownerWorkerReportsBeside,
+  ownerWorkerReportsReadSince,
   workerRequestOf,
   type OwnerWorkerReportRow
 } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
 import { readMessageSenderDispatch } from '../runtime/orchestration/db/messages/message-sender-dispatch'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
-import { assistantText } from './bot-turn-rows'
-import { ownersWorkerReport } from './bot-worker-report-read'
+import { chatRootOf } from './bot-worker-report-read'
 import {
+  carriedFrom,
+  endedQuietly,
   mailIdsOf,
+  ownersOpening,
   readReportJournal,
+  replyIn,
   reportFate,
   reportTurns,
+  turnAt,
   turnBeganAt,
+  turnReading,
   type ReportFate,
   type ReportJournal,
   type ReportMail,
   type ReportTurn
 } from './bot-worker-report-turns'
-import { reportsToldBy, type ReportWords } from './bot-worker-report-words'
 
 /** Where one report stands: by its ask once it was asked for, by its own mail until then. */
 export type ReportStanding = {
@@ -53,7 +62,9 @@ export async function readReportFates(
 ): Promise<ReportsRead> {
   const journal = await readReportJournal(reads, since)
   const turns = reportTurns(journal)
-  const followed = everyReport(db, turns, open).map((row): Followed => {
+  // The window opens with the turn that ran then, which may have begun long before.
+  const from = Math.min(since, ...turns.flatMap((turn) => turnBeganAt(turn) ?? []))
+  const followed = everyReport(db, turns, open, sessionId, from).map((row): Followed => {
     const { ask_id: ask, ask_read_at: readAt } = row
     return {
       row,
@@ -61,6 +72,7 @@ export async function readReportFates(
       asked: ask ? askFate(db, journal, turns, { id: ask, readAt }) : null
     }
   })
+  const byCommand = mailReadByCommand(db, turns, followed, sessionId, from)
   const newest = turns.at(-1)?.itemId
   return {
     fates: new Map(
@@ -76,7 +88,13 @@ export async function readReportFates(
         ]
       })
     ),
-    told: toldReports(db, sessionId, turns, followed),
+    told: toldReports(
+      db,
+      turns,
+      followed,
+      tellingsOf(db, turns, sessionId, from, byCommand),
+      byCommand
+    ),
     reportsOf: (turnId) =>
       followed
         .filter(({ own, asked }) => (asked ?? own).turns.at(-1)?.turn.turnId === turnId)
@@ -99,14 +117,19 @@ function askFate(
     : fate
 }
 
-/** The open reports and every other one these turns had, so a reply is weighed against all it could be
- *  about, told or not. */
+/** The open reports and every other one these turns had, told or not: each is one more thing a reply may be
+ *  about. Mail the agent read itself is no row of the chat, so those go by when it did. */
 function everyReport(
   db: OrchestrationDb,
   turns: readonly ReportTurn[],
-  open: readonly OwnerWorkerReportRow[]
+  open: readonly OwnerWorkerReportRow[],
+  sessionId: string,
+  from: number
 ): OwnerWorkerReportRow[] {
-  const rows = new Map(open.map((row) => [row.message_id, row]))
+  const read = ownerWorkerReportsReadSince(db, from).filter(
+    (row) => chatRootOf(row.session_id) === chatRootOf(sessionId)
+  )
+  const rows = new Map([...open, ...read].map((row) => [row.message_id, row]))
   for (const id of turns.flatMap(({ messages }) => messages.flatMap(mailIdsOf))) {
     const own = getOwnerWorkerReport(db, id)
     for (const row of own ? [own] : ownerWorkerReportsAskedIn(db, id)) {
@@ -116,64 +139,148 @@ function everyReport(
   return [...rows.values()]
 }
 
-const requestOf = (db: OrchestrationDb, row: OwnerWorkerReportRow): string | undefined =>
-  workerRequestOf(db, row.dispatch_id)?.turnItemId
+/** By turn, the mail its agent read by command: the chat shows no message of it. */
+type ReadByCommand = ReadonlyMap<string, readonly string[]>
+
+function mailReadByCommand(
+  db: OrchestrationDb,
+  turns: readonly ReportTurn[],
+  followed: readonly Followed[],
+  sessionId: string,
+  from: number
+): ReadByCommand {
+  const shown = new Set(turns.flatMap(({ messages }) => messages.flatMap(mailIdsOf)))
+  const read = new Map<string, string[]>()
+  const add = (id: string | null, readAt: number | null): void => {
+    const turn = id && readAt !== null && !shown.has(id) ? turns[turnReading(turns, readAt)] : null
+    if (id && turn) {
+      read.set(turn.itemId, [...(read.get(turn.itemId) ?? []), id])
+    }
+  }
+  for (const { row } of followed) {
+    add(row.message_id, row.read_at)
+    add(row.ask_id, row.ask_read_at)
+  }
+  for (const other of otherMailReadSince(db, chatRootOf(sessionId), from)) {
+    add(other.message_id, other.read_at)
+  }
+  return read
+}
+
+/** What a bot said one turn's reply tells, and the turns that reply may come in. */
+type Telling = { told: ReadonlySet<string>; turns: readonly ReportTurn[] }
+
+/** What the chat's bot said of each turn, the turn known by its id, or else by when it said so. It holds for
+ *  the turns that carry on from that one, up to the first that names reports itself or was given anything
+ *  new: what that one says answers that. */
+function tellingsOf(
+  db: OrchestrationDb,
+  turns: readonly ReportTurn[],
+  sessionId: string,
+  since: number,
+  byCommand: ReadByCommand
+): Telling[] {
+  const named = new Map<number, Set<string>>()
+  for (const telling of ownerReportTellingsSince(db, since)) {
+    const at =
+      telling.turn_item_id === null
+        ? turnAt(turns, telling.told_at)
+        : turns.findIndex(({ itemId }) => itemId === telling.turn_item_id)
+    if (at !== -1 && chatRootOf(telling.session_id) === chatRootOf(sessionId)) {
+      named.set(at, (named.get(at) ?? new Set()).add(telling.message_id))
+    }
+  }
+  return [...named].map(([at, told]) => {
+    const carried = carriedFrom(turns, at)
+    const next = carried.findIndex(
+      ({ itemId, messages }, index) =>
+        index > 0 && (named.has(at + index) || messages.length > 0 || byCommand.has(itemId))
+    )
+    return { told, turns: next === -1 ? carried : carried.slice(0, next) }
+  })
+}
 
 function toldReports(
   db: OrchestrationDb,
-  sessionId: string,
   turns: readonly ReportTurn[],
-  followed: readonly Followed[]
+  followed: readonly Followed[],
+  tellings: readonly Telling[],
+  byCommand: ReadByCommand
 ): Set<string> {
-  const told = new Set<string>()
-  for (const turn of turns) {
-    const { itemId } = turn
-    const answered = followed.flatMap((one) => {
-      const reply = [...one.own.replies, ...(one.asked?.replies ?? [])].find(
-        (after) => after.turn.itemId === itemId
-      )
-      return reply ? [{ ...one, reply }] : []
-    })
-    if (answered.length === 0) {
-      continue
-    }
-    const requests = new Set(answered.flatMap(({ row }) => requestOf(db, row) ?? []))
-    // Its bot kept these back for the rest of their request, so this may be their answer too, but only by
-    // words of their own: `beside` is never null for one of them.
-    const held = followed.filter(
-      ({ row, own }) =>
-        row.state === 'waiting' &&
-        row.silent_at !== null &&
-        wasKeptBackBefore(own, turn, turns) &&
-        requests.has(requestOf(db, row) ?? '')
-    )
-    const words = [
-      ...answered.map((one) => reportWords(db, sessionId, one, turnsUpTo(one, itemId))),
-      ...held.map((one) => {
-        const about = reportWords(db, sessionId, one, [turn])
-        return about && { ...about, beside: about.beside ?? '' }
-      })
-    ].filter((one) => one !== null)
-    reportsToldBy(answered[0]!.reply.text, words).forEach((id) => told.add(id))
+  // Each with the first turn known to tell it.
+  const told = new Map<string, number>()
+  const tell = ({ row }: Followed, at: number): void => {
+    told.set(row.message_id, Math.min(at, told.get(row.message_id) ?? at))
   }
-  return told
+  for (const telling of tellings) {
+    followed
+      .filter((one) => toldByItsBot(turns, one, telling))
+      .forEach((one) => tell(one, turns.indexOf(telling.turns[0]!)))
+  }
+  // A turn whose bot named any report told only those it named.
+  const spokenFor = new Set(
+    tellings.flatMap((telling) => telling.turns.map(({ itemId }) => itemId))
+  )
+  for (const [at, turn] of turns.entries()) {
+    const { itemId } = turn
+    const answered = followed.filter(({ own, asked }) =>
+      [...own.replies, ...(asked?.replies ?? [])].some((reply) => reply.turn.itemId === itemId)
+    )
+    const [only] = answered
+    if (
+      only &&
+      answered.length === 1 &&
+      !spokenFor.has(itemId) &&
+      !wasAskedMore(db, turnsUpTo(only, itemId), only.row, byCommand) &&
+      !heldBackBeside(db, only.row, turn, (id) => (told.get(id) ?? at) < at)
+    ) {
+      tell(only, at)
+    }
+  }
+  return new Set(told.keys())
 }
 
-/** Whether a report nobody told yet was in, and every turn that had it over, before this turn began. An
- *  earlier turn may have named its worker, but can't have told what it found. */
-function wasKeptBackBefore(
-  { receivedAt, turns: had }: ReportFate,
+/** Whether another report of its request, taken before this turn, was still to be told when the turn began:
+ *  the reply may be about that one. Settled later, it still was, so no later look finds the reply clear. */
+function heldBackBeside(
+  db: OrchestrationDb,
+  { dispatch_id: dispatchId }: OwnerWorkerReportRow,
   turn: ReportTurn,
-  turns: readonly ReportTurn[]
+  toldBefore: (messageId: string) => boolean
 ): boolean {
-  const last = had.at(-1)
-  const began = turnBeganAt(turn)
+  const began = turnBeganAt(turn) ?? Infinity
+  return ownerWorkerReportsBeside(db, dispatchId).some(
+    (other) =>
+      other.read_at !== null &&
+      other.read_at < began &&
+      (other.settled_at === null || other.settled_at > began) &&
+      // An earlier turn's reply may be found to have told it only once this turn runs.
+      !toldBefore(other.message_id)
+  )
+}
+
+/** Whether its bot named this report and its owner could read the reply that tells it: one of the turns it
+ *  was named for, given with the report in hand. Only a bot asked for it may name it and say no more, when a
+ *  reply it gave before it was asked already told it. */
+function toldByItsBot(
+  turns: readonly ReportTurn[],
+  { row, own, asked }: Followed,
+  telling: Telling
+): boolean {
+  const since = own.receivedAt ?? row.read_at
+  if (!telling.told.has(row.message_id) || since === null) {
+    return false
+  }
+  const replied = (turn: ReportTurn): boolean =>
+    replyIn(turn, (item) => item.observedAt >= since) !== null
+  if (telling.turns.some(replied)) {
+    return true
+  }
+  const askedIn = asked?.turns ?? []
   return (
-    last !== undefined &&
-    turns.indexOf(last) < turns.indexOf(turn) &&
-    receivedAt !== null &&
-    began !== null &&
-    receivedAt < began
+    askedIn.some(({ itemId }) => itemId === telling.turns[0]?.itemId) &&
+    endedQuietly(telling.turns.at(-1)!) &&
+    turns.slice(0, turns.indexOf(askedIn[0]!)).some(replied)
   )
 }
 
@@ -185,51 +292,29 @@ function turnsUpTo({ own, asked }: Followed, itemId: string): ReportTurn[] {
   return (had ?? []).slice(0, (had ?? []).findIndex((turn) => turn.itemId === itemId) + 1)
 }
 
-function reportWords(
-  db: OrchestrationDb,
-  sessionId: string,
-  { row }: Followed,
-  had: readonly ReportTurn[]
-): ReportWords | null {
-  const report = ownersWorkerReport(db, sessionId, row.message_id)
-  if (!report) {
-    return null
-  }
-  const subject = db.getMessageById(row.message_id)?.subject ?? ''
-  return {
-    messageId: row.message_id,
-    named: [report.worker, subject, report.path ?? ''].join('\n'),
-    report: report.report,
-    beside: besideReports(db, had, row)
-  }
-}
-
-/** What else its turns were asked; null when they had only reports. The turn that started the worker
- *  was asked for this very work. */
-function besideReports(
+/** Whether its turns had more to answer than reports. What its owner opened the turn that started the worker
+ *  with asked for this very work; whatever joined that turn later did not. */
+function wasAskedMore(
   db: OrchestrationDb,
   had: readonly ReportTurn[],
-  row: OwnerWorkerReportRow
-): string | null {
-  const asked = requestOf(db, row)
-  const texts = had.flatMap((turn) => {
-    if (turn.itemId === asked) {
-      return []
-    }
-    return turn.messages.flatMap((message) => {
-      const mail = mailIdsOf(message)
-      if (mail.length === 0) {
-        return [assistantText(message) ?? '']
-      }
-      return mail.flatMap((id) => {
-        const ours =
-          getOwnerWorkerReport(db, id) !== undefined ||
-          ownerWorkerReportsAskedIn(db, id).length > 0 ||
-          readMessageSenderDispatch(db, id)?.dispatchId === row.dispatch_id
-        const other = ours ? undefined : db.getMessageById(id)
-        return other ? [`${other.subject}\n${other.body}`] : []
-      })
-    })
+  row: OwnerWorkerReportRow,
+  byCommand: ReadByCommand
+): boolean {
+  const asked = workerRequestOf(db, row.dispatch_id)?.turnItemId
+  const isMore = (id: string): boolean =>
+    getOwnerWorkerReport(db, id) === undefined &&
+    ownerWorkerReportsAskedIn(db, id).length === 0 &&
+    readMessageSenderDispatch(db, id)?.dispatchId !== row.dispatch_id
+  return had.some((turn) => {
+    const request = turn.itemId === asked ? ownersOpening(turn) : null
+    return (
+      byCommand.get(turn.itemId)?.some(isMore) ||
+      turn.messages
+        .filter((message) => message !== request)
+        .some((message) => {
+          const mail = mailIdsOf(message)
+          return mail.length === 0 || mail.some(isMore)
+        })
+    )
   })
-  return texts.length > 0 ? texts.join('\n') : null
 }

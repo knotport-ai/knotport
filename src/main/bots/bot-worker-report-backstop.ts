@@ -6,7 +6,7 @@
 //
 //   waiting ── its turn ended without word of it ──▶ asked ── the same again, or no turn by then ──▶ posting
 //      │   └─ no turn ever took it, or its owner stopped the one that did ─────────────────────────────▶ │
-//      └──────────── told: a reply spoke of it ◀───────┘                 posted: the chat holds it ◀────┘
+//      └──────────── told: a reply told it ◀───────────┘                 posted: the chat holds it ◀────┘
 //
 // A chat's turn ends move only the reports those turns had; everything else waits for the report's own time.
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'

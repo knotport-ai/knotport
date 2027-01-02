@@ -136,10 +136,13 @@ describe('reports of separate requests', () => {
     expect(await chat.posted()).toMatchObject([{ messageId: first }])
   })
 
-  it('leaves the one a reply to both passed over to be asked for', async () => {
+  it('leaves the one a reply to both did not tell to be asked for', async () => {
     const paper = chat.report(chat.startWorker('Check the paper', 'request-1'), PAPER)
     const menu = chat.report(chat.startWorker('Check the menu', 'request-2'), MENU)
-    await chat.turn('t1', { mail: [paper, menu] }, [{ says: 'The lunch menu has a broken link.' }])
+    await chat.turn('t1', { mail: [paper, menu] }, [
+      { tells: [menu] },
+      { says: 'The lunch menu has a broken link.' }
+    ])
     expect(await chat.ended('t1')).toBe(true)
     expect(chat.row(menu).state).toBe('told')
     expect(chat.row(paper).state).toBe('asked')
@@ -151,19 +154,25 @@ describe('reports of separate requests', () => {
   })
 
   it.each([
-    ['names neither', 'Both are fine, nothing to do.'],
-    ['tells of one in another language', '午餐菜单上有一个链接坏了。']
-  ])('are both asked for when a reply to them %s', async (_, says) => {
+    ['in the words of both reports', `${PAPER.body} ${MENU.body}`],
+    ['that is about neither', 'Both are fine, nothing to do.'],
+    ['in another language', '午餐菜单上有一个链接坏了。']
+  ])('are both asked for after a reply %s, when its bot named none', async (_, says) => {
     const paper = chat.report(chat.startWorker('Check the paper'), PAPER)
     const menu = chat.report(chat.startWorker('Check the menu'), MENU)
     await chat.turn('t1', { mail: [paper, menu] }, [{ says }])
     expect(await chat.ended('t1')).toBe(true)
     expect([chat.row(paper).state, chat.row(menu).state]).toEqual(['asked', 'asked'])
     expect(chat.asks()).toHaveLength(1)
-    expect(chat.asks()[0]!.body).toContain('"Check the paper", "Check the menu"')
+    expect(chat.asks()[0]!.body).toContain(
+      `"Check the paper" (report ${paper}), "Check the menu" (report ${menu})`
+    )
 
-    // The one its bot is clear about is told; the other reaches its owner as it came.
-    await chat.turn('t2', { mail: [chat.asks()[0]!.id] }, [{ says: '4.2 节和 5.1 节超出页数。' }])
+    // The one its bot names is told; the other reaches its owner as it came.
+    await chat.turn('t2', { mail: [chat.asks()[0]!.id] }, [
+      { tells: [paper] },
+      { says: '4.2 节和 5.1 节超出页数。' }
+    ])
     expect(await chat.ended('t2')).toBe(true)
     expect([chat.row(paper).state, chat.row(menu).state]).toEqual(['told', 'posted'])
     expect(await chat.posted()).toMatchObject([{ messageId: menu }])
@@ -182,17 +191,22 @@ describe('reports of one request', () => {
     await chat.turn('t2', { mail: [second] }, [{ says: 'NO_REPLY' }])
     expect(await chat.ended('t2')).toBe(true)
     expect(chat.asks()).toHaveLength(1)
-    expect(chat.asks()[0]!.body).toContain('"Check the paper", "Check the figures"')
+    expect(chat.asks()[0]!.body).toContain(
+      `"Check the paper" (report ${first}), "Check the figures" (report ${second})`
+    )
   })
 
-  it('may be told in one reply at the end, but not by one that names only the last', async () => {
+  it('are not told by the reply at the end when it was only given the last', async () => {
     const paper = chat.startWorker('Check the paper', 'request-1')
     const figures = chat.startWorker('Check the figures', 'request-1')
     const first = chat.report(paper, PAPER)
     await chat.turn('t1', { mail: [first] }, [{ says: 'NO_REPLY' }])
     await chat.ended('t1')
     const second = chat.report(figures, FIGURES)
-    await chat.turn('t2', { mail: [second] }, [{ says: 'Figure 3 is blurred.' }])
+    await chat.turn('t2', { mail: [second] }, [
+      { tells: [second] },
+      { says: 'Figure 3 is blurred.' }
+    ])
     expect(await chat.ended('t2')).toBe(true)
     expect(chat.row(second).state).toBe('told')
     expect(chat.row(first).state).toBe('asked')
@@ -203,7 +217,7 @@ describe('reports of one request', () => {
     expect(chat.row(first).state).toBe('told')
   })
 
-  it('are not told by a reply from before they were in, whatever that one named', async () => {
+  it('are not told by a reply from before they were in, whatever that one said', async () => {
     const paper = chat.startWorker('Check the paper', 'request-1')
     const figures = chat.startWorker('Check the figures', 'request-1')
     const citations = chat.startWorker('Check the citations', 'request-1')
@@ -226,6 +240,7 @@ describe('reports of one request', () => {
 
     const third = chat.report(citations, CITATIONS)
     await chat.turn('t3', { mail: [third] }, [
+      { tells: [second, third] },
       { says: 'All citations resolve, and one of the figures is blurred.' }
     ])
     expect(await chat.ended('t3')).toBe(false)
@@ -241,6 +256,7 @@ describe('reports of one request', () => {
     const second = chat.report(citations, CITATIONS)
     await chat.turn('t2', { owner: 'Any news on the figures?' }, [
       { mail: [second] },
+      { tells: [second] },
       { says: 'All citations resolve. I will get to the figures next.' }
     ])
     expect(await chat.ended('t2')).toBe(true)
@@ -276,11 +292,15 @@ describe('reports of one request', () => {
     const paper = chat.report(chat.startWorker('Check the paper', 'request-1'), PAPER)
     const figures = chat.report(chat.startWorker('Check the figures', 'request-1'), FIGURES)
     const citations = chat.startWorker('Check the citations', 'request-1')
-    await chat.turn('t1', { mail: [paper, figures] }, [{ says: 'Sections 4.2 and 5.1 are long.' }])
+    await chat.turn('t1', { mail: [paper, figures] }, [
+      { tells: [paper] },
+      { says: 'Sections 4.2 and 5.1 are long.' }
+    ])
     await chat.ended('t1')
     expect([paper, figures].map((id) => chat.row(id).state)).toEqual(['told', 'waiting'])
     const last = chat.report(citations, CITATIONS)
     await chat.turn('t2', { mail: [last] }, [
+      { tells: [figures, last] },
       { says: 'All citations resolve, and one of the figures is blurred.' }
     ])
     expect(await chat.ended('t2')).toBe(false)
@@ -296,6 +316,7 @@ describe('reports of one request', () => {
     const lunch = chat.report(chat.startWorker('Check the menu', 'request-1'), MENU)
     await chat.turn('t2', { owner: AGENT_SESSION_RESTART_CONTINUATION_MESSAGE }, [
       { mail: [lunch] },
+      { tells: [figures, lunch] },
       { says: 'Figure 3 is blurred, and the lunch menu has a broken link.' }
     ])
     expect(await chat.ended('t2')).toBe(false)
@@ -374,7 +395,7 @@ describe('turns about something else', () => {
     expect(await chat.later(REPORT_RELOOK_MS)).toBe(true)
   })
 
-  it('tell of a report that joined them only when the reply is about it', async () => {
+  it('tell of a report that joined them only when its bot says so', async () => {
     const paper = chat.report(chat.startWorker('Check the paper'), PAPER)
     await chat.turn('t1', { owner: 'What time is lunch?' }, [
       { mail: [paper] },
@@ -386,16 +407,17 @@ describe('turns about something else', () => {
     const menu = chat.report(chat.startWorker('Check the menu'), MENU)
     await chat.turn('t2', { owner: 'What time is lunch?' }, [
       { mail: [menu] },
+      { tells: [menu] },
       { says: 'At noon. The menu check is back too: one broken link.' }
     ])
     await chat.ended('t2')
     expect(chat.row(menu).state).toBe('told')
 
-    // Its own title in the question, and in the answer to that, tells nothing of what it found.
+    // Its own words in the reply prove nothing either: its owner asked something else.
     const talk = chat.report(chat.startWorker('Check the talk'), PAPER)
-    await chat.turn('t3', { owner: 'When is the talk check due?' }, [
+    await chat.turn('t3', { owner: 'How long may a section be?' }, [
       { mail: [talk] },
-      { says: 'The talk check is due on Friday.' }
+      { says: 'Two pages. Two sections are over length: 4.2 and 5.1.' }
     ])
     expect(await chat.ended('t3')).toBe(true)
     expect(chat.row(talk).state).toBe('asked')
@@ -434,6 +456,7 @@ describe('a report that joined a turn already running', () => {
     await chat.turn('t1', { owner: 'How is the paper?' }, [
       { says: 'Checking on it now.' },
       { mail: [mail] },
+      { tells: [mail] },
       { says: 'Sections 4.2 and 5.1 are over length.' }
     ])
     expect(await chat.ended('t1')).toBe(false)
@@ -449,6 +472,7 @@ describe('a report that joined a turn already running', () => {
       { mail: [ask], unread: true },
       { says: 'Lunch is at noon.' },
       { reads: [ask] },
+      { tells: [mail] },
       { says: 'Sections 4.2 and 5.1 are over length.' }
     ])
     expect(await chat.ended('t2')).toBe(false)

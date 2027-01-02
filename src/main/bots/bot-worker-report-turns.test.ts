@@ -122,6 +122,31 @@ it.each([
   ])
 })
 
+it('takes only what the turn said after its last tool call for a reply', () => {
+  const ran: AgentJournalItemBody = {
+    kind: 'tool-call',
+    name: 'Bash',
+    input: { command: 'git log' },
+    state: 'completed'
+  }
+  const edit: AgentJournalItemBody = {
+    kind: 'diff',
+    path: 'a.ts',
+    patch: { head: '', byteLength: 0, truncated: false, digest: '' }
+  }
+  const progress: Row = ['progress', 35, says('Checking both.'), 'turn-1']
+  for (const body of [ran, edit]) {
+    // By the turn it names, or, in an older chat, by where it stands.
+    for (const scope of ['turn-1', undefined]) {
+      const rows: Row[] = [...OWNER_TURN, progress, ['work', 36, body, scope]]
+      expect(fate(rows)).toMatchObject({ kind: 'silent', replies: [] })
+      expect(fate([...rows, ['reply', 37, says('It is done.'), 'turn-1']]).replies).toMatchObject([
+        { text: 'It is done.' }
+      ])
+    }
+  }
+})
+
 it('goes by when the agent read mail itself, in the turn that ran then', () => {
   const rows: Row[] = [
     ...OWNER_TURN,

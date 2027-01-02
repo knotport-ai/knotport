@@ -256,6 +256,7 @@ export abstract class KnotportRuntimeWithStopRequestedPtyIds extends KnotportRun
       getCliCommand: localOrchestrationCliCommand,
       replyFollowUp: (db, m, s) => this.structuredMailReplyFollowUp?.(db, m, s),
       reportItem: (db, m) => this.structuredMailReportItem?.(db, m) ?? Promise.resolve(null),
+      ownerWaits: (db, m, s) => this.structuredMailOwnerWaits?.(db, m, s) ?? false,
       itemOwner: (m) => this.structuredMailItemOwner?.(m) ?? null,
       conversationPlace: (sessionId, from) => this.chatConversationPlace?.(sessionId, from) ?? null,
       senderSnapshotReader: () => this.orchestrationSenderNames.snapshotReader(),

@@ -198,7 +198,7 @@ describe('asking for a report', () => {
     await chat.turn('t1', { mail: [one, two] }, [{ says: 'NO_REPLY' }])
     await chat.ended('t1')
     const ask = chat.asks()[0]!.id
-    await chat.turn('t2', null, [{ says: 'The lunch menu has one broken link.' }])
+    await chat.turn('t2', null, [{ tells: [two] }, { says: 'The lunch menu has one broken link.' }])
     await chat.ended('t2')
     expect([chat.row(one).state, chat.row(two).state]).toEqual(['asked', 'told'])
     expect(unread(ask)).toBe(true)

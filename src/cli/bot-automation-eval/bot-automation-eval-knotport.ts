@@ -318,7 +318,7 @@ function serve(method: string, params: Record<string, unknown>): unknown {
 // The work record: a started worker joins it; `bot work` reads it.
 async function serveWithRecord(method: string, params: Record<string, unknown>): Promise<unknown> {
   const record = evalWorkRecord(readState, evalWorkStorePath(statePath))
-  const work = await serveEvalWork(record, readState(), method)
+  const work = await serveEvalWork(record, readState(), method, params)
   if (work !== undefined) {
     return work
   }

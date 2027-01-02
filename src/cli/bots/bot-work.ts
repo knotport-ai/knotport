@@ -1,6 +1,6 @@
 import { formatBotWorkList, type BotWorkListResult } from '../../shared/bots/bot-work-list'
 import type { CommandHandler } from '../dispatch/dispatch'
-import { getOptionalStringFlag } from '../arguments/flags'
+import { getOptionalStringFlag, getRepeatedStringFlag } from '../arguments/flags'
 import type { RuntimeClient } from '../runtime/client'
 import { WORKTREE_PS_SINCE_READ_LIMIT } from '../workspaces/worktree-ps-recent'
 import { readWorktreePsAcrossServers } from '../workspaces/worktree-ps-fleet'
@@ -48,6 +48,19 @@ export const BOT_WORK_HANDLERS: Record<string, CommandHandler> = {
       value.forgotten
         ? "Forgot this conversation's work; its next request starts fresh."
         : 'This conversation had no work to forget.'
+    )
+  },
+  'bot report-told': async ({ flags, client, json }) => {
+    const result = await callBots<{ told: string[] }>(client, 'bots.work.reportTold', {
+      ...callerChat(),
+      messageIds: getRepeatedStringFlag(flags, 'id').flatMap((ids) =>
+        ids.split(',').filter(Boolean)
+      )
+    })
+    printResult(
+      result,
+      json,
+      ({ told }) => `Noted for ${told.join(', ')}. Now tell your owner in this turn's reply.`
     )
   }
 }

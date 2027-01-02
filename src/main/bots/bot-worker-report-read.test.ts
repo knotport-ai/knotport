@@ -1,5 +1,5 @@
 // The turn a report opens is told that its owner is waiting for it, when they are.
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { isKnotportSessionId } from '../../shared/agent-session/identity/knotport-session-address'
 import type { DispatchCreator } from '../runtime/orchestration/db/dispatch-depth'
@@ -11,7 +11,9 @@ import {
 } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
 import { runtimeBotWork, type BotWorkRuntime } from './bot-work-runtime'
 import { BOT_REPORT_TURN_NOTE } from './bot-work-turn-note'
-import { bringsOwnersReport } from './bot-worker-report-read'
+import * as botSessionTabs from './bot-session-tabs'
+import { bringsOwnersReport, ownerWaitsForReport } from './bot-worker-report-read'
+import { makeTestBot } from './bot.test-fixture'
 
 const HOME = '7d3c1e52-9a4b-4f0e-8c21-5b6a7f8e9d01'
 if (!isKnotportSessionId(HOME)) {
@@ -30,7 +32,10 @@ beforeEach(() => {
     coordinatorKnotportSessionId: HOME
   }).id
 })
-afterEach(() => db.close())
+afterEach(() => {
+  vi.restoreAllMocks()
+  db.close()
+})
 
 function startWorker(title: string, request?: string, creator = OWNER_ASKED): string {
   const { id } = db.createStartingWorkerDispatch({
@@ -107,6 +112,40 @@ it('says nothing of what is no news to the owner, or not theirs', () => {
   expect(bringsOwnersReport(db, HOME, {})).toBe(false)
   db.recordBotConversationActsFor(HOME, { actsFor: [], triggeredBy: { source: 'schedule' } })
   expect(brings(report(startWorker('Nightly check')))).toBe(false)
+})
+
+it('has the mail name the report only in the chat whose owner waits for it', () => {
+  const scout = makeTestBot({ id: 'scout' })
+  vi.spyOn(botSessionTabs, 'botOfSession').mockImplementation((_bots, id) =>
+    id === HOME ? scout : null
+  )
+  const state = { enabled: true, ownerOnly: true }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the check reads only these runtime members.
+  const ownerWaits = ownerWaitsForReport({
+    bots: { enabled: () => state.enabled, list: () => [scout] },
+    botSessions: { ownerOnlyChat: () => state.ownerOnly }
+  } as unknown as Parameters<typeof ownerWaitsForReport>[0])
+  const waits = (id: string, chat: string = HOME): boolean =>
+    ownerWaits(db, db.getMessageById(id)!, chat)
+
+  const mail = report(startWorker('Check the paper'))
+  expect(waits(mail)).toBe(true)
+  expect(waits(mail, 'an-ordinary-chat')).toBe(false)
+  state.ownerOnly = false
+  expect(waits(mail)).toBe(false)
+  Object.assign(state, { enabled: false, ownerOnly: true })
+  expect(waits(mail)).toBe(false)
+  state.enabled = true
+  // A connector's work is answered in its own thread, and a settled report waits for nobody.
+  const connector = startWorker('Answer the thread', undefined, {
+    ...OWNER_ASKED,
+    turnSource: 'connector'
+  })
+  expect(waits(report(connector))).toBe(false)
+  moveOwnerWorkerReport(db, getOwnerWorkerReport(db, mail)!, { state: 'posted' })
+  expect(waits(mail)).toBe(false)
+  db.recordBotConversationActsFor(HOME, { actsFor: [], triggeredBy: { source: 'schedule' } })
+  expect(waits(report(startWorker('Nightly check')))).toBe(false)
 })
 
 it("tells the bot through the runtime's own work record", async () => {

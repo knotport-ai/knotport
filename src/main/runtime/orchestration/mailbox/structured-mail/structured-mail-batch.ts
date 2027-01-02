@@ -27,6 +27,7 @@ export type StructuredMailBatchMember = {
   message: MessageRow
   followUp: ReportFollowUpAction | undefined
   reportItem?: BotItemReportFact | null
+  ownerWaits?: boolean
   itemOwner?: BotItemOwner | null
 }
 
@@ -82,12 +83,13 @@ export function structuredMailBatchMessage(
   }
   const { from } = batchSource
   let text = `[Knotport: ${members.length} messages, oldest first; a later message from the same sender may supersede an earlier one.]`
-  const contents = members.map(({ message, followUp, reportItem }) => {
+  const contents = members.map(({ message, followUp, reportItem, ownerWaits }) => {
     const formatted = formatMessageBannerWithContent(message, {
       cliCommand: input.cliCommand,
       followUp,
       peerMail: input.db,
-      reportItem: reportItem ?? undefined
+      reportItem: reportItem ?? undefined,
+      ownerWaits
     })
     const offset = text.length + 2
     text = `${text}\n\n${formatted.text}`

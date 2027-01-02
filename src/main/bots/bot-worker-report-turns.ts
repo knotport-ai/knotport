@@ -13,7 +13,8 @@ import type {
   AgentJournalSubmission,
   AgentJournalTurnLifecycle
 } from '../../shared/agent-session/journal/agent-session-journal-types'
-import { resolveDeliverableBotReply } from '../../shared/bot-quiet-result'
+import { structuredAgentSessionTurnReply } from '../../shared/agent-session/requests/structured-agent-session-turn-reply'
+import { isQuietBotResult, resolveDeliverableBotReply } from '../../shared/bot-quiet-result'
 import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE } from '../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { JournalSqlReads } from '../native-chat/agent-session-journal/journal-sql-reads'
 import { isRootTurnRecord, turnMessages } from './bot-turn-messages'
@@ -25,12 +26,12 @@ export type ReportJournal = {
 }
 
 /** One turn of the chat: the messages it took, less Knotport's own "carry on", and what its own agent
- *  wrote, in journal order. */
+ *  wrote and ran, in journal order. */
 export type ReportTurn = {
   itemId: string
   turn: AgentJournalTurnLifecycle
   messages: readonly AgentJournalRenderItem[]
-  words: readonly AgentJournalRenderItem[]
+  work: readonly AgentJournalRenderItem[]
   /** Nobody's new words opened it: the agent, or Knotport, carried on from the turn before. */
   carriesOn: boolean
 }
@@ -56,12 +57,16 @@ export type ReportFate = {
   replies: readonly ReplyAfterReport[]
 }
 
-/** The chat's turns since `since`, with the turn they began in. */
+/** The chat's turns since `since`, with the turn they began in, and the tools they ran: words before a
+ *  tool call are no reply. */
 export async function readReportJournal(
   reads: Pick<JournalSqlReads, 'operationWindow'>,
   since: number
 ): Promise<ReportJournal> {
-  const { snapshot } = await reads.operationWindow({ observedSince: since, turnShape: true })
+  const { snapshot } = await reads.operationWindow({
+    observedSince: since,
+    withoutToolOutput: true
+  })
   return { items: snapshot.items, submissions: snapshot.submissions }
 }
 
@@ -98,20 +103,28 @@ function asksToCarryOn(
 const steeredInto = (item: AgentJournalRenderItem): string | null =>
   item.turnScope?.kind === 'turn' ? item.turnScope.turnItemId : null
 
+/** The one message of its owner that opened the turn; null when mail did, or nobody's words. */
+export function ownersOpening({ itemId, messages }: ReportTurn): AgentJournalRenderItem | null {
+  const opener = messages.find((message) => steeredInto(message) !== itemId)
+  return opener && mailIdsOf(opener).length === 0 ? opener : null
+}
+
+const isWork = ({ body }: AgentJournalRenderItem): boolean =>
+  body.kind === 'message'
+    ? body.role === 'assistant'
+    : body.kind === 'tool-call' || body.kind === 'diff' || body.kind === 'status'
+
 export function reportTurns({ items, submissions }: ReportJournal): ReportTurn[] {
   const records = items.filter(isRootTurnRecord)
   const taken = turnMessages(items, submissions, records)
-  const words = new Map<string, AgentJournalRenderItem[]>(records.map((row) => [row.itemId, []]))
+  const work = new Map<string, AgentJournalRenderItem[]>(records.map((row) => [row.itemId, []]))
   let at: string | null = null
   for (const item of items) {
-    if (words.has(item.itemId)) {
+    if (work.has(item.itemId)) {
       at = item.itemId
-    } else if (
-      item.body.kind === 'message' &&
-      item.body.role === 'assistant' &&
-      isRootAgentJournalItem(item)
-    ) {
-      words.get(steeredInto(item) ?? at ?? '')?.push(item)
+    } else if (isWork(item) && isRootAgentJournalItem(item)) {
+      const turnItemId = steeredInto(item) ?? at ?? ''
+      work.get(turnItemId)?.push({ ...item, turnScope: { kind: 'turn', turnItemId } })
     }
   }
   return records.flatMap((record, index) => {
@@ -124,7 +137,7 @@ export function reportTurns({ items, submissions }: ReportJournal): ReportTurn[]
             itemId: record.itemId,
             turn,
             messages: messages.filter((message) => !asksToCarryOn(message, submissions)),
-            words: words.get(record.itemId)!,
+            work: work.get(record.itemId)!,
             carriesOn: openers.every((opener) => asksToCarryOn(opener, submissions))
           }
         ]
@@ -141,6 +154,35 @@ type Taken = {
 /** When a turn began, as far as its record says. */
 export const turnBeganAt = ({ turn }: ReportTurn): number | null =>
   turn.startedAt ?? turn.requestedAt ?? null
+
+/** The turn that ran at this time; -1 when none is known to. */
+export const turnAt = (turns: readonly ReportTurn[], time: number): number =>
+  turns.findLastIndex(
+    (one) =>
+      (turnBeganAt(one) ?? Infinity) <= time &&
+      // A turn cut short by a crash may not say when.
+      (one.turn.completedAt === undefined || one.turn.completedAt >= time)
+  )
+
+/** The turn that had what its agent read by command at this time. Work a turn left running may read it once
+ *  that turn is over: the one that goes on by itself after it has it then. -1 when none is known to. */
+export function turnReading(turns: readonly ReportTurn[], readAt: number): number {
+  const at = turnAt(turns, readAt)
+  if (at !== -1) {
+    return at
+  }
+  const next = turns.findIndex((turn) => (turnBeganAt(turn) ?? -Infinity) > readAt)
+  return next > 0 && turns[next]!.carriesOn ? next : -1
+}
+
+/** This turn and every one that carried on from it by itself. */
+export function carriedFrom(turns: readonly ReportTurn[], at: number): ReportTurn[] {
+  let end = at + 1
+  while (turns[end]?.carriesOn) {
+    end++
+  }
+  return turns.slice(at, end)
+}
 
 /** When mail sent into a running turn was on its agent's desk: once the agent accepted it, or read it
  *  itself. Null when neither is known, also for a send nobody knows the end of. */
@@ -178,22 +220,30 @@ function takenBy(
   if (readAt === null) {
     return null
   }
-  const at = turns.findLastIndex(
-    (one) =>
-      (turnBeganAt(one) ?? Infinity) <= readAt &&
-      // A turn cut short by a crash may not say when.
-      (one.turn.completedAt === undefined || one.turn.completedAt >= readAt)
-  )
+  const at = turnReading(turns, readAt)
   return at === -1 ? null : { at, receivedAt: readAt, after: (item) => item.observedAt >= readAt }
 }
 
-/** What the owner could read once the turn was over; words of one that failed are its error. */
-function replyIn(turn: ReportTurn, after: Taken['after']): ReplyAfterReport | null {
-  const outcome = readAgentJournalTurnOutcome(turn.turn)
-  if (turn.turn.state !== 'completed' || outcome === 'failure' || outcome === 'cancellation') {
-    return null
-  }
-  const text = resolveDeliverableBotReply(assistantText(turn.words.findLast(after)) ?? '')
+/** Whether the turn ran to its end: one that failed or was cut short said nothing its bot stands by. */
+function turnFinished({ turn }: ReportTurn): boolean {
+  const outcome = readAgentJournalTurnOutcome(turn)
+  return turn.state === 'completed' && outcome !== 'failure' && outcome !== 'cancellation'
+}
+
+/** What the turn ended with after that, by the rule every bot's reply goes by: nothing it said before a tool
+ *  call. Empty when it failed or was cut short: its words are its error then. */
+const endingOf = (turn: ReportTurn, after: Taken['after']): string =>
+  turnFinished(turn)
+    ? structuredAgentSessionTurnReply(turn.work.filter(after), turn.itemId).botProse
+    : ''
+
+/** Whether the turn ran to its end and its agent chose to say nothing. */
+export const endedQuietly = (turn: ReportTurn): boolean =>
+  isQuietBotResult(endingOf(turn, () => true))
+
+/** What the owner could read once the turn was over. */
+export function replyIn(turn: ReportTurn, after: Taken['after']): ReplyAfterReport | null {
+  const text = resolveDeliverableBotReply(endingOf(turn, after))
   return text === null ? null : { text, turn }
 }
 
@@ -222,11 +272,7 @@ export function reportFate(
       replies: []
     }
   }
-  let end = taken.at + 1
-  while (turns[end]?.carriesOn) {
-    end++
-  }
-  const had = turns.slice(taken.at, end)
+  const had = carriedFrom(turns, taken.at)
   const last = had.at(-1)!
   const replies = had.flatMap((turn) => replyIn(turn, taken.after) ?? [])
   return {

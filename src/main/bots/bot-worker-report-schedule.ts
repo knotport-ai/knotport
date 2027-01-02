@@ -8,10 +8,10 @@ import {
   readAgentSessionRecordStore,
   resolveLineageRunningSession
 } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import { pruneOwnerWorkerReports } from '../runtime/orchestration/db/bot-requests/owner-worker-report-retention'
 import {
   listenForOwnerWorkerReports,
   openOwnerWorkerReports,
-  pruneOwnerWorkerReports,
   type OwnerWorkerReportRow
 } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
 import { requireStructuredHostUnlessShuttingDown } from './bot-structured-host'
