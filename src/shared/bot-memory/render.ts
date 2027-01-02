@@ -156,6 +156,32 @@ export function parseBotMemoryFacts(text: string): L.BotMemoryFact[] {
   })
   return facts
 }
+/** The facts of a rendered file, one for each entry: a long list of rules has several to a line. */
+export const renderedMemoryFacts = (text: string): L.BotMemoryFact[] =>
+  parseBotMemoryFacts(
+    text
+      .split(/\r?\n/)
+      // Only a line that starts an entry without its day holds more than one.
+      .map((line) =>
+        /^- \[m_[a-z0-9_]+\] (?!\d{4}-\d{2}-\d{2} )/.test(line)
+          ? line.replace(/ ; (?=\[m_[a-z0-9_]+\] )/g, '\n- ')
+          : line
+      )
+      .join('\n')
+  )
+/** Whether a fact still says what the renderer writes for this entry, in any of its forms. */
+export function isMemoryAsRendered(e: L.MemoryEntry, fact: L.BotMemoryFact): boolean {
+  const said = L.normalizeMemoryText(fact.text)
+  const [full, compact] = [fmtBullet(e, false), `- ${fmtBullet(e, true)}`].map((line) =>
+    L.normalizeMemoryText(parseBotMemoryFacts(line)[0]?.text ?? '')
+  )
+  if (said === e.text || said === full || said === compact) {
+    return true
+  }
+  // Without room for all of it, the short form ends early, at times within its source.
+  const whole = `${compact}${e.source ? `${L.BOT_MEMORY_SOURCE_SEPARATOR}${e.source}` : ''}`
+  return fact.date === null && said.endsWith('\u2026') && whole.startsWith(said.slice(0, -1))
+}
 export function findBotMemoryFact(text: string, fact: L.BotMemoryFact) {
   const facts = parseBotMemoryFacts(text)
   const same = (e: L.BotMemoryFact) => e.text === fact.text && e.date === fact.date

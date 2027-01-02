@@ -2,7 +2,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import * as fs from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import * as z from 'zod'
 import * as L from '../../../shared/bot-memory/ledger'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { renderDreamFiles } from './dream-files'
 
 export const LEDGER_REL_PATH = join('memory', 'ledger.jsonl')
@@ -102,29 +104,59 @@ export function readLedgerEvents(dir: string) {
   const lastLineSha = lastValid ? `sha256:${sha256Hex(lastValid)}` : null
   return { events, lastLineSha, repairedTornTail }
 }
-export function writeMat(dir: string, state: L.FoldedLedger, todayIso?: string, pin = true) {
+function memoryNotes(dir: string) {
   const nDir = join(dir, 'memory', 'notes')
   const files = fs.existsSync(nDir) ? fs.readdirSync(nDir).filter((n) => n.endsWith('.md')) : []
-  const notes = files.toSorted().map((n) => {
+  return files.toSorted().map((n) => {
     const title = /^#\s+(.+)$/m.exec(fs.readFileSync(join(nDir, n), 'utf8'))?.[1]?.trim()
     return { path: `memory/notes/${n}`, title: title ?? n.slice(0, -3) }
   })
+}
+export function writeMat(dir: string, state: L.FoldedLedger, todayIso?: string, pin = true) {
+  const notes = memoryNotes(dir)
   const options = { todayIso, notes, pinOwnerRules: pin }
   const r =
     state.dreamThrough === undefined
       ? L.renderMemoryMarkdown(state, options)
       : renderDreamFiles(dir, state, options, atomicWriteUtf8)
   atomicWriteUtf8(dir, join(dir, 'MEMORY.md'), r.markdown)
-  const meta = JSON.stringify({ lastSeq: state.lastSeq, lastRenderedSha: sha256Hex(r.markdown) })
+  const meta = JSON.stringify({
+    lastSeq: state.lastSeq,
+    lastRenderedSha: sha256Hex(r.markdown),
+    shownIds: r.shownIds
+  })
   atomicWriteUtf8(dir, join(dir, META_REL), `${meta}\n`)
 }
-export function diskChanged(dir: string): Opt {
+const RenderMetaSchema = lazyZodSchema(() =>
+  z.object({
+    lastSeq: z.number().int().nonnegative(),
+    lastRenderedSha: z.string().regex(/^[0-9a-f]{64}$/),
+    /** The entries the file was written with. Older versions did not note them. */
+    shownIds: z.array(z.string()).optional()
+  })
+)
+export type MemoryFileCheck =
+  | { status: 'missing' }
+  /** The file, or the record of what was last written to it, cannot be read. */
+  | { status: 'unverifiable' }
+  | { status: 'unchanged' | 'changed'; disk: string; lastSeq: number; shownIds?: string[] }
+
+/** Compares MEMORY.md with what was last written to it. */
+export function checkMemoryFile(dir: string): MemoryFileCheck {
+  let disk: string
   try {
-    const meta = JSON.parse(fs.readFileSync(join(dir, META_REL), 'utf8'))
-    const disk = fs.readFileSync(join(dir, 'MEMORY.md'), 'utf8')
-    return sha256Hex(disk) === meta.lastRenderedSha ? null : disk
+    disk = fs.readFileSync(join(dir, 'MEMORY.md'), 'utf8')
+  } catch (error) {
+    const gone = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+    return { status: gone ? 'missing' : 'unverifiable' }
+  }
+  try {
+    const raw: unknown = JSON.parse(fs.readFileSync(join(dir, META_REL), 'utf8'))
+    const { lastRenderedSha, ...rendered } = RenderMetaSchema.parse(raw)
+    const status = sha256Hex(disk) === lastRenderedSha ? 'unchanged' : 'changed'
+    return { status, disk, ...rendered }
   } catch {
-    return null
+    return { status: 'unverifiable' }
   }
 }
 

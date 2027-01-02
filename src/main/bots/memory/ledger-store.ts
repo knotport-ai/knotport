@@ -3,6 +3,7 @@ import * as fs from 'node:fs'
 import { dirname, join } from 'node:path'
 import * as L from '../../../shared/bot-memory/ledger'
 import * as V from '../../../shared/bot-memory/views'
+import { DREAM_NOTE_LINE } from './dream-files'
 import * as IO from './ledger-io'
 export * from './ledger-io'
 
@@ -219,28 +220,54 @@ export class BotMemoryLedgerStore {
       this.setUndone(id, s)
       return V.ledgerEventsToHistoryRows(prev.events)
     })
+  /** Takes what the owner changed in MEMORY.md itself into the ledger. Throws, with the file as it was,
+   *  when nothing tells what they changed. */
   reconcileIdleOwnerEdit = (id: string, dir: string) =>
     this.run(id, dir, (state, prev) => {
-      const disk = IO.diskChanged(dir)
-      if (disk === null) {
+      const file = IO.checkMemoryFile(dir)
+      if (file.status === 'unverifiable') {
+        return IO.failMemory('memory_file_unverifiable', 'MEMORY.md cannot be checked for edits')
+      }
+      if (file.status === 'missing') {
+        return { reconciled: 0 }
+      }
+      if (file.status === 'unchanged') {
+        if (!file.shownIds) {
+          // Written by an older version: note what it shows, so a later deletion can be told.
+          IO.writeMat(dir, state)
+        }
         return { reconciled: 0 }
       }
       const [seen, at] = [new Set<string>(), IO.nowIso()]
       const ops: L.LedgerEvent[] = []
       const own: IO.MemoryCaller = { authority: 'owner', source: 'owner-file-edit' }
-      for (const f of L.parseBotMemoryFacts(disk).filter((x) => !L.containsMemorySecret(x.text))) {
+      // A write cut short can leave the ledger ahead of the file.
+      const current = file.lastSeq === state.lastSeq
+      const rendered = current
+        ? state
+        : L.foldLedger(prev.events.filter(({ seq }) => seq <= file.lastSeq))
+      for (const f of L.renderedMemoryFacts(file.disk)) {
+        if (f.id) {
+          seen.add(f.id)
+        }
+        if (L.containsMemorySecret(f.text) || f.text === DREAM_NOTE_LINE) {
+          continue
+        }
         if (!f.id) {
           ops.push(IO.factToAdd(f, 'owner', 'owner-file-edit', at))
-        } else {
-          seen.add(f.id)
-          const [c, nt] = [state.entries.get(f.id), L.normalizeMemoryText(f.text)]
-          if (c && nt !== L.normalizeMemoryText(c.text)) {
-            ops.push(IO.mkEv('edit', own, { id: c.id, text: nt }, at))
-          }
+          continue
+        }
+        const [now, then] = [state.entries.get(f.id), rendered.entries.get(f.id)]
+        if (now && ![now, then].some((e) => e && L.isMemoryAsRendered(e, f))) {
+          const text = L.normalizeMemoryText(f.text)
+          ops.push(IO.mkEv('edit', own, { id: now.id, text }, at))
         }
       }
-      for (const sid of L.renderMemoryMarkdown(state).shownIds.filter((x) => !seen.has(x))) {
-        ops.push(IO.mkEv('forget', own, { id: sid, reason: 'owner-file-edit' }, at))
+      // Only what the file is known to have shown can have been deleted from it.
+      for (const sid of current ? (file.shownIds ?? []) : []) {
+        if (!seen.has(sid)) {
+          ops.push(IO.mkEv('forget', own, { id: sid, reason: 'owner-file-edit' }, at))
+        }
       }
       if (ops.length) {
         this.commit(id, dir, ops, prev)
@@ -251,7 +278,8 @@ export class BotMemoryLedgerStore {
     })
   handleTurnEndMemoryCheck = (id: string, dir: string) =>
     this.serialize(id, () => {
-      const hint: string | null = IO.diskChanged(dir) === null ? null : L.BOT_MEMORY_SEED_INTRO
+      const hint: string | null =
+        IO.checkMemoryFile(dir).status === 'changed' ? L.BOT_MEMORY_SEED_INTRO : null
       if (hint) {
         IO.writeMat(dir, L.foldLedger(IO.readLedgerEvents(dir).events))
       }
