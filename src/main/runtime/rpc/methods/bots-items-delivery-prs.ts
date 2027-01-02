@@ -2,6 +2,8 @@
 // the delivery's own write (so an open one keeps the item visible, and a refused delivery links none), and
 // watched for the item once that write is in. A repository named without its owner resolves against the
 // repositories the bot's items already link; when those don't settle it, the bot hears how to link it.
+// A linked pull request that merged says this delivery is merged only when it is this delivery's own.
+import { botItemPrRefOfUrl, type BotItemLinkView } from '../../../../shared/bots/bot-items'
 import { botItemPrRefsRead } from '../../../../shared/bots/bot-item-pr-refs'
 import type { BotItemWriteAdvice } from '../../../../shared/bots/bot-item-write-advice'
 import type { BotItemsRemote } from '../../../bots/bot-items-ops'
@@ -72,4 +74,53 @@ export async function planDeliveryPrs(
         }
       : null
   return { links: [...held, ...added], fresh, advice }
+}
+
+/** A pull request's head as the host's GitHub cache read it. */
+export type BotItemPrHead = { sha: string | null; branch: string | null }
+
+/** The states of the linked pull requests, directly or through workers, that say how far this delivery
+ *  got. A merged one counts only when it is this delivery's: a commit must be its head, and otherwise it
+ *  must be linked since the last round of work ended, on the branch named, if any. A reused branch name
+ *  alone proves nothing, as new commits may have followed the merge. */
+export function deliveredPrStates({
+  links,
+  views,
+  fresh,
+  roundEnded,
+  commit,
+  branch,
+  headOf
+}: Pick<BotItemDeliveryPrs, 'links' | 'fresh'> & {
+  views: readonly BotItemLinkView[]
+  roundEnded: number | null
+  commit?: string
+  branch?: string
+  headOf: (url: string) => BotItemPrHead | null
+}): string[] {
+  const key = (kind: string, ref: string) => `${kind}:${ref.toLowerCase()}`
+  const current = new Set([
+    ...fresh.map((ref) => key('pr', ref)),
+    ...links.flatMap((link) => {
+      if (roundEnded !== null && link.addedEvent <= roundEnded) {
+        return []
+      }
+      // A pull request kept as a plain link is shown as that pull request.
+      const pr = link.kind === 'url' ? botItemPrRefOfUrl(link.ref) : null
+      return [pr ? key('pr', pr) : key(link.kind, link.ref)]
+    })
+  ])
+  return views.flatMap((view) => {
+    const pr = view.kind === 'pr' || view.kind === 'dispatch' ? view.pr : null
+    if (!pr?.shown) {
+      return []
+    }
+    if (pr.state !== 'merged') {
+      return [pr.state]
+    }
+    const own = commit
+      ? headOf(pr.url)?.sha?.toLowerCase().startsWith(commit.toLowerCase()) === true
+      : current.has(key(view.kind, view.ref)) && (!branch || headOf(pr.url)?.branch === branch)
+    return own ? [pr.state] : []
+  })
 }

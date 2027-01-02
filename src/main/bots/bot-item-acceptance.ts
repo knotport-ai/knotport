@@ -39,6 +39,10 @@ export type BotItemCloseFacts = {
   autoClose: boolean | null
   /** Needs you, on an ask of the bot's the owner has not answered. */
   pendingAsk: boolean
+  /** The event that last ended a round of work: the item closed, or its owner sent a delivery back, with
+   *  Request changes or in their own words. What was linked up to it belongs to that round, not to what
+   *  is delivered next. Null before any. */
+  roundEnded: number | null
   /** Every delivery revision, oldest first, with where the owner's answer left it. Without orchestration's
    *  worker settle times: `settleBotItemDeliveryLedger` adds those. */
   revisions: BotItemDeliveryRevision[]
@@ -68,6 +72,7 @@ export function readBotItemCloseFacts(
     acceptance: null,
     autoClose: null,
     pendingAsk: item.status === 'needs_you' && waitingAsk !== null,
+    roundEnded: null,
     revisions: []
   }
   const ledger = new BotItemDeliveryLedgerScan()
@@ -110,8 +115,8 @@ export function readBotItemCloseFacts(
           } else {
             ledger.handedOver(moment.at)
           }
-        } else if (event.actor.kind === 'owner') {
-          ledger.answered(event)
+        } else if (event.actor.kind === 'owner' && ledger.answered(event)) {
+          facts.roundEnded = event.id
         }
         break
       }
@@ -120,6 +125,13 @@ export function readBotItemCloseFacts(
           typeof event.data.delivery === 'string' ? parseBotItemEventId(event.data.delivery) : null
         if (event.data.cause === 'superseded') {
           ledger.replaced(event)
+        }
+        if (
+          event.data.to === 'done' ||
+          event.data.to === 'canceled' ||
+          (event.actor.kind === 'owner' && event.data.effect === 'request_changes')
+        ) {
+          facts.roundEnded = event.id
         }
         if (event.actor.kind === 'owner' && event.data.effect === 'request_changes') {
           ledger.sentBack(event, delivery)
@@ -184,6 +196,22 @@ export function botItemHoldsLocalWork(
   return maturity === 'local-only' && facts.autoClose !== true
 }
 
+/** Whether a delivery must ask its owner instead of closing quietly. Work nobody said the state of may
+ *  still need their merge, and pushed work does: not even their leave to close the item covers those. */
+export function botItemDeliveryAsksOwner(
+  facts: Pick<BotItemCloseFacts, 'autoClose'>,
+  maturity: BotItemDeliveryMaturity | null | undefined
+): boolean {
+  return !maturity || maturity === 'pushed' || botItemHoldsLocalWork(facts, maturity)
+}
+
+/** The newest delivery asked its owner and still waits on them. Only their answer or another delivery
+ *  settles it: the bot moving the item out of Needs you does not. */
+function botItemDeliveryUndecided(facts: BotItemCloseFacts): boolean {
+  const newest = facts.revisions.at(-1)
+  return newest?.outcome === 'pending' && botItemDeliveryAsksOwner(facts, newest.maturity)
+}
+
 /** The owner accepted the newest revision, after the latest hand-over (and after any worker that finished
  *  since). An acceptance naming an older delivery never closes on a newer one. */
 export function isBotItemAcceptedCurrent(
@@ -223,8 +251,10 @@ export function assertBotItemAcceptance(
   cli = 'knotport'
 ): void {
   const selfClosing = isBotItemSelfClosing(facts)
+  const undecided = botItemDeliveryUndecided(facts)
   const localWork = botItemHoldsLocalWork(facts, facts.revisions.at(-1)?.maturity)
-  const closesItself = !localWork && botItemClosesItself(facts, options.deliveriesClose === true)
+  const closesItself =
+    !undecided && !localWork && botItemClosesItself(facts, options.deliveriesClose === true)
   const latestWorkDoneAt = options.latestWorkDoneAt ?? null
   const revisions = settleBotItemDeliveryLedger(facts.revisions, latestWorkDoneAt)
   const data = {
@@ -240,17 +270,31 @@ export function assertBotItemAcceptance(
     }
   }
   if (facts.pendingAsk) {
-    if (selfClosing && options.force) {
+    if (selfClosing && options.force && !undecided) {
       return
     }
     throw new BotItemError(
       'owner_acceptance_required',
       [
         `Item ${item.number} waits on your owner's answer, so it closes once they answer or accept.`,
-        selfClosing
-          ? "To close it over the open ask anyway, pass `--force --reason '...'`."
-          : `--force does not close it: it has ${evidenceWords(facts)}, so only your owner's acceptance does.`
+        undecided
+          ? '--force does not close it: its latest delivery waits on them too.'
+          : selfClosing
+            ? "To close it over the open ask anyway, pass `--force --reason '...'`."
+            : `--force does not close it: it has ${evidenceWords(facts)}, so only your owner's acceptance does.`
       ].join(' '),
+      data
+    )
+  }
+  if (undecided) {
+    const { maturity } = facts.revisions.at(-1)!
+    throw new BotItemError(
+      'owner_acceptance_required',
+      [
+        `Item ${item.number} needs your owner's acceptance before it closes: its latest delivery ${maturity ? `is ${maturity}` : 'does not say how far its work got'}, and they have not answered it.`,
+        ...[botItemRevisionRefusalWords(revisions)].filter((line) => line !== null),
+        `Moving the item to another status does not answer it, and --force does not apply. If the work has got further since, deliver it again and say so: \`${cli} bot item deliver ${item.number} --summary '...' --maturity <pr-open|merged|none>\`.`
+      ].join('\n'),
       data
     )
   }

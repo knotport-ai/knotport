@@ -201,7 +201,7 @@ async function followUp(
   })
   followedUp.set(key, true)
   // Still unasked on an item after the follow-up, the owner's next turn hears of them again.
-  const asks = botTurnUncoveredAsks(checked).filter((ask) => !ask.startPermission)
+  const asks = botTurnUncoveredAsks(checked)
   if (asks.length > 0) {
     noteBotUnansweredQuestion(sessionId, asks)
   }

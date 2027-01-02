@@ -34,7 +34,13 @@ function open() {
   const deliver = (summary: string, input: Partial<BotItemQuietDeliveryInput> = {}) =>
     store.deliverQuietly(
       uid,
-      { summary, deliveriesClose: true, checkedLinks: ['dispatch:ctx_1'], ...input },
+      {
+        summary,
+        revision: { maturity: 'none' },
+        deliveriesClose: true,
+        checkedLinks: ['dispatch:ctx_1'],
+        ...input
+      },
       BOT,
       at++
     )
@@ -186,3 +192,16 @@ it('refuses to close local-only work quietly, unless the owner lets the bot clos
   store.ownerAutoClose(uid, true, OWNER, now())
   expect(deliver('On a branch.', local).status).toBe('done')
 })
+
+it.each([undefined, {}, { maturity: 'pushed' }] as const)(
+  'refuses to close pushed work, or work of no stated maturity, even where the owner lets the bot close: %j',
+  (revision) => {
+    const { store, uid, deliver, outcomes, now } = open()
+    store.ownerAutoClose(uid, true, OWNER, now())
+    expect(refusal(() => deliver('On the remote.', { revision })).code).toBe(
+      'owner_acceptance_required'
+    )
+    expect(store.getStatus(uid)).toBe('working')
+    expect(outcomes()).toEqual([])
+  }
+)

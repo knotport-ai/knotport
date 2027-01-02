@@ -110,8 +110,12 @@ it('says a quiet delivery finished, as information rather than a decision', asyn
         fact.kind === 'attention' ? [fact.attention] : []
       )
     const deliver = (summary: string, at: number) =>
-      items.deliverQuietly(uid, { summary, deliveriesClose: true, checkedLinks: [] }, agent, at)
-        .delivery!.deliveryId
+      items.deliverQuietly(
+        uid,
+        { summary, revision: { maturity: 'none' }, deliveriesClose: true, checkedLinks: [] },
+        agent,
+        at
+      ).delivery!.deliveryId
     const first = deliver('Booked the venue.\nDetails are in the doc.', 5)
     expect(await attention()).toEqual([
       {

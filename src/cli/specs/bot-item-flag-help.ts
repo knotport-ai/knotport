@@ -48,7 +48,8 @@ export const BOT_ITEM_SET_FLAG_HELP: Readonly<Record<string, string>> = {
 export const BOT_ITEM_DELIVER_FLAG_HELP: Readonly<Record<string, string>> = {
   id: ID,
   summary: '--summary <text>       What changed, where it is, how to check it against done means',
-  maturity: '--maturity <m>         How far it got: local-only, pushed, pr-open, merged or none',
+  maturity:
+    '--maturity <m>         Always pass: local-only, pushed, pr-open, merged or none (no code)',
   commit: '--commit <sha>         The commit you hand over',
   branch: '--branch <name>        The branch you hand over',
   file: '--file <path>          Attach a file to the delivery; repeat for several',

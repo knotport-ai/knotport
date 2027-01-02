@@ -38,7 +38,7 @@ export function botIdleItemsNote(
   const dismissedNote =
     dismissed.length === 0
       ? ''
-      : `[Knotport: ${dismissed.join(', ')}: Owner dismissed your question: proceed with your recommendation or drop it; do not ask again unless facts change.]`
+      : `[Knotport: ${dismissed.join(', ')}: Owner dismissed your question. That approves nothing: go on only with work you may already do without their answer, or drop it; do not ask again unless facts change.]`
   const given = (): void => {
     memo.delete(sessionId)
     memo.set(sessionId, new Map(own.map((item) => [item.number, item.key])))

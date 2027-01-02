@@ -109,12 +109,12 @@ function harness(agent: string, db = mailbox()) {
 
 describe('the follow-up turn', () => {
   it.each(['antigravity', 'codex', 'claude'])(
-    'tells a %s bot to start reversible work it asked leave for, once per reply',
+    'tells a %s bot what it asked in chat alone, never to start it, once per reply',
     async (agent) => {
       const { store, check, insertMessage, notifyMessageArrived } = harness(agent)
       try {
         const chat = `home-${agent}`
-        const rows = journal('t1', zh.runtimeStart)
+        const rows = journal('t1', zh.runtimeOffer)
         expect(await check(chat, 't1', rows)).toBe(true)
         expect(insertMessage).toHaveBeenCalledTimes(1)
         const mail = insertMessage.mock.calls[0]![0]
@@ -123,14 +123,13 @@ describe('the follow-up turn', () => {
           to: `knotport_session_id:${chat}`
         })
         expect(mail.id.startsWith(BOT_TURN_FOLLOW_UP_MAIL_PREFIX)).toBe(true)
-        expect(mail.body).toContain(
-          'This is reversible local work: start it now; ask only before pushing.'
-        )
+        expect(mail.body).toContain('in chat only: no Needs you item asks it')
+        expect(mail.body).not.toMatch(/start it now|reversible local work/i)
         expect(notifyMessageArrived).toHaveBeenCalledWith(`knotport_session_id:${chat}`, 'status')
         // The same reply read again is not followed up twice.
         expect(await check(chat, 't1', rows)).toBe(false)
-        // Leave to start is no question for the owner's next turn.
-        expect(botUnansweredQuestionNote(chat, [])).toBeNull()
+        // Knotport can't tell leave to start from a decision, so the owner's next turn hears of it too.
+        expect(botUnansweredQuestionNote(chat, [])?.text).toContain('no item asks it')
       } finally {
         store.dispose()
       }
@@ -220,7 +219,7 @@ describe('the follow-up turn', () => {
       expect(await check('bg', 'bg1', rows)).toBe(true)
       expect(insertMessage).toHaveBeenCalledTimes(1)
       expect(insertMessage.mock.calls[0]![0].body).toContain(
-        'This is reversible local work: start it now; ask only before pushing.'
+        '"Should I fix the lint errors it found?" in chat only'
       )
       expect(await check('bg', 'bg1', rows)).toBe(false)
       expect(insertMessage).toHaveBeenCalledTimes(1)

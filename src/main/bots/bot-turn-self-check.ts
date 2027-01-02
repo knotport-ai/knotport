@@ -63,31 +63,27 @@ export function botTurnUncoveredAsks(input: BotTurnSelfCheckInput): BotOwnerAsk[
   return botOwnerAsksUncovered(botOwnerAsksOf(input.reply), needsYou)
 }
 
-/** The last of `botTurnUncoveredAsks`; null when every ask is covered. */
-export function botTurnUncoveredAsk(input: BotTurnSelfCheckInput): BotOwnerAsk | null {
-  return botTurnUncoveredAsks(input).at(-1) ?? null
-}
+/** What to do with an ask the host can only quote: whether the work is the bot's to start or its owner's to
+ *  allow is the bot's own judgement, by its standing rules. */
+const ASK_BY_YOUR_RULES =
+  "by your own rules: reversible work on this machine, or a minor choice, that they let you settle unasked: do it and say so. Anything else (a live or production system, an unapproved push, a message out, a cost, something hard to undo, a choice that is your owner's) is not yours to start: put it on an item as Needs you (`bot item set <n> --status needs-you --intent decision --ask '...'`, adding an item if none fits) and wait for their answer."
 
-const ASK_ON_ITEM =
-  "put it on an item as Needs you (`bot item set <n> --status needs-you --intent decision --ask '...'`, adding an item if none fits); if you can settle it yourself, do and say so."
+/** What to do about an item at work with nobody on it. The host sees only that nothing runs, not what the
+ *  work is or whether its owner allowed it, so it never says to start. */
+const IDLE_BY_YOUR_RULES =
+  'Judge the next step by your own rules and what your owner has approved: deliver it if it is finished, or set Waiting with a wake if something outside holds it. If it needs an approval or authority you do not have, leave the work alone, put it in Needs you with that question and wait for their answer.'
 
 function askLines(asks: readonly BotOwnerAsk[]): string[] {
-  const starts = asks.filter((ask) => ask.startPermission)
-  const decisions = asks.filter((ask) => !ask.startPermission)
+  if (asks.length === 0) {
+    return []
+  }
+  if (asks.length === 1) {
+    return [
+      `You asked your owner ${inline(asks[0]!.quote)} in chat only: no Needs you item asks it. Judge it ${ASK_BY_YOUR_RULES}`
+    ]
+  }
   return [
-    ...starts.map(
-      (ask) =>
-        `You asked your owner ${inline(ask.quote)} in chat. This is reversible local work: start it now; ask only before pushing.`
-    ),
-    ...(decisions.length === 1
-      ? [
-          `You asked your owner ${inline(decisions[0]!.quote)} in chat only. If it is theirs to decide, ${ASK_ON_ITEM}`
-        ]
-      : decisions.length > 1
-        ? [
-            `You asked your owner ${decisions.length} things in chat that no Needs you item asks: ${decisions.map((ask) => inline(ask.quote)).join('; ')}. Each that is theirs to decide goes on its own item as Needs you (\`bot item set <n> --status needs-you --intent decision --ask '...'\`, adding an item if none fits); settle yourself what you can, and say so.`
-          ]
-        : [])
+    `You asked your owner ${asks.length} things in chat that no Needs you item asks: ${asks.map((ask) => inline(ask.quote)).join('; ')}. Judge each on its own, ${ASK_BY_YOUR_RULES}`
   ]
 }
 
@@ -127,7 +123,7 @@ export function botTurnSelfCheckNote(input: BotTurnSelfCheckInput): string | nul
     ...askLines(asks),
     ...(idle.length > 0
       ? [
-          `${idle.length === 1 ? 'Item' : 'Items'} ${numbers(idle)} ${idle.length === 1 ? 'is' : 'are'} In progress with nothing running: start the work now, deliver it if it is finished, or set Waiting with a wake.`
+          `${idle.length === 1 ? 'Item' : 'Items'} ${numbers(idle)} ${idle.length === 1 ? 'is' : 'are'} In progress with nothing running. ${IDLE_BY_YOUR_RULES}`
         ]
       : []),
     ...(unwoken.length > 0
