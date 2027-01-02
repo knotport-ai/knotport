@@ -21,7 +21,6 @@ import {
 } from './shared-group-bot-run-item'
 import {
   buildSharedConversationTurnPrompt,
-  type DirectOwnerIntroduction,
   type SharedTurnPromptInput
 } from './shared-group-bot-turn-prompt'
 import type {
@@ -32,6 +31,8 @@ import type {
   TurnItemState
 } from './shared-group-bot-runner-types'
 import { readRunChatHistory } from './shared-group-bot-chat-history'
+import { conversationNameForOwner } from './conversation-participants'
+import { createOwnerProfileGuard } from './owner-profile-guard'
 import { createSharedTurnAuthority } from './shared-turn-authority'
 import { readVerifiedRequest } from './verified-run-request'
 import { executeBotTurnWithFailover } from '../bot-turn-failover'
@@ -86,7 +87,8 @@ export async function runClaimedBotTurn(args: {
     args.throughSequence
   )
   active.triggerThread = triggerContext.triggerThread ?? null
-  active.conversation = { kind: triggerContext.kind, title: triggerContext.title }
+  const nameForOwner = conversationNameForOwner(triggerContext)
+  active.conversation = { kind: triggerContext.kind, title: nameForOwner }
   if (!args.isActive()) {
     return
   }
@@ -184,6 +186,10 @@ export async function runClaimedBotTurn(args: {
   const memoryScope = await readRunMemoryScope({ bot, claimed, context, deps, policy })
   const turnContext = authority.context
   const history = await readRunChatHistory({ claimed, context, deps, policy, turnContext })
+  // A run canceled meanwhile is cleaned up already, so nothing would let go of a guard made now.
+  if (!args.isActive()) {
+    return
+  }
 
   const promptInput: SharedTurnPromptInput = {
     conversationKind: context.kind,
@@ -202,11 +208,14 @@ export async function runClaimedBotTurn(args: {
     ownerGuidance,
     ownerApproved
   }
-  const readOwnerIntroduction = (): DirectOwnerIntroduction | null =>
-    args.isActive() && policy.isOwnerRequest
-      ? (deps.resolveDirectOwnerIntroduction?.(claimed, triggerContext) ?? null)
-      : null
-  let ownerIntroduction: DirectOwnerIntroduction | null = null
+  const readOwnerProfile = policy.isOwnerRequest && deps.resolveDirectOwnerProfile
+  active.profileGuard = readOwnerProfile
+    ? createOwnerProfileGuard({
+        sessionId,
+        read: () => readOwnerProfile(claimed, triggerContext),
+        signal: active.controller.signal
+      })
+    : null
   const { result } = await executeBotTurnWithFailover({
     bot,
     plan: sharedTurnModelPlan(bot, policy, claimed.conversation_id, deps.resolveModelPolicy),
@@ -226,12 +235,12 @@ export async function runClaimedBotTurn(args: {
         conversationTitle: context.title
       })
     },
-    executeTurn: (effectiveBot) => {
+    executeTurn: async (effectiveBot) => {
+      const ownerProfile = (await active.profileGuard?.forTurn()) ?? null
       // Nothing runs for someone who lost their place here while another agent was tried.
       if (!args.isActive() || !authority.isAllowed()) {
-        return Promise.resolve({ replyText: '' })
+        return { replyText: '' }
       }
-      ownerIntroduction = readOwnerIntroduction()
       return deps.executeTurn({
         bot: effectiveBot,
         sessionId,
@@ -241,7 +250,7 @@ export async function runClaimedBotTurn(args: {
         runId: claimed.run_id,
         triggerMessageId: claimed.trigger_message_id,
         threadId: context.triggerThread?.id,
-        prompt: buildSharedConversationTurnPrompt({ ...promptInput, ownerIntroduction }),
+        prompt: buildSharedConversationTurnPrompt({ ...promptInput, ownerProfile }),
         policy,
         joinedIn: Boolean(claimed.frozen_identity.joined_in),
         memoryScope,
@@ -283,16 +292,8 @@ export async function runClaimedBotTurn(args: {
     cleanReply,
     replyMetadata,
     signal: active.controller.signal,
-    canPublish: () => {
-      if (!authority.isAllowed() || !ownerIntroduction?.shared) {
-        return authority.isAllowed()
-      }
-      // The reply may hold the profile: it goes out only while that same profile is still shared.
-      const current = readOwnerIntroduction()
-      return Boolean(
-        current?.shared && (!ownerIntroduction.about || current.about === ownerIntroduction.about)
-      )
-    }
+    canPublish: authority.isAllowed,
+    withholds: active.profileGuard?.withholds
   })
   if (!args.isActive()) {
     return

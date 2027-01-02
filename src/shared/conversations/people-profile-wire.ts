@@ -13,7 +13,7 @@ import {
 } from '../knotport-profiles/profile-card-look'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { AccountIdSchema, type ContactProfileDetails, type SharedProfileCard } from './people'
-import { InlineAvatarWire, personAvatarDescriptorOf } from './people-account-wire'
+import { InlineAvatarWire, personAvatarDescriptorOf } from './people-avatar-wire'
 
 const ProfileTopicNoteWire = lazyZodSchema(() =>
   z.object({
@@ -133,6 +133,12 @@ function parseSharedProfileCard(
     cardIcon,
     ...(builtBy ? { builtBy } : {})
   }
+}
+
+/** The card on the account's own record. One this build cannot read counts as none. */
+export function parseOwnProfileCard(value: unknown): SharedProfileCard | null {
+  const wire = SharedProfileCardWire.safeParse(value)
+  return wire.success ? parseSharedProfileCard(wire.data) : null
 }
 
 /** `GET /v1/cloud/accounts/:id/profile` with card permission and optional profile card payload. */

@@ -25,7 +25,6 @@ type Lists = {
 /** One signed-in account's session with the service; a sign-out or account change starts another. */
 export class Run {
   lists: Lists | null = null
-  profileAbout: string | null = null
   contactNotes: Partial<Record<AccountId, ContactLocalNote>> = {}
   /** Contacts whose remark the service stores, from the last list read. Empty on one that syncs none. */
   remarkPeers: ReadonlySet<AccountId> = new Set()
@@ -49,25 +48,28 @@ export class Run {
   readonly changes = new Map<string, Promise<PeopleResult<void>>>()
   /** The last write asked for each person, which the next one waits for. */
   readonly permissionWrites = new Map<AccountId, Promise<PeopleResult<ContactPermissions>>>()
+  /** This computer's own writes, by what they change: a read that one began during may be old. */
+  readonly localWrites = new Map<string, { started: number; settled: number }>()
 
   constructor(readonly account: string) {}
+}
 
-  /** The owner's profile as this contact may see it now; null when it is not shared with them. */
-  sharedProfileForContact(owner: AccountId, recipient: AccountId): { about: string | null } | null {
-    const lists = this.lists
-    if (
-      this.account !== owner ||
-      !this.reachable ||
-      this.devicePendingReview ||
-      this.permissionWrites.has(recipient) ||
-      this.changes.has(`remove:${recipient}`) ||
-      lists?.me.id !== owner ||
-      lists.cardAccess?.[recipient] === false ||
-      !lists.contacts.some(({ person }) => person.id === recipient)
-    ) {
-      return null
-    }
-    return { about: this.profileAbout }
+export const OWN_PROFILE_WRITE = 'profile'
+export const permissionWriteKey = (person: AccountId): string => `permissions:${person}`
+export const removalKey = (person: AccountId): string => `remove:${person}`
+
+export async function trackLocalWrite<T>(
+  run: Run,
+  key: string,
+  write: () => Promise<T>
+): Promise<T> {
+  const count = run.localWrites.get(key) ?? { started: 0, settled: 0 }
+  run.localWrites.set(key, count)
+  count.started += 1
+  try {
+    return await write()
+  } finally {
+    count.settled += 1
   }
 }
 
@@ -154,7 +156,7 @@ export function runIdempotentChange(args: {
   done: { code: string; holds?: (run: Run) => boolean }
 }): Promise<PeopleResult<void>> {
   return shared(args.run.changes, args.key, async () => {
-    const changed = await args.attempt()
+    const changed = await trackLocalWrite(args.run, args.key, args.attempt)
     if (!args.isCurrent()) {
       return OFF
     }
@@ -174,8 +176,10 @@ export function runPermissionWrite(args: {
   isCurrent: () => boolean
   refreshLists: () => Promise<void>
 }): Promise<PeopleResult<ContactPermissions>> {
-  const write = (args.run.permissionWrites.get(args.person) ?? Promise.resolve())
-    .then(() => args.attempt())
+  const earlier = args.run.permissionWrites.get(args.person) ?? Promise.resolve()
+  const write = trackLocalWrite(args.run, permissionWriteKey(args.person), () =>
+    earlier.then(args.attempt)
+  )
     .then(async (written) => {
       if (written.ok && args.isCurrent()) {
         if (written.value.cardAccess === false && args.run.lists) {

@@ -31,11 +31,13 @@ import {
   type PeopleServicePorts,
   type WithSyncAuth
 } from './people-account-ops'
+import { readContactProfile } from './contact-profile-read'
 import type { SyncAuth } from './people-sync-client'
 import {
   applyRunPresenceRead,
   enqueueRunListsRead,
   OFF,
+  removalKey,
   resultOf,
   Run,
   runIdempotentChange,
@@ -131,20 +133,18 @@ export class PeopleService {
 
   async accountProfile(): Promise<PeopleResult<PeopleAccountProfile>> {
     const run = this.run
-    const read = run && (await this.attempt(run, (auth) => this.ports.client.accountProfile(auth)))
-    if (!run || !read || this.run !== run) {
-      return OFF
-    }
-    if (read.ok) {
+    const read = await this.read((auth) => this.ports.client.accountProfile(auth))
+    if (run && read.ok) {
       this.applySelfProfile(run, read.value)
     }
-    return resultOf(read)
+    return read
   }
 
   updateAccountProfile(patch: PeopleAccountProfilePatch): Promise<PeopleProfileUpdateResult> {
     const run = this.run
     return run
       ? runAccountProfileUpdate({
+          run,
           client: this.ports.client,
           withAuth: scopePeopleAuth(this.ports.withAuth, () => this.run === run),
           patch,
@@ -163,8 +163,9 @@ export class PeopleService {
     this.ports.onSelfProfileUpdated?.(profile)
   }
 
-  sharedProfileForContact = (owner: AccountId, recipient: AccountId) =>
-    this.run?.sharedProfileForContact(owner, recipient) ?? null
+  /** What `recipient` may read about `owner`, asked of the service every time. */
+  readProfileForContact = (owner: AccountId, recipient: AccountId) =>
+    readContactProfile(this.ports.client, this.run, this.attempt, owner, recipient)
 
   sendRequest(to: AccountId, note: string | null): Promise<PeopleResult<SentContactRequest>> {
     return this.withRun((run) =>
@@ -193,7 +194,7 @@ export class PeopleService {
     })
 
   remove = (person: AccountId): Promise<PeopleResult<void>> =>
-    this.change(`remove:${person}`, (auth) => this.ports.client.remove(auth, person), {
+    this.change(removalKey(person), (auth) => this.ports.client.remove(auth, person), {
       code: 'contact_not_found'
     })
 

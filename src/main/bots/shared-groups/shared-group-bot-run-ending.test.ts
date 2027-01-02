@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaimedAgentRunSnapshot } from '../../../shared/conversations/agent-run-wire'
+import {
+  BOT_REPLY_PUBLISH_FAILED,
+  type ClaimedAgentRunSnapshot
+} from '../../../shared/conversations/agent-run-wire'
 import { BotIdSchema } from '../../../shared/conversations/chat-view'
 import { ChatRequestError } from '../../people/chat/chat-http-request'
+import type { ContactProfileRead } from '../../people/contact-visible-profile'
 import { makeTestBot } from '../bot.test-fixture'
 import {
   AUTH,
@@ -19,7 +23,11 @@ import {
 import { createInMemoryNonOwnerTrustStore } from './non-owner-trust-store'
 import type { SharedGroupBotItemsPort } from './shared-group-bot-item-projector'
 import { SharedGroupBotRunner } from './shared-group-bot-runner'
-import type { ExecuteBotTurnInput, SharedGroupBotRunnerDeps } from './shared-group-bot-runner-types'
+import type {
+  BotTurnFailureNotice,
+  ExecuteBotTurnInput,
+  SharedGroupBotRunnerDeps
+} from './shared-group-bot-runner-types'
 import { SharedTurnFailureError } from './shared-turn-failure'
 
 const DELEGATION_ID = '0193a700-9999-7000-8000-000000000099'
@@ -33,6 +41,8 @@ function scenario(
     peer?: boolean
     executeTurn?: (input: ExecuteBotTurnInput) => Promise<{ replyText: string }>
     onTurnFailed?: SharedGroupBotRunnerDeps['onTurnFailed']
+    readOwnerProfile?: SharedGroupBotRunnerDeps['resolveDirectOwnerProfile']
+    readChatMemory?: SharedGroupBotRunnerDeps['readChatMemory']
     postsRefused?: boolean
     /** The Item an earlier claim of the run left behind. */
     keptItem?: { uid: string; open: boolean }
@@ -61,7 +71,10 @@ function scenario(
     }
     return claimed
   })
-  const claimAgentRun = vi.fn(async () => claimed)
+  const claimAgentRun = vi.fn(async (_auth: unknown, { runId }: { runId: string }) => ({
+    ...claimed,
+    run_id: runId
+  }))
   const completeAgentRun = vi.fn(async () => ({
     ...claimed,
     state: 'failed' as const,
@@ -116,7 +129,9 @@ function scenario(
     readConversationContext: async (conversationId) => ({
       conversationId,
       kind: 'direct',
-      title: 'Lin',
+      title: 'Direct message',
+      scopeId: PEER_ID,
+      participants: [{ kind: 'person', id: PEER_ID, name: 'Lin', role: 'other_person' }],
       triggerText: 'Check staging health',
       recentMessages: []
     }),
@@ -125,15 +140,17 @@ function scenario(
       return options.executeTurn?.(input) ?? new Promise(() => {})
     },
     ...(options.onTurnFailed ? { onTurnFailed: options.onTurnFailed } : {}),
+    resolveDirectOwnerProfile: options.readOwnerProfile,
+    readChatMemory: options.readChatMemory,
     botItems,
     delegations,
     stopSession,
     policyOptions: () => ({ sandboxRoot: '/tmp/knotport-test-sandboxes' })
   })
-  const queued = () =>
+  const queued = (runId: string = RUN_ID) =>
     runner.handleSyncEvent({
       kind: 'agent_run.queued',
-      run: { ...claimed, state: 'queued' }
+      run: { ...claimed, run_id: runId, state: 'queued' }
     })
   return {
     queued,
@@ -325,6 +342,120 @@ describe('a run that ends without an answer', () => {
       }
     })
     expect(run.closed).toEqual([expect.arrayContaining([RUN_ID, 'canceled'])])
+  })
+
+  describe('whose reply may hold a profile that must still be shared', () => {
+    const SHARED: ContactProfileRead = {
+      status: 'shared',
+      profile: {
+        displayName: 'Ava',
+        headline: 'Hydrology researcher',
+        about: null,
+        bio: null,
+        focusAreas: [],
+        workingStyle: [],
+        topics: {},
+        location: null,
+        website: null
+      }
+    }
+    const UNVERIFIED: ContactProfileRead = { status: 'unverified' }
+
+    async function reply(answers: ContactProfileRead[], sendFailures = 0) {
+      const onTurnFailed = vi.fn(async (_notice: BotTurnFailureNotice) => true)
+      const executeTurn = vi.fn(async ({ callbacks }: ExecuteBotTurnInput) => {
+        await callbacks.onNeedsOwnerApproval({ question: 'Run a command?' })
+        return { replyText: '4' }
+      })
+      const run = scenario({
+        executeTurn,
+        onTurnFailed,
+        readOwnerProfile: async () => (answers.length > 1 ? answers.shift()! : answers[0]!)
+      })
+      for (let i = 0; i < sendFailures; i += 1) {
+        run.sendBotReply.mockRejectedValueOnce(new TypeError('fetch failed'))
+      }
+      const done = run.queued()
+      await vi.advanceTimersByTimeAsync(5_000)
+      await done
+      expect(executeTurn).toHaveBeenCalledTimes(1)
+      return { ...run, onTurnFailed }
+    }
+
+    it.each<[string, ContactProfileRead, string]>([
+      ['was taken back', { status: 'withheld' }, 'profile_changed'],
+      ['could not be checked', UNVERIFIED, 'profile_unverified']
+    ])('tells the owner alone, and runs nothing again, when it %s', async (_, now, reason) => {
+      const run = await reply([SHARED, now])
+
+      expect(run.sendBotReply).not.toHaveBeenCalled()
+      expect(run.completeAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ outcome: 'failed', failureCode: 'RUNNER_ERROR' })
+      )
+      expect(run.onTurnFailed).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          botId: BOT_ID,
+          conversationKind: 'direct',
+          conversationTitle: 'Lin',
+          error: expect.objectContaining({ name: 'BotReplyWithheldError', reason })
+        })
+      )
+      expect(run.closed).toEqual([
+        expect.arrayContaining(['canceled', expect.stringContaining('The reply was not sent')])
+      ])
+    })
+
+    it('holds no later reply back for a run canceled while it still read the chat', async () => {
+      let answer: ContactProfileRead = SHARED
+      let finishReading = (): void => {}
+      const readChatMemory = vi.fn(async () => [])
+      readChatMemory.mockImplementationOnce(
+        () => new Promise((resolve) => (finishReading = () => resolve([])))
+      )
+      const executeTurn = vi.fn(async () => ({ replyText: '4' }))
+      const run = scenario({ executeTurn, readChatMemory, readOwnerProfile: async () => answer })
+
+      const canceled = run.queued()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(readChatMemory).toHaveBeenCalledTimes(1)
+      await run.runner.cancelActiveRun(RUN_ID)
+      await canceled
+      // Only now, with the run cleaned up, does its read come back.
+      finishReading()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(executeTurn).not.toHaveBeenCalled()
+
+      await run.queued('0193a700-1111-7000-8000-00000000000b')
+      expect(run.sendBotReply).toHaveBeenCalledTimes(1)
+
+      // The next run is given no profile, so what the one before it got is no reason to stop it.
+      answer = { status: 'withheld' }
+      const last = run.queued('0193a700-1111-7000-8000-00000000000c')
+      await vi.advanceTimersByTimeAsync(5_000)
+      await last
+      expect(executeTurn).toHaveBeenCalledTimes(2)
+      expect(run.sendBotReply).toHaveBeenCalledTimes(2)
+      expect(run.completeAgentRun).not.toHaveBeenCalled()
+    })
+
+    it('sends after a check that failed at first, and tells nobody', async () => {
+      const run = await reply([SHARED, UNVERIFIED, UNVERIFIED, SHARED])
+      expect(run.sendBotReply).toHaveBeenCalledTimes(1)
+      expect(run.completeAgentRun).not.toHaveBeenCalled()
+      expect(run.onTurnFailed).not.toHaveBeenCalled()
+      expect(run.closed).toEqual([expect.arrayContaining(['done'])])
+    })
+
+    it('checks again before a repeated send, and never calls a reply that may be there withheld', async () => {
+      const run = await reply([SHARED, SHARED, { status: 'withheld' }], 1)
+      expect(run.sendBotReply).toHaveBeenCalledTimes(1)
+      expect(run.completeAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ outcome: 'failed', failureCode: BOT_REPLY_PUBLISH_FAILED })
+      )
+      expect(run.onTurnFailed).not.toHaveBeenCalled()
+    })
   })
 
   it('lets go of a turn that shows no progress and ignores its abort', async () => {

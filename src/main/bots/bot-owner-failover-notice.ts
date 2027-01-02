@@ -13,6 +13,10 @@ import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import { requireStructuredHost } from './bot-structured-host'
 import { ModelPolicyConfinementError } from './shared-groups/non-owner-confinement-enforcement'
 import type { BotTurnFailoverSwitch } from './bot-turn-failover'
+import {
+  BotReplyWithheldError,
+  type ReplyWithheldReason
+} from './shared-groups/shared-group-bot-reply-publication'
 import type {
   BotProviderSwitchNotice,
   BotTurnFailureNotice,
@@ -64,9 +68,18 @@ function turnFailureWhy(error: unknown): string {
   return cause ? `: the model provider ${FAILOVER_CAUSE_WORDS[cause.kind]}` : ''
 }
 
+const WITHHELD_WHY: Record<ReplyWithheldReason, string> = {
+  profile_changed:
+    'what your profile shares with the other person changed while the bot was writing',
+  profile_unverified: 'Knotport could not check what your profile shares with the other person'
+}
+
 /** Why a reply failed, as the owner may read it; the requester read only that no reply came. */
 export function turnFailureOwnerNotice(info: BotTurnFailureNotice): string {
   const where = sharedConversationWords(info.conversationKind, info.conversationTitle)
+  if (info.error instanceof BotReplyWithheldError) {
+    return `The bot finished its reply in ${where}, but it was not sent: ${WITHHELD_WHY[info.error.reason]}. Nobody there has seen it. Any other work the bot did is kept, so to retry, mention the bot there again and ask only for the reply.`
+  }
   return `Could not reply in ${where}${turnFailureWhy(info.error)}. The requester saw only that no reply came.`
 }
 

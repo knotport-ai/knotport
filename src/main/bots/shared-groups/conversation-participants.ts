@@ -40,6 +40,21 @@ export type ConversationParticipants = {
   senderOf: (message: MessageView) => ConversationParticipant | null
 }
 
+/** What to call a conversation in a note only the bot's owner reads: a direct one by who is in it. Its
+ *  title names nobody, because the title goes into the prompt and onto Items. */
+export function conversationNameForOwner(conversation: {
+  kind: 'direct' | 'group'
+  title: string
+  scopeId?: string
+  participants?: readonly ConversationParticipant[]
+}): string {
+  const peer =
+    conversation.kind === 'direct'
+      ? conversation.participants?.find(({ id }) => id === conversation.scopeId)
+      : undefined
+  return peer && peer.name !== UNKNOWN_PERSON_NAME ? peer.name : conversation.title
+}
+
 export function readConversationParticipants(args: {
   snapshot: ChatSnapshot
   group: GroupConversationView | undefined

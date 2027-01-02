@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentRunFrozenIdentity } from '../../../shared/conversations/agent-run-wire'
 import { hardenForThisTest } from '../../security/nightly-hardening.test-fixture'
+import type { DirectOwnerProfile } from './direct-owner-profile'
 import { resolveNonOwnerExternalTurnPolicy } from './non-owner-external-turn-policy'
 import { resolveTurnToolPolicy } from './non-owner-tool-policy'
 import { BotIdSchema } from '../../../shared/conversations/chat-view'
+import type { SharedChatMemoryTurn } from './shared-chat-memory'
 import {
   buildSharedConversationTurnPrompt,
   type CoMentionedBot
@@ -17,6 +19,8 @@ function promptFor(
     text?: string
     ownerApproved?: boolean
     coMentionedBots?: readonly CoMentionedBot[]
+    ownerProfile?: DirectOwnerProfile
+    chatMemory?: readonly SharedChatMemoryTurn[]
   } = {}
 ): string {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the prompt reads only the identity fields given here.
@@ -43,7 +47,9 @@ function promptFor(
     triggerText: input.text ?? 'What does the readme say?',
     recentMessages: [],
     ownerApproved: input.ownerApproved,
-    coMentionedBots: input.coMentionedBots
+    coMentionedBots: input.coMentionedBots,
+    ownerProfile: input.ownerProfile,
+    chatMemory: input.chatMemory
   })
 }
 const OWNER = {
@@ -51,6 +57,25 @@ const OWNER = {
   requester_display_name: 'Ada',
   is_owner_request: true
 }
+
+const PROFILE: DirectOwnerProfile = {
+  shared: true,
+  profile: {
+    displayName: 'Ada',
+    headline: 'Hydrology researcher',
+    about: null,
+    bio: null,
+    focusAreas: [],
+    workingStyle: [],
+    topics: {},
+    location: null,
+    website: null
+  }
+}
+const SHAREABLE = 'can already read what is in <owner_shareable_profile>'
+const ONE_FACT =
+  'Every other detail beside it stays private, such as its place, room, topic, people, date, status, reason or presentation format, whether you read it in a note, a file or a tool result'
+const PRIVATE = 'never put MEMORY.md or other saved notes'
 
 describe('the scenario a turn’s model is told', () => {
   it('names the place and the verified requester', () => {
@@ -118,6 +143,66 @@ describe('the scenario a turn’s model is told', () => {
     expect(prompt).toContain('confined_non_owner_mode: false')
     expect(prompt).toContain('<shared_chat_items>')
     expect(prompt).not.toContain('Create and edit result files in the folder you start in')
+  })
+
+  it('separates what the other person can already read from what stays private', () => {
+    const shared = promptFor(OWNER, { kind: 'direct', ownerProfile: PROFILE })
+    expect(shared).toContain(SHAREABLE)
+    expect(shared).toContain(PRIVATE)
+    expect(shared).toContain(ONE_FACT)
+    // The blanket rule would take back what the profile allows.
+    expect(shared).not.toContain('personal details')
+
+    const notShared = promptFor(OWNER, { kind: 'direct', ownerProfile: { shared: false } })
+    expect(notShared).not.toContain(SHAREABLE)
+    expect(notShared).toContain(PRIVATE)
+    // One rule for a fact the owner names, whether or not a profile is shared.
+    expect(notShared).toContain(ONE_FACT)
+  })
+
+  it('keeps the profile and its rules from every other turn, even when one is handed over', () => {
+    for (const prompt of [
+      promptFor({}, { kind: 'direct', ownerProfile: PROFILE }),
+      promptFor({}, { kind: 'direct', ownerProfile: PROFILE, ownerApproved: true }),
+      promptFor(OWNER, { kind: 'group', ownerProfile: PROFILE }),
+      promptFor({ ...OWNER, joined_in: true }, { kind: 'direct', ownerProfile: PROFILE })
+    ]) {
+      expect(prompt).not.toContain('owner_shareable_profile')
+      expect(prompt).not.toContain('Hydrology researcher')
+      expect(prompt).toContain('personal details out of replies other people can read')
+    }
+  })
+
+  it('keeps what the chat asked before, and the owner’s words as written, beside the profile', () => {
+    const entry = (senderName: string, body: string) => ({
+      sequence: 1,
+      senderKind: 'person' as const,
+      senderName,
+      senderId: senderName,
+      body,
+      createdAt: '2026-12-22T10:00:00.000Z'
+    })
+    const prompt = promptFor(OWNER, {
+      kind: 'direct',
+      ownerProfile: PROFILE,
+      text: 'Is `a < b`\nright?',
+      chatMemory: [{ asked: entry('Lin', 'Which port?'), answered: entry('Helper', '8080') }]
+    })
+    expect(prompt).toContain('Which port?')
+    expect(prompt).toContain('\nIs `a < b`\nright?')
+  })
+
+  it('skips routine startup checks in every shared chat, and keeps those tools for what is asked', () => {
+    for (const prompt of [
+      promptFor(),
+      promptFor({}, { kind: 'direct' }),
+      promptFor(OWNER),
+      promptFor(OWNER, { kind: 'direct', ownerProfile: PROFILE })
+    ]) {
+      expect(prompt).toContain('routine checks at the start of a task, chat or day')
+      expect(prompt).toContain('skip them here')
+      expect(prompt).toContain('only when the trigger message itself needs it')
+    }
   })
 
   it('says tools are off only when they are', () => {

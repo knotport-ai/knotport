@@ -32,9 +32,9 @@ import {
   resolveDesktopBotDisplayName
 } from './desktop-shared-group-bot-context'
 import {
-  createDesktopDirectOwnerIntroductionReader,
+  createDesktopDirectOwnerProfileReader,
   type ReadSharedOwnerProfile
-} from './desktop-direct-owner-introduction'
+} from './desktop-direct-owner-profile'
 import { createDesktopTriggerBursts } from './desktop-trigger-bursts'
 import { desktopNonOwnerTrustStore, type NonOwnerTrustStore } from './non-owner-trust-store'
 import {
@@ -159,11 +159,10 @@ export function createDesktopSharedGroupBotRunner(deps: {
         selfBotId,
         resolveAccountName: deps.resolveAccountName
       }),
-    resolveDirectOwnerIntroduction: createDesktopDirectOwnerIntroductionReader(
+    resolveDirectOwnerProfile: createDesktopDirectOwnerProfileReader(
       deps.chat,
       isCurrent,
-      deps.readSharedOwnerProfile,
-      deps.resolveAccountName
+      deps.readSharedOwnerProfile
     ),
     resolveConversationScope: async (request) => {
       const snapshot = deps.chat.snapshot()
