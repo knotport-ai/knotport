@@ -238,6 +238,20 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       'Run it from the conversation, only when its owner says to forget the work or start fresh.'
     ]
   },
+  {
+    path: ['bot', 'report-told'],
+    summary: "Say which workers' reports this turn's reply tells your owner, by their message ids",
+    usage: 'knotport bot report-told <message-id>... [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id'],
+    variadicPositional: true,
+    repeatableFlags: ['id'],
+    notes: [
+      "Run it from your chat just before the reply that tells your owner the results, in whatever language you write it. Each report's mail names its id (msg_…).",
+      'Name only the reports that reply covers. Knotport asks you once about any other, then posts it in the chat itself.'
+    ],
+    examples: ['knotport bot report-told msg_1a2b3c msg_4d5e6f']
+  },
   ...BOT_DELEGATION_SPECS,
   {
     path: ['bot', 'look-around', 'set'],

@@ -50,6 +50,8 @@ export function structuredMailMessage(input: {
   followUp: ReportFollowUpAction | undefined
   /** The open item a finished worker was started for: guidance after the report, kept out of its content. */
   reportItem?: BotItemReportFact | null
+  /** Its bot's owner waits for this report: guidance after it too. */
+  ownerWaits?: boolean
   /** Owning bot of Knotport-authored item mail, read synchronously from persisted payload metadata. */
   itemOwner?: BotItemOwner | null
   /** The chat reading it. */
@@ -68,14 +70,16 @@ export function structuredMailMessage(input: {
     }
     const formatted = formatMessageBannerWithContent(input.message, formatting)
     const whole = [{ type: 'text' as const, text: formatted.text }]
-    // Whole or not is decided without the item line or note, as custody decides it; ones that won't fit are left off.
+    // Whole or not is decided without the guidance lines or note, as custody decides it; ones that won't fit are left off.
     if (!structuredAgentSessionBlocksTooLarge(whole)) {
-      const guided = input.reportItem
-        ? formatMessageBannerWithContent(input.message, {
-            ...formatting,
-            reportItem: input.reportItem
-          }).text
-        : formatted.text
+      const guided =
+        input.reportItem || input.ownerWaits
+          ? formatMessageBannerWithContent(input.message, {
+              ...formatting,
+              reportItem: input.reportItem ?? undefined,
+              ownerWaits: input.ownerWaits
+            }).text
+          : formatted.text
       // The reply rule is dropped first, so a long mail keeps the line saying where its answer goes.
       const noted = withConversationNotes(guided, from, input, input.message.from_handle).find(
         (blocks) => !structuredAgentSessionBlocksTooLarge(blocks)

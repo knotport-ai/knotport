@@ -214,7 +214,7 @@ describe('who does a bot’s longer work', () => {
     (profile) => {
       const rule = ruleOf(botRulesSections('claude', profile).rules, '- Silent:')
       expect(rule).toContain(
-        `${BOT_QUIET_MARKER}, but when a worker reports on what your owner asked, tell them the result.`
+        `${BOT_QUIET_MARKER}, but tell your owner worker results they asked for, after \`bot report-told <msg_ids>\`.`
       )
     }
   )

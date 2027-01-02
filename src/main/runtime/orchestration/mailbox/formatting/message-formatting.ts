@@ -21,6 +21,7 @@ import {
   formatBotItemReportHint,
   type BotItemReportFact
 } from '../../../../../shared/bots/bot-item-report-hint'
+import { formatBotReportToldHint } from '../../../../../shared/bots/bot-report-told-hint'
 
 // The fields of this host's own bot-request record that name a paired sender, in every shape it
 // has saved them.
@@ -99,6 +100,8 @@ export type MessageFormattingOptions = {
   followUp?: ReportFollowUpAction
   /** The open item a finished worker was started for, read when the report is shown. */
   reportItem?: BotItemReportFact
+  /** The reading bot's owner waits for this report: it says so, and how the bot names it as told. */
+  ownerWaits?: boolean
 }
 
 function resolveAuthority(
@@ -198,6 +201,9 @@ export function formatMessageBannerWithContent(
   }
   if (authority === 'current' && options.reportItem) {
     lines.push(`[${formatBotItemReportHint(options.reportItem, options.cliCommand ?? 'knotport')}]`)
+  }
+  if (authority === 'current' && options.ownerWaits) {
+    lines.push(`[${formatBotReportToldHint(msg.id, options.cliCommand)}]`)
   }
   lines.push(SEPARATOR)
 

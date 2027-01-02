@@ -3,9 +3,11 @@
 import { randomUUID } from 'node:crypto'
 import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 import type { Bot } from '../../shared/bot-types'
+import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { BOT_ITEM_MAIL_SENDER } from '../../shared/bots/bot-item-mail-sender'
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../shared/bots/bot-item-note-runs'
 import { normalizeBotItemOwner } from '../../shared/bots/bot-item-owner'
+import { botReportToldCommand } from '../../shared/bots/bot-report-told-hint'
 import {
   workerReportNoteBody,
   workerReportNoteClientMessageId
@@ -87,9 +89,14 @@ export function askForReports(
   return asked
 }
 
-export function botReportAsk(reports: readonly Pick<OwnersWorkerReport, 'worker'>[]): string {
-  const names = reports.map(({ worker }) => JSON.stringify(worker)).join(', ')
-  return `Your owner asked for this work and is waiting in this chat: ${names}. Its report reached you and they have not heard of it from you. Tell them now, from what you already have: the result, what is left, and any link or file path. If the request goes on, one line on where it stands is enough. Start nothing for this. If you say nothing, Knotport posts the worker's own report here.`
+export function botReportAsk(
+  reports: readonly Pick<OwnersWorkerReport, 'worker' | 'messageId'>[]
+): string {
+  const names = reports
+    .map(({ worker, messageId }) => `${JSON.stringify(worker)} (report ${messageId})`)
+    .join(', ')
+  const ids = reports.map(({ messageId }) => messageId).join(' ')
+  return `Your owner asked for this work and is waiting in this chat: ${names}. Each report reached you, and nothing shows that you told them of it. First run \`${botReportToldCommand(ids)}\`, with only the reports your reply will tell. Then tell them now, from what you already have: the result, what is left, and any link or file path. If the request goes on, one line on where it stands is enough. If an earlier reply of yours already told them, run the command and reply ${BOT_QUIET_MARKER}. Start nothing for this. Any report you leave out, Knotport posts here in the worker's own words.`
 }
 
 /** Settles or moves on a report, and takes back an ask no turn needs any more. */

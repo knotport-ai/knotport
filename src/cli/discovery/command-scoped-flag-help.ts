@@ -181,6 +181,9 @@ export const COMMAND_SCOPED_FLAG_HELP: Readonly<Record<string, Readonly<Record<s
     'skills update': {
       force: SKILLS_FORCE_FLAG_HELP
     },
+    'bot report-told': {
+      id: "--id <message-id>      A report's message id; repeat for several, or give them positionally"
+    },
     'orchestration check': {
       format: '--format               Also render the returned rows as local text'
     },

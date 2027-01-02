@@ -24,6 +24,19 @@ CREATE INDEX IF NOT EXISTS idx_owner_worker_reports_open
   ON owner_worker_reports(due_at) WHERE settled_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_owner_worker_reports_ask
   ON owner_worker_reports(ask_id) WHERE ask_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS owner_report_tellings (
+  message_id   TEXT NOT NULL,
+  turn_item_id TEXT,
+  told_at      INTEGER NOT NULL,
+  PRIMARY KEY (message_id, turn_item_id)
+);
+CREATE TABLE IF NOT EXISTS owner_report_other_mail (
+  message_id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  read_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_owner_report_other_mail_chat
+  ON owner_report_other_mail(session_id, read_at);
 CREATE TABLE IF NOT EXISTS worker_request_turns (
   dispatch_id  TEXT PRIMARY KEY,
   turn_item_id TEXT NOT NULL,
@@ -59,10 +72,17 @@ export type OwnerWorkerReportRow = {
   settled_at: number | null
 }
 
+/** A bot said that the reply of one turn tells this report. */
+export type OwnerReportTelling = {
+  message_id: string
+  session_id: string
+  /** The turn that ran then; null when the chat's host didn't say. */
+  turn_item_id: string | null
+  told_at: number
+}
+
 /** A report nobody took by then is posted as it stands. */
 export const OWNER_REPORT_WAIT_MS = 10 * 60_000
-/** Settled reports, and the turns that started workers, are kept this long. */
-export const OWNER_REPORT_KEPT_MS = 30 * 24 * 60 * 60_000
 
 const listeners = new Set<(messageId: string) => void>()
 
@@ -118,6 +138,45 @@ export function stampOwnerWorkerReportsRead(
       )
       .run(now, ...messageIds)
   }
+}
+
+/** Keeps which reports a bot said its turn's reply tells, once a turn, settled ones too: naming any says what
+ *  that reply is about. Only what it said: whether its owner could read such a reply is the journal's to say. */
+export function recordOwnerReportTellings(
+  db: OrchestrationDb,
+  messageIds: readonly string[],
+  turnItemId: string | null,
+  now = Date.now()
+): void {
+  db.db
+    .prepare(
+      `INSERT OR REPLACE INTO owner_report_tellings (message_id, turn_item_id, told_at)
+       VALUES ${messageIds.map(() => '(?, ?, ?)').join(',')}`
+    )
+    .run(...messageIds.flatMap((id) => [id, turnItemId, now]))
+}
+
+/** What bots said their replies tell, from then on. */
+export function ownerReportTellingsSince(db: OrchestrationDb, since: number): OwnerReportTelling[] {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the query selects exactly this row shape.
+  return db.db
+    .prepare(
+      `SELECT told.message_id, report.session_id, told.turn_item_id, told.told_at
+       FROM owner_report_tellings told JOIN owner_worker_reports report USING (message_id)
+       WHERE told.told_at >= ? ORDER BY told.told_at`
+    )
+    .all(since) as OwnerReportTelling[]
+}
+
+/** The reports a chat's agent took from then on, by their own mail or their ask's, settled ones too. */
+export function ownerWorkerReportsReadSince(
+  db: OrchestrationDb,
+  since: number
+): OwnerWorkerReportRow[] {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * over this table returns exactly its row shape.
+  return db.db
+    .prepare('SELECT * FROM owner_worker_reports WHERE read_at >= ? OR ask_read_at >= ?')
+    .all(since, since) as OwnerWorkerReportRow[]
 }
 
 /** Whether an ask still waits to be answered for a report it named. */
@@ -233,18 +292,19 @@ export function workerRequestOf(
     : null
 }
 
-/** Forgets what was settled long ago, with the turns that started its workers. A report still open stays
- *  however long the app was off: nobody has told its owner yet. */
-export function pruneOwnerWorkerReports(db: OrchestrationDb, now = Date.now()): void {
-  const before = now - OWNER_REPORT_KEPT_MS
-  db.db.prepare('DELETE FROM owner_worker_reports WHERE settled_at < ?').run(before)
-  db.db
+/** The reports of the other workers that turn started, settled ones too. */
+export function ownerWorkerReportsBeside(
+  db: OrchestrationDb,
+  dispatchId: string
+): OwnerWorkerReportRow[] {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: report.* over this table returns exactly its row shape.
+  return db.db
     .prepare(
-      `DELETE FROM worker_request_turns WHERE started_at < ? AND NOT EXISTS (
-         SELECT 1 FROM worker_request_turns same
-         JOIN owner_worker_reports report ON report.dispatch_id = same.dispatch_id
-         WHERE same.turn_item_id = worker_request_turns.turn_item_id
-           AND report.settled_at IS NULL)`
+      `SELECT report.* FROM worker_request_turns own
+       JOIN worker_request_turns other ON other.turn_item_id = own.turn_item_id
+         AND other.dispatch_id <> own.dispatch_id
+       JOIN owner_worker_reports report ON report.dispatch_id = other.dispatch_id
+       WHERE own.dispatch_id = ?`
     )
-    .run(before)
+    .all(dispatchId) as OwnerWorkerReportRow[]
 }

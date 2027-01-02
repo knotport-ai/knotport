@@ -10,7 +10,9 @@ import {
   openOwnerWorkerReports,
   workerRequestOf
 } from '../runtime/orchestration/db/bot-requests/owner-worker-reports'
+import type { KnotportRuntimeService } from '../runtime/knotport-runtime'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import type { StructuredMailOwnerWaits } from '../runtime/orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 import type {
   DispatchContextRow,
   MessageRow
@@ -21,6 +23,7 @@ import {
   isRemoteDispatchActive
 } from '../runtime/orchestration/db/remote-owned/remote-dispatch-records'
 import { exposeUtcTimestamp } from '../runtime/orchestration/db/utc-timestamp'
+import { botOfSession } from './bot-session-tabs'
 
 export type OwnersWorkerReport = WorkerReportNote & {
   dispatchId: string
@@ -97,6 +100,19 @@ export function ownersWorkerReport(
 /** An automation run opened this chat: nobody waits in it, and its result goes where the run sends it. */
 export function openedByAutomationRun(db: OrchestrationDb, sessionId: string): boolean {
   return db.getBotConversationActsFor(chatRootOf(sessionId))?.triggeredBy !== undefined
+}
+
+/** Whether mail brings a bot's chat a report its owner is still to hear of: what the backstop follows. */
+export function ownerWaitsForReport(
+  runtime: Pick<KnotportRuntimeService, 'bots' | 'botSessions'>
+): StructuredMailOwnerWaits {
+  return (db, { id }, sessionId) =>
+    getOwnerWorkerReport(db, id)?.settled_at === null &&
+    runtime.bots.enabled() &&
+    botOfSession(runtime.bots, sessionId) !== null &&
+    runtime.botSessions.ownerOnlyChat(sessionId) &&
+    !openedByAutomationRun(db, sessionId) &&
+    ownersWorkerReport(db, sessionId, id) !== null
 }
 
 /** Whether a worker the same turn started is still at it, or its report is yet to reach its chat: a bot

@@ -17,4 +17,15 @@ export const BotWorkForget = lazyZodSchema(() =>
   })
 )
 
+/** `knotport bot report-told <message-id>...`: the workers' reports the calling chat's reply tells its owner. */
+export const BotReportTold = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from the chat the reports came to.'),
+    messageIds: z
+      .array(requiredString('Missing report message id'))
+      .min(1, 'Name at least one report by its message id.')
+      .max(100)
+  })
+)
+
 export type BotWorkListParams = z.infer<typeof BotWorkList>

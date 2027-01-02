@@ -18,6 +18,7 @@ import { testKnotportSessionId } from '../../../../../shared/agent-session/ident
 import { isConversationReport } from '../../../../external-conversations/external-conversation-turn-opener'
 import type {
   StructuredMailboxPointerHost,
+  StructuredMailOwnerWaits,
   StructuredMailReportItem
 } from './structured-mailbox-pointer-host-contract'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
@@ -147,11 +148,13 @@ function lane(
   options?: {
     mailbox?: string
     conversationPlace?: (sessionId: string, from: AgentMessageSource) => ChatMailPlace | null
+    ownerWaits?: StructuredMailOwnerWaits
   }
 ) {
   const mailbox = options?.mailbox ?? MAILBOX
   return new OrchestrationStructuredMailboxPointerDelivery({
     ...(reportItem ? { reportItem } : {}),
+    ...(options?.ownerWaits ? { ownerWaits: options.ownerWaits } : {}),
     ...(options?.conversationPlace ? { conversationPlace: options.conversationPlace } : {}),
     getDb: () => db,
     getMessageWaiters: () => undefined,
@@ -333,6 +336,29 @@ describe('structured mail: one turn per wake', () => {
     delivery.deliverForHandle(MAILBOX)
     await drain()
     expect(chat.handed()).toEqual(ids.map((id) => [id]))
+  })
+
+  it.each([
+    ['alone', 1, 0],
+    ['in one batch, and no other', 2, 1]
+  ])('names each report its owner waits for by its exact id, %s', async (_name, count, rest) => {
+    const waited = new Set<string>()
+    const delivery = lane(db, chat, undefined, () => SESSION, {
+      ownerWaits: (_db, { id }, sessionId) => sessionId === SESSION && waited.has(id)
+    })
+    const ids = Array.from({ length: count }, (_, index) => send(`report ${index}`, 'worker_done'))
+    ids.forEach((id) => waited.add(id))
+    const others = Array.from({ length: rest }, () => send('not for the owner', 'worker_done'))
+    delivery.deliverForHandle(MAILBOX)
+    await drain()
+    expect(chat.handed()).toEqual([[...ids, ...others]])
+    const text = [...chat.cards.values()]
+      .flatMap(({ body }) => body.blocks)
+      .map((block) => (block.type === 'text' ? block.text : ''))
+      .join('\n')
+    expect(text.match(/bot report-told \S+(?=\])/g)).toEqual(
+      ids.map((id) => `bot report-told ${id}`)
+    )
   })
 
   it("a question goes at once though a later message's item read stalls", async () => {

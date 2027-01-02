@@ -151,6 +151,7 @@ export class OrchestrationDbMaintenance {
       // Recorded anyway, so a lasting failure is retried hourly, not every minute.
       console.warn('[orchestration] settled Run retention failed', error)
     }
+    await this.forgetSettledReports()
     if (this.stopped.signal.aborted) {
       return false
     }
@@ -158,6 +159,16 @@ export class OrchestrationDbMaintenance {
     // Persisted so a restart does not rescan before the interval.
     this.recordPrune()
     return true
+  }
+
+  private async forgetSettledReports(): Promise<void> {
+    const { pruneOwnerWorkerReports } =
+      await import('../bot-requests/owner-worker-report-retention')
+    try {
+      await this.slice(() => pruneOwnerWorkerReports(this.orchestrationDb))
+    } catch (error) {
+      console.warn("[orchestration] workers' report retention failed", error)
+    }
   }
 
   /** False when stopped mid-way. */

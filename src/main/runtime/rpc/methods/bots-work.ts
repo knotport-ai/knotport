@@ -1,9 +1,21 @@
-// A bot's work record over RPC: `knotport bot work list`, and `forget` when its owner starts fresh.
+// A bot's work record over RPC: `knotport bot work list`, `forget` when its owner starts fresh, and
+// `knotport bot report-told` for the workers' reports its reply tells.
 import type { BotWorkListResult } from '../../../../shared/bots/bot-work-list'
 import type { Bot } from '../../../../shared/bot-types'
-import { BotWorkForget, BotWorkList } from '../../../../shared/rpc-contract/bots-work-params'
+import {
+  BotReportTold,
+  BotWorkForget,
+  BotWorkList
+} from '../../../../shared/rpc-contract/bots-work-params'
+import { runningTurnItemId } from '../../../bots/bot-running-turn'
 import { botOfSession } from '../../../bots/bot-session-tabs'
+import { chatRootOf } from '../../../bots/bot-worker-report-read'
+import {
+  getOwnerWorkerReport,
+  recordOwnerReportTellings
+} from '../../orchestration/db/bot-requests/owner-worker-reports'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
+import { verifiedCaller } from './bots-verified-caller'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
 function callerOf(callerSessionId: string | undefined, context: RpcContext): string | undefined {
@@ -49,6 +61,34 @@ export const BOT_WORK_METHODS = [
       context.runtime.bots.assertEnabled()
       const caller = callerOf(params.callerSessionId, context)
       return { forgotten: caller ? await context.runtime.botWork.forget(caller) : false }
+    }
+  }),
+  defineMethod({
+    name: 'bots.work.reportTold',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotReportTold,
+    handler: (params, context): { told: string[] } => {
+      const { runtime } = context
+      runtime.bots.assertEnabled()
+      const { sessionId } = verifiedCaller(context, params.callerSessionId)
+      if (!sessionId || !botOfSession(runtime.bots, sessionId)) {
+        throw new InvalidArgumentError('Run this from the bot’s chat the reports came to.')
+      }
+      const db = runtime.getOrchestrationDb()
+      const told = [...new Set(params.messageIds)]
+      // Only the chat that started a worker speaks for its report: not another bot, nor its own other chats.
+      const strange = told.filter((id) => {
+        const report = getOwnerWorkerReport(db, id)
+        return !report || chatRootOf(report.session_id) !== chatRootOf(sessionId)
+      })
+      if (strange.length > 0) {
+        throw new InvalidArgumentError(
+          `No worker's report to this chat has the message id ${strange.join(', ')}, so nothing was recorded. Each report's own mail names its id.`
+        )
+      }
+      recordOwnerReportTellings(db, told, runningTurnItemId(sessionId))
+      return { told }
     }
   })
 ]

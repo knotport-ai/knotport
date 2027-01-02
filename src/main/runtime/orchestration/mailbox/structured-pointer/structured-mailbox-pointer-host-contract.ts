@@ -87,6 +87,13 @@ export type StructuredMailReportItem = (
   message: MessageRow
 ) => Promise<BotItemReportFact | null>
 
+/** Whether this mail brings a worker's report the chat's bot is still to tell its owner of. */
+export type StructuredMailOwnerWaits = (
+  db: OrchestrationDb,
+  message: MessageRow,
+  sessionId: string
+) => boolean
+
 /** The owning bot of a Knotport-authored item-mail message, read synchronously from persisted payload metadata; null when absent. */
 export type StructuredMailItemOwner = (message: MessageRow) => BotItemOwner | null
 
@@ -112,6 +119,8 @@ export type StructuredPointerDeliveryDependencies<TWaiter extends OrchestrationM
   replyFollowUp?: StructuredMailFollowUp
   /** The item a finished worker's report names, read at each delivery. */
   reportItem?: StructuredMailReportItem
+  /** Whether a bot's owner waits for the report this mail brings, read at each delivery. */
+  ownerWaits?: StructuredMailOwnerWaits
   /** The owning bot of Knotport-authored item mail, read at each delivery. */
   itemOwner?: StructuredMailItemOwner
   /** The chat's bound conversation and whether its answer to this mail lands there; null if unbound. */
